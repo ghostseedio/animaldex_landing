@@ -15,6 +15,7 @@ import {ARK_LEVELS_WORDS_EN} from "@/lib/card-level-words";
 import {ARK_MISSIONS_WORDS_EN} from "@/lib/missions-words";
 import {ARK_SNAP_CAPTION_EN, ARK_SNAP_FILMING_EN, ARK_SNAP_SOUND_EN, ARK_SNAP_TAKING_EN} from "@/lib/ark-snap";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
+import {ARK_POST_WORDS_EN} from "@/lib/ark-animal-post-words";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
@@ -523,7 +524,9 @@ export const ARK_COPY = {
     /** 3.6 Ark cards (`lib/ark-cards/words.ts`): only the client's own chrome (the replay player, offline and error states, the Circle band, the needs sheet, the return stack); what a card says is the server's, in the reader's language. */
     cards: ARK_CARD_WORDS_EN,
     /** The web-match pass (2026-12-19): what the web chat, card and profile took from iOS (`lib/match-words.ts`). */
-    match: MATCH_WORDS_EN
+    match: MATCH_WORDS_EN,
+    /** ANIMAL-POST (2026-12-19): notes friends' animals carry between their people (`lib/ark-animal-post-words.ts`). */
+    post: ARK_POST_WORDS_EN
 } as const;
 
 export const ROSTER_COPY = {
