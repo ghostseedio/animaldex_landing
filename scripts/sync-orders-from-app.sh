@@ -114,6 +114,7 @@ assert sha(catalog) == sha(open(os.path.join(SRC, "ark-orders/order-acts.json"),
 def will_forward(text: str) -> str:
     # 1. relative `.ts` specifiers lose the extension; 2. JSON import attributes go; 3. `export type *` becomes `export *`.
     text = re.sub(r'(from\s+")(\.{1,2}/[^"]+?)\.ts(")', r"\1\2\3", text)
+    text = re.sub(r'(import\(")(\.{1,2}/[^"]+?)\.ts("\))', r"\1\2\3", text)
     text = text.replace('.json" with { type: "json" }', '.json"')
     text = text.replace("export type * from", "export * from")
     return text

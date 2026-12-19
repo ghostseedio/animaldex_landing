@@ -1,5 +1,5 @@
 // Web twin of AnimalDex supabase/functions/_shared/ark-orders/reach.ts (hand-adapted: the imports are the web's atlas, senses table, will engine and
-// order-reach.ts; the sense table is set by reach-atlas.ts). Keep the two in step.
+// order-reach.ts; the sense table is set by ../ark-reach-atlas.ts). Keep the two in step.
 // Order reach in the chat (lane ORDER-DISTANCE, 2026-12-19; ark-ecology order-reach.ts is the rule). Before the animal answers an order
 // aimed at a mentioned animal, the chat measures the real distance between the two homes on the same positions atlas the engine reads,
 // in metres, against the asked animal's reach in an order's window, so its answer is honest: "I'll head over to the duck by the river"

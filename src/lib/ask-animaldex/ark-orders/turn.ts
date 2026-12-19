@@ -237,7 +237,7 @@ export function arkOrderPromptLines(params: {
 }
 
 /// (lane ORDER-DISTANCE) The measured distance as the prompt's data: words only, never metres (the reply is the model's own words).
-function reachWords(r: import("./reach.ts").MentionReach): Record<string, unknown> {
+function reachWords(r: import("./reach").MentionReach): Record<string, unknown> {
   return {
     how_far: r.words.replace(/_/g, " "),
     lives_by: [r.place, r.zone].filter((x): x is string => !!x).map((x) => x.replace(/_/g, " ")).join(", ") || undefined,

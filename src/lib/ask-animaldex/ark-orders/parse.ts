@@ -40,7 +40,7 @@ export type TargetAnimal = {
   kindName: string | null;
   own: boolean;
   /** (lane ORDER-DISTANCE, `order_reach`) The measured distance and whether it can get there (reach.ts); absent: the zone rule. */
-  reach?: import("./reach.ts").MentionReach;
+  reach?: import("./reach").MentionReach;
 };
 
 export const ORDER_COUNT_MOST = 50;

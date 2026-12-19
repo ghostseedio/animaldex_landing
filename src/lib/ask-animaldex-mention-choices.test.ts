@@ -8,7 +8,7 @@ import {isBareMention, mentionChoiceLines, mentionChoices, mentionRelation, roun
 import {mentionHints} from "@/lib/ask-animaldex/ark-orders/mention-hints";
 import {levelReachFactor} from "@/lib/ask-animaldex/ark-orders/order-reach";
 import {measureReach, reachConfig, type MentionReach} from "@/lib/ask-animaldex/ark-orders/reach";
-import {ATLAS_V3_PIN, reachAtlas, reachAtlasWithin, resetReachAtlas} from "@/lib/ask-animaldex/ark-orders/reach-atlas";
+import {ATLAS_V3_PIN, reachAtlas, reachAtlasWithin, resetReachAtlas} from "@/lib/ask-animaldex/ark-reach-atlas";
 import {bareMentionChoices} from "@/lib/ask-animaldex/ark-mention-bare";
 import {
     decodeMentionChoices,

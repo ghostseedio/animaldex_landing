@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState, type ReactNode} from "react";
+import {useEffect, useState} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {
     CARD_FRAMES,
@@ -151,7 +151,7 @@ export default function LevelPerksSection({captureId, xp, maxLevelWord, locale}:
     /** The levels words' "Max level". */
     maxLevelWord: string;
     locale: string;
-}): ReactNode {
+}) {
     const words = useMatchWords();
     const level = levelProgress(xp).level;
     const [read, setRead] = useState<CardLevelPerksState | null>(null);

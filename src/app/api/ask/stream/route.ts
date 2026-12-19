@@ -178,7 +178,7 @@ import {mentionPromptLines, mentionsFromRequest} from "@/lib/ask-animaldex/ark-m
 // SHOWCASE (owner 2026-12-19): the choices under a bare @mention, with their measured distance; real charts; around-me.
 import type {MentionChoices} from "@/lib/ask-animaldex/ark-orders/mention-choices";
 import {measureReach, reachLevelOf, reachSwitch, type LevelAdmin, type ReachAdmin} from "@/lib/ask-animaldex/ark-orders/reach";
-import {reachAtlasWithin} from "@/lib/ask-animaldex/ark-orders/reach-atlas";
+import {reachAtlasWithin} from "@/lib/ask-animaldex/ark-reach-atlas";
 import {type AnimalCharts, buildAnimalCharts, chartFilteredSource, chartMenu, chartPromptLines, crossDomainTitles, filterChartFences, loadLessonChartData, SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
 import {arkAroundLines, arkAroundOffered} from "@/lib/ask-animaldex/ark-around-prompt";
 import {bareMentionChoices, type BareMentionInput} from "@/lib/ask-animaldex/ark-mention-bare";
