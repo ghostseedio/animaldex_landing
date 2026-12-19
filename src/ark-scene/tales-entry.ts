@@ -32,7 +32,7 @@ export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}; /** STAGED-SCENES: each in a slot of its own, so no cast member is laid out as another's follower (a group's birds flew off to keep with their "leader"). */ ownGroups?: boolean};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 /** STAGED-SCENES: the director's blocking of a frame, by actor (its pinned pose's fields). */
-type Moves = Record<string, Partial<{x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string; beat: string; air: unknown; lift: number}>>;
+type Moves = Record<string, Partial<{x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string; beat: string; air: unknown; lift: number; act: unknown}>>;
 type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number; line?: number} | null};
 
 function castId(i: number): string {
@@ -462,6 +462,77 @@ async function main() {
         focus: (distance: number | null, aperture = 0.55) => handle.filmFocus?.(distance === null ? null : {distance, aperture}),
         /** STAGED-SCENES: a body act (strike, crouch, rear, bow, stoop) through the body layer. */
         act: (id: string, kind: "strike" | "crouch" | "bow" | "rear" | "stoop", seconds = 1.2) => debug.anim?.act(id, kind, {seconds}),
+        /**
+         * STAGED-SCENES (the drawn check): a kind's animal taken out of the picture (its materials not drawn) or put back,
+         * and the frame drawn again without the world moving on: the director diffs the two pictures to find exactly which
+         * pixels the animal is (what is drawn, hidden parts and all), never where it was placed.
+         */
+        hideKind: async (slug: string, hide: boolean) => {
+            // (the kind's own materials lit pure magenta (an ID colour nothing in a wood has) for one redraw, then put back:
+            // its drawn pixels, hidden parts excluded, are the magenta ones)
+            debug.scene.traverse((o) => {
+                const m = o as Mesh;
+                if (!m.isMesh) return;
+                for (const mat of (Array.isArray(m.material) ? m.material : [m.material]) as Array<MeshStandardMaterial & {userData: {arkSlug?: string; stageId?: {c: number; e: number; i: number}}}>) {
+                    if (!mat || mat.userData?.arkSlug !== slug || !mat.color || !mat.emissive) continue;
+                    if (hide && !mat.userData.stageId) {
+                        mat.userData.stageId = {c: mat.color.getHex(), e: mat.emissive.getHex(), i: mat.emissiveIntensity};
+                        mat.color.setRGB(1, 0, 1);
+                        mat.emissive.setRGB(1, 0, 1);
+                        mat.emissiveIntensity = 6;
+                    } else if (!hide && mat.userData.stageId) {
+                        mat.color.setHex(mat.userData.stageId.c);
+                        mat.emissive.setHex(mat.userData.stageId.e);
+                        mat.emissiveIntensity = mat.userData.stageId.i;
+                        delete mat.userData.stageId;
+                    }
+                }
+            });
+            await frames(1);
+            return true;
+        },
+        /** STAGED-SCENES: a picture with one kind lit in its ID colour: its drawn pixels' share, box and middle (-1..1, y up). */
+        idPixels: async (b64: string) => {
+            const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+                const i = new Image();
+                i.onload = () => resolve(i);
+                i.onerror = reject;
+                i.src = "data:image/jpeg;base64," + b64;
+            });
+            const w = 216;
+            const h = 384;
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const g = c.getContext("2d", {willReadFrequently: true})!;
+            g.drawImage(img, 0, 0, w, h);
+            const px = g.getImageData(0, 0, w, h).data;
+            let n = 0, sx = 0, sy = 0;
+            const rowN = new Array(h).fill(0);
+            const colN = new Array(w).fill(0);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4;
+                const r = px[i], gg = px[i + 1], bb = px[i + 2];
+                if (r > 160 && bb > 160 && gg < Math.min(r, bb) - 45 && Math.abs(r - bb) < 70) {
+                    n++;
+                    sx += x;
+                    sy += y;
+                    rowN[y]++;
+                    colN[x]++;
+                }
+            }
+            let x0 = w, x1 = -1, y0 = h, y1 = -1;
+            for (let y = 0; y < h; y++) if (rowN[y] >= 2) {
+                y0 = Math.min(y0, y);
+                y1 = Math.max(y1, y);
+            }
+            for (let x = 0; x < w; x++) if (colN[x] >= 2) {
+                x0 = Math.min(x0, x);
+                x1 = Math.max(x1, x);
+            }
+            const box = n && x1 >= 0 && y1 >= 0 ? [x0 / w * 2 - 1, (x1 + 1) / w * 2 - 1, 1 - (y1 + 1) / h * 2, 1 - y0 / h * 2].map((v) => +v.toFixed(3)) : null;
+            return {share: +(n / (w * h)).toFixed(4), box, mid: n ? [+((sx / n) / w * 2 - 1).toFixed(3), +(1 - (sy / n) / h * 2).toFixed(3)] : null};
+        },
         /** STAGED-SCENES: the rig's clips for a kind (what the director may ask of it). */
         clips: (slug: string) => ((window as unknown as {__arkDebug?: {rigClips?: (s: string) => string[]}}).__arkDebug?.rigClips?.(slug) ?? []),
         /** STAGED-SCENES: each actor's box on screen now (-1..1: x0, x1, y0, y1), its clip, and where it is drawn. */

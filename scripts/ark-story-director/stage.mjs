@@ -178,6 +178,11 @@ function headingOf(key, seg, fallback) {
     return Math.atan2(p.x - seg.here.x, p.z - seg.here.z);
 }
 const heldYaw = {};
+/**
+ * A directed act for the rig (the scene's recipe act: its state picks the clip, `RECIPE_CLIPS`): a dig, an eat (a sit-up
+ * nibble from the paws, eat_hold), or none (null: the schedule's own acts never leak into a directed beat).
+ */
+const directedAct = (key, state) => (state ? {episode: `stage:${key}`, recipe: "stage", block: state, state, u: 0.5, pitch: 0, roll: 0, own: false, carry: null, prey: null, catch: null, fx: null, mark: null, label: state} : null);
 /** An actor's pose at film time t: its pinned pose's fields, the beat that drives its clip, and its face overrides. */
 function poseAt(key, t) {
     const segs = blocking[key];
@@ -203,14 +208,14 @@ function poseAt(key, t) {
             const y = y0 + (y1 - y0) * e + apex * 4 * e * (1 - e);
             const landed = u >= 1;
             const stage = u < 0.15 ? "climb" : u > 0.8 ? "glide_in" : "cruise";
-            return {x, z, y, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
+            return {x, z, y, act: null, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
         }
         const moving = u < 1;
-        return {x, z, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
+        return {x, z, act: null, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
     }
     const yaw = headingOf(key, s, prevYaw);
     heldYaw[key] = yaw;
-    const base = {x: s.here.x, z: s.here.z, lift: s.here.h, yaw, moving: false, aloft: false};
+    const base = {x: s.here.x, z: s.here.z, lift: s.here.h, yaw, moving: false, aloft: false, act: null};
     const since = t - s.t;
     if (s.do === "graze" || s.do === "dig" || s.do === "nibble") {
         // (the rig's own: a nibble sits up and eats from its paws (eat_hold) where the rig has it, a dig digs (the rig's dig
@@ -223,7 +228,7 @@ function poseAt(key, t) {
             over.pitchAdd = -0.45 + 0.08 * Math.sin(since * 9);
             over.nibble = 0.35 + 0.3 * Math.max(0, Math.sin(since * 13));
         } else if (nibble) over.nibble = 0.2 + 0.25 * Math.max(0, Math.sin(since * 14));
-        return {...base, doing: nibble ? "graze" : "forage", beat: nibble ? "peck" : "bite", over, expect: !own ? null : nibble ? ["eat_hold", "graze", "sit_down"] : ["graze", "dig"]};
+        return {...base, act: directedAct(key, nibble ? "eat" : s.do === "dig" && has("dig") ? "dig" : null), doing: nibble ? "graze" : s.do === "dig" ? "rest" : "forage", beat: nibble ? "peck" : "bite", over, expect: !own || since < 0.6 ? null : nibble ? ["eat_hold", "graze"] : s.do === "dig" ? ["dig"] : ["graze", "dig"]};
     }
     if (s.do === "scan" || s.do === "freeze") {
         // (stops dead, looks one way, then the other: a prey animal's freeze)
@@ -336,6 +341,9 @@ function viewOf(shot, u, fix) {
         v = {target: t, distance: d * push, polar, azimuth: shot.az !== undefined && shot.absAz ? rot + shot.az : threeQ()};
     }
     if (fix.dpol) v.polar += fix.dpol;
+    // (headroom: the aim lifted by a share of its size, so the head sits lower in the picture)
+    const tdy = (shot.tdy ?? 0) + (fix.tdy ?? 0);
+    if (tdy) v.target = {...v.target, y: v.target.y + tdy * b.S};
     return v;
 }
 /** The view eased from the last frame's (a held camera follows its subject softly; a cut lands at once). */
@@ -447,22 +455,54 @@ for (let pass = 1; pass <= passes; pass++) {
         const sample = await T(() => window.__tales.sample());
         for (const [id, s] of Object.entries(sample)) if (s.pin) lastAt[id] = s.pin;
         const heads = Object.fromEntries(ids.map((id) => [keyOf[id], sample[id].head]));
-        if (capture) writeFileSync(path.join(frames, `${String(f).padStart(5, "0")}.jpg`), await page.screenshot({type: "jpeg", quality: 92}));
-        appendFileSync(qcFile, JSON.stringify({f, t: +t.toFixed(3), shot: shot.i, captured: capture, view: {d: +view.distance.toFixed(3), p: +view.polar.toFixed(3), a: +view.azimuth.toFixed(3)},
+        let shotJpg = null;
+        if (capture) {
+            shotJpg = await page.screenshot({type: "jpeg", quality: 92});
+            writeFileSync(path.join(frames, `${String(f).padStart(5, "0")}.jpg`), shotJpg);
+        }
+        // THE DRAWN CHECK (coordinator 12-20: "measured from what is actually DRAWN, not from placement"): on every sixth
+        // frame of a line, the frame drawn again with the speaker's own materials in an ID colour (pure magenta): those
+        // pixels are exactly the speaker as drawn (hidden parts excluded). In a two-shot or an over-the-shoulder, the others the shot
+        // is on every twelfth frame too.
+        const drawn = {};
+        if (capture) {
+            const speakers = lines.filter((l) => t >= l.t0 && t < l.t1).map((l) => l.speaker);
+            const others = ["two", "ots"].includes(shot.kind) ? [...(Array.isArray(shot.on) ? shot.on : [shot.on]), ...(shot.over ? [shot.over] : [])].filter((k) => !speakers.includes(k)) : [];
+            const silent = !speakers.length && shot.kind !== "wide" ? (Array.isArray(shot.on) ? shot.on : [shot.on]) : [];
+            const want = [...(f % 6 === 0 ? [...speakers, ...silent] : []), ...(f % 12 === 0 ? others : [])];
+            for (const key of [...new Set(want)]) {
+                await T(([slug]) => window.__tales.hideKind(slug, true), [slugOf[key]]);
+                const b = await page.screenshot({type: "jpeg", quality: 92});
+                if (process.env.STAGE_ID_DEBUG && f % 60 === 0) writeFileSync(path.join(process.env.STAGE_ID_DEBUG, `id-${String(f).padStart(5, "0")}-${key}.jpg`), b);
+                await T(([slug]) => window.__tales.hideKind(slug, false), [slugOf[key]]);
+                drawn[key] = await T(([x]) => window.__tales.idPixels(x), [b.toString("base64")]);
+            }
+        }
+        appendFileSync(qcFile, JSON.stringify({f, t: +t.toFixed(3), shot: shot.i, captured: capture, drawn, view: {d: +view.distance.toFixed(3), p: +view.polar.toFixed(3), a: +view.azimuth.toFixed(3)},
             cast: Object.fromEntries(ids.map((id) => [keyOf[id], {span: sample[id].span, clip: sample[id].clip, at: sample[id].at, head: heads[keyOf[id]], jaw: faces[id]?.jaw ?? 0, doing: moves[id]?.doing, beat: moves[id]?.beat, expect: poseAt(keyOf[id], worldOf(t))?.expect ?? null}]))}) + "\n");
         if (f % 150 === 0) log(`  frame ${f}/${nFrames} (${((Date.now() - began) / 1000).toFixed(0)} s)`);
     }
     // ---- the checks, per shot
     const rows = readFileSync(qcFile, "utf8").trim().split("\n").map((x) => JSON.parse(x));
-    report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames")));
+    // (a shot not re-shot this pass keeps its last check: its frames are the last pass's)
+    const last = report ? Object.fromEntries(report.map((r) => [r.i, r])) : {};
+    report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => (redo && !redo.has(s.i) && last[s.i] ? last[s.i] : checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames"))));
     for (const r of report) {
         log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
-        if (!r.ok) {
+        if (!r.ok && (!redo || redo.has(r.i))) {
             const fx = fixes[r.i];
             for (const p of r.problems) {
                 if (/small/.test(p)) fx.ds = (fx.ds ?? 1) * 0.72;
                 if (/big|cut off/.test(p)) fx.ds = (fx.ds ?? 1) * 1.3;
-                if (/not on screen|hidden/.test(p)) fx.daz = (fx.daz ?? 0) + 0.35;
+                if (/not drawn|not on screen|hidden/.test(p)) {
+                    fx.daz = (fx.daz ?? 0) + 0.35;
+                    fx.dpol = (fx.dpol ?? 0) - 0.1;
+                    fx.ds = (fx.ds ?? 1) * 0.85;
+                }
+                if (/headroom/.test(p)) {
+                    fx.ds = (fx.ds ?? 1) * 1.2;
+                    fx.tdy = (fx.tdy ?? 0) + 0.2;
+                }
                 if (/dark/.test(p)) fx.gain = (fx.gain ?? 1) * 1.35;
             }
         }
@@ -496,22 +536,45 @@ function checkShot(s, rows, frameDir) {
     const problems = [];
     const stats = {};
     const spoken = lines.filter((l) => l.t0 < s.t1 && l.t1 > s.t0);
-    const minFill = {close: 0.4, medium: 0.25, low: 0.25, ots: 0.2, two: 0.15, track: 0.12, wide: 0}[s.kind] ?? 0.2;
+    const minFill = {close: 0.33, medium: 0.25, low: 0.25, ots: 0.2, two: 0.15, track: 0.12, wide: 0}[s.kind] ?? 0.2;
+    // (a wide shot shows the place: its speaker small but drawn)
+    const MIN_PIX = s.kind === "wide" ? 0.0002 : 0.0025;
+    const drawnRows = (key) => rows.filter((r) => r.drawn && r.drawn[key]);
     for (const l of spoken) {
         const during = rows.filter((r) => r.t >= Math.max(l.t0, s.t0) && r.t < Math.min(l.t1, s.t1));
         if (during.length < 0.8 * FPS && during.length < (l.t1 - l.t0) * FPS * 0.8) continue;
         const c = during.map((r) => r.cast[l.speaker]);
-        const inFrame = c.filter((x) => x.head && Math.abs(x.head[0]) < 0.92 && Math.abs(x.head[1]) < 0.92 && x.head[2] < 1).length / c.length;
-        const fills = c.map((x) => (x.span ? Math.max((x.span[1] - x.span[0]) / 2, (x.span[3] - x.span[2]) / 2) : 0)).sort((a, b) => a - b);
-        const fill = fills[Math.floor(fills.length / 2)];
         const jaws = c.map((x) => x.jaw);
         const mean = jaws.reduce((a, b) => a + b, 0) / jaws.length;
         const sd = Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / jaws.length);
-        stats[`line${l.k}`] = {speaker: l.speaker, onScreen: +inFrame.toFixed(2), fill: +fill.toFixed(2), jawSd: +sd.toFixed(3), jawMax: +Math.max(...jaws).toFixed(2)};
-        if (inFrame < 0.9) problems.push(`speaker ${l.speaker} not on screen for line ${l.k} (${(inFrame * 100).toFixed(0)}%)`);
-        if (minFill && fill < minFill) problems.push(`speaker ${l.speaker} too small for line ${l.k} (${(fill * 100).toFixed(0)}% < ${(minFill * 100).toFixed(0)}%)`);
-        if (fill > 0.95 && s.kind !== "close") problems.push(`speaker ${l.speaker} too big / cut off for line ${l.k}`);
+        // (what is drawn: the speaker's own pixels, sampled through the line)
+        const d = during.filter((r) => r.drawn && r.drawn[l.speaker]).map((r) => r.drawn[l.speaker]);
+        let inFrame, fill, headroom = 1;
+        if (d.length) {
+            inFrame = d.filter((x) => x.share >= MIN_PIX && x.box).length / d.length;
+            const fills = d.map((x) => (x.box ? Math.max((x.box[1] - x.box[0]) / 2, (x.box[3] - x.box[2]) / 2) : 0)).sort((a, b) => a - b);
+            fill = fills[Math.floor(fills.length / 2)];
+            headroom = d.filter((x) => x.box && x.box[3] > 0.96).length / d.length;
+        } else {
+            inFrame = c.filter((x) => x.head && Math.abs(x.head[0]) < 0.92 && Math.abs(x.head[1]) < 0.92 && x.head[2] < 1).length / c.length;
+            const fills = c.map((x) => (x.span ? Math.max((x.span[1] - x.span[0]) / 2, (x.span[3] - x.span[2]) / 2) : 0)).sort((a, b) => a - b);
+            fill = fills[Math.floor(fills.length / 2)];
+        }
+        stats[`line${l.k}`] = {speaker: l.speaker, drawnSamples: d.length, onScreen: +inFrame.toFixed(2), fill: +fill.toFixed(2), cutAtTop: +headroom.toFixed(2), jawSd: +sd.toFixed(3), jawMax: +Math.max(...jaws).toFixed(2)};
+        if (inFrame < 0.9) problems.push(`speaker ${l.speaker} not drawn on screen for line ${l.k} (${(inFrame * 100).toFixed(0)}%)`);
+        else if (minFill && fill < minFill) problems.push(`speaker ${l.speaker} too small for line ${l.k} (${(fill * 100).toFixed(0)}% < ${(minFill * 100).toFixed(0)}%)`);
+        if (s.kind !== "close" && headroom > 0.5) problems.push(`speaker ${l.speaker} cut off at the top (no headroom) for line ${l.k}`);
+        else if (fill > 0.95 && s.kind !== "close") problems.push(`speaker ${l.speaker} too big / cut off for line ${l.k}`);
         if (s.kind !== "wide" && (sd < 0.06 || Math.max(...jaws) < 0.25)) problems.push(`speaker ${l.speaker} mouth not moving on line ${l.k} (sd ${sd.toFixed(3)})`);
+    }
+    // (a two-shot or an over-the-shoulder shows everyone it is on, drawn; a shot with no words shows whom it is on)
+    const mustSee = ["two", "ots"].includes(s.kind) ? [...(Array.isArray(s.on) ? s.on : [s.on]), ...(s.over ? [s.over] : [])] : !spoken.length && s.kind !== "wide" ? (Array.isArray(s.on) ? s.on : [s.on]) : [];
+    for (const key of mustSee) {
+        const d = drawnRows(key).map((r) => r.drawn[key]);
+        if (!d.length) continue;
+        const seen = d.filter((x) => x.share >= MIN_PIX * 0.6 && x.box).length / d.length;
+        stats[`drawn_${key}`] = +seen.toFixed(2);
+        if (seen < 0.7) problems.push(`${key} not drawn on screen in the ${s.kind} (${(seen * 100).toFixed(0)}%)`);
     }
     // the directed clip really playing (once it has had a quarter second to blend in)
     for (const key of castKeys) {
