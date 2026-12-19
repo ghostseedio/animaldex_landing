@@ -22,6 +22,11 @@ import {islandHours} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
 import type {ArkAnimal, ArkCameraView, ArkLocated, ArkSnapshot} from "@/ark-scene/types";
 import {Vector3, type PerspectiveCamera} from "three";
+import {attachArkCast, type ArkCast} from "@/ark-scene/replay/cast";
+import {recordOfAboard} from "@/ark-scene/replay/event-replay";
+import {arkNowMs} from "@/ark-scene/shared-clock";
+import {planTogetherFilm, togetherBeatAt, type TogetherBeat, type TogetherBody, type TogetherFacts, type TogetherPlan, type TogetherRole} from "@/ark-scene/together-film";
+import {abilitiesOf} from "@/ark-control/species";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -327,6 +332,14 @@ async function main() {
     let index = 0;
     let total = 240;
     let zonePlaces: Point[] = [];
+    /**
+     * FRIENDS-TOGETHER (2026-12-19): a cooperation moment under way (`together`): the plan (`together-film.ts`), who plays each
+     * role, the film's start on the shared clock (null during the unrecorded settle: the poses hold their first moment), the
+     * beat the camera is on and its fixed angle for that beat.
+     */
+    let film: {plan: TogetherPlan; ids: Record<TogetherRole, string | null>; startMs: number | null; beat: TogetherBeat | null; angle: {azimuth: number; polar: number} | null} | null = null;
+    let cast: ArkCast | null = null;
+    const filmT = () => (film?.startMs == null ? 0 : Math.max(0, (arkNowMs() - film.startMs) / 1000));
 
     const exposure = () => {
         const dark = clamp01((1 - daylightAt(islandHours(arkEpochSeconds() * 1000)).daylight) / 0.75);
@@ -376,6 +389,70 @@ async function main() {
         }
         const target = tracked ?? base.target;
         return {target, distance: distance * (1 - 0.05 * ease(u)), polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
+    };
+
+    /**
+     * FRIENDS-TOGETHER: the camera of a cooperation film at its beat (`together-film.ts`): `notice` looks from the lookout's
+     * side toward the hunter (the hunter beyond it in the picture), `react` holds the helped one and the hunter side on, and
+     * `together` both friends. Each beat is a cut: its angle is chosen once (clear of trunks and hills, the scene's
+     * `clearView`), then held while the camera follows and keeps everyone of the beat in the picture.
+     */
+    const filmView = (): ArkCameraView | null => {
+        if (!film) return null;
+        const t = filmT();
+        const beat = togetherBeatAt(film.plan, t);
+        const ats = beat.focus.map((role) => film!.ids[role]).filter((id): id is string => Boolean(id)).map((id) => handle.locate(id)).filter((at): at is ArkLocated => Boolean(at));
+        if (!ats.length) return null;
+        const main = ats[0];
+        const cut = film.beat !== beat;
+        const mids = ats.map(middle);
+        const towardId = beat.toward ? film.ids[beat.toward] : null;
+        const towardAt = towardId ? handle.locate(towardId) : null;
+        const toward = towardAt ? middle(towardAt) : null;
+        const want: Point = {x: mids.reduce((s, p) => s + p.x, 0) / mids.length, y: mids.reduce((s, p) => s + p.y, 0) / mids.length, z: mids.reduce((s, p) => s + p.z, 0) / mids.length};
+        if (cut || !film.angle) {
+            film.beat = beat;
+            tracked = want;
+            let azimuth: number;
+            let polar: number;
+            if (beat.from_side && toward) {
+                // Looking from it toward the hunter: the camera behind it, a little to the side; down from above for a high one.
+                const dx = toward.x - mids[0].x;
+                const dz = toward.z - mids[0].z;
+                azimuth = Math.atan2(-dx, -dz) + 0.35;
+                const up = mids[0].y - main.ground;
+                polar = up > 3 ? 1.0 : up > 1 ? 1.12 : 1.25;
+            } else if (ats.length > 1) {
+                // Side on to the two (the line between them across the picture's height in a tall frame: a three-quarter angle).
+                const dx = mids[1].x - mids[0].x;
+                const dz = mids[1].z - mids[0].z;
+                azimuth = Math.atan2(dx, dz) + Math.PI / 2 - 0.5;
+                polar = 1.18;
+            } else {
+                azimuth = main.yaw + 0.6;
+                polar = 1.2;
+            }
+            const spread = Math.max(...mids.map((p) => Math.hypot(p.x - want.x, p.y - want.y, p.z - want.z)), 0);
+            distance = Math.min(Math.max(spread * 2.4 + Math.max(...ats.map((a) => a.length)) * 3, 0.8), 90);
+            const clear = handle.clearView?.(want, distance, polar, azimuth, ats.map((a) => ({x: a.x, y: a.y, z: a.z}))) ?? {polar, azimuth};
+            film.angle = {azimuth: clear.azimuth, polar: Math.min(Math.max(clear.polar, 0.85), 1.35)};
+            // (A cut lands framed: the fit is run to its end at once, not eased in.)
+            for (let k = 0; k < 6; k++) {
+                const v: ArkCameraView = {target: want, distance, polar: film.angle.polar, azimuth: film.angle.azimuth};
+                let scale = arkFillScale(v, main, ats, aspect(), fov());
+                const span = arkBodiesSpan(v, ats, aspect(), fov());
+                if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.72 || span[3] > 0.72) scale = Math.max(scale, 1.25);
+                distance = Math.min(Math.max(distance * scale, 0.5), 120);
+            }
+        }
+        tracked = tracked ? {x: lerp(tracked.x, want.x, 0.2), y: lerp(tracked.y, want.y, 0.2), z: lerp(tracked.z, want.z, 0.2)} : want;
+        const drift = (t - beat.from) * 0.03;
+        const view: ArkCameraView = {target: tracked, distance, polar: film.angle!.polar, azimuth: film.angle!.azimuth + drift};
+        let scale = arkFillScale(view, main, ats, aspect(), fov());
+        const span = arkBodiesSpan(view, ats, aspect(), fov());
+        if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.72 || span[3] > 0.72) scale = Math.max(scale, 1.25);
+        distance = Math.min(Math.max(lerp(distance, distance * scale, 0.1), 0.5), 120);
+        return {...view, distance};
     };
 
     const onScreen = (id: string | null) => {
@@ -557,11 +634,33 @@ async function main() {
         },
         frame: (quality = 0.9) => {
             const u = total > 1 ? index / (total - 1) : 0;
-            set(viewAt(u));
+            set(film ? filmView() : viewAt(u));
             exposure();
             clock.tick(1000 / FPS);
             const c = canvas();
             const image = c ? c.toDataURL("image/jpeg", quality) : "";
+            if (film) {
+                // FRIENDS-TOGETHER: the beat's lead in the picture (the lookout, then the helped one, then both), and
+                // which of the three were in it (the log's account of the film).
+                const beat = togetherBeatAt(film.plan, filmT());
+                const roles = (["helper", "helped", "hunter"] as const).filter((role) => film!.ids[role]);
+                const inPicture: Record<string, boolean> = {};
+                for (const role of roles) {
+                    const s = onScreen(film.ids[role]);
+                    inPicture[role] = s.in && s.shown;
+                }
+                const lead = film.ids[beat.focus[0]];
+                let hidden: number | null = null;
+                if (lead && index % 6 === 0 && handle.drawnHidden) {
+                    const star = handle.locate(lead);
+                    if (star) {
+                        const slack = hideSlack(star, true);
+                        hidden = handle.drawnHidden([0, 0.3, -0.3].map((k) => ({x: star.x + Math.sin(star.yaw) * star.length * k, z: star.z + Math.cos(star.yaw) * star.length * k, y: star.y + star.height * 0.2, slack})));
+                    }
+                }
+                index += 1;
+                return {index: index - 1, done: index >= total, image, seen: Boolean(lead && inPicture[beat.focus[0]]), hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: beat.name, roles: inPicture, probe: null};
+            }
             // (The picture's own depth, five times a second: how much of the subject's body the drawn frame hid, off the
             // picture or behind a plant or a trunk (`drawnHidden`, the GROWTH recorder's test). Null without the depth.)
             let hidden: number | null = null;
@@ -1043,7 +1142,155 @@ async function main() {
             index = 0;
             return {ok: true, dark: Math.round(exposure() * 100) / 100};
         },
+        /**
+         * FRIENDS-TOGETHER (owner 2026-12-19): a cooperation moment of the engine (`friend_warned` with its chain, a friendship
+         * a save made, fleeing together, settling near a friend), filmed at its own time: the world clock at the event, the
+         * three pinned so they are drawn (`replay/cast.ts`), and from where the scene draws them then, the plan of
+         * `together-film.ts` played through the scene's own puppets (each motion one fact of the chain) while the camera takes
+         * its beats. Then `frame()` until done, and `end()`. Nothing is caught: the engine said nobody was.
+         */
+        together: async (spec: {at: number; helper: string; helped: string; hunter: string | null; facts: TogetherFacts; seconds: number}) => {
+            const roles: Record<TogetherRole, string | null> = {helper: spec.helper, helped: spec.helped, hunter: spec.hunter && byId.has(spec.hunter) ? spec.hunter : null};
+            for (const role of ["helper", "helped"] as const) if (!byId.has(roles[role]!)) throw new Error(`the ${role} ${roles[role]} is not aboard now`);
+            total = Math.round(Math.min(Math.max(spec.seconds, 6), 12) * FPS);
+            // The world at the moment it happened (a few seconds before the warning).
+            offset = spec.at - 3000 - Date.now();
+            pinArkClock(realNow() / 1000);
+            handle.setHours(null);
+            handle.follow(null);
+            handle.setWatchedCut?.(null);
+            const ids = [roles.helper, roles.helped, roles.hunter].filter((id): id is string => Boolean(id));
+            cast ??= attachArkCast(handle as never);
+            cast.bring("together", ids.map((id) => recordOfAboard(byId.get(id)!))).apply();
+            const helped = byId.get(spec.helped)!;
+            if (handle.twoIslands() && handle.island() !== islandOf(helped)) {
+                const flown = handle.crossTo(islandOf(helped));
+                let done = false;
+                void flown.then(() => (done = true), () => (done = true));
+                for (let i = 0; i < 400 && !done; i++) {
+                    clock.tick(1000 / FPS);
+                    await new Promise((resolve) => setTimeout(resolve, 5));
+                }
+            }
+            await handle.preload(Array.from(new Set(ids.map((id) => byId.get(id)?.model_slug).filter((slug): slug is string => Boolean(slug)))));
+            shot = {mode: "animal", subject: spec.helped, with: ids.filter((id) => id !== spec.helped), zone: helped.zone, island: islandOf(helped), why: "friends together"};
+            tracked = null;
+            index = 0;
+            await bringIntoView(spec.helped);
+            // Models in (two minutes at most) and the three drawn (20 s more at most: one the scene keeps undrawn, a
+            // burrower down its den, is filmed where it is), the world held at its moment.
+            const until = realNow() + 120_000;
+            let quiet = 0;
+            let loadedAt = 0;
+            while (realNow() < until) {
+                clock.tick(0);
+                const drawn = ids.every((id) => handle.locate(id)?.shown === true);
+                const loading = handle.loading();
+                if (loading) loadedAt = 0;
+                else if (!loadedAt) loadedAt = realNow();
+                if (loading || !drawn) quiet = 0;
+                else if (!quiet) quiet = realNow();
+                else if (realNow() - quiet > 1200) break;
+                if (loadedAt && realNow() - loadedAt > 20_000) break;
+                await new Promise((resolve) => setTimeout(resolve, 60));
+            }
+            const drawnNow = Object.fromEntries(ids.map((id) => {
+                const at = handle.locate(id);
+                return [id.slice(0, 8), at ? {shown: at.shown ?? null, up: Math.round((at.y - at.ground) * 100) / 100, length: Math.round(at.length * 100) / 100} : null];
+            }));
+            const bodyOf = (id: string | null): TogetherBody | null => {
+                const at = id ? handle.locate(id) : null;
+                if (!id || !at) return null;
+                const slug = byId.get(id)?.model_slug ?? "";
+                return {x: at.x, z: at.z, y: at.y, ground: Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5, yaw: at.yaw, length: Math.max(at.length, 0.05), height: Math.max(at.height, 0.03), flies: Boolean(slug && abilitiesOf(slug).canFly)};
+            };
+            const helperBody = bodyOf(roles.helper);
+            const helpedBody = bodyOf(roles.helped);
+            if (!helperBody || !helpedBody) throw new Error("the friends are not in the scene");
+            const hunterBody = bodyOf(roles.hunter);
+            const plan = planTogetherFilm(spec.facts, helperBody, helpedBody, hunterBody, total / FPS);
+            film = {plan, ids: roles, startMs: null, beat: null, angle: null};
+            // The scene's own puppets play the plan (each from where it is drawn; let go at `end`).
+            for (const role of ["helper", "helped", "hunter"] as const) {
+                const id = roles[role];
+                if (!id || !plan.pose(role, 0)) continue;
+                handle.setRemotePuppet?.(id, {
+                    id,
+                    live: true,
+                    at: () => {
+                        const p = plan.pose(role, filmT());
+                        // (Its height over the ground the scene draws there; on the ground: the scene's own.)
+                        const ground = p && p.lift !== undefined ? handle.groundAt?.(p.x, p.z) ?? null : null;
+                        return p ? {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, ...(p.lift !== undefined && ground !== null && Number.isFinite(ground) ? {base: ground + p.lift} : {}), ...(p.aloft !== undefined ? {aloft: p.aloft} : {}), head: p.head ?? null} : null;
+                    },
+                    clips: () => plan.clips(role, filmT())
+                });
+            }
+            // Two seconds unrecorded: the puppets at their first moment, the camera settled on the first beat.
+            for (let i = 0; i < 2 * FPS; i++) {
+                set(filmView());
+                exposure();
+                clock.tick(1000 / FPS);
+            }
+            film.beat = null;
+            film.startMs = arkNowMs();
+            index = 0;
+            // (The log's check: each one's planned first pose against where the scene draws it now.)
+            const r2 = (n: number) => Math.round(n * 100) / 100;
+            const check = Object.fromEntries((["helper", "helped", "hunter"] as const).filter((role) => roles[role]).map((role) => {
+                const p = plan.pose(role, 0);
+                const at = handle.locate(roles[role]!);
+                const drawn = handle.drawnAt?.(roles[role]!) ?? null;
+                return [role, {plan: p ? [r2(p.x), r2(p.z), r2(p.lift ?? 0)] : null, locate: at ? [r2(at.x), r2(at.y), r2(at.z), at.shown ?? null] : null, drawn: drawn ? [r2(drawn.x), r2(drawn.z)] : null}];
+            }));
+            const cam = debug()?.camera;
+            (check as Record<string, unknown>).camera = cam ? [r2(cam.position.x), r2(cam.position.y), r2(cam.position.z)] : null;
+            (check as Record<string, unknown>).remotes = handle.remotePuppets?.() ?? null;
+            return {fov: Math.round(fov() * 10) / 10, drawn: drawnNow, check, plan: {seconds: plan.seconds, warnAt: plan.warnAt, beats: plan.beats, told: plan.told}, bodies: {helper: helperBody, helped: helpedBody, hunter: hunterBody}, hour: Math.round(islandHours(arkEpochSeconds() * 1000) * 100) / 100, dark: Math.round(exposure() * 100) / 100, world: new Date(arkEpochSeconds() * 1000).toISOString()};
+        },
+        /**
+         * FRIENDS-TOGETHER (Ark snaps, owner 2026-12-19: "you can see them in snaps"): of these friends, the ones the scene
+         * draws within `reach` m of the animal now, nearest first, with their kind's name. Read only.
+         */
+        friendsNear: (id: string, ids: string[], reach = 30) => {
+            const here = handle.locate(id);
+            if (!here) return [];
+            const out: Array<{id: string; name: string; d: number}> = [];
+            for (const other of ids) {
+                const animal = byId.get(other);
+                const at = animal ? handle.locate(other) : null;
+                if (!animal || !at || islandOf(animal) !== islandOf(byId.get(id))) continue;
+                const d = Math.hypot(at.x - here.x, at.y - here.y, at.z - here.z);
+                if (d <= reach) out.push({id: other, name: animal.kind_name || animal.name, d: Math.round(d * 10) / 10});
+            }
+            return out.sort((a, b) => a.d - b.d);
+        },
+        /** FRIENDS-TOGETHER (development): who the scene draws within `reach` m of an animal at a time (a fixture's pick). */
+        near: async (id: string, atMs: number, reach = 60) => {
+            offset = atMs - Date.now();
+            pinArkClock(realNow() / 1000);
+            await bringIntoView(id);
+            for (let i = 0; i < 30; i++) clock.tick(1000 / FPS);
+            const here = handle.locate(id);
+            if (!here) return null;
+            const out: Array<{id: string; name: string; d: number; up: number; shown: boolean | null; flies: boolean}> = [];
+            for (const animal of snapshot.animals) {
+                if (animal.id === id || islandOf(animal) !== islandOf(byId.get(id))) continue;
+                const at = handle.locate(animal.id);
+                if (!at) continue;
+                const d = Math.hypot(at.x - here.x, at.z - here.z);
+                if (d <= reach) out.push({id: animal.id, name: animal.kind_name || animal.name, d: Math.round(d * 10) / 10, up: Math.round((at.y - at.ground) * 10) / 10, shown: at.shown ?? null, flies: Boolean(abilitiesOf(animal.model_slug).canFly)});
+            }
+            offset = pageOffset;
+            return {here: {x: here.x, z: here.z, shown: here.shown ?? null}, near: out.sort((a, b) => a.d - b.d).slice(0, 40)};
+        },
         end: () => {
+            if (film) {
+                for (const id of Object.values(film.ids)) if (id) handle.setRemotePuppet?.(id, null);
+                film = null;
+                cast?.release("together").apply();
+                offset = pageOffset;
+            }
             if (macro !== null) setMacro(null);
             handle.follow(null);
             handle.setWatchedCut?.(null);
