@@ -1,6 +1,6 @@
 {
   "about": "ORDERS (lane orders-chat, 2026-12-18): order-acts.json is the acts each kind can be ordered to do from chat, written by scripts/ark-order-acts.mts from behaviours.ts (behavioursOf, huntsOf, courtsOf) and the recipes' contest displays. It is copied byte for byte to AnimalDex supabase/functions/_shared/ark-orders/order-acts.json and to src/lib/ask-animaldex/ark-orders/order-acts.json. src/lib/ark-order-acts.test.ts checks this hash and that the file is what the script writes now; the AnimalDex test checks the same hash. Change all three together, in both repos.",
   "sha256": {
-    "order-acts.json": "970cb4dbe44468085e8ce74cba7d765516c31678e3eac0f9891604bc1d5121bf"
+    "order-acts.json": "50fe71d314802ee72e36caaa588f7ea4a7c93aab0f695539df82aa6fe09079f1"
   }
 }
