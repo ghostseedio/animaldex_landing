@@ -287,11 +287,14 @@ def main(rd):
     last = Image.open(f"{work}/frames/{frames[-1]}").convert("RGB")
     card_bg = Image.blend(last.filter(ImageFilter.GaussianBlur(22)), Image.new("RGB", last.size, (8, 12, 20)), 0.5)
 
+    # each line's start in the film (the shots' lines: the scene plan's, or one a shot)
+    line_at = {l["k"]: l["at"] for x in shots for l in x.get("lines", [])}
     # caption chunks: up to 5 words, in clip time
     chunks = []
     for line in tl["lines"]:
-        shot = next(x for x in shots if x["line"] == line["k"])
-        off = shot["voiceAt"] - line["t0"]
+        if line["k"] not in line_at:
+            continue
+        off = line_at[line["k"]] - line["t0"]
         words = [{"w": w["w"], "t0": w["t0"] + off, "t1": w["t1"] + off} for w in line["words"]]
         for i in range(0, len(words), 5):
             part = words[i:i + 5]
@@ -300,6 +303,14 @@ def main(rd):
     big, cap, small, tag = font(88), font(66), font(30), font(34)
     mono = ImageFont.truetype(MONO, 36)
     turn = next((x for x in shots if x.get("slowmo")), None)
+    qc = {e["i"]: e for e in json.load(open(f"{rd}/film-qc.json"))} if os.path.exists(f"{rd}/film-qc.json") else {}
+    # the first shot each character is in (as the subject: 0, or the subject's companion: 1)
+    intro = {}
+    for sh in shots:
+        beat = cut["beats"][sh["beat"]]
+        for key, k0 in ((sh["speaker"], 0), ((beat.get("with") or {}).get("key"), 1)):
+            if key and key in cast and key not in intro and not sh.get("establishing"):
+                intro[key] = (sh, k0)
     out_dir = f"{work}/final"
     os.makedirs(out_dir)
     poster = None
@@ -334,9 +345,33 @@ def main(rd):
                 words = [(w["w"], w["t0"] <= t) for w in c["words"]]
                 rows = wrap(d, words, cap, 920)
                 y = int(H * 0.66)
-                name = cast[c["who"]]["name"].upper()
-                centred(d, name, tag, y - 58, colour[c["who"]], 4)
-                draw_words(d, rows, cap, y, colour[c["who"]])
+                if c["who"] == "narrator":
+                    draw_words(d, rows, cap, y, (230, 230, 230))
+                else:
+                    name = cast[c["who"]]["name"].upper()
+                    centred(d, name, tag, y - 58, colour[c["who"]], 4)
+                    draw_words(d, rows, cap, y, colour[c["who"]])
+            # WHO'S WHO (owner 12-19): a name tag over each character the first time it is on screen, for 2.6 s
+            for key, (sh, k0) in intro.items():
+                if not (sh["start"] + 0.2 <= t < sh["start"] + min(2.8, sh["seconds"])):
+                    continue
+                q = qc.get(sh["i"], {}).get("screens") or []
+                j = min(int((t - sh["start"]) * FPS / 3), len(q) - 1) if q else -1
+                pos = q[j][k0] if j >= 0 and q[j] else None
+                if not pos:
+                    continue
+                px, py = (pos[0] + 1) / 2 * W, (1 - pos[1]) / 2 * H - 150
+                label = cast[key]["name"].upper()
+                tw = text_w(d, label, tag)
+                ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
+                od = ImageDraw.Draw(ov)
+                x0 = min(max(px - tw / 2 - 18, 24), W - tw - 60)
+                y0 = min(max(py - 30, 200), H * 0.58)
+                od.rounded_rectangle([x0, y0, x0 + tw + 36, y0 + 56], radius=14, fill=(8, 12, 20, 200))
+                od.polygon([(px - 12, y0 + 56), (px + 12, y0 + 56), (px, y0 + 76)], fill=(8, 12, 20, 200))
+                img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+                d = ImageDraw.Draw(img)
+                d.text((x0 + 18, y0 + 9), label, font=tag, fill=colour[key])
             if poster is None and t >= 0.6:
                 poster = img.copy()
         else:
@@ -358,14 +393,15 @@ def main(rd):
     voice = load_audio(f"{rd}/voice/dialogue.wav")
     mix_voice = np.zeros(int(total * SR) + SR)
     for line in tl["lines"]:
-        shot = next(x for x in shots if x["line"] == line["k"])
+        if line["k"] not in line_at:
+            continue
         a, b = max(0, int((line["t0"] - 0.03) * SR)), min(len(voice), int((line["t1"] + 0.06) * SR))
         seg = voice[a:b].copy()
         fade = min(len(seg) // 4, int(0.015 * SR))
         if fade > 0:
             seg[:fade] *= np.linspace(0, 1, fade)
             seg[-fade:] *= np.linspace(1, 0, fade)
-        place(mix_voice, seg, shot["voiceAt"] - 0.03, 1.0)
+        place(mix_voice, seg, line_at[line["k"]] - 0.03, 1.0)
     end_at = body / FPS
     slow_from = turn["start"] if turn else end_at * 0.5
     slow_to = turn["start"] + turn["seconds"] if turn else slow_from
@@ -407,8 +443,9 @@ def main(rd):
     # ducking: music and effects step back under every word
     env = np.zeros(len(mix_voice))
     for line in tl["lines"]:
-        shot = next(x for x in shots if x["line"] == line["k"])
-        a, b = int((shot["voiceAt"] - 0.1) * SR), int((shot["voiceAt"] + line["t1"] - line["t0"] + 0.15) * SR)
+        if line["k"] not in line_at:
+            continue
+        a, b = int((line_at[line["k"]] - 0.1) * SR), int((line_at[line["k"]] + line["t1"] - line["t0"] + 0.15) * SR)
         env[max(0, a):b] = 1
     env = lowpass(env, 8)
     n = int(total * SR)

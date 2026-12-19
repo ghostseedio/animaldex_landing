@@ -90,15 +90,47 @@ const LOOKS = {
 };
 const castBy = new Map(cut.cast.map((c) => [c.key, c]));
 const animalOf = (beat, key) => (beat.focus.key === key ? beat.focus.animalId : beat.with?.key === key ? beat.with.animalId : castBy.get(key)?.individual ?? null);
-const PRE = 0.3;
-const POST = 0.3;
 const shots = [];
 let clock = 0;
+if (!flag("per-line")) {
+    // MOVIE PACING (owner 12-19: "slower, like a real movie scene, not fast cuts"): ONE held shot per film beat, timed by
+    // the scene's audio plan (scene_audio.py: ambience first, breaths between speakers, silence before the turn); the
+    // first beat opens on an establishing shot of the place, then comes in on who it is about.
+    const planFile = path.join(out, "scene-plan.json");
+    const r = spawnSync("python3", [path.join(here, "scene_audio.py"), path.join(out, "cut.json"), voiceDir, path.join(out, "scene")], {stdio: "inherit"});
+    if (r.status !== 0) throw new Error("scene plan failed");
+    const plan = JSON.parse(readFileSync(path.join(out, "scene-plan.json"), "utf8"));
+    writeFileSync(planFile, JSON.stringify(plan, null, 1));
+    const OPENING = 2.2;
+    for (const pb of plan.beats) {
+        const beat = cut.beats[pb.i];
+        const focusKey = beat.focus.key;
+        const base = {
+            beat: pb.i,
+            speaker: focusKey,
+            subject: beat.focus.animalId,
+            with: beat.with && beat.with.animalId !== beat.focus.animalId ? [beat.with.animalId] : [],
+            species: castBy.get(focusKey)?.speciesId ?? null,
+            sfx: beat.sfx ?? [],
+            worldMs: beat.worldMs - 2500,
+        };
+        const lines = pb.lines.map((l) => ({k: l.k, at: l.at, speaker: l.speaker}));
+        if (pb.i === 0 && pb.seconds > OPENING + 1.5) {
+            // (the establishing shot: the place, wide, before the first word)
+            shots.push({...base, i: shots.length, camera: "wide", marker: null, slowmo: false, start: pb.start, seconds: OPENING, lines: lines.filter((l) => l.at < pb.start + OPENING), establishing: true});
+            shots.push({...base, i: shots.length, camera: beat.camera === "wide" ? "two" : beat.camera, marker: beat.marker, slowmo: false, start: pb.start + OPENING, seconds: Math.round((pb.seconds - OPENING) * 1000) / 1000, lines: lines.filter((l) => l.at >= pb.start + OPENING), worldMs: base.worldMs + OPENING * 1000});
+        } else {
+            shots.push({...base, i: shots.length, camera: beat.camera, marker: beat.marker, slowmo: Boolean(beat.slowmo && pb.turn), start: pb.start, seconds: pb.seconds, lines});
+        }
+    }
+    clock = plan.body;
+} else {
+const PRE = 0.3;
+const POST = 0.3;
 timeline.lines.forEach((line, i) => {
     const beat = cut.beats[line.beat];
     const firstOfBeat = i === 0 || timeline.lines[i - 1].beat !== line.beat;
     const next = timeline.lines[i + 1];
-    // (the hook: its line in the first tenth of a second)
     // (a breath between speakers, as people talk; a short one when the same speaker goes on)
     const pre = i === 0 ? 0.05 : firstOfBeat ? PRE : timeline.lines[i - 1].speaker !== line.speaker ? 0.32 : 0.12;
     const gapAfter = next ? Math.max(0, next.t0 - line.t1) : 0;
@@ -107,26 +139,13 @@ timeline.lines.forEach((line, i) => {
     const subject = animalOf(beat, speaker);
     const other = speaker === beat.focus.key ? beat.with?.animalId ?? null : beat.focus.animalId;
     const camera = firstOfBeat ? beat.camera : (line.direction ?? []).some((d) => ["shouting", "gasps", "panicked", "scared"].includes(d)) ? "close" : "single";
-    shots.push({
-        i,
-        beat: line.beat,
-        line: line.k,
-        speaker,
-        subject,
-        with: other && other !== subject ? [other] : [],
-        species: castBy.get(speaker)?.speciesId ?? null,
-        camera,
-        slowmo: line.beat === cut.turnBeat && firstOfBeat,
-        marker: firstOfBeat ? beat.marker : null,
-        sfx: firstOfBeat ? beat.sfx : [],
-        start: Math.round(clock * 1000) / 1000,
-        seconds: Math.round(seconds * 1000) / 1000,
-        voiceAt: Math.round((clock + pre) * 1000) / 1000,
-        // (the beat's real moment; later lines of one beat a few seconds on, so the world keeps moving)
-        worldMs: beat.worldMs - 2500 + Math.round((line.t0 - (timeline.lines.find((l) => l.beat === line.beat)?.t0 ?? line.t0)) * 1000),
-    });
+    shots.push({i, beat: line.beat, speaker, subject, with: other && other !== subject ? [other] : [], species: castBy.get(speaker)?.speciesId ?? null, camera,
+        slowmo: line.beat === cut.turnBeat && firstOfBeat, marker: firstOfBeat ? beat.marker : null, sfx: firstOfBeat ? beat.sfx : [],
+        start: Math.round(clock * 1000) / 1000, seconds: Math.round(seconds * 1000) / 1000, lines: [{k: line.k, at: Math.round((clock + pre) * 1000) / 1000, speaker}],
+        worldMs: beat.worldMs - 2500 + Math.round((line.t0 - (timeline.lines.find((l) => l.beat === line.beat)?.t0 ?? line.t0)) * 1000)});
     clock += seconds;
 });
+}
 writeFileSync(path.join(out, "shots.json"), JSON.stringify({shots, total: clock}, null, 1));
 log(`${shots.length} shots, ${clock.toFixed(1)} s before the end card`);
 
@@ -185,6 +204,21 @@ if (!flag("skip-film")) {
         const failed = await page.evaluate(() => window.__clipsError ?? null);
         if (failed) throw new Error(`the page failed: ${failed}`);
         const only = arg("reshoot", "") ? new Set(arg("reshoot", "").split(",").map(Number)) : null;
+        // THE SIDE OF THE ACTION (owner 12-19: "hard to follow"; the 180-degree rule): the camera keeps one side of the line
+        // between the two main characters for the whole scene, so who is where on screen stays put.
+        let sceneAzimuth = null;
+        {
+            const lead = cut.cast.find((c) => c.role === "lead") ?? cut.cast[0];
+            const foe = cut.cast.find((c) => c.role === "foe" && c.key !== lead.key) ?? cut.cast.find((c) => c.key !== lead.key);
+            if (lead && foe) {
+                await page.evaluate((ms) => window.__clips.worldAt(ms), shots[0].worldMs);
+                const at = await page.evaluate((ids) => window.__clips.positions(ids), [lead.individual, foe.individual]);
+                const a = at[lead.individual];
+                const b = at[foe.individual];
+                if (a && b && Math.hypot(b.x - a.x, b.z - a.z) > 0.5) sceneAzimuth = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2;
+            }
+            log(`scene side: ${sceneAzimuth === null ? "each shot its own" : `azimuth ${sceneAzimuth.toFixed(2)}`}`);
+        }
         for (const shot of shots) {
             const file = path.join(shotDir, `shot-${String(shot.i).padStart(2, "0")}.mp4`);
             if (only && !only.has(shot.i) && existsSync(file)) continue;
@@ -199,7 +233,7 @@ if (!flag("skip-film")) {
             let best = null;
             const take = file.replace(/\.mp4$/, "-take.mp4");
             // (round it first; then the same animal a little later in Ark time, when it has stepped out of the reeds)
-            for (const [turn, later] of [[0, 0], [2.1, 0], [-2.1, 0], [Math.PI, 0], [0, 120_000], [2.1, 240_000]]) {
+            for (const [turn, later] of sceneAzimuth === null ? [[0, 0], [2.1, 0], [-2.1, 0], [Math.PI, 0], [0, 120_000], [2.1, 240_000]] : [[0, 0], [0.5, 0], [-0.5, 0], [0, 90_000], [0.5, 180_000], [-0.5, 300_000]]) {
                 // (a beat in the Ark's dark (18:30-06:00 UTC) is filmed in that day's late-afternoon light, each animal at its
                 // home: a story film needs to be seen; the words still tell what happened when)
                 let worldMs = shot.worldMs;
@@ -213,7 +247,7 @@ if (!flag("skip-film")) {
                 worldMs += later;
                 const world = await page.evaluate((ms) => window.__clips.worldAt(ms), worldMs);
                 const base = LOOKS[shot.camera] ?? LOOKS.single;
-                const look = {...base, azimuth: (base.azimuth ?? 0) + turn, cone: 0.75};
+                const look = {...base, azimuth: (base.azimuth ?? 0) * (sceneAzimuth === null ? 1 : 0.35) + turn, cone: 0.75, ...(sceneAzimuth === null ? {} : {azimuthAbs: sceneAzimuth})};
                 let prepared = await page.evaluate(([t, s, l]) => window.__clips.prepare(t, s, {look: l, shownWait: 15000}), [target, filmSeconds, look]);
                 for (const alt of targets.slice(1)) {
                     if (prepared.shot.mode !== "zone") break;
@@ -222,6 +256,8 @@ if (!flag("skip-film")) {
                     target = alt;
                     prepared = await page.evaluate(([t, s, l]) => window.__clips.prepare(t, s, {look: l, shownWait: 15000}), [alt, filmSeconds, {...LOOKS.close, azimuth: turn, cone: 0.75}]);
                 }
+                // (the scene's teleport watch, from this shot's first frame: any animal on screen that jumps further than its kind can go)
+                await page.evaluate(() => window.__arkDebug?.teleportsReset?.());
                 const encoder = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(FPS), take], {stdio: ["pipe", "ignore", "pipe"]});
                 const done = new Promise((resolve, reject) => encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}`)))));
                 let frames = 0;
@@ -230,6 +266,7 @@ if (!flag("skip-film")) {
                 let clear = 0;
                 let clutter = 0;
                 const poses = [];
+                const screens = [];
                 for (;;) {
                     const frame = await page.evaluate(() => window.__clips.frame(0.92));
                     const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
@@ -237,6 +274,7 @@ if (!flag("skip-film")) {
                     frames += 1;
                     if (frame.seen) seen += 1;
                     poses.push(frame.pose ?? null);
+                    screens.push([frame.screen ?? null, frame.screen2 ?? null]);
                     // (leaves at the lens: the picture's flat blocks, a few times a shot)
                     if (frames % 12 === 1) clutter = Math.max(clutter, await page.evaluate(() => Math.max(window.__clips.clutter(), window.__clips.smooth() - 0.27)));
                     if (frame.hidden !== null && frame.hidden !== undefined) {
@@ -250,15 +288,18 @@ if (!flag("skip-film")) {
                 await page.evaluate(() => window.__clips.end());
                 const visible = looked ? clear / looked : 1;
                 const motion = backwardsShare(poses);
-                entry = {i: shot.i, camera: shot.camera, turn, later, relit: worldMs !== shot.worldMs, reaction: target !== targets[0], mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100, moving: motion.moving, backwards: motion.backwards};
-                log(`  shot ${shot.i} ${shot.camera}${turn ? ` (turned ${turn.toFixed(1)})` : ""}${later ? ` (+${later / 1000} s)` : ""} ${castBy.get(shot.speaker)?.name}: ${prepared.shot.mode}, world ${world.slice(5, 16)} hour ${prepared.hour}, in picture ${(entry.seen * 100).toFixed(0)}%, not hidden ${(visible * 100).toFixed(0)}%, leaves at the lens ${(clutter * 100).toFixed(0)}%, moving ${(motion.moving * 100).toFixed(0)}% backwards ${(motion.backwards * 100).toFixed(0)}%`);
+                const tp = await page.evaluate(() => window.__arkDebug?.teleports?.() ?? null);
+                const jumps = tp ? tp.jumps : 0;
+                const causes = tp ? Object.entries(tp.byCause).filter(([, n]) => n > 0).map(([c, n]) => `${c} ${n}`).join(", ") : "n/a";
+                entry = {i: shot.i, camera: shot.camera, turn, later, relit: worldMs !== shot.worldMs, reaction: target !== targets[0], mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100, moving: motion.moving, backwards: motion.backwards, jumps, causes, recent: tp?.recent?.slice(-5) ?? [], screens: screens.filter((_, k) => k % 3 === 0)};
+                log(`  shot ${shot.i} ${shot.camera}${turn ? ` (turned ${turn.toFixed(1)})` : ""}${later ? ` (+${later / 1000} s)` : ""} ${castBy.get(shot.speaker)?.name}: ${prepared.shot.mode}, world ${world.slice(5, 16)} hour ${prepared.hour}, in picture ${(entry.seen * 100).toFixed(0)}%, not hidden ${(visible * 100).toFixed(0)}%, leaves at the lens ${(clutter * 100).toFixed(0)}%, moving ${(motion.moving * 100).toFixed(0)}% backwards ${(motion.backwards * 100).toFixed(0)}%, jumps ${jumps}${jumps ? ` (${causes})` : ""}`);
                 // (every angle tried is kept only if it is the best so far: in the picture, not hidden, no leaves at the lens)
-                const score = entry.seen * visible * (1 - Math.min(clutter * 4, 1)) * (motion.backwards > 0.25 ? 0.2 : 1);
+                const score = entry.seen * visible * (1 - Math.min(clutter * 4, 1)) * (motion.backwards > 0.25 ? 0.2 : 1) * (jumps > 0 ? 0.3 : 1);
                 if (!best || score > best.score) {
                     best = {score, entry};
                     renameSync(take, file);
                 }
-                if (entry.seen >= 0.7 && visible >= 0.7 && clutter <= 0.08 && motion.backwards <= 0.25) break;
+                if (entry.seen >= 0.7 && visible >= 0.7 && clutter <= 0.08 && motion.backwards <= 0.25 && jumps === 0) break;
             }
             entry = best.entry;
             if (existsSync(take)) rmSync(take);

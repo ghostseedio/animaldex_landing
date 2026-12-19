@@ -506,11 +506,16 @@ async function main() {
             }
             return blocks ? smooth / blocks : 0;
         },
+        /** STORY-DIRECTOR: where these animals are now (world x, z), for a scene's side of the action. */
+        positions: (ids: string[]) => Object.fromEntries(ids.map((id) => {
+            const at = handle.locate(id);
+            return [id, at ? {x: at.x, z: at.z} : null];
+        })),
         worldAt: (ms: number | null) => {
             offset = ms === null ? pageOffset : ms - Date.now();
             return new Date(realNow()).toISOString();
         },
-        prepare: async (target: ClipTarget, seconds: number, opts: {shownWait?: number; look?: {azimuth?: number; polar?: number; scale?: number; fill?: {least: number; most: number}; cone?: number}} = {}) => {
+        prepare: async (target: ClipTarget, seconds: number, opts: {shownWait?: number; look?: {azimuth?: number; azimuthAbs?: number; polar?: number; scale?: number; fill?: {least: number; most: number}; cone?: number}} = {}) => {
             total = Math.round(seconds * FPS);
             lookFill = null;
             coneTan = opts.look?.cone ?? 0.24;
@@ -575,7 +580,8 @@ async function main() {
                 const length = Math.max(first.length, 0.05);
                 distance = Math.min(Math.max(length * 3.2 + 0.3, 0.45), 60);
                 // From in front and to one side of it (its face, not its back), clear of trunks and hills.
-                const want = first.yaw + 0.6;
+                // (STORY-DIRECTOR: a scene keeps one side of the action, the 180-degree rule: its own azimuth, turned a little)
+                const want = opts.look?.azimuthAbs !== undefined ? opts.look.azimuthAbs + (opts.look.azimuth ?? 0) : first.yaw + 0.6;
                 const places = bodies().map((at) => ({x: at.x, y: at.y, z: at.z}));
                 const clear = handle.clearView?.(middle(first), distance, 1.2, want, places) ?? {polar: 1.2, azimuth: want};
                 base = {target: middle(first), distance, polar: Math.min(Math.max(clear.polar, 1.0), 1.32), azimuth: clear.azimuth};
@@ -583,7 +589,7 @@ async function main() {
                 lookFill = opts.look?.fill ?? null;
                 if (opts.look) {
                     distance = Math.min(Math.max(distance * (opts.look.scale ?? 1), 0.4), 90);
-                    base = {...base, distance, polar: Math.min(Math.max(opts.look.polar ?? base.polar, 0.9), 1.5), azimuth: base.azimuth + (opts.look.azimuth ?? 0)};
+                    base = {...base, distance, polar: Math.min(Math.max(opts.look.polar ?? base.polar, 0.9), 1.5), azimuth: base.azimuth + (opts.look.azimuthAbs !== undefined ? 0 : opts.look.azimuth ?? 0)};
                 }
                 // The scene's own follow keeps its detail and height (a flyer); the town's walls between are not drawn.
                 handle.follow(next.subject);
@@ -644,8 +650,14 @@ async function main() {
             index += 1;
             const probe = (index - 1) % FPS === 0 ? {screen: [Math.round(seen.x * 100) / 100, Math.round(seen.y * 100) / 100], shown: seen.shown, at: seen.at, camera: eye()} : null;
             return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe,
-                // STORY-DIRECTOR: where the subject is drawn and which way it faces (the renderer's backwards-motion check)
-                pose: at ? {x: at.x, z: at.z, yaw: at.yaw, length: at.length} : null};
+                // STORY-DIRECTOR: where the subject is drawn and which way it faces (the renderer's backwards-motion check), and
+                // where it and its first companion are in the picture (-1..1; the name tags of the film's first seconds)
+                pose: at ? {x: at.x, z: at.z, yaw: at.yaw, length: at.length} : null,
+                screen: seen.in ? [Math.round(seen.x * 1000) / 1000, Math.round(seen.y * 1000) / 1000] : null,
+                screen2: (() => {
+                    const o = shot?.with?.[0] ? onScreen(shot.with[0]) : null;
+                    return o && o.in && o.shown ? [Math.round(o.x * 1000) / 1000, Math.round(o.y * 1000) / 1000] : null;
+                })()};
         },
         /**
          * Ark snaps (`scripts/ark-snaps/shoot.mjs`): what the scene itself says of an animal now, for the words beside its

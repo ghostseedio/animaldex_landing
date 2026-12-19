@@ -73,6 +73,7 @@ def remaining_characters():
 
 
 def lines_of(cut):
+    """Every line in story order: {beat, k, speaker (a cast key or 'narrator'), text, direction}."""
     out = []
     for bi, beat in enumerate(cut["beats"]):
         for line in beat["lines"]:
@@ -191,7 +192,194 @@ def elevenlabs_v3_dialogue(cut, lines, out_dir):
     return mp3, timed, {"provider": "elevenlabs_v3_dialogue", "model": "eleven_v3", "characters": chars, "seed": seed, "stability": STABILITY, "voices": voices}
 
 
-PROVIDERS = {"elevenlabs_v3_dialogue": elevenlabs_v3_dialogue}
+# ------------------------------------------------------------------ provider: Google Gemini TTS (owner 12-19: "do Gemini first")
+# One call per line (a speaker each, the line's direction in plain words), the account's existing GEMINI_API_KEY (prepaid and
+# shared with production: a hard cap of calls a take, stop on the first refusal). 24 kHz PCM back; the line's words are spread
+# over its spoken span by their length (Gemini returns no word times). Cost: ~$0.01 a clip.
+# (gemini-3.8-flash-tts reads any direction aloud, tags too; 2.5 Flash TTS takes Google's structured prompt and speaks only
+# the transcript: tested 2026-12-19, transcribed back)
+GEMINI_MODEL = os.environ.get("STORY_GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+GEMINI_MAX_CALLS = 14
+# Prebuilt voices by archetype (distinct per speaker, as the ElevenLabs pools): name -> gender.
+GV = {"Umbriel": "m", "Algenib": "m", "Charon": "m", "Achird": "m", "Iapetus": "m", "Orus": "m", "Puck": "m", "Fenrir": "m",
+      "Sadaltager": "m", "Schedar": "m", "Zubenelgenubi": "m", "Alnilam": "m", "Enceladus": "m", "Algieba": "m", "Rasalgethi": "m", "Sadachbia": "m",
+      "Laomedeia": "f", "Kore": "f", "Leda": "f", "Aoede": "f", "Despina": "f", "Sulafat": "f", "Callirrhoe": "f", "Autonoe": "f",
+      "Erinome": "f", "Achernar": "f", "Gacrux": "f", "Pulcherrima": "f", "Vindemiatrix": "f"}
+GPOOLS = {"ancient_reptile": ["Algenib", "Gacrux", "Charon"], "serpent": ["Algieba", "Despina"], "apex_big_cat": ["Alnilam", "Orus"],
+          "bear": ["Algenib", "Schedar"], "raptor": ["Orus", "Kore"], "swift_hunter": ["Fenrir", "Erinome"], "waterbird": ["Umbriel", "Aoede", "Despina"],
+          "songbird": ["Laomedeia", "Leda", "Puck"], "small_forager": ["Leda", "Puck", "Autonoe"], "tiny_worker": ["Autonoe", "Puck"],
+          "trickster": ["Puck", "Sadachbia", "Laomedeia"], "quirky_amphibian": ["Zubenelgenubi", "Puck"], "hooved_grazer": ["Achird", "Callirrhoe"],
+          "gentle_giant": ["Sulafat", "Iapetus"], "great_ape": ["Sadaltager", "Sulafat"], "pack_canine": ["Achird", "Kore"], "cool_cat": ["Despina", "Algieba"],
+          "cool_shark": ["Algieba", "Kore"], "night_owl": ["Achernar", "Enceladus"], "ocean_giant": ["Charon", "Gacrux"], "ocean_glider": ["Aoede", "Vindemiatrix"],
+          "playful_marine": ["Laomedeia", "Puck"], "delicate_flutter": ["Achernar", "Leda"], "sleepy": ["Enceladus", "Vindemiatrix"]}
+NARRATOR_GEMINI = "Charon"
+
+
+def gemini_cast(cut):
+    used, genders, out = set(), {"m": 0, "f": 0}, {}
+    for c in cut["cast"]:
+        v = c.get("voice") or {}
+        if v.get("gemini"):
+            out[c["key"]] = v["gemini"]
+            used.add(v["gemini"])
+    for c in cut["cast"]:
+        if c["key"] in out:
+            continue
+        pool = [n for n in GPOOLS.get((c.get("voice") or {}).get("archetype") or "", []) if n not in used] or [n for n in GV if n not in used]
+        least = min(genders[GV[n]] for n in pool)
+        pick = next(n for n in pool if genders[GV[n]] == least)
+        out[c["key"]] = pick
+        used.add(pick)
+        genders[GV[pick]] += 1
+    out["narrator"] = NARRATOR_GEMINI if NARRATOR_GEMINI not in used else next(n for n in ("Iapetus", "Sadaltager", "Schedar") if n not in used)
+    return out
+
+
+def _gemini_key():
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        for line in open("/Users/lennybeadle/AnimalDex-landing/.env"):
+            if line.startswith("GEMINI_API_KEY="):
+                key = line.split("=", 1)[1].strip().strip('"')
+    if not key:
+        raise SystemExit("no GEMINI_API_KEY")
+    return key
+
+
+ZONE_PLACE = {"river_lake": "a river", "wetland": "a swamp", "grassland": "open grassland", "woodland": "a wood", "rainforest": "a jungle",
+              "desert": "a desert", "mountains": "the mountains", "polar": "the snow", "seashore": "a beach", "farm_garden": "a meadow"}
+
+
+def _gemini_prompt(cut, line):
+    """Google's structured TTS prompt (profile, scene, director's notes, transcript): only the transcript is spoken."""
+    if line["speaker"] == "narrator":
+        name, who = "Narrator", "A warm, calm nature-documentary narrator."
+    else:
+        c = next(x for x in cut["cast"] if x["key"] == line["speaker"])
+        name, who = c["name"], (c.get("performance") or f"A {c['name'].lower()}.")
+    beat = cut["beats"][line["beat"]]
+    mood = line["direction"][0] if line.get("direction") else "natural"
+    return (f"# AUDIO PROFILE: {name}\n{who[0].upper() + who[1:]}\n\n"
+            f"## THE SCENE: {ZONE_PLACE.get(cut.get('zone') or '', 'the wild')}\n{beat.get('whatHappens', '')}\n\n"
+            f"### DIRECTOR'S NOTES\nStyle: {mood}, natural and conversational, like a real actor in a film scene. Unforced.\n"
+            f"Pace: natural, with the pauses a real person takes.\n\n#### TRANSCRIPT\n{line['text']}")
+
+
+def gemini_tts(cut, lines, out_dir):
+    import base64 as b64
+    if len(lines) > GEMINI_MAX_CALLS:
+        raise SystemExit(f"Gemini: {len(lines)} lines over the cap of {GEMINI_MAX_CALLS}")
+    out_dir = os.path.abspath(out_dir)
+    voices = gemini_cast(cut)
+    key = _gemini_key()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    parts = []
+    for line in lines:
+        wav = os.path.join(out_dir, f"line-{line['k']:02d}.wav")
+        if os.path.exists(wav) and os.path.exists(wav + ".json") and json.load(open(wav + ".json")).get("voice") == voices[line["speaker"]] and json.load(open(wav + ".json")).get("text") == line["text"]:
+            parts.append((line, wav, {}))
+            continue
+        body = {"contents": [{"parts": [{"text": _gemini_prompt(cut, line)}]}],
+                "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voices[line["speaker"]]}}}}}
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        try:
+            d = json.load(urllib.request.urlopen(req, timeout=120, context=CTX))
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Gemini TTS refused (HTTP {e.code}): {e.read()[:300].decode('utf-8', 'replace')} - stopped, nothing more spent")
+        inline = next(p["inlineData"] for p in d["candidates"][0]["content"]["parts"] if "inlineData" in p)
+        raw = os.path.join(out_dir, f"line-{line['k']:02d}.pcm")
+        open(raw, "wb").write(b64.b64decode(inline["data"]))
+        wav = os.path.join(out_dir, f"line-{line['k']:02d}.wav")
+        rate = int((inline.get("mimeType", "").split("rate=") + ["24000"])[1].split(";")[0] or 24000)
+        # (its leading and trailing silence trimmed, 48 kHz)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", raw, "-af",
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=48000",
+                        "-ac", "1", wav], check=True)
+        os.remove(raw)
+        usage = d.get("usageMetadata", {})
+        json.dump({"voice": voices[line["speaker"]], "text": line["text"], "usage": usage}, open(wav + ".json", "w"))
+        parts.append((line, wav, usage))
+    # one take: the lines back to back with a short gap (the shot plan spaces them as the scene needs)
+    gap = 0.35
+    listing = os.path.join(out_dir, "concat.txt")
+    sil = os.path.join(out_dir, "gap.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=mono", "-t", str(gap), sil], check=True)
+    with open(listing, "w") as f:
+        for _, wav, _ in parts:
+            f.write(f"file '{wav}'\nfile '{sil}'\n")
+    take = os.path.join(out_dir, "take.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", listing, "-ac", "1", "-ar", "48000", take], check=True)
+    timed, t = [], 0.0
+    tokens = 0
+    for line, wav, usage in parts:
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav], capture_output=True, text=True, check=True).stdout)
+        words = line["text"].split()
+        total = sum(len(w) + 1 for w in words) or 1
+        acc, ws = 0, []
+        for w in words:
+            w0 = t + dur * acc / total
+            acc += len(w) + 1
+            ws.append({"w": w, "t0": round(w0, 3), "t1": round(t + dur * acc / total, 3)})
+        timed.append({**line, "t0": round(t, 3), "t1": round(t + dur, 3), "words": ws})
+        t += dur + gap
+        tokens += int(usage.get("candidatesTokenCount", 0)) + int(usage.get("promptTokenCount", 0))
+    return take, timed, {"provider": "gemini_tts", "model": GEMINI_MODEL, "voices": voices, "tokens": tokens, "characters": sum(len(l["text"]) for l in lines)}
+
+
+# ------------------------------------------------------------------ provider: ElevenLabs per line (v4 / v4 Turbo / any model)
+# One text-to-speech call a line on the cast's natural voices, the neighbouring lines given as context (previous_text /
+# next_text) so the reads join up; the line's direction as one plain-word tag where the model takes tags (v3/v4), none else.
+EL_MODEL = os.environ.get("STORY_EL_MODEL", "eleven_v4")
+
+
+def elevenlabs_lines(cut, lines, out_dir):
+    import base64 as b64
+    out_dir = os.path.abspath(out_dir)
+    voices = cast_voices(cut)
+    voices.setdefault("narrator", V["george"][0])
+    chars = sum(len(l["text"]) for l in lines)
+    left, sub = remaining_characters()
+    if chars > left - RESERVE:
+        raise SystemExit(f"ElevenLabs: {chars} characters needed, {left} left, reserve {RESERVE}: not spent")
+    tagged = EL_MODEL.startswith("eleven_v3") or EL_MODEL.startswith("eleven_v4")
+    parts = []
+    for i, line in enumerate(lines):
+        wav = os.path.join(out_dir, f"line-{line['k']:02d}.wav")
+        tag = f"[{line['direction'][0]}] " if tagged and line.get("direction") else ""
+        body = {"text": tag + line["text"], "model_id": EL_MODEL,
+                "previous_text": lines[i - 1]["text"] if i else None, "next_text": lines[i + 1]["text"] if i + 1 < len(lines) else None}
+        d = _post(f"https://api.elevenlabs.io/v1/text-to-speech/{voices[line['speaker']]}/with-timestamps?output_format=mp3_44100_128", body)
+        mp3 = wav.replace(".wav", ".mp3")
+        open(mp3, "wb").write(b64.b64decode(d["audio_base64"]))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-af",
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=48000",
+                        "-ac", "1", wav], check=True)
+        parts.append((line, wav))
+    gap = 0.35
+    sil = os.path.join(out_dir, "gap.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", str(gap), sil], check=True)
+    listing = os.path.join(out_dir, "concat.txt")
+    with open(listing, "w") as f:
+        for _, wav in parts:
+            f.write(f"file '{wav}'\nfile '{sil}'\n")
+    take = os.path.join(out_dir, "take.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", listing, "-ac", "1", "-ar", "48000", take], check=True)
+    timed, t = [], 0.0
+    for line, wav in parts:
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav], capture_output=True, text=True, check=True).stdout)
+        words = line["text"].split()
+        total = sum(len(w) + 1 for w in words) or 1
+        acc, ws = 0, []
+        for w in words:
+            w0 = t + dur * acc / total
+            acc += len(w) + 1
+            ws.append({"w": w, "t0": round(w0, 3), "t1": round(t + dur * acc / total, 3)})
+        timed.append({**line, "t0": round(t, 3), "t1": round(t + dur, 3), "words": ws})
+        t += dur + gap
+    return take, timed, {"provider": "elevenlabs_lines", "model": EL_MODEL, "voices": voices, "characters": chars}
+
+
+PROVIDERS = {"elevenlabs_v3_dialogue": elevenlabs_v3_dialogue, "gemini_tts": gemini_tts, "elevenlabs_lines": elevenlabs_lines}
 TEMPO = float(os.environ.get("STORY_TTS_TEMPO", "1.0"))  # (owner 12-19: natural pace; 1.08 sounded hurried)
 
 
