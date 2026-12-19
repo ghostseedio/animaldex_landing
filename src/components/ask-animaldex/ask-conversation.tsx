@@ -235,6 +235,9 @@ import {
 import {ASK_SUGGESTION_FRESHNESS_MS, askLabelledIndices, askReplyPieces, askTimeLabel} from "@/lib/ask-animaldex/thread-layout";
 import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessages} from "@/lib/ask-animaldex/animal-messages";
 import {usePerilCards} from "@/components/ask-animaldex/use-peril-cards";
+import {AnimalPostActions, AnimalPostLabel} from "@/components/ask-animaldex/animal-post-block";
+import {AnimalPostSettingsRows} from "@/components/ask-animaldex/animal-post-settings";
+import {useAnimalPostFriends, useAnimalPostHidden} from "@/components/ask-animaldex/use-animal-post";
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
 import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
@@ -293,6 +296,7 @@ const DebateThread = dynamic(() => import("@/components/debates/debate-thread"))
 const DebateQuietSection = dynamic(() => import("@/components/debates/debate-thread").then((module) => module.DebateQuietSection));
 const BondPanel = dynamic(() => import("@/components/companions/bond-panel"));
 const AnimalNameSheet = dynamic(() => import("@/components/companions/name-sheet"));
+const AnimalPostSheet = dynamic(() => import("@/components/ask-animaldex/animal-post-sheet"));
 const ArkGatheringSheet = dynamic(() => import("@/components/ark/ark-gathering-sheet"), {ssr: false});
 const StepReportComposer = dynamic(() => import("@/components/companions/step-views").then((module) => module.StepReportComposer));
 
@@ -1290,6 +1294,20 @@ function AskConversation({
 
     // ARK-PERIL: a danger's warning card ("You've got this", "Guide it live") joins the animal's own message that told it.
     usePerilCards({captureId: lifeCaptureId, locale, enabled: ownerChat && animalMessagesSettled, transformThread});
+
+    // ANIMAL-POST (owner idea 2026-12-19): notes a friend's animal carried here (`ark_post`) show "From the Ark" with the friend and
+    // their actions, and the one the person reported is drawn no more; the entry "Send a message through <Name>" is offered only when
+    // the server lists friends their animal could write to (anything else: nothing of the feature is drawn).
+    const animalPostIds = useMemo(
+        () => messages.flatMap((message) => (message.arkMessage?.kind === "ark_post" && message.animalMessageId ? [message.animalMessageId] : [])),
+        [messages]
+    );
+    const animalPostHidden = useAnimalPostHidden(animalPostIds);
+    const animalPost = useAnimalPostFriends(ownerChat && arkLife?.status === "alive" ? lifeCaptureId : null);
+    const [showingAnimalPost, setShowingAnimalPost] = useState(false);
+    const removeAnimalPost = useCallback((messageId: string) => {
+        transformThread((current) => current.filter((message) => message.animalMessageId !== messageId));
+    }, [transformThread]);
 
     /** "Mute messages from Luna" / "Let Luna message you", back as it was if that fails. */
     const toggleAnimalMuted = useCallback(() => {
@@ -3596,7 +3614,7 @@ function AskConversation({
                                 {/* The AI tag beside the name is the notice (owner, 2026-11-06: "drop both"). */}
                                 {debateBlocks("top")}
                                 {arkDeathAnchor === null ? arkDeathLine : null}
-                                {messages.flatMap((message, index) => index < drawnFrom ? [] : [
+                                {messages.flatMap((message, index) => index < drawnFrom || (message.animalMessageId && animalPostHidden.has(message.animalMessageId)) ? [] : [
                                     // The open step no reply here carries, where the conversation picks up.
                                     index === threadStepAt ? threadStepMessage : null,
                                     <div
@@ -3610,9 +3628,14 @@ function AskConversation({
                                             />
                                         ) : null}
                                         {message.role === "assistant" && message.arkMessage ? (
-                                            // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
-                                            // "From the Ark" (Ark Lite on the animal) and the stat chip.
-                                            <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} />
+                                            message.arkMessage.kind === "ark_post" ? (
+                                                // ANIMAL-POST: a note a friend's animal carried here, with "From the Ark" and the friend.
+                                                <AnimalPostLabel messageId={message.animalMessageId ?? null} fromArk={lifeWords.fromArk} words={words.ark.post} />
+                                            ) : (
+                                                // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
+                                                // "From the Ark" (Ark Lite on the animal) and the stat chip.
+                                                <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} />
+                                            )
                                         ) : null}
                                         <AnimalMessageRow
                                             message={message}
@@ -3653,6 +3676,16 @@ function AskConversation({
                                             // Steps and debates need an animal of their own, captured in the app (W13, JRN-6).
                                             askAnotherSignUp={message.id === firstRealProblemId ? signUpOffer : null}
                                         />
+                                        {message.role === "assistant" && message.arkMessage?.kind === "ark_post" ? (
+                                            <AnimalPostActions
+                                                messageId={message.animalMessageId ?? null}
+                                                captureId={lifeCaptureId}
+                                                name={speakerName}
+                                                words={words.ark.post}
+                                                onOpenDirect={(userId) => router.push(getLocalePath(locale, `/app/messages/${encodeURIComponent(userId)}`))}
+                                                onReported={removeAnimalPost}
+                                            />
+                                        ) : null}
                                         {arkBlocks(message)}
                                         {arkArrivalBlock(message)}
                                         {debateBlocks(message.id)}
@@ -3935,6 +3968,12 @@ function AskConversation({
             label: page.words.askAnother,
             icon: <ReferralIcon />,
             onSelect: () => askAnotherAnimal(askAnotherProblem())
+        }] : []),
+        // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
+        ...(animalPost.friends && lifeCaptureId ? [{
+            label: fillWords(words.ark.post.menuSend, {name: speakerName}),
+            icon: <MailIcon />,
+            onSelect: () => setShowingAnimalPost(true)
         }] : [])
     ];
     const chatSettingsItems: AskMenuItem[] = [
@@ -4713,6 +4752,23 @@ function AskConversation({
                         // The event the save sends sets the name here and on the card.
                         onSaved={() => undefined}
                         onClose={() => setShowingNameSheet(false)}
+                    />
+                ) : null}
+                {showingAnimalPost && animalPost.friends && lifeCaptureId ? (
+                    <AnimalPostSheet
+                        captureId={lifeCaptureId}
+                        name={speakerName}
+                        words={words.ark.post}
+                        data={animalPost.friends}
+                        placement="panel"
+                        onSettings={animalPost.setSettings}
+                        onSent={animalPost.noteSent}
+                        onClose={() => setShowingAnimalPost(false)}
+                        // The server said "off": nothing of the feature stays.
+                        onOff={() => {
+                            setShowingAnimalPost(false);
+                            animalPost.reload();
+                        }}
                     />
                 ) : null}
                 {rootSwitcher?.menu?.open ? rootSwitcher.menu.render() : null}
@@ -5854,6 +5910,8 @@ function AskMemoryPanel({
                             onChange={(value) => onSetPreference({animalMessagesEnabled: value})}
                         />
                     ) : null}
+                    {/* ANIMAL-POST: three switches, only where the feature is theirs. */}
+                    <AnimalPostSettingsRows words={labels.companions.ark.post} failed={labels.prefFailed} />
                     {settings?.shareJourney !== null && settings?.shareJourney !== undefined ? (
                         <PreferenceRow
                             title={labels.prefVisitors}
@@ -5998,6 +6056,7 @@ const CopyIcon = () => icon(<path d="M7.5 7.5V5.2A1.2 1.2 0 0 1 8.7 4h6.1A1.2 1.
 const CheckIcon = () => icon(<path d="M4.5 10.5l3.5 3.5 7.5-8" />, 2.4);
 const ShareIcon = () => icon(<path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4.5 12v2.8A1.2 1.2 0 0 0 5.7 16h8.6a1.2 1.2 0 0 0 1.2-1.2V12" />);
 const ReferralIcon = () => icon(<path d="M5 15V9.5A3.5 3.5 0 0 1 8.5 6H15m0 0-3-3m3 3-3 3" />);
+const MailIcon = () => icon(<path d="M3.5 5.5h13v9h-13Zm.4.4L10 10.6l6.1-4.7" />);
 const RefreshIcon = () => icon(<path d="M15.5 10a5.5 5.5 0 1 1-1.9-4.2M15.5 4v3h-3" />);
 const BellIcon = () => icon(<path d="M6 13.5V9a4 4 0 0 1 8 0v4.5l1.3 1.5H4.7ZM8.5 16.5a1.6 1.6 0 0 0 3 0" />);
 const FlagIcon = () => icon(<path d="M5 17V3.8m0 0h8.5l-1.6 3.1 1.6 3.1H5" />);
