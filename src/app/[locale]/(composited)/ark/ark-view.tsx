@@ -92,6 +92,9 @@ type Props = {
     focus?: string | null;
     /** See it in the Ark (`?follow=1`, `?arrival=1`): the camera follows the focused animal, and its arrival is acted out first (the first time). */
     follow?: boolean;
+    /** ARK-PERIL "Guide it live" (`?focus=<own animal id>&guide=1`): once the Ark and the live room are ready, control of that animal
+     * starts (the reader's own animal only; the server's ticket decides as for the card's Control button). */
+    guide?: boolean;
     arrival?: boolean;
     /** Part C, `?island=wild|town`: the island to open on (else decision 26: the one with most of the viewer's animals). */
     island?: string | null;
@@ -272,7 +275,7 @@ function sameAnimals(a: ArkSnapshot | null, b: ArkSnapshot | null): boolean {
 /** Lane LOOK photo mode: its own chunk, loaded when the Photo button is first pressed. */
 const ArkPhotoMode = dynamic(() => import("@/app/[locale]/(composited)/ark/ark-photo-mode"), {ssr: false});
 
-export default function ArkView({locale, initial, summary: pageSummary = null, founders: initialFounders = ARK_NO_FOUNDERS, growFrom, fixture, local = false, signedIn, words: wordsGiven, talkTitles, modelBase, rigBase, focus: focusOn = null, follow: followAsked = false, arrival: arrivalAsked = false, island: islandAsked = null, fixtureLife = null, hours = null, since = null, publicStory = false, shareLocalePath = "/ark", liveFeed = false, newest: newestAboard = null, fixtureHearts = null}: Props) {
+export default function ArkView({locale, initial, summary: pageSummary = null, founders: initialFounders = ARK_NO_FOUNDERS, growFrom, fixture, local = false, signedIn, words: wordsGiven, talkTitles, modelBase, rigBase, focus: focusOn = null, follow: followAsked = false, guide: guideAsked = false, arrival: arrivalAsked = false, island: islandAsked = null, fixtureLife = null, hours = null, since = null, publicStory = false, shareLocalePath = "/ark", liveFeed = false, newest: newestAboard = null, fixtureHearts = null}: Props) {
     arkPerfCountRender();
     // AGE-RISK (the server's `age_risk`, read with the hearts rule from /api/ark/rules): while a free animal's end is a risk, not a date,
     // the life bar's help says so. Off, or until the rule is read, the words are the page's own, untouched.
@@ -699,6 +702,16 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         });
         if (!asking) sayControl(controlLine("refused", "not_here"));
     }, [liveConfig, controlling, sayControl]);
+    // ARK-PERIL "Guide it live" (`?guide=1` with `?focus=<its id>`): the peril card's button opens the Ark on the animal and starts
+    // steering it, once, when the room offers control. Only the reader's own animal; anything else is the plain focus.
+    // (Kept small: the page's static JavaScript is at its budget, ark-page-weight.test.ts. The id is the animal's own, lowercase.)
+    const guideDone = useRef(false);
+    useEffect(() => {
+        const animal = guideAsked && !guideDone.current && ready && offersControl(liveConfig) ? snapshot?.animals.find((a) => a.mine && a.id === focusOn) : null;
+        if (!animal) return;
+        guideDone.current = true;
+        void startControl(animal);
+    }, [guideAsked, ready, focusOn, liveConfig, snapshot, startControl]);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
