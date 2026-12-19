@@ -2355,6 +2355,10 @@
                     "next": "بعدی",
                     "previous": "بازگشت",
                     "close": "بستن"
+                },
+                "peril": {
+                    "timeLeft": "{time} برای کمک باقی مانده",
+                    "deciding": "الان دارد تصمیم می‌گیرد"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "چطور سوار شد",
                 "focusGeneration": "نسل {n} در Ark",
                 "focusLine": "تبارش با {who} سوار کشتی شد",
-                "focusFamilyTitle": "خانواده‌اش"
+                "focusFamilyTitle": "خانواده‌اش",
+                "aroundTrip": "سفرش"
             }
         }
     },

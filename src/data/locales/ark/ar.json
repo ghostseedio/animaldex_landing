@@ -2355,6 +2355,10 @@
                     "next": "التالي",
                     "previous": "رجوع",
                     "close": "إغلاق"
+                },
+                "peril": {
+                    "timeLeft": "بقي {time} للمساعدة",
+                    "deciding": "إنه يقرّر الآن"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "كيف صعد على المتن",
                 "focusGeneration": "الجيل {n} في Ark",
                 "focusLine": "صعدت سلالته إلى السفينة مع {who}",
-                "focusFamilyTitle": "عائلته"
+                "focusFamilyTitle": "عائلته",
+                "aroundTrip": "رحلته"
             }
         }
     },

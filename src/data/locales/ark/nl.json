@@ -2355,6 +2355,10 @@
                     "next": "Volgende",
                     "previous": "Terug",
                     "close": "Sluiten"
+                },
+                "peril": {
+                    "timeLeft": "Nog {time} om te helpen",
+                    "deciding": "Het beslist nu"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Hoe het aan boord kwam",
                 "focusGeneration": "Generatie {n} op de Ark",
                 "focusLine": "Zijn lijn kwam aan boord met {who}",
-                "focusFamilyTitle": "Zijn familie"
+                "focusFamilyTitle": "Zijn familie",
+                "aroundTrip": "Zijn tocht"
             }
         }
     },

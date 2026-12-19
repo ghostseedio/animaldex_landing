@@ -202,8 +202,9 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
  * (3.4 C5), then one chip per stat the moment earned ("+1 Speed on your card", `ark_story_meta_v1`). The label opens
  * Ark Lite on the message's own animal (the meta's `animal_id`; the card's while the meta is unread).
  */
-export function ArkMessageLabel({kind, messageId, animalId, words, locale}: {kind: "ark_story" | "ark_farewell"; messageId: string | null; animalId: string | null; words: ArkLifeWords; locale: string}) {
-    const meta = useArkStoryMeta(messageId);
+export function ArkMessageLabel({kind, messageId, animalId, words, locale}: {kind: "ark_story" | "ark_farewell" | "ark_peril"; messageId: string | null; animalId: string | null; words: ArkLifeWords; locale: string}) {
+    // (A peril's message has no story meta: its warning card under it says the rest.)
+    const meta = useArkStoryMeta(kind === "ark_peril" ? null : messageId);
     const chips = meta ? arkStatChips(meta.statGains, words, locale) : [];
     return (
         <div className="mb-1 flex flex-wrap items-center gap-1.5 pl-9" data-testid="ark-message-label" data-kind={kind}>

@@ -3703,6 +3703,10 @@
           "next": "Next",
           "previous": "Back",
           "close": "Close"
+        },
+        "peril": {
+          "timeLeft": "{time} left to help",
+          "deciding": "It's deciding now"
         }
       },
       "match": {
@@ -3931,7 +3935,8 @@
         "focusHowAboard": "How it got aboard",
         "focusGeneration": "Generation {n} on the Ark",
         "focusLine": "Its line came aboard with {who}",
-        "focusFamilyTitle": "Its family"
+        "focusFamilyTitle": "Its family",
+        "aroundTrip": "Its trip"
       }
     },
     "displayName": "{nickname} the {animal}",

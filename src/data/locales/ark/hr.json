@@ -2355,6 +2355,10 @@
                     "next": "Dalje",
                     "previous": "Natrag",
                     "close": "Zatvori"
+                },
+                "peril": {
+                    "timeLeft": "Još {time} za pomoć",
+                    "deciding": "Sada odlučuje"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Kako se ukrcala",
                 "focusGeneration": "{n}. generacija na Arku",
                 "focusLine": "Njegova loza ukrcala se s {who}",
-                "focusFamilyTitle": "Njegova obitelj"
+                "focusFamilyTitle": "Njegova obitelj",
+                "aroundTrip": "Njegov put"
             }
         }
     },

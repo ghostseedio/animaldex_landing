@@ -88,6 +88,8 @@ export type AnimalChatBlockContextValue = {
      * out: no retry (a visit, a species chat, a gallery).
      */
     captureId?: string | null;
+    /** ARK-PERIL: the owner's own animal on the Ark (its voyage id), where "Guide it live" opens the Ark steering it; left out: the Ark. */
+    arkAnimalId?: string | null;
     /** How "Try again" asks for a new photo (`ark_snap_request_v1`); left out: that. Fixtures supply their own. */
     retrySnap?: (captureId: string) => Promise<ArkSnapRetry | null>;
     /**

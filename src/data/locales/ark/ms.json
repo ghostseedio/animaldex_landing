@@ -2355,6 +2355,10 @@
                     "next": "Seterusnya",
                     "previous": "Kembali",
                     "close": "Tutup"
+                },
+                "peril": {
+                    "timeLeft": "Tinggal {time} untuk membantu",
+                    "deciding": "Ia sedang membuat keputusan"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Bagaimana ia naik ke Ark",
                 "focusGeneration": "Generasi {n} di Ark",
                 "focusLine": "Keturunannya naik ke kapal bersama {who}",
-                "focusFamilyTitle": "Keluarganya"
+                "focusFamilyTitle": "Keluarganya",
+                "aroundTrip": "Perjalanannya"
             }
         }
     },

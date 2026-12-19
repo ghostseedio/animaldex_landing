@@ -2355,6 +2355,10 @@
                     "next": "ਅੱਗੇ",
                     "previous": "ਪਿੱਛੇ",
                     "close": "ਬੰਦ ਕਰੋ"
+                },
+                "peril": {
+                    "timeLeft": "ਮਦਦ ਕਰਨ ਲਈ {time} ਬਾਕੀ",
+                    "deciding": "ਹੁਣ ਇਹ ਫ਼ੈਸਲਾ ਕਰ ਰਿਹਾ ਹੈ"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "ਇਹ ਕਿਵੇਂ ਸਵਾਰ ਹੋਇਆ",
                 "focusGeneration": "Ark 'ਤੇ ਪੀੜ੍ਹੀ {n}",
                 "focusLine": "ਇਸਦੀ ਨਸਲ {who} ਨਾਲ ਜਹਾਜ਼ 'ਤੇ ਆਈ",
-                "focusFamilyTitle": "ਇਸਦਾ ਪਰਿਵਾਰ"
+                "focusFamilyTitle": "ਇਸਦਾ ਪਰਿਵਾਰ",
+                "aroundTrip": "ਇਸਦੀ ਯਾਤਰਾ"
             }
         }
     },

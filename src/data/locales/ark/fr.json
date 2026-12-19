@@ -2355,6 +2355,10 @@
                     "next": "Suivant",
                     "previous": "Retour",
                     "close": "Fermer"
+                },
+                "peril": {
+                    "timeLeft": "Plus que {time} pour aider",
+                    "deciding": "Il décide maintenant"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Comment il est monté à bord",
                 "focusGeneration": "Génération {n} dans l'Ark",
                 "focusLine": "Sa lignée est montée à bord avec {who}",
-                "focusFamilyTitle": "Sa famille"
+                "focusFamilyTitle": "Sa famille",
+                "aroundTrip": "Son trajet"
             }
         }
     },

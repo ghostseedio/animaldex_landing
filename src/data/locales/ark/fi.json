@@ -2355,6 +2355,10 @@
                     "next": "Seuraava",
                     "previous": "Takaisin",
                     "close": "Sulje"
+                },
+                "peril": {
+                    "timeLeft": "{time} aikaa auttaa",
+                    "deciding": "Se päättää nyt"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Miten se nousi kyytiin",
                 "focusGeneration": "Sukupolvi {n} Arkissa",
                 "focusLine": "Sen suku tuli kyytiin käyttäjän {who} kanssa",
-                "focusFamilyTitle": "Sen perhe"
+                "focusFamilyTitle": "Sen perhe",
+                "aroundTrip": "Sen matka"
             }
         }
     },

@@ -155,6 +155,24 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                 </circle>
             ) : null}
             <text x={centre} y={centre - radius - 8} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff" fillOpacity={0.6} aria-hidden="true">{words.aroundNorth}</text>
+            {(around.trips ?? []).map((trip, i) => {
+                // ARK-PERIL: its last trips, a dotted line from where it set off to where it arrived (both from its home now).
+                const at = (spot: {distanceM: number; bearingDeg: number}) => {
+                    const angle = (spot.bearingDeg * Math.PI) / 180;
+                    const far = r(Math.min(spot.distanceM, around.viewM));
+                    return {x: centre + Math.sin(angle) * far, y: centre - Math.cos(angle) * far};
+                };
+                const a = at(trip.from);
+                const b = at(trip.to);
+                return (
+                    <g key={`trip-${i}`} opacity={i === 0 ? 0.85 : 0.45} data-testid="ark-around-trip" data-reason={trip.reason}>
+                        <title>{words.aroundTrip ?? "Its trip"}</title>
+                        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#FFD27A" strokeWidth={1.6} strokeDasharray="2 4" strokeLinecap="round" />
+                        <circle cx={a.x} cy={a.y} r={3.2} fill="none" stroke="#FFD27A" strokeWidth={1.4} />
+                        <circle cx={b.x} cy={b.y} r={2.2} fill="#FFD27A" />
+                    </g>
+                );
+            })}
             <g transform={`translate(${centre} ${centre})`}>
                 <circle r={size / 2 + 9} fill={NEON} fillOpacity={0.18} className="motion-safe:animate-pulse" aria-hidden="true" />
                 <g role="img" aria-label={words.aroundYou}>

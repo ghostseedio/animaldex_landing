@@ -38,6 +38,7 @@ import {arkAroundDirectionWord, ARK_AROUND_TINT} from "@/components/ark/ark-arou
 import {useArkCapturePlace} from "@/components/ark/ark-places";
 import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
 import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
+import ArkFocusPeril from "@/components/ark/ark-focus-peril";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
@@ -487,6 +488,9 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
                 );
             case "dangers":
                 return <Dangers key={section} subject={around} locale={locale} words={words} onMention={onMention} />;
+            case "peril":
+                // ARK-PERIL: its own animal's self-reliance, danger now, food here and its homes (the server's words; off: nothing).
+                return own ? <ArkFocusPeril key={section} captureId={own.captureId} locale={locale} /> : null;
             case "around":
                 // (Someone else's animal: the radar without buttons; a mention is made from one's own animal's chat.)
                 return <ArkAroundPanel key={section} subject={around} focus="around" compact={false} centreName={subject.name} centreArt={centreArt} onMention={onMention ?? undefined} />;

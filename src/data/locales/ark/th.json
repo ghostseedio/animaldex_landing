@@ -2355,6 +2355,10 @@
                     "next": "ถัดไป",
                     "previous": "ย้อนกลับ",
                     "close": "ปิด"
+                },
+                "peril": {
+                    "timeLeft": "เหลือเวลา {time} ที่จะช่วย",
+                    "deciding": "กำลังตัดสินใจอยู่ตอนนี้"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "ขึ้นเรือมาได้อย่างไร",
                 "focusGeneration": "รุ่นที่ {n} บน Ark",
                 "focusLine": "สายพันธุ์ของมันขึ้นเรือมากับ {who}",
-                "focusFamilyTitle": "ครอบครัวของมัน"
+                "focusFamilyTitle": "ครอบครัวของมัน",
+                "aroundTrip": "เส้นทางของมัน"
             }
         }
     },

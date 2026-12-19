@@ -2355,6 +2355,10 @@
                     "next": "Inayofuata",
                     "previous": "Rudi",
                     "close": "Funga"
+                },
+                "peril": {
+                    "timeLeft": "Zimebaki {time} kusaidia",
+                    "deciding": "Inaamua sasa"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Jinsi alivyopanda Ark",
                 "focusGeneration": "Kizazi cha {n} kwenye Ark",
                 "focusLine": "Ukoo wake ulipanda chomboni pamoja na {who}",
-                "focusFamilyTitle": "Familia yake"
+                "focusFamilyTitle": "Familia yake",
+                "aroundTrip": "Safari yake"
             }
         }
     },

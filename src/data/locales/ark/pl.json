@@ -2355,6 +2355,10 @@
                     "next": "Dalej",
                     "previous": "Wstecz",
                     "close": "Zamknij"
+                },
+                "peril": {
+                    "timeLeft": "Zostało {time}, by pomóc",
+                    "deciding": "Właśnie decyduje"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Jak trafiło na pokład",
                 "focusGeneration": "Pokolenie {n} w Arku",
                 "focusLine": "Jego ród trafił na pokład z {who}",
-                "focusFamilyTitle": "Jego rodzina"
+                "focusFamilyTitle": "Jego rodzina",
+                "aroundTrip": "Jego wędrówka"
             }
         }
     },

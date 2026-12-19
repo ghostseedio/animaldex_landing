@@ -2355,6 +2355,10 @@
                     "next": "తర్వాత",
                     "previous": "వెనుకకు",
                     "close": "మూసివేయండి"
+                },
+                "peril": {
+                    "timeLeft": "సహాయం చేయడానికి ఇంకా {time}",
+                    "deciding": "ఇప్పుడు అది నిర్ణయిస్తోంది"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "ఇది Ark ఎలా ఎక్కింది",
                 "focusGeneration": "Ark లో తరం {n}",
                 "focusLine": "దీని వంశం {who} తో ఓడలోకి వచ్చింది",
-                "focusFamilyTitle": "దీని కుటుంబం"
+                "focusFamilyTitle": "దీని కుటుంబం",
+                "aroundTrip": "దాని ప్రయాణం"
             }
         }
     },

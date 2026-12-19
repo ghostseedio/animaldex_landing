@@ -2355,6 +2355,10 @@
                     "next": "Següent",
                     "previous": "Enrere",
                     "close": "Tanca"
+                },
+                "peril": {
+                    "timeLeft": "Queden {time} per ajudar",
+                    "deciding": "Ara està decidint"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Com va pujar a bord",
                 "focusGeneration": "Generació {n} a l'Ark",
                 "focusLine": "El seu llinatge va pujar a bord amb {who}",
-                "focusFamilyTitle": "La seva família"
+                "focusFamilyTitle": "La seva família",
+                "aroundTrip": "El seu viatge"
             }
         }
     },

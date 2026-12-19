@@ -2355,6 +2355,10 @@
                     "next": "Ďalej",
                     "previous": "Späť",
                     "close": "Zavrieť"
+                },
+                "peril": {
+                    "timeLeft": "Zostáva {time} na pomoc",
+                    "deciding": "Práve sa rozhoduje"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Ako sa dostalo na palubu",
                 "focusGeneration": "{n}. generácia na Arku",
                 "focusLine": "Jeho rod sa dostal na palubu s {who}",
-                "focusFamilyTitle": "Jeho rodina"
+                "focusFamilyTitle": "Jeho rodina",
+                "aroundTrip": "Jeho cesta"
             }
         }
     },

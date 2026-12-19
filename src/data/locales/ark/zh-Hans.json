@@ -2355,6 +2355,10 @@
                     "next": "下一个",
                     "previous": "返回",
                     "close": "关闭"
+                },
+                "peril": {
+                    "timeLeft": "还剩 {time} 可以帮忙",
+                    "deciding": "它正在做决定"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "它是如何登船的",
                 "focusGeneration": "Ark 上的第 {n} 代",
                 "focusLine": "它的家系随 {who} 登船",
-                "focusFamilyTitle": "它的家族"
+                "focusFamilyTitle": "它的家族",
+                "aroundTrip": "它的行程"
             }
         }
     },

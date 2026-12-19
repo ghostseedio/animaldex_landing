@@ -2355,6 +2355,10 @@
                     "next": "পরবর্তী",
                     "previous": "পিছনে",
                     "close": "বন্ধ করুন"
+                },
+                "peril": {
+                    "timeLeft": "সাহায্য করতে আর {time} বাকি",
+                    "deciding": "এখন সে সিদ্ধান্ত নিচ্ছে"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "কীভাবে জাহাজে উঠল",
                 "focusGeneration": "Ark-এ প্রজন্ম {n}",
                 "focusLine": "এর বংশ {who}-এর সাথে জাহাজে এসেছিল",
-                "focusFamilyTitle": "এর পরিবার"
+                "focusFamilyTitle": "এর পরিবার",
+                "aroundTrip": "তার যাত্রা"
             }
         }
     },

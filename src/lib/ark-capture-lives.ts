@@ -648,10 +648,11 @@ export function isAnimalGoneResponse(status: number, body: unknown): boolean {
 
 // MARK: Story and farewell messages (C5)
 
-export type ArkMessageKind = "ark_story" | "ark_farewell";
+/** `ark_peril` (ARK-PERIL): it is in danger now, or how that danger ended; its warning card comes from `ark_peril_cards_v1`. */
+export type ArkMessageKind = "ark_story" | "ark_farewell" | "ark_peril";
 
 export function arkMessageKind(kind: unknown): ArkMessageKind | null {
-    return kind === "ark_story" || kind === "ark_farewell" ? kind : null;
+    return kind === "ark_story" || kind === "ark_farewell" || kind === "ark_peril" ? kind : null;
 }
 
 export type ArkStatGain = {stat: "dominance" | "speed" | "size" | "intelligence"; points: number};

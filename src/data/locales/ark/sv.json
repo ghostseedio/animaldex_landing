@@ -2355,6 +2355,10 @@
                     "next": "Nästa",
                     "previous": "Tillbaka",
                     "close": "Stäng"
+                },
+                "peril": {
+                    "timeLeft": "{time} kvar att hjälpa",
+                    "deciding": "Den bestämmer sig nu"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Så kom det ombord",
                 "focusGeneration": "Generation {n} på Ark",
                 "focusLine": "Dess släkt kom ombord med {who}",
-                "focusFamilyTitle": "Dess familj"
+                "focusFamilyTitle": "Dess familj",
+                "aroundTrip": "Dess resa"
             }
         }
     },

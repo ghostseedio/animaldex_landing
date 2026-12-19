@@ -2355,6 +2355,10 @@
                     "next": "次へ",
                     "previous": "戻る",
                     "close": "閉じる"
+                },
+                "peril": {
+                    "timeLeft": "助けられるのはあと{time}",
+                    "deciding": "いま決めているところ"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "乗り込んだいきさつ",
                 "focusGeneration": "Arkで第{n}世代",
                 "focusLine": "この子の家系は{who}といっしょに乗船した",
-                "focusFamilyTitle": "この子の家族"
+                "focusFamilyTitle": "この子の家族",
+                "aroundTrip": "この子の移動"
             }
         }
     },

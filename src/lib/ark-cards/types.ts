@@ -11,7 +11,7 @@ import type {ArkSnap} from "@/lib/ark-snap";
 
 /** A button the server put on a card. `type` says what a tap does; unknown types are dropped by the decoder. */
 export type ArkCardAction = {
-    type: "open_ark" | "play_replay" | "share_replay" | "send_message" | "let_decide" | "open_circle" | "open_animal" | "talk" | "open_url";
+    type: "open_ark" | "play_replay" | "share_replay" | "send_message" | "let_decide" | "open_circle" | "open_animal" | "talk" | "open_url" | "support";
     label: string;
     captureId: string | null;
     orderId: string | null;
@@ -20,6 +20,25 @@ export type ArkCardAction = {
     text: string | null;
     animalId: string | null;
     url: string | null;
+    /** ARK-PERIL `support` ("You've got this"): the peril's step (`peril_k`). */
+    perilK?: number | null;
+    /** ARK-PERIL `open_ark` "Guide it live": open the Ark steering the animal (`?guide=1`). */
+    guide?: boolean;
+};
+
+/**
+ * ARK-PERIL (CONTRACT-PERIL.md 10.1, amendment 1): a warning's danger, as the server words it. Every word is in `title` / `lines`;
+ * this is only what the client draws beside them: the kind of danger (its shape), when the animal acts (`decideBy`, the countdown),
+ * whether the person already said "You've got this", and how it ended.
+ */
+export type ArkPeril = {
+    type: "predator" | "flood" | "food" | "drought" | "fire" | "other";
+    k: number | null;
+    /** When the window closes and the animal acts (ms since epoch), or null. */
+    decideBy: number | null;
+    supported: boolean;
+    /** caught | close_call | passed | moved | gone, once it is over. */
+    outcome: string | null;
 };
 
 /** The animal a card is about: its name and its species icon art (never AI art). */
@@ -234,6 +253,9 @@ export type ArkStoryCard = {
     mp4Url: string | null;
     replay: ArkReplay | null;
     actions: ArkCardAction[];
+    /** ARK-PERIL: a warning about a real danger (`ark_peril_cards_v1`), and the animal message it belongs under. */
+    peril?: ArkPeril | null;
+    messageId?: string | null;
 };
 
 export type ArkCard = ArkOrderCard | ArkCircleCard | ArkCircleLinkCard | ArkNeedsCard | ArkReturnStackCard | ArkStoryCard;

@@ -2355,6 +2355,10 @@
                     "next": "다음",
                     "previous": "뒤로",
                     "close": "닫기"
+                },
+                "peril": {
+                    "timeLeft": "도울 시간 {time} 남음",
+                    "deciding": "지금 결정하는 중이에요"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "탑승하게 된 이야기",
                 "focusGeneration": "Ark의 {n}세대",
                 "focusLine": "이 혈통은 {who}와 함께 배에 올랐어요",
-                "focusFamilyTitle": "이 동물의 가족"
+                "focusFamilyTitle": "이 동물의 가족",
+                "aroundTrip": "이동한 길"
             }
         }
     },

@@ -77,6 +77,8 @@ export const MATCH_WORDS_EN = {
     aroundYou: "You",
     aroundNorth: "N",
     aroundReach: "Order reach",
+    /** ARK-PERIL: a dotted line on the radar, one of its last trips (from where it set off to where it arrived). */
+    aroundTrip: "Its trip",
     aroundEmpty: "No other animals live near it right now.",
     aroundKept: "It lives in a keeper's care, away from the wild animals.",
     aroundNoMap: "Its place on the Ark's map is not known yet.",

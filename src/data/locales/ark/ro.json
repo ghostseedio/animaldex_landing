@@ -2355,6 +2355,10 @@
                     "next": "Următorul",
                     "previous": "Înapoi",
                     "close": "Închide"
+                },
+                "peril": {
+                    "timeLeft": "Mai sunt {time} ca să ajuți",
+                    "deciding": "Acum decide"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "Cum a urcat la bord",
                 "focusGeneration": "Generația {n} pe Ark",
                 "focusLine": "Neamul lui a ajuns la bord cu {who}",
-                "focusFamilyTitle": "Familia lui"
+                "focusFamilyTitle": "Familia lui",
+                "aroundTrip": "Drumul lui"
             }
         }
     },

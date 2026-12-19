@@ -2355,6 +2355,10 @@
                     "next": "அடுத்து",
                     "previous": "பின்",
                     "close": "மூடு"
+                },
+                "peril": {
+                    "timeLeft": "உதவ இன்னும் {time}",
+                    "deciding": "இப்போது அது முடிவு செய்கிறது"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "இது Ark-இல் எப்படி ஏறியது",
                 "focusGeneration": "Ark இல் தலைமுறை {n}",
                 "focusLine": "இதன் வம்சம் {who} உடன் கப்பலுக்கு வந்தது",
-                "focusFamilyTitle": "இதன் குடும்பம்"
+                "focusFamilyTitle": "இதன் குடும்பம்",
+                "aroundTrip": "அதன் பயணம்"
             }
         }
     },

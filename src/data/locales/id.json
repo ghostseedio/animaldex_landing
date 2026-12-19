@@ -3705,6 +3705,10 @@
           "next": "Berikutnya",
           "previous": "Kembali",
           "close": "Tutup"
+        },
+        "peril": {
+          "timeLeft": "{time} lagi untuk membantu",
+          "deciding": "Ia sedang memutuskan sekarang"
         }
       },
       "match": {
@@ -3933,7 +3937,8 @@
         "focusHowAboard": "Bagaimana ia naik ke Ark",
         "focusGeneration": "Generasi {n} di Ark",
         "focusLine": "Garis keturunannya naik ke kapal bersama {who}",
-        "focusFamilyTitle": "Keluarganya"
+        "focusFamilyTitle": "Keluarganya",
+        "aroundTrip": "Perjalanannya"
       }
     },
     "displayName": "{nickname} sang {animal}",

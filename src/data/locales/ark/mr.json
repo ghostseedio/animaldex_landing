@@ -2355,6 +2355,10 @@
                     "next": "पुढे",
                     "previous": "मागे",
                     "close": "बंद करा"
+                },
+                "peril": {
+                    "timeLeft": "मदत करायला {time} उरले",
+                    "deciding": "आता ते निर्णय घेत आहे"
                 }
             },
             "match": {
@@ -2583,7 +2587,8 @@
                 "focusHowAboard": "तो जहाजावर कसा चढला",
                 "focusGeneration": "Ark वर पिढी {n}",
                 "focusLine": "त्याचा वंश {who} सोबत जहाजावर आला",
-                "focusFamilyTitle": "त्याचे कुटुंब"
+                "focusFamilyTitle": "त्याचे कुटुंब",
+                "aroundTrip": "त्याचा प्रवास"
             }
         }
     },

@@ -59,6 +59,11 @@ export const ARK_CARD_WORDS_EN = {
         next: "Next",
         previous: "Back",
         close: "Close"
+    },
+    /** ARK-PERIL: the countdown on a live danger warning ("42 min left to help"; `{time}` is the reader's own minutes), then "It's deciding now". */
+    peril: {
+        timeLeft: "{time} left to help",
+        deciding: "It's deciding now"
     }
 };
 
