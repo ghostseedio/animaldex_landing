@@ -5,6 +5,7 @@
  * from an animal card or chat, shouldn't the Ark interface prioritise info about that specific animal? Its life so far in the Ark, dangers nearby,
  * its goals, its progress, condition, how effective its lesson is, its frequency alignment"). The sections, top to bottom, in the owner's order:
  *
+ *   Survival       (its own animal) its chance of surviving the next Ark day, what a Trial today adds, and "Do a Trial" (SURVIVAL-ODDS)
  *   Right now      what it is doing, where, its needs (its own card's reads); someone else's animal: its condition from its life story
  *   Dangers nearby the hunters of its kind and the animals it fears around it, nearest first, with "Run away"; then the radar (Around me)
  *   Its goals      its orders today with their ETA, when it hunts, and the server's order ideas ("Try asking")
@@ -41,10 +42,11 @@ import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEO
 import ArkFocusPeril from "@/components/ark/ark-focus-peril";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
+import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
-import {arkAroundArtSlug, arkAroundClock, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
+import {arkAroundArtSlug, arkAroundClock, arkAroundDangerRows, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {
     arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept, ARK_FOCUS_SECTIONS, decodeArkFocusRhythm,
@@ -209,9 +211,14 @@ function RightNowOther({life, words}: {life: ArkLife | null; words: MatchWords})
 
 // -- Dangers nearby ---------------------------------------------------------------------------------------------------------
 
-function DangerRow({dot, read, words, locale, onMention}: {dot: ArkAroundDot; read: ArkAroundRead; words: MatchWords; locale: string; onMention: ((request: ArkAroundMentionRequest) => void) | null}) {
+/**
+ * `reaches`: SURVIVAL-ODDS, the server's measure of whether this hunter's own hunting reach covers the animal's home (the distance is
+ * tinted red then); absent: the radar's order reach, as before.
+ */
+function DangerRow({dot, read, words, locale, onMention, reaches}: {dot: ArkAroundDot; read: ArkAroundRead; words: MatchWords; locale: string; onMention: ((request: ArkAroundMentionRequest) => void) | null; reaches?: boolean}) {
+    const alert = reaches ?? dot.withinReach;
     const parts = [arkAroundSay(words.focusAway, {distance: arkAroundMetres(dot.distanceM, locale)}), arkAroundDirectionWord(dot.bearingDeg, words)];
-    if (dot.withinReach) parts.push(words.aroundWithinReach);
+    if (reaches === undefined && dot.withinReach) parts.push(words.aroundWithinReach);
     if (dot.tie === "feared") parts.push(words.aroundTieFeared);
     const name = arkAroundDisplayName(dot, {named: words.aroundNamed, animal: words.aroundAnimal});
     const canRun = read.mentionsAllowed && Boolean(dot.captureId) && dot.count === 1 && onMention !== null;
@@ -222,7 +229,7 @@ function DangerRow({dot, read, words, locale, onMention}: {dot: ArkAroundDot; re
             </span>
             <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold leading-5 text-white">{dot.count > 1 ? `${name} ${arkAroundSay(words.aroundMany, {count: dot.count})}` : name}</p>
-                <p className="text-[13px] leading-[18px]" style={{color: dot.withinReach ? ARK_AROUND_TINT.predator : "rgba(255,255,255,0.65)"}}>{parts.join(" \u00b7 ")}</p>
+                <p className="text-[13px] leading-[18px]" style={{color: alert ? ARK_AROUND_TINT.predator : "rgba(255,255,255,0.65)"}} data-reaches={reaches === undefined ? undefined : reaches ? "1" : "0"}>{parts.join(" \u00b7 ")}</p>
             </div>
             {canRun ? (
                 <button
@@ -241,10 +248,21 @@ function DangerRow({dot, read, words, locale, onMention}: {dot: ArkAroundDot; re
 function Dangers({subject, locale, words, onMention}: {subject: ArkAroundSubject; locale: string; words: MatchWords; onMention: ((request: ArkAroundMentionRequest) => void) | null}) {
     const {read} = useArkAround(subject, locale);
     if (!read) return null;
+    // SURVIVAL-ODDS: the server's one danger list (every hunter of its kind in its part of the Ark, measured; each is also a radar dot), the
+    // ones that can reach it first. "No hunters" only when that list is empty. An older server sends none: the radar's dots, as before.
+    const listed = read.around && read.dangers ? arkAroundDangerRows(read.dangers, read.around.dots) : null;
     const dangers = read.around ? arkAroundDangers(read.around.dots) : [];
     return (
         <Section title={words.focusDangers} testId="ark-focus-dangers">
-            {read.around ? (
+            {listed ? (
+                listed.length === 0 ? (
+                    <Row icon="check" text={words.focusNoHunters} tint={NEON} />
+                ) : (
+                    <div className="flex flex-col gap-2.5">
+                        {listed.map(({hunter, dot}) => <DangerRow key={dot.id} dot={dot} read={read} words={words} locale={locale} onMention={onMention} reaches={hunter.canReach} />)}
+                    </div>
+                )
+            ) : read.around ? (
                 dangers.length === 0 ? (
                     <Row icon="check" text={words.focusNoHunters} tint={NEON} />
                 ) : (
@@ -477,6 +495,9 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
     const centreArt = subject.kind || subject.name ? arkIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null;
     const draw = (section: ArkFocusSection) => {
         switch (section) {
+            case "survival":
+                // SURVIVAL-ODDS: its chance of surviving the next Ark day and what a Trial adds, first (its own animal's only; the server's words).
+                return own ? <ArkSurvivalSection key={section} captureId={own.captureId} locale={locale} onTaken={taken} /> : null;
             case "rarity":
                 return <FocusRarityNote key={section} lastOfKind={subject.lastOfKind === true} lone={subject.lone === true} words={words} />;
             case "rightNow":

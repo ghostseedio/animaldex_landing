@@ -15,8 +15,11 @@ export type AskAnimalInboxMessage = {
     body: string;
     createdAt: string;
     unread: boolean;
-    /** 3.4 Companions C5: `ark_story` / `ark_farewell` (shown with "From the Ark", its meta read by `id`). */
-    arkKind?: ArkMessageKind;
+    /**
+     * 3.4 Companions C5: `ark_story` / `ark_farewell` (shown with "From the Ark", its meta read by `id`); `ark_peril`; and
+     * `ark_post` (ANIMAL-POST: a note a friend's animal carried, its friend and actions read by `id`).
+     */
+    arkKind?: ArkMessageKind | "ark_post";
 };
 
 /** The words the server writes for the Ark arrival (`animal_messages` kind `arrival`, migration 20261127190000). */
@@ -39,7 +42,7 @@ export function parseAskAnimalMessages(raw: unknown): AskAnimalInboxMessage[] {
         const body = typeof row?.body === "string" ? row.body.trim() : "";
         const createdAt = typeof row?.created_at === "string" && Number.isFinite(Date.parse(row.created_at)) ? row.created_at : null;
         if (!id || !body || !createdAt) return [];
-        const arkKind = arkMessageKind(row?.kind);
+        const arkKind = arkMessageKind(row?.kind) ?? (row?.kind === "ark_post" ? "ark_post" as const : null);
         return [{
             id,
             body,

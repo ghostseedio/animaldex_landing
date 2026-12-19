@@ -173,6 +173,63 @@ export function arkAroundSubjectKey(subject: ArkAroundSubject, locale = ""): str
     return `${subject.kind === "animal" ? "a" : "c"}:${subject.id.toLowerCase()}|${locale}`;
 }
 
+/**
+ * SURVIVAL-ODDS (owner 2026-12-19): one hunter of its kind in its part of the Ark, measured by the server with the hunts' own geometry. It
+ * is also a radar dot (`key` is the dot's id in `around.dots`), so the radar, the focus panel's "Dangers nearby" and the survival card say one
+ * thing. `ark-around-me`'s `dangers.hunters`, ordered live, can-reach first, then nearest.
+ */
+export type ArkDangerHunter = {
+    /** The radar dot's id ("a7"). */
+    id: string;
+    speciesProfileId: string | null;
+    kindName: string | null;
+    distanceM: number;
+    bearingDeg: number;
+    /** Its hunting reach covers this animal's home (the server's measure). */
+    canReach: boolean;
+    /** Its chosen hunting spot for the next Ark day is on this animal's home. */
+    leaning: boolean;
+    /** Due to hunt within the next Ark day. */
+    due: boolean;
+    /** The hunter of a live peril. */
+    live: boolean;
+};
+
+/**
+ * SURVIVAL-ODDS: the person's own card animal's chance of surviving the next Ark day, now and with a Trial today (the server's own numbers),
+ * and every word of it in the person's language. Only sent for the signed-in person's own card.
+ */
+export type ArkSurvival = {
+    /** 0-1. */
+    now: number;
+    withTrial: number;
+    /** A Trial done today would count (none yet today, fewer than three this week). */
+    trialCounts: boolean;
+    /** How many hunters can reach it. */
+    reaching: number;
+    title: string;
+    /** "About 99.9%". */
+    nowText: string;
+    /** "About 99.4% with a Trial today"; null when the difference would round away. */
+    withTrialText: string | null;
+    /** "Saltwater Crocodile can reach it" / "No hunter can reach it today". */
+    reachText: string | null;
+    /** "A Trial today makes it about 29% harder for a hunter to catch it." / "Today's Trial already counts...". */
+    cutText: string | null;
+    /** "Do a Trial \u00b7 29% safer" / "Do a Trial \u00b7 +6%" / "Do a Trial". */
+    button: string;
+    /** How it is worked out (small print). */
+    how: string | null;
+    /** The person's message the button sends ("Let's do a Trial together, so you're safer on the Ark."). */
+    ask: string;
+};
+
+/** The card's colour from its chance: green from 95%, amber from 80%, else red. */
+export type ArkSurvivalTone = "good" | "caution" | "bad";
+export function arkSurvivalTone(now: number): ArkSurvivalTone {
+    return now >= 0.95 ? "good" : now >= 0.8 ? "caution" : "bad";
+}
+
 export type ArkAroundRead = {
     asOf: number;
     speciesProfileId: string | null;
@@ -190,6 +247,13 @@ export type ArkAroundRead = {
     broods: ArkAroundBrood[];
     /** The Ark day as of `asOf` (a brood still inside its mother is "Expecting eggs"). */
     arkDay: number | null;
+    /**
+     * SURVIVAL-ODDS: every hunter of its kind in its part of the Ark (each also a radar dot), measured. Null from an older server (the old
+     * danger list from the radar's dots is drawn then); an empty list says no hunter lives near it.
+     */
+    dangers?: ArkDangerHunter[] | null;
+    /** SURVIVAL-ODDS: the person's own card animal's chance of surviving the next Ark day (null otherwise, and from an older server). */
+    survival?: ArkSurvival | null;
 };
 
 // -- Decoding ---------------------------------------------------------------------------------------------------------------
@@ -407,6 +471,60 @@ function decodeBroods(raw: unknown): ArkAroundBrood[] {
     return out.slice(0, 2);
 }
 
+/** `dangers: {hunters: [...]}`: null when the server sent none (an older one); a hunter with no key or distance is left out. */
+export function decodeArkDangers(raw: unknown): ArkDangerHunter[] | null {
+    const hunters = obj(raw)?.hunters;
+    if (!Array.isArray(hunters)) return null;
+    const out: ArkDangerHunter[] = [];
+    for (const row of hunters) {
+        const h = obj(row);
+        const id = h ? text(h.key, 24) : null;
+        const distance = h ? whole(h.distance_m) : null;
+        if (!h || !id || distance === null) continue;
+        out.push({
+            id,
+            speciesProfileId: uuid(h.species_profile_id),
+            kindName: text(h.kind_name, 80),
+            distanceM: Math.max(0, distance),
+            bearingDeg: num(h.bearing_deg) ?? 0,
+            canReach: h.can_reach === true,
+            leaning: h.leaning === true,
+            due: h.due === true,
+            live: h.live === true
+        });
+    }
+    return out;
+}
+
+const phrase = (value: unknown, max = 400): string | null => text(value, max);
+
+/** `survival`: null unless it holds its numbers and the words the card cannot do without (title, now, button and the message the button sends). */
+export function decodeArkSurvival(raw: unknown): ArkSurvival | null {
+    const o = obj(raw);
+    const t = o ? obj(o.text) : null;
+    const now = o ? num(o.now) : null;
+    if (!o || !t || now === null) return null;
+    const title = phrase(t.title);
+    const nowText = phrase(t.now);
+    const button = phrase(t.button);
+    const ask = phrase(t.ask, 600);
+    if (!title || !nowText || !button || !ask) return null;
+    return {
+        now: clamp(now, 0, 1),
+        withTrial: clamp(num(o.with_trial) ?? now, 0, 1),
+        trialCounts: o.trial_counts === true,
+        reaching: Math.max(0, whole(o.reaching) ?? 0),
+        title,
+        nowText,
+        withTrialText: phrase(t.with_trial),
+        reachText: phrase(t.reach),
+        cutText: phrase(t.cut, 600),
+        button,
+        how: phrase(t.how, 800),
+        ask
+    };
+}
+
 /** `ark-around-me`'s answer, or null for a refusal (`{ok: false, reason}`), an older server or anything else. */
 export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
     const root = obj(raw);
@@ -422,7 +540,9 @@ export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
         rhythm: decodeRhythm(root.rhythm),
         stepSkill: decodeStepSkill(root.step_skill),
         broods: decodeBroods(root.broods),
-        arkDay: num(root.ark_day)
+        arkDay: num(root.ark_day),
+        dangers: decodeArkDangers(root.dangers),
+        survival: decodeArkSurvival(root.survival)
     };
 }
 
@@ -497,6 +617,21 @@ export function arkAroundLegend(dots: readonly ArkAroundDot[]): Array<{relation:
 /** Dangers for the focus panel: the hunters of its kind and the animals it fears, nearest first. */
 export function arkAroundDangers(dots: readonly ArkAroundDot[]): ArkAroundDot[] {
     return dots.filter((dot) => dot.relation === "predator" || dot.tie === "feared").sort((a, b) => a.distanceM - b.distanceM);
+}
+
+/**
+ * SURVIVAL-ODDS: the server's one danger list as rows for the focus panel: each hunter with its radar dot (found by key; one the radar does
+ * not hold is left out), in the server's order (live, can-reach first, then nearest), at most `limit`.
+ */
+export function arkAroundDangerRows(hunters: readonly ArkDangerHunter[], dots: readonly ArkAroundDot[], limit = 4): Array<{hunter: ArkDangerHunter; dot: ArkAroundDot}> {
+    const byId = new Map(dots.map((dot) => [dot.id, dot] as const));
+    const rows: Array<{hunter: ArkDangerHunter; dot: ArkAroundDot}> = [];
+    for (const hunter of hunters) {
+        const dot = byId.get(hunter.id);
+        if (dot) rows.push({hunter, dot});
+        if (rows.length >= limit) break;
+    }
+    return rows;
 }
 
 /** True when nothing lives close by: every dot is on the rim. */

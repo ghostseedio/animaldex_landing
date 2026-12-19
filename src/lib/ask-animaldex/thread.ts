@@ -63,7 +63,7 @@ export type AskMessage = {
     animalMessageId?: string;
     /**
      * 3.4 Companions C5: a message about its real Ark life (`ark_story`) or its last one (`ark_farewell`); its animal and
-     * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`).
+     * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`). Also `ark_peril` (a danger) and `ark_post` (a note a friend's animal carried).
      */
     arkMessage?: AskArkMessage;
     /**
@@ -180,11 +180,12 @@ export function askThreadKey(subject: {scope: "species" | "general"; slug?: stri
     return "general";
 }
 
-export type AskArkMessage = {kind: "ark_story" | "ark_farewell" | "ark_peril"};
+/** `ark_post` (ANIMAL-POST): a note a friend's animal carried to this chat; its friend and actions are read by its `animalMessageId` (`ark_animal_post_meta_v1`). */
+export type AskArkMessage = {kind: "ark_story" | "ark_farewell" | "ark_peril" | "ark_post"};
 
 function arkMessageField(raw: unknown): Pick<AskMessage, "arkMessage"> {
     const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell" && row.kind !== "ark_peril")) return {};
+    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell" && row.kind !== "ark_peril" && row.kind !== "ark_post")) return {};
     return {arkMessage: {kind: row.kind}};
 }
 
