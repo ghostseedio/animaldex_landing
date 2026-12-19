@@ -469,6 +469,43 @@ async function main() {
             const c = canvas();
             return c ? pictureCheck(c, null).flat : 0;
         },
+        /**
+         * STORY-DIRECTOR: the share of the last frame that is smooth and not water or sky (16 px blocks of a 180x320 copy,
+         * luminance spread under 2.5): a leaf or a bank out of focus at the lens. A clear picture is mostly texture.
+         */
+        smooth: () => {
+            const src = canvas();
+            if (!src) return 0;
+            const w = 180;
+            const h = 320;
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const g = c.getContext("2d", {willReadFrequently: true})!;
+            g.drawImage(src, 0, 0, w, h);
+            const px = g.getImageData(0, 0, w, h).data;
+            let smooth = 0;
+            let blocks = 0;
+            for (let by = 0; by + 16 <= h; by += 16) for (let bx = 0; bx + 16 <= w; bx += 16) {
+                let s1 = 0, s2 = 0, r = 0, gg = 0, b = 0;
+                for (let y = by; y < by + 16; y++) for (let x = bx; x < bx + 16; x++) {
+                    const i = (y * w + x) * 4;
+                    const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+                    s1 += l;
+                    s2 += l * l;
+                    r += px[i];
+                    gg += px[i + 1];
+                    b += px[i + 2];
+                }
+                blocks += 1;
+                const mean = s1 / 256;
+                const sd = Math.sqrt(Math.max(s2 / 256 - mean * mean, 0));
+                const blue = b >= r && b >= gg * 0.85 && b > r * 1.25;
+                // (a dim block is the light's, at dawn or dusk, not a leaf at the lens)
+                if (sd < 2.5 && mean > 40 && !blue) smooth += 1;
+            }
+            return blocks ? smooth / blocks : 0;
+        },
         worldAt: (ms: number | null) => {
             offset = ms === null ? pageOffset : ms - Date.now();
             return new Date(realNow()).toISOString();
