@@ -125,7 +125,7 @@ test("the radar's scale is a square root, so near ones are not crowded at the ce
 });
 
 function dot(id: string, over: Partial<ArkAroundDot> = {}): ArkAroundDot {
-    return {id, speciesProfileId: null, kindName: id, name: null, captureId: null, isOwn: false, relation: "other", tie: null, distanceM: 40, bearingDeg: 0, withinReach: false, isFar: false, count: 1, ...over};
+    return {id, speciesProfileId: null, kindName: id, name: null, captureId: null, isOwn: false, relation: "other", tie: null, bond: false, helpedCount: 0, distanceM: 40, bearingDeg: 0, withinReach: false, isFar: false, count: 1, ...over};
 }
 
 test("dots sit at their real bearing (north up, clockwise) and distance", () => {

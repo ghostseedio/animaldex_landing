@@ -150,6 +150,15 @@ export const MATCH_WORDS_EN = {
     dayEvFoundCache: "Found a food store",
     dayEvContest: "Had a contest",
     dayEvOther: "Something happened",
+    /** Friends together (app 9717c9a58): a friend's help on the day track, by how it went (the server's `how`). */
+    dayEvFriendGuarded: "A friend stood guard for it",
+    dayEvFriendSheltered: "A friend let it hide in its burrow",
+    dayEvFriendSmoke: "A friend saw the smoke and warned it",
+    dayEvGuardedFriend: "It stood guard for a friend",
+    dayEvShelteredFriend: "It let a friend hide in its burrow",
+    dayEvWarnedFriendSmoke: "It warned a friend of the smoke",
+    /** Friends together: on a friend's dot, the helps between the two in the last 7 days. */
+    aroundHelpedThisWeek: "Helped each other this week: {count}",
     lifeTitle: "Its life",
     lifeAnyDay: "Any day now",
     lifeUnderADay: "Less than a real day left",
