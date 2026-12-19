@@ -34,17 +34,17 @@ export function attachPerilCards<M extends {animalMessageId?: string; arkCards?:
     for (const raw of cards) {
         const head = perilHead(raw);
         if (!head) continue;
-        const current = result ?? thread;
-        const index = current.findIndex((message) => message.animalMessageId?.toLowerCase() === head.messageId);
+        const current: readonly M[] = result ?? thread;
+        const index = current.findIndex((message: M) => message.animalMessageId?.toLowerCase() === head.messageId);
         if (index < 0) continue;
-        const kept = current[index].arkCards ?? [];
-        const at = kept.findIndex((card) => isRecord(card) && card.id === head.id);
+        const kept: unknown[] = current[index].arkCards ?? [];
+        const at = kept.findIndex((card: unknown) => isRecord(card) && card.id === head.id);
         let next: unknown[];
         if (at >= 0) {
             const old = kept[at] as Raw;
             const oldSeq = typeof old.seq === "number" ? old.seq : 0;
             if (head.seq < oldSeq || JSON.stringify(old) === JSON.stringify(raw)) continue;
-            next = kept.map((card, i) => (i === at ? raw : card));
+            next = kept.map((card: unknown, i: number) => (i === at ? raw : card));
         } else {
             if (kept.length >= MAX_CARDS_PER_MESSAGE) continue;
             next = [...kept, raw];

@@ -53,7 +53,7 @@ test("a support with no peril is no button; an unknown danger type reads as othe
 });
 
 test("each card joins its own message; a newer copy replaces the older; nothing changes for a stranger's message", () => {
-    const thread = [{id: "a", animalMessageId: "other"}, {id: "b", animalMessageId: MSG.toUpperCase()}];
+    const thread: Array<{id: string; animalMessageId: string; arkCards?: unknown[]}> = [{id: "a", animalMessageId: "other"}, {id: "b", animalMessageId: MSG.toUpperCase()}];
     const once = attachPerilCards([card(1, "live")], thread);
     assert.ok(once);
     assert.equal(once[1].arkCards?.length, 1);
