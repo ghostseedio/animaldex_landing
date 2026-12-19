@@ -171,6 +171,13 @@ function shownOf(state: Record<string, unknown>): ArkSnapShown | null {
 }
 
 /// The sight facts as stored (bounded: a few named things, short words only).
+/** FRIENDS-TOGETHER: the kind of a friend framed with it in the photo (`in_sight` relation "your friend, in the photo"), else null. */
+function friendInPhoto(sight: Record<string, unknown> | null | undefined): string | null {
+  const things = Array.isArray(sight?.in_sight) ? sight!.in_sight as Array<{ name?: unknown; relation?: unknown }> : [];
+  const name = things.find((thing) => thing.relation === "your friend, in the photo")?.name;
+  return typeof name === "string" && name ? name : null;
+}
+
 function sightOf(value: unknown): Record<string, unknown> | null {
   const row = obj(value);
   if (!Object.keys(row).length) return null;
@@ -398,6 +405,8 @@ export function arkSnapPrompt(
           you_were: snap.state.activity,
           ...(snap.state.placeWords ? { where: snap.state.placeWords } : {}),
           ...(snap.state.withYoung > 0 ? { your_young_in_it: snap.state.withYoung } : {}),
+          // (FRIENDS-TOGETHER: a friend of yours framed with you: "me and my friend the heron", its kind only.)
+          ...(friendInPhoto(snap.state.sight) ? { your_friend_in_it: friendInPhoto(snap.state.sight) } : {}),
           ...(snap.state.near.length > 0 ? { near_you: snap.state.near } : {}),
           ...(arkTime(snap.state.hour) ? { ark_time: arkTime(snap.state.hour) } : {}),
           ...(snap.state.dark ? { dark: true } : {}),
@@ -502,7 +511,7 @@ export function arkSnapPrompt(
       : must
       ? "- Any other photo of you in this conversation: only if they ask."
       : snap && turn.likesPictures
-      ? `- ${opening ? "Any other time" : "Otherwise"} (they love your photos) you may send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
+      ? `- ${opening ? "Any other time" : "Otherwise"} (they love your photos) you may send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young or your friend, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
       : "- Otherwise never send a photo, view or film they did not ask for.",
     ...(turn.offersMuted
       ? ["- They have let your last few offers to show them something go by: do not offer one now; send one only when they ask."]

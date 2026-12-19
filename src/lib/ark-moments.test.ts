@@ -360,3 +360,27 @@ test("feed placement: a later page never moves an earlier moment's place", () =>
     assert.deepEqual(planFeedArkMoments([], later, null), []);
     assert.deepEqual(planFeedArkMoments(postIds(8), [], null), []);
 });
+
+test("FRIENDS-TOGETHER: a cooperation moment reads one clause per fact of the engine's chain, and never names anyone", () => {
+    const row = {
+        moment_id: "0b6d7a51-3c1e-4f0a-9d2b-0000000000f1",
+        kind: "friends_together",
+        ark_day: 1040,
+        species_name: "Ostrich",
+        credit: {display_name: "Ada", handle: "ada"},
+        facts: {type: "warned", how: "lookout", sense: "sight", vantage: "air", signal: "call", outcome: "abandoned", helper_name: "Southern Lapwing", helped_name: "Ostrich", hunter_name: "Spotted Hyena", helper_id: ANIMAL}
+    };
+    const m = parseArkMoment(row)!;
+    assert.equal(m.tier, "public");
+    const c = arkMomentCaption(m, ARK_MOMENT_ENGLISH, "en");
+    assert.equal(c.title, "The Southern Lapwing warned its friend the Ostrich");
+    assert.equal(c.facts, "It saw the danger first. · It was watching from the air. · It called out. · The Spotted Hyena gave up. · Ark day 1,040");
+    assert.equal(c.credit, null);
+    // An unknown word is no word; no chain, no card.
+    const odd = arkMomentCaption(parseArkMoment({...row, facts: {...row.facts, signal: "sing", outcome: "eaten"}})!, ARK_MOMENT_ENGLISH, "en");
+    assert.equal(odd.facts, "It saw the danger first. · It was watching from the air. · Ark day 1,040");
+    assert.equal(parseArkMoment({...row, facts: {type: "warned"}}), null);
+    const own = parseArkMoment({...row, kind: "your_friends_together", facts: {type: "fled_together", helper_name: "Grey Heron", helped_name: "Red Deer"}})!;
+    assert.equal(own.tier, "own");
+    assert.equal(arkMomentCaption(own, ARK_MOMENT_ENGLISH, "en").title, "The Red Deer and its friend the Grey Heron fled together");
+});
