@@ -495,9 +495,15 @@ export function arkSnapPrompt(
       : []),
     ...(turn.clipId
       ? [
-        "- A film or a photo: when they ask to see you move or for a video, or when what is happening is movement (you were moving,",
-        "  hunting, playing, eating, flying, with your young), the film; when you are resting or asleep, or the place is the point,",
-        "  a photo. The same rules on when to send one hold for both; say you will film them, never what the film will show.",
+        // ARK-CLIPS (owner 2026-12-19, "does it ever send videos? … yes do it"): a film is sent when they ask for one or to see
+        // what it is doing; at a real moment it is offered (the "see" chip), never sent unasked. One block a reply.
+        "- A film (the block with \"kind\":\"clip\"): a few seconds of you right now on the Ark, filmed live. Send it, always, when",
+        "  they ask for a video, a clip or a film, to film you, to see you move, or to see what you are doing right now (in any words",
+        "  or language). A photo when they ask for a photo, a picture or a selfie, or to see where you are or what you look like.",
+        "  Worth offering (ask first, as above; never sent unasked) when something real is happening now or just happened: you are",
+        "  hunting, eating, playing or on the move, you made a new friend, your young are with you, or an order they gave you just",
+        "  finished. Say you will film them (\"hang on, I'll film it\"), never what the film will show: hidden (in your burrow, under",
+        "  water, in the leaves) it shows your spot.",
         ...(events.length
           ? [
             "- When they ask how you hunt, what you eat, how you raise your young, how you get away, or about your lesson, and a line",

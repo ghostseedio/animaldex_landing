@@ -12,7 +12,7 @@
 import React, {useEffect, useRef, useState, type ComponentType, type CSSProperties} from "react";
 import {setFeedVideoSoundEnabled, useFeedVideoSoundEnabled} from "@/lib/feed-video-sound";
 import {ARK_SNAP_CLIP_ASPECT, type ArkSnap} from "@/lib/ark-snap";
-import {ARK_SNAP_CLIP_MAX_WIDTH, type ArkSnapLinkProps} from "@/components/ask-animaldex/ark-snap-frame";
+import {ARK_SNAP_CLIP_MAX_WIDTH, ARK_SNAP_MAX_WIDTH, type ArkSnapLinkProps} from "@/components/ask-animaldex/ark-snap-frame";
 
 /** The moments' own rule: the film plays while at least 60% of it is on screen. */
 export const ARK_SNAP_CLIP_PLAY_RATIO = 0.6;
@@ -85,12 +85,15 @@ export default function ArkSnapClipFrame({snap, caption, label, soundLabel, href
         if (element.paused) void element.play().catch(() => undefined);
     };
 
+    // ARK-CLIPS (2026-12-19): a live clip is the stills' 4:5 (1080×1350), drawn in a photo's frame; a replay stays 9:16.
+    const aspect = snap.width > 0 && snap.height > 0 ? snap.width / snap.height : ARK_SNAP_CLIP_ASPECT;
+    const maxWidth = aspect < 0.7 ? ARK_SNAP_CLIP_MAX_WIDTH : ARK_SNAP_MAX_WIDTH;
     return (
         <div className="flex w-full flex-col gap-2" style={panelStyle} data-testid="chat-snap-clip" data-snap={snap.id}>
             <div
                 ref={wrapRef}
                 className="relative block w-full overflow-hidden bg-black"
-                style={{borderRadius: "var(--r-inline)", maxWidth: ARK_SNAP_CLIP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_CLIP_ASPECT)}}
+                style={{borderRadius: "var(--r-inline)", maxWidth, aspectRatio: String(aspect)}}
             >
                 <video
                     ref={videoRef}

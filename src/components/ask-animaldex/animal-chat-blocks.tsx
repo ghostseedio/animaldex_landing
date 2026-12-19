@@ -494,7 +494,7 @@ function ChatSnapByRequest({requestId, kind, event}: {requestId: string; kind: "
         <ArkSnapPending
             label={arkSnapPendingLabel(mode, {taking: context?.snapTaking, filming: context?.snapFilming})}
             panelStyle={ASK_DIAGRAM_PANEL_STYLE}
-            clip={mode === "clip" || mode === "replay"}
+            clip={mode === "replay" /* ARK-CLIPS: a live clip is the stills' 4:5; a replay is 9:16 */}
         />
     );
 }

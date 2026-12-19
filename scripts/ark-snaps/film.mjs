@@ -29,6 +29,8 @@ export const FILM_MAX_BYTES = 2 * 1024 * 1024;
 const FPS = 30;
 /** A film of it hidden for most of the clip is filmed again as its place only while the whole stays under this. */
 const RETRY_BUDGET_MS = 26_000;
+/** The still's extra angles (close, bright, alone) are tried only while the film has been under way less than this. */
+const LADDER_BUDGET_MS = 16_000;
 
 /** The place to film when it cannot be seen: in its den or burrow, under the water, else its spot. */
 export function filmPlaceRung(where) {
@@ -59,7 +61,8 @@ export async function filmLive(page, item, ctx) {
     const ev = (fn, args) => page.evaluate(fn, args);
     try {
         await ev((t) => window.__clips.setClock?.(t), item.at ?? null).catch(() => undefined);
-        const kids = await youngOf(id);
+        // (Its young: a network blip leaves them out of the picture rather than losing the film.)
+        const kids = await youngOf(id).catch(() => []);
         const withIds = kids.length ? await ev((ids) => window.__clips.juvenile(ids), kids) : [];
         await ev(() => window.__clips.snapMode(true));
         const prepared = await ev(([t, secs, o]) => window.__clips.prepare(t, secs, o), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, FILM_SECONDS, {shownWait: 8000}]);
@@ -72,11 +75,31 @@ export async function filmLive(page, item, ctx) {
         // The camera: the still's own checked angle, else its place's.
         const pickView = async (forcePlace) => {
             if (!forcePlace) {
-                const snapped = await ev(([a, w]) => window.__clips.snap(a, w, {}), [id, shot.with]);
-                const best = snapped.best ? snapped.tries?.[snapped.best.index] : null;
-                if (best) return {view: {polar: best.polar, azimuth: best.azimuth, distance: best.distance}, place: null, why: null};
-                const why = (snapped.tries ?? []).map((t) => (t.why ?? []).join("/")).join(" | ") || snapped.error || "no tries";
-                log(`  film: no angle of it passed (${why.slice(0, 200)}): its place`);
+                // The still's own angles, then (as the still's ladder, by the real reason, while there is time) nearer and
+                // lower for one hidden or small, brighter for one too dark, it alone when its young were off the picture.
+                const reasons = [];
+                const viewOf = (snapped) => {
+                    const best = snapped.best ? snapped.tries?.[snapped.best.index] : null;
+                    if (!best) reasons.push(...(snapped.tries ?? []).flatMap((t) => t.why ?? []));
+                    return best ? {view: {polar: best.polar, azimuth: best.azimuth, distance: best.distance}, place: null, why: null} : null;
+                };
+                const first = viewOf(await ev(([a, w]) => window.__clips.snap(a, w, {}), [id, shot.with]));
+                if (first) return first;
+                const has = (re) => reasons.some((w) => re.test(w));
+                const rungs = [
+                    has(/^hidden|^small|^not in the picture/) ? {label: "close", withIds: shot.with, opts: {angles: "close"}} : null,
+                    has(/^dark \d/) ? {label: "bright", withIds: shot.with, opts: {angles: "low", stops: 1.5}} : null,
+                    shot.with.length && has(/^small|^too close/) ? {label: "alone", withIds: [], opts: {}} : null,
+                ].filter(Boolean);
+                for (const rung of rungs) {
+                    if (Date.now() - t0 > LADDER_BUDGET_MS) break;
+                    const found = viewOf(await ev(([a, w, o]) => window.__clips.snap(a, w, o), [id, rung.withIds, rung.opts]).catch(() => ({tries: []})));
+                    if (found) {
+                        log(`  film: from the ${rung.label} angle`);
+                        return found;
+                    }
+                }
+                log(`  film: no angle of it passed (${[...new Set(reasons.map((w) => w.replace(/ [0-9.]+$/, "")))].join(", ").slice(0, 200)}): its place`);
             }
             const where = await ev((a) => window.__clips.whereabouts?.(a) ?? null, id).catch(() => null);
             const rung = filmPlaceRung(where);
