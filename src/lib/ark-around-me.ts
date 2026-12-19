@@ -50,6 +50,10 @@ export type ArkAroundDot = {
     isOwn: boolean;
     relation: ArkAroundRelation;
     tie: ArkAroundTie | null;
+    /** Friends together (app 9717c9a58): a friend, so the radar draws the bond line between the two. The decoder always sets it (false from an older server). */
+    bond?: boolean;
+    /** Friends together: how often the two helped each other in the last 7 days (a warning, a guard, a burrow, the smoke); 0 when none. */
+    helpedCount?: number;
     distanceM: number;
     /** North up, clockwise, 0-360. */
     bearingDeg: number;
@@ -67,7 +71,14 @@ export type ArkAroundSpot = {distanceM: number; bearingDeg: number};
  * ARK-PERIL / WILD-SURVIVE-2: one of its last trips (the engine's `journey`: it fled, a flood, food, settling or going back home), drawn
  * as a dotted line from where it set off to where it arrived, both seen from its home now. `reason` is the engine's word.
  */
-export type ArkAroundTrip = {reason: string; from: ArkAroundSpot; to: ArkAroundSpot; at: number | null};
+export type ArkAroundTrip = {
+    reason: string;
+    from: ArkAroundSpot;
+    to: ArkAroundSpot;
+    at: number | null;
+    /** Friends together: `friend` (it moved closer to a friend) or `with_friend` (it ran with one); absent on any other trip. */
+    why?: "friend" | "with_friend";
+};
 
 export type ArkAround = {
     /** The outer ring's distance (m). */
@@ -81,7 +92,11 @@ export type ArkAround = {
     trips?: ArkAroundTrip[];
 };
 
-export type ArkDayEvent = {id: string; at: number; hour: number; what: string; speciesProfileId: string | null};
+/** `how`: friends together, on saved_by_friend / saved_friend, how the friend helped (lookout, guard, cover, smoke); absent otherwise. */
+export type ArkDayEvent = {id: string; at: number; hour: number; what: string; speciesProfileId: string | null; how?: ArkHelpHow};
+/** A friend's help, as the server names it (ark-around-me `day.events[].how`). */
+export type ArkHelpHow = "lookout" | "guard" | "cover" | "smoke";
+const HELP_HOWS: ReadonlySet<string> = new Set(["lookout", "guard", "cover", "smoke"]);
 export type ArkDayOrder = {id: string; act: string; state: string; at: number; hour: number; etaAt: number | null; etaHour: number | null; outcome: string | null};
 
 export type ArkDayPlan = {
@@ -291,6 +306,8 @@ function decodeAround(raw: unknown): ArkAround | null {
             isOwn: a.own === true,
             relation: relation as ArkAroundRelation,
             tie: tie && TIES.has(tie) ? tie as ArkAroundTie : null,
+            bond: a.bond === true,
+            helpedCount: Math.max(0, whole(a.helped_count) ?? 0),
             distanceM: Math.max(0, distance),
             bearingDeg: bearing,
             withinReach: a.within_reach === true,
@@ -318,7 +335,8 @@ export function decodeTrips(raw: unknown): ArkAroundTrip[] {
         const from = o ? decodeSpot(o.from) : null;
         const to = o ? decodeSpot(o.to) : null;
         if (!o || !from || !to) continue;
-        out.push({reason: text(o.reason, 20) ?? "settle", from, to, at: when(o.at)});
+        const why = o.why === "friend" || o.why === "with_friend" ? o.why : null;
+        out.push({reason: text(o.reason, 20) ?? "settle", from, to, at: when(o.at), ...(why ? {why} : {})});
     }
     return out;
 }
@@ -344,7 +362,10 @@ function decodeDay(raw: unknown): ArkDayPlan | null {
         const at = e ? when(e.at) : null;
         const hour = e ? num(e.hour) : null;
         const what = e ? text(e.what, 40) : null;
-        if (e && at !== null && hour !== null && what) events.push({id: `e${index}`, at, hour, what, speciesProfileId: uuid(e.species_profile_id)});
+        const how = e ? text(e.how, 12) : null;
+        if (e && at !== null && hour !== null && what) {
+            events.push({id: `e${index}`, at, hour, what, speciesProfileId: uuid(e.species_profile_id), ...(how && HELP_HOWS.has(how) ? {how: how as ArkHelpHow} : {})});
+        }
     });
     const orders: ArkDayOrder[] = [];
     (Array.isArray(o.orders) ? o.orders : []).forEach((row, index) => {

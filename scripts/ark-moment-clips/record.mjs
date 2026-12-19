@@ -25,6 +25,13 @@
  *   --keep-days <d>  storage folders older than this are deleted (default 10; moments expire in 3–7 days)
  *   --night film     film at the Ark's night too (default: defer, see NIGHT_AGE_H)
  *   --plan           print the picks in order and stop (nothing filmed, nothing read but the moments)
+ *   --fixture <f>    FRIENDS-TOGETHER: film these moment rows (a JSON list, as ark_moments rows with their facts) instead
+ *                    of the table's; always --dry (nothing uploaded, no row changed): a forced cooperation moment's check
+ *
+ * FRIENDS-TOGETHER (owner 2026-12-19): the engine's cooperation moments (`friends_together`, `your_friends_together`,
+ * migration 20270262100000: a friend's warning with its chain, a friendship a save made, fleeing together, settling near a
+ * friend) are filmed first, a pair of two kinds before a pair of one, and at their own time with BOTH friends (and the
+ * hunter): `clip-entry.ts` `together`, the beats and motions of `src/ark-scene/together-film.ts` (each one fact of the chain).
  *
  * Picks (at most 12 a run, none older than 48 h or with a clip already), in this order: an event with a published public
  * moment (Discover shows only moments with a clip, 20270122163000); then extinctions (a zone shot) and births,
@@ -48,6 +55,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
+import {holdFriendsForSocial} from "./social-hold.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -62,7 +70,8 @@ const max = Math.min(Math.max(Math.round(Number(arg("max", "12"))) || 12, 1), 12
 const hours = Math.min(Math.max(Number(arg("hours", "48")) || 48, 1), 48);
 const seconds = Math.min(Math.max(Number(arg("seconds", "8")) || 8, 6), 10);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean);
-const dry = flag("dry");
+const fixture = arg("fixture", "");
+const dry = flag("dry") || Boolean(fixture);
 const keepDays = Math.max(Number(arg("keep-days", "10")) || 10, 4);
 const MAX_BYTES = 3 * 1024 * 1024;
 /** Room kept for the sound track (128 kb/s AAC: ~16 KB a second; a 12 s death clip ~190 KB). */
@@ -107,8 +116,12 @@ function run(command, args, input) {
 // ---------------------------------------------------------------- the picks
 const ledger = existsSync(LEDGER) ? JSON.parse(readFileSync(LEDGER, "utf8")) : {};
 const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-const select = "id,kind,tier,voyage_id,event_ids,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url";
-const rows = only.length
+const select = "id,kind,tier,voyage_id,event_ids,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url,facts";
+/** FRIENDS-TOGETHER: the cooperation moments (filmed first, with both friends: `together`). */
+const FRIENDS = new Set(["friends_together", "your_friends_together"]);
+const rows = fixture
+    ? JSON.parse(readFileSync(fixture, "utf8"))
+    : only.length
     ? await rest(`ark_moments?select=${select}&id=in.(${only.join(",")})`)
     : await rest(`ark_moments?select=${select}&video_url=is.null&happened_at=gte.${encodeURIComponent(since)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=happened_at.desc&limit=1000`);
 /** A public moment the publisher could still pick (private.ark_moments_collect: ≤24 h old, ≥6 h before it ends). */
@@ -132,7 +145,11 @@ for (const row of rows) {
 }
 // The lead row (whose animal the camera follows): an own row first (a parent with its young, the owner's animal).
 for (const group of groups.values()) group.rows.sort((a, b) => Number(b.tier === "own") - Number(a.tier === "own"));
-const usable = [...groups.values()].filter((group) => only.length || group.own || group.published || group.candidate);
+const usable = [...groups.values()].filter((group) => fixture || only.length || group.own || group.published || group.candidate);
+for (const group of usable) {
+    group.friends = group.rows.some((row) => FRIENDS.has(row.kind));
+    group.cross = group.friends && group.rows.some((row) => row.facts?.cross === true);
+}
 
 // Size: the species' (else its kind's) adult mass; first-aboard animals under 50 g (or of unknown mass) go last.
 const TINY_KG = 0.05;
@@ -163,8 +180,10 @@ for (const group of usable) {
     group.band = group.rows.some((row) => WIDE.has(row.kind) || DEATH.has(row.kind)) ? 0 : aboard ? (big ? 1 : 3) : (big ? 0 : 2);
 }
 const ordered = usable
-    .filter((group) => only.length || (ledger[group.key]?.fails ?? 0) < 2)
-    .sort((a, b) => Number(b.published) - Number(a.published)
+    .filter((group) => fixture || only.length || (ledger[group.key]?.fails ?? 0) < 2)
+    // (FRIENDS-TOGETHER: a cooperation moment before any routine one; a pair of two kinds before a pair of one.)
+    .sort((a, b) => Number(b.friends) - Number(a.friends) || Number(b.cross) - Number(a.cross)
+        || Number(b.published) - Number(a.published)
         || a.band - b.band
         || Number(b.own || b.published) - Number(a.own || a.published)
         || (a.band % 2 === 1 ? (b.mass ?? 0) - (a.mass ?? 0) : 0)
@@ -172,7 +191,7 @@ const ordered = usable
 const bands = [0, 1, 2, 3].map((band) => ordered.filter((group) => group.band === band).length);
 log(`${rows.length} moments without a clip in ${hours} h → ${groups.size} events, ${ordered.length} to film (${ordered.filter((g) => g.published).length} published; ${bands[0]} action, ${bands[1]} aboard ≥50 g, ${bands[2]} tiny action, ${bands[3]} tiny aboard); filming up to ${max}`);
 if (flag("plan")) {
-    for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
+    for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"}${group.friends ? ` friends ${group.rows[0].facts?.type ?? "?"}${group.cross ? " cross" : ""}` : ""} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
     process.exit(0);
 }
 mkdirSync(out, {recursive: true});
@@ -210,12 +229,18 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     // Real sound (owner 12-11): the zone's soundscape + the species' own call (+ the hunter's in a hunt that ended a kind).
     const soundLead = group.rows.find((row) => DEATH.has(row.kind)) ?? group.rows[0];
     let other = null;
+    let featured = soundLead.species_profile_id;
+    if (about.together) {
+        // (FRIENDS-TOGETHER: the lookout's call at its warning, the helped one's after: `sound.mjs` design.)
+        featured = about.together.helperSpecies ?? featured;
+        other = about.together.helpedSpecies ?? null;
+    }
     if (about.death?.predatorSlug) {
         other = (await rest(`species_profiles?select=id&landing_page_slug=eq.${encodeURIComponent(about.death.predatorSlug)}&limit=1`).catch(() => []))[0]?.id ?? null;
     }
     const silent = file.replace(/\.mp4$/, "-silent.mp4");
     await run("mv", [file, silent]);
-    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured: soundLead.species_profile_id, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, seed: soundLead.id, log});
+    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, together: about.together ? {warnAt: about.together.warnAt, call: about.together.call, after: about.together.after} : null, seed: soundLead.id, log});
     bytes = statSync(file).size;
     if (posterBytes !== undefined) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], posterBytes ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
     const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
@@ -254,6 +279,74 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     delete ledger[group.key];
     made.push(entry);
     return entry;
+}
+
+/**
+ * FRIENDS-TOGETHER: a cooperation moment's film (`clip-entry.ts` `together`): at its own time, both friends and the hunter,
+ * the beats of `together-film.ts`. Kept when each beat's lead was in the picture in most of its frames (the lookout while it
+ * notices, the helped one while it reacts, both at the end) and the lead was not hidden; then `finish` (its sound: the
+ * lookout's call at the warning when it called).
+ */
+async function filmTogether(page, group, lead, name, note) {
+    const facts = group.rows.find((row) => row.facts?.helper_id)?.facts ?? lead.facts ?? {};
+    if (!facts.helper_id || !facts.helped_id) return note("no friends in its facts");
+    const spec = {
+        at: Date.parse(lead.happened_at),
+        helper: facts.helper_id,
+        helped: facts.helped_id,
+        hunter: facts.hunter_id ?? null,
+        facts: {type: facts.type, how: facts.how ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null},
+        seconds: 10
+    };
+    try {
+        const prepared = await page.evaluate((s) => window.__clips.together(s), spec);
+        log(`  together: ${facts.type} ${facts.helper_name ?? "?"} -> ${facts.helped_name ?? "?"}${facts.hunter_name ? ` (${facts.hunter_name})` : ""}; warning at ${prepared.plan.warnAt.toFixed(1)} s; ${prepared.plan.told.join("; ")}; world ${prepared.world}, hour ${prepared.hour}, dark ${prepared.dark}; drawn ${JSON.stringify(prepared.drawn)}; check ${JSON.stringify(prepared.check)}`);
+        const file = path.join(out, `${name}.mp4`);
+        const encoder = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-movflags", "+faststart", file], {stdio: ["pipe", "ignore", "pipe"]});
+        let encoderError = "";
+        encoder.stderr.on("data", (chunk) => (encoderError += chunk));
+        const encoded = new Promise((resolve, reject) => encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}: ${encoderError.slice(-300)}`)))));
+        const perBeat = new Map();
+        const roles = {};
+        let frames = 0;
+        let looked = 0;
+        let clear = 0;
+        let poster = null;
+        const posterAt = Math.round((prepared.plan.warnAt + 1.2) * 30);
+        for (;;) {
+            const frame = await page.evaluate(() => window.__clips.frame(0.9));
+            const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
+            if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
+            if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
+            frames += 1;
+            const beat = perBeat.get(frame.act) ?? {frames: 0, seen: 0};
+            beat.frames += 1;
+            if (frame.seen) beat.seen += 1;
+            perBeat.set(frame.act, beat);
+            for (const [role, inIt] of Object.entries(frame.roles ?? {})) roles[role] = (roles[role] ?? 0) + (inIt ? 1 : 0);
+            if (frame.hidden !== null && frame.hidden !== undefined) {
+                looked += 1;
+                if (frame.hidden <= 0.5) clear += 1;
+            }
+            // (The poster: the helped one reacting, just after the warning, with its lead in the picture.)
+            if (frame.seen && (!poster || frame.index <= posterAt)) poster = bytes;
+            if (frame.done) break;
+        }
+        encoder.stdin.end();
+        await encoded;
+        await page.evaluate(() => window.__clips.end());
+        const beats = Object.fromEntries([...perBeat].map(([beat, v]) => [beat, Math.round((v.seen / Math.max(v.frames, 1)) * 100) / 100]));
+        const visible = looked ? clear / looked : null;
+        const share = Object.fromEntries(Object.entries(roles).map(([role, n]) => [role, Math.round((n / Math.max(frames, 1)) * 100) / 100]));
+        log(`  filmed ${frames} frames; each beat's lead in the picture ${JSON.stringify(beats)}; in the picture ${JSON.stringify(share)}; lead not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`}`);
+        if (Object.values(beats).some((v) => v < 0.6) || (visible !== null && visible < 0.6)) return note(`the friends were not seen well enough (${JSON.stringify(beats)}, not hidden ${visible === null ? "n/a" : (visible * 100).toFixed(0)}%)`);
+        const signalCall = (facts.signal ?? (facts.how === "lookout" ? "call" : null)) === "call";
+        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+    } catch (error) {
+        note(error instanceof Error ? error.message.slice(0, 300) : String(error));
+        await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
+        return null;
+    }
 }
 
 // ---------------------------------------------------------------- the Ark, as production has it now
@@ -345,6 +438,12 @@ try {
     const failed = await page.evaluate(() => window.__clipsError ?? null);
     if (failed) throw new Error(`the page failed: ${failed}`);
     log("mounted:", JSON.stringify(await page.evaluate(() => window.__clips.counts())));
+    // (FRIENDS-TOGETHER, development: `--probe <animal id>@<ISO time>` lists who is drawn near it then, and stops.)
+    if (arg("probe", "")) {
+        const [probeId, probeAt] = arg("probe", "").split("@");
+        log("probe:", JSON.stringify(await page.evaluate(([i, t]) => window.__clips.near(i, t, 80), [probeId, Date.parse(probeAt || new Date().toISOString())])));
+        process.exit(0);
+    }
 
     // The Ark's light is the real clock's (UTC): at its night a clip is a dark screen. Then only moments that would
     // otherwise age out are filmed (with the camera's own lift of the dark); the rest wait for the next daylight run.
@@ -354,17 +453,22 @@ try {
     for (const group of ordered) {
         if (made.length >= max) break;
         if (group.death) continue;
-        if (night && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
+        // (A cooperation moment is filmed at its own time, its own light: never deferred to daylight.)
+        if (night && !group.friends && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
         const lead = group.rows[0];
         const name = `${lead.kind}-${lead.id.slice(0, 8)}`;
         // An earlier clip of this run may already have reached these rows (the setter shares a clip across its event).
-        if (!only.length) {
+        if (!only.length && !fixture) {
             const still = await rest(`ark_moments?select=id&video_url=is.null&id=in.(${group.rows.map((r) => r.id).join(",")})`);
             if (!still.length) continue;
         }
         log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
         const note = noteFor(group);
         try {
+            if (group.friends) {
+                await filmTogether(page, group, lead, name, note);
+                continue;
+            }
             const wide = WIDE.has(lead.kind);
             const withIds = !wide && lead.subject_animal_id && group.rows.some((r) => WITH_YOUNG.has(r.kind)) ? await youngOf(lead.subject_animal_id) : [];
             const target = {animalId: wide ? null : lead.subject_animal_id, withIds, speciesProfileId: lead.species_profile_id, zone: lead.zone, wide};
@@ -447,6 +551,14 @@ if (!dry) {
     }
 }
 if (!dry) writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
+// FRIENDS-TOGETHER: the best cooperation film of the run, a candidate for the owner's approval (never posted automatically).
+if (!dry) {
+    try {
+        holdFriendsForSocial(made, {log});
+    } catch (error) {
+        log(`social: not held (${error instanceof Error ? error.message : error})`);
+    }
+}
 const wall = Math.round((Date.now() - started) / 1000);
 writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, hours, max, seconds, wallSeconds: wall, made, skipped}, null, 2));
 log(`${made.length} clip(s), ${skipped.length} skipped, ${wall} s. ${path.join(out, "summary.json")}`);

@@ -201,6 +201,12 @@ async function openArk(page) {
     log(`mounted in ${((Date.now() - t0) / 1000).toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => window.__clips.counts())));
 }
 
+/** FRIENDS-TOGETHER: its live friends on the Ark (a friend tie: `voyage_ties` score 20 or more, not gone, first-hand), best first. */
+async function friendsOf(id) {
+    const rows = await rest(`voyage_ties?select=other_id,score&animal_id=eq.${id}&gone_day=is.null&score=gte.20&or=(depth.is.null,depth.eq.0)&order=score.desc&limit=4`).catch(() => []);
+    return (Array.isArray(rows) ? rows : []).map((r) => r.other_id).filter((x) => typeof x === "string");
+}
+
 /** One animal shot: its still (fitted), the scene's state, and, unless dry, uploaded and recorded. Throws why not. */
 /** A film over 3 MB is encoded again at a lower quality (CRF 26, 28, 30, 32; its sound copied) until it fits; null if never. */
 async function fitFilm(file) {
@@ -300,7 +306,16 @@ async function shoot(page, item) {
     await page.evaluate((t) => window.__clips.setClock?.(t), item.at ?? null);
     const kids = await youngOf(id);
     const withIds = kids.length ? await page.evaluate((ids) => window.__clips.juvenile(ids), kids) : [];
+    const friendIds = await friendsOf(id);
     const prepared = await page.evaluate(([t, secs, o]) => window.__clips.prepare(t, secs, o), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, 1, ladder ? {shownWait: 8000} : {}]);
+    // FRIENDS-TOGETHER (owner 2026-12-19: "animals could work together as friends like they stick around each other in the ark
+    // and you can see them in snaps"): its friends drawn within 30 m are in its world (the words); the nearest one close
+    // enough to share the picture with it (within 12 m, or 8 of its lengths) is framed with it ("me and my friend").
+    const friendsNear = friendIds.length ? await page.evaluate(([a, f]) => window.__clips.friendsNear(a, f, 30), [id, friendIds]).catch(() => []) : [];
+    const ownLength = prepared.subject?.length ?? 0.5;
+    const framedFriend = friendsNear.find((f) => f.d <= Math.max(12, ownLength * 8)) ?? null;
+    if (framedFriend && prepared.shot) prepared.shot.with = [...(prepared.shot.with ?? []), framedFriend.id];
+    if (friendsNear.length) log(`  friends near: ${friendsNear.map((f) => `${f.name} ${f.d} m${f === framedFriend ? " (framed)" : ""}`).join(", ")}`);
     const shot = prepared.shot;
     const kind = item.kind === "pov" ? "pov" : "self";
     if (forceRung === "portrait" && dry) {
@@ -332,7 +347,7 @@ async function shoot(page, item) {
         hunts = links.filter((l) => l.predator === about.species).map((l) => l.prey);
         huntedBy = links.filter((l) => l.prey === about.species).map((l) => l.predator);
     }
-    const seen = arkSnapSight(about, {young: kids, hunts, huntedBy, dark: prepared.dark});
+    const seen = arkSnapSight(about, {young: kids, hunts, huntedBy, dark: prepared.dark, friends: friendsNear.map((f) => ({...f, framed: f === framedFriend}))});
     // The phone photo (self: the scene's photo mode, up to three angles; pov: from its own eyes, up to three headings),
     // each checked, the best kept (`clip-entry.ts` snap / pov).
     const logTries = (label, result) => {
@@ -405,7 +420,12 @@ async function shoot(page, item) {
     const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: triesLog[snapped.best.index]?.hidden ?? null};
     // The words are what the picture shows: the scene's drawn action first (`state.ts`).
     about.drawn = snapped.drawn ?? await page.evaluate((a) => window.__clips.drawn(a), id).catch(() => null);
-    const state = arkSnapState(about, {young: shown ? 0 : shot.with.length, dark: prepared.dark, sight: shown ? {...seen.sight, shown} : seen.sight});
+    // (FRIENDS-TOGETHER: the friend is in the photo only when the photo that passed framed it: not its place, not the
+    // ladder's "alone" rung.)
+    if (framedFriend && (shown || tried[tried.length - 1]?.rung === "alone")) {
+        for (const thing of seen.sight.in_sight ?? []) if (thing.relation === "your friend, in the photo") thing.relation = "your friend";
+    }
+    const state = arkSnapState(about, {young: shown ? 0 : shot.with.filter((w) => w !== framedFriend?.id).length, dark: prepared.dark, sight: shown ? {...seen.sight, shown} : seen.sight});
     // (Not a picture of it: whether its pose reads is not a question.)
     if (shown && shown !== "burrow") delete state.pose_reads;
     const entry = await keepStill({item, kind, name, pick, state, t0, extra: {look_at: kind === "pov" ? seen.lookAt : null, tries: triesLog, world: prepared.world, about, rung: shown ?? (tried.length > 1 ? tried[tried.length - 1].rung : "photo"), shown, ladder: tried}});

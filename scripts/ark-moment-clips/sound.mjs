@@ -78,9 +78,16 @@ async function duration(file) {
  * Where each call goes, from the moment's facts. `death`: {hunt, source} of an extinction's clip. Returns
  * [{bank, call index, at s, gain dB}], the bed's fade-out seconds and its level.
  */
-function design({kind, featured, other, death, seconds}) {
+function design({kind, featured, other, death, seconds, together}) {
     const placed = [];
     const room = (at) => seconds - at - 0.8;
+    if (together) {
+        // FRIENDS-TOGETHER: the lookout's own call at its warning when the warning was a call (`featured`: the lookout);
+        // the helped one's call (`other`) once it is safe. No call is put where the engine had none.
+        if (featured && together.call) placed.push({bank: featured, call: 0, at: Math.max(0.3, together.warnAt), gain: 0, max: 2.2});
+        if (other && room(together.after) >= 1.0) placed.push({bank: other, call: 0, at: together.after, gain: -4, max: 2.0});
+        return {placed, fadeOut: 1.4};
+    }
     if (kind === "extinction" && death?.hunt) {
         // The hunter's call as it closes in; the prey's own call near the catch.
         if (other) placed.push({bank: other, call: 0, at: 0.4, gain: 0, max: 2.2});
@@ -107,14 +114,14 @@ function design({kind, featured, other, death, seconds}) {
  * Mux real sound into `file` (H.264, no audio) → `out` (same video, AAC 48 kHz stereo). `featured`/`other`: species
  * profile ids. `seed`: anything stable for the moment (picks where in the 20 s soundscape the bed starts).
  */
-export async function addSound({file, out, kind, zone, featured, other, death, seed, log = () => {}}) {
+export async function addSound({file, out, kind, zone, featured, other, death, seed, together = null, log = () => {}}) {
     const seconds = await duration(file);
     const habitat = ZONE_HABITAT[zone] ?? "grassland";
     const bed = await cached(`${BANKS}/${HABITAT_AUDIO[habitat]}`, `${habitat}.m4a`);
     if (!bed) throw new Error(`no habitat soundscape for ${habitat}`);
     const featuredBank = await speciesBank(featured);
     const otherBank = other && other !== featured ? await speciesBank(other) : null;
-    const {placed, fadeOut} = design({kind, featured: featuredBank, other: otherBank, death, seconds});
+    const {placed, fadeOut} = design({kind, featured: featuredBank, other: otherBank, death, seconds, together});
     const bedLength = await duration(bed);
     const hash = parseInt(createHash("sha1").update(String(seed ?? file)).digest("hex").slice(0, 8), 16);
     const bedStart = bedLength > seconds + 0.5 ? (hash % Math.floor((bedLength - seconds) * 10)) / 10 : 0;

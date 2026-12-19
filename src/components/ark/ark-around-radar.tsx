@@ -29,8 +29,23 @@ export const ARK_AROUND_TINT: Record<ArkAroundRelation, string> = {
     other: "rgba(255,255,255,0.45)"
 };
 
+/** Friends together: a friend's badge, its bond line and a trip with a friend (iOS ArkAroundStyle.friendPink). */
+export const ARK_FRIEND_PINK = "#FF5C8A";
+const TRIP_TINT = "#FFD27A";
+
+/** The bond line's width (thicker the more the two helped each other this week, as iOS) and its opacity. */
+export function arkBondLineStyle(helpedCount: number): {width: number; opacity: number} {
+    const helps = Math.max(0, helpedCount);
+    return {width: Math.min(3.2, 1.2 + 0.5 * helps), opacity: helps > 0 ? 0.75 : 0.45};
+}
+
+/** "Helped each other this week: 3": only when they did. */
+export function arkAroundHelpedWord(helpedCount: number, words: Words): string | null {
+    return helpedCount > 0 ? arkAroundSay(words.aroundHelpedThisWeek, {count: helpedCount}) : null;
+}
+
 const TIE_BADGE: Record<ArkAroundTie, {fill: string; glyph: string}> = {
-    friend: {fill: "#FF5C8A", glyph: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"},
+    friend: {fill: ARK_FRIEND_PINK, glyph: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"},
     acquaintance: {fill: "#4ADE80", glyph: "M7 13l3 3 7-8"},
     rival: {fill: "#E0533F", glyph: "M13 3L5 14h6l-1 7 8-11h-6z"},
     feared: {fill: "#E0533F", glyph: "M12 4l9 16H3zM12 10v4M12 17v.5"}
@@ -95,6 +110,8 @@ function Art({src, size}: {src: string; size: number}) {
 export function arkAroundDotLine(dot: ArkAroundDot, words: Words, locale: string): string {
     const parts = [relationWord(dot.relation, words)];
     if (dot.tie) parts.push(arkAroundTieWord(dot.tie, words));
+    const helped = arkAroundHelpedWord(dot.helpedCount ?? 0, words);
+    if (helped) parts.push(helped);
     parts.push(arkAroundMetres(dot.distanceM, locale));
     parts.push(dot.withinReach ? words.aroundWithinReach : words.aroundOutOfReach);
     return parts.join(" · ");
@@ -104,6 +121,8 @@ export function arkAroundDotLine(dot: ArkAroundDot, words: Words, locale: string
 export function arkAroundDotSpoken(dot: ArkAroundDot, words: Words, locale: string): string {
     const parts = [arkAroundDisplayName(dot, {named: words.aroundNamed, animal: words.aroundAnimal}), relationWord(dot.relation, words)];
     if (dot.tie) parts.push(arkAroundTieWord(dot.tie, words));
+    const helped = arkAroundHelpedWord(dot.helpedCount ?? 0, words);
+    if (helped) parts.push(helped);
     if (dot.count > 1) parts.push(arkAroundSay(words.aroundMany, {count: dot.count}));
     parts.push(arkAroundMetres(dot.distanceM, locale));
     if (dot.distanceM > 0) parts.push(arkAroundDirectionWord(dot.bearingDeg, words));
@@ -164,13 +183,36 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                 };
                 const a = at(trip.from);
                 const b = at(trip.to);
+                // (Friends together: a trip closer to a friend, or with one, in the friend's pink.)
+                const tint = trip.why ? ARK_FRIEND_PINK : TRIP_TINT;
                 return (
-                    <g key={`trip-${i}`} opacity={i === 0 ? 0.85 : 0.45} data-testid="ark-around-trip" data-reason={trip.reason}>
+                    <g key={`trip-${i}`} opacity={i === 0 ? 0.85 : 0.45} data-testid="ark-around-trip" data-reason={trip.reason} data-why={trip.why}>
                         <title>{words.aroundTrip ?? "Its trip"}</title>
-                        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#FFD27A" strokeWidth={1.6} strokeDasharray="2 4" strokeLinecap="round" />
-                        <circle cx={a.x} cy={a.y} r={3.2} fill="none" stroke="#FFD27A" strokeWidth={1.4} />
-                        <circle cx={b.x} cy={b.y} r={2.2} fill="#FFD27A" />
+                        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={tint} strokeWidth={1.6} strokeDasharray="2 4" strokeLinecap="round" />
+                        <circle cx={a.x} cy={a.y} r={3.2} fill="none" stroke={tint} strokeWidth={1.4} />
+                        <circle cx={b.x} cy={b.y} r={2.2} fill={tint} />
                     </g>
+                );
+            })}
+            {around.dots.filter((dot) => dot.bond === true).map((dot) => {
+                // Friends together: a bond line from it to each friend (thicker the more they helped each other this week), under the dots.
+                const p = points[dot.id] ?? {x: 0, y: 0};
+                const line = arkBondLineStyle(dot.helpedCount ?? 0);
+                return (
+                    <line
+                        key={`bond-${dot.id}`}
+                        x1={centre}
+                        y1={centre}
+                        x2={centre + p.x}
+                        y2={centre + p.y}
+                        stroke={ARK_FRIEND_PINK}
+                        strokeOpacity={line.opacity}
+                        strokeWidth={line.width}
+                        strokeLinecap="round"
+                        opacity={focus !== null && focus !== dot.relation ? 0.35 : 1}
+                        aria-hidden="true"
+                        data-testid="ark-around-bond"
+                    />
                 );
             })}
             <g transform={`translate(${centre} ${centre})`}>

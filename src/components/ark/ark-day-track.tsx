@@ -10,7 +10,7 @@
  * the list under the track says each one.
  */
 
-import {arkAroundClock, arkAroundSay, arkDayBands, arkDayHuntMark, arkDayMarkPercent, arkDayPercent, arkDayRows, type ArkDayPlan} from "@/lib/ark-around-me";
+import {arkAroundClock, arkAroundSay, arkDayBands, arkDayHuntMark, arkDayMarkPercent, arkDayPercent, arkDayRows, type ArkDayEvent, type ArkDayPlan} from "@/lib/ark-around-me";
 import {arkHumanAgo} from "@/lib/ark-human-time";
 import type {MatchWords} from "@/lib/match-words";
 
@@ -27,6 +27,9 @@ const GLYPHS: Record<string, string> = {
     star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2l-5.5 3 1-6.2L3 9.6l6.2-.9z",
     leaf: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c3-4 6-6 9-8",
     flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+    shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+    house: "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5",
+    flame: "M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.7 1.2 2.6 2.5 3-.5-3 0-5.5 0-8z",
     dot: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
 };
 
@@ -41,6 +44,16 @@ function glyphOf(what: string): string {
         case "signature": case "contest": return GLYPHS.star;
         case "recovered": case "released": case "grown_up": case "grew_old": return GLYPHS.leaf;
         default: return GLYPHS.dot;
+    }
+}
+
+/** Friends together (iOS ArkDayCopy.symbol(_:how:)): a friend's guard, burrow or smoke warning has its own glyph; a lookout's call, or none, as before. */
+export function arkDayGlyph(event: Pick<ArkDayEvent, "what" | "how">): string {
+    switch (event.how) {
+        case "guard": return GLYPHS.shield;
+        case "cover": return GLYPHS.house;
+        case "smoke": return GLYPHS.flame;
+        default: return glyphOf(event.what);
     }
 }
 
@@ -86,6 +99,20 @@ export function arkDayEventWord(what: string, words: MatchWords): string {
     }
 }
 
+/** Friends together (iOS ArkDayCopy.event(_:how:)): a friend's help told by how it went; a lookout's call, or none, reads as before. */
+export function arkDayEventText(event: Pick<ArkDayEvent, "what" | "how">, words: MatchWords): string {
+    if (event.what === "saved_by_friend") {
+        if (event.how === "guard") return words.dayEvFriendGuarded;
+        if (event.how === "cover") return words.dayEvFriendSheltered;
+        if (event.how === "smoke") return words.dayEvFriendSmoke;
+    } else if (event.what === "saved_friend") {
+        if (event.how === "guard") return words.dayEvGuardedFriend;
+        if (event.how === "cover") return words.dayEvShelteredFriend;
+        if (event.how === "smoke") return words.dayEvWarnedFriendSmoke;
+    }
+    return arkDayEventWord(event.what, words);
+}
+
 function Track({day, words}: {day: ArkDayPlan; words: MatchWords}) {
     const bands = arkDayBands(day);
     const hunt = arkDayHuntMark(day);
@@ -113,7 +140,7 @@ function Track({day, words}: {day: ArkDayPlan; words: MatchWords}) {
             ))}
             {day.events.map((event) => (
                 <span key={event.id} aria-hidden="true" className="absolute top-[8px] grid h-[17px] w-[17px] -translate-x-1/2 place-items-center rounded-full bg-white/15 text-white" style={{left: `${arkDayMarkPercent(event.hour)}%`}}>
-                    <Glyph d={glyphOf(event.what)} className="h-[10px] w-[10px]" />
+                    <Glyph d={arkDayGlyph(event)} className="h-[10px] w-[10px]" />
                 </span>
             ))}
             {day.orders.map((order) => (
@@ -163,7 +190,7 @@ export function ArkDayTrack({day, compact = false, words, locale}: {day: ArkDayP
                         <Row key={order.id} glyph={GLYPHS.flag} text={arkAroundSay(words.dayOrder, {act: order.act.replace(/_/g, " ")})} detail={order.state === "open" && order.etaAt !== null ? arkAroundSay(words.dayEtaAt, {time: arkAroundClock(order.etaAt, locale)}) : null} at={order.at} locale={locale} tint={NEON} />
                     ))}
                     {events.map((event) => (
-                        <Row key={event.id} glyph={glyphOf(event.what)} text={arkDayEventWord(event.what, words)} at={event.at} locale={locale} tint="rgba(255,255,255,0.6)" />
+                        <Row key={event.id} glyph={arkDayGlyph(event)} text={arkDayEventText(event, words)} at={event.at} locale={locale} tint="rgba(255,255,255,0.6)" />
                     ))}
                 </ul>
             )}

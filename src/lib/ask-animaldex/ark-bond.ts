@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 562eb358a). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 9717c9a58). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -20,6 +20,9 @@
 
 import { arkMealAgo } from "@/lib/ask-animaldex/ark-chat-mention";
 import { arkZoneName } from "@/lib/ask-animaldex/ark-kin-activity";
+// (Friends together: the help chain's words. A cycle with ark-together-chain.ts, which takes safeLabel from here: neither uses the
+// other at module load, only inside functions.)
+import { parseTogetherChain, TOGETHER_CHAT_RULE, type TogetherChain, togetherChainFacts } from "@/lib/ask-animaldex/ark-together-chain";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Switches (app_feature_flags; CONTRACT "Switches")
@@ -172,7 +175,42 @@ export type BondDiaryRow = {
   /// Friendship (A2-1 SOCIAL): the whitelisted facts of a friendship or gossip row (the read sends `social` only while the
   /// app flag ark_social_diary is on; absent, the row is exactly as before).
   social?: BondSocialFacts;
+  /// Journeys (WILD-SURVIVE-2, DECISIONS 691; voyage_animal_diary_v1 20270245100000): a trip to a new home, as words.
+  journey?: BondJourney;
 };
+
+/// Journeys (lane WILD-SURVIVE-2; the engine's journey.ts): why it travelled, how, how far, towards what, and what met it on the way.
+export const JOURNEY_REASONS = ["hungry", "fled", "flood", "fire", "settle"] as const;
+export type BondJourney = {
+  reason: typeof JOURNEY_REASONS[number];
+  way: "air" | "water" | "ground" | null;
+  far: "close_by" | "a_walk_away" | "far_off" | null;
+  /// safe | escaped | wounded (a caught trip is told by its own death row, never here).
+  onTheWay: "safe" | "escaped" | "wounded" | null;
+  /// The kind it went towards (a hungry hunter's prey), a kind name only.
+  food: string | null;
+  /// Friends together (20270261100000): it settled near its friend (`friend`) or fled with the friend it followed (`with_friend`).
+  why?: "friend" | "with_friend" | null;
+  /// That friend's kind, a name only.
+  friend?: string | null;
+};
+
+/// voyage_animal_diary_v1's `journey` object, cut to the documented words; null when it is not one.
+export function parseBondJourney(raw: unknown): BondJourney | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const j = raw as Record<string, unknown>;
+  const reason = JOURNEY_REASONS.find((r) => r === j.reason);
+  if (!reason) return null;
+  return {
+    reason,
+    way: j.way === "air" || j.way === "water" || j.way === "ground" ? j.way : null,
+    far: j.far === "close_by" || j.far === "a_walk_away" || j.far === "far_off" ? j.far : null,
+    onTheWay: j.on_the_way === "safe" || j.on_the_way === "escaped" || j.on_the_way === "wounded" ? j.on_the_way : null,
+    food: safeLabel(j.food),
+    // (Friends together: only when the read sends them; absent, the journey is exactly as before.)
+    ...(j.why === "friend" || j.why === "with_friend" ? { why: j.why, friend: safeLabel(j.friend) } : {}),
+  };
+}
 
 /// Friendship (lane A2-1 SOCIAL, 2026-12-18; voyage_animal_diary_v1 20270209120000, app flag ark_social_diary): the engine's
 /// friendship and gossip event kinds the diary may hold (_shared/ark-ecology/ties.ts, ties-alarm.ts, gossip.ts).
@@ -191,19 +229,21 @@ export type BondSocialFacts = {
   how?: "shared_danger" | "befriend";
   /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew;
   /// fire (lane SIM-EVENTS, fire_warning): the alarm at a wildfire's smoke.
-  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour" | "fire";
+  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour" | "fire" | "guard" | "cover";
   /// gossiped: 1 = the friend saw it itself, 2 = the friend had heard it from another.
   depth?: 1 | 2;
   /// rumoured: how far the talk about the reader (a hunter) has gone.
   band?: "whispered" | "feared";
   /// alarm_raised: the caller's friends were told too.
   friendsTold?: boolean;
-  /// hunt_abandoned of a self or friend alarm (not an order's).
-  alarm?: "self" | "friend";
+  /// hunt_abandoned of a self or friend alarm (not an order's); guard: a friend standing by the prey made it give up (friends together).
+  alarm?: "self" | "friend" | "guard";
   /// The kind of the hunter a warning or a rumour was about (safeLabel).
   hunterKind?: string;
   /// rebuffed: why the other animal declined the hello (eats_me: it hunts the asker's kind; afraid: the asker's kind hunts it).
   declined?: BefriendDeclined;
+  /// Friends together (20270261100000): a friend_warned's or a befriended's chain of what happened, in closed words.
+  chain?: TogetherChain;
 };
 
 /// B-TRIAL (lane B-TRIAL, 2026-12-18): the diary's one practice line. The keys are the engine's own list (skill-growth.ts
@@ -217,7 +257,7 @@ const KIND_RE = /^[a-z][a-z0-9_]{1,40}$/;
 // (lane SIM-EVENTS, append-only: `interrupted`, an order the engine cut short (a fire, fire_orders); only Orders kinds carry it.)
 const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught", "done", "partial", "own_way", "interrupted"] as const;
 
-const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour", "fire"] as const;
+const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour", "fire", "guard", "cover"] as const;
 
 /// voyage_animal_diary_v1's `social` object (20270209120000), cut to the documented words; null when it is not an object.
 export function parseBondSocial(raw: unknown): BondSocialFacts | null {
@@ -231,11 +271,13 @@ export function parseBondSocial(raw: unknown): BondSocialFacts | null {
   if (row.depth === 1 || row.depth === 2) out.depth = row.depth;
   if (row.band === "whispered" || row.band === "feared") out.band = row.band;
   if (typeof row.friends_told === "boolean") out.friendsTold = row.friends_told;
-  if (row.alarm === "self" || row.alarm === "friend") out.alarm = row.alarm;
+  if (row.alarm === "self" || row.alarm === "friend" || row.alarm === "guard") out.alarm = row.alarm;
   const hunterKind = safeLabel(row.hunter_kind);
   if (hunterKind) out.hunterKind = hunterKind;
   const declined = BEFRIEND_DECLINED.find((d) => d === row.declined);
   if (declined) out.declined = declined;
+  const chain = parseTogetherChain(row.chain);
+  if (chain) out.chain = chain;
   return out;
 }
 
@@ -245,6 +287,8 @@ export function parseBondSocial(raw: unknown): BondSocialFacts | null {
 export function socialDiaryWhat(kind: string, mine: boolean, social: BondSocialFacts): string | null {
   switch (kind) {
     case "friend_warned":
+      // (Friends together: a chained help is told by how it went, one key per `how`; a lookout reads as before.)
+      if (social.chain && social.chain.how !== "lookout") return FRIEND_HELP_WHATS[social.chain.how][mine ? 0 : 1];
       return mine
         ? (social.outcome === "abandoned" ? "a_friend_warned_me_and_the_hunter_gave_up" : "a_friend_warned_me_and_i_got_away")
         : "i_warned_my_friend";
@@ -253,6 +297,8 @@ export function socialDiaryWhat(kind: string, mine: boolean, social: BondSocialF
     case "befriended":
       // (A hello its human asked for, accepted: each side reads its own row.)
       if (social.how === "befriend") return "we_said_hello_and_now_we_know_each_other";
+      // (Friends together: a save made this friendship; each side reads its own part of it.)
+      if (social.chain?.side) return social.chain.side === "helped" ? "we_became_friends_when_it_helped_me" : "we_became_friends_when_i_helped_it";
       return mine ? "made_a_friend" : "another_animal_took_to_me";
     case "rebuffed":
       // (A hello its human asked for, declined: the asker reads "they did not want to"; the other kept its distance.)
@@ -267,6 +313,8 @@ export function socialDiaryWhat(kind: string, mine: boolean, social: BondSocialF
       return mine ? null : "they_say_i_am_one_to_watch";
     case "hunt_abandoned":
       if (!social.alarm) return null;
+      // (Friends together: a friend standing by the prey.)
+      if (social.alarm === "guard") return mine ? "i_gave_up_my_prey_had_a_friend_standing_guard" : "i_stood_guard_and_the_hunter_gave_up";
       if (mine) return "i_gave_up_my_prey_was_warned";
       return social.alarm === "friend" ? "my_call_saved_a_friend_the_hunter_gave_up" : "my_alarm_call_made_the_hunter_give_up";
     default:
@@ -280,6 +328,13 @@ function sexOf(value: unknown): BondSex {
   if (word === "male" || word === "m") return "male";
   return null;
 }
+
+/// Friends together: a chained help's fact key by how it went (the helped animal's, the helper's). A lookout keeps the warning keys.
+export const FRIEND_HELP_WHATS: Record<Exclude<TogetherChain["how"], "lookout">, readonly [string, string]> = {
+  guard: ["a_friend_stood_guard_and_kept_me_safe", "i_stood_guard_for_my_friend"],
+  cover: ["a_friend_let_me_hide_in_its_burrow", "i_let_my_friend_hide_in_my_burrow"],
+  smoke: ["a_friend_saw_the_fire_smoke_and_warned_me", "i_saw_the_fire_smoke_and_warned_my_friend"],
+};
 
 /// voyage_animal_diary_v1's answer, newest first. Rows that are not the documented shape are dropped; fields the
 /// CONTRACT does not list (ids, names, owners) are never copied, whatever the read sends. The read's one derived
@@ -326,6 +381,8 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
       source: derived ? "derived" : "recorded",
       // (Friendship: only when the read sends it, ark_social_diary on; absent, the row is exactly as before.)
       ...(!derived && row.social !== undefined && parseBondSocial(row.social) ? { social: parseBondSocial(row.social)! } : {}),
+      // (Journeys: only on a journey row; any other row is exactly as before.)
+      ...(!derived && kind === "journey" && parseBondJourney(row.journey) ? { journey: parseBondJourney(row.journey)! } : {}),
       ...(derived && kind === "place"
         ? {
           island: safeLabel(row.island, 20),
@@ -381,8 +438,14 @@ function pronoun(sex: BondSex): { subj: string; obj: string; pos: string } {
 }
 
 /// What happened, from the reader's own side: the row's kind, turned around when the reader was the other animal.
-export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts }): string {
+export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney }): string {
   const mine = row.role === "actor";
+  // Journeys (WILD-SURVIVE-2): why it moved home.
+  if (row.kind === "journey" && row.journey) {
+    // (Friends together: it moved closer to its friend, or ran with it.)
+    if (row.journey.why) return FRIEND_JOURNEY_WHATS[row.journey.why];
+    return JOURNEY_WHATS[row.journey.reason];
+  }
   // Friendship (A2-1 SOCIAL): rows that carry social facts (ark_social_diary on); every other row as before.
   if (row.social) {
     const key = socialDiaryWhat(row.kind, mine, row.social);
@@ -418,6 +481,36 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
       return row.kind;
   }
 }
+
+/// Journeys: the fact key of a trip by its reason (never a sentence).
+export const JOURNEY_WHATS: Record<BondJourney["reason"], string> = {
+  hungry: "i_was_hungry_so_i_moved_to_where_my_food_is",
+  fled: "i_got_away_from_danger_and_found_a_new_home",
+  flood: "a_flood_made_me_move_home",
+  fire: "a_fire_made_me_move_home",
+  settle: "i_moved_to_a_new_home",
+};
+
+/// Friends together: the fact key of a trip with a friend (journey `why`).
+export const FRIEND_JOURNEY_WHATS: Record<"friend" | "with_friend", string> = {
+  friend: "i_moved_closer_to_my_friend",
+  with_friend: "i_ran_with_my_friend_to_a_new_home",
+};
+
+/// Journeys: a trip row's facts for the prompt (keys and kind names only).
+function journeyDiaryFacts(j: BondJourney): Record<string, unknown> {
+  return {
+    ...(j.way ? { how: j.way === "air" ? "flew" : j.way === "water" ? "swam" : "walked" } : {}),
+    ...(j.far ? { how_far: j.far } : {}),
+    ...(j.food ? { towards: `where the ${j.food} live` } : {}),
+    ...(j.onTheWay ? { on_the_way: j.onTheWay === "safe" ? "nothing_troubled_me" : j.onTheWay === "escaped" ? "a_hunter_came_and_i_got_away" : "a_hunter_hurt_me_but_i_got_away" } : {}),
+    ...(j.why && j.friend ? { my_friend: `${/^[aeiou]/i.test(j.friend) ? "an" : "a"} ${j.friend}` } : {}),
+  };
+}
+
+/// Journeys: the rule added to the diary rules ONLY on a turn whose diary holds a journey line (every other turn is byte-identical).
+export const BOND_JOURNEY_RULE =
+  "A move home (how, how_far, where, towards, on_the_way) is a real trip you made: tell it as a journey in your own words (I was starving, so I swam down to where the urchins are), never as being put somewhere. Only what the line says happened on the way; a hunter on the way is told mildly, never graphically.";
 
 /// Orders: what the engine did with the reader's order, as a fact key (never a sentence). `reason` is the engine's code.
 ///   done -> did_what_you_asked (warn_group: warned_the_herd, or false_alarm when no hunter was there);
@@ -628,6 +721,7 @@ export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12):
       ...(row.kind === "slept" ? (row.until ? { woke: arkMealAgo(row.until, now) } : { still_asleep: true }) : {}),
       ...(row.source === "derived" ? { from: "the_ark_clock" } : {}),
       ...(row.social ? socialDiaryFacts(row) : {}),
+      ...(row.journey ? journeyDiaryFacts(row.journey) : {}),
     };
   });
 }
@@ -644,6 +738,9 @@ function socialDiaryFacts(row: BondDiaryRow): Record<string, unknown> {
     ...(row.kind === "befriended" && s.how === "shared_danger" ? { through: "danger_we_faced_together" } : {}),
     ...(row.kind === "friend_lost" ? { tell_only_if_asked: true } : {}),
     ...(row.kind === "rebuffed" && s.declined ? declinedFacts(row, s.declined) : {}),
+    // (Friends together: the chain of a help, from either side; a befriended row's own side of the save that made it.)
+    ...(s.chain && row.kind === "friend_warned" ? togetherChainFacts(s.chain, row.role === "actor") : {}),
+    ...(s.chain && row.kind === "befriended" && s.chain.side ? { how_we_met: togetherChainFacts(s.chain, s.chain.side === "helped") } : {}),
   };
 }
 
@@ -674,6 +771,11 @@ const SOCIAL_WHATS: ReadonlySet<string> = new Set([
   "a_friend_is_gone", "i_told_my_friend_about_a_hunter", "a_friend_told_me_about_a_hunter", "they_say_i_am_one_to_watch",
   "i_gave_up_my_prey_was_warned", "my_call_saved_a_friend_the_hunter_gave_up", "my_alarm_call_made_the_hunter_give_up",
   "we_said_hello_and_now_we_know_each_other", "they_did_not_want_to_be_friends", "i_kept_my_distance_when_one_came_to_say_hello",
+  // (Friends together, 20270261100000.)
+  "a_friend_stood_guard_and_kept_me_safe", "i_stood_guard_for_my_friend", "a_friend_let_me_hide_in_its_burrow",
+  "i_let_my_friend_hide_in_my_burrow", "a_friend_saw_the_fire_smoke_and_warned_me", "i_saw_the_fire_smoke_and_warned_my_friend",
+  "we_became_friends_when_it_helped_me", "we_became_friends_when_i_helped_it", "i_gave_up_my_prey_had_a_friend_standing_guard",
+  "i_stood_guard_and_the_hunter_gave_up",
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -782,8 +884,15 @@ export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: st
 /// The rules for this diary: 1-7, the practice rule when its line is there, the friendship rule when a friendship line is.
 function diaryRules(entries: Array<Record<string, unknown>>): string[] {
   const rules = entries.some((entry) => entry.what === "my_practice_is_paying_off") ? [...BOND_DIARY_RULES, BOND_PRACTICE_RULE] : BOND_DIARY_RULES;
-  if (!entries.some((entry) => SOCIAL_WHATS.has(entry.what as string))) return rules;
-  return [...rules, `${rules.length + 1}. ${BOND_SOCIAL_RULE}`];
+  const journeyWhats = new Set([...Object.values(JOURNEY_WHATS), ...Object.values(FRIEND_JOURNEY_WHATS)]);
+  const withJourney = entries.some((entry) => journeyWhats.has(entry.what as string))
+    ? [...rules, `${rules.length + 1}. ${BOND_JOURNEY_RULE}`]
+    : rules;
+  if (!entries.some((entry) => SOCIAL_WHATS.has(entry.what as string))) return withJourney;
+  const withSocial = [...withJourney, `${withJourney.length + 1}. ${BOND_SOCIAL_RULE}`];
+  // (Friends together: only when an entry carries a help's chain; any other diary's rules are exactly as before.)
+  if (!entries.some((entry) => "how_the_help_went" in entry || "how_we_met" in entry)) return withSocial;
+  return [...withSocial, `${withSocial.length + 1}. ${TOGETHER_CHAT_RULE}`];
 }
 
 /// The diary read for the owner's own card: the last 24 real hours. Null on any failure (no migration, an error):

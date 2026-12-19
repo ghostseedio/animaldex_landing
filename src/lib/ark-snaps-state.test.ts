@@ -67,3 +67,11 @@ test("arkSnapState: the keys ark_snap_record_v1 accepts", () => {
     assert.equal(arkSnapState({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: false}}}, {young: 0, dark: 0}).pose_reads, false);
     assert.equal(arkSnapState(ABOUT, {young: 0, dark: 0}).pose_reads, undefined);
 });
+
+test("FRIENDS-TOGETHER: a friend near it is in its sight as 'your friend' (in the photo when framed), after its young", async () => {
+    const {arkSnapSight} = await import("@/lib/ark-snaps/state");
+    const about = {...ABOUT, species: "s1", ahead: [{id: "f1", name: "Grey Heron", species: "s2", d: 6}, {id: "x", name: "Red Deer", species: "s1", d: 4}]};
+    const framed = arkSnapSight(about, {young: [], hunts: [], huntedBy: [], dark: 0, friends: [{id: "f1", name: "Grey Heron", d: 6, framed: true}, {id: "f2", name: "Eurasian Badger", d: 22}]});
+    assert.deepEqual(framed.sight.in_sight?.map((t) => [t.name, t.relation ?? null]), [["Grey Heron", "your friend, in the photo"], ["Red Deer", "your kind"], ["Eurasian Badger", "your friend"]]);
+    assert.equal(framed.lookAt, "f1");
+});

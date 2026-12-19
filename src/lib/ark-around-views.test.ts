@@ -16,7 +16,7 @@ import {MATCH_WORDS_EN} from "@/lib/match-words";
 const words = MATCH_WORDS_EN;
 
 function dot(id: string, over: Partial<ArkAroundDot> = {}): ArkAroundDot {
-    return {id, speciesProfileId: null, kindName: "Red Fox", name: null, captureId: null, isOwn: false, relation: "prey", tie: null, distanceM: 19, bearingDeg: 90, withinReach: true, isFar: false, count: 1, ...over};
+    return {id, speciesProfileId: null, kindName: "Red Fox", name: null, captureId: null, isOwn: false, relation: "prey", tie: null, bond: false, helpedCount: 0, distanceM: 19, bearingDeg: 90, withinReach: true, isFar: false, count: 1, ...over};
 }
 
 const around: ArkAround = {

@@ -17,6 +17,8 @@ const text = (value: unknown, max = 300): string => (typeof value === "string" ?
 /** The server names an SF Symbol (iOS); the web draws its nearest glyph. Unknown: a flag. */
 export function arkPerilFocusIcon(symbol: string): FocusIcon {
     const s = symbol.toLowerCase();
+    // (Friends together: a home move near a friend or with one.)
+    if (s.includes("heart")) return "heart";
     if (s.includes("shield")) return "check";
     if (s.includes("triangle") || s.includes("exclamation")) return "warn";
     if (s.includes("leaf") || s.includes("carrot") || s.includes("fork")) return "leaf";
