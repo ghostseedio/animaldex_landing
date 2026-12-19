@@ -2366,6 +2366,10 @@
                     "next": "આગળ",
                     "previous": "પાછળ",
                     "close": "બંધ કરો"
+                },
+                "peril": {
+                    "timeLeft": "મદદ કરવા માટે {time} બાકી",
+                    "deciding": "હવે તે નક્કી કરી રહ્યું છે"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "તે કેવી રીતે સવાર થયું",
                 "focusGeneration": "Ark પર પેઢી {n}",
                 "focusLine": "તેનો વંશ {who} સાથે જહાજ પર આવ્યો",
-                "focusFamilyTitle": "તેનો પરિવાર"
+                "focusFamilyTitle": "તેનો પરિવાર",
+                "aroundTrip": "તેની મુસાફરી"
             }
         }
     },

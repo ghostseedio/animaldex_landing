@@ -2366,6 +2366,10 @@
                     "next": "İleri",
                     "previous": "Geri",
                     "close": "Kapat"
+                },
+                "peril": {
+                    "timeLeft": "Yardım etmek için {time} kaldı",
+                    "deciding": "Şimdi karar veriyor"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Gemiye nasıl bindi",
                 "focusGeneration": "Ark'ta {n}. nesil",
                 "focusLine": "Soyu {who} ile gemiye bindi",
-                "focusFamilyTitle": "Ailesi"
+                "focusFamilyTitle": "Ailesi",
+                "aroundTrip": "Yolculuğu"
             }
         }
     },

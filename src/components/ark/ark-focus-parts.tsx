@@ -19,7 +19,7 @@ export function FocusSection({title, testId, children}: {title: string; testId: 
     );
 }
 
-export type FocusIcon = "check" | "house" | "map" | "fork" | "hourglass" | "leaf" | "flag" | "bolt" | "uturn" | "warn" | "egg" | "family" | "branch" | "boat" | "sparkle" | "moon" | "chart";
+export type FocusIcon = "check" | "house" | "map" | "fork" | "hourglass" | "leaf" | "flag" | "bolt" | "uturn" | "warn" | "egg" | "family" | "branch" | "boat" | "sparkle" | "moon" | "chart" | "drop";
 const ICONS: Record<FocusIcon, string> = {
     check: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5",
     house: "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5",
@@ -37,7 +37,8 @@ const ICONS: Record<FocusIcon, string> = {
     boat: "M3 15h18l-2.5 4h-13zM12 3v10M12 4l6 8h-6",
     sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
     moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z",
-    chart: "M3 17l6-6 4 4 8-8M15 7h6v6"
+    chart: "M3 17l6-6 4 4 8-8M15 7h6v6",
+    drop: "M12 3c3 4.5 6 7.7 6 11a6 6 0 0 1-12 0c0-3.3 3-6.5 6-11z"
 };
 
 export function FocusGlyph({name, className = "h-4 w-4"}: {name: FocusIcon; className?: string}) {

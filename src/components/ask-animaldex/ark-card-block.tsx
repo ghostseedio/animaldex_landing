@@ -21,7 +21,22 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Link from "@/app/[locale]/_components/link";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {browserCardRpc, createOrderReader, setOrderNotify, type OrderRead} from "@/lib/ark-cards/reads";
-import type {ArkCard} from "@/lib/ark-cards/types";
+import {supportPeril} from "@/lib/ark-cards/peril";
+import type {ArkCard, ArkCardAction} from "@/lib/ark-cards/types";
+
+/**
+ * An Ark address for a card's button: `open_animal` its animal; ARK-PERIL's `open_ark` with `guide` ("Guide it live") the Ark on the
+ * person's own animal, steering it (`?focus=<its id>&guide=1`: ark-view starts control once the room offers it), or the Ark itself
+ * when the chat does not know the animal's id.
+ */
+export function arkCardHref(action: ArkCardAction, ownAnimalId: string | null | undefined): string | null {
+    if (action.type === "open_animal") return action.animalId ? `/ark?focus=${encodeURIComponent(action.animalId)}` : null;
+    if (action.type === "open_ark" && action.guide) {
+        const id = action.animalId ?? ownAnimalId ?? null;
+        return id ? `/ark?focus=${encodeURIComponent(id.toLowerCase())}&guide=1` : "/ark";
+    }
+    return null;
+}
 
 export default function ArkCardBlock({card}: {card: ArkCard}) {
     const context = useContext(AnimalChatBlockContext);
@@ -32,6 +47,9 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const locale = context?.locale || "en";
     const match = useMatchWords();
     const [letDecide, setLetDecide] = useState(false);
+    // ARK-PERIL: "You've got this" answers with the peril's newer card, which replaces this one in place.
+    const [newer, setNewer] = useState<ArkCard | null>(null);
+    const [supporting, setSupporting] = useState(false);
 
     const read = useMemo<OrderRead | null>(() => {
         if (context?.readOrder !== undefined) return context.readOrder;
@@ -53,14 +71,15 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const replaysOn = flags?.replays ?? replaysFlag;
     const circleOn = flags?.circle ?? circleFlag;
     if (!context || !cardsOn) return null;
+    const shown: ArkCard = newer && newer.id === card.id && newer.seq >= card.seq ? newer : card;
     const words = context.cardWords ?? ARK_CARD_WORDS_EN;
     const send = context.sendFromCard ?? null;
 
-    switch (card.variant) {
+    switch (shown.variant) {
         case "order":
-            return <OrderCard initial={card} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(card.order) ? <OrderAroundToggle /> : null} />;
+            return <OrderCard initial={shown} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(shown.order) ? <OrderAroundToggle /> : null} />;
         case "circle_link":
-            return circleOn ? <ArkCircleLink card={card} onOpen={context.openCircle ?? null} /> : null;
+            return circleOn ? <ArkCircleLink card={shown} onOpen={context.openCircle ?? null} /> : null;
         case "circle":
         case "needs":
         case "return_stack":
@@ -68,10 +87,10 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
             return null;
         default:
             // friend, legend, recap, warning, replay. A warning the person let Luna decide is closed.
-            if (card.variant === "warning" && letDecide) return null;
+            if (shown.variant === "warning" && letDecide) return null;
             return (
                 <ArkStoryCardView
-                    card={card}
+                    card={shown}
                     words={words}
                     locale={locale}
                     replaysOn={replaysOn}
@@ -80,7 +99,19 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
                         onOpenCircle: circleOn ? context.openCircle ?? null : null,
                         onTalk: context.focusComposer ?? null,
                         onLetDecide: () => setLetDecide(true),
-                        arkHref: (action) => (action.type === "open_animal" && action.animalId ? `/ark?focus=${encodeURIComponent(action.animalId)}` : null)
+                        arkHref: (action) => arkCardHref(action, context.arkAnimalId),
+                        // (Only in the owner's own chat: the button needs their card, and one tap at a time.)
+                        onSupport: send && !supporting ? (action) => {
+                            const capture = shown.animal?.captureId ?? context.captureId ?? null;
+                            if (!capture || action.perilK === null || action.perilK === undefined) return;
+                            setSupporting(true);
+                            void (async () => {
+                                const rpc = await browserCardRpc();
+                                const answer = rpc ? await supportPeril(rpc, capture, action.perilK!) : null;
+                                if (answer) setNewer(answer.card);
+                                setSupporting(false);
+                            })();
+                        } : null
                     }}
                     link={Link}
                 />

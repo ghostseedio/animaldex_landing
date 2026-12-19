@@ -2366,6 +2366,10 @@
                     "next": "Далі",
                     "previous": "Назад",
                     "close": "Закрити"
+                },
+                "peril": {
+                    "timeLeft": "Залишилося {time}, щоб допомогти",
+                    "deciding": "Зараз вирішує"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Як вона потрапила на борт",
                 "focusGeneration": "Покоління {n} в Ark",
                 "focusLine": "Його рід потрапив на борт із {who}",
-                "focusFamilyTitle": "Його родина"
+                "focusFamilyTitle": "Його родина",
+                "aroundTrip": "Його шлях"
             }
         }
     },

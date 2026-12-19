@@ -2366,6 +2366,10 @@
                     "next": "Susunod",
                     "previous": "Bumalik",
                     "close": "Isara"
+                },
+                "peril": {
+                    "timeLeft": "{time} na lang para tumulong",
+                    "deciding": "Nagpapasya na ito ngayon"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Paano ito sumakay",
                 "focusGeneration": "Henerasyon {n} sa Ark",
                 "focusLine": "Sumakay ang lahi nito kasama si {who}",
-                "focusFamilyTitle": "Pamilya nito"
+                "focusFamilyTitle": "Pamilya nito",
+                "aroundTrip": "Ang biyahe nito"
             }
         }
     },

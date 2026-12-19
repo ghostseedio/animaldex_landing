@@ -60,6 +60,15 @@ export type ArkAroundDot = {
     count: number;
 };
 
+/** A point on the radar, from its home now: metres and bearing (clockwise from the island's north). */
+export type ArkAroundSpot = {distanceM: number; bearingDeg: number};
+
+/**
+ * ARK-PERIL / WILD-SURVIVE-2: one of its last trips (the engine's `journey`: it fled, a flood, food, settling or going back home), drawn
+ * as a dotted line from where it set off to where it arrived, both seen from its home now. `reason` is the engine's word.
+ */
+export type ArkAroundTrip = {reason: string; from: ArkAroundSpot; to: ArkAroundSpot; at: number | null};
+
 export type ArkAround = {
     /** The outer ring's distance (m). */
     viewM: number;
@@ -68,6 +77,8 @@ export type ArkAround = {
     /** Its own everyday range (m). */
     discM: number;
     dots: ArkAroundDot[];
+    /** Its last trips (newest first), when the server sends them (`around.trips`); none from an older server. */
+    trips?: ArkAroundTrip[];
 };
 
 export type ArkDayEvent = {id: string; at: number; hour: number; what: string; speciesProfileId: string | null};
@@ -223,7 +234,29 @@ function decodeAround(raw: unknown): ArkAround | null {
             count: Math.max(1, whole(a.count) ?? 1)
         });
     }
-    return {viewM: Math.max(10, view), reachM: Math.max(0, whole(o.reach_m) ?? 0), discM: Math.max(0, whole(o.disc_m) ?? 0), dots};
+    const trips = decodeTrips(o.trips);
+    return {viewM: Math.max(10, view), reachM: Math.max(0, whole(o.reach_m) ?? 0), discM: Math.max(0, whole(o.disc_m) ?? 0), dots, ...(trips.length ? {trips} : {})};
+}
+
+function decodeSpot(raw: unknown): ArkAroundSpot | null {
+    const o = obj(raw);
+    const distance = o ? num(o.distance_m) : null;
+    const bearing = o ? num(o.bearing_deg) : null;
+    return distance === null || bearing === null ? null : {distanceM: Math.max(0, distance), bearingDeg: bearing};
+}
+
+/** `around.trips: [{reason, from: {distance_m, bearing_deg}, to: {…}, at}]`, at most 5; a trip with a broken end is left out. */
+export function decodeTrips(raw: unknown): ArkAroundTrip[] {
+    if (!Array.isArray(raw)) return [];
+    const out: ArkAroundTrip[] = [];
+    for (const row of raw.slice(0, 5)) {
+        const o = obj(row);
+        const from = o ? decodeSpot(o.from) : null;
+        const to = o ? decodeSpot(o.to) : null;
+        if (!o || !from || !to) continue;
+        out.push({reason: text(o.reason, 20) ?? "settle", from, to, at: when(o.at)});
+    }
+    return out;
 }
 
 function decodeDay(raw: unknown): ArkDayPlan | null {

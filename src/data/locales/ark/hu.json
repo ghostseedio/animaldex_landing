@@ -2366,6 +2366,10 @@
                     "next": "Tovább",
                     "previous": "Vissza",
                     "close": "Bezárás"
+                },
+                "peril": {
+                    "timeLeft": "Még {time} van segíteni",
+                    "deciding": "Most dönt"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Hogyan szállt fel",
                 "focusGeneration": "{n}. nemzedék az Arkon",
                 "focusLine": "A vérvonala {who} révén került a fedélzetre",
-                "focusFamilyTitle": "A családja"
+                "focusFamilyTitle": "A családja",
+                "aroundTrip": "Az útja"
             }
         }
     },

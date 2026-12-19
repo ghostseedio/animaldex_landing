@@ -2366,6 +2366,10 @@
                     "next": "Tiếp",
                     "previous": "Quay lại",
                     "close": "Đóng"
+                },
+                "peril": {
+                    "timeLeft": "Còn {time} để giúp",
+                    "deciding": "Nó đang quyết định"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Cách nó lên Ark",
                 "focusGeneration": "Thế hệ {n} trên Ark",
                 "focusLine": "Dòng dõi của nó lên tàu cùng {who}",
-                "focusFamilyTitle": "Gia đình của nó"
+                "focusFamilyTitle": "Gia đình của nó",
+                "aroundTrip": "Chuyến đi của nó"
             }
         }
     },

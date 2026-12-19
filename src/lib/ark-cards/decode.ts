@@ -27,6 +27,7 @@ import type {
     ArkOrderNotify,
     ArkOrderPhoto,
     ArkOrderResult,
+    ArkPeril,
     ArkReplay,
     ArkStackItem,
     ArkStoryCard,
@@ -70,7 +71,7 @@ function list(value: unknown, max: number): unknown[] {
     return Array.isArray(value) ? value.slice(0, max) : [];
 }
 
-const ACTION_TYPES = new Set(["open_ark", "play_replay", "share_replay", "send_message", "let_decide", "open_circle", "open_animal", "talk", "open_url"]);
+const ACTION_TYPES = new Set(["open_ark", "play_replay", "share_replay", "send_message", "let_decide", "open_circle", "open_animal", "talk", "open_url", "support"]);
 
 export function decodeAction(raw: unknown): ArkCardAction | null {
     if (!isRecord(raw)) return null;
@@ -88,8 +89,11 @@ export function decodeAction(raw: unknown): ArkCardAction | null {
         animalId: uuid(raw.animal_id) ?? str(raw.animal_id, 64),
         url: safeUrl(raw.url)
     };
-    // A send with nothing to send, a link with no address: no button.
+    if (action.type === "support") action.perilK = int(raw.peril_k);
+    if (action.type === "open_ark" && raw.guide === true) action.guide = true;
+    // A send with nothing to send, a link with no address, a "You've got this" for no peril: no button.
     if (action.type === "send_message" && !action.text) return null;
+    if (action.type === "support" && (action.perilK === null || action.perilK === undefined)) return null;
     if (action.type === "open_url" && !action.url) return null;
     return action;
 }
@@ -426,6 +430,21 @@ function decodeStackItem(raw: unknown): ArkStackItem | null {
 }
 
 const STORY_VARIANTS = new Set(["friend", "legend", "recap", "warning", "replay"]);
+const PERIL_TYPES = new Set(["predator", "flood", "food", "drought", "fire"]);
+
+/** ARK-PERIL: a warning's `peril` block (CONTRACT-PERIL.md 10.1); null when there is none. An unknown danger type reads as "other". */
+export function decodePeril(raw: unknown): ArkPeril | null {
+    if (!isRecord(raw)) return null;
+    const type = typeof raw.type === "string" && PERIL_TYPES.has(raw.type) ? raw.type as ArkPeril["type"] : "other";
+    const decideBy = typeof raw.decide_by === "string" ? Date.parse(raw.decide_by) : NaN;
+    return {
+        type,
+        k: int(raw.k),
+        decideBy: Number.isFinite(decideBy) ? decideBy : null,
+        supported: raw.supported === true,
+        outcome: str(raw.outcome, 24)
+    };
+}
 
 function decodeStory(raw: Json, variant: ArkStoryCard["variant"]): ArkStoryCard | null {
     const meta = head(raw);
@@ -448,8 +467,13 @@ function decodeStory(raw: Json, variant: ArkStoryCard["variant"]): ArkStoryCard 
         posterUrl: safeUrl(media?.poster_url) ?? replay?.posterUrl ?? null,
         mp4Url: safeUrl(media?.mp4_url) ?? replay?.mp4Url ?? null,
         replay,
-        actions: decodeActions(raw.actions, 3)
+        // (A peril's warning carries up to 3 species acts, "You've got this", "Guide it live" and "Let it decide".)
+        actions: decodeActions(raw.actions, variant === "warning" && isRecord(raw.peril) ? 6 : 3)
     };
+    if (variant === "warning" && isRecord(raw.peril)) {
+        card.peril = decodePeril(raw.peril);
+        card.messageId = uuid(raw.message_id);
+    }
     // Nothing to say or show: no card.
     if (!card.title && card.lines.length === 0 && !card.replay) return null;
     return card;

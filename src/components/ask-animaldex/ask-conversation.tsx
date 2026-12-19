@@ -234,6 +234,7 @@ import {
 } from "@/components/ask-animaldex/ask-messenger";
 import {ASK_SUGGESTION_FRESHNESS_MS, askLabelledIndices, askReplyPieces, askTimeLabel} from "@/lib/ask-animaldex/thread-layout";
 import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessages} from "@/lib/ask-animaldex/animal-messages";
+import {usePerilCards} from "@/components/ask-animaldex/use-peril-cards";
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
 import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
@@ -1286,6 +1287,9 @@ function AskConversation({
             controller.abort();
         };
     }, [animalSpeciesId, transformThread, words.ark.arrivedLine]);
+
+    // ARK-PERIL: a danger's warning card ("You've got this", "Guide it live") joins the animal's own message that told it.
+    usePerilCards({captureId: lifeCaptureId, locale, enabled: ownerChat && animalMessagesSettled, transformThread});
 
     /** "Mute messages from Luna" / "Let Luna message you", back as it was if that fails. */
     const toggleAnimalMuted = useCallback(() => {
@@ -3404,7 +3408,7 @@ function AskConversation({
         mention: attachAroundMention
     });
     // What a reply's pictures may show of this chat's animal; the call screen gets the same (a photo the animal sends on a call).
-    const blockContextValue: AnimalChatBlockContextValue = {speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, captureId: lifeCaptureId, attachMention: ownerChat ? attachAroundMention : null, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer};
+    const blockContextValue: AnimalChatBlockContextValue = {speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, captureId: lifeCaptureId, arkAnimalId: ownerChat ? arkLife?.animalId ?? null : null, attachMention: ownerChat ? attachAroundMention : null, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer};
     // The thread itself: the bond, the memory or the sound credits in its place when open.
     // The reply's own pictures (animal-chat-blocks): the animal this chat is
     // with, for a Trial loop or its Power's icon inside a reply. Trials and

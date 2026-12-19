@@ -2366,6 +2366,10 @@
                     "next": "आगे",
                     "previous": "पीछे",
                     "close": "बंद करें"
+                },
+                "peril": {
+                    "timeLeft": "मदद के लिए {time} बचे हैं",
+                    "deciding": "अब यह फ़ैसला कर रहा है"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "यह कैसे सवार हुआ",
                 "focusGeneration": "Ark पर पीढ़ी {n}",
                 "focusLine": "इसका वंश {who} के साथ जहाज़ पर आया",
-                "focusFamilyTitle": "इसका परिवार"
+                "focusFamilyTitle": "इसका परिवार",
+                "aroundTrip": "इसकी यात्रा"
             }
         }
     },

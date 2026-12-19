@@ -180,11 +180,11 @@ export function askThreadKey(subject: {scope: "species" | "general"; slug?: stri
     return "general";
 }
 
-export type AskArkMessage = {kind: "ark_story" | "ark_farewell"};
+export type AskArkMessage = {kind: "ark_story" | "ark_farewell" | "ark_peril"};
 
 function arkMessageField(raw: unknown): Pick<AskMessage, "arkMessage"> {
     const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell")) return {};
+    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell" && row.kind !== "ark_peril")) return {};
     return {arkMessage: {kind: row.kind}};
 }
 

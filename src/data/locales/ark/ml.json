@@ -2366,6 +2366,10 @@
                     "next": "അടുത്തത്",
                     "previous": "പിന്നിലേക്ക്",
                     "close": "അടയ്ക്കുക"
+                },
+                "peril": {
+                    "timeLeft": "സഹായിക്കാൻ ഇനി {time}",
+                    "deciding": "ഇപ്പോൾ അത് തീരുമാനിക്കുകയാണ്"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "ഇത് Ark-ൽ കയറിയത് എങ്ങനെ",
                 "focusGeneration": "Ark ൽ തലമുറ {n}",
                 "focusLine": "ഇതിന്റെ വംശം {who} നൊപ്പം കപ്പലിൽ എത്തി",
-                "focusFamilyTitle": "ഇതിന്റെ കുടുംബം"
+                "focusFamilyTitle": "ഇതിന്റെ കുടുംബം",
+                "aroundTrip": "അതിന്റെ യാത്ര"
             }
         }
     },

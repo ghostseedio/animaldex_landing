@@ -16,7 +16,7 @@ export type ArkFocusBand = "ordinary" | "good" | "prime";
  * Every animal's panel has them all; each draws nothing until its read has something true to say (someone else's animal has no orders, so its
  * goals are only when it hunts; its owner's reads, such as its lives and its needs, are the owner's own).
  */
-export const ARK_FOCUS_SECTIONS = ["rarity", "rightNow", "dangers", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"] as const;
+export const ARK_FOCUS_SECTIONS = ["rarity", "rightNow", "dangers", "peril", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"] as const;
 export type ArkFocusSection = (typeof ARK_FOCUS_SECTIONS)[number];
 
 export function arkFocusBand(value: unknown): ArkFocusBand | null {

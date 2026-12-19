@@ -2366,6 +2366,10 @@
                     "next": "Næste",
                     "previous": "Tilbage",
                     "close": "Luk"
+                },
+                "peril": {
+                    "timeLeft": "{time} tilbage til at hjælpe",
+                    "deciding": "Den beslutter sig nu"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Sådan kom den om bord",
                 "focusGeneration": "Generation {n} på Ark",
                 "focusLine": "Dens slægt kom om bord med {who}",
-                "focusFamilyTitle": "Dens familie"
+                "focusFamilyTitle": "Dens familie",
+                "aroundTrip": "Dens tur"
             }
         }
     },

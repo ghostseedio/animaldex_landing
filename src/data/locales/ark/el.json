@@ -2366,6 +2366,10 @@
                     "next": "Επόμενο",
                     "previous": "Πίσω",
                     "close": "Κλείσιμο"
+                },
+                "peril": {
+                    "timeLeft": "Απομένουν {time} για να βοηθήσεις",
+                    "deciding": "Αποφασίζει τώρα"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Πώς ανέβηκε στο σκάφος",
                 "focusGeneration": "Γενιά {n} στην Ark",
                 "focusLine": "Η γενιά του ανέβηκε στο πλοίο με τον {who}",
-                "focusFamilyTitle": "Η οικογένειά του"
+                "focusFamilyTitle": "Η οικογένειά του",
+                "aroundTrip": "Το ταξίδι του"
             }
         }
     },

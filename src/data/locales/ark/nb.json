@@ -2366,6 +2366,10 @@
                     "next": "Neste",
                     "previous": "Tilbake",
                     "close": "Lukk"
+                },
+                "peril": {
+                    "timeLeft": "{time} igjen til å hjelpe",
+                    "deciding": "Den bestemmer seg nå"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "Slik kom det om bord",
                 "focusGeneration": "Generasjon {n} på Ark",
                 "focusLine": "Slekten dens kom om bord med {who}",
-                "focusFamilyTitle": "Familien dens"
+                "focusFamilyTitle": "Familien dens",
+                "aroundTrip": "Turen dens"
             }
         }
     },

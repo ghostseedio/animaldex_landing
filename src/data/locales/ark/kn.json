@@ -2366,6 +2366,10 @@
                     "next": "ಮುಂದೆ",
                     "previous": "ಹಿಂದೆ",
                     "close": "ಮುಚ್ಚಿ"
+                },
+                "peril": {
+                    "timeLeft": "ಸಹಾಯ ಮಾಡಲು ಇನ್ನೂ {time} ಇದೆ",
+                    "deciding": "ಈಗ ಅದು ನಿರ್ಧರಿಸುತ್ತಿದೆ"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "ಇದು Ark ಹೇಗೆ ಹತ್ತಿತು",
                 "focusGeneration": "Ark ನಲ್ಲಿ ತಲೆಮಾರು {n}",
                 "focusLine": "ಇದರ ವಂಶ {who} ಜೊತೆ ಹಡಗಿಗೆ ಬಂತು",
-                "focusFamilyTitle": "ಇದರ ಕುಟುಂಬ"
+                "focusFamilyTitle": "ಇದರ ಕುಟುಂಬ",
+                "aroundTrip": "ಅದರ ಪ್ರಯಾಣ"
             }
         }
     },

@@ -2366,6 +2366,10 @@
                     "next": "הבא",
                     "previous": "חזרה",
                     "close": "סגור"
+                },
+                "peril": {
+                    "timeLeft": "נותרו {time} כדי לעזור",
+                    "deciding": "הוא מחליט עכשיו"
                 }
             },
             "match": {
@@ -2594,7 +2598,8 @@
                 "focusHowAboard": "איך עלה לסיפון",
                 "focusGeneration": "דור {n} ב-Ark",
                 "focusLine": "השושלת שלו עלתה לסיפון עם {who}",
-                "focusFamilyTitle": "המשפחה שלו"
+                "focusFamilyTitle": "המשפחה שלו",
+                "aroundTrip": "המסע שלו"
             }
         }
     },

@@ -10,10 +10,11 @@
  * warning shows here and on the notifications page only. A replay in it plays in place, as in the order card.
  */
 
-import React, {lazy, Suspense, useState, type CSSProperties} from "react";
+import React, {lazy, Suspense, useEffect, useState, type CSSProperties} from "react";
 import {ArkIcon, type ArkIconName} from "@/components/ark/ark-card-icons";
 import {GettingReplay} from "@/components/ask-animaldex/order-parts";
-import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
+import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
+import {perilMinutesLeft} from "@/lib/ark-cards/peril";
 import type {ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
 
 const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-replay"));
@@ -29,8 +30,10 @@ function PlainLink({href, className, children, ...rest}: {href: string; classNam
     return <a href={href} className={className} {...rest}>{children}</a>;
 }
 
-/** The shape that goes with the card's tone. */
-export function storyIcon(card: Pick<ArkStoryCard, "variant" | "tone">): ArkIconName {
+/** The shape that goes with the card's tone (a peril's: its danger, a flood's water, a lack of food's leaf). */
+export function storyIcon(card: Pick<ArkStoryCard, "variant" | "tone" | "peril">): ArkIconName {
+    if (card.variant === "warning" && card.peril?.type === "flood") return "feared";
+    if (card.variant === "warning" && card.peril?.type === "food") return "hunger";
     if (card.tone === "alert" || card.variant === "warning") return "danger";
     if (card.variant === "friend") return "heart";
     if (card.variant === "legend") return "flag";
@@ -48,7 +51,32 @@ export type StoryCardHandlers = {
     onLetDecide?: (() => void) | null;
     /** `open_animal` / `open_ark`: an Ark address. */
     arkHref?: (action: ArkCardAction) => string | null;
+    /** ARK-PERIL `support`: "You've got this" for the peril at this step. */
+    onSupport?: ((action: ArkCardAction) => void) | null;
 };
+
+/** ARK-PERIL: "42 min left to help" while the animal has not acted yet, then "It's deciding now"; ticks each 20 s. */
+function PerilCountdown({decideBy, words, locale}: {decideBy: number; words: ArkCardWords; locale: string}) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 20_000);
+        return () => clearInterval(timer);
+    }, []);
+    const minutes = perilMinutesLeft(decideBy, now);
+    const peril = words.peril ?? ARK_CARD_WORDS_EN.peril;
+    let time = `${minutes ?? 0}`;
+    try {
+        time = new Intl.NumberFormat(locale, {style: "unit", unit: "minute", unitDisplay: "short"}).format(minutes ?? 0);
+    } catch {
+        // (An older browser without unit formatting: the bare number.)
+    }
+    return (
+        <p className="m-0 inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 text-[#FFD27A]" data-testid="ark-peril-countdown" aria-live="off" style={{fontVariantNumeric: "tabular-nums"}}>
+            <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFD27A] motion-safe:animate-pulse" />
+            {minutes === null ? peril.deciding : fillCardWords(peril.timeLeft, {time})}
+        </p>
+    );
+}
 
 export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, locale = "en", replaysOn = false, handlers = {}, link: LinkTag = PlainLink}: {
     card: ArkStoryCard;
@@ -79,6 +107,8 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 return canPlay ? <button key={action.label} type="button" className={ACCENT_BUTTON} onClick={() => setReplayOpen(true)}><ArkIcon.play size={12} />{action.label}</button> : null;
             case "open_url":
                 return action.url ? <LinkTag key={action.label} href={action.url} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
+            case "support":
+                return handlers.onSupport ? <button key={action.label} type="button" className={QUIET_BUTTON} data-testid="ark-peril-support" onClick={() => handlers.onSupport!(action)}><ArkIcon.heart size={12} />{action.label}</button> : null;
             case "open_animal":
             case "open_ark": {
                 const href = handlers.arkHref?.(action) ?? null;
@@ -93,9 +123,10 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
     // A passed warning never keeps a button (§7).
     const actions = card.variant === "warning" && card.state === "passed" ? [] : card.actions;
     const drawn = actions.map(run).filter(Boolean);
+    const live = card.variant === "warning" && card.state === "live";
 
     return (
-        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2" style={PANEL} data-testid="ark-story-card" data-variant={card.variant} data-state={card.state ?? ""}>
+        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2" style={PANEL} data-testid="ark-story-card" data-variant={card.variant} data-state={card.state ?? ""} data-peril={card.peril?.type ?? undefined}>
             {card.label ? (
                 <p className="m-0 flex items-center gap-1.5 text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-400">
                     <span aria-hidden="true"><Icon size={14} /></span>
@@ -103,6 +134,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 </p>
             ) : null}
             {card.title ? <p className="m-0 font-display text-[20px] font-extrabold uppercase leading-6 tracking-wide text-white">{card.title}</p> : null}
+            {live && card.peril?.decideBy ? <PerilCountdown decideBy={card.peril.decideBy} words={words} locale={locale} /> : null}
             {replayOpen && replay?.state === "ready" && replay.token ? (
                 <Suspense fallback={<GettingReplay label={words.replay.loading} />}>
                     <OrderReplayEmbed replay={replay} beats={[]} words={words} locale={locale} startMs={startMs} onClose={() => setReplayOpen(false)} posterUrl={card.posterUrl} artUrl={card.animal?.iconUrl ?? null} />
