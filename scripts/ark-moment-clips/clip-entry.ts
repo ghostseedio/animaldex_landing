@@ -912,10 +912,13 @@ async function main() {
             if (opts.place && shot.subject) {
                 const at = handle.locate(shot.subject);
                 if (!at) return {error: "not in the scene"};
-                // (The point `place` takes its picture of: the ground where it is, or the water's top over it.)
+                // (The point `place` takes its picture of, as it reckons it: the ground where it is, its spot up a tree or
+                // on a roof, or the water's top over it.)
                 const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
                 const size = Math.max(at.length, at.height, 0.15);
-                const target = opts.place === "water" ? {x: at.x, y: at.y + (at.under ?? 0), z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
+                const depth = at.under ?? (at.y < -0.5 ? -at.y : 0);
+                const raised = opts.place === "spot" && at.y - ground > Math.max(size, 0.8);
+                const target = opts.place === "water" ? {x: at.x, y: at.y + depth, z: at.z} : raised ? {x: at.x, y: at.y, z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
                 handle.follow(null);
                 handle.setWatchedCut?.(null);
                 shot = {...shot, mode: "zone", subject: null, with: []};
