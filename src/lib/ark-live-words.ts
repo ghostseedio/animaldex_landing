@@ -91,6 +91,9 @@ export type ArkLiveWords = {
     released?: string;
     /** MATE-FINDING (AnimalDex decision 432): "{aAnimal} travelled {distance} m to find a mate" (`mate-lines.ts`). */
     mateFound?: string;
+    /** WILD-SURVIVE-2 (AnimalDex decision 691): a journey row (`journey`): hungry, "{aAnimal} was hungry and moved {distance} m to where its food is"; any other reason, "{aAnimal} moved {distance} m to a new home" (`mate-lines.ts`). */
+    foodJourney?: string;
+    homeJourney?: string;
     revived: string;
     revivedYoung: string;
     gone: string;
@@ -234,6 +237,8 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     revivedYoung: "{animal} is back, a young adult again",
     released: "{aAnimal} was released into the wild",
     mateFound: "{aAnimal} travelled {distance} m to find a mate",
+    foodJourney: "{aAnimal} was hungry and moved {distance} m to where its food is",
+    homeJourney: "{aAnimal} moved {distance} m to a new home",
     gone: "{animal} is gone from the Ark",
     crisis: "{animal}: only a few left in the wild",
     saved: "{animal}: out of danger in the wild",

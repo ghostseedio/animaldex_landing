@@ -19295,7 +19295,8 @@ const walkOf = (slug: string): number => {
         // MATE-FINDING (decision 432): the record's trips to a far mate, acted from the old home to the new.
         addJourneys: (journeys) => {
             liveJourneys.add(journeys, worldMs() / 1000);
-            addLongCalls(journeys);
+            // (A mate's trip calls as it goes; a `journey` row's move (WILD-SURVIVE-2) does not.)
+            addLongCalls(journeys.filter((trip) => !trip.purpose));
         },
         mateNearest: (id) => mateNearest(id),
         // 3.3 fix (log): the record's deaths, and a death line's tap: the camera to where it died (its body there a while).
