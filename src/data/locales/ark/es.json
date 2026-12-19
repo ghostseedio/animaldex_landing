@@ -1691,7 +1691,7 @@
             "lines": "Líneas",
             "made": "Hecho",
             "moment": "Parando un momento",
-            "stick": "Joystick",
+            "stick": "Palanca de guía",
             "senses": {
                 "sight": "Visto",
                 "smell": "Olfateado",
@@ -1699,7 +1699,7 @@
                 "trail": "En su rastro"
             },
             "remote": {
-                "line": "Dirigido por {name} · {doing}",
+                "line": "Guiado por {name} · {doing}",
                 "aPlayer": "un jugador",
                 "moment": "parando un momento",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Abrir chat",
             "placeholder": "Di algo a {name}…",
             "send": "Enviar"
+        },
+        "guide": {
+            "button": "Guiar a {name}",
+            "short": "Guiar",
+            "practice": "Práctica · no cuenta",
+            "danger": "Peligro cerca: llévalo a un lugar seguro",
+            "stop": "Dejar de guiar",
+            "order": "Cumpliendo tu orden",
+            "back": "Vuelve a ti",
+            "talk": "Habla o da una orden",
+            "othersOnly": "Solo práctica: no es tuyo",
+            "guiding": "Guiando a {name}"
         }
     },
     "talkPage": {

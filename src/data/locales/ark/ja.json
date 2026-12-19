@@ -1691,7 +1691,7 @@
             "lines": "ガイド線",
             "made": "完了",
             "moment": "ちょっと停止中",
-            "stick": "操作スティック",
+            "stick": "ガイドスティック",
             "senses": {
                 "sight": "見た",
                 "smell": "嗅いだ",
@@ -1699,7 +1699,7 @@
                 "trail": "追跡中"
             },
             "remote": {
-                "line": "操作中：{name} · {doing}",
+                "line": "{name}が導いています · {doing}",
                 "aPlayer": "あるプレイヤー",
                 "moment": "ちょっと停止中",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "チャットを開く",
             "placeholder": "{name}に話しかける…",
             "send": "送信"
+        },
+        "guide": {
+            "button": "{name}を導く",
+            "short": "導く",
+            "practice": "練習 · 記録されません",
+            "danger": "危険が近い：安全な場所へ導こう",
+            "stop": "導くのをやめる",
+            "order": "命令を実行中",
+            "back": "あなたの番に戻りました",
+            "talk": "話すか命令する",
+            "othersOnly": "練習のみ：あなたの動物ではありません",
+            "guiding": "{name}を導いています"
         }
     },
     "talkPage": {

@@ -1691,7 +1691,7 @@
             "lines": "Linije",
             "made": "Gotovo",
             "moment": "Kratka stanka",
-            "stick": "Joystick",
+            "stick": "Palica za vođenje",
             "senses": {
                 "sight": "Viđeno",
                 "smell": "Nanjušeno",
@@ -1699,7 +1699,7 @@
                 "trail": "Na tragu"
             },
             "remote": {
-                "line": "Upravlja: {name} · {doing}",
+                "line": "Vodi ga {name} · {doing}",
                 "aPlayer": "igrač",
                 "moment": "kratka stanka",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Otvori chat",
             "placeholder": "Reci nešto: {name}…",
             "send": "Pošalji"
+        },
+        "guide": {
+            "button": "Vodi: {name}",
+            "short": "Vodi",
+            "practice": "Vježba · ne računa se",
+            "danger": "Opasnost blizu: odvedi ga na sigurno",
+            "stop": "Prestani voditi",
+            "order": "Izvršava tvoju zapovijed",
+            "back": "Opet vodiš ti",
+            "talk": "Razgovaraj ili daj zapovijed",
+            "othersOnly": "Samo vježba: nije tvoj",
+            "guiding": "Vodiš: {name}"
         }
     },
     "talkPage": {

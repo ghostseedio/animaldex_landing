@@ -1691,7 +1691,7 @@
             "lines": "Çizgiler",
             "made": "Bitti",
             "moment": "Bir an duruyor",
-            "stick": "Joystick",
+            "stick": "Yönlendirme çubuğu",
             "senses": {
                 "sight": "Görüldü",
                 "smell": "Koklandı",
@@ -1699,7 +1699,7 @@
                 "trail": "İzinde"
             },
             "remote": {
-                "line": "{name} tarafından yönlendiriliyor · {doing}",
+                "line": "Yönlendiren: {name} · {doing}",
                 "aPlayer": "bir oyuncu",
                 "moment": "bir an duruyor",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Sohbeti aç",
             "placeholder": "{name} için bir şey söyle…",
             "send": "Gönder"
+        },
+        "guide": {
+            "button": "Yönlendir: {name}",
+            "short": "Yönlendir",
+            "practice": "Alıştırma · sayılmaz",
+            "danger": "Tehlike yakın: onu güvenli yere yönlendir",
+            "stop": "Yönlendirmeyi bırak",
+            "order": "Emrini yerine getiriyor",
+            "back": "Yine sende",
+            "talk": "Konuş ya da emir ver",
+            "othersOnly": "Yalnızca alıştırma: senin değil",
+            "guiding": "Yönlendiriyorsun: {name}"
         }
     },
     "talkPage": {

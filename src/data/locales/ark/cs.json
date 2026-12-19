@@ -1691,7 +1691,7 @@
             "lines": "Čáry",
             "made": "Hotovo",
             "moment": "Krátká zastávka",
-            "stick": "Joystick",
+            "stick": "Ovládací páčka",
             "senses": {
                 "sight": "Spatřeno",
                 "smell": "Zavětřeno",
@@ -1699,7 +1699,7 @@
                 "trail": "Po stopě"
             },
             "remote": {
-                "line": "Řídí: {name} · {doing}",
+                "line": "Vede ho {name} · {doing}",
                 "aPlayer": "hráč",
                 "moment": "krátká zastávka",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Otevřít chat",
             "placeholder": "Řekni něco: {name}…",
             "send": "Odeslat"
+        },
+        "guide": {
+            "button": "Vést: {name}",
+            "short": "Vést",
+            "practice": "Cvičení · nepočítá se",
+            "danger": "Nebezpečí blízko: doveď ho do bezpečí",
+            "stop": "Přestat vést",
+            "order": "Plní tvůj příkaz",
+            "back": "Zase vedeš ty",
+            "talk": "Mluv nebo dej příkaz",
+            "othersOnly": "Jen cvičení: není tvůj",
+            "guiding": "Vedeš: {name}"
         }
     },
     "talkPage": {

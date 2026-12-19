@@ -1699,7 +1699,7 @@
                 "trail": "Theo dấu"
             },
             "remote": {
-                "line": "{name} đang điều khiển · {doing}",
+                "line": "Được {name} dẫn · {doing}",
                 "aPlayer": "một người chơi",
                 "moment": "dừng một lát",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Mở trò chuyện",
             "placeholder": "Nói gì đó với {name}…",
             "send": "Gửi"
+        },
+        "guide": {
+            "button": "Dẫn {name}",
+            "short": "Dẫn",
+            "practice": "Luyện tập · không tính",
+            "danger": "Nguy hiểm gần: dẫn nó đến nơi an toàn",
+            "stop": "Dừng dẫn",
+            "order": "Đang làm theo lệnh của bạn",
+            "back": "Trở lại với bạn",
+            "talk": "Nói chuyện hoặc ra lệnh",
+            "othersOnly": "Chỉ luyện tập: không phải của bạn",
+            "guiding": "Đang dẫn {name}"
         }
     },
     "talkPage": {

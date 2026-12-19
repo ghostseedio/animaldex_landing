@@ -1699,7 +1699,7 @@
                 "trail": "Jäljillä"
             },
             "remote": {
-                "line": "Ohjaaja: {name} · {doing}",
+                "line": "Ohjaajana {name} · {doing}",
                 "aPlayer": "pelaaja",
                 "moment": "pysähtyy hetkeksi",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "Avaa keskustelu",
             "placeholder": "Sano jotain: {name}…",
             "send": "Lähetä"
+        },
+        "guide": {
+            "button": "Ohjaa: {name}",
+            "short": "Ohjaa",
+            "practice": "Harjoitus · ei lasketa",
+            "danger": "Vaara lähellä: ohjaa se turvaan",
+            "stop": "Lopeta ohjaus",
+            "order": "Tekee käskysi",
+            "back": "Taas sinun ohjattavana",
+            "talk": "Puhu tai anna käsky",
+            "othersOnly": "Vain harjoitus: se ei ole sinun",
+            "guiding": "Ohjaat: {name}"
         }
     },
     "talkPage": {

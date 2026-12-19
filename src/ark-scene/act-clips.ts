@@ -1,5 +1,6 @@
 /**
- * ANIM-CLIPS: the strike, feed and sleep a rig lacks, from the Roblox game's own clips for the same skeleton
+ * ANIM-CLIPS: the strike, feed and sleep a rig lacks, from the Roblox game's own clips for the same skeleton (ANIM-PORT-2:
+ * and its fight, run, climb and gallop, `ACT_CLIP_NAMES`)
  * (`act-clips.json` beside the v3 rig set, made by AnimalDex scripts/talking-models/rig/actclips_ship.py, picture-checked
  * on the web's own skin by fmoves_review.py, softened toward the idle by actclips_fix.py where it sank or tore; the
  * format is that of `fmove-clips.json`, with `act_clips` and the web's own names).
@@ -16,8 +17,15 @@
 
 import type {RigClip} from "@/ark-scene/rig-clips";
 
-/** The web names an act clip may fill: a strike, a feed (`graze`, played by meals, pecks and orders' eat) and a sleep. */
-export const ACT_CLIP_NAMES: readonly string[] = ["strike", "graze", "sleep"];
+/**
+ * The web names an act clip may fill: a strike, a feed (`graze`, played by meals, pecks and orders' eat) and a sleep;
+ * ANIM-PORT-2: a fight (courts' and recipes' contests, an order's "go fight", a box or a play-fight on a rig without its
+ * own; made from the rig's own threat posture and strike), and the gaits Roblox baked for the same skeleton that the rig
+ * lacks (a bird's or a crab's run, a cat's or a monitor's climb, a marmot's gallop).
+ */
+export const ACT_CLIP_NAMES: readonly string[] = ["strike", "graze", "sleep", "fight", "run", "climb", "gallop"];
+/** The act clips played by the distance covered: each must say its pace (`ground_speed`, model units a second). */
+export const ACT_CLIP_MOVING: readonly string[] = ["run", "climb", "gallop"];
 
 export type ArkActClipSpec = RigClip & {name: string; row: number; rows: number; base?: string};
 export type ArkActClipSpecies = {set: 3 | 6; rig: string; file: string; bones: number; rows: number; clips: ArkActClipSpec[]};
@@ -55,6 +63,9 @@ export function decodeActClips(raw: unknown): Map<string, ArkActClipSpecies> | n
             const clipRows = Number(c.rows);
             const seconds = Number(c.duration);
             if (!Number.isInteger(row) || row < 0 || !Number.isInteger(clipRows) || clipRows < 2 || row + clipRows > rows || !(seconds > 0)) continue;
+            // (A gait without its pace would be played by the distance at no speed: left out.)
+            const pace = Number(c.ground_speed);
+            if (ACT_CLIP_MOVING.includes(c.name) && !(pace > 0 && Number.isFinite(pace))) continue;
             clips.push({...(c as object), name: c.name, row, rows: clipRows, seconds, frames: Number(c.frames) || clipRows - 1, loop: c.loop === true} as ArkActClipSpec);
         }
         if (clips.length) out.set(slug, {set, rig: s.rig, file: s.file, bones, rows, clips});

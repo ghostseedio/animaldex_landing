@@ -1691,7 +1691,7 @@
             "lines": "引導線",
             "made": "完成",
             "moment": "暫停片刻",
-            "stick": "操控桿",
+            "stick": "引導搖桿",
             "senses": {
                 "sight": "看見",
                 "smell": "聞到",
@@ -1699,7 +1699,7 @@
                 "trail": "追蹤中"
             },
             "remote": {
-                "line": "{name} 操控中 · {doing}",
+                "line": "由{name}引導 · {doing}",
                 "aPlayer": "某位玩家",
                 "moment": "暫停片刻",
                 "doing": {
@@ -1862,6 +1862,18 @@
             "open": "開啟聊天",
             "placeholder": "對{name}說點什麼…",
             "send": "傳送"
+        },
+        "guide": {
+            "button": "引導{name}",
+            "short": "引導",
+            "practice": "練習 · 不計入",
+            "danger": "危險逼近：引導牠到安全處",
+            "stop": "停止引導",
+            "order": "正在執行你的命令",
+            "back": "交回給你",
+            "talk": "說話或下達命令",
+            "othersOnly": "僅限練習：牠不是你的",
+            "guiding": "正在引導{name}"
         }
     },
     "talkPage": {

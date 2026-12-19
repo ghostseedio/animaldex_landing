@@ -12,6 +12,7 @@
  * Talk page) those go to `/talk/<species>` as before.
  */
 
+import {linkArkGuideCapture} from "@/lib/ark-guide";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import AskConversation, {type AskConversationPage} from "@/components/ask-animaldex/ask-conversation";
@@ -146,6 +147,8 @@ function ArkOwnChat({target, onClose}: {target: ArkTalkTarget; onClose: () => vo
     const slug = card?.slug ?? target.modelSlug ?? slugOf(target.name);
     const name = target.name;
     const captureId = card?.captureId ?? null;
+    // GUIDE-MERGE: this chat is that Ark animal's own card: a message sent while it is guided carries `guided` (`lib/ark-guide.ts`).
+    useEffect(() => (captureId ? linkArkGuideCapture(target.animalId, captureId) : undefined), [target.animalId, captureId]);
     const speciesProfileId = card?.speciesProfileId ?? null;
     const page = useMemo<AskConversationPage | null>(() => (labels && captureId && speciesProfileId ? {
         onMenu: onClose,
