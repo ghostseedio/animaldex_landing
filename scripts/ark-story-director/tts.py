@@ -9,7 +9,7 @@ The director's cut gives provider-neutral lines: {speaker, text, direction: ["wh
     timeline.json: {"provider", "model", "duration", "lines": [{"beat", "k", "speaker", "text", "t0", "t1", "words": [{"w","t0","t1"}]}]}
     dialogue.wav : 48 kHz mono, the whole take (the head's silence trimmed)
 
-Providers (STORY_TTS_PROVIDER, default gemini_tts: the owner approved its voices 12-19):
+Providers (STORY_TTS_PROVIDER, default elevenlabs_lines on eleven_v4: the owner, 12-19, "much better ... its fillers and little smirks"):
   gemini_tts              one Gemini TTS call a line (gemini-2.5-flash-preview-tts, structured direction prompt)
   elevenlabs_lines        one ElevenLabs call a line (STORY_EL_MODEL, default eleven_v4), neighbouring lines as context
   elevenlabs_v3_dialogue  ONE Text-to-Dialogue call (eleven_v3, with-timestamps): the direction becomes audio tags
@@ -79,7 +79,9 @@ def lines_of(cut):
     out = []
     for bi, beat in enumerate(cut["beats"]):
         for line in beat["lines"]:
-            out.append({"beat": bi, "speaker": line["speaker"], "text": line["text"].strip(), "direction": line.get("direction", [])})
+            # (pause: seconds after the line before, as the scene times it: a quick comeback 0.1, a beat of silence 1.2,
+            # an interruption below 0; absent: the scene's own)
+            out.append({"beat": bi, "speaker": line["speaker"], "text": line["text"].strip(), "direction": line.get("direction", []), **({"pause": line["pause"]} if "pause" in line else {})})
     for k, line in enumerate(out):
         line["k"] = k
     return out
@@ -407,7 +409,7 @@ def tempo(out_dir, factor=TEMPO):
 
 def synthesize(cut, out_dir, provider=None):
     os.makedirs(out_dir, exist_ok=True)
-    provider = provider or os.environ.get("STORY_TTS_PROVIDER", "gemini_tts")  # (owner 12-19: "those voices work")
+    provider = provider or os.environ.get("STORY_TTS_PROVIDER", "elevenlabs_lines")  # (owner 12-19: "ElevenLabs v4 is much better"; Gemini: gemini_tts)
     lines = lines_of(cut)
     take, timed, meta = PROVIDERS[provider](cut, lines, out_dir)
     # the head's silence (or breath) trimmed; times shifted to match

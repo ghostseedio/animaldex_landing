@@ -19,13 +19,13 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compose as C  # noqa: E402
 
-OPEN = 1.6          # the establishing shot's ambience before the first word
+OPEN = 1.2          # the establishing shot's ambience before the first word
 SAME = 0.35         # the same speaker going on
 OTHER = 0.7         # another speaker answering
 BEFORE_TURN = 1.8   # silence before the turn
-TAIL = 1.1          # a beat held after its last word
+TAIL = 0.7          # a beat held after its last word
 MIN_BEAT = 3.0
-SILENT_BEAT = 3.4
+SILENT_BEAT = 3.0
 END_CARD = 3.6
 
 
@@ -37,12 +37,15 @@ def plan(cut, timeline):
     for bi, beat in enumerate(cut["beats"]):
         start = t
         mine = [l for l in lines if l["beat"] == bi]
-        at = start + (OPEN if bi == 0 else 0.5)
+        at = start + (OPEN if bi == 0 else 0.3)
         if bi == cut.get("turnBeat") and bi > 0:
             at += BEFORE_TURN
         placed = []
         for l in mine:
-            if placed:
+            if "pause" in l and (placed or bi > 0):
+                # (the line's own timing: a quick comeback, a beat of silence, an interruption over the end of the last)
+                at += l["pause"] if placed else max(l["pause"], 0)
+            elif placed:
                 at += SAME if placed[-1]["speaker"] == l["speaker"] else OTHER
             placed.append({"k": l["k"], "speaker": l["speaker"], "at": round(at, 3), "seconds": round(l["t1"] - l["t0"], 3)})
             at += l["t1"] - l["t0"]
@@ -86,7 +89,22 @@ def main(cut_path, voice_dir, out):
     turn = next((b for b in p["beats"] if b["turn"]), None)
     slow_from = turn["start"] if turn else p["body"] * 0.55
     slow_to = (turn["lines"][0]["at"] if turn and turn["lines"] else slow_from + 2.0)
-    music = C.score(p["total"], slow_from, slow_from, slow_to, p["body"])
+    cues = [b.get("cue") for b in cut["beats"]]
+    if all(cues):
+        # (the emotion map: one cue a beat; the end card's own)
+        segs = []
+        for pb in p["beats"]:
+            cue = cut["beats"][pb["i"]]["cue"]
+            if pb["turn"]:
+                # (the silence before the turn, then the turn's own cue landing on it)
+                segs.append((pb["start"], BEFORE_TURN, "silence"))
+                segs.append((pb["start"] + BEFORE_TURN, pb["seconds"] - BEFORE_TURN, cue))
+            else:
+                segs.append((pb["start"], pb["seconds"], cue))
+        segs.append((p["body"], p["endCard"], cut.get("endCue", "tender")))
+        music = C.score_from_cues(p["total"], segs)
+    else:
+        music = C.score(p["total"], slow_from, slow_from, slow_to, p["body"])
     total_n = int(p["total"] * sr)
     music = np.pad(music, (0, max(0, total_n - len(music))))[:total_n]
     bed = np.zeros(total_n)
@@ -99,8 +117,15 @@ def main(cut_path, voice_dir, out):
         h = C.load_audio(local)
         h = np.tile(h, int(np.ceil(total_n / max(len(h), 1))))[:total_n]
         bed = h / max(1e-6, np.abs(h).max())
+    # close sounds where the beat asks (seed crunch, heartbeat, wing rush): intimacy, not decoration
+    fxbuf = np.zeros(total_n)
+    for pb in p["beats"]:
+        for k, kind in enumerate(cut["beats"][pb["i"]].get("sfx") or []):
+            clip = C.fx(kind, min(pb["seconds"], 3.0), seed=pb["i"] * 7 + k)
+            if clip is not None and len(clip):
+                C.place(fxbuf, clip / max(1e-6, np.abs(clip).max()), pb["start"] + 0.3 + k * 0.4, {"seeds": 0.35, "heartbeat": 0.45, "wingbeats": 0.4, "splash": 0.3, "wind": 0.15, "hiss": 0.2}.get(kind, 0.2))
     duck = 1 - 0.55 * C.lowpass(env[:total_n], 6)
-    mix = dry / peak * 0.9 + music * 0.55 * duck + bed * 0.22 * (1 - 0.3 * C.lowpass(env[:total_n], 6))
+    mix = dry / peak * 0.9 + music * 0.55 * duck + bed * 0.22 * (1 - 0.3 * C.lowpass(env[:total_n], 6)) + fxbuf * (1 - 0.4 * C.lowpass(env[:total_n], 6))
     mix = mix / max(1e-6, np.abs(mix).max()) * 0.9
     mix.astype(np.float32).tofile(f"{out}-mix.f32")
     os.system(f"ffmpeg -y -v error -f f32le -ar {sr} -ac 1 -i '{out}-mix.f32' -af loudnorm=I=-16:TP=-1.5 -ac 2 -b:a 192k '{out}-mix.mp3'")

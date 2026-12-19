@@ -190,7 +190,80 @@ def score(total, turn_at, slow_from, slow_to, end_at):
     return buf[:int(total * SR)]
 
 
+# ------------------------------------------------------------------ the score by feeling (owner 12-19: "the viewer needs to
+# really feel a certain type of way"): one cue per beat, from its place on the emotion map; silence where dread or awe lands.
+CUES = ("playful", "sneaky", "uneasy", "dread", "low", "silence", "awe", "warm", "tender")
+
+
+def cue_audio(cue, seconds, seed=0):
+    n = int(seconds * SR)
+    out = np.zeros(n)
+    if n <= 0 or cue == "silence":
+        return out
+    D, F, A, G, Bb, C5 = -31, -28, -24, -26, -23, -21  # D3 F3 A3 G3 Bb3 C4 (A4 = 0)
+    if cue == "playful":  # light major plucks, bouncing
+        notes = [D + 12, A + 12, D + 24, A + 12, F + 13, A + 12]
+        for i, t in enumerate(np.arange(0, seconds, 60 / 132 / 2)):
+            place(out, pluck(note_hz(notes[i % len(notes)]), 0.25, 0.9) * (0.9 if i % 4 == 0 else 0.6), t, 0.08)
+        place(out, pad([note_hz(D), note_hz(D + 16)], seconds, 0.2, seed), 0, 0.06)
+    elif cue == "sneaky":  # low minor plucks, tiptoeing
+        notes = [D, F, A, Bb, A, F]
+        for i, t in enumerate(np.arange(0, seconds, 60 / 96)):
+            place(out, pluck(note_hz(notes[i % len(notes)]), 0.35, 0.5), t, 0.1)
+    elif cue == "uneasy":  # thin, high, slightly sour
+        place(out, pad([note_hz(A + 24), note_hz(Bb + 24)], seconds, 0.15, seed), 0, 0.07)
+    elif cue == "dread":  # almost nothing: a low drone and the heartbeat
+        place(out, pad([note_hz(D - 12)], seconds, 0.05, seed), 0, 0.12)
+        for t in np.arange(0.3, seconds - 0.5, 0.95):
+            place(out, heartbeat(), t, 0.5)
+    elif cue == "low":  # a slow minor fall: the low point
+        place(out, pad([note_hz(D), note_hz(F), note_hz(A)], seconds / 2 + 0.3, 0.2, seed), 0, 0.16)
+        place(out, pad([note_hz(Bb - 12), note_hz(D), note_hz(F)], seconds / 2 + 0.3, 0.2, seed + 1), seconds / 2, 0.16)
+    elif cue == "awe":  # the hit, then a wide rising chord
+        place(out, drum(1.6, 70, 28, 2.2), 0, 0.7)
+        rise = pad([note_hz(D), note_hz(A), note_hz(D + 12), note_hz(D + 16)], seconds, 0.45, seed)
+        place(out, rise * np.linspace(0.2, 1, len(rise)), 0.15, 0.2)
+    elif cue == "warm":  # major, slow, gentle plucks
+        chords = [[D, D + 4, A], [G, G + 4, G + 7], [A, A + 4, A + 7], [D, D + 4, A]]
+        seg = seconds / 4
+        for i, ch in enumerate(chords):
+            place(out, pad([note_hz(c) for c in ch], seg + 0.5, 0.3, seed + i), i * seg, 0.15)
+            for k in range(3):
+                place(out, pluck(note_hz(ch[k] + 24), 0.6, 0.5), i * seg + k * seg / 3, 0.05)
+    elif cue == "tender":  # a soft pad and a few bell notes, slow
+        place(out, pad([note_hz(D), note_hz(D + 4), note_hz(A), note_hz(D + 11)], seconds, 0.25, seed), 0, 0.14)
+        for i, t in enumerate(np.arange(0.4, seconds, 1.6)):
+            place(out, pluck(note_hz([D + 28, A + 24, D + 24][i % 3]), 1.8, 0.4), t, 0.06)
+    # (each cue eases in and out: the feeling changes, the music never jumps)
+    f = min(int(0.35 * SR), n // 3)
+    if f > 0:
+        out[:f] *= np.linspace(0, 1, f)
+        out[-f:] *= np.linspace(1, 0, f)
+    return out
+
+
+def score_from_cues(total, segments):
+    """segments: [(start s, seconds, cue)] -> the score; each cue overlaps the next by 0.3 s."""
+    buf = np.zeros(int((total + 1) * SR))
+    for i, (start, seconds, cue) in enumerate(segments):
+        place(buf, cue_audio(cue, seconds + 0.3, seed=10 + i), start, 1.0)
+    return buf[:int(total * SR)]
+
+
+def seed_crunch(seed=3):
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(0.5 * SR))
+    for t in rng.uniform(0, 0.4, 6):
+        clip = noise(0.02, int(t * 1000)) * np.exp(-np.arange(int(0.02 * SR)) / SR * 220)
+        place(out, clip - lowpass(clip, 2500), t, 0.8)
+    return out
+
+
 def fx(kind, seconds=1.0, seed=5):
+    if kind == "seeds":
+        return seed_crunch(seed)
+    if kind == "heartbeat":
+        return heartbeat()
     if kind == "splash":
         x = noise(0.7, seed) * np.exp(-np.arange(int(0.7 * SR)) / SR * 6)
         return lowpass(x, 1800) * 0.9
@@ -405,7 +478,21 @@ def main(rd):
     end_at = body / FPS
     slow_from = turn["start"] if turn else end_at * 0.5
     slow_to = turn["start"] + turn["seconds"] if turn else slow_from
-    music = score(total, slow_from, slow_from, slow_to, end_at)
+    if all(b.get("cue") for b in cut["beats"]):
+        # (the emotion map: each beat's cue over its shots; silence before the turn; the end card's own cue)
+        segs, seen = [], set()
+        for sh in shots:
+            beat = cut["beats"][sh["beat"]]
+            if sh["beat"] == cut.get("turnBeat") and sh["beat"] not in seen:
+                segs.append((sh["start"], min(1.8, sh["seconds"]), "silence"))
+                segs.append((sh["start"] + min(1.8, sh["seconds"]), max(sh["seconds"] - 1.8, 0.5), beat["cue"]))
+            else:
+                segs.append((sh["start"], sh["seconds"], beat["cue"]))
+            seen.add(sh["beat"])
+        segs.append((end_at, total - end_at, cut.get("endCue", "tender")))
+        music = score_from_cues(total, segs)
+    else:
+        music = score(total, slow_from, slow_from, slow_to, end_at)
     sfx = np.zeros(int(total * SR) + SR)
     # the zone's real soundscape under everything
     hab = HABITAT.get(cut.get("zone") or "", None)
