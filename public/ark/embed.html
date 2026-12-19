@@ -483,6 +483,12 @@
  *   {type: "ark:talking", talking: {slug, animalId, active}}     an animal starts or stops talking (its full talking model stands in)
  *   {type: "ark:talk-text", chunk}                               more of its reply as it is typed: the jaw says it
  *   {type: "ark:talk-pulse", level}                              the reply heard aloud: its loudness now, 0…1
+ *   {type: "ark:in-view?", except?}                              ARK-AWARE (2026-12-19): the animals in view right now, answered with
+ *                                                                {type: "ark:in-view", animals: [{id, x, y, distance, activity}]}
+ *                                                                (at most 12, nearest first: x, y 0…1 of the view at the animal's middle;
+ *                                                                distance in metres from the animal `except` (the person's own), else
+ *                                                                from the camera; activity = the scene's short word, when known). Ask it
+ *                                                                right before sending a chat message to the person's own animal.
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
  *   {type: "ark:herd", key}                                      a herd (a very popular species): fly to it, or null to clear
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
@@ -530,6 +536,8 @@
  * "animals" | "done", progress 0…1 from real steps only: src/lib/ark-loading.ts),
  * {type: "ark:pins", pins: [{id, x, y}]} for ark:pins: x, y 0…1 of the view at the animal's top, only animals drawn now, in front
  * of the camera and inside the view (one that is not is left out: the host hides its pin),
+ * {type: "ark:in-view", animals: [{id, x, y, distance, activity?}]} in answer to ark:in-view? (ARK-AWARE: the animals on screen, nearest first,
+ * at most 12; the host sends them as `visible_animals` with its next chat message to the person's own animal),
  * and {type: "ark:tier", tier, lite} through webkit.messageHandlers.ark,
  * (Realistic kills: the hunting read's meals are acted in the world and the newest hunt or meal under way shows as a chip
  * drawn in the page, top start under --ark-inset-top like the sound button; a tap flies there. No host message.)
@@ -1272,6 +1280,15 @@ window.AnimalDexArkStart = function () {
     if (message.type === "ark:pins") {
       pinIds = Array.isArray(message.ids) ? message.ids.filter(function (id) { return typeof id === "string"; }).slice(0, 24) : [];
       if (pinIds.length && !pinTimer) pinTimer = setTimeout(tellPins, 0);
+      return;
+    }
+    // ARK-AWARE: the animals in view for the host's chat request (answered at once; none when the scene is not up or covered).
+    if (message.type === "ark:in-view?") {
+      var answer = {type: "ark:in-view", animals: []};
+      try {
+        if (scene && hostVisible && Ark.inViewForHost) answer = Ark.inViewForHost(scene, {ownId: typeof message.except === "string" ? message.except : null});
+      } catch (x) { answer = {type: "ark:in-view", animals: []}; }
+      tell(answer);
       return;
     }
     if (message.type === "ark:activity") { activity(); return; }

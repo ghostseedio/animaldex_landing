@@ -780,6 +780,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
         };
         document.documentElement.dataset.arkSteering = "1";
+        // (ARK-AWARE: a practice run is told apart from live guiding: "We're just practising, right?".)
+        document.documentElement.dataset.arkPractice = "1";
         // (Page Up/Down, Home/End: no scrolling the page under the steered animal either.)
         const noScroll = (event: KeyboardEvent) => {
             if (!typing(event) && /^(PageUp|PageDown|Home|End)$/.test(event.code)) event.preventDefault();
@@ -793,6 +795,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         window.addEventListener("blur", blur);
         return () => {
             delete document.documentElement.dataset.arkSteering;
+            delete document.documentElement.dataset.arkPractice;
             window.removeEventListener("keydown", noScroll, true);
             window.removeEventListener("keydown", down, true);
             window.removeEventListener("keyup", up);

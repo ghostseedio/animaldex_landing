@@ -16,6 +16,7 @@ ALIASES = [
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
     (re.compile(r"^ark-bond\.ts$"), lambda m: "@/lib/ask-animaldex/ark-bond"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
+    (re.compile(r"^ark-aware/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-aware/{m.group(1)}"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^animal-reply-length\.ts$"), lambda m: "@/lib/ask-animaldex/reply-length"),
 ]
@@ -68,6 +69,8 @@ PORTS = [
     # Bond diary's Orders, practice and friendship rows.
     ("animal-order-befriend.test.ts", "src/lib/ask-animaldex-orders-befriend.test.ts", []),
     ("ark-will/befriend.test.ts", "src/lib/ask-animaldex-orders-befriend-will.test.ts", []),
+    # What the person points at on screen, and negotiation (lane ARK-AWARE): the chat's three steps, over stub admins.
+    ("ark-aware/chat.test.ts", "src/lib/ask-animaldex-aware-chat.test.ts", []),
     ("ark-bond-orders.test.ts", "src/lib/ask-animaldex-ark-bond-orders.test.ts", []),
     ("ark-bond-practice.test.ts", "src/lib/ask-animaldex-ark-bond-practice.test.ts", []),
     ("ark-bond-social.test.ts", "src/lib/ask-animaldex-ark-bond-social.test.ts", []),

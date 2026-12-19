@@ -34,6 +34,10 @@ import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {decodeMentionChoices, type MentionChoices} from "@/lib/ark-mention-choices";
+// ARK-AWARE (the apps' lane ARK-AWARE): what the Ark scene shows (`visible_animals`, a tap's `tapped_animal_id`) goes with each own-card message;
+// `done.aware` (which animal on screen, "lead me closer", a counter-offer) comes back as chips under the reply.
+import {decodeAwareDone, type AwareDone} from "@/lib/ark-aware";
+import {awareRequestFields} from "@/components/ark/ark-aware-fields";
 import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
@@ -242,6 +246,8 @@ type StreamEvent = {
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
     mention_choices?: unknown;
+    /** ARK-AWARE: which animal on screen, "lead me closer", a counter-offer (`ark-aware.ts` decodeAwareDone). */
+    aware?: unknown;
     /** Animal Bond: `{capture_id, intent, label, request_id}` (`intent-chip.ts`). */
     intent_chip?: unknown;
     /** 3.6 Ark cards (`ark_card`, CONTRACT-CARDS §1.1): the cards this turn created (the order, the needs strip, the Circle link). */
@@ -564,7 +570,8 @@ export function useAskThread(params: {
             offered?: AskNext | null,
             intentChip?: AskIntentChip | null,
             arkCards?: unknown[],
-            mentionChoices?: MentionChoices | null
+            mentionChoices?: MentionChoices | null,
+            aware?: AwareDone | null
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -587,6 +594,8 @@ export function useAskThread(params: {
                 ...(!failed && arkCards?.length ? {arkCards} : {}),
                 // SHOWCASE: what it could do about the animal they @mentioned alone: one row under the newest reply (not kept past the page).
                 ...(!failed && mentionChoices ? {mentionChoices} : {}),
+                // ARK-AWARE: the chips under this reply (not kept past the page).
+                ...(!failed && aware ? {aware} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -617,6 +626,8 @@ export function useAskThread(params: {
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
+            // ARK-AWARE: the animals on the Ark screen (nearest first) and the one just tapped, for the owner's own card chat only (never a call).
+            ...(callbacks.current.ownerChat && !subject.ark && !options.onCallEvent ? awareRequestFields() : {}),
             ...askTurnVisuals({
                 ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                 richColumns: callbacks.current.richColumns,
@@ -735,7 +746,8 @@ export function useAskThread(params: {
                         options.onCallEvent ? null : decodeAskNext(event.next),
                         options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip),
                         options.onCallEvent ? undefined : storedArkCards(event.cards),
-                        options.onCallEvent ? null : decodeMentionChoices(event.mention_choices)
+                        options.onCallEvent ? null : decodeMentionChoices(event.mention_choices),
+                        options.onCallEvent ? null : decodeAwareDone(event.aware)
                     );
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();

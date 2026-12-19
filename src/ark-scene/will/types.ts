@@ -212,6 +212,13 @@ export interface Order {
   target_reach?: { ok: boolean; walk_m: number; reach_m: number; distance_m: number };
   claim?: DangerClaim;
   tone: Tone;
+  /**
+   * (lane ARK-AWARE, 2026-12-19) The person talked it round after it declined (ark-aware/negotiate.ts coaxNudge): `boost` 0..0.3 on its
+   * appeal; `guided` (they offered to guide it round a danger) lowers how risky it SEES it (R̂ × 0.75) while the real risk R is below 0.6.
+   * Never touches a hard limit (cannot, the measured reach, its body): those are decided before appeal. Not in the draw's hash (the same
+   * order the same day keeps its draw: only its willingness moved). Absent: as before.
+   */
+  coax?: { boost: number; guided?: boolean; kind?: "reason" | "encouragement" | "promise" };
 }
 
 // ------------------------------------------------------------------------------------------------------- the animal now

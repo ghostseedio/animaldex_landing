@@ -163,6 +163,11 @@ export const W = {
   folBase: 0.15,
   folSoc: 0.35,
   folCurious: 0.1,
+  // ---- lane ARK-AWARE (2026-12-19): negotiation. A coax adds at most this to its appeal; guided round a danger it sees × this of the
+  // risk, only while the real risk is below coaxGuideMaxR (beyond it the harm rule stands however it is asked).
+  coaxMost: 0.3,
+  coaxGuideSee: 0.75,
+  coaxGuideMaxR: 0.6,
 } as const;
 
 /** (lane SERVER-MENTIONS) The acts an order can aim at one mentioned individual (Order.target_animal_id). */
@@ -605,7 +610,9 @@ export function judgeOrder(
   if (pWin !== undefined) numbers.pWin = pWin;
   // (lane will-tune: a harmless act has no perceived risk at all; before, a shy one saw up to 0.15 in nothing and refused
   // 'come here' a third of the time; shyness now lowers the appeal of going up to someone instead)
-  const Rhat = R > 0 ? clamp01(R * (W.seeBase + W.seeI * I) - W.boldDiscount * b) : 0;
+  // (lane ARK-AWARE) guided round it by its person: it sees less risk, never when the real risk is high (the harm rule still stands there)
+  const guidedRound = order.coax?.guided === true && R < W.coaxGuideMaxR ? W.coaxGuideSee : 1;
+  const Rhat = R > 0 ? clamp01((R * (W.seeBase + W.seeI * I) - W.boldDiscount * b) * guidedRound) : 0;
   numbers.Rhat = Rhat;
 
   // ---- the harm rule
@@ -758,6 +765,8 @@ export function judgeOrder(
   if (hazardDanger > 0 && (act === "flee" || act === "hide")) A += 0.4 * hazardDanger;
   if (harmful) A -= W.harmfulToneI * I;
   else if (order.tone === "kind") A += W.kindTone;
+  // (lane ARK-AWARE) talked round: a bounded nudge on its willingness (negotiate.ts coaxNudge)
+  if (order.coax && !harmful) A += clamp(Number.isFinite(order.coax.boost) ? order.coax.boost : 0, 0, W.coaxMost);
   if (T >= 0.7) likes.push("trusts_you");
   numbers.A = A;
 

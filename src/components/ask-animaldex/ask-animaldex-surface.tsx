@@ -30,6 +30,7 @@ import Link from "@/app/[locale]/_components/link";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {setAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useAwareActive} from "@/components/ark/ark-aware-store";
 import SurfaceBoundary from "@/components/error-boundary";
 import {prefetchAskContextFor} from "@/components/ask-animaldex/ask-context-prefetch";
 import {SPECIES_ASK_EVENT} from "@/lib/ask-animaldex/events";
@@ -41,6 +42,8 @@ import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-drawer";
 // empty screen (newcomer UX vet, 2026-10-30, P0-2).
 /** A chat with another person's Ark animal (`ark_talk_others`), only once someone starts one. */
 const ArkTalkHost = dynamic(() => import("@/components/ark/ark-talk-host"), {ssr: false});
+/** ARK-AWARE (the apps' lane ARK-AWARE): the person's own animal speaks up while they are present with it; only loaded while they are. */
+const ArkAwareHost = dynamic(() => import("@/components/ark/ark-aware-host"), {ssr: false});
 const AskDrawer = dynamic(() => import("@/components/ask-animaldex/ask-drawer"), {ssr: false, loading: () => <AskDrawerShell />});
 
 /**
@@ -212,9 +215,11 @@ export default function AskAnimalDexSurface({labels}: {labels: AskDrawerLabels &
     // For a chat mounted elsewhere on the site (the Ark's visitor chat).
     useEffect(() => setAskDrawerLabels(labels), [labels]);
     const talkingToArkAnimal = useArkTalkTarget() !== null;
+    const aware = useAwareActive();
     return (
         <>
             <AskSurface labels={labels} />
+            {aware ? <SurfaceBoundary name="ark-aware-host" onError={() => undefined}><ArkAwareHost /></SurfaceBoundary> : null}
             {/* A chat that cannot draw closes itself and leaves the page (the Ark, its scene) as it was, never the framework's error screen. */}
             {talkingToArkAnimal ? <SurfaceBoundary name="ark-talk-host" onError={() => closeArkTalk()}><ArkTalkHost /></SurfaceBoundary> : null}
         </>
