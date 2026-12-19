@@ -356,7 +356,7 @@ async function shoot(page, item) {
     // no angle shows it, the ladder, by the real reason. Each rung is honest about what it shows (`shown`, state.ts).
     if (!snapped.best && ladder && kind === "self") {
         const n = Math.max(triesLog.length, 1);
-        const hiddenShare = triesLog.filter((t) => t.why.some((w) => w.startsWith("hidden") || w === "not in the picture")).length / n;
+        const hiddenShare = triesLog.filter((t) => t.why.some((w) => w.startsWith("hidden") || w === "not in the picture" || w === "under the surface")).length / n;
         const dark = triesLog.some((t) => t.why.some((w) => /^dark \d/.test(w)));
         const where = await page.evaluate((a) => window.__clips.whereabouts(a), id).catch(() => null);
         log(`  ladder: hidden ${(hiddenShare * 100).toFixed(0)}%${dark ? ", too dark" : ""}; ${JSON.stringify(where)}`);
@@ -379,8 +379,11 @@ async function shoot(page, item) {
             await rung("burrow", snapWith({angles: "low", cutaway: true}), "burrow");
             await rung("den", placeOf("den"), "den");
         }
-        // 2. Under the water: the surface over it.
-        if ((where?.under ?? 0) > 0.15 && hiddenShare >= 0.5) await rung("water", placeOf("water"), "water");
+        // 2. Under the water: down at its depth looking up at it; else the surface over it.
+        if ((where?.under ?? 0) > 0.15 && hiddenShare >= 0.5) {
+            await rung("under", snapWith({angles: "under"}), null);
+            await rung("water", placeOf("water"), "water");
+        }
         // 3. Hidden by plants or rocks: nearer and lower, all round it, and from straight above.
         if (hiddenShare >= 0.5) await rung("close", snapWith({angles: "close"}), null);
         // 4. Too dark (the night's own lift was not enough): brighter, the same low angles.

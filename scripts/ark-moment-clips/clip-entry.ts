@@ -51,7 +51,7 @@ export type ClipShot = {
 
 type Point = {x: number; y: number; z: number};
 /** SNAP-ROBUST: a still's options (the ladder's rungs): the angle set, extra light, the cutaway open. */
-type SnapOptions = {angles?: "default" | "low" | "close"; stops?: number; cutaway?: boolean; /** The checks as before the ladder (no "dark"): a measurement's "before". */ legacy?: boolean};
+type SnapOptions = {angles?: "default" | "low" | "close" | "under"; stops?: number; cutaway?: boolean; /** The checks as before the ladder (no "dark"): a measurement's "before". */ legacy?: boolean};
 const clamp01 = (k: number) => Math.min(Math.max(k, 0), 1);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -100,7 +100,12 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
     }
     let flat = 0;
     let blocks = 0;
+    // SNAP-ROBUST (a beetle, a bee-fly, a skink: flat 0.05-0.4 from every angle and in its portrait): the animal's own
+    // body, drawn in flat bright colours on a small model, is not geometry at the lens: blocks inside its box (a
+    // little wider) are not counted.
+    const own = span ? {x0: ((span[0] + 1) / 2) * w - 6, x1: ((span[1] + 1) / 2) * w + 6, y0: ((1 - span[3]) / 2) * h - 6, y1: ((1 - span[2]) / 2) * h + 6} : null;
     for (let by = 0; by + 6 <= h; by += 6) for (let bx = 0; bx + 6 <= w; bx += 6) {
+        if (own && bx + 3 >= own.x0 && bx + 3 <= own.x1 && by + 3 >= own.y0 && by + 3 <= own.y1) continue;
         blocks += 1;
         let r = 0, gg = 0, b = 0, sd = 0;
         const b0 = band(bx, by, bx + 6, by + 6);
@@ -136,7 +141,7 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
     const sharp = ln ? Math.sqrt(Math.max(lq / ln - (ls / ln) ** 2, 0)) : 0;
     let red = 0;
     for (let i = 0; i < w * h; i++) if (px[i * 4] > 150 && px[i * 4 + 1] < 70 && px[i * 4 + 2] < 70) red += 1;
-    return {bars, flat: Math.round((flat / blocks) * 1000) / 1000, sharp: Math.round(sharp * 10) / 10, light: Math.round(total / (w * h)), red: Math.round((red / (w * h)) * 10000) / 10000};
+    return {bars, flat: Math.round((flat / Math.max(blocks, 1)) * 1000) / 1000, sharp: Math.round(sharp * 10) / 10, light: Math.round(total / (w * h)), red: Math.round((red / (w * h)) * 10000) / 10000};
 }
 
 async function main() {
@@ -216,17 +221,19 @@ async function main() {
     const resolve = (target: ClipTarget): ClipShot => candidates(target)[0];
 
     /** The scene's own way to an animal anywhere (either island): selected, its camera flown there, until it is drawn. */
+    // SNAP-ROBUST (the owner's Manta Ray, 45 m down in the open ocean): `locate` also answers for one not drawn (where
+    // its loop has it), so only a drawn one counts as in view; the others are flown to like any other.
     const bringIntoView = async (id: string): Promise<ArkLocated | null> => {
-        if (handle.locate(id)) return handle.locate(id);
+        if (handle.locate(id)?.shown === true) return handle.locate(id);
         handle.select(id, true);
         let at: ArkLocated | null = null;
-        for (let i = 0; i < 12 * FPS && !at; i++) {
+        for (let i = 0; i < 12 * FPS && at?.shown !== true; i++) {
             clock.tick(1000 / FPS);
             if (i % 10 === 0) await new Promise((resolve) => setTimeout(resolve, 15));
             at = handle.locate(id);
         }
         handle.select(null);
-        return at;
+        return at ?? handle.locate(id);
     };
 
     // The shot under way.
@@ -593,20 +600,26 @@ async function main() {
             // SNAP-ROBUST (owner 2026-12-19, "make this more robust"): "close" is the ladder's next try for one hidden by
             // plants: lower and nearer (under a bush's leaves), all round it, then straight down from close above it.
             const close = opts.angles === "close";
+            // SNAP-ROBUST: "under" is the ladder's try for one under the water: the camera down at its depth, a little
+            // below it looking up (the scene's own camera never goes under 1.36 rad on its own: the golden hook lets it).
+            const underSet = opts.angles === "under";
+            const goldenHook = window as unknown as {__arkGoldenCamera?: {maxPolar?: number; free?: boolean}};
+            const goldenBefore = goldenHook.__arkGoldenCamera;
+            if (underSet) goldenHook.__arkGoldenCamera = {maxPolar: 2.9, free: true};
             const yaws = close
                 ? [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2, first.yaw - Math.PI / 2, first.yaw + Math.PI, first.yaw + 0.3]
-                : opts.angles === "low"
+                : opts.angles === "low" || underSet
                 ? [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6]
                 : [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6, first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI, first.yaw + 0.4, first.yaw - 2.4];
             for (let index = 0; index < yaws.length; index++) {
                 if (!close && (index === 3 || index === 6) && best) break;
-                const polar = close ? (index < 5 ? 1.5 : 0.35) : index < 3 ? polarLow : index < 6 ? 1.12 : 0.8;
+                const polar = underSet ? 1.72 : close ? (index < 5 ? 1.5 : 0.35) : index < 3 ? polarLow : index < 6 ? 1.12 : 0.8;
                 const at = handle.locate(id);
                 if (!at) break;
                 const focus = middle(at);
                 let distance = Math.min(Math.max(at.length * (close ? 1.8 : 3) + (close ? 0.12 : 0.25), 0.1), 40);
                 const clear = handle.clearView?.(focus, distance, polar, yaws[index], all().map((b) => ({x: b.x, y: b.y, z: b.z}))) ?? {polar, azimuth: yaws[index]};
-                const fixed = close || index >= 6;
+                const fixed = close || underSet || index >= 6;
                 const view: ArkCameraView = {target: focus, distance, polar: fixed ? polar : Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: fixed ? yaws[index] : clear.azimuth};
                 // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`); closer in the
                 // close set (a little bigger in the picture, under the leaves).
@@ -643,8 +656,14 @@ async function main() {
                 const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
                 const check = pictureCheck(shot, span);
                 const why: string[] = [];
-                if (!seen.in || !seen.shown) why.push("not in the picture");
+                // (SNAP-ROBUST: drawn this frame, strictly: one `locate` places without drawing it is not in the picture.)
+                if (!seen.in || !seen.shown || (!opts.legacy && now.shown !== true)) why.push("not in the picture");
                 if (hidden !== null && hidden > 0.35) why.push(`hidden ${hidden.toFixed(2)}`);
+                // SNAP-ROBUST (the Manta Ray at night: a photo of the sea's top, it under it): the water's surface is not
+                // in the depth the hidden test reads, so a camera above the water of one under it does not see it.
+                const cam = debug()?.camera;
+                const top = (now.under ?? 0) > 0.05 ? now.y + (now.under ?? 0) : now.y < -0.3 ? 0 : null;
+                if (!opts.legacy && cam && top !== null && now.y + now.height * 0.5 < top - 0.05 && cam.position.y > top + 0.02) why.push("under the surface");
                 if (fill < 0.2) why.push(`small ${fill.toFixed(2)}`);
                 if (fill > 0.75) why.push(`too close ${fill.toFixed(2)}`);
                 if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
@@ -663,6 +682,7 @@ async function main() {
             }
             photoApi?.exit();
             if (opts.cutaway) handle.setCutaway?.(null);
+            if (underSet) goldenHook.__arkGoldenCamera = goldenBefore;
             return {
                 best: best ? {index: best.index, image: best.image} : null,
                 tries,
@@ -691,9 +711,13 @@ async function main() {
             const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
             const size = Math.max(at.length, at.height, 0.15);
             // The point the picture is of: the ground where it is (a den's way in is there), or the water's top over it.
-            const focus = rung === "water" ? {x: at.x, y: at.y + (at.under ?? 0), z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
-            const distance = rung === "den" ? Math.min(Math.max(size * 3.2, 1.1), 12) : rung === "water" ? Math.min(Math.max(size * 4, 2.2), 20) : Math.min(Math.max(size * 6, 3), 30);
-            const polars = rung === "den" ? [1.12, 1.12, 1.0, 0.85] : rung === "water" ? [1.0, 1.0, 0.8, 0.6] : [1.08, 1.08, 0.95, 0.8];
+            const depth = at.under ?? (at.y < -0.5 ? -at.y : 0);
+            // (Up a tree or on a roof, its spot is up there, not the ground under it: the owner's eagle, pipit and macaque
+            // "spots" were bare grass.)
+            const raised = rung === "spot" && at.y - ground > Math.max(size, 0.8);
+            const focus = rung === "water" ? {x: at.x, y: at.y + depth, z: at.z} : raised ? {x: at.x, y: at.y, z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
+            const distance = rung === "den" ? Math.min(Math.max(size * 3.2, 1.1), 12) : rung === "water" ? Math.min(Math.max(size * 4, 2.2), 20) : Math.min(Math.max(size * 6, raised ? 5 : 3), 30);
+            const polars = rung === "den" ? [1.12, 1.12, 1.0, 0.85] : rung === "water" ? [1.0, 1.0, 0.8, 0.6] : raised ? [1.3, 1.3, 1.2, 1.1] : [1.08, 1.08, 0.95, 0.8];
             const yaws = [at.yaw + 0.75, at.yaw - 0.75, at.yaw + Math.PI, at.yaw + Math.PI / 2];
             const tries: Array<Record<string, unknown>> = [];
             let best: {score: number; image: string; index: number} | null = null;
@@ -746,7 +770,9 @@ async function main() {
             const base = typeof t?.drawn?.y === "number" ? t.drawn.y : at.y - at.height * 0.5;
             const sunk = Math.round((ground - base) * 100) / 100;
             const rest = String(handle.rest?.(id) ?? "");
-            return {sunk, below: sunk > Math.max(at.height * 0.3, 0.05) || /_den$|_burrow$/.test(rest), under: Math.round((at.under ?? 0) * 100) / 100, rest: rest || null, height: Math.round(at.height * 100) / 100, shown: at.shown !== false};
+            // (One out in the open ocean not drawn has no `under`: its depth is below the sea's top.)
+            const under = at.under ?? (at.y < -0.5 ? -at.y : 0);
+            return {sunk, below: sunk > Math.max(at.height * 0.3, 0.05) || /_den$|_burrow$/.test(rest), under: Math.round(under * 100) / 100, rest: rest || null, height: Math.round(at.height * 100) / 100, shown: at.shown !== false};
         },
         /**
          * Ark snaps, a photo from its eyes ("pov"): the camera at its own eye height and place for its size (a mouse's at
