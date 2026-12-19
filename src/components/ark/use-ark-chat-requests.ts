@@ -9,6 +9,7 @@
  *
  *     useArkChatRequests(ownerChat ? lifeCaptureId : null, {
  *         order: () => composerRef.current?.focus(),
+ *         talk: () => composerRef.current?.focus(),
  *         idea: (text) => { setComposer(text); composerRef.current?.focus(); },
  *         mention: attachAroundMention
  *     });
@@ -21,6 +22,8 @@ import {onArkChatRequest} from "@/lib/ark-focus";
 export type ArkChatRequestHandlers = {
     /** "Give an order": open the message bar for one. */
     order?: () => void;
+    /** "Practise it": bring the chat forward (focus its message bar). */
+    talk?: () => void;
     /** An order idea's words ("go to the water"). */
     idea?: (text: string) => void;
     /** A dot's or a danger's "Make friends" / "Run away". */
@@ -39,6 +42,11 @@ export function useArkChatRequests(captureId: string | null | undefined, handler
             if (request.kind === "order") {
                 if (!now.order) return false;
                 now.order();
+                return true;
+            }
+            if (request.kind === "talk") {
+                if (!now.talk) return false;
+                now.talk();
                 return true;
             }
             if (request.kind === "idea") {

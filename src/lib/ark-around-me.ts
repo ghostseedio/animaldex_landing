@@ -1,3 +1,5 @@
+import type {ArkBrood} from "@/lib/ark-broods";
+
 /**
  * AROUND-ME on the web (2026-12-19, as iOS ArkAroundMe.swift): one read, the apps' edge function `ark-around-me` (the website passes it
  * the reader's own session at `/api/ark/around-me`), answers three pictures from the Ark's own record:
@@ -103,6 +105,48 @@ export type ArkLifetime = {
     wild: boolean;
 };
 
+/** Its own last 24 hours (the server's `rhythm`: its body clock and its record, 48 half hours, oldest first); null from an older server. */
+export type ArkLiveRhythm = {
+    from: number;
+    to: number;
+    /** How busy each half hour was (0 asleep, a low line awake with nothing recorded, a peak where its record has something). */
+    points: number[];
+    /** The share of each half hour its body clock has it asleep (empty when the server sent none). */
+    asleep: number[];
+    /** What its record says it did, by half hour (0 is 24 hours ago): the day track's words (`ate`, `got_away`...). */
+    marks: Array<{id: string; index: number; what: string; at: number | null}>;
+    /** The share of the 24 hours awake. */
+    awakeShare: number | null;
+};
+
+/** Practise its Power: the owner's practice on this animal, only for the reader's own animal while the server's `step_skill` is on. */
+export type ArkAroundStepSkill = {xp: number; hunts: boolean; hunted: boolean};
+
+/** One of its broods as a parent (ids stripped by the server): counts, stages and names only. */
+export type ArkAroundBrood = {
+    id: string;
+    /** carried, egg or young. */
+    stage: "carried" | "egg" | "young";
+    /** independent, failed, eaten, parent_lost, unsettled, closed; null while it lives. */
+    outcome: string | null;
+    start: number;
+    count: number;
+    stageCount: number;
+    recruited: number | null;
+    laidArkDay: number | null;
+    nextArkDay: number | null;
+    /** Newest first, as the record has them. */
+    losses: Array<{cause: string; count: number; stage: string | null; arkDay: number | null; hunter: string | null}>;
+};
+
+/** Whose surroundings: the reader's own card (its orders, mentions), or any animal aboard by its id (the public facts only). */
+export type ArkAroundSubject = {kind: "capture" | "animal"; id: string};
+
+/** The shared read's key: a card's id and an animal's id never coincide, but the kind is part of it all the same. */
+export function arkAroundSubjectKey(subject: ArkAroundSubject, locale = ""): string {
+    return `${subject.kind === "animal" ? "a" : "c"}:${subject.id.toLowerCase()}|${locale}`;
+}
+
 export type ArkAroundRead = {
     asOf: number;
     speciesProfileId: string | null;
@@ -112,6 +156,14 @@ export type ArkAroundRead = {
     mentionsAllowed: boolean;
     day: ArkDayPlan | null;
     life: ArkLifetime | null;
+    /** Its last 24 hours (null from an older server). */
+    rhythm: ArkLiveRhythm | null;
+    /** Practise its Power (own animal only; null otherwise). */
+    stepSkill: ArkAroundStepSkill | null;
+    /** Its broods as a parent, the newest two (empty while the server's `broods` is off). */
+    broods: ArkAroundBrood[];
+    /** The Ark day as of `asOf` (a brood still inside its mother is "Expecting eggs"). */
+    arkDay: number | null;
 };
 
 // -- Decoding ---------------------------------------------------------------------------------------------------------------
@@ -241,6 +293,66 @@ function decodeLife(raw: unknown): ArkLifetime | null {
     };
 }
 
+function decodeRhythm(raw: unknown): ArkLiveRhythm | null {
+    const o = obj(raw);
+    const from = o ? when(o.from) : null;
+    const to = o ? when(o.to) : null;
+    if (!o || from === null || to === null || to <= from || !Array.isArray(o.points) || o.points.length < 2) return null;
+    const points = o.points.map((value) => clamp(num(value) ?? 0, 0, 1));
+    const asleepRaw = Array.isArray(o.asleep) ? o.asleep : [];
+    const asleep = asleepRaw.length === points.length ? asleepRaw.map((value) => clamp(num(value) ?? 0, 0, 1)) : [];
+    const marks: ArkLiveRhythm["marks"] = [];
+    (Array.isArray(o.marks) ? o.marks : []).forEach((row, offset) => {
+        const m = obj(row);
+        const index = m ? whole(m.i) : null;
+        const what = m ? text(m.what, 40) : null;
+        if (m && index !== null && index >= 0 && index < points.length && what) marks.push({id: `m${offset}`, index, what, at: when(m.at)});
+    });
+    const share = num(o.awake_share);
+    return {from, to, points, asleep, marks, awakeShare: share === null ? null : clamp(share, 0, 1)};
+}
+
+function decodeStepSkill(raw: unknown): ArkAroundStepSkill | null {
+    const o = obj(raw);
+    if (!o) return null;
+    const xp = num(o.xp) ?? 0;
+    return {xp: Math.max(0, xp), hunts: o.hunts === true, hunted: o.hunted === true};
+}
+
+const BROOD_STAGES: ReadonlySet<string> = new Set(["carried", "egg", "young"]);
+
+function decodeBroods(raw: unknown): ArkAroundBrood[] {
+    const out: ArkAroundBrood[] = [];
+    (Array.isArray(raw) ? raw : []).forEach((row, index) => {
+        const o = obj(row);
+        const stage = o ? text(o.stage, 12) : null;
+        const outcome = o ? text(o.outcome, 20) : null;
+        const start = o ? whole(o.start) : null;
+        if (!o || !stage || (!BROOD_STAGES.has(stage) && !outcome) || start === null || start < 0 || start > 2_000_000) return;
+        const losses: ArkAroundBrood["losses"] = [];
+        for (const item of Array.isArray(o.losses) ? o.losses : []) {
+            const l = obj(item);
+            const cause = l ? text(l.cause, 20) : null;
+            const n = l ? whole(l.count) : null;
+            if (!l || !cause || n === null || n <= 0) continue;
+            losses.push({cause, count: n, stage: text(l.stage, 8), arkDay: num(l.ark_day), hunter: text(obj(l.hunter)?.name, 80)});
+        }
+        out.push({
+            id: `b${index}`,
+            stage: (BROOD_STAGES.has(stage) ? stage : "young") as ArkAroundBrood["stage"],
+            outcome,
+            start,
+            count: Math.max(0, whole(o.count) ?? start),
+            stageCount: Math.max(0, whole(o.stage_count) ?? start),
+            recruited: whole(o.recruited),
+            laidArkDay: num(o.laid_ark_day),
+            nextArkDay: num(o.next_ark_day),
+            losses
+        });
+    });
+    return out.slice(0, 2);
+}
+
 /** `ark-around-me`'s answer, or null for a refusal (`{ok: false, reason}`), an older server or anything else. */
 export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
     const root = obj(raw);
@@ -252,7 +364,11 @@ export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
         aroundReason: text(root.around_reason, 16),
         mentionsAllowed: root.mentions === true,
         day: decodeDay(root.day),
-        life: decodeLife(root.life)
+        life: decodeLife(root.life),
+        rhythm: decodeRhythm(root.rhythm),
+        stepSkill: decodeStepSkill(root.step_skill),
+        broods: decodeBroods(root.broods),
+        arkDay: num(root.ark_day)
     };
 }
 
@@ -427,4 +543,86 @@ export function arkAroundDisplayName(dot: Pick<ArkAroundDot, "name" | "kindName"
         return dot.name;
     }
     return dot.kindName ?? words.animal;
+}
+
+// -- Its last 24 hours (the live rhythm) --------------------------------------------------------------------------------------
+
+/** The live rhythm's drawing in a width x height box: its line, its sleep columns, its record's moments and where "now" is. */
+export function arkLiveRhythmGeometry(rhythm: Pick<ArkLiveRhythm, "points" | "asleep" | "marks">, width: number, height: number): {
+    slot: number;
+    line: Array<{x: number; y: number}>;
+    sleep: Array<{x: number; y: number; width: number; height: number}>;
+    marks: Array<{id: string; what: string; x: number; y: number}>;
+    nowX: number;
+} {
+    const n = rhythm.points.length;
+    const slot = n > 0 ? width / n : 0;
+    // 0 at the foot (asleep), 1 at the top, with three pixels of room at both ends.
+    const at = (index: number) => ({x: (index + 0.5) * slot, y: height - 3 - (height - 6) * clamp(rhythm.points[index] ?? 0, 0, 1)});
+    const line = rhythm.points.map((_, index) => at(index));
+    const sleep: Array<{x: number; y: number; width: number; height: number}> = [];
+    rhythm.asleep.forEach((share, index) => {
+        if (share > 0.02) sleep.push({x: index * slot, y: height * (1 - share), width: slot + 0.5, height: height * share});
+    });
+    const marks = rhythm.marks.filter((mark) => mark.index >= 0 && mark.index < n).map((mark) => ({id: mark.id, what: mark.what, ...at(mark.index)}));
+    return {slot, line, sleep, marks, nowX: width - 0.5};
+}
+
+/** Asleep through the whole day (dormant, lying up, or its clock): the line is flat. */
+export function arkLiveRhythmAsleepAllDay(rhythm: Pick<ArkLiveRhythm, "points">): boolean {
+    return !rhythm.points.some((value) => value > 0.001);
+}
+
+/** A System Dynamics waveform's path, drawn in a width x height box from its own `0 0 100 50` one (a scale, not a clock). */
+export function arkWaveformTransform(width: number, height: number): string {
+    return `scale(${width / 100} ${height / 50})`;
+}
+
+// -- Its broods ---------------------------------------------------------------------------------------------------------------
+
+/** A brood as the around read tells it (no ids), in the shape the card's own brood line works from (`lib/ark-broods.ts`). */
+export function arkAroundBroodAsBrood(brood: ArkAroundBrood, nowIso = new Date(0).toISOString()): ArkBrood {
+    return {
+        id: brood.id,
+        kind: "",
+        species_profile_id: "",
+        name: "",
+        model_slug: "",
+        parents: [],
+        carer: null,
+        care: "none",
+        hold: null,
+        way: null,
+        way_detail: null,
+        stage: brood.stage,
+        count: brood.count,
+        start: brood.start,
+        stage_count: brood.stageCount,
+        taken: 0,
+        lost: 0,
+        recruited: brood.recruited,
+        unsettled: null,
+        unguarded: false,
+        laid_ark_day: brood.laidArkDay,
+        stage_ark_day: null,
+        next_ark_day: brood.nextArkDay,
+        island: null,
+        zone: "",
+        nest: null,
+        young_mass_g: null,
+        losses: brood.losses.map((loss, index) => ({
+            id: `${brood.id}:l${index}`,
+            at: nowIso,
+            atMs: Date.parse(nowIso),
+            ark_day: loss.arkDay,
+            cause: loss.cause as ArkBrood["losses"][number]["cause"],
+            count: loss.count,
+            left: 0,
+            stage: loss.stage === "carried" || loss.stage === "egg" || loss.stage === "young" ? loss.stage : null,
+            hunter: loss.hunter ? {id: "", species_profile_id: "", name: loss.hunter, model_slug: ""} : null,
+            encounter: null
+        })),
+        outcome: brood.outcome as ArkBrood["outcome"],
+        ended_ark_day: null
+    };
 }

@@ -8,8 +8,10 @@
  * 30 s) and draws nothing until it has something true to say: a failure, a refusal (not theirs, not aboard, under 13) or an older server
  * is nothing at all, never an error. Its words are the reader's language (`companions.ark.match`, `useMatchWords`), English outside the app.
  *
- * Props (all but `captureId` optional):
- *   captureId   the reader's OWN card whose animal is aboard (the read is own-card only: anything else draws nothing).
+ * Props (one of `captureId` / `subject` is required; the rest optional):
+ *   captureId   the reader's OWN card whose animal is aboard (its orders and mentions; anything else draws nothing).
+ *   subject     the same, or (FOCUS-GAPS, as iOS `ArkAroundSubject`) any animal aboard by its Ark id: `{kind: "animal", id}` draws its
+ *               public facts only (no orders, no buttons); wins over `captureId`.
  *   focus       "around" (the radar), "day" (My day) or "life" (the life bar) alone, drawn full size (the chat's block);
  *               undefined: all three, compact (the drawer's Right now).
  *   className   added to the panel's root.
@@ -26,12 +28,13 @@ import {ArkAroundRadar} from "@/components/ark/ark-around-radar";
 import {ArkDayTrack} from "@/components/ark/ark-day-track";
 import {ArkLifetimeBar} from "@/components/ark/ark-lifetime-bar";
 import {useArkAround} from "@/components/ark/use-ark-around";
-import type {ArkAroundAction, ArkAroundDot, ArkAroundMentionRequest} from "@/lib/ark-around-me";
+import type {ArkAroundAction, ArkAroundDot, ArkAroundMentionRequest, ArkAroundSubject} from "@/lib/ark-around-me";
 
 export type {ArkAroundMentionRequest};
 
 export type ArkAroundPanelProps = {
-    captureId: string;
+    captureId?: string;
+    subject?: ArkAroundSubject;
     focus?: "around" | "day" | "life";
     className?: string;
     compact?: boolean;
@@ -51,10 +54,10 @@ function Section({title, children, testId}: {title: string; children: ReactNode;
     );
 }
 
-export function ArkAroundPanel({captureId, focus, className = "", compact, centreName = "", centreArt = null, onMention}: ArkAroundPanelProps) {
+export function ArkAroundPanel({captureId, subject, focus, className = "", compact, centreName = "", centreArt = null, onMention}: ArkAroundPanelProps) {
     const words = useMatchWords();
     const locale = useShellLocale();
-    const {read, loading} = useArkAround(captureId, locale);
+    const {read, loading} = useArkAround(subject ?? captureId, locale);
     const small = compact ?? focus === undefined;
     const onAction = useMemo(() => (onMention
         ? (dot: ArkAroundDot, action: ArkAroundAction) => {

@@ -10,16 +10,14 @@ import type {ArkAroundMentionRequest, ArkDayOrder, ArkDayPlan} from "@/lib/ark-a
 
 export type ArkFocusBand = "ordinary" | "good" | "prime";
 
-/** The sections, top to bottom, as iOS's panel draws them (owner's order). */
-export const ARK_FOCUS_SECTIONS = ["rightNow", "dangers", "around", "goals", "lesson", "rhythm", "day", "lifeSoFar", "life"] as const;
+/**
+ * The sections, top to bottom, as iOS's panel draws them (FOCUS-GAPS order): a rarity note on top, Right now (with its lives), dangers, the radar,
+ * its goals, its lesson, its rhythm, its day, then care from visitors, its brood, life so far and how it came aboard, overheard lines, its life.
+ * Every animal's panel has them all; each draws nothing until its read has something true to say (someone else's animal has no orders, so its
+ * goals are only when it hunts; its owner's reads, such as its lives and its needs, are the owner's own).
+ */
+export const ARK_FOCUS_SECTIONS = ["rarity", "rightNow", "dangers", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"] as const;
 export type ArkFocusSection = (typeof ARK_FOCUS_SECTIONS)[number];
-
-/** A section only an animal of the reader's own has (their card's reads), and the ones anyone's animal has. */
-export const ARK_FOCUS_OWN_ONLY: ReadonlySet<ArkFocusSection> = new Set<ArkFocusSection>(["dangers", "around", "goals", "day", "life"]);
-
-export function arkFocusSectionsFor(mine: boolean): ArkFocusSection[] {
-    return ARK_FOCUS_SECTIONS.filter((section) => mine || !ARK_FOCUS_OWN_ONLY.has(section));
-}
 
 export function arkFocusBand(value: unknown): ArkFocusBand | null {
     return value === "ordinary" || value === "good" || value === "prime" ? value : null;
@@ -134,11 +132,13 @@ export type ArkFocusIdea = {id: string; text: string};
 
 /**
  * What a section's button asks the chat to do. Nothing is sent without a tap, and the chat decides how (a draft in its message bar, or sent
- * as the person's own message through the normal Orders flow): `order` opens the bar for an order, `idea` is the server's words for one,
+ * as the person's own message through the normal Orders flow): `order` opens the bar for an order, `talk` brings the chat forward, `idea` is the server's words for one,
  * `mention` is a radar dot or a danger ("Make friends" / "Run away"). Each carries the card it is for; a chat answers only for its own.
  */
 export type ArkChatRequest =
     | {kind: "order"; captureId: string}
+    /** Bring the chat forward (Practise it: a Trial is taken in its chat). */
+    | {kind: "talk"; captureId: string}
     | {kind: "idea"; captureId: string; text: string}
     | {kind: "mention"; captureId: string; mention: ArkAroundMentionRequest};
 

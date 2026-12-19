@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    arkAroundAllFar, arkAroundArtSlug, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
+    arkAroundAllFar, arkAroundArtSlug, arkAroundBroodAsBrood, arkAroundSubjectKey, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
     arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, arkDayBands, arkDayHuntMark, arkDayMarkPercent, arkDayPercent, arkDayRows, arkLifeIsOld, arkLifeLeft,
     decodeArkAroundMe, type ArkAroundDot, type ArkDayPlan
 } from "@/lib/ark-around-me";
@@ -278,4 +278,96 @@ test("its life bar turns amber when it is old, or nearly", () => {
     assert.equal(arkLifeIsOld({overdue: false, barNow: 0.8, barFrom: 0.9}), true);
     assert.equal(arkLifeIsOld({overdue: false, barNow: 0.5, barFrom: 0.9}), false);
     assert.equal(arkLifeIsOld({overdue: false, barNow: 1, barFrom: 0}), false, "no likely end is known");
+});
+
+// -- FOCUS-GAPS: any animal, its last 24 hours, its practice and its broods ---------------------------------------------------
+
+const half = Array.from({length: 48}, (_, i) => (i >= 12 && i < 36 ? 0.3 : 0));
+const live = {
+    ok: true, as_of: "2026-12-19T05:00:00.000Z", ark_day: 412.5,
+    rhythm: {
+        from: "2026-12-18T05:00:00.000Z", to: "2026-12-19T05:00:00.000Z", points: half.map((v, i) => (i === 20 ? 1 : v)), asleep: half.map((v) => (v > 0 ? 0 : 1)),
+        marks: [{i: 20, what: "ate", at: "2026-12-18T15:00:00.000Z"}, {i: 99, what: "ate"}, {i: 3}, {i: 30, what: "got_away", at: "bad"}], awake_share: 0.5
+    },
+    step_skill: {xp: 2.5, hunts: true, hunted: false},
+    broods: [
+        {name: "Red Fox", species_profile_id: "0b1c2d3e-0000-4000-8000-000000000001", stage: "egg", outcome: null, way: "nest", care: "guard", start: 9, count: 7, stage_count: 9, recruited: null, laid_ark_day: 413, next_ark_day: 420,
+            losses: [{at: "2026-12-19T01:00:00Z", ark_day: 412, cause: "taken", count: 2, left: 7, stage: "egg", hunter: {name: "Red Fox", species_profile_id: null}}, {cause: "nope", count: 0}]},
+        {stage: "gone"},
+        {stage: "young", outcome: "independent", start: 4, count: 0, stage_count: 4, recruited: 3, losses: []},
+        {stage: "egg", start: 1}, {stage: "egg", start: 1}
+    ]
+};
+
+test("decodes its last 24 hours, its practice, its broods and the Ark day", () => {
+    const read = decodeArkAroundMe(live);
+    assert.ok(read);
+    assert.equal(read.arkDay, 412.5);
+    assert.equal(read.rhythm?.points.length, 48);
+    assert.equal(read.rhythm?.points[20], 1);
+    assert.equal(read.rhythm?.asleep.length, 48);
+    assert.equal(read.rhythm?.awakeShare, 0.5);
+    // A mark outside the day, with no word, or whose time is not one: the first two are dropped, a bad time is just no time.
+    assert.deepEqual(read.rhythm?.marks.map((mark) => [mark.index, mark.what, mark.at === null]), [[20, "ate", false], [30, "got_away", true]]);
+    assert.deepEqual(read.stepSkill, {xp: 2.5, hunts: true, hunted: false});
+    // Broods: two at most (the newest two), one that is neither live nor ended is dropped, a loss with no cause or count is dropped.
+    assert.equal(read.broods.length, 2);
+    assert.deepEqual(read.broods.map((brood) => brood.id), ["b0", "b2"]);
+    assert.deepEqual(read.broods[0].losses, [{cause: "taken", count: 2, stage: "egg", arkDay: 412, hunter: "Red Fox"}]);
+    assert.equal(read.broods[1].outcome, "independent");
+    assert.equal(read.broods[1].recruited, 3);
+});
+
+test("an older server's read has none of it", () => {
+    const read = decodeArkAroundMe({ok: true, day: {now_hour: 3}});
+    assert.equal(read?.rhythm, null);
+    assert.equal(read?.stepSkill, null);
+    assert.deepEqual(read?.broods, []);
+    assert.equal(read?.arkDay, null);
+    // A rhythm that runs backwards, with too few points or no times is nothing.
+    assert.equal(decodeArkAroundMe({ok: true, rhythm: {from: "2026-12-19T05:00:00Z", to: "2026-12-18T05:00:00Z", points: [0, 1]}})?.rhythm, null);
+    assert.equal(decodeArkAroundMe({ok: true, rhythm: {from: "2026-12-18T05:00:00Z", to: "2026-12-19T05:00:00Z", points: [0.5]}})?.rhythm, null);
+    assert.equal(decodeArkAroundMe({ok: true, rhythm: {points: [0, 1]}})?.rhythm, null);
+    // Sleep shares that do not match the points are left out (the line is still drawn).
+    const odd = decodeArkAroundMe({ok: true, rhythm: {from: "2026-12-18T05:00:00Z", to: "2026-12-19T05:00:00Z", points: [0, 1, 2], asleep: [1]}})?.rhythm;
+    assert.deepEqual(odd?.points, [0, 1, 1]);
+    assert.deepEqual(odd?.asleep, []);
+});
+
+test("a subject is a card or an animal, and a card's id and an animal's never meet in the store", () => {
+    assert.equal(arkAroundSubjectKey({kind: "capture", id: "ABC"}, "en"), "c:abc|en");
+    assert.equal(arkAroundSubjectKey({kind: "animal", id: "ABC"}, "en"), "a:abc|en");
+    assert.notEqual(arkAroundSubjectKey({kind: "capture", id: "x"}), arkAroundSubjectKey({kind: "animal", id: "x"}));
+});
+
+test("its last 24 hours are drawn half hour by half hour: 0 at the foot, its record's moments on the line, now at the right", () => {
+    const rhythm = decodeArkAroundMe(live)!.rhythm!;
+    const g = arkLiveRhythmGeometry(rhythm, 480, 96);
+    assert.equal(g.slot, 10);
+    assert.equal(g.line.length, 48);
+    assert.equal(g.line[0].x, 5);
+    assert.equal(g.line[47].x, 475);
+    assert.equal(g.line[0].y, 93, "asleep: the foot, three pixels in");
+    assert.equal(g.line[20].y, 3, "a peak: the top, three pixels in");
+    assert.equal(g.nowX, 479.5);
+    // Sleep is a column as tall as the share asleep, only where it is more than a sliver.
+    assert.equal(g.sleep.length, 24);
+    assert.deepEqual(g.sleep[0], {x: 0, y: 0, width: 10.5, height: 96});
+    // A mark sits on the line at its half hour.
+    assert.deepEqual(g.marks.map((mark) => [mark.what, mark.x, mark.y]), [["ate", 205, 3], ["got_away", 305, g.line[30].y]]);
+    assert.equal(arkLiveRhythmAsleepAllDay(rhythm), false);
+    assert.equal(arkLiveRhythmAsleepAllDay({points: [0, 0, 0]}), true, "dormant or lying up: a flat line");
+    assert.equal(arkWaveformTransform(300, 100), "scale(3 2)");
+});
+
+test("a brood from the any-animal read says what the card's own brood line says", () => {
+    const brood = decodeArkAroundMe(live)!.broods[0];
+    const mapped = arkAroundBroodAsBrood(brood);
+    assert.equal(mapped.stage, "egg");
+    assert.equal(mapped.start, 9);
+    assert.equal(mapped.count, 7);
+    assert.equal(mapped.laid_ark_day, 413);
+    assert.equal(mapped.losses[0].hunter?.name, "Red Fox");
+    assert.equal(mapped.losses[0].cause, "taken");
+    assert.equal(mapped.outcome, null);
 });

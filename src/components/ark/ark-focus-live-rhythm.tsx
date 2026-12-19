@@ -1,0 +1,117 @@
+"use client";
+
+/**
+ * Its rhythm, live (iOS ArkFocusLiveRhythm; the web-match pass, 2026-12-19): the animal's own last 24 hours over its kind's System
+ * Dynamics waveform. The server says the day from the engine's own data (`ark-around-me`'s `rhythm`: asleep or awake half hour by half
+ * hour by its own body clock, the engine's awake rule, and a peak wherever its record says it did something: a catch, an escape, a
+ * courtship), the waveform is the species' researched shape (`/api/app/system-dynamics`, the `0 0 100 50` path the Ark card draws, dashed:
+ * a shape, not a clock), and "now" is at the right. Nothing drawn is made up: no live read, no live line. Its in / slightly / out of
+ * rhythm stays its kind's sample day in this animal's condition (`ark-focus-sections.tsx`), and the note says so.
+ */
+
+import {useEffect, useState} from "react";
+import {arkDayEventWord} from "@/components/ark/ark-day-track";
+import {FocusGlyph, FocusRow} from "@/components/ark/ark-focus-parts";
+import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm} from "@/lib/ark-around-me";
+import type {MatchWords} from "@/lib/match-words";
+
+const LIVE = "#7CC4FF";
+const SD = "#A7F432";
+const SLEEP = "#7C8CFF";
+const W = 300;
+const H = 96;
+
+const waveforms = new Map<string, Promise<string | null>>();
+
+/** The species' System Dynamics waveform (`dynamics.waveform.pathD`, over `0 0 100 50`), read once per kind; null when it has none. */
+export function useSdWaveform(speciesProfileId: string | null): string | null {
+    const [state, setState] = useState<{id: string; path: string | null} | null>(null);
+    useEffect(() => {
+        if (!speciesProfileId) return undefined;
+        let read = waveforms.get(speciesProfileId);
+        if (!read) {
+            read = fetch(`/api/app/system-dynamics?speciesProfileId=${encodeURIComponent(speciesProfileId)}`, {headers: {Accept: "application/json"}})
+                .then((response) => (response.ok ? response.json() as Promise<{dynamics?: {waveform?: {pathD?: unknown}}}> : null))
+                .then((payload) => (typeof payload?.dynamics?.waveform?.pathD === "string" && payload.dynamics.waveform.pathD.length < 6000 ? payload.dynamics.waveform.pathD : null), () => null);
+            waveforms.set(speciesProfileId, read);
+        }
+        let live = true;
+        void read.then((path) => {
+            if (live) setState({id: speciesProfileId, path});
+        });
+        return () => {
+            live = false;
+        };
+    }, [speciesProfileId]);
+    return speciesProfileId && state?.id === speciesProfileId ? state.path : null;
+}
+
+function Legend({color, dashed, text}: {color: string; dashed: boolean; text: string}) {
+    return (
+        <span className="inline-flex items-center gap-1">
+            <svg viewBox="0 0 12 2" className="h-[2px] w-3" aria-hidden="true"><line x1="0" y1="1" x2="12" y2="1" stroke={color} strokeWidth={2} strokeLinecap="round" strokeDasharray={dashed ? "3 2" : undefined} /></svg>
+            {text}
+        </span>
+    );
+}
+
+/** "Awake 62% of the day", in the reader's digits. */
+export function arkAwakeShareText(share: number, words: Pick<MatchWords, "focusAwakeShare">, locale: string): string {
+    let percent: string;
+    try {
+        percent = new Intl.NumberFormat(locale || "en", {style: "percent", maximumFractionDigits: 0}).format(share);
+    } catch {
+        percent = `${Math.round(share * 100)}%`;
+    }
+    return arkAroundSay(words.focusAwakeShare, {share: percent});
+}
+
+export function ArkFocusLiveRhythm({rhythm, speciesProfileId, words, locale}: {rhythm: ArkLiveRhythm; speciesProfileId: string | null; words: MatchWords; locale: string}) {
+    const sdPath = useSdWaveform(speciesProfileId);
+    const geometry = arkLiveRhythmGeometry(rhythm, W, H);
+    const allDay = arkLiveRhythmAsleepAllDay(rhythm);
+    const summary = [words.focusLiveTitle, allDay ? words.focusAsleepAllDay : rhythm.awakeShare !== null ? arkAwakeShareText(rhythm.awakeShare, words, locale) : null, ...rhythm.marks.map((mark) => arkDayEventWord(mark.what, words))].filter(Boolean).join(". ");
+    return (
+        <div className="flex flex-col gap-2.5" data-testid="ark-focus-live-rhythm">
+            <div role="img" aria-label={summary}>
+                <div className="relative w-full bg-white/[0.03]" style={{height: H}}>
+                    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+                        {geometry.sleep.map((rect, index) => <rect key={index} x={rect.x} y={rect.y} width={rect.width} height={rect.height} fill={SLEEP} fillOpacity={0.12} />)}
+                        {[0.25, 0.5, 0.75].map((share) => <line key={share} x1={0} x2={W} y1={H * share} y2={H * share} stroke="#fff" strokeOpacity={0.06} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+                        {sdPath ? <path d={sdPath} transform={arkWaveformTransform(W, H)} fill="none" stroke={SD} strokeOpacity={0.85} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" data-testid="ark-focus-sd-line" /> : null}
+                        <polyline points={geometry.line.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(" ")} fill="none" stroke={LIVE} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-testid="ark-focus-live-line" />
+                        <line x1={geometry.nowX} x2={geometry.nowX} y1={0} y2={H} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                    </svg>
+                    {geometry.marks.map((mark) => (
+                        <span key={mark.id} aria-hidden="true" data-testid="ark-focus-live-mark" className="absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/50" style={{left: `${(mark.x / W) * 100}%`, top: `${(mark.y / H) * 100}%`, backgroundColor: LIVE}} />
+                    ))}
+                </div>
+                <div className="mt-1.5 flex items-center gap-2.5 text-[11.5px] leading-4 text-white/45">
+                    <span>{words.focusDayAgo}</span>
+                    <span className="ms-auto flex flex-wrap items-center justify-center gap-x-2.5">
+                        {sdPath ? <Legend color={SD} dashed text={words.focusSdLine} /> : null}
+                        <Legend color={LIVE} dashed={false} text={words.focusLiveTitle} />
+                    </span>
+                    <span className="ms-auto">{words.dayNow}</span>
+                </div>
+            </div>
+            {allDay ? (
+                <FocusRow icon="moon" text={words.focusAsleepAllDay} tint="#9FB0FF" />
+            ) : rhythm.awakeShare !== null ? (
+                <p className="text-[13px] font-semibold leading-[18px] text-white">{arkAwakeShareText(rhythm.awakeShare, words, locale)}</p>
+            ) : null}
+            {rhythm.marks.length ? (
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5" data-testid="ark-focus-live-moments">
+                    {rhythm.marks.map((mark) => (
+                        <span key={mark.id} className="inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-semibold" style={{color: LIVE, backgroundColor: `${LIVE}1f`}}>
+                            <FocusGlyph name="sparkle" className="h-3 w-3" />
+                            {arkDayEventWord(mark.what, words)}
+                        </span>
+                    ))}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+export default ArkFocusLiveRhythm;

@@ -42,6 +42,7 @@ import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {useArkTalkOn} from "@/components/ark/ark-talk-access";
 import {arkTalkName} from "@/lib/ark-talk";
+import {arkCycleOf, arkCycleStep} from "@/lib/ark-cycle";
 import {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import type {ArkFocusSubject} from "@/components/ark/ark-focus-sections";
 
@@ -572,9 +573,22 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
             speciesProfileId: shown.species_profile_id || null,
             name: ownShown ? subject.name ?? shown.name : shown.name,
             kind: shown.kind_name ?? shown.name,
-            modelSlug: shown.model_slug || null
+            modelSlug: shown.model_slug || null,
+            lastOfKind: shown.last_of_kind === true,
+            lone: shown.lone === true
         }
         : null), [shown, isVisitor, ownCaptureId, ownShown, subject.name]);
+    // The others of its kind aboard, to step through (the card's own ‹ 2 of 5 ›): the panel flies to the next and follows it.
+    const cycle = useMemo(() => (shown && !isVisitor && ownCaptureId ? arkCycleOf(snapshot, shown.id) : null), [shown, isVisitor, ownCaptureId, snapshot]);
+    const stepCycle = useCallback((step: 1 | -1) => {
+        const scene = sceneRef.current;
+        if (!cycle || !scene) return;
+        const id = arkCycleStep(cycle, step);
+        autoSelecting.current = true;
+        scene.select(id, true);
+        scene.follow(id);
+        autoSelecting.current = false;
+    }, [cycle]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -610,7 +624,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
                     ) : null}
                     {sheetSubject ? (
                         <Suspense fallback={null}>
-                            <ArkFocusSheet subject={sheetSubject} mobile={mobile} onTalk={ownShown && mobile ? onClose : null} onClose={onClose} />
+                            <ArkFocusSheet subject={sheetSubject} mobile={mobile} onTalk={ownShown && mobile ? onClose : null} onClose={onClose} cycle={cycle} onStep={cycle ? stepCycle : undefined} />
                         </Suspense>
                     ) : null}
                 </div>

@@ -4,7 +4,7 @@
  * The focus panel over the Ark (iOS ArkFocusHost / ArkFocusPanel; the web-match pass, 2026-12-19): the Ark opened on one animal is about that
  * animal. The camera is already on it (the panel's scene flies to the chat's animal: `ark-panel.tsx`), and this sheet sits over the foot of the world
  * with three heights (a peek of who it is and what to do, half, and nearly the whole panel; a tap on the handle steps through them), and can be put
- * away to a small pill with its art and name. It holds the sections of `ark-focus-sections.tsx` in the owner's order. "Talk" steps back to the chat
+ * away to a small pill with its art and name. It holds the sections of `ark-focus-sections.tsx` in the owner's order, and the others of its kind to step through (‹ 2 of 5 ›). "Talk" steps back to the chat
  * where the panel covers it (a phone); "Give an order" asks the chat to open its message bar for one (nothing is sent without a tap). Lazy: the
  * Ark page's static JavaScript stays inside its budget.
  */
@@ -15,7 +15,7 @@ import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {ArkFocusSections, useArkChatListening, useFocusLife, type ArkFocusSubject} from "@/components/ark/ark-focus-sections";
 import {useArkActivityNow} from "@/components/ark/ark-right-now";
-import {arkAroundArtSlug} from "@/lib/ark-around-me";
+import {arkAroundArtSlug, arkAroundSay} from "@/lib/ark-around-me";
 import {arkFocusBand, arkFocusSubtitle, arkFocusTap, emitArkChatRequest, type ArkFocusDetent} from "@/lib/ark-focus";
 
 const HEIGHT: Record<Exclude<ArkFocusDetent, "hidden">, string> = {peek: "", half: "h-[56%]", full: "h-[calc(100%-6px)]"};
@@ -28,7 +28,25 @@ function Avatar({subject, size}: {subject: ArkFocusSubject; size: number}) {
     );
 }
 
-export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, initial = "half", className = ""}: {
+/** "‹ 2 of 5 ›": the others of its kind aboard, in the card's own order; a chevron flies to the next and the panel follows (iOS ArkFocusCycler). */
+function Cycler({index, count, onStep, words}: {index: number; count: number; onStep: (step: 1 | -1) => void; words: ReturnType<typeof useMatchWords>}) {
+    const chevron = (step: 1 | -1, label: string, d: string) => (
+        <button type="button" onClick={() => onStep(step)} aria-label={label} title={label} className="grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300" data-testid={step > 0 ? "ark-focus-cycle-next" : "ark-focus-cycle-prev"}>
+            <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/10 text-white">
+                <svg viewBox="0 0 20 20" className="h-3 w-3 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+            </span>
+        </button>
+    );
+    return (
+        <div role="group" aria-label={arkAroundSay(words.focusCycleCount, {index: index + 1, count})} className="flex shrink-0 items-center" data-testid="ark-focus-cycle" data-index={index + 1} data-count={count}>
+            {chevron(-1, words.focusPrevious, "M12.5 4.5 7 10l5.5 5.5")}
+            <span aria-live="polite" className="whitespace-nowrap text-center text-[12.5px] font-extrabold tabular-nums text-white/65">{arkAroundSay(words.focusCycleCount, {index: (index + 1).toLocaleString(), count: count.toLocaleString()})}</span>
+            {chevron(1, words.focusNext, "M7.5 4.5 13 10l-5.5 5.5")}
+        </div>
+    );
+}
+
+export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, cycle = null, onStep, initial = "half", className = ""}: {
     subject: ArkFocusSubject;
     /** The panel covers the chat (a phone): a request the chat took steps the panel aside. */
     mobile: boolean;
@@ -36,6 +54,10 @@ export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, initial 
     onTalk?: (() => void) | null;
     /** Step aside: the panel closes, the chat is under it. */
     onClose?: () => void;
+    /** The others of its kind aboard (the card's `arkCycleOf`): "‹ 2 of 5 ›" in the actions row. Absent: no chevrons. */
+    cycle?: {index: number; count: number} | null;
+    /** A chevron: -1 the previous, 1 the next of its kind; the panel flies to it. */
+    onStep?: (step: 1 | -1) => void;
     initial?: ArkFocusDetent;
     className?: string;
 }) {
@@ -121,7 +143,7 @@ export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, initial 
                         </span>
                     </button>
                 </div>
-                {onTalk || (subject.captureId && listening) ? (
+                {onTalk || (subject.captureId && listening) || (cycle && onStep) ? (
                     <div className="mt-2.5 flex gap-2.5">
                         {onTalk ? (
                             <button type="button" onClick={onTalk} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary-400 px-4 text-[14px] font-extrabold text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none" data-testid="ark-focus-talk">
@@ -135,6 +157,7 @@ export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, initial 
                                 {words.focusGiveOrder}
                             </button>
                         ) : null}
+                        {cycle && onStep ? <Cycler index={cycle.index} count={cycle.count} onStep={onStep} words={words} /> : null}
                     </div>
                 ) : null}
             </div>

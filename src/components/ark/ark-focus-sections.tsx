@@ -14,6 +14,12 @@
  *   Life so far    its recorded moments, newest first (the web card's own list)
  *   Its life       Around me's lifetime bar
  *
+ * FOCUS-GAPS (iOS b2f95ef39): the panel draws for ANY animal aboard, not only the reader's own card: someone else's gets the radar (no
+ * buttons), its day, its life and its last 24 hours from the any-animal `ark-around-me` (`{animal_id}`, public facts only), and the sections
+ * the web card already had (`ark-focus-extras.tsx`): a rarity note on top, its lives and restoring a heart, what its card earned,
+ * Practise its Power, care from visitors, its brood, how it came aboard, overheard lines. The order is iOS's: rarity, Right now (+ lives),
+ * dangers, the radar, goals, lesson, rhythm, its day, care, brood, life so far, origin, overheard, its life.
+ *
  * Reads only, nothing new on the server: `voyage_animal_life_v1` (`/api/ark/life/<id>`), the moments list (`/api/ark/moments/<id>`), the species
  * card and sample day (`/api/ark/species-card`, `/api/ark/sd-day`), and Around me's `ark-around-me`, `ark-animal-now`, `ark-order-hints` (the chat's `/api/ask/order-hints`). Every
  * read is optional: an older server, a refusal or a failure draws nothing of that section. Someone else's animal has no radar, day, goals or life
@@ -22,7 +28,7 @@
  * JavaScript stays inside its budget).
  */
 
-import {lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode} from "react";
+import {lazy, Suspense, useEffect, useState, useSyncExternalStore} from "react";
 import ArkLifeSoFar from "@/app/[locale]/(composited)/ark/ark-life-so-far";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {useAppShellChrome, useArkLifeWords, useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
@@ -31,18 +37,24 @@ import {ArkAroundPanel} from "@/components/ark/ark-around-panel";
 import {arkAroundDirectionWord, ARK_AROUND_TINT} from "@/components/ark/ark-around-radar";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
 import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
-import {useArkAround} from "@/components/ark/use-ark-around";
+import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
+import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
+import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
+import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
+import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
-import {arkAroundArtSlug, arkAroundClock, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead} from "@/lib/ark-around-me";
+import {arkAroundArtSlug, arkAroundClock, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {
-    arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept, arkFocusSectionsFor, decodeArkFocusRhythm,
+    arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept, ARK_FOCUS_SECTIONS, decodeArkFocusRhythm,
     emitArkChatRequest, watchArkChatRequests, type ArkFocusBand, type ArkFocusIdea, type ArkFocusRhythm, type ArkFocusSection
 } from "@/lib/ark-focus";
-import {decodeArkLife, type ArkLife} from "@/lib/ark-life";
+import {decodeArkLife, type ArkLife, type ArkStepSkill} from "@/lib/ark-life";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {ARK_LIFE_SO_FAR_ENGLISH, type ArkLifeSoFarWords} from "@/lib/ark-life-so-far";
 import {decodeArkSpeciesCard, type ArkSpeciesCard} from "@/lib/ark-species-card";
+import {decodeArkStatGains} from "@/lib/ark-stat-gains";
+import type {ArkWords} from "@/lib/ark-words";
+import type {ArkLiveRhythm} from "@/lib/ark-around-me";
 import type {MatchWords} from "@/lib/match-words";
 
 /** The card's level row (its level chip and the sheet it opens), lazy: only an animal of the reader's own has one. */
@@ -60,11 +72,13 @@ export type ArkFocusSubject = {
     kind: string;
     /** Its Ark model's slug, for its art. */
     modelSlug: string | null;
+    /** The last of its kind aboard, or a lone founder (the snapshot's `last_of_kind` / `lone`). */
+    lastOfKind?: boolean;
+    lone?: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEADING = "text-[10.5px] font-extrabold uppercase leading-4 tracking-[0.14em] text-white/55";
-const NEON = "#A7F432";
+const NEON = FOCUS_NEON;
 
 // -- The reads --------------------------------------------------------------------------------------------------------------
 
@@ -160,78 +174,9 @@ function useOrderIdeas(captureId: string | null, speciesProfileId: string | null
     return value;
 }
 
-const arkWords = new Map<string, Promise<Partial<ArkLifeSoFarWords> | null>>();
-
-/** The Ark's own words for "Life so far" in the reader's language (`/api/ark/words`, cached for everyone); English where a language lacks one. */
-function useLifeSoFarWords(locale: string): Partial<ArkLifeSoFarWords> {
-    const [words, setWords] = useState<Partial<ArkLifeSoFarWords>>(ARK_LIFE_SO_FAR_ENGLISH);
-    useEffect(() => {
-        if (locale === "en") return undefined;
-        let read = arkWords.get(locale);
-        if (!read) {
-            read = fetch(`/api/ark/words?lang=${encodeURIComponent(locale)}`)
-                .then((response) => (response.ok ? response.json() as Promise<{ark?: {lifeSoFar?: Partial<ArkLifeSoFarWords>}}> : null))
-                .then((body) => body?.ark?.lifeSoFar ?? null, () => null);
-            arkWords.set(locale, read);
-        }
-        let live = true;
-        void read.then((found) => {
-            if (live && found) setWords(found);
-        });
-        return () => {
-            live = false;
-        };
-    }, [locale]);
-    return words;
-}
-
 /** True while a chat is listening for orders, ideas and mentions: the buttons that need it are drawn only then. */
 export function useArkChatListening(): boolean {
     return useSyncExternalStore(watchArkChatRequests, arkChatRequestsAccepted, () => false);
-}
-
-// -- Small parts ------------------------------------------------------------------------------------------------------------
-
-function Section({title, testId, children}: {title: string; testId: string; children: ReactNode}) {
-    return (
-        <section aria-label={title} className="flex flex-col gap-2.5" data-testid={testId}>
-            <h3 className={HEADING}>{title}</h3>
-            {children}
-        </section>
-    );
-}
-
-type Icon = "check" | "house" | "map" | "fork" | "hourglass" | "leaf" | "flag" | "bolt" | "uturn";
-const ICONS: Record<Icon, string> = {
-    check: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5",
-    house: "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5",
-    map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
-    fork: "M7 3v6a2 2 0 0 0 2 2v10M11 3v6M5 3v5M17 3c-2 2-3 5-3 8h3v10",
-    hourglass: "M6 3h12M6 21h12M7 3v3a5 5 0 0 0 2.5 4.3L12 12l2.5 1.7A5 5 0 0 1 17 18v3M17 3v3a5 5 0 0 1-2.5 4.3L12 12l-2.5 1.7A5 5 0 0 0 7 18v3",
-    leaf: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c3-4 6-6 9-8",
-    flag: "M5 21V4M5 4h11l-2 4 2 4H5",
-    bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
-    uturn: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"
-};
-
-function Glyph({name, className = "h-4 w-4"}: {name: Icon; className?: string}) {
-    return (
-        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-            <path d={ICONS[name]} />
-        </svg>
-    );
-}
-
-function Row({icon, text, detail, tint}: {icon: Icon; text: string; detail?: string | null; tint?: string}) {
-    return (
-        <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center text-white/60" style={tint ? {color: tint} : undefined}><Glyph name={icon} /></span>
-            <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">
-                {text}
-                {detail ? <span className="mt-0.5 block text-[13px] font-normal leading-[18px] text-white/65">{detail}</span> : null}
-            </p>
-        </div>
-    );
 }
 
 // -- Right now --------------------------------------------------------------------------------------------------------------
@@ -292,8 +237,8 @@ function DangerRow({dot, read, words, locale, onMention}: {dot: ArkAroundDot; re
     );
 }
 
-function Dangers({captureId, locale, words, onMention}: {captureId: string; locale: string; words: MatchWords; onMention: ((request: ArkAroundMentionRequest) => void) | null}) {
-    const {read} = useArkAround(captureId, locale);
+function Dangers({subject, locale, words, onMention}: {subject: ArkAroundSubject; locale: string; words: MatchWords; onMention: ((request: ArkAroundMentionRequest) => void) | null}) {
+    const {read} = useArkAround(subject, locale);
     if (!read) return null;
     const dangers = read.around ? arkAroundDangers(read.around.dots) : [];
     return (
@@ -315,12 +260,14 @@ function Dangers({captureId, locale, words, onMention}: {captureId: string; loca
 
 // -- Its goals --------------------------------------------------------------------------------------------------------------
 
-function Goals({subject, locale, words, listening, onTaken}: {subject: ArkFocusSubject & {captureId: string}; locale: string; words: MatchWords; listening: boolean; onTaken: () => void}) {
-    const {read} = useArkAround(subject.captureId, locale);
+/** What it has been asked to do today and when it hunts. Someone else's animal: only when it is due to hunt (its orders are its owner's own). */
+function Goals({subject, around, locale, words, listening, onTaken}: {subject: ArkFocusSubject; around: ArkAroundSubject; locale: string; words: MatchWords; listening: boolean; onTaken: () => void}) {
+    const mine = subject.captureId !== null;
+    const {read} = useArkAround(around, locale);
     const hints = useOrderIdeas(subject.captureId, subject.speciesProfileId);
     const day = read?.day ?? null;
-    if (!day && !hints) return null;
-    const open = arkFocusOpenOrders(day);
+    if (mine ? !day && !hints : !arkFocusHunt(day)) return null;
+    const open = mine ? arkFocusOpenOrders(day) : [];
     const hunt = arkFocusHunt(day);
     const huntText = hunt ? (hunt.kind === "due" ? words.dayHuntDue : arkAroundSay(words.dayHuntAt, {time: arkAroundClock(hunt.at, locale)})) : null;
     return (
@@ -330,7 +277,7 @@ function Goals({subject, locale, words, listening, onTaken}: {subject: ArkFocusS
                     <Row key={order.id} icon="flag" tint={NEON} text={arkAroundSay(words.dayOrder, {act: order.act.replace(/_/g, " ")})} detail={order.etaAt !== null ? arkAroundSay(words.dayEtaAt, {time: arkAroundClock(order.etaAt, locale)}) : null} />
                 ))}
                 {huntText ? <Row icon="fork" text={huntText} /> : null}
-                {open.length === 0 && !huntText ? <p className="text-[13px] leading-5 text-white/65">{words.focusNoOrders}</p> : null}
+                {mine && open.length === 0 && !huntText ? <p className="text-[13px] leading-5 text-white/65">{words.focusNoOrders}</p> : null}
                 {hints && hints.ideas.length > 0 ? (
                     <div className="flex flex-col gap-2">
                         {hints.title ? <p className="text-[13px] font-semibold leading-[18px] text-white/65">{hints.title}</p> : null}
@@ -340,7 +287,7 @@ function Goals({subject, locale, words, listening, onTaken}: {subject: ArkFocusS
                                     key={idea.id}
                                     type="button"
                                     onClick={() => {
-                                        if (emitArkChatRequest({kind: "idea", captureId: subject.captureId, text: idea.text})) onTaken();
+                                        if (subject.captureId && emitArkChatRequest({kind: "idea", captureId: subject.captureId, text: idea.text})) onTaken();
                                     }}
                                     className="inline-flex min-h-11 items-center rounded-full px-0.5 text-[13px] font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
                                 >
@@ -377,9 +324,24 @@ function WorkingChip({band, words}: {band: ArkFocusBand; words: MatchWords}) {
     );
 }
 
-function Lesson({subject, band, lesson, words, onLearn}: {subject: ArkFocusSubject; band: ArkFocusBand | null; lesson: ArkSpeciesCard | null; words: MatchWords; onLearn: (() => void) | null}) {
+function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, onLearn, onPractise}: {
+    subject: ArkFocusSubject;
+    band: ArkFocusBand | null;
+    lesson: ArkSpeciesCard | null;
+    life: ArkLife | null;
+    /** Practise its Power: its owner's, while the server's `step_skill` is on. */
+    stepSkill: ArkStepSkill | null;
+    bundle: ArkWords | null;
+    locale: string;
+    words: MatchWords;
+    onLearn: (() => void) | null;
+    /** "Practise it": its chat (the panel's own way there). */
+    onPractise: (() => void) | null;
+}) {
     const name = lesson?.power?.name ?? null;
-    if (!name && !band) return null;
+    const gains = decodeArkStatGains(life?.stat_gains);
+    const earned = Boolean(gains && gains.total > 0);
+    if (!name && !band && !earned && !stepSkill) return null;
     const line = lesson?.power ? lesson.power.how ?? lesson.power.lesson : null;
     const effect = band ? arkFocusEffect(band) : null;
     return (
@@ -401,7 +363,10 @@ function Lesson({subject, band, lesson, words, onLearn}: {subject: ArkFocusSubje
                         </div>
                     </Suspense>
                 ) : null}
-                {onLearn && band !== "prime" ? (
+                <FocusGainsRow life={life} bundle={bundle} locale={locale} />
+                {stepSkill ? (
+                    <FocusPractise name={subject.name} stepSkill={stepSkill} slug={subject.modelSlug} bundle={bundle} onOpen={onPractise} />
+                ) : onLearn && band !== "prime" ? (
                     <button type="button" onClick={onLearn} className="inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300" style={{color: NEON}} data-testid="ark-focus-learn">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5" /></svg>
                         {words.focusLearn}
@@ -437,29 +402,39 @@ function Bars({line, ghost, tint}: {line: number[]; ghost: number[] | null; tint
     );
 }
 
-function Rhythm({rhythm, band, words}: {rhythm: ArkFocusRhythm; band: ArkFocusBand | null; words: MatchWords}) {
-    const day = arkFocusRhythmDayFor(rhythm, band);
-    const {showsKept, trialBringsBack} = arkFocusRhythmKept(rhythm, band);
-    const tint = RHYTHM_TONE[day.state];
-    const state = day.state === "in" ? words.focusRhythmIn : day.state === "slightly" ? words.focusRhythmSlightly : words.focusRhythmOut;
-    const tempoWords = rhythm.tempo === "LOW" ? words.focusTempoLow : rhythm.tempo === "MID" ? words.focusTempoMid : rhythm.tempo === "HIGH" ? words.focusTempoHigh : null;
+function Rhythm({rhythm, live, speciesProfileId, band, words, locale}: {rhythm: ArkFocusRhythm | null; live: ArkLiveRhythm | null; speciesProfileId: string | null; band: ArkFocusBand | null; words: MatchWords; locale: string}) {
+    if (!rhythm && !live) return null;
+    const day = rhythm ? arkFocusRhythmDayFor(rhythm, band) : null;
+    const {showsKept, trialBringsBack} = rhythm ? arkFocusRhythmKept(rhythm, band) : {showsKept: false, trialBringsBack: false};
+    const tint = day ? RHYTHM_TONE[day.state] : NEON;
+    const state = day ? (day.state === "in" ? words.focusRhythmIn : day.state === "slightly" ? words.focusRhythmSlightly : words.focusRhythmOut) : null;
+    const tempoWords = rhythm?.tempo === "LOW" ? words.focusTempoLow : rhythm?.tempo === "MID" ? words.focusTempoMid : rhythm?.tempo === "HIGH" ? words.focusTempoHigh : null;
+    const note = live ? `${words.focusLiveNote}${day ? ` ${words.focusKindStateNote}` : ""}` : words.focusRhythmNote;
     return (
         <Section title={words.focusRhythm} testId="ark-focus-rhythm">
             <div className="flex flex-col gap-2.5">
-                <p className="flex items-center gap-2 text-[15px] font-extrabold leading-5" style={{color: tint}} data-state={day.state}>
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={day.state === "out" ? "M12 4l9 16H3zM12 10v4M12 17v.5" : day.state === "in" ? "M2 12h4l3-7 4 14 3-7h6" : "M2 12h5l2-4 3 8 2-4h8"} /></svg>
-                    {state}
-                </p>
-                <Bars line={day.line} ghost={showsKept && rhythm.ordinary ? rhythm.kept.line : null} tint={tint} />
-                {showsKept ? (
-                    <div className="flex items-center gap-3.5 text-[11.5px] leading-4 text-white/65">
-                        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5" style={{backgroundColor: tint}} />{words.dayNow}</span>
-                        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 bg-white/30" />{words.focusKeptWell}</span>
-                    </div>
+                {day && state ? (
+                    <p className="flex items-center gap-2 text-[15px] font-extrabold leading-5" style={{color: tint}} data-state={day.state}>
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={day.state === "out" ? "M12 4l9 16H3zM12 10v4M12 17v.5" : day.state === "in" ? "M2 12h4l3-7 4 14 3-7h6" : "M2 12h5l2-4 3 8 2-4h8"} /></svg>
+                        {state}
+                    </p>
+                ) : null}
+                {live ? (
+                    <ArkFocusLiveRhythm rhythm={live} speciesProfileId={speciesProfileId} words={words} locale={locale} />
+                ) : day && rhythm ? (
+                    <>
+                        <Bars line={day.line} ghost={showsKept ? rhythm.kept.line : null} tint={tint} />
+                        {showsKept ? (
+                            <div className="flex items-center gap-3.5 text-[11.5px] leading-4 text-white/65">
+                                <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5" style={{backgroundColor: tint}} />{words.dayNow}</span>
+                                <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 bg-white/30" />{words.focusKeptWell}</span>
+                            </div>
+                        ) : null}
+                    </>
                 ) : null}
                 {tempoWords ? <p className="text-[13px] font-semibold leading-[18px] text-white">{arkAroundSay(words.focusTempo, {words: tempoWords})}</p> : null}
                 {trialBringsBack ? <Row icon="uturn" text={words.focusTrialBringsBack} tint={NEON} /> : null}
-                <p className="text-[11.5px] leading-4 text-white/45">{words.focusRhythmNote}</p>
+                <p className="text-[11.5px] leading-4 text-white/45">{note}</p>
             </div>
         </Section>
     );
@@ -482,47 +457,70 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
     const life = useFocusLife(subject.animalId);
     const reads = useSpeciesReads(subject.speciesProfileId);
     const listening = useArkChatListening();
-    const soFarWords = useLifeSoFarWords(locale);
+    const bundle = useArkBundle(locale);
     const band = arkFocusBand(life?.thrive);
     const own = subject.captureId !== null ? {...subject, captureId: subject.captureId} : null;
+    // Its own card's read (its orders, its mentions), or any animal's public one.
+    const around = own ? arkAroundCard(own.captureId) : arkAroundAnimal(subject.animalId);
+    const {read} = useArkAround(around, locale);
     const taken = onTaken ?? (() => undefined);
     const onMention = own && listening
         ? (mention: ArkAroundMentionRequest) => {
             if (emitArkChatRequest({kind: "mention", captureId: own.captureId, mention})) taken();
         }
         : null;
-    const sections = arkFocusSectionsFor(own !== null);
+    // Practise its Power: the any-animal read's `step_skill` (its owner only), else the life story's.
+    const stepSkill = own ? read?.stepSkill ?? life?.step_skill ?? null : null;
+    // "Practise it": the panel's own way to its chat (a phone steps back to it), else the chat beside, else its Talk page.
+    const onPractise = onLearn ?? (own && listening ? () => { if (emitArkChatRequest({kind: "talk", captureId: own.captureId})) taken(); } : null);
+    const centreArt = subject.kind || subject.name ? arkIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null;
     const draw = (section: ArkFocusSection) => {
         switch (section) {
+            case "rarity":
+                return <FocusRarityNote key={section} lastOfKind={subject.lastOfKind === true} lone={subject.lone === true} words={words} />;
             case "rightNow":
-                return own ? <RightNowOwn key={section} subject={own} locale={locale} words={words} /> : <RightNowOther key={section} life={life} words={words} />;
+                return (
+                    <div key={section} className="flex flex-col gap-3">
+                        {own ? <RightNowOwn subject={own} locale={locale} words={words} /> : <RightNowOther life={life} words={words} />}
+                        {own ? <FocusLivesRow animalId={subject.animalId} locale={locale} bundle={bundle} /> : null}
+                    </div>
+                );
             case "dangers":
-                return own ? <Dangers key={section} captureId={own.captureId} locale={locale} words={words} onMention={onMention} /> : null;
+                return <Dangers key={section} subject={around} locale={locale} words={words} onMention={onMention} />;
             case "around":
-                return own ? <ArkAroundPanel key={section} captureId={own.captureId} focus="around" compact={false} centreName={subject.name} centreArt={subject.kind || subject.name ? arkIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null} onMention={onMention ?? undefined} /> : null;
+                // (Someone else's animal: the radar without buttons; a mention is made from one's own animal's chat.)
+                return <ArkAroundPanel key={section} subject={around} focus="around" compact={false} centreName={subject.name} centreArt={centreArt} onMention={onMention ?? undefined} />;
             case "goals":
-                return own ? <Goals key={section} subject={own} locale={locale} words={words} listening={listening} onTaken={taken} /> : null;
+                return <Goals key={section} subject={subject} around={around} locale={locale} words={words} listening={listening} onTaken={taken} />;
             case "lesson":
-                return <Lesson key={section} subject={subject} band={band} lesson={reads?.lesson ?? null} words={words} onLearn={own ? onLearn : null} />;
+                return <Lesson key={section} subject={subject} band={band} lesson={reads?.lesson ?? null} life={life} stepSkill={stepSkill} bundle={bundle} locale={locale} words={words} onLearn={own ? onLearn : null} onPractise={onPractise} />;
             case "rhythm":
-                return reads?.rhythm ? <Rhythm key={section} rhythm={reads.rhythm} band={band} words={words} /> : null;
+                return <Rhythm key={section} rhythm={reads?.rhythm ?? null} live={read?.rhythm ?? null} speciesProfileId={subject.speciesProfileId} band={band} words={words} locale={locale} />;
             case "day":
-                return own ? <ArkAroundPanel key={section} captureId={own.captureId} focus="day" compact={false} /> : null;
+                return <ArkAroundPanel key={section} subject={around} focus="day" compact={false} />;
+            case "care":
+                return <FocusCare key={section} animalId={subject.animalId} bundle={bundle} locale={locale} />;
+            case "brood":
+                return <FocusBroodSection key={section} broods={read?.broods ?? []} arkDay={read?.arkDay ?? null} bundle={bundle} locale={locale} words={words} />;
             case "lifeSoFar":
                 return UUID.test(subject.animalId) ? (
                     <div key={section} data-testid="ark-focus-life-so-far">
-                        <ArkLifeSoFar part="list" animalId={subject.animalId} self={subject.kind || subject.name} locale={locale} words={soFarWords} />
+                        <ArkLifeSoFar part="list" animalId={subject.animalId} self={subject.kind || subject.name} locale={locale} words={bundle?.lifeSoFar ?? null} />
                     </div>
                 ) : null;
+            case "origin":
+                return <FocusOriginSection key={section} animalId={subject.animalId} species={subject.kind || subject.name} life={life} bundle={bundle} locale={locale} words={words} />;
+            case "overheard":
+                return <FocusOverheard key={section} animalId={subject.animalId} locale={locale} />;
             case "life":
-                return own ? <ArkAroundPanel key={section} captureId={own.captureId} focus="life" compact={false} /> : null;
+                return <ArkAroundPanel key={section} subject={around} focus="life" compact={false} />;
             default:
                 return null;
         }
     };
     return (
         <div className={`flex flex-col gap-6 ${className}`} data-testid="ark-focus-sections" data-mine={own ? "1" : "0"}>
-            {sections.map(draw)}
+            {ARK_FOCUS_SECTIONS.map(draw)}
         </div>
     );
 }

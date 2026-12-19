@@ -1,12 +1,14 @@
 import {NextResponse} from "next/server";
 
 /**
- * Who lives around one of the reader's Ark animals, its day and its life (the web-match pass, 2026-12-19; iOS "Around me": the radar,
- * "My day" and the lifetime bar). GET ?capture=<card id>&locale=<language> is passed to the apps' edge function `ark-around-me` as the
- * reader (own card only; it answers from the Ark's own record, no model, nothing written, cached 30 s there). The answer is sent on as
- * the function gives it, `{ok: true, as_of, species_profile_id, around, around_reason, mentions, day, life}`; `{ok: false}` for
- * anything else: not signed in, not their card, not aboard, under 13, a server without the function, any failure. The decoder is
- * `lib/ark-around-me.ts`.
+ * Who lives around an Ark animal, its day, its life and its last 24 hours (the web-match pass, 2026-12-19; iOS "Around me": the radar,
+ * "My day", the lifetime bar, and, FOCUS-GAPS, its rhythm, its practice and its broods). GET ?capture=<card id>&locale=<language> is
+ * passed to the apps' edge function `ark-around-me` as the reader: the reader's own card's animal, with its orders and mentions. GET
+ * ?animal=<Ark animal id> (no capture) is any animal aboard, as the public Ark shows it to everyone: no orders, no mentions, the card's
+ * name only where it is public, and an account under 13 is refused. It answers from the Ark's own record, no model, nothing written,
+ * cached 30 s there. The answer is sent on as the function gives it, `{ok: true, as_of, species_profile_id, around, around_reason,
+ * mentions, day, life, ark_day, rhythm, step_skill?, broods?}`; `{ok: false}` for anything else: not signed in, not their card, not
+ * aboard, under 13, a server without the function, any failure. The decoder is `lib/ark-around-me.ts`.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -22,8 +24,11 @@ const HEADERS = {"Cache-Control": "no-store"};
 export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const capture = params.get("capture")?.trim().toLowerCase() ?? "";
+    const animal = params.get("animal")?.trim().toLowerCase() ?? "";
     const locale = params.get("locale")?.trim() ?? "";
-    if (!UUID.test(capture)) return NextResponse.json({ok: false}, {status: 400, headers: HEADERS});
+    // A card names the reader's own animal (and wins); else any animal aboard by its id.
+    const byAnimal = !params.has("capture") && params.has("animal");
+    if (!UUID.test(byAnimal ? animal : capture)) return NextResponse.json({ok: false}, {status: 400, headers: HEADERS});
     const supabase = createSupabaseServerClient();
     const url = getSupabaseUrl();
     const apiKey = getSupabasePublicKey();
@@ -35,7 +40,7 @@ export async function GET(request: Request) {
         const upstream = await fetch(`${url}/functions/v1/ark-around-me`, {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
-            body: JSON.stringify({capture_id: capture, ...(LOCALE.test(locale) ? {locale} : {})}),
+            body: JSON.stringify({...(byAnimal ? {animal_id: animal} : {capture_id: capture}), ...(LOCALE.test(locale) ? {locale} : {})}),
             cache: "no-store",
             signal: request.signal
         });

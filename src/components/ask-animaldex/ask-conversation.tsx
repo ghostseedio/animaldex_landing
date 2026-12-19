@@ -3395,6 +3395,8 @@ function AskConversation({
     // something; nothing is sent without a tap (`use-ark-chat-requests.ts`). While no chat listens, the panel draws no order buttons.
     useArkChatRequests(ownerChat ? lifeCaptureId : null, {
         order: focusComposer,
+        // "Practise its Power" in the panel: the chat is already open, so it is the message bar.
+        talk: focusComposer,
         idea: (text) => {
             setComposer(text);
             requestAnimationFrame(() => composerRef.current?.focus());

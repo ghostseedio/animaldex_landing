@@ -2,16 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     ARK_FOCUS_SECTIONS, arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept,
-    arkFocusSectionsFor, arkFocusStep, arkFocusSubtitle, arkFocusTap, decodeArkFocusRhythm, emitArkChatRequest, onArkChatRequest, watchArkChatRequests
+    arkFocusStep, arkFocusSubtitle, arkFocusTap, decodeArkFocusRhythm, emitArkChatRequest, onArkChatRequest, watchArkChatRequests
 } from "@/lib/ark-focus";
 
 // The Ark's focus panel on the web (2026-12-19; iOS ArkFocusPanel): the owner's order of sections, the decoders of its reads and the panel's heights.
 
-test("the sections come in the owner's order, and someone else's animal has only the ones that are public", () => {
-    assert.deepEqual([...ARK_FOCUS_SECTIONS], ["rightNow", "dangers", "around", "goals", "lesson", "rhythm", "day", "lifeSoFar", "life"]);
-    assert.deepEqual(arkFocusSectionsFor(true), [...ARK_FOCUS_SECTIONS]);
-    // The radar, dangers, goals, day and life bar are the reader's own card's reads (ark-around-me is own-card only).
-    assert.deepEqual(arkFocusSectionsFor(false), ["rightNow", "lesson", "rhythm", "lifeSoFar"]);
+test("the sections come in iOS's order (FOCUS-GAPS): rarity first, its life last, care and brood before life so far and its origin", () => {
+    assert.deepEqual([...ARK_FOCUS_SECTIONS], ["rarity", "rightNow", "dangers", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"]);
+    assert.equal(new Set(ARK_FOCUS_SECTIONS).size, ARK_FOCUS_SECTIONS.length);
 });
 
 test("how well its lesson works is its condition band: prime working, good partly, ordinary not yet", () => {
@@ -112,8 +110,9 @@ test("a chat that listens takes an order, an idea or a mention for its own card 
     assert.equal(arkChatRequestsAccepted(), true);
     assert.equal(told, 1, "told when a chat starts listening");
     assert.equal(emitArkChatRequest({kind: "idea", captureId: "mine", text: "go to the water"}), true);
+    assert.equal(emitArkChatRequest({kind: "talk", captureId: "mine"}), true);
     assert.equal(emitArkChatRequest({kind: "order", captureId: "someone else's"}), false);
-    assert.deepEqual(seen, ["idea"]);
+    assert.deepEqual(seen, ["idea", "talk"]);
     // A listener that throws never stops the others, and the request is still taken by the one that answers.
     const stopBad = onArkChatRequest(() => { throw new Error("boom"); });
     assert.equal(emitArkChatRequest({kind: "order", captureId: "mine"}), true);
