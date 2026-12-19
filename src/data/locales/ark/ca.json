@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dura minuts",
                 "hours": "Dura hores"
+            },
+            "panel": {
+                "tag": "Pràctica",
+                "close": "Tanca",
+                "controls": "Controls del jugador",
+                "tryAny": "Prova de dirigir qualsevol animal que tinguis a prop. Només ho veus tu: no s'envia ni es desa res.",
+                "mine": "Pràctica: dirigeix un dels teus animals. Res d'aquí afecta l'Ark compartit.",
+                "noneNow": "Ara mateix no es pot dirigir cap dels teus: cadascun diu per què. Toca'n un fora de la pantalla per volar-hi.",
+                "noneNear": "No hi ha animals terrestres a prop de la càmera: apropa't a alguns.",
+                "yours": "Els teus",
+                "nearby": "A prop teu"
             }
         },
         "ripple": {

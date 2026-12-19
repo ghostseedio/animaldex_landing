@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dure des minutes",
                 "hours": "Dure des heures"
+            },
+            "panel": {
+                "tag": "Exercice",
+                "close": "Fermer",
+                "controls": "Commandes du joueur",
+                "tryAny": "Essayez de diriger un animal près de vous. Vous seul le voyez : rien n'est envoyé ni enregistré.",
+                "mine": "Exercice : dirigez l'un de vos animaux. Rien ici n'a d'effet sur l'Ark que tout le monde partage.",
+                "noneNow": "Aucun des vôtres ne peut être dirigé pour le moment : chacun dit pourquoi. Touchez un animal hors écran pour voler jusqu'à lui.",
+                "noneNear": "Aucun animal terrestre près de la caméra : rapprochez-vous de quelques-uns.",
+                "yours": "À vous",
+                "nearby": "Près de vous"
             }
         },
         "ripple": {

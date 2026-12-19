@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dauert Minuten",
                 "hours": "Dauert Stunden"
+            },
+            "panel": {
+                "tag": "Üben",
+                "close": "Schließen",
+                "controls": "Spielersteuerung",
+                "tryAny": "Probiere, ein beliebiges Tier in deiner Nähe zu steuern. Nur du siehst es: Nichts wird gesendet oder gespeichert.",
+                "mine": "Üben: Steuere eines deiner Tiere. Nichts hier wirkt sich auf die gemeinsame Ark aus.",
+                "noneNow": "Keines von deinen Tieren lässt sich gerade steuern: Jedes sagt, warum. Tippe auf ein Tier außerhalb des Bildschirms, um zu ihm zu fliegen.",
+                "noneNear": "Keine Landtiere in der Nähe der Kamera: Geh näher an ein paar heran.",
+                "yours": "Deins",
+                "nearby": "In deiner Nähe"
             }
         },
         "ripple": {

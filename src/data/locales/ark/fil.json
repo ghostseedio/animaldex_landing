@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Tumatagal nang ilang minuto",
                 "hours": "Tumatagal nang ilang oras"
+            },
+            "panel": {
+                "tag": "Praktis",
+                "close": "Isara",
+                "controls": "Mga kontrol ng manlalaro",
+                "tryAny": "Subukang paandarin ang kahit anong hayop na malapit sa iyo. Ikaw lang ang makakakita: walang ipinapadala o nire-record.",
+                "mine": "Praktis: paandarin ang isa sa mga hayop mo. Walang epekto rito sa ibinabahaging Ark.",
+                "noneNow": "Walang hayop mo ang maipapaandar ngayon: sinasabi ng bawat isa kung bakit. I-tap ang isang nasa labas ng screen para lumipad papunta rito.",
+                "noneNear": "Walang hayop sa lupa malapit sa camera: lumapit sa ilan.",
+                "yours": "Iyo",
+                "nearby": "Malapit Sa Iyo"
             }
         },
         "ripple": {
