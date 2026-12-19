@@ -22,6 +22,10 @@
 /// Clients that draw the chip say "next" in supported_visuals; older builds
 /// get none of this (their prompt is unchanged).
 
+/// CHAT-TUNE: the `supported_visuals` entry that says this build draws an `order` chip (with "next" and "showcase"): an older build
+/// that cannot decode the type would draw nothing while the offer counted against its daily few, so it is never offered one.
+export const ORDER_CHIP_VISUAL = "order";
+
 export const NEXT_TYPES = ["ask", "training", "trial", "catch", "see", "lesson", "domain", "chart", "order"] as const;
 export type NextType = typeof NEXT_TYPES[number];
 
