@@ -69,9 +69,12 @@ export function listedBeats(beats: readonly ArkBeat[]): ArkBeat[] {
     return beats.slice(0, 6);
 }
 
-/** The timeline markers a replay has (a warning, an escape, a catch), at most 4, earliest first. */
+/**
+ * The timeline markers a replay has (a warning, an escape, a catch, a friend's help, and any kind a newer server adds, as iOS draws every
+ * one it is sent), earliest first; at most 12 (the server sends up to 8 and 3 more of a friend's).
+ */
 export function markedMoments(markers: readonly ArkMarker[]): ArkMarker[] {
-    return [...markers].filter((marker) => marker.kind !== "other").sort((a, b) => a.tMs - b.tMs).slice(0, 4);
+    return [...markers].sort((a, b) => a.tMs - b.tMs).slice(0, 12);
 }
 
 /** The card's screen-reader summary: the server's `a11y` (it says the order, where it stands, how it went), else built. */

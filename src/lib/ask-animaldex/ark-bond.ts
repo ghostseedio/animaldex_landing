@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 9717c9a58). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit e220b223d). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -177,7 +177,35 @@ export type BondDiaryRow = {
   social?: BondSocialFacts;
   /// Journeys (WILD-SURVIVE-2, DECISIONS 691; voyage_animal_diary_v1 20270245100000): a trip to a new home, as words.
   journey?: BondJourney;
+  /// Injuries (lane INJURIES; voyage_animal_diary_v1 20270263100000): an `injured` / `injury_healed` row's closed words.
+  injury?: BondInjury;
 };
+
+/// Injuries (lane INJURIES; the engine's injuries.ts): where it was hurt, whether it lasts, what did it and how badly; or that it healed.
+export const INJURY_REGIONS = ["leg", "wing", "fin", "tail", "eye", "face", "neck", "back", "flank", "skin"] as const;
+export type BondInjury = {
+  region: typeof INJURY_REGIONS[number];
+  perm: boolean | null;
+  cause: "hunt" | "fought_back" | "fight" | "flood" | "fire" | null;
+  from: "escaped" | "meal" | "lucky_escape" | "scuffle" | "fire" | "flood" | null;
+  band: "minor" | "serious" | "severe" | null;
+};
+
+/// voyage_animal_diary_v1's `injury` object, cut to the documented words; null when it is not one.
+export function parseBondInjury(raw: unknown): BondInjury | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const j = raw as Record<string, unknown>;
+  const region = INJURY_REGIONS.find((r) => r === j.region);
+  if (!region) return null;
+  const pick = <T extends string>(v: unknown, list: readonly T[]): T | null => (list as readonly unknown[]).includes(v) ? v as T : null;
+  return {
+    region,
+    perm: typeof j.perm === "boolean" ? j.perm : null,
+    cause: pick(j.cause, ["hunt", "fought_back", "fight", "flood", "fire"] as const),
+    from: pick(j.from, ["escaped", "meal", "lucky_escape", "scuffle", "fire", "flood"] as const),
+    band: pick(j.band, ["minor", "serious", "severe"] as const),
+  };
+}
 
 /// Journeys (lane WILD-SURVIVE-2; the engine's journey.ts): why it travelled, how, how far, towards what, and what met it on the way.
 export const JOURNEY_REASONS = ["hungry", "fled", "flood", "fire", "settle"] as const;
@@ -383,6 +411,8 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
       ...(!derived && row.social !== undefined && parseBondSocial(row.social) ? { social: parseBondSocial(row.social)! } : {}),
       // (Journeys: only on a journey row; any other row is exactly as before.)
       ...(!derived && kind === "journey" && parseBondJourney(row.journey) ? { journey: parseBondJourney(row.journey)! } : {}),
+      // (Injuries: only on an injured / injury_healed row; any other row is exactly as before.)
+      ...(!derived && (kind === "injured" || kind === "injury_healed") && parseBondInjury(row.injury) ? { injury: parseBondInjury(row.injury)! } : {}),
       ...(derived && kind === "place"
         ? {
           island: safeLabel(row.island, 20),
@@ -438,8 +468,14 @@ function pronoun(sex: BondSex): { subj: string; obj: string; pos: string } {
 }
 
 /// What happened, from the reader's own side: the row's kind, turned around when the reader was the other animal.
-export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney }): string {
+export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney; injury?: BondInjury }): string {
   const mine = row.role === "actor";
+  // Injuries: hurt (and whether for good), or healed; from the other animal's side, the one it hurt.
+  if ((row.kind === "injured" || row.kind === "injury_healed") && row.injury) {
+    if (row.kind === "injury_healed") return INJURY_WHATS.healed;
+    if (!mine) return INJURY_WHATS.hurt_another;
+    return row.injury.perm ? INJURY_WHATS.hurt_for_good : INJURY_WHATS.hurt;
+  }
   // Journeys (WILD-SURVIVE-2): why it moved home.
   if (row.kind === "journey" && row.journey) {
     // (Friends together: it moved closer to its friend, or ran with it.)
@@ -490,6 +526,30 @@ export const JOURNEY_WHATS: Record<BondJourney["reason"], string> = {
   fire: "a_fire_made_me_move_home",
   settle: "i_moved_to_a_new_home",
 };
+
+/// Injuries: the fact keys of an injury row (never a sentence).
+export const INJURY_WHATS = {
+  hurt: "i_got_hurt",
+  hurt_for_good: "i_got_hurt_and_it_will_not_fully_heal",
+  healed: "my_injury_healed",
+  hurt_another: "i_hurt_another_animal_when_it_attacked_or_fought_me",
+} as const;
+
+/// Injuries: an injury row's facts for the prompt (closed words only).
+function injuryDiaryFacts(j: BondInjury): Record<string, unknown> {
+  const how = j.from === "lucky_escape" ? "it_caught_me_but_i_pulled_free" : j.from === "escaped" ? "a_hunter_came_at_me_and_i_got_away"
+    : j.from === "meal" || j.cause === "fought_back" ? "my_prey_fought_back" : j.from === "scuffle" ? "a_fight" : j.cause === "fire" ? "a_fire"
+    : j.cause === "flood" ? "a_flood" : null;
+  return {
+    hurt_where: j.region === "flank" ? "side" : j.region,
+    ...(how ? { how } : {}),
+    ...(j.band ? { how_bad: j.band } : {}),
+  };
+}
+
+/// Injuries: the rule added to the diary rules ONLY on a turn whose diary holds an injury line (every other turn is byte-identical).
+export const BOND_INJURY_RULE =
+  "An injury line (hurt_where, how, how_bad) is real: say it gently and simply when it fits (my leg still aches from that hawk), never graphically; a lasting one stays with you; resting and your human's care help you heal. Never invent an injury the diary does not hold.";
 
 /// Friends together: the fact key of a trip with a friend (journey `why`).
 export const FRIEND_JOURNEY_WHATS: Record<"friend" | "with_friend", string> = {
@@ -722,6 +782,7 @@ export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12):
       ...(row.source === "derived" ? { from: "the_ark_clock" } : {}),
       ...(row.social ? socialDiaryFacts(row) : {}),
       ...(row.journey ? journeyDiaryFacts(row.journey) : {}),
+      ...(row.injury ? injuryDiaryFacts(row.injury) : {}),
     };
   });
 }
@@ -881,8 +942,15 @@ export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: st
   ];
 }
 
-/// The rules for this diary: 1-7, the practice rule when its line is there, the friendship rule when a friendship line is.
+/// The rules for this diary: 1-7, the practice rule when its line is there, the friendship rule when a friendship line is, the injury rule
+/// when an injury line is (INJURIES; any other diary's rules are exactly as before).
 function diaryRules(entries: Array<Record<string, unknown>>): string[] {
+  const base = diaryRulesBase(entries);
+  const injuryWhats = new Set<string>(Object.values(INJURY_WHATS));
+  return entries.some((entry) => injuryWhats.has(entry.what as string)) ? [...base, `${base.length + 1}. ${BOND_INJURY_RULE}`] : base;
+}
+
+function diaryRulesBase(entries: Array<Record<string, unknown>>): string[] {
   const rules = entries.some((entry) => entry.what === "my_practice_is_paying_off") ? [...BOND_DIARY_RULES, BOND_PRACTICE_RULE] : BOND_DIARY_RULES;
   const journeyWhats = new Set([...Object.values(JOURNEY_WHATS), ...Object.values(FRIEND_JOURNEY_WHATS)]);
   const withJourney = entries.some((entry) => journeyWhats.has(entry.what as string))

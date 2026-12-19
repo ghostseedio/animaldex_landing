@@ -41,6 +41,7 @@ import {useArkCapturePlace} from "@/components/ark/ark-places";
 import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
 import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import ArkFocusPeril from "@/components/ark/ark-focus-peril";
+import {ArkFocusPostSection} from "@/components/ask-animaldex/animal-post-entry";
 import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
@@ -49,6 +50,7 @@ import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use
 import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
 import {arkAroundArtSlug, arkAroundClock, arkAroundDangerRows, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
+import {arkIsReleased} from "@/lib/ark-capture-place";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {
     arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept, ARK_FOCUS_SECTIONS, decodeArkFocusRhythm,
@@ -193,7 +195,7 @@ function RightNowOwn({subject, locale, words}: {subject: ArkFocusSubject & {capt
     const activity = useArkActivityNow(subject.captureId, locale);
     const place = useArkCapturePlace(subject.captureId);
     const needs = useArkNeeds({captureId: subject.captureId, locale, enabled: true, pushed: null});
-    const placeText = [zone, place?.place === "wild" ? lifeWords.tileWild : place?.place === "zoo" ? lifeWords.tileZoo : null].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
+    const placeText = [zone, place ? (arkIsReleased(place) ? lifeWords.zooToWild : place.place === "wild" ? lifeWords.tileWild : place.place === "zoo" ? lifeWords.tileZoo : null) : null].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
     return <ArkRightNow title={words.rightNow} placeText={placeText} activity={activity} card={needs.card} stale={needs.stale} words={cardWords} locale={locale} />;
 }
 
@@ -517,6 +519,9 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
             case "peril":
                 // ARK-PERIL: its own animal's self-reliance, danger now, food here and its homes (the server's words; off: nothing).
                 return own ? <ArkFocusPeril key={section} captureId={own.captureId} locale={locale} /> : null;
+            case "post":
+                // ANIMAL-POST: its friends on the Ark who can carry a note, and "Send a message through {name}" (its own animal's; none: nothing).
+                return own ? <ArkFocusPostSection key={section} captureId={own.captureId} name={subject.name} /> : null;
             case "around":
                 // (Someone else's animal: the radar without buttons; a mention is made from one's own animal's chat.)
                 return <ArkAroundPanel key={section} subject={around} focus="around" compact={false} centreName={subject.name} centreArt={centreArt} onMention={onMention ?? undefined} />;

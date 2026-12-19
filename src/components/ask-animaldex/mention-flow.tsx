@@ -14,6 +14,7 @@ import {useAppShellChrome, useMatchWords, useShellLocale} from "@/app/[locale]/(
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
+import Link from "@/app/[locale]/_components/link";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster, type CompanionRosterEntry} from "@/components/companions/use-companion-roster";
 import {mentionFallbackHints, type ArkMention} from "@/lib/ark-mention";
 import {setPendingMention} from "@/lib/ark-mention-handoff";
@@ -51,6 +52,9 @@ function Glyph() {
     );
 }
 
+/** How many animals a search shows (iOS `matchLimit`): the picker holds every animal the person has, not ten rows. */
+const MENTION_MATCH_LIMIT = 60;
+
 type Candidate = {entry: CompanionRosterEntry; aboard: boolean};
 
 function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSubject; entries: CompanionRosterEntry[]; onPick: (entry: CompanionRosterEntry) => void; onClose: () => void}) {
@@ -67,7 +71,7 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
         return [...all.filter((candidate) => candidate.aboard), ...all.filter((candidate) => !candidate.aboard)];
     }, [mine, status]);
     const index = useMemo(() => chatSearchEntries(candidates, ({entry}) => ({displayName: entry.row.displayName, animal: entry.row.animal, line: null})), [candidates]);
-    const shown = useMemo(() => (needle ? rankChatSearch(index, needle) : candidates.slice(0, 30)), [needle, index, candidates]);
+    const shown = useMemo(() => (needle ? rankChatSearch(index, needle, MENTION_MATCH_LIMIT) : candidates.slice(0, 30)), [needle, index, candidates]);
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         panelRef.current?.focus();
@@ -132,7 +136,13 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
                 ) : null}
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {mine.length === 0 ? (
-                        <p className="px-6 py-10 text-center text-[15px] leading-6 text-white/65" data-testid="mention-none">{words.mentionNone}</p>
+                        <div className="flex flex-col items-center gap-4 px-7 py-10" data-testid="mention-none">
+                            <p className="text-center text-[15px] leading-6 text-white/65">{words.mentionNone}</p>
+                            {/* (iOS: the empty state's "Capture" button opens the camera.) */}
+                            <Link href="/app/capture" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-6 text-[15px] font-black text-black transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" data-testid="mention-capture">
+                                {chrome.navWords?.capture ?? "Capture"}
+                            </Link>
+                        </div>
                     ) : (
                         <ul className="m-0 list-none p-0" aria-label={title}>
                             {shown.map(({entry, aboard}) => (

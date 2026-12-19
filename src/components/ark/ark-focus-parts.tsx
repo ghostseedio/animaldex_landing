@@ -19,7 +19,7 @@ export function FocusSection({title, testId, children}: {title: string; testId: 
     );
 }
 
-export type FocusIcon = "check" | "house" | "map" | "fork" | "hourglass" | "leaf" | "flag" | "bolt" | "uturn" | "warn" | "egg" | "family" | "branch" | "boat" | "sparkle" | "moon" | "chart" | "drop" | "heart";
+export type FocusIcon = "check" | "house" | "map" | "fork" | "hourglass" | "leaf" | "flag" | "bolt" | "uturn" | "warn" | "egg" | "family" | "branch" | "boat" | "sparkle" | "moon" | "chart" | "drop" | "heart" | "run" | "paw" | "flame" | "sun";
 const ICONS: Record<FocusIcon, string> = {
     check: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5",
     house: "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5",
@@ -40,7 +40,12 @@ const ICONS: Record<FocusIcon, string> = {
     chart: "M3 17l6-6 4 4 8-8M15 7h6v6",
     drop: "M12 3c3 4.5 6 7.7 6 11a6 6 0 0 1-12 0c0-3.3 3-6.5 6-11z",
     // (Friends together: a home move near a friend or with one, the server's heart.fill.)
-    heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"
+    heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+    // (The peril focus's own symbols, as the server names them: figure.run, pawprint.fill, flame.fill, sun.max.fill.)
+    run: "M14 4.2h.01M7 20l3.2-5.5 2.6 2.2 1.2 4.3M10.2 14.5l-.7-4.2 4.5-1.6 2 3.1H19M6 10.5l2.4-3.4 4.1-1.2",
+    paw: "M6.5 10h.01M11 6.5h.01M16 7.5h.01M19 12h.01M8.5 19c0-3 2-5.2 4.2-5.2s4.2 2.2 4.2 5.2c0 1.2-1 1.8-2.1 1.5-1-.3-1.5-.4-2.1-.4s-1.1.1-2.1.4c-1.1.3-2.1-.3-2.1-1.5z",
+    flame: "M12 3c.8 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2 .9-3.4 2.4-4.9.3 1.5.9 2.1 1.7 2.1.1-2.2.1-4.5.9-7.2z",
+    sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"
 };
 
 export function FocusGlyph({name, className = "h-4 w-4"}: {name: FocusIcon; className?: string}) {

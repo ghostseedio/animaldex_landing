@@ -255,7 +255,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const matchWords = useMatchWords();
     const shellCardWords = useAppShellChrome().companionWords?.ark.cards ?? ARK_CARD_WORDS_EN;
     const rightNow = chatRows?.rightNow ?? {card: ownNeeds.card, stale: ownNeeds.stale, words: shellCardWords, title: matchWords.rightNow};
-    const rightNowPlace = [zoneLabel, place?.place === "wild" ? words.tileWild : place?.place === "zoo" ? words.tileZoo : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
+    const rightNowPlace = [zoneLabel, place ? (arkIsReleased(place) ? words.zooToWild : place.place === "wild" ? words.tileWild : place.place === "zoo" ? words.tileZoo : null) : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const refusalLine = place && place.releaseAvailable === false

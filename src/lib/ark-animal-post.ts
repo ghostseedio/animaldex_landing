@@ -123,9 +123,9 @@ export function decodeAnimalPostFriends(raw: unknown): AnimalPostFriends | null 
 }
 
 /** "Lenny's Great Egret" when its person shares a name, else "a Great Egret friend". */
-export function animalPostFriendLabel(friend: Pick<AnimalPostFriend, "kind" | "ownerName">, words: Pick<ArkPostWords, "friendOf" | "friendKind">): string {
+export function animalPostFriendLabel(friend: Pick<AnimalPostFriend, "kind" | "ownerName"> & {nickname?: string | null}, words: Pick<ArkPostWords, "friendOf" | "friendKind">): string {
     return friend.ownerName
-        ? fillWords(words.friendOf, {owner: friend.ownerName, kind: friend.kind})
+        ? fillWords(words.friendOf, {owner: friend.ownerName, kind: friend.nickname?.trim() || friend.kind})
         : fillWords(words.friendKind, {kind: friend.kind});
 }
 
@@ -221,9 +221,6 @@ export function decodeAnimalPostSend(raw: unknown): AnimalPostSendResult {
     return {ok: false, code, refusal: text(row?.refusal)};
 }
 
-/** The codes whose own sentence (from the sender's animal, in their language) is shown when the server sends one. */
-const REFUSED_BY_SAFETY = new Set(["unsafe", "personal", "spam", "care"]);
-
 export type AnimalPostProblem =
     /** `off`: the feature is not theirs; draw nothing (the sheet closes). */
     | {kind: "off"}
@@ -235,10 +232,11 @@ export type AnimalPostProblem =
 export function animalPostSendProblem(result: {code: string; refusal?: string | null}, words: ArkPostWords, name: string): AnimalPostProblem {
     const code = result.code;
     if (code === "off") return {kind: "off"};
-    if (REFUSED_BY_SAFETY.has(code) && result.refusal?.trim()) return {kind: "text", text: result.refusal.trim()};
+    // (As iOS: the server's own sentence, from the sender's animal in their language, first, whatever the code.)
+    if (result.refusal?.trim() && code !== "not_enabled") return {kind: "text", text: result.refusal.trim()};
     switch (code) {
         case "not_enabled":
-            return {kind: "enable", text: fillWords(words.notEnabled, {setting: words.enableTitle})};
+            return {kind: "enable", text: result.refusal?.trim() || fillWords(words.notEnabled, {setting: words.enableTitle})};
         case "not_aboard":
             return {kind: "text", text: fillWords(words.notAboard, {name})};
         case "not_friends":

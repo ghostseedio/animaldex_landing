@@ -95,15 +95,14 @@ export function AnimalPostActions({messageId, captureId, name, words, onOpenDire
     words: ArkPostWords;
     /** Opens the Direct messages thread with this person. */
     onOpenDirect: (userId: string) => void;
-    /** After a report: the message leaves the thread. */
-    onReported: (messageId: string) => void;
+    /** After a report (optional: the thread itself reads the kept answer and says "You reported this message."). */
+    onReported?: (messageId: string) => void;
 }) {
     const meta = useAnimalPostMeta(messageId);
     const [mode, setMode] = useState<Mode>(null);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [note, setNote] = useState("");
-    const [block, setBlock] = useState(false);
     const fieldRef = useRef<HTMLTextAreaElement | null>(null);
     useEffect(() => {
         if (mode === "reply") fieldRef.current?.focus();
@@ -173,7 +172,8 @@ export function AnimalPostActions({messageId, captureId, name, words, onOpenDire
         else setProblem(words.failed);
     };
 
-    const report = async () => {
+    // iOS's two menu items: "Report" and "Report and block".
+    const report = async (block: boolean) => {
         if (busy) return;
         setBusy(true);
         setProblem(null);
@@ -184,7 +184,7 @@ export function AnimalPostActions({messageId, captureId, name, words, onOpenDire
             return;
         }
         noteAnimalPostReported(messageId);
-        onReported(messageId);
+        onReported?.(messageId);
     };
 
     return (
@@ -255,12 +255,9 @@ export function AnimalPostActions({messageId, captureId, name, words, onOpenDire
             {mode === "report" ? (
                 <div className="flex flex-col gap-2 border border-white/10 bg-white/[0.03] px-3.5 py-3" role="group" aria-label={words.reportTitle} data-testid="animal-post-report-panel">
                     <p className="text-sm font-semibold text-white">{words.reportTitle}</p>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-200">
-                        <input type="checkbox" checked={block} onChange={(event) => setBlock(event.target.checked)} disabled={busy} className="h-4 w-4 accent-[rgb(var(--c-primary-text-400))]" />
-                        {words.reportBlock}
-                    </label>
-                    <div className="flex gap-2">
-                        <button type="button" onClick={() => void report()} disabled={busy} className={ACCENT_BUTTON}>{words.report}</button>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => void report(false)} disabled={busy} className={ACCENT_BUTTON} data-testid="animal-post-report-only">{words.report}</button>
+                        <button type="button" onClick={() => void report(true)} disabled={busy} className={ACCENT_BUTTON} data-testid="animal-post-report-block">{words.reportBlock}</button>
                         <button type="button" onClick={() => setMode(null)} disabled={busy} className={QUIET_BUTTON}>{words.cancel}</button>
                     </div>
                 </div>
@@ -268,5 +265,15 @@ export function AnimalPostActions({messageId, captureId, name, words, onOpenDire
 
             {problem ? <p className="text-xs font-semibold leading-5 text-amber-300" role="alert" data-testid="animal-post-problem">{problem}</p> : null}
         </div>
+    );
+}
+
+/** The reported note's place in the thread: one quiet line with a flag (iOS `ArkAnimalPostHiddenLine`). */
+export function AnimalPostReportedLine({text}: {text: string}) {
+    return (
+        <p className="flex items-center gap-1.5 pl-9 pt-2.5 text-[12px] leading-4 text-white/45" data-testid="animal-post-reported">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+            {text}
+        </p>
     );
 }
