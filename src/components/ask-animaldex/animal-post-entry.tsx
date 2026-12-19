@@ -40,7 +40,7 @@ export function AnimalPostEntryCard({data, name, words, onOpen}: {data: AnimalPo
         <button
             type="button"
             onClick={onOpen}
-            className="mx-4 mt-3.5 flex w-[calc(100%-2rem)] max-w-md items-center gap-2.5 self-center rounded-[14px] border border-white/12 bg-white/[0.06] px-3.5 py-2.5 text-left transition-colors hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
+            className="mx-4 mt-3.5 flex w-[calc(100%-2rem)] max-w-md items-center gap-2.5 self-center rounded-card border border-white/12 bg-white/[0.06] px-3.5 py-2.5 text-left transition-colors hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
             data-testid="animal-post-entry"
         >
             <span className="flex shrink-0 items-center">
