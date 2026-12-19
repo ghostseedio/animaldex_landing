@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Varer i minutter",
                 "hours": "Varer i timer"
+            },
+            "panel": {
+                "tag": "Øving",
+                "close": "Lukk",
+                "controls": "Spillerkontroller",
+                "tryAny": "Prøv å styre et dyr i nærheten av deg. Bare du ser det: ingenting sendes eller lagres.",
+                "mine": "Øving: styr et av dyrene dine. Ingenting her påvirker den delte Ark.",
+                "noneNow": "Ingen av dine kan styres akkurat nå: hvert dyr sier hvorfor. Trykk på et dyr utenfor skjermen for å fly til det.",
+                "noneNear": "Ingen landdyr vises nær kameraet: flytt deg nærmere noen.",
+                "yours": "Din",
+                "nearby": "I nærheten av deg"
             }
         },
         "ripple": {

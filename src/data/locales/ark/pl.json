@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Trwa minuty",
                 "hours": "Trwa godziny"
+            },
+            "panel": {
+                "tag": "Ćwiczenia",
+                "close": "Zamknij",
+                "controls": "Sterowanie graczem",
+                "tryAny": "Spróbuj sterować dowolnym zwierzęciem w pobliżu. Widzisz to tylko ty: nic nie jest wysyłane ani zapisywane.",
+                "mine": "Ćwiczenia: steruj jednym ze swoich zwierząt. Nic tutaj nie wpływa na wspólny Ark.",
+                "noneNow": "Żadnym z twoich zwierząt nie da się teraz sterować: przy każdym jest podany powód. Dotknij zwierzęcia poza ekranem, aby do niego polecieć.",
+                "noneNear": "W pobliżu kamery nie widać zwierząt lądowych: zbliż się do nich.",
+                "yours": "Twoje",
+                "nearby": "W pobliżu Ciebie"
             }
         },
         "ripple": {

@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Kestää minuutteja",
                 "hours": "Kestää tunteja"
+            },
+            "panel": {
+                "tag": "Harjoitus",
+                "close": "Sulje",
+                "controls": "Pelaajan ohjaimet",
+                "tryAny": "Kokeile ohjata mitä tahansa lähelläsi olevaa eläintä. Vain sinä näet sen: mitään ei lähetetä eikä tallenneta.",
+                "mine": "Harjoitus: ohjaa yhtä eläimistäsi. Mikään täällä ei vaikuta jaettuun Arkiin.",
+                "noneNow": "Yhtäkään eläimistäsi ei voi nyt ohjata: jokainen kertoo syyn. Napauta ruudun ulkopuolella olevaa eläintä lentääksesi sen luo.",
+                "noneNear": "Kameran lähellä ei näy maaeläimiä: siirry lähemmäs joitakin.",
+                "yours": "Sinun",
+                "nearby": "Lähelläsi"
             }
         },
         "ripple": {

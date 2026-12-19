@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Percekig tart",
                 "hours": "Órákig tart"
+            },
+            "panel": {
+                "tag": "Gyakorlás",
+                "close": "Bezárás",
+                "controls": "Játékos-vezérlők",
+                "tryAny": "Próbálj meg irányítani bármelyik közeli állatot. Csak te látod: semmit sem küldünk el és nem rögzítünk.",
+                "mine": "Gyakorlás: irányítsd az egyik állatodat. Ami itt történik, nem hat a közös Arkra.",
+                "noneNow": "Most egyik állatod sem irányítható: mindegyik megmondja, miért. Koppints a képernyőn kívülire, hogy odarepülj hozzá.",
+                "noneNear": "Nincs szárazföldi állat a kamera közelében: menj közelebb néhányhoz.",
+                "yours": "A tiéd",
+                "nearby": "A közeledben"
             }
         },
         "ripple": {

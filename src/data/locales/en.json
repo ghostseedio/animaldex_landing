@@ -6904,6 +6904,17 @@
       "matingCue": {
         "minutes": "Lasts minutes",
         "hours": "Lasts hours"
+      },
+      "panel": {
+        "tag": "Practice",
+        "close": "Close",
+        "controls": "Player controls",
+        "tryAny": "Try steering any animal near you. Only you see it: nothing is sent or recorded.",
+        "mine": "Practice: steer one of your animals. Nothing here affects the shared Ark.",
+        "noneNow": "None of yours can be steered right now: each one says why. Tap one off screen to fly to it.",
+        "noneNear": "No land animals drawn near the camera: move closer to some.",
+        "yours": "Yours",
+        "nearby": "Nearby"
       }
     },
     "ripple": {

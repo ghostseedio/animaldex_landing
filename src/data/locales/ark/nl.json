@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Duurt minuten",
                 "hours": "Duurt uren"
+            },
+            "panel": {
+                "tag": "Oefenen",
+                "close": "Sluit",
+                "controls": "Spelerbediening",
+                "tryAny": "Probeer een dier bij jou in de buurt te sturen. Alleen jij ziet het: er wordt niets verzonden of opgeslagen.",
+                "mine": "Oefenen: stuur een van je dieren. Niets hier heeft invloed op de gedeelde Ark.",
+                "noneNow": "Geen van jouw dieren kan nu worden gestuurd: elk dier zegt waarom. Tik op een dier buiten beeld om ernaartoe te vliegen.",
+                "noneNear": "Er zijn geen landdieren dicht bij de camera: ga er dichter naartoe.",
+                "yours": "Van jou",
+                "nearby": "Bij jou in de buurt"
             }
         },
         "ripple": {

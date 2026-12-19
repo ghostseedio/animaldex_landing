@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dura minuti",
                 "hours": "Dura ore"
+            },
+            "panel": {
+                "tag": "Esercizio",
+                "close": "Chiudi",
+                "controls": "Controlli del giocatore",
+                "tryAny": "Prova a guidare un animale qualsiasi vicino a te. Solo tu lo vedi: non viene inviato né registrato nulla.",
+                "mine": "Esercizio: guida uno dei tuoi animali. Niente qui influisce sull'Ark condivisa.",
+                "noneNow": "Nessuno dei tuoi può essere guidato adesso: ognuno dice perché. Tocca un animale fuori schermo per volare da lui.",
+                "noneNear": "Nessun animale terrestre vicino alla telecamera: avvicinati ad alcuni.",
+                "yours": "Tuo",
+                "nearby": "Vicino a te"
             }
         },
         "ripple": {

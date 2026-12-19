@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Berlangsung beberapa minit",
                 "hours": "Berlangsung berjam-jam"
+            },
+            "panel": {
+                "tag": "Latihan",
+                "close": "Tutup",
+                "controls": "Kawalan pemain",
+                "tryAny": "Cuba kawal mana-mana haiwan berdekatan anda. Hanya anda yang melihatnya: tiada apa-apa dihantar atau direkodkan.",
+                "mine": "Latihan: kawal salah satu haiwan anda. Tiada apa di sini menjejaskan Ark bersama.",
+                "noneNow": "Tiada seekor pun milik anda boleh dikawal sekarang: setiap satu memberitahu sebabnya. Ketik satu yang di luar skrin untuk terbang ke sana.",
+                "noneNear": "Tiada haiwan darat berhampiran kamera: dekatkan diri dengan beberapa ekor.",
+                "yours": "Milik anda",
+                "nearby": "Berhampiran anda"
             }
         },
         "ripple": {

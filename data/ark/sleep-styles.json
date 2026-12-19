@@ -2975,6 +2975,30 @@
    }
   },
   {
+   "slug": "asian-painted-frog",
+   "posture": "flat",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 0.4,
+   "src": {
+    "posture": {
+     "rule": "plan amphibian: lies still, the belly down"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Amphibia (a frog or toad): eyes drawn in and shut"
+    },
+    "breath": {
+     "rule": "an amphibian: slow"
+    }
+   }
+  },
+  {
    "slug": "asian-palm-civet",
    "posture": "curl",
    "alts": [],
@@ -3555,6 +3579,54 @@
    }
   },
   {
+   "slug": "austral-blackbird",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "austral-thrush",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
    "slug": "australasian-pipit",
    "posture": "tuck",
    "alts": [],
@@ -3689,6 +3761,31 @@
     },
     "breath": {
      "rule": "an amphibian: slow"
+    }
+   }
+  },
+  {
+   "slug": "australian-lungfish",
+   "posture": "bottom",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "field": "sleep",
+     "phrase": "By day it rests on the bottom of deep pools, among weed or beneath fallen timber, and moves into shallower water after dark to feed."
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Dipneusti: no eyelids"
+    },
+    "breath": {
+     "rule": "gills: no chest to rise"
     }
    }
   },
@@ -7412,6 +7509,30 @@
    }
   },
   {
+   "slug": "blue-crab",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan crustacean: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Malacostraca: no eyelids"
+    },
+    "breath": {
+     "rule": "Malacostraca: no breath to draw"
+    }
+   }
+  },
+  {
    "slug": "blue-crane",
    "posture": "stand",
    "alts": [],
@@ -7823,6 +7944,30 @@
     },
     "breath": {
      "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "blue-skimmer-dragonfly",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -11825,6 +11970,30 @@
    }
   },
   {
+   "slug": "checkered-swallowtail",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
    "slug": "cheetah",
    "posture": "side",
    "alts": [
@@ -12043,6 +12212,30 @@
    "social": "apart",
    "eyes": true,
    "mammal": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "chimney-swift",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
    "breath": 1.25,
    "src": {
     "posture": {
@@ -13302,6 +13495,30 @@
     },
     "breath": {
      "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
+   "slug": "common-bottlenose-dolphin",
+   "posture": "hover",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "micro": false,
+   "breath": 0.6,
+   "src": {
+    "posture": {
+     "rule": "a sea mammal: rests still at the surface"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a sea mammal: slow and deep"
     }
    }
   },
@@ -15759,6 +15976,30 @@
    }
   },
   {
+   "slug": "coromandel-marsh-dart",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
    "slug": "corsac-fox",
    "posture": "curl",
    "alts": [],
@@ -17107,6 +17348,30 @@
    "social": "apart",
    "eyes": false,
    "mammal": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
+   "slug": "dark-winged-fungus-gnat",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
    "breath": 0,
    "src": {
     "posture": {
@@ -18765,6 +19030,33 @@
     },
     "breath": {
      "rule": "Cephalopoda: no breath to draw"
+    }
+   }
+  },
+  {
+   "slug": "dunlin",
+   "posture": "one_leg",
+   "alts": [
+    "tuck"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "field": "sleep",
+     "phrase": "At high tide, when the mud is covered, flocks pack onto beaches, saltmarsh and shingle banks to roost, often standing on one leg."
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
     }
    }
   },
@@ -21999,6 +22291,30 @@
    "social": "apart",
    "eyes": false,
    "mammal": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan arachnid: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Arachnida: no eyelids"
+    },
+    "breath": {
+     "rule": "Arachnida: no breath to draw"
+    }
+   }
+  },
+  {
+   "slug": "false-wolf-spider",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
    "breath": 0,
    "src": {
     "posture": {
@@ -27469,6 +27785,30 @@
    }
   },
   {
+   "slug": "green-and-golden-bell-frog",
+   "posture": "flat",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 0.4,
+   "src": {
+    "posture": {
+     "rule": "plan amphibian: lies still, the belly down"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Amphibia (a frog or toad): eyes drawn in and shut"
+    },
+    "breath": {
+     "rule": "an amphibian: slow"
+    }
+   }
+  },
+  {
    "slug": "green-anole",
    "posture": "flat",
    "alts": [],
@@ -27907,6 +28247,30 @@
    }
   },
   {
+   "slug": "green-tortoise-beetle",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
    "slug": "green-tree-python",
    "posture": "curl",
    "alts": [],
@@ -28090,6 +28454,30 @@
     },
     "breath": {
      "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "grey-dagger-moth",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -29354,6 +29742,30 @@
     },
     "breath": {
      "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "hickory-tussock-moth",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan flying_insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -37876,6 +38288,30 @@
    }
   },
   {
+   "slug": "monk-parakeet",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
    "slug": "monkey-tailed-skink",
    "posture": "flat",
    "alts": [],
@@ -39350,6 +39786,30 @@
    "social": "apart",
    "eyes": true,
    "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "rule": "order Rodentia: curls up"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "north-american-porcupine",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "micro": false,
    "breath": 1,
    "src": {
     "posture": {
@@ -48375,6 +48835,30 @@
    }
   },
   {
+   "slug": "rough-legged-buzzard",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
    "slug": "rougheye-rockfish",
    "posture": "bottom",
    "alts": [],
@@ -48928,6 +49412,30 @@
     },
     "breath": {
      "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "sabertooth-longhorn-beetle",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -53823,6 +54331,30 @@
    }
   },
   {
+   "slug": "spotted-lady-beetle",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan insect: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Insecta: no eyelids"
+    },
+    "breath": {
+     "rule": "Insecta: no breath to draw"
+    }
+   }
+  },
+  {
    "slug": "spotted-lanternfish",
    "posture": "hover",
    "alts": [],
@@ -54332,6 +54864,30 @@
     },
     "breath": {
      "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
+   "slug": "star-barnacle",
+   "posture": "still",
+   "alts": [],
+   "social": "apart",
+   "eyes": false,
+   "mammal": false,
+   "micro": false,
+   "breath": 0,
+   "src": {
+    "posture": {
+     "rule": "plan other: keeps still"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "Maxillopoda: no eyelids"
+    },
+    "breath": {
+     "rule": "Maxillopoda: no breath to draw"
     }
    }
   },
@@ -60413,6 +60969,30 @@
    }
   },
   {
+   "slug": "white-throated-magpie",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
+    }
+   }
+  },
+  {
    "slug": "white-throated-needletail",
    "posture": "tuck",
    "alts": [],
@@ -61958,6 +62538,30 @@
     },
     "breath": {
      "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "yucatan-jay",
+   "posture": "tuck",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": false,
+   "micro": false,
+   "breath": 1.25,
+   "src": {
+    "posture": {
+     "recipe": "posture tuck"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Aves: eyelids"
+    },
+    "breath": {
+     "rule": "a bird: a little quicker"
     }
    }
   },

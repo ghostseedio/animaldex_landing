@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Varar i minuter",
                 "hours": "Varar i timmar"
+            },
+            "panel": {
+                "tag": "Övning",
+                "close": "Stäng",
+                "controls": "Spelarkontroller",
+                "tryAny": "Prova att styra vilket djur som helst nära dig. Bara du ser det: inget skickas eller sparas.",
+                "mine": "Övning: styr ett av dina djur. Inget här påverkar den delade Ark.",
+                "noneNow": "Inget av dina djur går att styra just nu: varje djur säger varför. Tryck på ett utanför skärmen för att flyga till det.",
+                "noneNear": "Inga landdjur syns nära kameran: gå närmare några.",
+                "yours": "Din",
+                "nearby": "Nära dig"
             }
         },
         "ripple": {

@@ -875,6 +875,12 @@
    "why": "Testudines"
   },
   {
+   "slug": "asian-painted-frog",
+   "name": "Asian Painted Frog",
+   "family": "amplexus",
+   "why": "Anura"
+  },
+  {
    "slug": "asian-palm-civet",
    "name": "Asian Palm Civet",
    "family": "mount",
@@ -1025,6 +1031,18 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "austral-blackbird",
+   "name": "Austral Blackbird",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "austral-thrush",
+   "name": "Austral Thrush",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "australasian-pipit",
    "name": "Australasian Pipit",
    "family": "bird",
@@ -1065,6 +1083,12 @@
    "name": "Australian Green Tree Frog",
    "family": "amplexus",
    "why": "its way of breeding: amplexus"
+  },
+  {
+   "slug": "australian-lungfish",
+   "name": "Australian Lungfish",
+   "family": "spawn",
+   "why": "plan fish"
   },
   {
    "slug": "australian-magpie",
@@ -2045,6 +2069,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "blue-crab",
+   "name": "Blue Crab",
+   "family": "belly",
+   "why": "Decapoda"
+  },
+  {
    "slug": "blue-crane",
    "name": "Blue Crane",
    "family": "bird",
@@ -2151,6 +2181,12 @@
    "name": "Blue-rumped Parrot",
    "family": "bird",
    "why": "Aves (Psittaciformes)"
+  },
+  {
+   "slug": "blue-skimmer-dragonfly",
+   "name": "Blue Skimmer Dragonfly",
+   "family": "wheel",
+   "why": "Odonata"
   },
   {
    "slug": "blue-spotted-mudskipper",
@@ -3215,6 +3251,12 @@
    "why": "Mammalia (Artiodactyla)"
   },
   {
+   "slug": "checkered-swallowtail",
+   "name": "Checkered Swallowtail",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "cheetah",
    "name": "Cheetah",
    "family": "mount",
@@ -3273,6 +3315,12 @@
    "name": "Chilean Swallow",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "chimney-swift",
+   "name": "Chimney Swift",
+   "family": "bird",
+   "why": "Aves (Apodiformes)"
   },
   {
    "slug": "chimpanzee",
@@ -3627,6 +3675,12 @@
    "name": "Common Bluetail",
    "family": "wheel",
    "why": "Odonata"
+  },
+  {
+   "slug": "common-bottlenose-dolphin",
+   "name": "Common Bottlenose Dolphin",
+   "family": "belly",
+   "why": "Delphinidae: belly to belly in the water"
   },
   {
    "slug": "common-bream",
@@ -4265,6 +4319,12 @@
    "why": "Mammalia (Carnivora)"
   },
   {
+   "slug": "coromandel-marsh-dart",
+   "name": "Coromandel Marsh Dart",
+   "family": "wheel",
+   "why": "Odonata"
+  },
+  {
    "slug": "corsac-fox",
    "name": "Corsac Fox",
    "family": "canid_tie",
@@ -4629,6 +4689,12 @@
    "name": "Dark Sword-grass",
    "family": "end_to_end",
    "why": "Lepidoptera"
+  },
+  {
+   "slug": "dark-winged-fungus-gnat",
+   "name": "Dark-winged Fungus Gnat",
+   "family": "on_top",
+   "why": "Diptera"
   },
   {
    "slug": "darkling-beetle",
@@ -5067,6 +5133,12 @@
    "name": "Dung Beetle",
    "family": "on_top",
    "why": "Coleoptera"
+  },
+  {
+   "slug": "dunlin",
+   "name": "Dunlin",
+   "family": "bird",
+   "why": "Aves (Charadriiformes)"
   },
   {
    "slug": "duroc-pig",
@@ -5905,6 +5977,12 @@
   {
    "slug": "false-widow-spider",
    "name": "False Widow Spider",
+   "family": "spider",
+   "why": "Araneae"
+  },
+  {
+   "slug": "false-wolf-spider",
+   "name": "False Wolf Spider",
    "family": "spider",
    "why": "Araneae"
   },
@@ -7367,6 +7445,12 @@
    "why": "Boidae"
   },
   {
+   "slug": "green-and-golden-bell-frog",
+   "name": "Green and Golden Bell Frog",
+   "family": "amplexus",
+   "why": "Anura"
+  },
+  {
    "slug": "green-anole",
    "name": "Green Anole",
    "family": "lizard",
@@ -7481,6 +7565,12 @@
    "why": "its way of breeding: spawn_pair"
   },
   {
+   "slug": "green-tortoise-beetle",
+   "name": "Green Tortoise Beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
+  },
+  {
    "slug": "green-tree-python",
    "name": "Green Tree Python",
    "family": "snake",
@@ -7527,6 +7617,12 @@
    "name": "Grey Crowned Crane",
    "family": "bird",
    "why": "Aves (Gruiformes)"
+  },
+  {
+   "slug": "grey-dagger-moth",
+   "name": "Grey Dagger Moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "grey-field-slug",
@@ -7857,6 +7953,12 @@
    "name": "Herring Gull",
    "family": "bird",
    "why": "Aves (Charadriiformes)"
+  },
+  {
+   "slug": "hickory-tussock-moth",
+   "name": "Hickory Tussock Moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "hieroglyphic-cicada",
@@ -10109,6 +10211,12 @@
    "why": "Mammalia (Microbiotheria)"
   },
   {
+   "slug": "monk-parakeet",
+   "name": "Monk Parakeet",
+   "family": "bird",
+   "why": "Aves (Psittaciformes)"
+  },
+  {
    "slug": "monkey-tailed-skink",
    "name": "Monkey-tailed Skink",
    "family": "lizard",
@@ -10501,6 +10609,12 @@
   {
    "slug": "north-american-beaver",
    "name": "North American Beaver",
+   "family": "mount",
+   "why": "Mammalia (Rodentia)"
+  },
+  {
+   "slug": "north-american-porcupine",
+   "name": "North American Porcupine",
    "family": "mount",
    "why": "Mammalia (Rodentia)"
   },
@@ -12875,6 +12989,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "rough-legged-buzzard",
+   "name": "Rough-legged Buzzard",
+   "family": "bird",
+   "why": "Aves (Accipitriformes)"
+  },
+  {
    "slug": "rougheye-rockfish",
    "name": "Rougheye Rockfish",
    "family": "spawn",
@@ -13017,6 +13137,12 @@
    "name": "Saanen Goat",
    "family": "mount",
    "why": "Mammalia (Artiodactyla)"
+  },
+  {
+   "slug": "sabertooth-longhorn-beetle",
+   "name": "Sabertooth Longhorn Beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
   },
   {
    "slug": "sable-antelope",
@@ -14309,6 +14435,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "spotted-lady-beetle",
+   "name": "Spotted Lady Beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
+  },
+  {
    "slug": "spotted-lanternfish",
    "name": "Spotted Lanternfish",
    "family": "spawn_night",
@@ -14445,6 +14577,12 @@
    "name": "Standardwing Bird-of-paradise",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "star-barnacle",
+   "name": "Star Barnacle",
+   "family": "none",
+   "why": "no taxonomy and no plan"
   },
   {
    "slug": "star-nosed-mole",
@@ -16091,6 +16229,12 @@
    "why": "Aves (Coraciiformes)"
   },
   {
+   "slug": "white-throated-magpie",
+   "name": "White-throated Magpie",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "white-throated-needletail",
    "name": "White-throated Needletail",
    "family": "bird",
@@ -16497,6 +16641,12 @@
    "name": "Yorkshire Terrier",
    "family": "canid_tie",
    "why": "Canidae"
+  },
+  {
+   "slug": "yucatan-jay",
+   "name": "Yucatan Jay",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
   },
   {
    "slug": "zander",

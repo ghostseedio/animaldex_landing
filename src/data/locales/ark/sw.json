@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Huchukua dakika",
                 "hours": "Huchukua saa"
+            },
+            "panel": {
+                "tag": "Mazoezi",
+                "close": "Funga",
+                "controls": "Vidhibiti vya mchezaji",
+                "tryAny": "Jaribu kuongoza mnyama yeyote aliye karibu nawe. Wewe tu ndiye unayeona: hakuna kinachotumwa wala kurekodiwa.",
+                "mine": "Mazoezi: ongoza mmoja wa wanyama wako. Hakuna jambo hapa linaloathiri Ark ya pamoja.",
+                "noneNow": "Hakuna hata mmoja wako anayeweza kuongozwa sasa: kila mmoja anasema kwa nini. Gusa mmoja aliye nje ya skrini ili kuruka kwenda kwake.",
+                "noneNear": "Hakuna wanyama wa nchi kavu waliochorwa karibu na kamera: sogea karibu na baadhi yao.",
+                "yours": "Wako",
+                "nearby": "Karibu nawe"
             }
         },
         "ripple": {
