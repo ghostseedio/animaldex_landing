@@ -52,6 +52,32 @@ if (!flag("skip-voice") || !existsSync(path.join(voiceDir, "timeline.json"))) {
 }
 const timeline = JSON.parse(readFileSync(path.join(voiceDir, "timeline.json"), "utf8"));
 
+/**
+ * The owner saw a bird swim backwards (2026-12-19): over a shot, the share of its moving frames (faster than a third of
+ * its length a second) in which it travels more than 90 degrees away from where it faces (forward = (sin yaw, cos yaw),
+ * the scene's convention: together-film yawTo). A shot over 25 % is filmed again.
+ */
+export function backwardsShare(poses, fps = FPS, step = 6) {
+    let moving = 0;
+    let backwards = 0;
+    let n = 0;
+    for (let i = 0; i + step < poses.length; i++) {
+        const a = poses[i];
+        const b = poses[i + step];
+        if (!a || !b) continue;
+        n += 1;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const speed = Math.hypot(dx, dz) / (step / fps);
+        if (speed < Math.max(0.08, a.length / 3)) continue;
+        moving += 1;
+        const fx = Math.sin(a.yaw);
+        const fz = Math.cos(a.yaw);
+        if ((dx * fx + dz * fz) / Math.hypot(dx, dz) < 0) backwards += 1;
+    }
+    return {moving: n ? Math.round((moving / n) * 100) / 100 : 0, backwards: moving >= 6 ? Math.round((backwards / moving) * 100) / 100 : 0};
+}
+
 // ------------------------------------------------------------------ 2. the shot list
 /** A beat's camera as the clip page's `look` (turn, tilt, distance; size in the picture). */
 const LOOKS = {
@@ -64,7 +90,7 @@ const LOOKS = {
 };
 const castBy = new Map(cut.cast.map((c) => [c.key, c]));
 const animalOf = (beat, key) => (beat.focus.key === key ? beat.focus.animalId : beat.with?.key === key ? beat.with.animalId : castBy.get(key)?.individual ?? null);
-const PRE = 0.22;
+const PRE = 0.3;
 const POST = 0.3;
 const shots = [];
 let clock = 0;
@@ -73,7 +99,8 @@ timeline.lines.forEach((line, i) => {
     const firstOfBeat = i === 0 || timeline.lines[i - 1].beat !== line.beat;
     const next = timeline.lines[i + 1];
     // (the hook: its line in the first tenth of a second)
-    const pre = i === 0 ? 0.05 : firstOfBeat ? PRE : 0.08;
+    // (a breath between speakers, as people talk; a short one when the same speaker goes on)
+    const pre = i === 0 ? 0.05 : firstOfBeat ? PRE : timeline.lines[i - 1].speaker !== line.speaker ? 0.32 : 0.12;
     const gapAfter = next ? Math.max(0, next.t0 - line.t1) : 0;
     const seconds = Math.max(1.4, pre + (line.t1 - line.t0) + Math.min(gapAfter, 0.25) + (next && next.beat !== line.beat ? POST : 0.04));
     const speaker = line.speaker;
@@ -202,12 +229,14 @@ if (!flag("skip-film")) {
                 let looked = 0;
                 let clear = 0;
                 let clutter = 0;
+                const poses = [];
                 for (;;) {
                     const frame = await page.evaluate(() => window.__clips.frame(0.92));
                     const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
                     if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
                     frames += 1;
                     if (frame.seen) seen += 1;
+                    poses.push(frame.pose ?? null);
                     // (leaves at the lens: the picture's flat blocks, a few times a shot)
                     if (frames % 12 === 1) clutter = Math.max(clutter, await page.evaluate(() => Math.max(window.__clips.clutter(), window.__clips.smooth() - 0.27)));
                     if (frame.hidden !== null && frame.hidden !== undefined) {
@@ -220,15 +249,16 @@ if (!flag("skip-film")) {
                 await done;
                 await page.evaluate(() => window.__clips.end());
                 const visible = looked ? clear / looked : 1;
-                entry = {i: shot.i, camera: shot.camera, turn, later, relit: worldMs !== shot.worldMs, reaction: target !== targets[0], mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100};
-                log(`  shot ${shot.i} ${shot.camera}${turn ? ` (turned ${turn.toFixed(1)})` : ""}${later ? ` (+${later / 1000} s)` : ""} ${castBy.get(shot.speaker)?.name}: ${prepared.shot.mode}, world ${world.slice(5, 16)} hour ${prepared.hour}, in picture ${(entry.seen * 100).toFixed(0)}%, not hidden ${(visible * 100).toFixed(0)}%, leaves at the lens ${(clutter * 100).toFixed(0)}%`);
+                const motion = backwardsShare(poses);
+                entry = {i: shot.i, camera: shot.camera, turn, later, relit: worldMs !== shot.worldMs, reaction: target !== targets[0], mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100, moving: motion.moving, backwards: motion.backwards};
+                log(`  shot ${shot.i} ${shot.camera}${turn ? ` (turned ${turn.toFixed(1)})` : ""}${later ? ` (+${later / 1000} s)` : ""} ${castBy.get(shot.speaker)?.name}: ${prepared.shot.mode}, world ${world.slice(5, 16)} hour ${prepared.hour}, in picture ${(entry.seen * 100).toFixed(0)}%, not hidden ${(visible * 100).toFixed(0)}%, leaves at the lens ${(clutter * 100).toFixed(0)}%, moving ${(motion.moving * 100).toFixed(0)}% backwards ${(motion.backwards * 100).toFixed(0)}%`);
                 // (every angle tried is kept only if it is the best so far: in the picture, not hidden, no leaves at the lens)
-                const score = entry.seen * visible * (1 - Math.min(clutter * 4, 1));
+                const score = entry.seen * visible * (1 - Math.min(clutter * 4, 1)) * (motion.backwards > 0.25 ? 0.2 : 1);
                 if (!best || score > best.score) {
                     best = {score, entry};
                     renameSync(take, file);
                 }
-                if (entry.seen >= 0.7 && visible >= 0.7 && clutter <= 0.08) break;
+                if (entry.seen >= 0.7 && visible >= 0.7 && clutter <= 0.08 && motion.backwards <= 0.25) break;
             }
             entry = best.entry;
             if (existsSync(take)) rmSync(take);

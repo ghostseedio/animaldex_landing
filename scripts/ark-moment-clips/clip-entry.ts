@@ -514,6 +514,8 @@ async function main() {
             total = Math.round(seconds * FPS);
             lookFill = null;
             coneTan = opts.look?.cone ?? 0.24;
+            // (STORY-DIRECTOR: a story film's camera is unseen: no animal backs off from it, swimming backwards)
+            handle.setCameraUnseen?.(Boolean(opts.look));
             // The world at the real time of the recording.
             pinArkClock(realNow() / 1000);
             handle.setHours(null);
@@ -641,7 +643,9 @@ async function main() {
             const at = shot?.subject ? handle.locate(shot.subject) : null;
             index += 1;
             const probe = (index - 1) % FPS === 0 ? {screen: [Math.round(seen.x * 100) / 100, Math.round(seen.y * 100) / 100], shown: seen.shown, at: seen.at, camera: eye()} : null;
-            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe};
+            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe,
+                // STORY-DIRECTOR: where the subject is drawn and which way it faces (the renderer's backwards-motion check)
+                pose: at ? {x: at.x, z: at.z, yaw: at.yaw, length: at.length} : null};
         },
         /**
          * Ark snaps (`scripts/ark-snaps/shoot.mjs`): what the scene itself says of an animal now, for the words beside its
@@ -1107,6 +1111,7 @@ async function main() {
         },
         end: () => {
             if (macro !== null) setMacro(null);
+            handle.setCameraUnseen?.(false);
             handle.follow(null);
             handle.setWatchedCut?.(null);
             handle.setNearCone?.(null);

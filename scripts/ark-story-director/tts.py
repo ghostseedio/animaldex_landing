@@ -31,6 +31,8 @@ import urllib.request
 SECRETS = "/Users/lennybeadle/AnimalDex-work/.secrets/elevenlabs.env"
 RESERVE = int(os.environ.get("STORY_TTS_RESERVE", "6000"))
 HEAD = 0.12
+# eleven_v3 stability: 0.0 Creative (wild), 0.5 Natural (owner 12-19: the Creative reads sounded performed and hard to follow)
+STABILITY = float(os.environ.get("STORY_TTS_STABILITY", "0.5"))
 # (python.org builds ship no CA store: the system's bundle)
 CTX = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else ssl.create_default_context()
 
@@ -80,16 +82,66 @@ def lines_of(cut):
     return out
 
 
+# ------------------------------------------------------------------ casting (owner 2026-12-19: "the voices don't sound natural")
+# The chat's archetype voices were designed for one-to-one chat; a story needs natural CONVERSATIONAL actors with distinct ages
+# and timbres. Each archetype has a pool of the account's premade conversational voices (no new service, no new account);
+# every speaker gets a different voice, the cast's genders balanced where the pool allows. A cut may name one explicitly
+# (cast[].voice.cast = voice id), which wins.
+V = {
+    "roger": ("CwhRBWXzGAHq8TQ4Fs17", "m"), "bill": ("pqHfZKP75CvOlQylNhV4", "m"), "oldsoft": ("RiOWnMkFrk6Db0x6mnsy", "m"),
+    "chris": ("iP95p4xoKVk53GoZ742B", "m"), "will": ("bIHbv24MWmeRgasZH58o", "m"), "eric": ("cjVigY5qzO86Huf0OWal", "m"),
+    "brian": ("nPczCjzI2devNBz1zQrb", "m"), "charlie": ("IKne3meq5aSn9XLyUdCD", "m"), "liam": ("TX3LPaxmHKxFdv7VOQHJ", "m"),
+    "george": ("JBFqnCBsd6RMkjVDRZzb", "m"), "laz": ("V9nqzC5CH3k65H4HrO1D", "m"), "adam": ("pNInz6obpgDQGcFmaJgB", "m"),
+    "jessica": ("cgSgspJ2msm6clMCkdW9", "f"), "callie": ("7YaUDeaStRuoYg3FKsmU", "f"), "laura": ("FGY2WhTYpPnrIDTdsKH5", "f"),
+    "alice": ("Xb7hH8MSUJpSbSDYk0k2", "f"), "bella": ("hpp4J3VqNfWAUOO0d1Us", "f"), "sarah": ("EXAVITQu4vr4xnSDxMaL", "f"),
+    "matilda": ("XrExE9yKIg1WjnnlVkGX", "f"), "lily": ("pFZP5JQG7iQjIQuC4Bku", "f"), "river": ("SAz9YHcvj6GT2YYXdXww", "n"),
+}
+POOLS = {
+    "ancient_reptile": ["roger", "bill", "oldsoft"], "serpent": ["eric", "lily", "roger"], "apex_big_cat": ["brian", "adam", "laz"],
+    "bear": ["laz", "brian", "roger"], "raptor": ["adam", "eric", "liam"], "swift_hunter": ["liam", "charlie", "callie"],
+    "waterbird": ["alice", "chris", "bella"], "songbird": ["jessica", "callie", "will"], "small_forager": ["laura", "callie", "will"],
+    "tiny_worker": ["laura", "callie", "liam"], "trickster": ["charlie", "will", "laura"], "quirky_amphibian": ["will", "charlie", "jessica"],
+    "hooved_grazer": ["will", "chris", "sarah"], "gentle_giant": ["matilda", "river", "george"], "great_ape": ["george", "chris", "matilda"],
+    "pack_canine": ["chris", "eric", "sarah"], "cool_cat": ["alice", "eric", "lily"], "cool_shark": ["eric", "brian", "alice"],
+    "night_owl": ["lily", "river", "george"], "ocean_giant": ["bill", "brian", "george"], "ocean_glider": ["river", "bella", "sarah"],
+    "playful_marine": ["callie", "jessica", "liam"], "delicate_flutter": ["sarah", "callie", "lily"], "sleepy": ["river", "will", "bella"],
+}
+
+
+def cast_voices(cut):
+    """{speaker key: voice id}: explicit first, else the archetype's pool, a different voice each, genders balanced."""
+    used, genders, out = set(), {"m": 0, "f": 0, "n": 0}, {}
+    for c in cut["cast"]:
+        v = c.get("voice") or {}
+        if v.get("cast"):
+            out[c["key"]] = v["cast"]
+            used.add(v["cast"])
+    for c in cut["cast"]:
+        if c["key"] in out:
+            continue
+        v = c.get("voice") or {}
+        pool = [n for n in POOLS.get(v.get("archetype") or "", []) if V[n][0] not in used]
+        if not pool:
+            pool = [n for n in V if V[n][0] not in used]
+        least = min(genders[V[n][1]] for n in pool)
+        pick = next(n for n in pool if genders[V[n][1]] == least) if os.environ.get("STORY_TTS_BALANCE", "1") == "1" else pool[0]
+        out[c["key"]] = V[pick][0]
+        used.add(V[pick][0])
+        genders[V[pick][1]] += 1
+    return out
+
+
 # ------------------------------------------------------------------ provider: ElevenLabs v3 Text-to-Dialogue
 
 def elevenlabs_v3_dialogue(cut, lines, out_dir):
-    voices = {c["key"]: (c.get("voice") or {}).get("voiceId") for c in cut["cast"]}
+    voices = cast_voices(cut) if os.environ.get("STORY_TTS_CAST", "natural") == "natural" else {c["key"]: (c.get("voice") or {}).get("voiceId") for c in cut["cast"]}
     inputs = []
     for line in lines:
         vid = voices.get(line["speaker"])
         if not vid:
             raise SystemExit(f"no voice for {line['speaker']}")
-        tags = "".join(f"[{d}] " for d in line["direction"][:2])
+        # (one light tag at most: stacked tags made the reads sound performed)
+        tags = "".join(f"[{d}] " for d in line["direction"][:1])
         inputs.append({"text": f"{tags}{line['text']}", "voice_id": vid})
     chars = sum(len(i["text"]) for i in inputs)
     left, sub = remaining_characters()
@@ -97,7 +149,7 @@ def elevenlabs_v3_dialogue(cut, lines, out_dir):
         raise SystemExit(f"ElevenLabs: the take needs {chars} characters, {left} left, reserve {RESERVE}: not spent")
     seed = int(os.environ.get("STORY_TTS_SEED", "7"))
     d = _post("https://api.elevenlabs.io/v1/text-to-dialogue/with-timestamps?output_format=mp3_44100_128",
-              {"inputs": inputs, "model_id": "eleven_v3", "settings": {"stability": 0.0}, "seed": seed})
+              {"inputs": inputs, "model_id": "eleven_v3", "settings": {"stability": STABILITY}, "seed": seed})
     mp3 = os.path.join(out_dir, "take.mp3")
     open(mp3, "wb").write(base64.b64decode(d["audio_base64"]))
     json.dump({"segments": d.get("voice_segments", []), "alignment": d.get("alignment") or {}, "chars": chars, "seed": seed,
@@ -136,11 +188,11 @@ def elevenlabs_v3_dialogue(cut, lines, out_dir):
         if words:
             t0, t1 = min(t0, words[0]["t0"]), max(t1, words[-1]["t1"])
         timed.append({**line, "t0": round(t0, 3), "t1": round(t1, 3), "words": words})
-    return mp3, timed, {"provider": "elevenlabs_v3_dialogue", "model": "eleven_v3", "characters": chars, "seed": seed}
+    return mp3, timed, {"provider": "elevenlabs_v3_dialogue", "model": "eleven_v3", "characters": chars, "seed": seed, "stability": STABILITY, "voices": voices}
 
 
 PROVIDERS = {"elevenlabs_v3_dialogue": elevenlabs_v3_dialogue}
-TEMPO = float(os.environ.get("STORY_TTS_TEMPO", "1.08"))
+TEMPO = float(os.environ.get("STORY_TTS_TEMPO", "1.0"))  # (owner 12-19: natural pace; 1.08 sounded hurried)
 
 
 def tempo(out_dir, factor=TEMPO):

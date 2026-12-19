@@ -3279,6 +3279,8 @@ const walkOf = (slug: string): number => {
     const reactiveOff = typeof location !== "undefined" && new URLSearchParams(location.search).get("reactive") === "off";
     const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false || reactiveOff ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
     const reactive = new ReactiveLayer({tier: reactiveTier()});
+    /** STORY-DIRECTOR: the camera is a film's, unseen by the animals (`setCameraUnseen`). */
+    let cameraUnseen = false;
     let reactiveQueries: ReactiveWorldQueries | null = null;
     let reactiveMs = 0;
     let reactiveInputs = 0;
@@ -6701,8 +6703,9 @@ const walkOf = (slug: string): number => {
             hours: hoursNow(),
             night: lighting.daylight.night,
             weather: reactiveWeather,
-            camera: {x: camera.position.x, y: camera.position.y, z: camera.position.z},
-            cameraZooming: cameraZoomingNow(),
+            // (STORY-DIRECTOR: a film's camera, unseen, is no camera to them: `setCameraUnseen`)
+            camera: cameraUnseen ? null : {x: camera.position.x, y: camera.position.y, z: camera.position.z},
+            cameraZooming: cameraUnseen ? false : cameraZoomingNow(),
             sight: queries.sight,
             refuge: queries.refuge,
             longCalls: longCallsNow(worldMs() / 1000),
@@ -19580,6 +19583,10 @@ const walkOf = (slug: string): number => {
         setNearCone: (cone) => setNearCone(cone),
         // V2 replay: the ground's standing plants drawn smaller round these spots, to nothing at them (`near-detail.ts`).
         setGroundClear: (spots) => nearDetail?.setClear(spots),
+        // STORY-DIRECTOR: the animals take no notice of the camera (a story film's lens; see the reactive step's camera).
+        setCameraUnseen: (unseen) => {
+            cameraUnseen = unseen;
+        },
         // V2 replay: the scene is flying its own camera (a replay's flight to its act): a shot leaves the view alone until it lands.
         flying: () => Boolean(flight),
         // V2 replay: the view an act is clear from, as the scene's own replay finds it: the polar that sees the focus over

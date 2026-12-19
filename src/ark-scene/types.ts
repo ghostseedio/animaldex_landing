@@ -1051,6 +1051,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */
     setGroundClear?: (spots: Array<{x: number; z: number; r: number}> | null) => void;
+    /**
+     * STORY-DIRECTOR (owner 2026-12-19, "the swan is running backwards"): a film's camera is not there for the animals: none
+     * watches it, comes to look or backs off from it (the back-off is a deliberate step backwards). Off: as the Ark is.
+     */
+    setCameraUnseen?: (unseen: boolean) => void;
     /** V2 replay: whether the scene is flying its own camera now (a replay's flight to its act). */
     flying?: () => boolean;
     /** V2 replay (the probes): what the last `sightOf` line met first. */
