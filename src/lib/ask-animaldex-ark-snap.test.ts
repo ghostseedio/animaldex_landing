@@ -293,3 +293,31 @@ test("SNAP-ROBUST: a still that is not a plain photo of it says what it shows; a
     assertEquals(turn.allowed.request, REQ);
     assertEquals(parseArkSnapOffer({on: true, snap: {...SNAP, state: {...SNAP.state, sight: {shown: "selfie"}}}})?.snap?.state.shown, null);
 });
+
+// LEVEL-PERKS (owner 2026-12-19; migration 20270241100000): the card's level sets the films and new photos a day.
+test("LEVEL-PERKS: the day's films and photos; used up, none is offered (a ready still stays); no media, as before", () => {
+  const media = (films: number, photos: number) => ({ level: 23, films_day: 4, photos_day: 14, films_left: films, photos_left: photos });
+  const offer = parseArkSnapOffer({ ...ROW, media: media(2, 5) })!;
+  assertEquals(offer.media, { level: 23, filmsDay: 4, photosDay: 14, filmsLeft: 2, photosLeft: 5 });
+  assertEquals(parseArkSnapOffer({ ...ROW, media: { level: 3 } })!.media, undefined, "a broken media reads as none");
+  const turn = { greeting: false, sent: false, requestId: REQ, povId: POV, clipId: CLIP };
+  const plain = arkSnapPrompt(parseArkSnapOffer(ROW), turn);
+  const left = arkSnapPrompt(offer, turn);
+  assertEquals(left.lines, plain.lines, "with some left: the very same lines");
+  assertEquals(left.allowed, plain.allowed);
+  const noFilms = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 5) }), turn);
+  assertEquals(noFilms.allowed.clip, null);
+  assertEquals(noFilms.allowed.request, REQ);
+  assert(!noFilms.lines.join("\n").includes(CLIP));
+  assertStringIncludes(noFilms.lines.join("\n"), "all the films you can today (4)");
+  const none = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 0) }), turn);
+  assertEquals(none.allowed, { snap: ID, request: null, pov: null, clip: null, events: [] });
+  const text = none.lines.join("\n");
+  assert(!text.includes(REQ) && !text.includes(POV) && !text.includes(CLIP), "no new photo or film offered");
+  assertStringIncludes(text, fence({ snap: ID }));
+  assertStringIncludes(text, "all the new photos and films you can today (14 photos, 4 films)");
+  // A hello with no fresh still and nothing left: no selfie is forced (no request to make).
+  const hello = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 0) }), { ...turn, greeting: true, selfie: true });
+  assertEquals(hello.ensure, null);
+  assertEquals(arkSnapPrompt(parseArkSnapOffer(ROW), { ...turn, greeting: true, selfie: true }).ensure, { kind: "request", id: REQ });
+});

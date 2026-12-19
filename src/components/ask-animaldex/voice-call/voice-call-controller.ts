@@ -33,6 +33,8 @@ import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-
 import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing} from "@/components/ask-animaldex/voice-call/call-listener";
 import {CallServerListener, type CallTranscribe} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import type {CallCopy} from "@/lib/ask-animaldex/call-copy";
+import {firstSnapSpecInReply} from "@/lib/ark-snap-call";
+import type {AskSnapSpec} from "@/lib/ask-animaldex/visuals";
 import type {CallClip} from "@/lib/ask-animaldex/call-events";
 
 export type CallPhase = "starting" | "listening" | "thinking" | "speaking" | "voiceUsedUp" | "failed";
@@ -54,6 +56,11 @@ export type CallState = {
     startedAt: number;
     /** Not listening until unmuted; the animal can still finish speaking. */
     isMuted: boolean;
+    /**
+     * SNAP-FIX (2026-12-19): the photo, view or film the animal sent with its last answer, shown over the call until the next one or
+     * a tap on its cross (iOS `AnimalVoiceCallController.media`). It is in the chat with the reply too.
+     */
+    media: AskSnapSpec | null;
 };
 
 /** Sends what they said as a chat turn; call frames go to `onEvent`; resolves with the answer's text, or null. */
@@ -87,7 +94,8 @@ export class VoiceCallController {
         spokenWords: [],
         timings: null,
         startedAt: Date.now(),
-        isMuted: false
+        isMuted: false,
+        media: null
     };
     private readonly subscribers = new Set<() => void>();
     private running = false;
@@ -193,6 +201,11 @@ export class VoiceCallController {
         this.microphone.stop();
         // Nothing plays until the next call wakes it (in its own click).
         void this.params.context.suspend().catch(() => undefined);
+    }
+
+    /** The cross on the picture over the call. */
+    dismissMedia() {
+        if (this.state.media) this.set({media: null});
     }
 
     /** Tapping the animal while it talks: it stops, and it listens. */
@@ -368,6 +381,9 @@ export class VoiceCallController {
             return;
         }
         this.set({said: askReplyWordsOf(reply).join(" ")});
+        // A picture with the answer: over the call as it arrives (it is in the chat with the reply too).
+        const media = firstSnapSpecInReply(reply);
+        if (media) this.set({media});
         if (this.turnHeard) {
             // The rest of the voice is queued; it plays out unless interrupted.
             await this.voice.finishStream();

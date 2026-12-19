@@ -11,14 +11,16 @@
  */
 
 import React, {useContext, useMemo, useState} from "react";
+import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
 import ArkStoryCardView from "@/components/ask-animaldex/ark-story-card";
 import OrderCard from "@/components/ask-animaldex/order-card";
+import OrderAroundToggle, {orderShowsAround} from "@/components/ask-animaldex/order-around-toggle";
 import {ArkCircleLink} from "@/components/ark/ark-circle";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Link from "@/app/[locale]/_components/link";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
-import {browserCardRpc, createOrderReader, type OrderRead} from "@/lib/ark-cards/reads";
+import {browserCardRpc, createOrderReader, setOrderNotify, type OrderRead} from "@/lib/ark-cards/reads";
 import type {ArkCard} from "@/lib/ark-cards/types";
 
 export default function ArkCardBlock({card}: {card: ArkCard}) {
@@ -28,6 +30,7 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const replaysFlag = useAppFeatureFlag("ark_order_replays", false);
     const circleFlag = useAppFeatureFlag("ark_circle", false);
     const locale = context?.locale || "en";
+    const match = useMatchWords();
     const [letDecide, setLetDecide] = useState(false);
 
     const read = useMemo<OrderRead | null>(() => {
@@ -37,6 +40,13 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
             return rpc ? createOrderReader(rpc, locale)(shown) : null;
         };
     }, [context?.readOrder, locale]);
+
+    // The bell on an open order (`voyage_animal_order_notify_v1`): stored as the signed-in person; false where there is no client (a fixture page).
+    const notify = useMemo(() => async (orderId: string, on: boolean) => {
+        const rpc = await browserCardRpc();
+        return rpc ? setOrderNotify(rpc, orderId, on) : false;
+    }, []);
+    const photoWords = useMemo(() => ({caption: context?.snapCaption ?? null, taking: context?.snapTaking ?? null, filming: context?.snapFilming ?? null}), [context?.snapCaption, context?.snapTaking, context?.snapFilming]);
 
     // A page that shows fixtures says what is on (`cardFlags`); everywhere else the server's switches decide.
     const cardsOn = flags?.cards ?? cardsFlag;
@@ -48,7 +58,7 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
 
     switch (card.variant) {
         case "order":
-            return <OrderCard initial={card} words={words} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} />;
+            return <OrderCard initial={card} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(card.order) ? <OrderAroundToggle /> : null} />;
         case "circle_link":
             return circleOn ? <ArkCircleLink card={card} onOpen={context.openCircle ?? null} /> : null;
         case "circle":

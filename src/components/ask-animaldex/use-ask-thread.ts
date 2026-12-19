@@ -33,6 +33,7 @@ import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/pe
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import {decodeMentionChoices, type MentionChoices} from "@/lib/ark-mention-choices";
 import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
@@ -239,6 +240,8 @@ type StreamEvent = {
     bond?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
+    /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
+    mention_choices?: unknown;
     /** Animal Bond: `{capture_id, intent, label, request_id}` (`intent-chip.ts`). */
     intent_chip?: unknown;
     /** 3.6 Ark cards (`ark_card`, CONTRACT-CARDS §1.1): the cards this turn created (the order, the needs strip, the Circle link). */
@@ -560,7 +563,8 @@ export function useAskThread(params: {
             failureKind?: AskFailureKind,
             offered?: AskNext | null,
             intentChip?: AskIntentChip | null,
-            arkCards?: unknown[]
+            arkCards?: unknown[],
+            mentionChoices?: MentionChoices | null
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -581,6 +585,8 @@ export function useAskThread(params: {
                 ...(!failed && intentChip ? {intentChip} : {}),
                 // Kept with the reply it came with (as the intent chip is), so a reload draws it again and polling resumes.
                 ...(!failed && arkCards?.length ? {arkCards} : {}),
+                // SHOWCASE: what it could do about the animal they @mentioned alone: one row under the newest reply (not kept past the page).
+                ...(!failed && mentionChoices ? {mentionChoices} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -617,6 +623,10 @@ export function useAskThread(params: {
                 call: Boolean(options.onCallEvent),
                 chatBlocks: callbacks.current.chatBlocks,
                 snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+                // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
+                // AROUND-ME: the radar block (the owner's own card chat).
+                showcase: callbacks.current.chatBlocks,
+                around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                 arkCard: callbacks.current.ownerChat,
                 nextChip: callbacks.current.nextChip
@@ -724,7 +734,8 @@ export function useAskThread(params: {
                         // Never on a call (the server sends none; nothing is drawn there either).
                         options.onCallEvent ? null : decodeAskNext(event.next),
                         options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip),
-                        options.onCallEvent ? undefined : storedArkCards(event.cards)
+                        options.onCallEvent ? undefined : storedArkCards(event.cards),
+                        options.onCallEvent ? null : decodeMentionChoices(event.mention_choices)
                     );
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
@@ -911,6 +922,8 @@ export function useAskThread(params: {
                         richColumns: callbacks.current.richColumns,
                         chatBlocks: callbacks.current.chatBlocks,
                         snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+                        showcase: callbacks.current.chatBlocks,
+                        around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                         nextChip: callbacks.current.nextChip
                     }),

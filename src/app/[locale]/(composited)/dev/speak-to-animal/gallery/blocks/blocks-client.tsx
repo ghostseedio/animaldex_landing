@@ -91,6 +91,7 @@ function readFixtureClip(): ArkSnap {
         takenAt: new Date(Date.now() - 30_000).toISOString(),
         activity: "moving",
         kind: "clip",
+        shown: null,
         videoUrl: "/images/home/ark/talk-komodo.mp4",
         posterUrl: poster,
         seconds: 7
@@ -108,6 +109,7 @@ function readFixtureSnapNow(): ArkSnap {
         takenAt: new Date(Date.now() - 60_000).toISOString(),
         activity: "asleep",
         kind: "still",
+        shown: null,
         videoUrl: null,
         posterUrl: null,
         seconds: null
@@ -128,6 +130,7 @@ function readFixtureSnap(snapId: string): Promise<ArkSnap | null> {
         takenAt: new Date(Date.now() - 40 * 60_000).toISOString(),
         activity: "asleep",
         kind: "still",
+        shown: null,
         videoUrl: null,
         posterUrl: null,
         seconds: null

@@ -7,7 +7,7 @@
 #   WEB=/path/to/landing-checkout   (default: the checkout this script lives in; lane web-chat-port, 2026-12-18)
 #
 # What goes where (source = $APP/supabase/functions/_shared/):
-#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
+#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
@@ -91,7 +91,9 @@ def lib_text(rel: str) -> bytes:
 
 
 lib_files = {}
-for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn"]:
+# (mentions: the @mention binding, the aimed order and the mention's lines; web-match-2 prompt-copy, 2026-12-19. Its `reach.ts` import is a
+#  type only: the web's reach.ts is its own twin (web atlas), hand-adapted.)
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
 # The Bond diary (lane web-chat-port): the diary's Orders facts, the practice line and the friendship rows. It was a hand copy; it is a sync now.
 lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"

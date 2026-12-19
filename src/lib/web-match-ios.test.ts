@@ -96,6 +96,6 @@ test("the zoo's care: the Ark line says why, and no upkeep warning while it last
 
 test("no \"See my place on the Ark\" next chip: the web chat never offers the `ark` kind (the apps' server stopped too)", () => {
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
-    assert.match(route, /arkAlive: false,/);
-    assert.doesNotMatch(route, /arkAlive: arkChat\?\.noted\.self === "self"/);
+    // (The input has no `arkAlive` any more: the app's server dropped the kind from NEXT_TYPES, and so did the web's next.ts.)
+    assert.doesNotMatch(route, /arkAlive/);
 });

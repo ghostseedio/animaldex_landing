@@ -12,7 +12,12 @@
  * next thing at a time.
  */
 
-export const ASK_NEXT_TYPES = ["ask", "ark", "training", "trial", "catch"] as const;
+/**
+ * `ark` is no longer offered by the server (owner 2026-12-18: no "See my place on the Ark" chip) but a stored or older reply may still
+ * carry it. `see`, `lesson`, `domain` and `chart` are the SHOWCASE / SNAP-ROBUST offers (owner 2026-12-19): a picture or film from the
+ * Ark, its lesson explained, how it works in one real area of life, one of its real charts. Each tap sends the label as the message.
+ */
+export const ASK_NEXT_TYPES = ["ask", "ark", "training", "trial", "catch", "see", "lesson", "domain", "chart"] as const;
 export type AskNextType = typeof ASK_NEXT_TYPES[number];
 
 /** What `done.next` carries, as the server checked it against the options it offered. */
@@ -32,7 +37,7 @@ export function decodeAskNext(raw: unknown): AskNext | null {
 
 /** A tap sends the label as their message (the animal then answers it, with its in-chat card). */
 export function askNextSendsMessage(type: AskNextType): boolean {
-    return type === "ask" || type === "training" || type === "trial";
+    return type === "ask" || type === "training" || type === "trial" || type === "see" || type === "lesson" || type === "domain" || type === "chart";
 }
 
 /** The ones that open a place carry the up-right arrow: the Ark, the camera. */
@@ -71,7 +76,7 @@ export type AskNextTap =
 export const ASK_NEXT_CATCH_HREF = "/app/capture";
 
 /**
- * What a tap does: ask, training and trial send the chip's words as the
+ * What a tap does: ask, training, trial, see, lesson, domain and chart send the chip's words as the
  * person's message; ark opens the Ark on this species (the panel beside the
  * chat when there is one, else the Ark page focused on it); catch opens the
  * capture screen.

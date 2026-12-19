@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * "Gather nearby animals" and "Ask the animals nearby" on the owner's own Ark
- * card (lane gather-srv). Loaded when the card's More opens, so the Ark page
+ * "Gather nearby animals" on the owner's own Ark card (lane gather-srv; one entry since
+ * 2026-12-19, as iOS: the sheet has an optional "Ask them something…" field, empty gathers
+ * them, a question asks them). Loaded when the card's More opens, so the Ark page
  * does not carry it; nothing shows unless gatherings are on for this reader.
  */
 
@@ -21,7 +22,6 @@ export default function ArkGatheringEntry({animalId, name, locale}: {animalId: s
     return (
         <div className="mt-2.5 flex gap-2 md:pl-[3.75rem]" data-testid="ark-card-gather">
             <button type="button" onClick={() => setKind("gather")} className={button}>{words.gather}</button>
-            <button type="button" onClick={() => setKind("ask")} className={button}>{words.ask}</button>
             {kind ? (
                 <Suspense fallback={null}>
                     <ArkGatheringSheet target={{animalId}} name={name} locale={locale} initialKind={kind} onClose={() => setKind(null)} />

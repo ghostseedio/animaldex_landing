@@ -167,3 +167,30 @@ test("stream guard: an action line never shows, not even its first half, and the
   assertEquals(whole.text.includes("Runs"), false);
   assertEquals(whole.text.includes("rest by my den"), true);
 });
+
+test("guard: a fenced block (an Ark photo's id) passes whole; prose around it is still filtered (SNAP-SHOW 12-19)", () => {
+  const fence = '```animaldex-snap\n{"snap":"ab5c9377-bf93-40e2-a613-f8f486e4c6b8"}\n```';
+  const answer = `Asleep on my high perch, feathers tucked, neighbours dozing nearby.\n\n${fence}`;
+  assertEquals(bondGuardText(answer).text, answer);
+  const request = '```animaldex-snap\n{"request":"3e179511-d86c-4f26-aa19-0a500b8d21af","kind":"pov"}\n```\n';
+  const mixed = `I missed you so much. Look where I am.\n\n${request}You forgot about me.\nSleep well.`;
+  const out = bondGuardText(mixed).text;
+  assert(out.includes(request), out);
+  assertEquals(out.includes("missed"), false);
+  assertEquals(out.includes("forgot"), false);
+  assert(out.includes("Look where I am.") && out.includes("Sleep well."), out);
+});
+
+test("stream guard: a photo block streams through and the whole keeps it, never emptied", () => {
+  const answer = 'Hang on, I\'ll snap you one.\n\n```animaldex-snap\n{"request":"3e179511-d86c-4f26-aa19-0a500b8d21af"}\n```';
+  const guard = new BondReplyGuard();
+  let shown = "";
+  for (let i = 1; i <= answer.length; i++) {
+    const next = guard.visible(answer.slice(0, i));
+    assert(next.startsWith(shown), `never shrinks at ${i}`);
+    shown = next;
+  }
+  const whole = guard.whole(answer);
+  assert(whole.text.startsWith(shown));
+  assertEquals(whole.text, answer);
+});

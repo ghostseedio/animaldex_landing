@@ -16,13 +16,14 @@
  * route, from the reader's spoken replies (iOS `speakAnimalChatReply`).
  */
 
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import dynamic from "next/dynamic";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {primeCallAudio} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
+import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {callCopy} from "@/lib/ask-animaldex/call-copy";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
@@ -48,7 +49,10 @@ export default function AskVoiceCallButton({
     send,
     stop,
     onOpen,
-    onCallChange
+    onCallChange,
+    snapContext = null,
+    closeLabel,
+    info = null
 }: {
     threadKey: string;
     animalName: string;
@@ -68,6 +72,12 @@ export default function AskVoiceCallButton({
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
     onCallChange?: (open: boolean) => void;
+    /** The chat's own picture context: a photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19). */
+    snapContext?: AnimalChatBlockContextValue | null;
+    /** "Close", for the cross on that picture. */
+    closeLabel?: string;
+    /** The small "i" by the animal's name on the call (its lesson's explanation, or the AI notice alone). */
+    info?: ReactNode;
 }) {
     const [asset, setAsset] = useState<TalkingModelAsset | null>(null);
     const [open, setOpen] = useState(false);
@@ -170,6 +180,9 @@ export default function AskVoiceCallButton({
                         cancelAsk={cancelAsk}
                         speak={speak}
                         serverHearing={serverHearing}
+                        snapContext={snapContext}
+                        closeLabel={closeLabel}
+                        info={info}
                         onClose={() => setOpen(false)}
                     />,
                     document.body

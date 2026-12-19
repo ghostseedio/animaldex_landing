@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/acts.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/acts.ts (app commit 6741573f5). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; ~/AnimalDex-work/animal-commands/DESIGN.md §2.1, §3): what one animal can be
 // ordered to do, as the turn read sees it: its OWN catalog acts (data: order-acts.json, generated in the landing repo
@@ -52,6 +52,7 @@ const FIXED_GLOSS: Readonly<Record<string, string>> = {
   fight: "a kind",
   approach: "a kind",
   befriend: "make friends with a kind",
+  follow: "a mentioned animal",
   build_nest: "nest or den",
   play: "play with another",
   hunt: "go hunting",
@@ -218,7 +219,7 @@ const LISTING_STATE: AnimalState = {
 /// The vocabulary of one animal (its kind's slug): its catalog acts first (what only its kind does), then the acts the
 /// will engine says its body allows; at most 40. Null when the will engine has no row for the kind: nothing can be
 /// judged for it, so nothing is asked.
-export function vocabularyOf(slug: string | null | undefined, options: { befriend?: boolean } = {}): OrderVocabulary | null {
+export function vocabularyOf(slug: string | null | undefined, options: { befriend?: boolean; mentions?: boolean } = {}): OrderVocabulary | null {
   if (!slug) return null;
   const catalog = catalogActsOf(slug);
   const profile = profileOf("", slug, catalog);
@@ -229,7 +230,11 @@ export function vocabularyOf(slug: string | null | undefined, options: { befrien
     if (fixed && !stands[fixed]) stands[fixed] = act.id;
   }
   // (`befriend`, lane F-BEFRIEND: listed only when the chat offers it, ark-orders/befriend.ts; absent, the list is what it was.)
-  const listed = willVocabulary(profile, { ...LISTING_STATE, zone: profile.species.zone }, VOCABULARY_MOST + 8, { befriend: options.befriend === true })
+  // (`follow`, lane SERVER-MENTIONS: listed only when the message mentions another animal; absent, the list is what it was.)
+  const listed = willVocabulary(profile, { ...LISTING_STATE, zone: profile.species.zone }, VOCABULARY_MOST + 8, {
+    befriend: options.befriend === true,
+    ...(options.mentions === true ? { mentions: true } : {}),
+  })
     .filter((entry) => !NEVER_LISTED.has(entry.id) && !stands[entry.id])
     // (A catalog id that another catalog id already stands in for is not listed twice: preen_stretch beside groom_self.)
     .filter((entry) => !(CATALOG_STANDS_FOR[entry.id] && stands[CATALOG_STANDS_FOR[entry.id]] !== entry.id))

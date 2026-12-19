@@ -150,3 +150,13 @@ test("the client opts in with intent (Animal Bond): owner chat only, before rich
     assert.equal((askTurnVisuals({...params, intent: false}).supported_visuals ?? []).includes("intent"), false);
     assert.equal((askTurnVisuals({ownerVisuals: null, richColumns: null}).supported_visuals ?? []).includes("intent"), false);
 });
+
+test("SHOWCASE / SNAP-ROBUST (2026-12-19): see, lesson, domain and chart are chips that say their words as the message", () => {
+    for (const type of ["see", "lesson", "domain", "chart"] as const) {
+        assert.deepEqual(decodeAskNext({type, label: "  Show me   your spot "}), {type, label: "Show me your spot"});
+        assert.equal(askNextSendsMessage(type), true);
+        assert.equal(askNextOpensPlace(type), false);
+        assert.deepEqual(askNextTapAction({type, label: "How does this work in music?"}, {hasArkPanel: false, arkSlug: null}), {kind: "send", text: "How does this work in music?"});
+        assert.equal(askNextTapBody({type, label: "x"}, {speciesProfileId: "sp-1", captureId: null}).type, type);
+    }
+});

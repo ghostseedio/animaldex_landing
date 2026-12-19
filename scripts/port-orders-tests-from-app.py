@@ -61,6 +61,9 @@ PORTS = [
     ("animal-order-words-locales.test.ts", "src/lib/ask-animaldex-orders-words-locales.test.ts", []),
     ("animal-reply-length-orders.test.ts", "src/lib/ask-animaldex-orders-reply-length.test.ts", [("replyLengthFor", "askReplyLengthFor")]),
     ("ark-orders/ark-orders.test.ts", "src/lib/ask-animaldex-orders-units.test.ts", []),
+    # @mention orders (lane SERVER-MENTIONS): the judge's reasons for an aimed one. (ark-orders/mentions.test.ts also tests the hints and the
+    # edge's mention-suggestions endpoint: the web carries its binding tests by hand, src/lib/ask-animaldex-orders-mentions.test.ts.)
+    ("ark-will/mentions.test.ts", "src/lib/ask-animaldex-orders-mentions-will.test.ts", []),
     # Friendship and the diary (lane web-chat-port): the befriend act's words, vocabulary and gate, the will's judge for it, and the
     # Bond diary's Orders, practice and friendship rows.
     ("animal-order-befriend.test.ts", "src/lib/ask-animaldex-orders-befriend.test.ts", []),

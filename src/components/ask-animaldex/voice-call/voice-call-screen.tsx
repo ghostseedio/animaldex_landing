@@ -11,8 +11,10 @@
  * round it, mute beside it and the red end button. Always dark, as the app's.
  */
 
-import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
+import CallSnapMedia from "@/components/ask-animaldex/voice-call/call-snap-media";
+import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
@@ -36,7 +38,8 @@ const IDLE_STATE: CallState = {
     spokenWords: [],
     timings: null,
     startedAt: Date.now(),
-    isMuted: false
+    isMuted: false,
+    media: null
 };
 
 const noSubscription = () => () => undefined;
@@ -56,6 +59,9 @@ export default function VoiceCallScreen({
     cancelAsk,
     speak,
     serverHearing = false,
+    snapContext = null,
+    closeLabel = "Close",
+    info = null,
     onClose
 }: {
     animalName: string;
@@ -68,6 +74,15 @@ export default function VoiceCallScreen({
     speak?: CallSpeak;
     /** The server's recognizer may hear them (a signed-in reader): Firefox's turns, and talking over the animal where the browser's recognizer cannot. */
     serverHearing?: boolean;
+    /**
+     * The chat's own picture context: a photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19). Left
+     * out: no pictures on this call.
+     */
+    snapContext?: AnimalChatBlockContextValue | null;
+    /** "Close", for the cross on that picture. */
+    closeLabel?: string;
+    /** The small "i" by the animal's name (iOS `AnimalCallInfoButton`): its lesson's explanation, ending on the AI notice. */
+    info?: ReactNode;
     onClose: () => void;
 }) {
     const copy = callCopy(locale);
@@ -178,6 +193,7 @@ export default function VoiceCallScreen({
             data-testid="animal-voice-call"
         >
             <CallBackdrop scene={scene} />
+            <CallSnapMedia spec={state.media} context={snapContext} closeLabel={closeLabel} onClose={() => controller?.dismissMedia()} />
             <div className="relative flex h-full flex-col" style={{paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)"}}>
                 {/* Top */}
                 <div className="flex items-center px-4 pt-1.5">
@@ -185,7 +201,11 @@ export default function VoiceCallScreen({
                         <ChevronDownIcon size={16} />
                     </RoundButton>
                     <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-2">
-                        <p className="max-w-full truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
+                        <div className="flex max-w-full items-center justify-center gap-1.5">
+                            <p className="min-w-0 truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
+                            {/* The "AI" tag became a small "i" (owner, 2026-12-19, as the chat's hero): the AI notice is in the sheet it opens. */}
+                            {info}
+                        </div>
                         <div className="flex items-center gap-1.5">
                             <span className="h-1.5 w-1.5 rounded-full" style={{backgroundColor: LIME, boxShadow: `0 0 6px ${LIME}`}} />
                             <LiveClock startedAt={state.startedAt} format={copy.live} />

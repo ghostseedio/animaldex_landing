@@ -247,7 +247,7 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
         }
         : null), [currentId, subject, openSwitcher, switcherOpen, renderMenu, talk, avatarUrl, words.ark.appNav.yourAnimals, words.list.captureAnAnimal, words.list.takePhoto, words.list.uploadFromRoll, othersUnread, coarsePointer, onCaptureFile, profileName, rows.length, askAnotherAnimal, openAnimalInPlace]);
 
-    const arkSubject = useMemo(() => ({slug: currentSlug, name: currentAnimal, speciesProfileId: currentId}), [currentSlug, currentAnimal, currentId]);
+    const arkSubject = useMemo(() => ({slug: currentSlug, name: currentAnimal, speciesProfileId: currentId, captureId}), [currentSlug, currentAnimal, currentId, captureId]);
     if (!current || !page) return null;
     return (
         <div

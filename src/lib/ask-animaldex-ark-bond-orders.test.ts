@@ -102,7 +102,7 @@ test("order replays (R1-settle): the causes parse only on the Orders event kinds
 test("fire and orders (SIM-EVENTS): the engine's own interrupted order_settled (smoke | fire) reads back from the diary", () => {
   for (const [reason, what] of [["smoke", "smelled_smoke_so_i_stopped_and_got_away_from_the_fire"], ["fire", "a_wildfire_came_so_i_stopped_and_fled_the_flames"]]) {
     const p = parseBondDiary([row("order_settled", "actor", "interrupted", reason)]);
-    assert.equal(p[0].outcome, "interrupted");
-    assert.equal(bondDiaryWhat(p[0]), what);
+    assert.deepEqual(p[0].outcome, "interrupted");
+    assert.deepEqual(bondDiaryWhat(p[0]), what);
   }
 });

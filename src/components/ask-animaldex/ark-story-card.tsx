@@ -105,7 +105,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
             {card.title ? <p className="m-0 font-display text-[20px] font-extrabold uppercase leading-6 tracking-wide text-white">{card.title}</p> : null}
             {replayOpen && replay?.state === "ready" && replay.token ? (
                 <Suspense fallback={<GettingReplay label={words.replay.loading} />}>
-                    <OrderReplayEmbed replay={replay} beats={[]} words={words} locale={locale} startMs={startMs} onClose={() => setReplayOpen(false)} />
+                    <OrderReplayEmbed replay={replay} beats={[]} words={words} locale={locale} startMs={startMs} onClose={() => setReplayOpen(false)} posterUrl={card.posterUrl} artUrl={card.animal?.iconUrl ?? null} />
                 </Suspense>
             ) : poster && (card.posterUrl || canPlay) ? (
                 // eslint-disable-next-line @next/next/no-img-element

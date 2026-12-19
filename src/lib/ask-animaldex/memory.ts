@@ -15,10 +15,11 @@ import "server-only";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {requestAskJSONObject} from "@/lib/ask-animaldex/providers";
 import {parseAskMemoryFacts, type AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
-import {buildAskMemoryDeltaPrompts, memoryMinLength, parseAskMemoryDelta, type AskMemoryRevealedStep} from "@/lib/ask-animaldex/companion";
+import {buildAskMemoryDeltaPrompts, EXCLUDED_MEMORY_FACT, memoryMinLength, parseAskMemoryDelta, type AskMemoryRevealedStep} from "@/lib/ask-animaldex/companion";
 import {createAskFollowUp, loadAskJourneyNote, saveAskJourney} from "@/lib/ask-animaldex/chat-records-server";
 import {applyLifeSimActions, lifeSimActions, loadRecentRevealedSteps} from "@/lib/ask-animaldex/ark-sim";
 import {applyBondToneDelta, type BondProfileAdmin, parseBondToneDelta, withBondToneRequest} from "@/lib/ask-animaldex/ark-bond-profile";
+import {applyPersonStyle, parsePersonStyle, withPersonStyleRequest} from "@/lib/ask-animaldex/chat-mind";
 
 export type {AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
 
@@ -98,6 +99,11 @@ export async function rememberAskTurn(params: {
     /** Animal Bond (bond_profile, `ark-bond-profile.ts`): the same call also returns a small tone delta for this card's animal. Absent: the prompt is as it was. */
     bondTone?: {captureId: string} | null;
     /**
+     * CHAT-MIND (`chat-mind.ts`, chat_mind on for this account): the same call also returns how this message shows they like to talk
+     * (`person_style`), merged into their own profile by `apply_animal_chat_person_style_v1`. Absent: the memory prompt is as it was.
+     */
+    personStyle?: {teen: boolean} | null;
+    /**
      * Life sim (docs/life-sim/CONTRACT.md sections 5 and 6), as the apps'
      * `rememberFromTurn` (edge 5a1ff095): the same call also hears how their
      * recent revealed steps went, and whether the problem with this animal
@@ -136,7 +142,8 @@ export async function rememberAskTurn(params: {
             revealedSteps,
             focusSensitiveCheck: checkedFocus ? {problem: checkedFocus.focus} : null
         });
-        const prompts = params.bondTone ? withBondToneRequest(memoryPrompts) : memoryPrompts;
+        const toned = params.bondTone ? withBondToneRequest(memoryPrompts) : memoryPrompts;
+        const prompts = params.personStyle ? withPersonStyleRequest(toned, {teen: params.personStyle.teen}) : toned;
         const raw = await requestAskJSONObject({systemPrompt: prompts.system, userPrompt: prompts.user});
         if (!raw) return;
         const knownIds = new Set(params.existing.map((fact) => fact.id).filter((id): id is string => Boolean(id)));
@@ -149,6 +156,11 @@ export async function rememberAskTurn(params: {
         const toneDelta = params.bondTone ? parseBondToneDelta((raw as Record<string, unknown>).bond_tone) : null;
         if (params.bondTone && toneDelta) {
             tasks.push(applyBondToneDelta(service as unknown as BondProfileAdmin, {userId, captureId: params.bondTone.captureId, delta: toneDelta}));
+        }
+        // CHAT-MIND: how this message shows they like to talk, kept to what may be stored (never-keep words, teen rules).
+        if (params.personStyle) {
+            const style = parsePersonStyle((raw as Record<string, unknown>).person_style, {teen: params.personStyle.teen, excluded: EXCLUDED_MEMORY_FACT});
+            tasks.push(applyPersonStyle(service as unknown as Parameters<typeof applyPersonStyle>[0], userId, style));
         }
         if (lifeSim) {
             // The flag first, then the revisions (`applyLifeSimActions`).

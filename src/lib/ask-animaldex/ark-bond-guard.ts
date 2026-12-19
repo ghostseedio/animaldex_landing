@@ -1,4 +1,4 @@
-// Ported verbatim from the apps' supabase/functions/_shared/ark-bond-guard.ts (bond-chat lane; paths only).
+// Ported verbatim from the apps' supabase/functions/_shared/ark-bond-guard.ts (bond-chat lane; paths only; fenced blocks pass whole: SNAP-SHOW 2026-12-19).
 // Animal Bond: the reply post-filter (lane bond-chat; CONTRACT "Chat" rules; audit §2.6, addendum §5).
 //
 // Prompt rules ask for no guilt and no names; this makes sure. A deterministic, per-sentence filter on the animal's
@@ -174,8 +174,66 @@ export function bondSentenceEnds(text: string): number[] {
   return ends;
 }
 
+/// A fence line: "```" with or without a language ("```animaldex-snap", "```").
+const FENCE_LINE = /^\s*```/;
+
+/// The text cut into runs of prose and fenced blocks (opener line through closing line, or to the end while still open),
+/// each cut at a line start, in order. A fenced block is never a sentence (SNAP-SHOW, owner 2026-12-19: the guard read the
+/// `{"snap":"<uuid>"}` line of every Ark photo as a username and dropped it, so every photo arrived as an empty block).
+function fencedRuns(text: string): Array<{ text: string; fenced: boolean }> {
+  const runs: Array<{ text: string; fenced: boolean }> = [];
+  const lines = text.split(/(?<=\n)/);
+  let inFence = false;
+  let current = "";
+  let currentFenced = false;
+  const flush = () => {
+    if (current) runs.push({ text: current, fenced: currentFenced });
+    current = "";
+  };
+  for (const line of lines) {
+    // Only a whole line (its newline in, or the very end of the text) counts as an opener or a close.
+    const isFence = FENCE_LINE.test(line);
+    if (!inFence && isFence) {
+      flush();
+      currentFenced = true;
+      inFence = true;
+      current += line;
+      continue;
+    }
+    if (inFence) {
+      current += line;
+      if (line.trim() === "```") {
+        inFence = false;
+        flush();
+        currentFenced = false;
+      }
+      continue;
+    }
+    current += line;
+  }
+  flush();
+  return runs;
+}
+
 /// Filters complete text, sentence by sentence. A dropped sentence keeps only its line breaks (so paragraphs stay).
+/// Fenced blocks (a photo, a card) pass as they are.
 export function bondGuardText(raw: string, options: BondGuardOptions = {}): { text: string; hits: BondGuardHit[] } {
+  if (!raw.includes("```")) return bondGuardProse(raw, options);
+  const hits: BondGuardHit[] = [];
+  let out = "";
+  for (const run of fencedRuns(raw)) {
+    if (run.fenced) {
+      out += run.text;
+      continue;
+    }
+    const result = bondGuardProse(run.text, options);
+    out += result.text;
+    hits.push(...result.hits);
+  }
+  return { text: out, hits };
+}
+
+function bondGuardProse(raw: string, options: BondGuardOptions): { text: string; hits: BondGuardHit[] } {
   const hits: BondGuardHit[] = [];
   // A line that is only an action in asterisks goes whole, whatever sentences it runs (its line breaks stay).
   const text = raw.includes("*") || raw.includes("_")

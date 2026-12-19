@@ -58,7 +58,8 @@ test("a healthy part draws through the boundary exactly as it did", () => {
 
 test("the surfaces are wrapped where the chat draws them", () => {
     const conversation = read("src/components/ask-animaldex/ask-conversation.tsx");
-    for (const name of ["ark-circle-band", "ark-return-stack", "ark-needs-strip", "ark-message-cards"]) {
+    // (The needs strip left the thread on 2026-12-19: its rows live only in the Ark drawer.)
+    for (const name of ["ark-circle-band", "ark-return-stack", "ark-message-cards"]) {
         assert.ok(conversation.includes(`<SurfaceBoundary name="${name}"`), `${name} sits in a boundary`);
     }
     assert.match(read("src/components/ask-animaldex/animal-chat-blocks.tsx"), /<SurfaceBoundary name=\{`ark-card-\$\{card\.variant\}`\}[^>]*>\s*<Suspense/, "a card's lazy chunk is inside its boundary");

@@ -37,6 +37,8 @@ import {preParseOrder} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
 import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse";
+import {bindMention, mentionOutOfReachLines, type MentionRead, type MentionTarget} from "@/lib/ask-animaldex/ark-orders/mentions";
+import type {MentionReach} from "@/lib/ask-animaldex/ark-orders/reach";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/store";
 import {arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
@@ -193,6 +195,13 @@ export type ArkChatOrders = {
     requestId: string;
     /** Friendship (`ark-orders/befriend.ts`): the chat offers the act `befriend` (the vocabulary then lists it). Absent or false: the words are read as they were. */
     befriend?: boolean;
+    /**
+     * @mention orders (the apps' lane SERVER-MENTIONS, `ark-orders/mentions.ts`): what the database answered for the cards the message
+     * mentions (nobody's word but the card ids). An order aimed at one of them is aimed at THAT animal; one the asker cannot reach now
+     * makes no order and the animal says so honestly. `reachOf` (lane ORDER-DISTANCE, `order_reach` on and the atlas read): the measured
+     * distance to a `here` target; absent: the zone rule (`too_far_away`). Absent or no targets: the turn is what it was.
+     */
+    mentions?: {read: MentionRead | null; reachOf?: ((target: MentionTarget) => MentionReach | null) | null};
 };
 
 /**
@@ -269,7 +278,27 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             const fromWords = !turn.read && !fromRead
                 ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary, befriend: turn.orders.befriend === true})
                 : null;
-            const raw: RawOrder | null = fromRead ?? fromWords?.order ?? null;
+            let raw: RawOrder | null = fromRead ?? fromWords?.order ?? null;
+            // @mention orders (`ark-orders/mentions.ts`; the edge does the same, in the same order): an order aimed at a mentioned animal is
+            // aimed at THAT animal; one the asker cannot reach now (not aboard, gone, the other island, a fence) makes no order, and the
+            // animal says so honestly. Only the card's own Ark animal's read counts.
+            const mentionRead = turn.orders.mentions?.read ?? null;
+            if (mentionRead && mentionRead.actor.animalId === self.animalId && mentionRead.targets.length > 0) {
+                const bound = bindMention(raw, mentionRead, vocabulary.species.slug, turn.orders.mentions?.reachOf ?? null);
+                if (bound.kind === "aimed") raw = bound.raw;
+                else if (bound.kind === "out_of_reach") {
+                    raw = null;
+                    lines.push(...mentionOutOfReachLines(bound.target, bound.act));
+                    orderNotes = {...orderNotes, mention: {state: bound.target.state, act: bound.act}};
+                }
+                if (bound.kind === "aimed") {
+                    const reach = bound.raw.target_animal?.reach;
+                    orderNotes = {
+                        ...orderNotes,
+                        mention: {state: "here", act: bound.raw.act, aimed: Boolean(bound.raw.target_animal), ...(reach ? {reach_ok: reach.ok, walk_m: reach.walk_m, reach_m: reach.reach_m} : {})}
+                    };
+                }
+            }
             if (raw) {
                 orderTurn = await runOrderTurn({
                     admin,
@@ -289,7 +318,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                 // A command the rules already judged is a short reply from the small model: a light read, or a plain
                 // imperative that needed no read (DESIGN §8.3).
                 orderOnly = turn.read?.depth === "light" || (fromWords?.confident === true && !turn.read);
-                orderNotes = {order: {...orderTurn.note, only: orderOnly}, order_act: orderTurn.note.act, order_decision: orderTurn.note.decision};
+                orderNotes = {...orderNotes, order: {...orderTurn.note, only: orderOnly}, order_act: orderTurn.note.act, order_decision: orderTurn.note.decision};
                 if (orderTurn.put.ok) orderRequestIdForCards = await orderRequestId(turn.orders.requestId);
                 // The judge's own trust change, once, never waited on (the edge runs it after its response).
                 void orderTurn.commit().catch(() => undefined);

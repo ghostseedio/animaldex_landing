@@ -155,11 +155,13 @@ test("a report says it is one, and what was attached, without the media", () => 
     assert.equal(describeStepMedia(["u/steps/s/a.jpg", "u/steps/s/b.png"]), "2 photos");
 });
 
-test("the Warmup is offered once, in the first conversation, while it is not passed", () => {
+test("the Warmup is offered once a conversation, on any day, while it is not passed", () => {
     const progress = {warmup: {available: true, passed: false}};
     assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 0, offeredInConversation: false}).may_offer, true);
     assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 1, offeredInConversation: false}).may_offer, true);
-    assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 2, offeredInConversation: false}).may_offer, false);
+    // Owner 2026-12-19: after it explains its lesson, any day (it was the first day only).
+    assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 2, offeredInConversation: false}).may_offer, true);
+    assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 9, offeredInConversation: false}).may_offer, true);
     assert.equal(companionWarmup({ownerProgress: progress, daysTalked: 0, offeredInConversation: true}).may_offer, false);
     assert.deepEqual(
         companionWarmup({ownerProgress: {warmup: {available: true, passed: true}}, daysTalked: 0, offeredInConversation: false}),
@@ -180,7 +182,8 @@ test("the step rules: plain words, no proof, no refusal, no lesson check, Trials
     assert.equal(/something else that still does your\s+lesson, it counts the same/.test(rules), true);
     assert.equal(/ask them one specific question/.test(rules), true);
     assert.equal(/offer\s+your own Trials instead, with the trial card/.test(rules), true);
-    assert.equal(/may offer it once, with the training card/.test(rules), true);
+    assert.equal(/offering it once, with the training card/.test(rules), true);
+    assert.equal(/only in a reply where you have just explained\s+your lesson/.test(rules), true);
     assert.equal(/never offer it again in this conversation/.test(rules), true);
     // Gone in 3.2: the lesson check before the Power, and the card after a done step.
     assert.equal(/lesson check|lesson_check/i.test(rules), false);
@@ -212,7 +215,9 @@ test("the system prompt carries the loop on the owner's chat only, and the opt-o
 
 test("on a call nothing is set, offered or drawn; visitors and groups set no steps either", () => {
     const call = buildAskStreamingSystemPrompt({scope: "species", mode: "auto", animalName: "Lion", call: true, supportedVisuals: []});
-    assert.equal(call.includes("This is a voice call: set no steps, offer no Warmup, Trials or debates"), true);
+    assert.equal(call.includes("This is a voice call: set no steps, offer no Trials or debates"), true);
+    // The Warmup only in words, after its lesson (owner 2026-12-19); a yes is the unspoken training card.
+    assert.equal(call.includes("Your Warmup on a call"), true);
     assert.equal(call.includes("Helping them with their life"), false);
     assert.equal(call.includes("TRIAL: <the step"), false);
     assert.equal(call.includes("Your Trials, unasked"), false);
