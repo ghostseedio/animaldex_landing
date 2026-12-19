@@ -14,7 +14,7 @@ export type ArkDialogueWord = {text: string; start: number; end: number};
  */
 export type ArkDialogueWho = {mine: boolean | null; owned: boolean | null; nickname: string | null; ownerName: string | null};
 
-const UNKNOWN_WHO: ArkDialogueWho = {mine: null, owned: null, nickname: null, ownerName: null};
+export const UNKNOWN_WHO: ArkDialogueWho = {mine: null, owned: null, nickname: null, ownerName: null};
 
 export type ArkDialogueLine = {
     n: number;
