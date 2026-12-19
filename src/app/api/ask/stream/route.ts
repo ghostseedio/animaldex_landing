@@ -196,6 +196,7 @@ import {
     buildNextOptions,
     extractNextLine,
     nextOptionsLines,
+    ORDER_CHIP_VISUAL,
     type NextOffer,
     type NextOption,
     type NextType
@@ -1399,7 +1400,7 @@ export async function POST(request: Request) {
                         charts: chartMenu(animalCharts ?? {}),
                         capped: nextSeen.capped === true,
                         // CHAT-TUNE: one real order is the best offer when they ask how it is (never beside a bond chip: one offer a reply).
-                        ...((arkChat?.orderChoices.length ?? 0) > 0 && (arkChat?.intents.length ?? 0) === 0 ? {orders: arkChat!.orderChoices} : {})
+                        ...((arkChat?.orderChoices.length ?? 0) > 0 && (arkChat?.intents.length ?? 0) === 0 && Array.isArray(body.supported_visuals) && body.supported_visuals.includes(ORDER_CHIP_VISUAL) ? {orders: arkChat!.orderChoices} : {})
                     }
                 }
                 : {})
