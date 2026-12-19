@@ -704,11 +704,10 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     }, [liveConfig, controlling, sayControl]);
     // ARK-PERIL "Guide it live" (`?guide=1` with `?focus=<its id>`): the peril card's button opens the Ark on the animal and starts
     // steering it, once, when the room offers control. Only the reader's own animal; anything else is the plain focus.
+    // (Kept small: the page's static JavaScript is at its budget, ark-page-weight.test.ts. The id is the animal's own, lowercase.)
     const guideDone = useRef(false);
     useEffect(() => {
-        if (!guideAsked || guideDone.current || !ready || !focusOn || !arkLooksLikeAnimalId(focusOn) || !offersControl(liveConfig)) return;
-        const id = focusOn.toLowerCase();
-        const animal = snapshot?.animals.find((a) => a.id.toLowerCase() === id && a.mine) ?? null;
+        const animal = guideAsked && !guideDone.current && ready && offersControl(liveConfig) ? snapshot?.animals.find((a) => a.mine && a.id === focusOn) : null;
         if (!animal) return;
         guideDone.current = true;
         void startControl(animal);
