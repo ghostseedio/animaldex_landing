@@ -11,7 +11,8 @@ import {NextResponse} from "next/server";
  *   POST {action: "hear", capture_id, said, choices, question}                                     -> {ok, pick}
  *
  * Nothing is decided here and nothing is written. Before the function is deployed (404), switched off for this person (`ark_aware`,
- * `ark_aware_testers_only`), signed out, or on any failure the body is `{ok:false}` and the page draws nothing new.
+ * `ark_aware_testers_only`), signed out, or refused the body is `{ok:false}` and the page draws nothing new and stops until the screen is
+ * opened again; a server or network trouble is a 502 (the page tries again a little later).
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -52,10 +53,13 @@ export async function POST(request: Request) {
             cache: "no-store",
             signal: request.signal
         });
+        // The function is not there yet (404), or says no (4xx): off, and the page stops until the screen is opened again. A server
+        // trouble (5xx) or a network one is the page's to try again a little later.
+        if (upstream.status >= 500) return json({ok: false, error: "unavailable"}, 502);
         if (!upstream.ok) return json({ok: false}, 200);
         const answer = await upstream.json().catch(() => null) as unknown;
         return json(answer && typeof answer === "object" ? answer : {ok: false}, 200);
     } catch {
-        return json({ok: false}, 200);
+        return json({ok: false, error: "unavailable"}, 502);
     }
 }

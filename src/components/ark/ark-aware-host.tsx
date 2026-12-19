@@ -31,6 +31,7 @@ import {
     awareLookBody,
     awareMayLook,
     awareModeOf,
+    AWARE_DEFAULT_GAP_S,
     awareNextDelayMs,
     awareQuizDone,
     decodeAwareLook
@@ -197,6 +198,7 @@ export default function ArkAwareHost() {
         let stopped = false;
         let timer = 0;
         let lastAt: number | null = null;
+        let failures = 0;
         startedAt.current = Date.now();
         const schedule = (ms: number) => {
             if (!cancelled && !stopped) timer = window.setTimeout(() => void look(), ms);
@@ -225,8 +227,17 @@ export default function ArkAwareHost() {
                 presence: {mode, typing: busy.typing, speaking: busy.speaking, since_input_s: (now - (lastInput ?? startedAt.current)) / 1000},
                 guide
             });
-            const answer = decodeAwareLook(await postAware(body));
+            const raw = await postAware(body);
             if (cancelled) return;
+            // A network or server trouble (nothing came back): again a little later, three times at most in a row.
+            if (raw === null) {
+                failures += 1;
+                if (failures >= 3) stopped = true;
+                else schedule(awareNextDelayMs(AWARE_DEFAULT_GAP_S));
+                return;
+            }
+            failures = 0;
+            const answer = decodeAwareLook(raw);
             // Off for this person (or not signed in, or the function is not there yet): nothing is drawn until the screen is opened again.
             if (!answer.ok) {
                 stopped = true;
