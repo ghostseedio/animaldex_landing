@@ -1397,7 +1397,9 @@ export async function POST(request: Request) {
                         lesson: Boolean(species?.power?.principleName),
                         domains: crossDomainTitles(await lessonChartDataPending.catch(() => ({visualization: null, dynamics: null})).then((lesson) => lesson.dynamics)),
                         charts: chartMenu(animalCharts ?? {}),
-                        capped: nextSeen.capped === true
+                        capped: nextSeen.capped === true,
+                        // CHAT-TUNE: one real order is the best offer when they ask how it is (never beside a bond chip: one offer a reply).
+                        ...((arkChat?.orderChoices.length ?? 0) > 0 && (arkChat?.intents.length ?? 0) === 0 ? {orders: arkChat!.orderChoices} : {})
                     }
                 }
                 : {})

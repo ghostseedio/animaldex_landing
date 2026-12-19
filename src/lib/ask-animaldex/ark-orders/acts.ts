@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/acts.ts (app commit 6741573f5). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/acts.ts (app commit 32a2ea596). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; ~/AnimalDex-work/animal-commands/DESIGN.md §2.1, §3): what one animal can be
 // ordered to do, as the turn read sees it: its OWN catalog acts (data: order-acts.json, generated in the landing repo
@@ -191,6 +191,8 @@ export type OrderVocabulary = {
   ids: string[];
   /// The prompt's one line: "id (gloss), id, ...".
   line: string;
+  /// Each listed id's plain gloss ("" for an id that is plain as it stands), for callers that word an act themselves.
+  glosses: Record<string, string>;
   /// This kind's catalog acts (all of them, for the judge), whether or not they were listed.
   catalog: CatalogAct[];
   /// A fixed act's id -> the kind's own catalog id for it (groom -> groom_self), for turning the parse's word into its.
@@ -242,6 +244,7 @@ export function vocabularyOf(slug: string | null | undefined, options: { befrien
   const gloss = (id: string) => CATALOG_GLOSS[id] ?? FIXED_GLOSS[id] ?? (catalog.some((act) => act.id === id) ? wordsOf(id) : "");
   return {
     ids: listed.map((entry) => entry.id),
+    glosses: Object.fromEntries(listed.map((entry) => [entry.id, gloss(entry.id)])),
     line: listed.map((entry) => {
       const text = gloss(entry.id);
       return text ? `${entry.id} (${text})` : entry.id;
