@@ -517,7 +517,8 @@ test("clip wiring: the block draws the player for a clip however it was named, t
     assert.match(blocks, /onFail=\{\(\) => setFailed\(true\)\}/);
     assert.match(blocks, /return snap \? <ChatSnapStill snap=\{snap\} \/> : null;/);
     assert.match(blocks, /if \(outcome\.state === "done"\) return <ChatSnapStill snap=\{outcome\.snap\} \/>;/);
-    assert.match(blocks, /clip=\{mode === "clip" \|\| mode === "replay"\}/);
+    // ARK-CLIPS (2026-12-19): a live clip waits in the stills' 4:5 slot; only a replay's is 9:16.
+    assert.match(blocks, /clip=\{mode === "replay" /);
     assert.match(blocks, /arkSnapRequestReader\.read\(requestId, mode\)/);
     const clip = readFileSync("src/components/ask-animaldex/ark-snap-clip.tsx", "utf8");
     assert.match(clip, /useFeedVideoSoundEnabled/);
