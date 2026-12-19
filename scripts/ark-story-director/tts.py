@@ -24,6 +24,7 @@ is refused when it would leave less than STORY_TTS_RESERVE characters (default 6
 import base64
 import json
 import os
+import shutil
 import ssl
 import subprocess
 import sys
@@ -345,11 +346,30 @@ def elevenlabs_lines(cut, lines, out_dir):
     left, sub = remaining_characters()
     if chars > left - RESERVE:
         raise SystemExit(f"ElevenLabs: {chars} characters needed, {left} left, reserve {RESERVE}: not spent")
+    os.makedirs(out_dir, exist_ok=True)
     tagged = EL_MODEL.startswith("eleven_v3") or EL_MODEL.startswith("eleven_v4")
     parts = []
+    # (STORY_TTS_REUSE=<an earlier voice dir>: a line already voiced there, same speaker, words and direction, is reused,
+    # so a trimmed or partly rewritten script re-voices only what changed)
+    reuse = {}
+    rdir = os.environ.get("STORY_TTS_REUSE")
+    if rdir and os.path.exists(os.path.join(rdir, "timeline.json")):
+        for old in json.load(open(os.path.join(rdir, "timeline.json")))["lines"]:
+            src = os.path.join(rdir, f"line-{old['k']:02d}.mp3")
+            if os.path.exists(src):
+                reuse[(old["speaker"], old["text"], tuple(old.get("direction", [])[:1]))] = src
     for i, line in enumerate(lines):
         wav = os.path.join(out_dir, f"line-{line['k']:02d}.wav")
         tag = f"[{line['direction'][0]}] " if tagged and line.get("direction") else ""
+        hit = reuse.get((line["speaker"], line["text"], tuple(line.get("direction", [])[:1])))
+        if hit:
+            mp3 = wav.replace(".wav", ".mp3")
+            shutil.copyfile(hit, mp3)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-af",
+                            "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=48000",
+                            "-ac", "1", wav], check=True)
+            parts.append((line, wav))
+            continue
         body = {"text": tag + line["text"], "model_id": EL_MODEL,
                 "previous_text": lines[i - 1]["text"] if i else None, "next_text": lines[i + 1]["text"] if i + 1 < len(lines) else None}
         d = _post(f"https://api.elevenlabs.io/v1/text-to-speech/{voices[line['speaker']]}/with-timestamps?output_format=mp3_44100_128", body)

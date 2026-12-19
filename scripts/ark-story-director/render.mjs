@@ -163,8 +163,16 @@ mkdirSync(shotDir, {recursive: true});
 if (!flag("skip-film")) {
     const data = path.join(out, ".data");
     mkdirSync(data, {recursive: true});
-    const voyage = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-story-director"}});
-    if (!voyage.ok) throw new Error(`/api/ark/voyage ${voyage.status}`);
+    // (the read of who is aboard, tried again on a network blip)
+    let voyage = null;
+    for (let attempt = 1; attempt <= 4 && !voyage?.ok; attempt++) {
+        voyage = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-story-director"}}).catch((e) => {
+            log(`/api/ark/voyage attempt ${attempt}: ${e.cause?.code ?? e.message}`);
+            return null;
+        });
+        if (!voyage?.ok) await new Promise((r) => setTimeout(r, 8000 * attempt));
+    }
+    if (!voyage?.ok) throw new Error(`/api/ark/voyage ${voyage?.status ?? "unreachable"}`);
     writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyage.arrayBuffer()));
     const site = path.join(root, ".ark-golden", "story-director");
     mkdirSync(site, {recursive: true});

@@ -26,7 +26,7 @@ BEFORE_TURN = 1.8   # silence before the turn
 TAIL = 0.7          # a beat held after its last word
 MIN_BEAT = 3.0
 SILENT_BEAT = 3.0
-END_CARD = 3.6
+END_CARD = 3.3
 
 
 def plan(cut, timeline):
@@ -61,6 +61,13 @@ def main(cut_path, voice_dir, out):
     cuts = json.load(open(cut_path))
     cut = cuts[0] if isinstance(cuts, list) else cuts
     tl = json.load(open(os.path.join(voice_dir, "timeline.json")))
+    # (each line's pause from the script as it is now: a retimed scene needs no new take)
+    script_lines = [ln for b in cut["beats"] for ln in b["lines"]]
+    for l, sl in zip(tl["lines"], script_lines):
+        if "pause" in sl:
+            l["pause"] = sl["pause"]
+        else:
+            l.pop("pause", None)
     p = plan(cut, tl)
     json.dump(p, open(f"{out}-plan.json", "w"), indent=1)
     sr = C.SR
