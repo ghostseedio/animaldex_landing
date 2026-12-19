@@ -79,8 +79,7 @@ export function closeArkTalk() {
     set(null);
 }
 
-/** Told of every change (the chat's hidden state, `ark-talk-bubbles.ts`, follows the chat this way). */
-export function subscribe(listener: () => void) {
+function subscribe(listener: () => void) {
     listeners.add(listener);
     return () => {
         listeners.delete(listener);

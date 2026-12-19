@@ -104,7 +104,7 @@ test("SPEECH-BUBBLES: the chat hides into the Ark's bubbles and back, without to
     assert.equal(arkTalkCollapsedNow(), true);
     closeArkTalk();
     assert.equal(arkTalkCollapsedNow(), false);
-    openArkTalk(zebra);
+    openArkTalk(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false}));
     assert.equal(arkTalkCollapsedNow(), false, "a Talk opens the chat");
     // The setting off: the chat is never hidden into bubbles.
     setArkTalkCollapsed(true);

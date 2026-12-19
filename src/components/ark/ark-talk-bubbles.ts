@@ -12,7 +12,7 @@
  */
 
 import {useSyncExternalStore} from "react";
-import {arkTalkNow, subscribe} from "@/components/ark/ark-talk-store";
+import {arkTalkNow, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 
 /** `ark.bubbles` in the locale files. */
 export type ArkBubbleWords = {label: string; hint: string; hide: string; open: string; placeholder: string; send: string};
@@ -24,22 +24,13 @@ let collapsedFor: unknown = null;
 let bubbles: {words: ArkBubbleWords; on: boolean} | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
+// (Every Talk makes a new target (`arkTalkTargetOf`), so closing the chat or opening another shows the next one.)
 const isCollapsed = () => collapsedFor !== null && collapsedFor === arkTalkNow().target;
-
-// (The chat closed: the next one opens shown, even for the same animal.)
-subscribe(() => {
-    if (collapsedFor !== null && !arkTalkNow().target) {
-        collapsedFor = null;
-        emit();
-    }
-});
 
 function listen(listener: () => void) {
     listeners.add(listener);
-    const off = subscribe(listener);
     return () => {
         listeners.delete(listener);
-        off();
     };
 }
 
@@ -57,6 +48,8 @@ export function arkTalkCollapsedNow(): boolean {
 }
 
 export function useArkTalkCollapsed(): boolean {
+    // (Read again when the chat's target changes too.)
+    useArkTalkTarget();
     return useSyncExternalStore(listen, isCollapsed, () => false);
 }
 
