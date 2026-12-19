@@ -1691,7 +1691,7 @@
             "lines": "Linjer",
             "made": "Ferdig",
             "moment": "En kort pause",
-            "stick": "Styrespak",
+            "stick": "Joystick",
             "senses": {
                 "sight": "Sett",
                 "smell": "Luktet",
@@ -1699,7 +1699,7 @@
                 "trail": "På sporet"
             },
             "remote": {
-                "line": "Styres av {name} · {doing}",
+                "line": "Ledes av {name} · {doing}",
                 "aPlayer": "en spiller",
                 "moment": "tar en kort pause",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Ser seg tilbake",
                 "wander_off": "Går sin vei"
             }
+        },
+        "guide": {
+            "button": "Led {name}",
+            "short": "Led",
+            "practice": "Øving · teller ikke",
+            "danger": "Fare i nærheten: led den i sikkerhet",
+            "stop": "Slutt å lede",
+            "order": "Utfører ordren din",
+            "back": "Tilbake til deg",
+            "talk": "Snakk eller gi en ordre",
+            "othersOnly": "Bare øving: den er ikke din",
+            "guiding": "Leder {name}"
         }
     },
     "talkPage": {

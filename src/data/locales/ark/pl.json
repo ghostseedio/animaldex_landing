@@ -1691,7 +1691,7 @@
             "lines": "Linie",
             "made": "Gotowe",
             "moment": "Chwilowy postój",
-            "stick": "Joystick",
+            "stick": "Drążek prowadzenia",
             "senses": {
                 "sight": "Zauważone",
                 "smell": "Wywęszone",
@@ -1699,7 +1699,7 @@
                 "trail": "Na tropie"
             },
             "remote": {
-                "line": "Steruje: {name} · {doing}",
+                "line": "Prowadzi go {name} · {doing}",
                 "aPlayer": "gracz",
                 "moment": "chwilowy postój",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Ogląda się",
                 "wander_off": "Odchodzi"
             }
+        },
+        "guide": {
+            "button": "Prowadź: {name}",
+            "short": "Prowadź",
+            "practice": "Trening · nie liczy się",
+            "danger": "Niebezpieczeństwo blisko: zaprowadź go w bezpieczne miejsce",
+            "stop": "Przestań prowadzić",
+            "order": "Wykonuje twój rozkaz",
+            "back": "Znów prowadzisz ty",
+            "talk": "Mów lub wydaj rozkaz",
+            "othersOnly": "Tylko trening: to nie twoje zwierzę",
+            "guiding": "Prowadzisz: {name}"
         }
     },
     "talkPage": {

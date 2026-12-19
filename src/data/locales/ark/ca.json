@@ -1691,7 +1691,7 @@
             "lines": "Línies",
             "made": "Fet",
             "moment": "Una breu pausa",
-            "stick": "Palanca de control",
+            "stick": "Palanca de guiatge",
             "senses": {
                 "sight": "Vist",
                 "smell": "Olorat",
@@ -1699,7 +1699,7 @@
                 "trail": "Al rastre"
             },
             "remote": {
-                "line": "Dirigit per {name} · {doing}",
+                "line": "Guiat per {name} · {doing}",
                 "aPlayer": "un jugador",
                 "moment": "fa una breu pausa",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Mira enrere",
                 "wander_off": "Se'n va"
             }
+        },
+        "guide": {
+            "button": "Guia {name}",
+            "short": "Guia",
+            "practice": "Pràctica · no compta",
+            "danger": "Perill a prop: guia'l cap a un lloc segur",
+            "stop": "Deixa de guiar",
+            "order": "Fent la teva ordre",
+            "back": "Torna a ser teu",
+            "talk": "Parla o dona una ordre",
+            "othersOnly": "Només pràctica: no és teu",
+            "guiding": "Guiant {name}"
         }
     },
     "talkPage": {

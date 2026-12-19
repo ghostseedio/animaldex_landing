@@ -13,6 +13,7 @@ import {arkBringerLabel, arkJoinLabels, type ArkLife} from "@/lib/ark-life";
 import type {ArkAnimalFounders, ArkFounder, ArkFounderStory} from "@/lib/ark-founders";
 import {ArkBringerNames, ArkBroughtByFounder, ArkFounderLink, ArkFounderStoryBlock, type ArkBringerEntry} from "@/components/ark/ark-founder-bits";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
+import {ARK_GUIDE_DANGER, arkGuideLabel, arkGuideWords} from "@/lib/ark-guide-words";
 import {arkLineageHasAny, arkLineageLine, arkThriveWords} from "@/lib/ark-thrive";
 import {ARK_ACTIVITY_ENGLISH, ARK_CARD_ENGLISH, arkRecordNoteFromLife, arkStatusSignature, arkStatusText, type ArkAnimalStatus, type ArkRecordNote} from "@/lib/ark-animal-status";
 import {arkHumanDays} from "@/lib/ark-human-time";
@@ -58,8 +59,6 @@ const ArkTimeLeft = lazy(() => import("@/app/[locale]/(composited)/ark/ark-time-
 const ArkCardPower = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-power"));
 /** The capture's setting chip, or "Born on the Ark" (owner 12-04): lazy, as the photo block is. */
 const ArkCardSetting = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-setting"));
-/** Practise its Power (owner 12-04, ARK-FOOD's step_skill): lazy, as the Power tile is. */
-const ArkCardPractise = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-practise"));
 
 /** Its day (lane ark-its-day): loaded only when opened. */
 const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day"));
@@ -220,12 +219,13 @@ type CardProps = {
     rest: string | null;
     following: boolean;
     onFollow: () => void;
-    /** Practice mode (decision 534, owner-only): steer this animal locally; only passed once the server said practice is on. */
-    onPractice?: () => void;
-    /** SURFACES resume15: a newcomer's steer (practice of an animal not theirs): the lead button, not the amber one. */
-    practiceLead?: boolean;
-    /** Player control (contract §5): steer this animal on the shared Ark; passed only for the reader's own animal while offered. */
-    onControl?: () => void;
+    /**
+     * GUIDE-MERGE (owner 2026-12-19): the ONE "Guide {name}" button, where Control, Steer and Practise it were. The page decides
+     * what it starts (its owner's: live guiding; anyone's while practice is offered: a practice run); absent: no button.
+     */
+    onGuide?: () => void;
+    /** A live peril on it: the same button in the danger colour (guiding it is the escape). */
+    guideDanger?: boolean;
     storyOpen: boolean;
     onStory: () => void;
     onClose: () => void;
@@ -279,7 +279,10 @@ function ArkCycler({cycle, words, locale, onStep, wide, small = false}: {cycle: 
 /** The chat icon of the short Talk label. */
 const CHAT_ICON = <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-4 3v-3H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z" /></svg>;
 
-function ArkTalkLabel({full, short}: {full: string; short: string}) {
+/** GUIDE-MERGE: the Guide button's icon (a compass needle), as the chat icon is Talk's. */
+const GUIDE_ICON = <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="7.5" /><path d="M12.8 7.2 11 11l-3.8 1.8L9 9z" /></svg>;
+
+function ArkTalkLabel({full, short, icon = CHAT_ICON}: {full: string; short: string; icon?: React.ReactNode}) {
     const boxRef = useRef<HTMLSpanElement | null>(null);
     const fullRef = useRef<HTMLSpanElement | null>(null);
     const [fits, setFits] = useState(true);
@@ -300,7 +303,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
                 <span aria-hidden="true" className="whitespace-nowrap">{full}</span>
             ) : (
                 <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap">
-                    {CHAT_ICON}
+                    {icon}
                     {short}
                 </span>
             )}
@@ -308,7 +311,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
     );
 }
 
-export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, practiceLead = false, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
+export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onGuide, guideDanger = false, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
     arkPerfCountRender();
     // Someone else's animal can be talked to as itself where the server says so; otherwise its kind, as before.
     const talkOthers = useArkTalkOn() && Boolean(onTalkAnimal) && !animal.mine;
@@ -390,6 +393,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const restWords = arkRestWords(rest, words.life.rest);
     const asleepNow = status?.activity === "sleeping" || (!status && asleep) || arkRestIsSleep(rest);
     const simple = words.simple;
+    const guideWords = arkGuideWords(words.guide);
+    const guideLabel = arkGuideLabel(words.guide, animal.name);
     // The next moves: talk to it, and as icons follow it, its life story, share (in the header row on a desktop, under the
     // status on a phone; the one not shown is out of the page, so each control is there once).
     // The card's actions (the owner, 12-05, UI clean-up: "keep main functions primary only"): Talk and Steer, with the
@@ -416,15 +421,19 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <span aria-hidden="true" className="hidden rtl:rotate-180 md:inline">→</span>
                     </Link>
                 )}
-                {onControl ? (
-                    <button type="button" onClick={onControl} className={`${pill} h-10 border border-primary-400 px-3 text-[12.5px] font-bold text-primary-100 hover:bg-primary-400/15`} data-testid="ark-card-control">
-                        Control
-                    </button>
-                ) : null}
-                {onPractice ? (
-                    <button type="button" onClick={onPractice} className={practiceLead ? `${pill} h-10 bg-primary-400 px-3.5 text-[12.5px] font-bold text-black hover:bg-primary-300` : `${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
-                        {/* (Owner 12-04: one word, "Steer"; the screen after it says practice or live.) */}
-                        Steer
+                {onGuide ? (
+                    // GUIDE-MERGE: one button, "Guide Luna" (the word alone where the name does not fit); in a peril the danger colour.
+                    <button
+                        type="button"
+                        onClick={onGuide}
+                        aria-label={guideLabel}
+                        title={guideDanger ? `${guideLabel} · ${guideWords.danger}` : guideLabel}
+                        className={`${pill} h-10 min-w-0 shrink px-3.5 text-[12.5px] font-bold md:max-w-[15rem] ${guideDanger ? "animate-pulse text-black motion-reduce:animate-none" : "border border-primary-400 text-primary-100 hover:bg-primary-400/15"}`}
+                        style={guideDanger ? {backgroundColor: ARK_GUIDE_DANGER, boxShadow: `0 0 14px ${ARK_GUIDE_DANGER}99`} : undefined}
+                        data-testid="ark-card-guide"
+                        data-danger={guideDanger ? "" : undefined}
+                    >
+                        <ArkTalkLabel full={guideLabel} short={guideWords.short} icon={GUIDE_ICON} />
                     </button>
                 ) : null}
                 {/* More (the owner, 12-05, UI clean-up: "anything secondary collapse it"): who brought it, its number, what it
@@ -591,8 +600,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         {animal.last_of_kind || animal.lone ? <p data-testid="ark-card-last-of-kind" className="text-[12px] font-semibold leading-snug text-[#ffe2a8]">{animal.last_of_kind ? words.life.lastOfKind : words.life.lone ?? "Lone founder"}</p> : null}
                         </div>
                         <div className="min-w-0 space-y-2 self-start">
-                        {/* Practise its Power (owner 12-04): its owner's, once ARK-FOOD's step_skill is on (the life read says so). */}
-                        {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} onOpen={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense> : null}
+                        {/* (GUIDE-MERGE: Practise its lesson is one option inside guide mode's practice now: `ark-guide-bar.tsx`.) */}
                         </div>
                     {text?.log.length ? (
                         <div className="min-w-0">

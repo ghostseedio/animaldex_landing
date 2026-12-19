@@ -30,6 +30,8 @@
  * JavaScript stays inside its budget).
  */
 
+import {requestArkGuide, setArkGuideDanger, useArkGuideDanger} from "@/lib/ark-guide";
+import {ARK_GUIDE_DANGER, arkGuideLabel, arkGuideWords, type ArkGuideWords} from "@/lib/ark-guide-words";
 import {lazy, Suspense, useEffect, useState, useSyncExternalStore} from "react";
 import ArkLifeSoFar from "@/app/[locale]/(composited)/ark/ark-life-so-far";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
@@ -42,7 +44,7 @@ import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/
 import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import ArkFocusPeril from "@/components/ark/ark-focus-peril";
 import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
-import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
+import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
 import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
@@ -345,7 +347,7 @@ function WorkingChip({band, words}: {band: ArkFocusBand; words: MatchWords}) {
     );
 }
 
-function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, onLearn, onPractise}: {
+function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, onLearn}: {
     subject: ArkFocusSubject;
     band: ArkFocusBand | null;
     lesson: ArkSpeciesCard | null;
@@ -356,8 +358,6 @@ function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, 
     locale: string;
     words: MatchWords;
     onLearn: (() => void) | null;
-    /** "Practise it": its chat (the panel's own way there). */
-    onPractise: (() => void) | null;
 }) {
     const name = lesson?.power?.name ?? null;
     const gains = decodeArkStatGains(life?.stat_gains);
@@ -385,9 +385,8 @@ function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, 
                     </Suspense>
                 ) : null}
                 <FocusGainsRow life={life} bundle={bundle} locale={locale} />
-                {stepSkill ? (
-                    <FocusPractise name={subject.name} stepSkill={stepSkill} slug={subject.modelSlug} bundle={bundle} onOpen={onPractise} />
-                ) : onLearn && band !== "prime" ? (
+                {/* (GUIDE-MERGE: Practise its lesson is one option inside guide mode's practice now, `ark-guide-bar.tsx`.) */}
+                {onLearn && band !== "prime" ? (
                     <button type="button" onClick={onLearn} className="inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300" style={{color: NEON}} data-testid="ark-focus-learn">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5" /></svg>
                         {words.focusLearn}
@@ -461,6 +460,28 @@ function Rhythm({rhythm, live, speciesProfileId, band, words, locale}: {rhythm: 
     );
 }
 
+// -- Guide (GUIDE-MERGE) ----------------------------------------------------------------------------------------------------
+
+/** Its owner's one "Guide {name}" (the word alone where the name does not fit); in a peril the danger colour. */
+function FocusGuideButton({name, words, danger, onGuide}: {name: string; words: Partial<ArkGuideWords> | null; danger: boolean; onGuide: () => void}) {
+    const label = arkGuideLabel(words, name);
+    const hint = arkGuideWords(words).danger;
+    return (
+        <button
+            type="button"
+            onClick={onGuide}
+            title={danger ? `${label} · ${hint}` : label}
+            data-testid="ark-focus-guide"
+            data-danger={danger ? "" : undefined}
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${danger ? "text-black motion-safe:animate-pulse" : "border text-white"}`}
+            style={danger ? {backgroundColor: ARK_GUIDE_DANGER} : {borderColor: NEON, color: NEON}}
+        >
+            <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M12.8 7.2 11 11l-3.8 1.8L9 9z" /></svg>
+            <span className="truncate">{label}</span>
+        </button>
+    );
+}
+
 // -- The panel's body -------------------------------------------------------------------------------------------------------
 
 export type ArkFocusSectionsProps = {
@@ -492,8 +513,24 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
         : null;
     // Practise its Power: the any-animal read's `step_skill` (its owner only), else the life story's.
     const stepSkill = own ? read?.stepSkill ?? life?.step_skill ?? null : null;
-    // "Practise it": the panel's own way to its chat (a phone steps back to it), else the chat beside, else its Talk page.
-    const onPractise = onLearn ?? (own && listening ? () => { if (emitArkChatRequest({kind: "talk", captureId: own.captureId})) taken(); } : null);
+    // GUIDE-MERGE: its owner's one "Guide {name}", first; the danger colour while a hunter is on it now (the escape).
+    const liveDanger = Boolean(own && read?.dangers?.some((hunter) => hunter.live));
+    useEffect(() => {
+        if (liveDanger) setArkGuideDanger(subject.animalId, true);
+    }, [liveDanger, subject.animalId]);
+    const guideDanger = useArkGuideDanger(own ? subject.animalId : null);
+    const guide = own ? (
+        <FocusGuideButton
+            name={subject.name}
+            words={bundle?.guide ?? null}
+            danger={guideDanger}
+            onGuide={() => {
+                const request = {kind: "start" as const, animalId: subject.animalId, escape: guideDanger, skill: stepSkill};
+                if (requestArkGuide(request)) taken();
+                else window.location.assign(`/ark?focus=${encodeURIComponent(subject.animalId.toLowerCase())}&guide=1`);
+            }}
+        />
+    ) : null;
     const centreArt = subject.kind || subject.name ? arkIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null;
     const draw = (section: ArkFocusSection) => {
         switch (section) {
@@ -523,7 +560,7 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
             case "goals":
                 return <Goals key={section} subject={subject} around={around} locale={locale} words={words} listening={listening} onTaken={taken} />;
             case "lesson":
-                return <Lesson key={section} subject={subject} band={band} lesson={reads?.lesson ?? null} life={life} stepSkill={stepSkill} bundle={bundle} locale={locale} words={words} onLearn={own ? onLearn : null} onPractise={onPractise} />;
+                return <Lesson key={section} subject={subject} band={band} lesson={reads?.lesson ?? null} life={life} stepSkill={stepSkill} bundle={bundle} locale={locale} words={words} onLearn={own ? onLearn : null} />;
             case "rhythm":
                 return <Rhythm key={section} rhythm={reads?.rhythm ?? null} live={read?.rhythm ?? null} speciesProfileId={subject.speciesProfileId} band={band} words={words} locale={locale} />;
             case "day":
@@ -550,6 +587,7 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
     };
     return (
         <div className={`flex flex-col gap-6 ${className}`} data-testid="ark-focus-sections" data-mine={own ? "1" : "0"}>
+            {guide}
             {ARK_FOCUS_SECTIONS.map(draw)}
         </div>
     );

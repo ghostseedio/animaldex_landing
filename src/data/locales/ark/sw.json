@@ -1691,7 +1691,7 @@
             "lines": "Mistari",
             "made": "Imekamilika",
             "moment": "Anasimama kidogo",
-            "stick": "Kijiti cha kuelekeza",
+            "stick": "Kijiti cha kuongoza",
             "senses": {
                 "sight": "Imeonwa",
                 "smell": "Imenusika",
@@ -1854,6 +1854,18 @@
                 "look_back": "Anatazama nyuma",
                 "wander_off": "Anaondoka"
             }
+        },
+        "guide": {
+            "button": "Mwongoze {name}",
+            "short": "Mwongoze",
+            "practice": "Mazoezi · hayahesabiwi",
+            "danger": "Hatari karibu: mwongoze mahali salama",
+            "stop": "Acha kumwongoza",
+            "order": "Anatekeleza amri yako",
+            "back": "Amerudi kwako",
+            "talk": "Ongea au toa amri",
+            "othersOnly": "Mazoezi tu: si wako",
+            "guiding": "Unamwongoza {name}"
         }
     },
     "talkPage": {

@@ -1691,7 +1691,7 @@
             "lines": "Garisan",
             "made": "Siap",
             "moment": "Berhenti sebentar",
-            "stick": "Kayu bedik",
+            "stick": "Batang bimbingan",
             "senses": {
                 "sight": "Dilihat",
                 "smell": "Dihidu",
@@ -1699,7 +1699,7 @@
                 "trail": "Dijejak"
             },
             "remote": {
-                "line": "Dikawal oleh {name} · {doing}",
+                "line": "Dibimbing oleh {name} · {doing}",
                 "aPlayer": "seorang pemain",
                 "moment": "berhenti sebentar",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Menoleh ke belakang",
                 "wander_off": "Beredar"
             }
+        },
+        "guide": {
+            "button": "Bimbing {name}",
+            "short": "Bimbing",
+            "practice": "Latihan · tidak dikira",
+            "danger": "Bahaya dekat: bimbing ke tempat selamat",
+            "stop": "Berhenti membimbing",
+            "order": "Melakukan arahan anda",
+            "back": "Kembali kepada anda",
+            "talk": "Bercakap atau beri arahan",
+            "othersOnly": "Latihan sahaja: bukan milik anda",
+            "guiding": "Membimbing {name}"
         }
     },
     "talkPage": {

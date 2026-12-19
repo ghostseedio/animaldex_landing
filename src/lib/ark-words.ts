@@ -449,6 +449,8 @@ export type ArkWords = {
     clip?: Partial<import("@/app/[locale]/(composited)/ark/ark-moment-clip-button").ArkMomentClipWords>;
     proOffer?: Partial<Record<string, string>>;
     steer?: Record<string, unknown>;
+    /** GUIDE-MERGE: the one "Guide {name}" button and guide mode (`lib/ark-guide-words.ts`), English key by key where a bundle lacks one. */
+    guide?: Partial<import("@/lib/ark-guide-words").ArkGuideWords>;
     /** Life so far on the card (lane BIO, `lib/ark-life-so-far.ts`), English key by key where a locale lacks one. */
     lifeSoFar?: Partial<ArkLifeSoFarWords>;
     metaTitle: string;

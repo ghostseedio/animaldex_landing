@@ -1691,7 +1691,7 @@
             "lines": "Mga linya",
             "made": "Tapos na",
             "moment": "Humihinto sandali",
-            "stick": "Joystick",
+            "stick": "Stick na panggabay",
             "senses": {
                 "sight": "Nakita",
                 "smell": "Naamoy",
@@ -1699,7 +1699,7 @@
                 "trail": "Sinusundan"
             },
             "remote": {
-                "line": "Pinapatakbo ni {name} · {doing}",
+                "line": "Ginagabayan ni {name} · {doing}",
                 "aPlayer": "isang manlalaro",
                 "moment": "humihinto sandali",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Lumilingon",
                 "wander_off": "Lumalayo"
             }
+        },
+        "guide": {
+            "button": "Gabayan si {name}",
+            "short": "Gabayan",
+            "practice": "Pagsasanay · hindi bilang",
+            "danger": "May panganib: gabayan ito sa ligtas",
+            "stop": "Itigil ang paggabay",
+            "order": "Ginagawa ang utos mo",
+            "back": "Balik sa iyo",
+            "talk": "Magsalita o mag-utos",
+            "othersOnly": "Pagsasanay lang: hindi sa iyo",
+            "guiding": "Ginagabayan si {name}"
         }
     },
     "talkPage": {

@@ -1691,7 +1691,7 @@
             "lines": "引导线",
             "made": "完成",
             "moment": "暂停片刻",
-            "stick": "操控杆",
+            "stick": "引导摇杆",
             "senses": {
                 "sight": "看见",
                 "smell": "闻到",
@@ -1699,7 +1699,7 @@
                 "trail": "追踪中"
             },
             "remote": {
-                "line": "{name} 操控中 · {doing}",
+                "line": "由{name}引导 · {doing}",
                 "aPlayer": "某位玩家",
                 "moment": "暂停片刻",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "回头看",
                 "wander_off": "走开"
             }
+        },
+        "guide": {
+            "button": "引导{name}",
+            "short": "引导",
+            "practice": "练习 · 不计入",
+            "danger": "危险临近：引导它到安全处",
+            "stop": "停止引导",
+            "order": "正在执行你的命令",
+            "back": "交回给你",
+            "talk": "说话或下达命令",
+            "othersOnly": "仅限练习：它不是你的",
+            "guiding": "正在引导{name}"
         }
     },
     "talkPage": {

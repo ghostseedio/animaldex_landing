@@ -11,11 +11,12 @@ const card = read("src/app/[locale]/(composited)/ark/ark-animal-card.tsx");
 const power = read("src/app/[locale]/(composited)/ark/ark-card-power.tsx");
 const bars = read("src/ark-scene/selection-bars.ts");
 
-test("the card's actions: Talk and Steer with a More toggle; follow, its day, life story and share only under More", () => {
+test("the card's actions: Talk and Guide (GUIDE-MERGE: one button) with a More toggle; follow, its day, life story and share only under More", () => {
     const moves = card.slice(card.indexOf("    const moves = ("), card.indexOf("    const secondary = ("));
     const secondary = card.slice(card.indexOf("    const secondary = ("), card.indexOf("    // Who brought it, or whom it was born to"));
     assert.match(moves, /href=\{`\/talk\//);
-    assert.match(moves, /data-testid="ark-card-practice"/);
+    assert.match(moves, /data-testid="ark-card-guide"/);
+    for (const gone of ['data-testid="ark-card-practice"', 'data-testid="ark-card-control"']) assert.ok(!card.includes(gone), `${gone} merged into Guide`);
     assert.match(moves, /data-testid="ark-card-more-toggle"/);
     // On a phone Talk is the chat icon and one word, Steer's size; "Talk to a …" from md when it fits.
     assert.match(moves, /<span aria-hidden="true" className="flex items-center gap-1\.5 whitespace-nowrap md:hidden">\{CHAT_ICON\}\{simple\?\.talk \?\? "Talk"\}<\/span>/);

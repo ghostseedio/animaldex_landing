@@ -1691,7 +1691,7 @@
             "lines": "선",
             "made": "완료",
             "moment": "잠시 멈추는 중",
-            "stick": "조종 스틱",
+            "stick": "안내 스틱",
             "senses": {
                 "sight": "목격",
                 "smell": "냄새",
@@ -1699,7 +1699,7 @@
                 "trail": "추적 중"
             },
             "remote": {
-                "line": "{name} 조종 중 · {doing}",
+                "line": "{name} 님이 안내 중 · {doing}",
                 "aPlayer": "어떤 플레이어",
                 "moment": "잠시 멈추는 중",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "뒤돌아봐요",
                 "wander_off": "떠나요"
             }
+        },
+        "guide": {
+            "button": "{name} 안내하기",
+            "short": "안내하기",
+            "practice": "연습 · 기록되지 않아요",
+            "danger": "위험이 가까워요: 안전한 곳으로 안내하세요",
+            "stop": "안내 그만하기",
+            "order": "명령을 수행하는 중",
+            "back": "다시 직접 안내해요",
+            "talk": "말하거나 명령하세요",
+            "othersOnly": "연습만 가능: 내 동물이 아니에요",
+            "guiding": "{name} 안내 중"
         }
     },
     "talkPage": {

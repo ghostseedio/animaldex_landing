@@ -175,6 +175,7 @@ import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from 
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed, type OrdersAdmin} from "@/lib/ask-animaldex/ark-orders/gate";
+import {guidedFromRequest, guidedPromptLines} from "@/lib/ask-animaldex/ark-guided";
 import {mentionPromptLines, mentionsFromRequest} from "@/lib/ask-animaldex/ark-mentions-chat";
 // SHOWCASE (owner 2026-12-19): the choices under a bare @mention, with their measured distance; real charts; around-me.
 import type {MentionChoices} from "@/lib/ask-animaldex/ark-orders/mention-choices";
@@ -1497,8 +1498,14 @@ export async function POST(request: Request) {
             ...personMindLines(mind, {audience: isVisit ? "visitor" : publicChat ? "public" : "owner", teen})
         ]
         : [];
+    // GUIDE-MERGE (`ark-guided.ts`, the app's _shared twin): its person is guiding it on the Ark right now (the page's guide mode), so it
+    // knows and answers as one being led; only in the owner's own card thread with its animal alive aboard. Old pages never send it.
+    const guidedNow = !isGreeting && speaksAsAnimal && ownsCapture && !isVisit && Boolean(subject.captureId) && arkChat?.noted.self === "self" && arkSelfFacts?.status === "alive"
+        ? guidedFromRequest((body as {guided?: unknown}).guided)
+        : null;
+    const guidedLines = guidedNow ? guidedPromptLines(guidedNow) : [];
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines];
+        const extra = [...mindLines, ...guidedLines, ...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({

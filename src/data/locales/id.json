@@ -6925,7 +6925,7 @@
       "lines": "Garis",
       "made": "Selesai",
       "moment": "Berhenti sebentar",
-      "stick": "Tuas kemudi",
+      "stick": "Tuas pemandu",
       "senses": {
         "sight": "Terlihat",
         "smell": "Tercium",
@@ -6933,7 +6933,7 @@
         "trail": "Dilacak"
       },
       "remote": {
-        "line": "Dikendalikan {name} · {doing}",
+        "line": "Dipandu oleh {name} · {doing}",
         "aPlayer": "seorang pemain",
         "moment": "berhenti sebentar",
         "doing": {
@@ -7088,6 +7088,18 @@
         "look_back": "Menoleh ke belakang",
         "wander_off": "Pergi sendiri"
       }
+    },
+    "guide": {
+      "button": "Pandu {name}",
+      "short": "Pandu",
+      "practice": "Latihan · tidak dihitung",
+      "danger": "Bahaya dekat: pandu ke tempat aman",
+      "stop": "Berhenti memandu",
+      "order": "Menjalankan perintahmu",
+      "back": "Kembali padamu",
+      "talk": "Bicara atau beri perintah",
+      "othersOnly": "Hanya latihan: bukan milikmu",
+      "guiding": "Memandu {name}"
     }
   },
   "seo": {

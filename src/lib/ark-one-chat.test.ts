@@ -150,9 +150,10 @@ test("every Talk on the web Ark opens the panel; the Talk page's link is only th
     const card = code(`${ARK}/ark-animal-card.tsx`);
     // The card's Talk is a button on the web Ark; the Link is the branch with no handler (the apps' embed).
     assert.match(card, /\) : placeholder \? null : onTalkAnimal \? \(/);
-    assert.equal(count(card, "href={`/talk/${animal.model_slug}`}"), 2, "the embed's Link and the practise nudge's fallback href");
-    assert.equal(count(card, /onTalkAnimal\(animal, (true|false|!animal\.mine)\)/g), 4, "Talk itself, Talk to its kind (yours: its own card's chat), the practise nudge, the step's release block");
-    assert.equal(count(card, /onTalkAnimal\(animal, !animal\.mine\)/g), 3, "yours opens its own card's chat; only someone else's falls back to its kind");
+    // (GUIDE-MERGE: the practise nudge moved into guide mode's practice, `ark-guide-bar.tsx`.)
+    assert.equal(count(card, "href={`/talk/${animal.model_slug}`}"), 1, "the embed's Link");
+    assert.equal(count(card, /onTalkAnimal\(animal, (true|false|!animal\.mine)\)/g), 3, "Talk itself, Talk to its kind (yours: its own card's chat), the step's release block");
+    assert.equal(count(card, /onTalkAnimal\(animal, !animal\.mine\)/g), 2, "yours opens its own card's chat; only someone else's falls back to its kind");
     assert.doesNotMatch(card, /\[data-testid="ark-card-talk-itself"\] \{ display: none/, "the global hiding rule went with the dock");
 
     const release = code(`${ARK}/ark-release.tsx`);

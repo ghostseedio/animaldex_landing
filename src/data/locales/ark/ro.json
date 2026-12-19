@@ -1691,7 +1691,7 @@
             "lines": "Linii",
             "made": "Gata",
             "moment": "Mă opresc o clipă",
-            "stick": "Joystick",
+            "stick": "Manetă de ghidare",
             "senses": {
                 "sight": "Văzut",
                 "smell": "Mirosit",
@@ -1699,7 +1699,7 @@
                 "trail": "Pe urmele lui"
             },
             "remote": {
-                "line": "Controlat de {name} · {doing}",
+                "line": "Ghidat de {name} · {doing}",
                 "aPlayer": "un jucător",
                 "moment": "se oprește o clipă",
                 "doing": {
@@ -1854,6 +1854,18 @@
                 "look_back": "Se uită înapoi",
                 "wander_off": "Pleacă"
             }
+        },
+        "guide": {
+            "button": "Ghidează: {name}",
+            "short": "Ghidează",
+            "practice": "Exercițiu · nu contează",
+            "danger": "Pericol aproape: du-l la adăpost",
+            "stop": "Oprește ghidarea",
+            "order": "Îți îndeplinește ordinul",
+            "back": "Din nou la tine",
+            "talk": "Vorbește sau dă un ordin",
+            "othersOnly": "Doar exercițiu: nu e al tău",
+            "guiding": "Ghidezi: {name}"
         }
     },
     "talkPage": {

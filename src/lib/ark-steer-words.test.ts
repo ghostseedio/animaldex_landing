@@ -22,7 +22,7 @@ test("English: the locale file's ark.steer says what the HUD says when nothing i
     assert.equal(HUD_WORDS.prompts.prey("red fox"), "Red fox in reach: press Hunt");
     assert.equal(HUD_WORDS.prompts.courting("head bobbing", "Mallard"), "Head bobbing to the mallard");
     assert.deepEqual(steer.remote.doing, {...REMOTE_WORDS.doing});
-    assert.equal(remoteLine({clip: "hang", mode: "ground", speed: 0.2} as never, null), "Steered by a player · On its silk line");
+    assert.equal(remoteLine({clip: "hang", mode: "ground", speed: 0.2} as never, null), "Being guided by a player · On its silk line");
     // The practice panel's own words (I18N-2): English in the locale file is what the panel says by default.
     assert.deepEqual((steer as unknown as {panel: Record<string, string>}).panel, {...HUD_WORDS.panel});
 });

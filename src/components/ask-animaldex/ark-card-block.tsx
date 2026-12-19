@@ -10,7 +10,8 @@
  * Loaded lazily from `animal-chat-blocks.tsx`, so none of it is in the Ark page's static bundle.
  */
 
-import React, {useContext, useMemo, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
+import {setArkGuideDanger} from "@/lib/ark-guide";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
 import ArkStoryCardView from "@/components/ask-animaldex/ark-story-card";
@@ -50,6 +51,12 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     // ARK-PERIL: "You've got this" answers with the peril's newer card, which replaces this one in place.
     const [newer, setNewer] = useState<ArkCard | null>(null);
     const [supporting, setSupporting] = useState(false);
+    // GUIDE-MERGE: a live peril's warning marks its animal in danger, so its "Guide {name}" on the Ark is the danger colour too.
+    useEffect(() => {
+        if (card.variant !== "warning") return;
+        const id = card.actions.find((action) => action.type === "open_ark" && action.guide)?.animalId ?? null;
+        if (id) setArkGuideDanger(id, card.state === "live");
+    }, [card]);
 
     const read = useMemo<OrderRead | null>(() => {
         if (context?.readOrder !== undefined) return context.readOrder;

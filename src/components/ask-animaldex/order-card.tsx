@@ -18,7 +18,8 @@
  * static bundle does not import it.
  */
 
-import React, {lazy, Suspense, useCallback, useRef, useState, type CSSProperties, type ReactNode} from "react";
+import React, {lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode} from "react";
+import {arkGuideOrderSeen, useArkGuideWaiting} from "@/lib/ark-guide";
 import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {EtaRow} from "@/components/ask-animaldex/order-eta-parts";
 import OrderResultPhoto, {type OrderPhotoChatWords} from "@/components/ask-animaldex/order-photo";
@@ -333,7 +334,13 @@ export default function OrderCard({
 }) {
     const root = useRef<HTMLDivElement | null>(null);
     const onScreen = useOnScreen(root);
-    const {card, net, retry, poke} = useArkOrder({initial, read, active: onScreen});
+    // (GUIDE-MERGE: an order guiding waits on keeps being read even while the chat is tucked away, so guiding resumes when it settles.)
+    const awaited = useArkGuideWaiting()?.orderId === initial.order.orderId;
+    const {card, net, retry, poke} = useArkOrder({initial, read, active: onScreen || awaited});
+    // GUIDE-MERGE: a fresh order of the animal being guided pauses guiding while the Ark acts it; its result lets guiding resume.
+    useEffect(() => {
+        arkGuideOrderSeen({orderId: card.order.orderId, captureId: card.animal.captureId, createdAt: card.order.createdAt, settled: orderIsSettled(card), refusal: orderIsRefusal(card)});
+    }, [card]);
     const [replayOpen, setReplayOpen] = useState(false);
     const [startMs, setStartMs] = useState(0);
     const [seekNonce, setSeekNonce] = useState(0);
