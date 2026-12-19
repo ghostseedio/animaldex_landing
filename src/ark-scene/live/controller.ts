@@ -51,7 +51,7 @@ import {careItems, careNotes} from "@/ark-scene/live/care-lines"; // GIFTS-CARE,
 import {forestDeathRecords, forestItems, forestText} from "@/ark-scene/live/forest-lines"; // p5 (humans)
 import {humanItems, humanText} from "@/ark-scene/live/human-lines"; // p5 (humans)
 import {releaseItems, releaseText} from "@/ark-scene/live/release-lines"; // Release to the Wild (P1-8)
-import {journeysOf, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // MATE-FINDING (decision 432)
+import {journeyItems, journeysOf, journeyText, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // MATE-FINDING (decision 432); WILD-SURVIVE-2 journeys (decision 691)
 import {isEnglish, signatureItems, signatureText} from "@/ark-scene/live/signature-lines";
 import {antItems} from "@/ark-scene/live/ant-lines";
 // The environment layer (ark-env-scene, ark-env-scene2): only its front door; its lines and looks are lazy chunks.
@@ -299,7 +299,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? journeyText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -835,6 +835,10 @@ export class ArkLive {
         const found = mateItems(raw, from, (key) => this.said.has(key));
         for (const item of found) this.remember(item.id);
         if (found.length) this.push(found);
+        // WILD-SURVIVE-2 (decision 691): the engine's `journey` rows: a wild animal that moved (hungry, to its food; or fled, a flood, a fire, settling), said here and its trip acted below.
+        const moved = journeyItems(raw, from, (key) => this.said.has(key));
+        for (const item of moved) this.remember(item.id);
+        if (moved.length) this.push(moved);
         const trips = journeysOf(raw, from);
         if (trips.length) {
             try {

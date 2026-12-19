@@ -42,6 +42,8 @@ const TONE: Record<ArkActivityKey, string> = {
     eggs: "#e08fb8",
     birthing: "#e08fb8",
     toMate: "#e08fb8",
+    toFood: "#56b878",
+    travelling: "#c9b07a",
     courting: "#e07aa8",
     sparring: "#d9677a",
     playing: "#e8a0c8",

@@ -868,7 +868,7 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     addMatings?: (matings: Array<{key: string; a: string; b: string; t0: number}>) => void;
     /**
      * MATE-FINDING (AnimalDex decision 432): the record's trips to a far mate (`live/mate-lines.ts` journeysOf), acted from
-     * the old home to the new one (`live-journeys.ts`).
+     * the old home to the new one (`live-journeys.ts`); and (WILD-SURVIVE-2, decision 691) the engine's `journey` moves.
      */
     addJourneys?: (journeys: Array<import("@/ark-scene/live/mate-lines").Journey>) => void;
     /**

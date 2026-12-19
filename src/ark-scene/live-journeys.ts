@@ -6,6 +6,11 @@
  * in an arc. It starts at the row's time on the shared clock, so every viewer sees the same trip, and lasts as long as the
  * trip takes at its pace (12 s to 2.5 min). Nothing here decides anything: the row has happened.
  *
+ * WILD-SURVIVE-2 (AnimalDex decision 691): the engine's `journey` rows (a wild animal that moved: hungry, to where its prey
+ * is, or fled, a flood, a fire, settling) are trips the same way, at the engine's own seconds (the animal's pace, 3 s to
+ * 30 min), not the paces below; one that ended in a catch is drawn to where it was met (`endShare`), the catch row draws
+ * the rest.
+ *
  * A meal, a mating, a birth or a moment has the animal first (`busy`); a trip over, the animal is where its day has it
  * (its new home, once the read has its new place).
  */
@@ -34,6 +39,9 @@ export type LiveJourneyHost<E> = {
 /** The shortest and longest a trip is drawn (s). */
 export const JOURNEY_MIN = 12;
 export const JOURNEY_MAX = 150;
+/** The shortest and longest a `journey` row's trip is drawn (s): its own seconds, from the engine (WILD-SURVIVE-2). */
+export const MOVE_MIN = 3;
+export const MOVE_MAX = 1800;
 /** Paces by way (m/s): a flier's cruise, a swimmer's; a walker travels at its walk x 1.6 (a steady trot). */
 const AIR_PACE = 7;
 const WATER_PACE = 1.6;
@@ -45,6 +53,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 /** How long a trip of `length` m takes at `pace` (s). Pure. */
 export function journeySeconds(length: number, pace: number): number {
     return clamp(length / Math.max(pace, 0.2), JOURNEY_MIN, JOURNEY_MAX);
+}
+
+/** How long a `journey` row's trip is drawn: the engine's own seconds, a few at the least, half an hour at the most (s). Pure. */
+export function moveSeconds(seconds: number): number {
+    return clamp(seconds, MOVE_MIN, MOVE_MAX);
 }
 
 /** Where along its trip an animal is at `epoch` (0..1), or null before or after it. Pure. */
@@ -59,7 +72,8 @@ export function flightHeight(u: number, distance: number): number {
 }
 
 export class LiveJourneys<E> {
-    private trips = new Map<string, Journey & {path: NavPoint[] | null; total: number; seconds: number}>();
+    /** `fixed`: a `journey` row's own seconds (drawn length), none for a mate's trip; `stop`: the share where the drawing ends (1: all the way). */
+    private trips = new Map<string, Journey & {path: NavPoint[] | null; total: number; seconds: number; fixed: number | null; stop: number}>();
     private acting = new Set<E>();
 
     constructor(private readonly host: LiveJourneyHost<E>) {}
@@ -68,10 +82,11 @@ export class LiveJourneys<E> {
         return this.trips.size;
     }
 
-    /** WATCH (the camera director): the travellers on their way to a far mate now. */
+    /** WATCH (the camera director): the travellers on their way to a far mate now (a hungry animal's move is not a shot). */
     travellers(): Array<{id: string; t0: number}> {
         const out: Array<{id: string; t0: number}> = [];
         for (const t of Array.from(this.trips.values())) {
+            if (t.purpose) continue;
             const entry = this.acting.size ? this.host.find(t.id) : null;
             if (entry && this.acting.has(entry)) out.push({id: t.id, t0: t.t0});
         }
@@ -85,9 +100,11 @@ export class LiveJourneys<E> {
     add(list: readonly Journey[], epoch: number): void {
         for (const j of list) {
             if (this.trips.has(j.key)) continue;
-            // (A trip long over when its row is read, a reload's: nothing to draw.)
-            if (epoch - j.t0 > JOURNEY_MAX) continue;
-            this.trips.set(j.key, {...j, path: null, total: 0, seconds: 0});
+            const fixed = j.seconds ? moveSeconds(j.seconds) : null;
+            const stop = fixed !== null && j.endShare !== undefined ? Math.min(Math.max(j.endShare, 0), 1) : 1;
+            // (A trip long over when its row is read, a reload's: nothing to draw. A `journey` row's own length, not the mate trips' cap.)
+            if (epoch - j.t0 > (fixed !== null ? fixed * stop : JOURNEY_MAX)) continue;
+            this.trips.set(j.key, {...j, path: null, total: 0, seconds: fixed ?? 0, fixed, stop});
         }
         while (this.trips.size > MOST) this.trips.delete(this.trips.keys().next().value as string);
     }
@@ -104,7 +121,7 @@ export class LiveJourneys<E> {
         for (const [key, t] of Array.from(this.trips)) {
             const entry = h.find(t.id);
             if (!entry) {
-                if (epoch - t.t0 > JOURNEY_MAX) this.trips.delete(key);
+                if (epoch - t.t0 > (t.fixed !== null ? t.fixed * t.stop : JOURNEY_MAX)) this.trips.delete(key);
                 continue;
             }
             if (!t.path) {
@@ -113,11 +130,12 @@ export class LiveJourneys<E> {
                 if (t.path.length < 2) t.path = [t.from, t.to];
                 t.total = pathLength(t.path);
                 const pace = t.way === "air" ? AIR_PACE : t.way === "water" ? WATER_PACE : h.walk(entry) * 1.6;
-                t.seconds = journeySeconds(t.total, pace);
+                t.seconds = t.fixed ?? journeySeconds(t.total, pace);
             }
             const u = journeyShare(t.t0, t.seconds, epoch);
-            if (u === null) {
-                if (epoch > t.t0 + t.seconds) this.trips.delete(key);
+            // (Past where a caught trip was met: let go, the catch row draws the rest.)
+            if (u === null || u > t.stop) {
+                if (epoch > t.t0 + t.seconds * t.stop) this.trips.delete(key);
                 continue;
             }
             if (h.busy(entry)) continue;
@@ -135,8 +153,9 @@ export class LiveJourneys<E> {
                 base = h.ground(at.x, at.z);
                 state = speed > h.walk(entry) * 2 ? "run" : "walk";
             }
-            // (Its card says so while the trip is drawn: "on its way to its mate", the record's own find, never a guess.)
-            h.setAct(entry, {x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state, speed, meal: "toMate"});
+            // (Its card says so while the trip is drawn: "on its way to its mate", the record's own find, never a guess. A `journey`
+            // row's: hungry, "on its way to where its food is"; any other reason, "on the move to a new home".)
+            h.setAct(entry, {x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state, speed, meal: t.purpose === "food" ? "toFood" : t.purpose ? "travelling" : "toMate"});
             acting.add(entry);
         }
         this.acting.forEach((e) => {
