@@ -15,7 +15,7 @@
  *                       status: "queued"}]); answered in the file with ready_at and the still's path (for timing)
  *   --exit-after <n>    with --watch: stop after n requests answered (a measurement)
  *   --only <a:c[:pov|clip],…> these Ark animals only (voyage animal id : capture id [: pov, a photo from its eyes;
- *                       clip, a 7 s film with sound]), once
+ *                       clip, a 6 s live film with sound, film.mjs]), once
  *   --dry               nothing uploaded, no row changed (the queue is not read unless --fake-queue)
  *   --out <dir>         where stills, timings and the summary go (default ~/AnimalDex-work/ark-snaps/runs/<time>)
  *   --copy-to <dir>     also copy each still there
@@ -39,6 +39,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {build} from "esbuild";
 import {addSound} from "../ark-moment-clips/sound.mjs";
+import {filmLive} from "./film.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -216,89 +217,10 @@ async function fitFilm(file) {
 }
 
 /**
- * A short film of the animal (kind "clip"): the moment clips' own recorder on this page (`prepare` + `frame`, the camera
- * following it, its young kept in), 7 s, 1080×1920 H.264 at 30 fps, then real sound (its zone's soundscape and its own
- * call, `sound.mjs`), at most 3 MB, and a poster from a third of the way in. Kept only when the animal was in the
- * picture and not hidden for most of it.
+ * A short live film of the animal (kind "clip", no event): ARK-CLIPS (owner 2026-12-19), `film.mjs`: the still's own
+ * checked view, followed for 6 s at the stills' 4:5, its place when it cannot be seen, real sound, at most 2 MB.
  */
-async function shootClip(page, item, t0) {
-    const id = item.voyage_animal_id;
-    const name = id.slice(0, 8);
-    const SECONDS = 7;
-    await page.setViewportSize({width: 1080, height: 1920});
-    try {
-        const kids = await youngOf(id);
-        const withIds = kids.length ? await page.evaluate((ids) => window.__clips.juvenile(ids), kids) : [];
-        await page.evaluate(() => window.__clips.snapMode(true));
-        const prepared = await page.evaluate(([t, secs]) => window.__clips.prepare(t, secs), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, SECONDS]);
-        const shot = prepared.shot;
-        if (shot.mode !== "animal" || shot.subject !== id) throw new Error(`not drawn in the scene (${shot.why})`);
-        const about = await page.evaluate(([a, w]) => window.__clips.about(a, w), [id, shot.with]);
-        if (about) about.drawn = await page.evaluate((a) => window.__clips.drawn(a), id);
-        const silent = path.join(out, `${name}-clip-${Date.now()}-silent.mp4`);
-        const file = silent.replace(/-silent\.mp4$/, ".mp4");
-        const encoder = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-movflags", "+faststart", silent], {stdio: ["pipe", "ignore", "pipe"]});
-        let encoderError = "";
-        encoder.stderr.on("data", (chunk) => (encoderError += chunk));
-        const encoded = new Promise((resolve, reject) => encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}: ${encoderError.slice(-300)}`)))));
-        let frames = 0;
-        let seen = 0;
-        let looked = 0;
-        let clear = 0;
-        let poster = null;
-        const acts = new Map();
-        for (;;) {
-            const frame = await page.evaluate(() => window.__clips.frame(0.9));
-            const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
-            if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
-            frames += 1;
-            if (frame.seen) seen += 1;
-            if (frame.hidden !== null && frame.hidden !== undefined) {
-                looked += 1;
-                if (frame.hidden <= 0.5) clear += 1;
-            }
-            if (frame.act) acts.set(frame.act, (acts.get(frame.act) ?? 0) + 1);
-            if (frame.seen && (!poster || frame.index <= Math.round(SECONDS * 30 * 0.35))) poster = bytes;
-            if (frame.done) break;
-        }
-        encoder.stdin.end();
-        await encoded;
-        await page.evaluate(() => window.__clips.end());
-        const share = frames ? seen / frames : 0;
-        const visible = looked ? clear / looked : null;
-        if (share < 0.6 || (visible !== null && visible < 0.7)) throw new Error(`not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
-        const sound = await addSound({file: silent, out: file, kind: "snap", zone: about?.zone ?? shot.zone, featured: about?.species ?? null, other: null, death: null, seed: id, log});
-        const posterFile = file.replace(/\.mp4$/, ".jpg");
-        if (poster) writeFileSync(posterFile, poster);
-        if (!existsSync(posterFile)) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]);
-        const bytes = await fitFilm(file);
-        if (bytes === null) throw new Error(`over 3 MB even at CRF 32`);
-        const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", file]));
-        const seconds = Math.round(Number(probe.format.duration) * 100) / 100;
-        // The words: what it was doing most of the film (the drawn act), else its state.
-        const busiest = [...acts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-        const state = arkSnapState({...about, act: busiest ?? about?.act ?? null}, {young: shot.with.length, dark: prepared.dark});
-        const takenAt = new Date().toISOString();
-        const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind: "clip", file: posterFile, video: file, seconds, bytes, seen: Math.round(share * 100) / 100, visible, acts: Object.fromEntries(acts), sound, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
-        log(`  clip ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s, in ${(entry.shoot_ms / 1000).toFixed(1)} s; seen ${(share * 100).toFixed(0)}%; acts ${JSON.stringify(entry.acts)}; ${JSON.stringify(state)}`);
-        if (!dry) {
-            const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|clip|${Date.now()}`).digest("hex").slice(0, 8)}`;
-            for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
-                const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
-                if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
-            }
-            const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds});
-            entry.id = recorded?.id ?? null;
-            entry.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${stem}.mp4`;
-            await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
-            log(`  uploaded; clip ${entry.id}`);
-        }
-        return entry;
-    } finally {
-        await page.evaluate(() => window.__clips.snapMode(false)).catch(() => undefined);
-        await page.setViewportSize({width: WIDTH, height: HEIGHT});
-    }
-}
+const filmContext = () => ({rpc, run, log, out, dry, youngOf, arkSnapState, removeObjects, supabaseUrl, authHeaders, bucket: BUCKET});
 
 /**
  * A film of a recorded event (kind "clip" with an event): the replay harness (`scripts/ark-replay-shots.mjs`, the path
@@ -364,7 +286,12 @@ async function shootReplay(item, t0) {
 
 async function shoot(page, item) {
     if (item.kind === "clip" && item.event_id) return shootReplay(item, Date.now());
-    if (item.kind === "clip") return shootClip(page, item, Date.now());
+    if (item.kind === "clip") {
+        const entry = await filmLive(page, item, filmContext());
+        // (A second ask for a film of it within 90 s is answered with this one, as stills are: `take`.)
+        if (entry.id) lastShot.set(`${item.voyage_animal_id}|clip`, {id: entry.id, at: Date.now()});
+        return entry;
+    }
     const id = item.voyage_animal_id;
     const name = `${id.slice(0, 8)}${item.at ? `-${new Date(item.at).toISOString().slice(5, 19).replace(/[-:]/g, "")}` : ""}`;
     const t0 = Date.now();
@@ -569,7 +496,8 @@ async function take(page, item) {
     // SNAP-ROBUST (owner's badger, 2026-12-19: the chat's open and its reply each asked): a request for an animal this
     // watcher shot in the last 90 s is answered with that still, not shot again.
     const kindNow = item.kind === "pov" || item.kind === "clip" ? item.kind : "self";
-    const recent = kindNow !== "clip" && !dry && !fakeQueue ? lastShot.get(`${item.voyage_animal_id}|${kindNow}`) : null;
+    // (ARK-CLIPS: a live film too; never a replay, which is of one event.)
+    const recent = !item.event_id && !dry && !fakeQueue ? lastShot.get(`${item.voyage_animal_id}|${kindNow}`) : null;
     if (recent && Date.now() - recent.at < 90_000) {
         await rest(`ark_snap_requests?voyage_animal_id=eq.${item.voyage_animal_id}&kind=eq.${kindNow}&status=eq.queued`, {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({status: "done", snap_id: recent.id, done_at: new Date().toISOString()})}).catch((error) => log(`  dedupe: ${error.message}`));
         log(`  answered by its still from ${((Date.now() - recent.at) / 1000).toFixed(0)} s ago (snap ${recent.id})`);
