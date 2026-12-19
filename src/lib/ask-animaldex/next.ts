@@ -1,4 +1,4 @@
-/* Ported from the apps' supabase/functions/_shared/animal-next.ts (AnimalDex 3.4 C34-TALK, 2026-12-09; SHOWCASE + SNAP-ROBUST offers 2026-12-19, app e9e6e3546): keep the two in step. */
+/* Ported from the apps' supabase/functions/_shared/animal-next.ts (AnimalDex 3.4 C34-TALK, 2026-12-09; SHOWCASE + SNAP-ROBUST offers 2026-12-19, app e9e6e3546; CHAT-TUNE order offer 2026-12-19, app 421224362): keep the two in step. */
 /// The one "what's next" an animal may offer under its reply (3.4 C34-TALK).
 ///
 /// Owner 12-09: "keep things dynamic as possible without hardcoding fixed
@@ -22,14 +22,17 @@
 /// Clients that draw the chip say "next" in supported_visuals; older builds
 /// get none of this (their prompt is unchanged).
 
-export const NEXT_TYPES = ["ask", "training", "trial", "catch", "see", "lesson", "domain", "chart"] as const;
+export const NEXT_TYPES = ["ask", "training", "trial", "catch", "see", "lesson", "domain", "chart", "order"] as const;
 export type NextType = typeof NEXT_TYPES[number];
 
-export type NextOption = { type: NextType; about: string };
+/// `acts`: for an `order` option, the act ids the animal may name (never sent in the prompt as a list of ids to
+/// invent from: the prompt carries them, this is what the answer is checked against).
+export type NextOption = { type: NextType; about: string; acts?: string[] };
 
 /// What `done.next` carries: the type, the label the chip shows (the animal's
-/// words, in their language) and, for `ask`, the message a tap sends.
-export type NextOffer = { type: NextType; label: string };
+/// words, in their language) and, for `ask`, the message a tap sends. `act`: an `order` chip's act id (an act
+/// of the animal's own list that it can really do now); the app taps by sending the label as their message.
+export type NextOffer = { type: NextType; label: string; act?: string };
 
 export type NextOptionsInput = {
   /// owner: their own animal; public: a species they hold no card of; visitor: someone else's.
@@ -79,6 +82,10 @@ export type ShowcaseAvailability = {
   charts: Array<{ of: string; about: string }>;
   /// Its daily cap of feature offers with this person is used up (showcaseCapped): only a question may still come.
   capped: boolean;
+  /// CHAT-TUNE (owner 2026-12-19, after his Great Egret chat: "are you hungry" with an alligator near got a question back,
+  /// not something he could do): the orders its own act list says it can really do now, in its real state
+  /// (ark-orders/order-offers.ts). Empty or absent: none (not aboard, orders off, or it has just been given one).
+  orders?: ReadonlyArray<{ act: string; words: string }>;
 };
 
 /// SHOWCASE: the feature offers an animal may make to one person in a day (Warmup, Trials, a picture, its lesson, a
@@ -86,8 +93,8 @@ export type ShowcaseAvailability = {
 export const SHOWCASE_DAILY_CAP = 3;
 /// SHOWCASE: one let pass is not made again in the same conversation (about this long).
 export const SHOWCASE_CONVERSATION_HOURS = 12;
-const SHOWCASE_TYPES: readonly NextType[] = ["training", "trial", "see", "lesson", "domain", "chart"];
-const SHORT_MEMORY_TYPES: readonly NextType[] = ["lesson", "domain", "chart"];
+const SHOWCASE_TYPES: readonly NextType[] = ["training", "trial", "see", "lesson", "domain", "chart", "order"];
+const SHORT_MEMORY_TYPES: readonly NextType[] = ["lesson", "domain", "chart", "order"];
 
 /// The options for this reply, in no order of preference: the animal picks
 /// one that fits, or none.
@@ -97,8 +104,8 @@ export function buildNextOptions(input: NextOptionsInput): NextOption[] {
   // SHOWCASE: today's few feature offers are made: only a question (or catching one, which is no feature) may come.
   if (input.showcase?.capped) for (const type of SHOWCASE_TYPES) passed.add(type);
   const options: NextOption[] = [];
-  const add = (type: NextType, about: string) => {
-    if (!passed.has(type)) options.push({ type, about });
+  const add = (type: NextType, about: string, acts?: string[]) => {
+    if (!passed.has(type)) options.push({ type, about, ...(acts ? { acts } : {}) });
   };
   add("ask", "a question they would love to ask you next, about what you just talked about (a tap sends it)");
   if (input.audience === "owner" && input.offersSteps && input.warmup?.available && !input.warmup.passed) {
@@ -121,6 +128,18 @@ export function buildNextOptions(input: NextOptionsInput): NextOption[] {
     }
     if (show.domains.length > 0) {
       add("domain", `how what you just told them works in one of these real areas of human life, from your record: ${JSON.stringify(show.domains.slice(0, 18))}. Pick the one that fits THIS person best (their work, their interests, what they said), and name it in the chip ("How does this work in music?")`);
+    }
+    // CHAT-TUNE: a real order in the moment (their question is about how it is, or what to do, and one fits its real state).
+    if (input.audience === "owner" && show.orders && show.orders.length > 0) {
+      add(
+        "order",
+        "one real order they could give you right now on the Ark, as a short command to you, from this list of what you can really do in " +
+          `your state now: ${JSON.stringify(show.orders)} (act = its id, words = what it means). It is the best offer when they ask how you ` +
+          "are, whether you are hungry, tired or scared, what you will do, or about something near you, and one of these truly fits what " +
+          "is real for you right now: it lets them help you. The chip says the order as they would give it, in their language, short, and " +
+          "your NEXT line carries the act id you picked",
+        show.orders.map((order) => order.act),
+      );
     }
     if (show.charts.length > 0) {
       add("chart", `a chart of you drawn from your own record, one of: ${JSON.stringify(show.charts)}. Offer the one that would show this conversation's point best (a tap asks for it; then you draw it)`);
@@ -145,6 +164,9 @@ export const NEXT_RULES = [
   "  how this works in an area of their life, a chart of you, a picture from the Ark, your Warmup or Trials), offering",
   "  it is usually the best next thing, said as an invitation in your voice (\"Want me to show you how this works in",
   "  music?\"). Your reply may end with that one short question, and the NEXT line carries it.",
+  "- When they ask how you are or what you will do (hungry? tired? scared? what now?) and a real order in next_options fits",
+  "  your situation right now, that order is the best next thing: answer them truly first, then let them help. The chip is the",
+  "  order itself, never a question about it, and your words do not also spell it out (no \"tell me to hide\").",
   "- The app shows it as one small chip under your reply, from your NEXT line: write that line whenever you offer one,",
   "  or nothing shows. You need not mention it in your reply. Never a list of options, never a pitch, and never",
   "  points, XP or levels. Never repeat an offer they let pass.",
@@ -152,7 +174,7 @@ export const NEXT_RULES = [
 
 /// The hidden line, after the follow-ups (the output shape's last lines).
 export const NEXT_OUTPUT_LINE =
-  "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for catch a tap opens the camera (\"Find one in the wild\")>";
+  "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for order a tap sends the order to you, and its line is NEXT: order | <the act id you picked> | <the order, at most 6 words, as they would give it: \"Hide in the reeds\">; for catch a tap opens the camera (\"Find one in the wild\")>";
 
 /// This turn's list for the prompt (the turn guide): data, not prose.
 export function nextOptionsLines(options: readonly NextOption[]): string[] {
@@ -191,8 +213,17 @@ export function extractNextLine(raw: string, options: readonly NextOption[]): { 
     found = true;
     if (!next) {
       const type = match[1].toLowerCase() as NextType;
-      const label = cleanLabel(match[2]);
-      if (label && options.some((option) => option.type === type)) next = { type, label };
+      const option = options.find((candidate) => candidate.type === type);
+      if (type === "order") {
+        // CHAT-TUNE: `NEXT: order | <act id> | <the order>`: the act must be one the option listed (a real act it can do now).
+        const parts = /^\s*([A-Za-z0-9_.:]+)\s*\|\s*(.+)$/.exec(match[2] ?? "");
+        const act = parts?.[1];
+        const label = cleanLabel(parts?.[2]);
+        if (label && act && option?.acts?.includes(act)) next = { type, label, act };
+      } else {
+        const label = cleanLabel(match[2]);
+        if (label && option) next = { type, label };
+      }
     }
     return false;
   });

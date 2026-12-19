@@ -1,7 +1,7 @@
 /**
  * The small leading symbol on the "what's next" chip, one per kind, as the app draws them (iOS `AnimalChatNextType.systemImage`):
  * ask a speech bubble, ark a leaf, training a graduation cap, trial a walking figure, catch a camera, see (a picture or film from
- * the Ark) a camera with viewfinder corners, lesson a light bulb, domain a branching arrow, chart a bar chart. 11 px, the chip's colour.
+ * the Ark) a camera with viewfinder corners, lesson a light bulb, domain a branching arrow, chart a bar chart, order a paw (a real order to give it). 11 px, the chip's colour.
  */
 
 import type {AskNextType} from "@/lib/ask-animaldex/next-chip";
@@ -15,7 +15,8 @@ const PATHS: Record<AskNextType, React.ReactNode> = {
     see: <path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z" />,
     lesson: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z" />,
     domain: <path d="M6 3v6a4 4 0 0 0 4 4h5M6 3 3.5 5.5M6 3l2.5 2.5M15 13l-3-3m3 3-3 3m6-9v5m0 0 3-3m-3 3-3-3" />,
-    chart: <path d="M4 20V10m6 10V4m6 16v-7m5 7H3" />
+    chart: <path d="M4 20V10m6 10V4m6 16v-7m5 7H3" />,
+    order: <path d="M8.5 11.5c1.4 0 2.3-1.3 2.3-2.9S10 5.8 8.6 5.8 6.2 7 6.2 8.6s.9 2.9 2.3 2.9Zm7 0c1.4 0 2.3-1.3 2.3-2.9s-.8-2.8-2.2-2.8-2.4 1.2-2.4 2.8.9 2.9 2.3 2.9ZM4.3 15.2c1.2 0 2-.9 2-2.1s-.8-2-1.9-2-2 .9-2 2.1.8 2 1.9 2Zm15.4 0c1.2 0 2-.9 2-2.1s-.8-2-1.9-2-2 .9-2 2.1.8 2 1.9 2ZM12 12.5c-2.6 0-5 3-5 5.3 0 1.6 1.2 2.3 2.7 2.3 1 0 1.5-.4 2.3-.4s1.3.4 2.3.4c1.5 0 2.7-.7 2.7-2.3 0-2.3-2.4-5.3-5-5.3Z" />
 };
 
 export default function NextChipIcon({type}: {type: AskNextType}) {

@@ -215,8 +215,25 @@ const STORED_KIND: Readonly<Record<string, ChartKind>> = {
   THRESHOLD: "threshold",
 };
 
+/**
+ * CHAT-TUNE (owner 2026-12-19: "Conceptual AnimalDex framework view of directional visibility, not measured optics." reads too technical): the
+ * stored subtitles of the lesson charts are one technical English sentence (2,589 of 2,593 say conceptual, framework or not measured). The
+ * chart keeps its honesty in plain, short words in the reader's language (`words.lessonNote`: "An idea, not a measurement"); a subtitle that
+ * is already plain (it says none of those) is kept as it is. The chart's own title says what it shows. Twin of the apps' animal-chart.ts.
+ */
+const TECHNICAL_SUBTITLE = /\b(conceptual|framework|not\s+(?:a\s+)?measured|notional|illustrati\w+)\b/i;
+
+/** The same words in its axis labels: "Conceptual conspicuousness" is "Conspicuousness", "Share of insects (conceptual)" is "Share of insects". */
+export function plainAxisLabel(label: string | null): string | null {
+  if (!label) return label;
+  let text = label.replace(/\s*\(\s*conceptual\s*\)\s*$/i, "").replace(/^conceptual\s+/i, "").trim();
+  if (!text) return label;
+  if (text !== label) text = text.charAt(0).toUpperCase() + text.slice(1);
+  return text;
+}
+
 /** The lesson's own stored chart (species_system_dynamics.visualization), or null when it is not the documented shape. */
-export function lessonChart(visualization: unknown): ChartSpec | null {
+export function lessonChart(visualization: unknown, words: ChartWords = CHART_WORDS_EN): ChartSpec | null {
   const v = obj(visualization);
   const kind = v && typeof v.type === "string" ? STORED_KIND[v.type.toUpperCase()] : undefined;
   const title = clean(v?.title, 90);
@@ -244,9 +261,10 @@ export function lessonChart(visualization: unknown): ChartSpec | null {
     return label && x !== null ? [{ x, label }] : [];
   });
   const ys = series.flatMap((s) => s.points.map((p) => p.y));
-  const subtitle = clean(v.subtitle, 160);
-  const xLabel = clean(obj(v.x_axis)?.label, 60);
-  const yLabel = clean(obj(v.y_axis)?.label, 60);
+  const stored = clean(v.subtitle, 160);
+  const subtitle = !stored || TECHNICAL_SUBTITLE.test(stored) ? words.lessonNote : stored;
+  const xLabel = plainAxisLabel(clean(obj(v.x_axis)?.label, 60));
+  const yLabel = plainAxisLabel(clean(obj(v.y_axis)?.label, 60));
   const summary = clean(v.text_summary, 280);
   return {
     of: "lesson",
@@ -272,6 +290,8 @@ export type ChartWords = {
   noteSpeed: string; noteSmarts: string; noteStrength: string; noteRarity: string;
   modesTitle: string; modesShare: string;
   arkTitle: string; arkAboard: string; arkNear: string; arkYoung: string; arkSeries: string;
+  /// CHAT-TUNE: the one plain line under a lesson chart's title (its stored subtitle is a technical sentence, in English).
+  lessonNote: string;
 };
 export const CHART_WORDS_EN: ChartWords = {
   statsTitle: "Me against the middle animal",
@@ -290,6 +310,7 @@ export const CHART_WORDS_EN: ChartWords = {
   arkNear: "Near me",
   arkYoung: "My young",
   arkSeries: "Animals",
+  lessonNote: "An idea, not a measurement",
 };
 /// ChartWords field -> its public.server_strings key.
 export const CHART_WORD_KEYS: Readonly<Record<keyof ChartWords, string>> = {
@@ -298,6 +319,7 @@ export const CHART_WORD_KEYS: Readonly<Record<keyof ChartWords, string>> = {
   noteSpeed: "chart.note.speed", noteSmarts: "chart.note.intelligence", noteStrength: "chart.note.dominance", noteRarity: "chart.note.rarity",
   modesTitle: "chart.modes.title", modesShare: "chart.modes.series",
   arkTitle: "chart.ark.title", arkAboard: "chart.ark.aboard", arkNear: "chart.ark.near", arkYoung: "chart.ark.young", arkSeries: "chart.ark.series",
+  lessonNote: "chart.lesson.note",
 };
 /// The words from a `{key: text}` answer (server_texts / server_texts_for_locale), English for any key that is missing, empty or
 /// (for the notes) lacks its `{1}`.
@@ -581,7 +603,7 @@ export function buildAnimalCharts(input: {
 }): AnimalCharts {
   const words = input.words ?? CHART_WORDS_EN;
   const out: AnimalCharts = {};
-  const lesson = lessonChart(input.visualization);
+  const lesson = lessonChart(input.visualization, words);
   if (lesson) out.lesson = lesson;
   const modes = modesChart(input.dynamics?.modes, input.dynamics?.archetype_name, words);
   if (modes) out.modes = modes;

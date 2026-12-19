@@ -93,7 +93,7 @@ def lib_text(rel: str) -> bytes:
 lib_files = {}
 # (mentions: the @mention binding, the aimed order and the mention's lines; web-match-2 prompt-copy, 2026-12-19. Its `reach.ts` import is a
 #  type only: the web's reach.ts is its own twin (web atlas), hand-adapted.)
-for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions"]:
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "order-offers"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
 # The Bond diary (lane web-chat-port): the diary's Orders facts, the practice line and the friendship rows. It was a hand copy; it is a sync now.
 lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"
