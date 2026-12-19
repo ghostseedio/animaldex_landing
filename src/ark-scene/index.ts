@@ -9414,14 +9414,14 @@ const walkOf = (slug: string): number => {
                 : (want === "swim" || want === "paddle" || want === "slither") && (afloat || where.water || where.underwater)
                     ? "water"
                     : mode === "distance" && grounded && !afloat ? "ground" : null;
-        const limp = limpMedium ? limpShare(injuredLimps.get(entry.animal.id.toLowerCase()), limpMedium) : 0;
-        if (mode === "sync") state.now.phase = limp > 0 && limpMedium ? limpWarp(sync, limp, limpMedium) : sync;
+        const hurtLimp = limpMedium ? limpShare(injuredLimps.get(entry.animal.id.toLowerCase()), limpMedium) : 0;
+        if (mode === "sync") state.now.phase = hurtLimp > 0 && limpMedium ? limpWarp(sync, hurtLimp, limpMedium) : sync;
         else if (dead) {
             // (held)
-        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1) * (limp > 0 && limpMedium ? limpRate(state.now.phase, limp, limpMedium) : 1);
-        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate) * (limp > 0 && limpMedium ? limpRate(state.now.phase, limp, limpMedium) : 1);
-        if (limp > 0 && limpMedium) {
-            const body = limpBody(state.now.phase, limp, limpMedium, entry.length);
+        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
+        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
+        if (hurtLimp > 0 && limpMedium) {
+            const body = limpBody(state.now.phase, hurtLimp, limpMedium, entry.length);
             where.base -= body.dip * state.weight;
             where.roll += body.roll * state.weight;
         }
