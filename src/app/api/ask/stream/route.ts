@@ -195,6 +195,8 @@ import {isDeepTurn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
 import {
     buildNextOptions,
+    loadArkDangerOffer,
+    type ArkDangerOffer,
     extractNextLine,
     nextOptionsLines,
     ORDER_CHIP_VISUAL,
@@ -780,6 +782,12 @@ export async function POST(request: Request) {
         ? loadArkSnapOffer(service, {userId: viewer.userId, captureId: subject.captureId})
         : Promise.resolve(null);
     arkSnapPending.catch(() => undefined);
+    // SURVIVAL-ODDS: hunters can reach its own animal now and a Trial today would count: the Trial is then the one next thing, with the
+    // real numbers (`voyage_danger_offer_v1`, service role). One read beside the others, no model call; a failure is no offer.
+    const arkDangerPending: Promise<ArkDangerOffer | null> = speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId && viewer.userId && service
+        ? loadArkDangerOffer(service as unknown as Parameters<typeof loadArkDangerOffer>[0], {userId: viewer.userId, captureId: subject.captureId})
+        : Promise.resolve(null);
+    arkDangerPending.catch(() => undefined);
     // A fresh still at the chat's start (a hello, or the first reply) when the newest is over 30 min old: never waited
     // on (the SQL keeps it to one per animal per 30 min).
     void arkSnapPending.then((offer) => {
@@ -1392,6 +1400,7 @@ export async function POST(request: Request) {
             letPass: nextSeen.letPass,
             // SNAP-ROBUST: its picture is offered (a chip), not sent unasked, when the Ark can show it.
             canShow: Boolean(await arkSnapPending.catch(() => null)),
+            arkDanger: await arkDangerPending.catch(() => null),
             // SHOWCASE: its lesson, the real areas of life its lesson is worked out in, its real charts; a few a day at most.
             ...(drawsShowcase
                 ? {

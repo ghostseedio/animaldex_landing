@@ -155,7 +155,7 @@ test("every code in the contract has a kind sentence; off draws nothing; not_ena
     const enable = animalPostSendProblem({code: "not_enabled"}, words, "Luna");
     assert.equal(enable.kind, "enable");
     assert.ok(enable.kind === "enable" && enable.text.includes(words.enableTitle), "it names the switch");
-    assert.equal(text("not_aboard"), "Luna has to be on the Ark to carry a note.");
+    assert.equal(text("not_aboard"), "Luna needs to be on the Ark to carry messages.");
     for (const code of ["not_friends", "friend_unavailable", "own_animal", "not_found"]) assert.equal(text(code), words.friendUnavailable);
     assert.equal(text("empty"), words.empty);
     assert.equal(text("too_long"), words.tooLong);
@@ -163,22 +163,23 @@ test("every code in the contract has a kind sentence; off draws nothing; not_ena
     assert.equal(text("waiting"), words.waitingNote);
     assert.equal(text("friend_busy"), words.busy);
     assert.equal(text("busy"), words.busy);
-    assert.equal(text("unsafe"), "Luna cannot carry that. Try kind words.");
-    assert.equal(text("spam"), "Luna cannot carry that. Try kind words.");
+    assert.equal(text("unsafe"), words.refused);
+    assert.equal(text("spam"), words.refused);
     assert.equal(text("personal"), words.personal);
     assert.equal(text("care"), words.care);
     assert.equal(text("failed"), words.failed);
     assert.equal(text("something_new"), words.failed, "a code the web does not know is a plain 'try again'");
 });
 
-test("the server's own sentence wins for a safety refusal, and only for those", () => {
+test("the server's own sentence wins whatever the code (as iOS), except where the switch is offered or the feature is off", () => {
     const words = ARK_POST_WORDS_EN;
-    for (const code of ["unsafe", "personal", "spam", "care"]) {
+    for (const code of ["unsafe", "personal", "spam", "care", "waiting", "daily_limit", "failed"]) {
         const problem = animalPostSendProblem({code, refusal: "  Luna would rather not carry that one.  "}, words, "Luna");
         assert.deepEqual(problem, {kind: "text", text: "Luna would rather not carry that one."}, code);
     }
-    const waiting = animalPostSendProblem({code: "waiting", refusal: "ignored"}, words, "Luna");
-    assert.deepEqual(waiting, {kind: "text", text: words.waitingNote});
+    assert.deepEqual(animalPostSendProblem({code: "off", refusal: "x"}, words, "Luna"), {kind: "off"});
+    const enable = animalPostSendProblem({code: "not_enabled", refusal: "Turn it on first."}, words, "Luna");
+    assert.deepEqual(enable, {kind: "enable", text: "Turn it on first."});
     assert.deepEqual(animalPostSendProblem({code: "care", refusal: "   "}, words, "Luna"), {kind: "text", text: words.care}, "a blank sentence is no sentence");
 });
 
@@ -235,7 +236,7 @@ test("the words exist in all 45 languages, with the English's placeholders, and 
     const files = ["en.json", "id.json", ...readdirSync(path.join(LOCALE_DIR, "ark")).map((name) => `ark/${name}`)];
     assert.equal(files.length, 45);
     const english = flat(ARK_POST_WORDS_EN);
-    assert.equal(Object.keys(english).length, 42);
+    assert.equal(Object.keys(english).length, 47);
     for (const file of files) {
         const code = file.replace(/^ark\//, "").replace(/\.json$/, "");
         const post = JSON.parse(readFileSync(path.join(LOCALE_DIR, file), "utf8")).companions?.ark?.post;

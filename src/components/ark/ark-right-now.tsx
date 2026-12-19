@@ -29,6 +29,7 @@ import {decodeArkTalkOpen} from "@/lib/ark-talk";
 const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel").then((module) => ({default: module.ArkAroundPanel})));
 
 /** SURVIVAL-ODDS: its chance of surviving the next Ark day and "Do a Trial", above its needs (its own chunk, with the read it shares with the radar). */
+const ArkRightNowInjuriesLazy = lazy(() => import("@/components/ark/ark-injuries").then((module) => ({default: module.ArkRightNowInjuries})));
 const ArkSurvivalSectionLazy = lazy(() => import("@/components/ark/ark-survival-card").then((module) => ({default: module.ArkSurvivalSection})));
 
 /** The habitat as the Ark's public header words it, kept for ten minutes: it does not change by the minute. */
@@ -175,10 +176,19 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
             </Suspense>
         </div>
     ) : null;
+    // INJURIES (iOS order: the place line, the survival card, then its open injuries, then the needs): a chip and its line for each.
+    const injuries = captureId ? (
+        <div className="mt-3 empty:hidden" data-testid="ark-right-now-injuries">
+            <Suspense fallback={null}>
+                <ArkRightNowInjuriesLazy captureId={captureId} locale={locale} />
+            </Suspense>
+        </div>
+    ) : null;
     if (!line && !rows) {
         return (
             <>
                 {survival}
+                {injuries}
                 {around}
             </>
         );
@@ -194,6 +204,7 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
                     </p>
                 ) : null}
                 {survival}
+                {injuries}
                 {rows ? (
                     <div className={`mt-3 ${stale ? "opacity-60" : ""}`} data-testid="ark-right-now-needs">
                         <NeedsRows card={rows} locale={locale} now={Date.now()} edge="px-0" />

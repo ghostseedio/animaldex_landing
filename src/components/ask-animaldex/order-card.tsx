@@ -94,6 +94,8 @@ export type OrderCardViewProps = {
     onFollowUp?: (() => void) | null;
     /** Where "Who's around" (the chat's around-me toggle) sits on an open card: under the chips, above the time row. */
     aroundSlot?: ReactNode;
+    /** The buttons an open order carries ("Watch live", "Do a Trial"; iOS draws `order.actions` the chat can do): drawn under the time row. */
+    openActions?: ((actions: ArkCardAction[]) => ReactNode) | null;
 };
 
 export function OrderCardView({
@@ -122,7 +124,8 @@ export function OrderCardView({
     onDealThen = null,
     followUp = null,
     onFollowUp = null,
-    aroundSlot = null
+    aroundSlot = null,
+    openActions = null
 }: OrderCardViewProps) {
     const now = pinnedNow ?? Date.now();
     const result = card.result;
@@ -189,6 +192,7 @@ export function OrderCardView({
                     {aroundSlot}
                     {/* (Order ETA) when it should be done, counted down, how far it walks, and the Notify me bell. */}
                     <EtaRow card={card} words={match} locale={locale} pinnedNow={pinnedNow} notifyChoice={notifyChoice} notifyWorking={notifyWorking} onNotify={onNotify} />
+                    {openActions ? openActions(card.actions) : null}
                 </>
             ) : result ? (
                 <>
@@ -217,7 +221,7 @@ export function OrderCardView({
                         <Poster url={poster} artUrl={card.animal.iconUrl} name={card.animal.name} canPlay={canPlay} durationMs={replay?.durationMs ?? null} playLabel={words.replay.play} moment={moment} onOpen={() => onOpenReplay?.(0)} />
                     )}
                     {replay?.state === "pending" ? <GettingReplay label={replay.label ?? words.replay.loading} /> : null}
-                    {result.account ? <p className="m-0 text-[13px] italic leading-5 text-ink-200" data-testid="order-account">{result.account}</p> : null}
+                    {result.account ? <p className="m-0 text-[13px] italic leading-5 text-ink-200" data-testid="order-account">{`\u201C${result.account}\u201D`}</p> : null}
                     {/* (Story) what changed for real: a new friend, believes your warnings more, our first adventure. */}
                     {result.changed ? <StoryChips chips={result.changed} testId="order-changed" /> : null}
                     {moments.length || moment ? <KeyMoments markers={moments} moment={moment} words={words} onJump={(ms) => onOpenReplay?.(ms)} /> : null}
@@ -240,7 +244,7 @@ export function OrderCardView({
                             ) : null}
                         </div>
                     ) : null}
-                    {result.next && !result.hint?.action ? <p className="m-0 text-[12px] leading-4 text-ink-400" data-testid="order-next">{result.next}</p> : null}
+                    {result.next ? <p className="m-0 text-[12px] leading-4 text-ink-400" data-testid="order-next">{result.next}</p> : null}
                 </>
             ) : null}
 
@@ -311,7 +315,8 @@ export default function OrderCard({
     netOverride,
     onNotify = null,
     photoWords = null,
-    aroundSlot = null
+    aroundSlot = null,
+    openActions = null
 }: {
     initial: ArkOrderCard;
     words?: ArkCardWords;
@@ -331,6 +336,8 @@ export default function OrderCard({
     photoWords?: OrderPhotoChatWords | null;
     /** The chat's "Who's around" toggle for an open card (it sits under the chips, above the time row). */
     aroundSlot?: ReactNode;
+    /** The buttons of an open order (see `OrderCardViewProps.openActions`). */
+    openActions?: ((actions: ArkCardAction[]) => ReactNode) | null;
 }) {
     const root = useRef<HTMLDivElement | null>(null);
     const onScreen = useOnScreen(root);
@@ -434,6 +441,7 @@ export default function OrderCard({
                 followUp={followUp}
                 onFollowUp={takeFollowUp}
                 aroundSlot={aroundSlot}
+                openActions={openActions}
             />
         </div>
     );

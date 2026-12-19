@@ -20,6 +20,7 @@ import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {loadArkTalkOn} from "@/components/ark/ark-talk-access";
 import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {useCompanionCards} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {trackEvent} from "@/lib/analytics";
@@ -217,6 +218,12 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
         },
         arkTalk: {open, words, voices, onUnavailable: setRefused}
     } : null), [open, words, labels, talking, voices, slug, name, onClose]);
+
+    // SPEECH-BUBBLES: opened hidden (Talk nearby) but it cannot talk here (a refusal, a failed read): the chat shows its card.
+    const cannotTalk = failed || Boolean(open && words && reason);
+    useEffect(() => {
+        if (cannotTalk) setArkTalkCollapsed(false);
+    }, [cannotTalk]);
 
     if (page && labels) return <AskConversation key={target.animalId} labels={labels} presentation="page" page={page} />;
 

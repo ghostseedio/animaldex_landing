@@ -261,6 +261,10 @@ export const MATCH_WORDS_EN = {
     lessonCheckTake: "Take it",
     lessonCheckPassed: "Lesson check passed",
     lessonCheckNotTaken: "Not taken yet",
+    // ---- match-3 (2026-12-19, final parity pass) ----
+    /** The chat's around block, said to a screen reader (iOS AssistantMarkdownView). */
+    chatAroundDay: "Its day on the Ark",
+    chatAroundWho: "Who lives around it on the Ark",
 };
 
 export type MatchWords = typeof MATCH_WORDS_EN;

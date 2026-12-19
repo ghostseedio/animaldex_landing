@@ -108,7 +108,9 @@ test("Danger and home: the server's words, its meter clamped, rows drawn generic
     assert.equal(focus.meter.value, 100);
     assert.deepEqual(focus.rows.map((r) => r.icon), ["warn", "leaf", "drop"]);
     assert.equal(arkPerilFocusIcon("house.fill"), "house");
-    assert.equal(arkPerilFocusIcon("flame.fill"), "bolt");
+    assert.equal(arkPerilFocusIcon("flame.fill"), "flame");
+    assert.equal(arkPerilFocusIcon("sun.max.fill"), "sun");
+    assert.equal(arkPerilFocusIcon("pawprint.fill"), "paw");
     assert.equal(arkPerilFocusIcon("something.new"), "flag");
 });
 

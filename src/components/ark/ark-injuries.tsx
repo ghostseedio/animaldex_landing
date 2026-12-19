@@ -29,31 +29,47 @@ function PlasterIcon({className = "h-3.5 w-3.5"}: {className?: string}) {
     );
 }
 
-/** One injury's chip: its place and whether it heals, in the server's words, with a plaster; amber healing, red lasting. */
+/** A cross for a lasting injury (iOS `cross.fill`: colour is never the only signal; a plaster while it heals). */
+function CrossIcon({className = "h-3.5 w-3.5"}: {className?: string}) {
+    return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z" />
+        </svg>
+    );
+}
+
+/** One injury's chip: its place and whether it heals, in the server's words; a plaster in amber while it heals, a cross in red when it lasts. */
 export function ArkInjuryChip({injury}: {injury: ArkInjury}) {
     const tone = arkInjuryTone(injury);
     const tint = TONE[tone];
     return (
-        <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-extrabold" style={{color: tint, backgroundColor: `${tint}24`}} data-testid="ark-injury-chip" data-tone={tone} data-region={injury.region}>
-            <PlasterIcon />
+        <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-extrabold" style={{color: tint, backgroundColor: `${tint}24`, boxShadow: `inset 0 0 0 1px ${tint}66`}} data-testid="ark-injury-chip" data-tone={tone} data-region={injury.region}>
+            {tone === "lasting" ? <CrossIcon /> : <PlasterIcon />}
             {injury.chip}
         </span>
     );
 }
 
-/** The drawer's Right now: each open injury's chip and its line. */
+/** The drawer's Right now: each open injury's chip and its line, then what the lasting ones took off its life (iOS `ArkInjuriesRightNow`). */
 export function ArkInjuryChips({injuries, className = ""}: {injuries: ArkInjuries; className?: string}) {
     if (!injuries.open.length) return null;
     return (
         <div className={`flex flex-col gap-2 ${className}`} role="group" aria-label={injuries.title ?? undefined} data-testid="ark-injury-chips">
             {injuries.open.map((injury) => (
-                <div key={injury.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <div key={injury.id} className="flex flex-col items-start gap-[3px]">
                     <ArkInjuryChip injury={injury} />
-                    {injury.line ? <span className="text-[13px] leading-[18px] text-white/70">{injury.line}</span> : null}
+                    {injury.line ? <span className="pl-1 text-[13px] leading-[18px] text-white/70">{injury.line}</span> : null}
                 </div>
             ))}
+            {injuries.lifeLine ? <p className="text-[13px] leading-[18px]" style={{color: TONE.lasting}} data-testid="ark-injury-chips-life">{injuries.lifeLine}</p> : null}
         </div>
     );
+}
+
+/** The drawer's Right now: its own animal's injuries under the survival card (nothing for an animal with none). */
+export function ArkRightNowInjuries({captureId, locale}: {captureId: string; locale: string}) {
+    const {read} = useArkAround(captureId, locale);
+    return read?.injuries?.open.length ? <ArkInjuryChips injuries={read.injuries} /> : null;
 }
 
 /**
@@ -91,10 +107,12 @@ export function ArkFocusInjuries({subject, captureId, locale}: {subject: ArkArou
             <div className="flex flex-col gap-3">
                 {injuries.open.map((injury) => (
                     <div key={injury.id} className="flex flex-col items-start gap-1" data-testid="ark-focus-injury">
-                        <ArkInjuryChip injury={injury} />
-                        {injury.line || injury.byName ? (
-                            <p className="text-[13px] leading-[18px] text-white/70">{[injury.line, injury.byName].filter((part): part is string => Boolean(part)).join(" \u00b7 ")}</p>
-                        ) : null}
+                        {/* "Leg · healing — Golden Eagle": the server's chip, then the other animal's kind when known; its line below (iOS). */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <ArkInjuryChip injury={injury} />
+                            {injury.byName ? <span className="text-[15px] font-semibold leading-5 text-white">{`\u2014 ${injury.byName}`}</span> : null}
+                        </div>
+                        {injury.line ? <p className="pl-1 text-[13px] leading-[18px] text-white/70">{injury.line}</p> : null}
                     </div>
                 ))}
                 {injuries.lifeLine ? (
@@ -109,22 +127,21 @@ export function ArkFocusInjuries({subject, captureId, locale}: {subject: ArkArou
                         <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">{injuries.support.doneText}</p>
                     </div>
                 ) : offer && injuries.support?.button ? (
-                    <div className="flex flex-col items-start gap-1">
-                        <button
-                            type="button"
-                            onClick={() => void lookAfter()}
-                            disabled={status === "sending"}
-                            aria-busy={status === "sending"}
-                            className="inline-flex min-h-11 items-center gap-2 text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 disabled:opacity-60"
-                            style={{color: NEON}}
-                            data-testid="ark-focus-injury-support"
-                        >
-                            <PlasterIcon className="h-4 w-4" />
-                            {injuries.support.button}
-                        </button>
-                        {injuries.support.note ? <p className="text-[12.5px] leading-[18px] text-white/55">{injuries.support.note}</p> : null}
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void lookAfter()}
+                        disabled={status === "sending"}
+                        aria-busy={status === "sending"}
+                        className="inline-flex min-h-11 items-center gap-2 text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 disabled:opacity-60"
+                        style={{color: NEON}}
+                        data-testid="ark-focus-injury-support"
+                    >
+                        <PlasterIcon className="h-4 w-4" />
+                        {injuries.support.button}
+                    </button>
                 ) : null}
+                {/* (The server's note stays under it after the care is done, as on iOS.) */}
+                {captureId && injuries.support?.note ? <p className="text-[12.5px] leading-[18px] text-white/55">{injuries.support.note}</p> : null}
             </div>
         </FocusSection>
     );

@@ -13,11 +13,11 @@ export type ArkFocusBand = "ordinary" | "good" | "prime";
 /**
  * The sections, top to bottom, as iOS's panel draws them (FOCUS-GAPS order; SURVIVAL-ODDS first: its own animal's chance of surviving the next
  * Ark day and "Do a Trial"): a rarity note, Right now (with its lives), dangers, the radar,
- * its goals, its lesson, its rhythm, its day, then care from visitors, its brood, life so far and how it came aboard, overheard lines, its life.
+ * its own animal's friends who can carry a note (ANIMAL-POST), its goals, its lesson, its rhythm, its day, then care from visitors, its brood, life so far and how it came aboard, overheard lines, its life.
  * Every animal's panel has them all; each draws nothing until its read has something true to say (someone else's animal has no orders, so its
  * goals are only when it hunts; its owner's reads, such as its lives and its needs, are the owner's own).
  */
-export const ARK_FOCUS_SECTIONS = ["survival", "rarity", "rightNow", "injuries", "dangers", "peril", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"] as const;
+export const ARK_FOCUS_SECTIONS = ["survival", "rarity", "rightNow", "injuries", "dangers", "peril", "post", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"] as const;
 export type ArkFocusSection = (typeof ARK_FOCUS_SECTIONS)[number];
 
 export function arkFocusBand(value: unknown): ArkFocusBand | null {

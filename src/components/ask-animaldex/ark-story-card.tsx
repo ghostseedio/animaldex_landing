@@ -13,7 +13,8 @@
 import {arkGuideButtonFor} from "@/lib/ark-guide-words";
 import React, {lazy, Suspense, useEffect, useState, type CSSProperties} from "react";
 import {ArkIcon, type ArkIconName} from "@/components/ark/ark-card-icons";
-import {GettingReplay} from "@/components/ask-animaldex/order-parts";
+import {GettingReplay, KeyMoments} from "@/components/ask-animaldex/order-parts";
+import {markedMoments} from "@/lib/ark-cards/order-text";
 import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
 import {perilMinutesLeft} from "@/lib/ark-cards/peril";
 import type {ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
@@ -88,11 +89,19 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
     link?: LinkLike;
 }) {
     const [replayOpen, setReplayOpen] = useState(false);
-    const [startMs] = useState(0);
+    const [startMs, setStartMs] = useState(0);
+    const [seekNonce, setSeekNonce] = useState(0);
     const Icon = ArkIcon[storyIcon(card)];
     const replay = card.replay;
     const canPlay = replaysOn && replay?.state === "ready" && Boolean(replay.token);
     const poster = card.posterUrl ?? card.animal?.iconUrl ?? null;
+    // The key moments under a replay (a warning, an escape, a friend's help): a tap plays from there (iOS draws them under a story's replay too).
+    const moments = canPlay && replay ? markedMoments(replay.markers) : [];
+    const jump = (ms: number) => {
+        setStartMs(ms);
+        setSeekNonce((n) => n + 1);
+        setReplayOpen(true);
+    };
 
     const run = (action: ArkCardAction): React.ReactNode => {
         switch (action.type) {
@@ -145,13 +154,14 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
             {live && card.peril?.decideBy ? <PerilCountdown decideBy={card.peril.decideBy} words={words} locale={locale} /> : null}
             {replayOpen && replay?.state === "ready" && replay.token ? (
                 <Suspense fallback={<GettingReplay label={words.replay.loading} />}>
-                    <OrderReplayEmbed replay={replay} beats={[]} words={words} locale={locale} startMs={startMs} onClose={() => setReplayOpen(false)} posterUrl={card.posterUrl} artUrl={card.animal?.iconUrl ?? null} />
+                    <OrderReplayEmbed replay={replay} beats={[]} words={words} locale={locale} startMs={startMs} seekNonce={seekNonce} onClose={() => setReplayOpen(false)} posterUrl={card.posterUrl} artUrl={card.animal?.iconUrl ?? null} />
                 </Suspense>
             ) : poster && (card.posterUrl || canPlay) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={poster} alt="" loading="lazy" decoding="async" className="block w-full max-w-[360px] object-cover" style={{borderRadius: "var(--r-inline)", aspectRatio: "16 / 10"}} />
             ) : null}
             {replay?.state === "pending" ? <GettingReplay label={replay.label ?? words.replay.loading} /> : null}
+            {moments.length ? <KeyMoments markers={moments} words={words} onJump={jump} /> : null}
             {card.lines.map((line) => <p key={line} className="m-0 text-[13px] leading-5 text-ink-200">{line}</p>)}
             {drawn.length ? <div className="flex flex-wrap items-center gap-3">{drawn}</div> : null}
         </section>

@@ -20,8 +20,10 @@ import OrderAroundToggle, {orderShowsAround} from "@/components/ask-animaldex/or
 import {ArkCircleLink} from "@/components/ark/ark-circle";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Link from "@/app/[locale]/_components/link";
+import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {browserCardRpc, createOrderReader, setOrderNotify, type OrderRead} from "@/lib/ark-cards/reads";
+import {dismissArkCard, isArkCardDismissed} from "@/lib/ark-cards/dismissals";
 import {supportPeril} from "@/lib/ark-cards/peril";
 import type {ArkCard, ArkCardAction} from "@/lib/ark-cards/types";
 
@@ -36,8 +38,15 @@ export function arkCardHref(action: ArkCardAction, ownAnimalId: string | null | 
         const id = action.animalId ?? ownAnimalId ?? null;
         return id ? `/ark?focus=${encodeURIComponent(id.toLowerCase())}&guide=1` : "/ark";
     }
+    if (action.type === "open_ark") {
+        // "Watch live" on an open order, and the Ark on its animal (iOS: Ark Lite opens on it).
+        const id = action.animalId ?? ownAnimalId ?? null;
+        return id ? `/ark?focus=${encodeURIComponent(id.toLowerCase())}` : "/ark";
+    }
     return null;
 }
+
+const ORDER_ACTION = "inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export default function ArkCardBlock({card}: {card: ArkCard}) {
     const context = useContext(AnimalChatBlockContext);
@@ -47,7 +56,11 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const circleFlag = useAppFeatureFlag("ark_circle", false);
     const locale = context?.locale || "en";
     const match = useMatchWords();
+    // "Let Luna decide" closes a peril warning for good (kept in this browser, the last 200 cards, as iOS keeps them).
     const [letDecide, setLetDecide] = useState(false);
+    useEffect(() => {
+        if (isArkCardDismissed(typeof window === "undefined" ? null : window.localStorage, card.id)) setLetDecide(true);
+    }, [card.id]);
     // ARK-PERIL: "You've got this" answers with the peril's newer card, which replaces this one in place.
     const [newer, setNewer] = useState<ArkCard | null>(null);
     const [supporting, setSupporting] = useState(false);
@@ -83,8 +96,24 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const send = context.sendFromCard ?? null;
 
     switch (shown.variant) {
-        case "order":
-            return <OrderCard initial={shown} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(shown.order) ? <OrderAroundToggle /> : null} />;
+        case "order": {
+            // An open order's own buttons ("Watch live", "Do a Trial"): what this chat can do of them, as iOS (`order.actions.filter(canDo)`).
+            const openActions = (actions: ArkCardAction[]) => {
+                const drawn = actions.map((action) => {
+                    const label = `${action.label}`;
+                    if (action.type === "send_message") {
+                        return send && action.text ? <button key={action.label} type="button" className={ORDER_ACTION} onClick={() => send(action.text!)} data-testid="order-open-action">{label}<ArkIcon.chevron size={12} /></button> : null;
+                    }
+                    if (action.type === "open_ark" || action.type === "open_animal") {
+                        const href = arkCardHref(action, context.arkAnimalId);
+                        return href ? <Link key={action.label} href={href} className={ORDER_ACTION} data-testid="order-open-action">{label}<ArkIcon.chevron size={12} /></Link> : null;
+                    }
+                    return null;
+                }).filter(Boolean);
+                return drawn.length ? <div className="flex flex-wrap items-center justify-end gap-x-4 border-t border-white/10 pt-1" data-testid="order-open-actions">{drawn}</div> : null;
+            };
+            return <OrderCard initial={shown} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(shown.order) ? <OrderAroundToggle /> : null} openActions={openActions} />;
+        }
         case "circle_link":
             return circleOn ? <ArkCircleLink card={shown} onOpen={context.openCircle ?? null} /> : null;
         case "circle":
@@ -105,7 +134,10 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
                         onSend: send,
                         onOpenCircle: circleOn ? context.openCircle ?? null : null,
                         onTalk: context.focusComposer ?? null,
-                        onLetDecide: () => setLetDecide(true),
+                        onLetDecide: () => {
+                            dismissArkCard(typeof window === "undefined" ? null : window.localStorage, shown.id);
+                            setLetDecide(true);
+                        },
                         arkHref: (action) => arkCardHref(action, context.arkAnimalId),
                         // (Only in the owner's own chat: the button needs their card, and one tap at a time.)
                         onSupport: send && !supporting ? (action) => {

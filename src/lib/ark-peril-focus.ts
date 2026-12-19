@@ -24,7 +24,10 @@ export function arkPerilFocusIcon(symbol: string): FocusIcon {
     if (s.includes("leaf") || s.includes("carrot") || s.includes("fork")) return "leaf";
     if (s.includes("uturn") || s.includes("return")) return "uturn";
     if (s.includes("house") || s.includes("home")) return "house";
-    if (s.includes("flame") || s.includes("fire") || s.includes("sun")) return "bolt";
+    if (s.includes("flame") || s.includes("fire")) return "flame";
+    if (s.includes("sun")) return "sun";
+    if (s.includes("pawprint") || s.includes("paw")) return "paw";
+    if (s.includes("figure.run") || s.includes("run")) return "run";
     if (s.includes("drop") || s.includes("water") || s.includes("wave") || s.includes("rain")) return "drop";
     if (s.includes("walk") || s.includes("map") || s.includes("location") || s.includes("arrow")) return "map";
     return "flag";

@@ -575,6 +575,8 @@ export type ArkWords = {
     rankings?: ArkRankingsWords;
     /** Who could hunt it, what it eats, its possible mates, and the lines' switch (lane ark-relation-lines); English fills any key a bundle lacks. */
     relations?: Partial<ArkRelationsWords>;
+    /** SPEECH-BUBBLES (2026-12-19): the setting, its hint, the chat's Hide / Open, the hidden chat's line ({name}) and Send. */
+    bubbles?: Partial<{label: string; hint: string; hide: string; open: string; placeholder: string; send: string}>;
     /**
      * The simpler card and panel (lane ARK-SIMPLE, owner 2026-11-20): the Animal Power tile's label, the index number's
      * name, the life row's "{time} left". Optional: English fills.

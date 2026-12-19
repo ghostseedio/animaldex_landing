@@ -54,7 +54,7 @@ export type ArkTrackStep = {key: "sent" | "on_it" | "done"; label: string; state
 
 /** One beat of the replay ("0:04 warning"), in milliseconds. */
 export type ArkBeat = {tMs: number; kind: string; text: string};
-export type ArkMarker = {tMs: number; kind: "warning" | "escape" | "catch" | "arrived" | "hunter_left" | "other"; label: string};
+export type ArkMarker = {tMs: number; kind: "warning" | "escape" | "catch" | "arrived" | "hunter_left" | "friend" | "other"; label: string};
 
 /** `pending` shows "Getting the replay…"; `none` the account and the beats only; `expired` "Replay no longer kept". */
 export type ArkReplay = {
@@ -129,6 +129,8 @@ export type ArkOrderCard = {
         startedAt: string | null;
         layer: "scene" | "engine" | null;
         theirWords: string | null;
+        /** The act the order asked for (a code: kept for deciding whether Who's around is offered, never shown; iOS `order.act`). */
+        act?: string | null;
         /**
          * Open cards only (a card kept by an older build lacks them: absent reads as null). `stakes`: what is around it now;
          * `live`: the beat it is doing now (`on_it`); `eta` / `notify`: when it should be done and the bell; `awayM`: how far

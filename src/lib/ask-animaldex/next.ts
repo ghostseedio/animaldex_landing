@@ -72,7 +72,40 @@ export type NextOptionsInput = {
   /// else it can show this person now, all from stored data. Absent: none of these is offered (a build or a turn
   /// without them gets exactly the list above).
   showcase?: ShowcaseAvailability;
+  /// SURVIVAL-ODDS (owner 2026-12-19: "it needs to be clearer that completing Trials improves its chance of survival"): a hunter can
+  /// reach the owner's own Ark animal now (ark-around-me measured it in the last 2 hours: voyage_danger_offer_v1) and a Trial today would
+  /// count. The Trial is then offered as the one next thing even when the read is not "open to action", with the real numbers. Absent:
+  /// unchanged. (Twin of the apps' animal-next.ts.)
+  arkDanger?: ArkDangerOffer | null;
 };
+
+/// voyage_danger_offer_v1: the kinds that can reach it, its chance of surviving the next Ark day now and with a Trial today, and how
+/// much harder a Trial makes one attempt (0-1).
+export type ArkDangerOffer = { hunters: string[]; now: number; withTrial: number; cut: number };
+
+export function parseArkDangerOffer(raw: unknown): ArkDangerOffer | null {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+  if (!o) return null;
+  const n = (v: unknown) => (typeof v === "number" ? v : Number(v));
+  const hunters = Array.isArray(o.hunters) ? [...new Set(o.hunters.filter((x): x is string => typeof x === "string" && x.trim() !== ""))].slice(0, 3) : [];
+  const now = n(o.now), withTrial = n(o.with_trial), cut = n(o.cut);
+  if (!hunters.length || !Number.isFinite(now) || !Number.isFinite(withTrial) || !Number.isFinite(cut)) return null;
+  return { hunters, now, withTrial, cut };
+}
+
+type OfferAdmin = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
+
+/// The owner's own card animal's danger offer, or null (no fresh measurement, nothing reaching it, a Trial would not count, a failure).
+export async function loadArkDangerOffer(admin: OfferAdmin, params: { userId: string; captureId: string }): Promise<ArkDangerOffer | null> {
+  try {
+    const r = await admin.rpc("voyage_danger_offer_v1", { p_user: params.userId, p_capture: params.captureId });
+    return r.error ? null : parseArkDangerOffer(r.data);
+  } catch {
+    return null;
+  }
+}
+
+const pct = (x: number) => `${Math.round(Math.min(Math.max(x, 0), 1) * 1000) / 10}%`;
 
 /// SHOWCASE: the animal's own features it may invite them to try, each present only when it really works now.
 export type ShowcaseAvailability = {
@@ -115,7 +148,16 @@ export function buildNextOptions(input: NextOptionsInput): NextOption[] {
   if (input.audience === "owner" && input.offersSteps && input.warmup?.available && !input.warmup.passed) {
     add("training", "your Warmup: a few quick questions on your lesson, for someone curious about how you live; it fits best right after you have explained your lesson");
   }
-  if (
+  const danger = input.audience === "owner" && input.offersSteps && input.readyTrials > 0 && !input.sensitive && !input.greeting
+    ? input.arkDanger ?? null
+    : null;
+  if (danger) {
+    // SURVIVAL-ODDS: after dangers, the Trial is the one thing that changes its odds on the Ark (honest numbers, never guilt).
+    add("trial", `your Trials: hunters can reach you on the Ark right now (${danger.hunters.join(", ")}); a Trial today makes a hunter's ` +
+      `attempt on you about ${Math.round(danger.cut * 100)}% less likely to succeed (your chance of getting through the next Ark day: about ` +
+      `${pct(danger.now)} now, ${pct(danger.withTrial)} with it). Offer it warmly, as practice together that keeps you safer, never as a ` +
+      `warning or a duty`);
+  } else if (
     input.audience === "owner" && input.offersSteps && input.readyTrials > 0 && input.openToAction &&
     !(input.teen && input.sensitive)
   ) {

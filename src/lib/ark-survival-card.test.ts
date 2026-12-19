@@ -93,7 +93,8 @@ test("the focus panel puts the card first, and the drawer's Right now puts it ab
     assert.match(sections, /reaches=\{hunter\.canReach\}/);
     assert.match(sections, /const alert = reaches \?\? dot\.withinReach;/);
     const right = read("components/ark/ark-right-now.tsx");
-    assert.ok(right.indexOf("{survival}\n                {rows ? (") > -1, "above the needs");
+    // (iOS order: the place line, the survival card, its open injuries, then the needs.)
+    assert.ok(right.indexOf("{survival}\n                {injuries}\n                {rows ? (") > -1, "above the injuries and the needs");
     const sheet = read("components/ark/ark-life-sheet.tsx");
     assert.match(sheet, /onSurvivalTaken=\{onClose\}/);
 });
