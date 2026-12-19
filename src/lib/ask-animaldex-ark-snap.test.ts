@@ -129,7 +129,10 @@ test("arkSnapPrompt: a short film (clip) when something is happening", () => {
   const turn = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, clipId: CLIP });
   const text = turn.lines.join("\n");
   assertStringIncludes(text, fence({ request: CLIP, kind: "clip" }));
-  assertStringIncludes(text, "when they ask to see you move or for a video");
+  // ARK-CLIPS (owner 2026-12-19): sent when asked for a video or what it is doing; offered (never sent) at a real moment.
+  const flat = text.replace(/\n\s+/g, " ");
+  assertStringIncludes(flat, "Send it, always, when they ask for a video, a clip or a film, to film you, to see you move, or to see what you are doing right now");
+  assertStringIncludes(flat, "Worth offering (ask first, as above; never sent unasked)");
   assertEquals(turn.allowed.clip, CLIP);
   const seen: string[] = [];
   const reply = `Watch this.\n${fence({ request: CLIP, kind: "clip" })}`;

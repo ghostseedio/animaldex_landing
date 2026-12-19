@@ -896,6 +896,46 @@ async function main() {
         },
         /** Of these, the ones the scene draws as young (not yet adult): a parent's still has only its young in it. */
         juvenile: (ids: string[]) => ids.filter((id) => handle.lifeOf?.(id)?.adult === false),
+        /**
+         * ARK-CLIPS (owner 2026-12-19, "start the clips now"): a live film from the very view a still just passed its
+         * checks from (`snap`, or `place` for its spot): after `prepare` (+ `snap` / `place`), the camera set there and
+         * then `frame()` until done. The animal: followed softly from that angle and distance (the moment clips' own
+         * follow, its size held in the picture). Its place (`place`: den, water, spot, when it cannot be seen): held on
+         * the place the still was of, a slow push in; the frames then never ask whether it is seen. Two seconds of the
+         * world unrecorded first, the camera settled. Nothing is added or acted.
+         */
+        aim: (view: {polar: number; azimuth: number; distance: number}, seconds: number, opts: {place?: "den" | "water" | "spot" | null} = {}) => {
+            if (!shot || !base) return {error: "nothing prepared"};
+            total = Math.max(Math.round(seconds * FPS), 2);
+            tracked = null;
+            index = 0;
+            if (opts.place && shot.subject) {
+                const at = handle.locate(shot.subject);
+                if (!at) return {error: "not in the scene"};
+                // (The point `place` takes its picture of, as it reckons it: the ground where it is, its spot up a tree or
+                // on a roof, or the water's top over it.)
+                const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
+                const size = Math.max(at.length, at.height, 0.15);
+                const depth = at.under ?? (at.y < -0.5 ? -at.y : 0);
+                const raised = opts.place === "spot" && at.y - ground > Math.max(size, 0.8);
+                const target = opts.place === "water" ? {x: at.x, y: at.y + depth, z: at.z} : raised ? {x: at.x, y: at.y, z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
+                handle.follow(null);
+                handle.setWatchedCut?.(null);
+                shot = {...shot, mode: "zone", subject: null, with: []};
+                base = {target, distance: view.distance, polar: view.polar, azimuth: view.azimuth};
+            } else {
+                base = {...base, polar: view.polar, azimuth: view.azimuth};
+                distance = view.distance;
+            }
+            // (Two seconds: the scene's camera smoothing has come all the way from the still's last angle.)
+            for (let i = 0; i < 2 * FPS; i++) {
+                set(viewAt(0));
+                exposure();
+                clock.tick(1000 / FPS);
+            }
+            index = 0;
+            return {ok: true, dark: Math.round(exposure() * 100) / 100};
+        },
         end: () => {
             handle.follow(null);
             handle.setWatchedCut?.(null);
