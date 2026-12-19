@@ -712,9 +712,12 @@ async function main() {
             const size = Math.max(at.length, at.height, 0.15);
             // The point the picture is of: the ground where it is (a den's way in is there), or the water's top over it.
             const depth = at.under ?? (at.y < -0.5 ? -at.y : 0);
-            const focus = rung === "water" ? {x: at.x, y: at.y + depth, z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
-            const distance = rung === "den" ? Math.min(Math.max(size * 3.2, 1.1), 12) : rung === "water" ? Math.min(Math.max(size * 4, 2.2), 20) : Math.min(Math.max(size * 6, 3), 30);
-            const polars = rung === "den" ? [1.12, 1.12, 1.0, 0.85] : rung === "water" ? [1.0, 1.0, 0.8, 0.6] : [1.08, 1.08, 0.95, 0.8];
+            // (Up a tree or on a roof, its spot is up there, not the ground under it: the owner's eagle, pipit and macaque
+            // "spots" were bare grass.)
+            const raised = rung === "spot" && at.y - ground > Math.max(size, 0.8);
+            const focus = rung === "water" ? {x: at.x, y: at.y + depth, z: at.z} : raised ? {x: at.x, y: at.y, z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
+            const distance = rung === "den" ? Math.min(Math.max(size * 3.2, 1.1), 12) : rung === "water" ? Math.min(Math.max(size * 4, 2.2), 20) : Math.min(Math.max(size * 6, raised ? 5 : 3), 30);
+            const polars = rung === "den" ? [1.12, 1.12, 1.0, 0.85] : rung === "water" ? [1.0, 1.0, 0.8, 0.6] : raised ? [1.3, 1.3, 1.2, 1.1] : [1.08, 1.08, 0.95, 0.8];
             const yaws = [at.yaw + 0.75, at.yaw - 0.75, at.yaw + Math.PI, at.yaw + Math.PI / 2];
             const tries: Array<Record<string, unknown>> = [];
             let best: {score: number; image: string; index: number} | null = null;
