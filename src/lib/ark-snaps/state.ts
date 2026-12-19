@@ -78,7 +78,17 @@ export type ArkSnapState = {
 };
 
 export type ArkSnapRelation = "your young" | "your kind" | "you hunt it" | "hunts you";
-export type ArkSnapSight = {in_sight?: Array<{name: string; distance_m: number; relation?: ArkSnapRelation}>; water?: boolean; light: "day" | "dusk" | "night"};
+/**
+ * SNAP-ROBUST (owner 2026-12-19: a promised picture always arrives, and is honest): what the picture shows when it is not
+ * a plain photo of the animal (absent: it is). Kept in `sight` (a key `ark_snap_record_v1` already takes):
+ *   burrow    it, down in its burrow, through the scene's cutaway;
+ *   den       the way into its burrow or den, where it is (it has gone in, out of sight);
+ *   water     the water's surface over it (it is under);
+ *   spot      its spot, from a little way back (it is there, hidden by the leaves or the rocks);
+ *   portrait  a portrait of its kind (its own rig) at the Ark's landing: not where it is now.
+ */
+export type ArkSnapShown = "burrow" | "den" | "water" | "spot" | "portrait";
+export type ArkSnapSight = {in_sight?: Array<{name: string; distance_m: number; relation?: ArkSnapRelation}>; water?: boolean; light: "day" | "dusk" | "night"; shown?: ArkSnapShown};
 
 /**
  * What was in its sight, from the scene's `ahead` list and the Ark's own relations: its young (by id), its kind, and the

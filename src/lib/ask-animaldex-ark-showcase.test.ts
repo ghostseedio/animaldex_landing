@@ -164,7 +164,7 @@ test("a hello, no fresh still: the reply carries a request for a new photo, ever
   assertEquals(turn.ensure, { kind: "request", id: REQ });
   const text = turn.lines.join("\n");
   assertStringIncludes(text, "a photo of you goes with your answer, every time");
-  assertStringIncludes(text, "hang on, I'll snap you one");
+  assertStringIncludes(text, "hang on, I'll show you where I am");
   assert(!text.includes("most of the time"), "a hello is no longer 'most of the time'");
   // The model forgot the block: the stream adds it last, before the follow-ups, and writes the request.
   const asked: Array<[string, string]> = [];

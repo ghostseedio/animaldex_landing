@@ -53,12 +53,18 @@ const watch = flag("watch");
 const poll = Math.min(Math.max(Number(arg("poll", "10")) || 10, 2), 60);
 const fakeQueue = arg("fake-queue", "");
 const exitAfter = Math.max(Number(arg("exit-after", "0")) || 0, 0);
-const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map((pair) => {
+const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map((entry) => {
+    // (SNAP-ROBUST, a measurement: "…@<ISO time>" shoots that one at that time of the Ark's world.)
+    const [pair, atText] = entry.split("@");
+    const at = atText ? Date.parse(atText) : null;
+    if (atText && !Number.isFinite(at)) throw new Error(`--only: ${atText} is not a time`);
     const [animal, capture, kind, event] = pair.split(":");
     if (!/^[0-9a-f-]{36}$/i.test(animal ?? "") || !/^[0-9a-f-]{36}$/i.test(capture ?? "")) throw new Error(`--only wants <animal id>:<capture id>, got ${pair}`);
-    return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" || kind === "clip" ? kind : "self", event_id: kind === "clip" && /^[0-9]+$/.test(event ?? "") ? event : null};
+    return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" || kind === "clip" ? kind : "self", event_id: kind === "clip" && /^[0-9]+$/.test(event ?? "") ? event : null, at};
 });
 const dry = flag("dry");
+/** SNAP-ROBUST: `--no-ladder` shoots the plain photo only, as before the ladder (a measurement's "before"). */
+const ladder = !flag("no-ladder");
 const keepTries = flag("keep-tries");
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -147,7 +153,11 @@ const server = createServer((request, response) => {
     response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=high`;
+// SNAP-ROBUST: `--at <ISO time>` (a measurement, with --only --dry): the Ark's world at that time, not now.
+const atIso = arg("at", "");
+const atMs = atIso ? Date.parse(atIso) : NaN;
+if (atIso && !Number.isFinite(atMs)) throw new Error(`--at wants an ISO time, got ${atIso}`);
+const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=high${Number.isFinite(atMs) ? `&at=${atMs}` : ""}`;
 
 /** The frame as a JPEG of at most 300 KB at 1080×1350 (re-encoded, the quality stepped down until it fits). */
 async function fit(bytes, file) {
@@ -356,18 +366,22 @@ async function shoot(page, item) {
     if (item.kind === "clip" && item.event_id) return shootReplay(item, Date.now());
     if (item.kind === "clip") return shootClip(page, item, Date.now());
     const id = item.voyage_animal_id;
-    const name = id.slice(0, 8);
+    const name = `${id.slice(0, 8)}${item.at ? `-${new Date(item.at).toISOString().slice(5, 19).replace(/[-:]/g, "")}` : ""}`;
     const t0 = Date.now();
+    await page.evaluate((t) => window.__clips.setClock?.(t), item.at ?? null);
     const kids = await youngOf(id);
     const withIds = kids.length ? await page.evaluate((ids) => window.__clips.juvenile(ids), kids) : [];
-    const prepared = await page.evaluate(([t, secs]) => window.__clips.prepare(t, secs), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, 1]);
+    const prepared = await page.evaluate(([t, secs, o]) => window.__clips.prepare(t, secs, o), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, 1, ladder ? {shownWait: 8000} : {}]);
     const shot = prepared.shot;
+    const kind = item.kind === "pov" ? "pov" : "self";
     if (shot.mode !== "animal" || shot.subject !== id) {
         await page.evaluate(() => window.__clips.end());
-        throw new Error(`not drawn in the scene (${shot.why})`);
+        const why = `not drawn in the scene (${shot.why})`;
+        // SNAP-ROBUST: a promised photo still comes: its last real photo of today, else a portrait (`lastResort`).
+        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared);
+        throw new Error(why);
     }
     log(`  shot: ${shot.zone ?? "-"} on the ${shot.island} island, ${shot.with.length} young in frame; hour ${prepared.hour}, dark ${prepared.dark}`);
-    const kind = item.kind === "pov" ? "pov" : "self";
     // (A float or a missing shadow: what is drawn under it, for the log.)
     const under = await page.evaluate((a) => window.__clips.under(a), id).catch(() => null);
     if (under) log(`  under: ground gap ${under.drawnGround} m; hits ${JSON.stringify((under.hits ?? []).slice(0, 3))}`);
@@ -388,25 +402,84 @@ async function shoot(page, item) {
     const seen = arkSnapSight(about, {young: kids, hunts, huntedBy, dark: prepared.dark});
     // The phone photo (self: the scene's photo mode, up to three angles; pov: from its own eyes, up to three headings),
     // each checked, the best kept (`clip-entry.ts` snap / pov).
-    const snapped = kind === "pov"
+    const logTries = (label, result) => {
+        if (keepTries) {
+            for (const t of result.tries ?? []) writeFileSync(path.join(out, `${name}-${label}-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
+        }
+        const triesLog = (result.tries ?? []).map(({image, ...t}) => t);
+        log(`  ${label} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}`).join(" | ")}${label === kind ? `; drawn ${JSON.stringify(result.drawn ?? null)}` : ""}${label === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
+        return triesLog;
+    };
+    const whyOf = (triesLog, result) => triesLog.map((t) => t.why.join("/")).join(" | ") || result.error || "no tries";
+    // The phone photo (self: the scene's photo mode, up to eight angles; pov: from its own eyes, up to three headings),
+    // each checked, the best kept (`clip-entry.ts` snap / pov).
+    let snapped = kind === "pov"
         ? await page.evaluate(([a, l]) => window.__clips.pov(a, l), [id, seen.lookAt])
-        : await page.evaluate(([a, w]) => window.__clips.snap(a, w), [id, shot.with]);
-    await page.evaluate(() => window.__clips.end());
-    if (keepTries) {
-        for (const t of snapped.tries ?? []) writeFileSync(path.join(out, `${name}-${kind}-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
+        : await page.evaluate(([a, w, o]) => window.__clips.snap(a, w, o), [id, shot.with, ladder ? {} : {legacy: true}]);
+    let triesLog = logTries(kind, snapped);
+    const tried = [{rung: "photo", why: snapped.best ? null : whyOf(triesLog, snapped)}];
+    let shown = null;
+    // SNAP-ROBUST (owner 2026-12-19, "need to make this more robust / reliable"; the American Badger in its burrow): when
+    // no angle shows it, the ladder, by the real reason. Each rung is honest about what it shows (`shown`, state.ts).
+    if (!snapped.best && ladder && kind === "self") {
+        const n = Math.max(triesLog.length, 1);
+        const hiddenShare = triesLog.filter((t) => t.why.some((w) => w.startsWith("hidden") || w === "not in the picture")).length / n;
+        const dark = triesLog.some((t) => t.why.some((w) => /^dark \d/.test(w)));
+        const where = await page.evaluate((a) => window.__clips.whereabouts(a), id).catch(() => null);
+        log(`  ladder: hidden ${(hiddenShare * 100).toFixed(0)}%${dark ? ", too dark" : ""}; ${JSON.stringify(where)}`);
+        const rung = async (label, run, as) => {
+            if (snapped.best) return;
+            const result = await page.evaluate(run.fn, run.args).catch((error) => ({error: String(error).slice(0, 200), tries: []}));
+            const log2 = logTries(label, result);
+            tried.push({rung: label, why: result.best ? null : whyOf(log2, result)});
+            if (result.best) {
+                snapped = {...result, drawn: result.drawn ?? snapped.drawn};
+                triesLog = log2;
+                shown = as;
+            }
+        };
+        const snapWith = (opts) => ({fn: ([a, w, o]) => window.__clips.snap(a, w, o), args: [id, shot.with, opts]});
+        const placeOf = (as, stops = 0) => ({fn: ([a, r, st]) => window.__clips.place(a, r, st), args: [id, as, stops]});
+        // 1. Gone under its ground (into its burrow or den, or down an underground one's tunnel): the cutaway shows it
+        //    down there; else the way in, where it is.
+        if (where?.below) {
+            await rung("burrow", snapWith({angles: "low", cutaway: true}), "burrow");
+            await rung("den", placeOf("den"), "den");
+        }
+        // 2. Under the water: the surface over it.
+        if ((where?.under ?? 0) > 0.15 && hiddenShare >= 0.5) await rung("water", placeOf("water"), "water");
+        // 3. Hidden by plants or rocks: nearer and lower, all round it, and from straight above.
+        if (hiddenShare >= 0.5) await rung("close", snapWith({angles: "close"}), null);
+        // 4. Too dark (the night's own lift was not enough): brighter, the same low angles.
+        if (dark) await rung("bright", snapWith({angles: "low", stops: 1.5}), null);
+        // 5. Its spot, from a little way back (it is there, out of sight), brighter at night if needed.
+        await rung("spot", placeOf("spot"), "spot");
+        if (dark) await rung("spot-bright", placeOf("spot", 1.5), "spot");
     }
-    const triesLog = (snapped.tries ?? []).map(({image, ...t}) => t);
-    log(`  ${kind} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}`).join(" | ")}; drawn ${JSON.stringify(snapped.drawn ?? null)}${kind === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
-    if (!snapped.best) throw new Error(`no angle passed: ${triesLog.map((t) => t.why.join("/")).join(" | ") || snapped.error}`);
+    await page.evaluate(() => window.__clips.end());
+    if (!snapped.best) {
+        const why = `no angle passed: ${tried.map((t) => `${t.rung}: ${t.why}`).join(" || ")}`.slice(0, 900);
+        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared, tried);
+        throw new Error(why);
+    }
     const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: triesLog[snapped.best.index]?.hidden ?? null};
     // The words are what the picture shows: the scene's drawn action first (`state.ts`).
     about.drawn = snapped.drawn ?? await page.evaluate((a) => window.__clips.drawn(a), id).catch(() => null);
-    const state = arkSnapState(about, {young: shot.with.length, dark: prepared.dark, sight: seen.sight});
-    const file = path.join(out, `${name}-${kind}-${Date.now()}.jpg`);
+    const state = arkSnapState(about, {young: shown ? 0 : shot.with.length, dark: prepared.dark, sight: shown ? {...seen.sight, shown} : seen.sight});
+    // (Not a picture of it: whether its pose reads is not a question.)
+    if (shown && shown !== "burrow") delete state.pose_reads;
+    const entry = await keepStill({item, kind, name, pick, state, t0, extra: {look_at: kind === "pov" ? seen.lookAt : null, tries: triesLog, world: prepared.world, about, rung: shown ?? (tried.length > 1 ? tried[tried.length - 1].rung : "photo"), shown, ladder: tried}});
+    return entry;
+}
+
+/** A still fitted, and unless dry, uploaded and recorded (it answers every open request for its animal and kind). */
+async function keepStill({item, kind, name, pick, state, t0, extra}) {
+    const id = item.voyage_animal_id;
+    const file = path.join(out, `${name}-${extra.shown ?? kind}-${Date.now()}.jpg`);
     const bytes = await fit(pick.bytes, file);
     const takenAt = new Date().toISOString();
-    const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind, look_at: kind === "pov" ? seen.lookAt : null, file, bytes, angle: pick.index, hidden: pick.hidden, tries: triesLog, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
-    log(`  still ${(bytes / 1024).toFixed(0)} KB in ${(entry.shoot_ms / 1000).toFixed(1)} s, angle ${pick.index}, ${JSON.stringify(state)}`);
+    const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind, file, bytes, angle: pick.index, hidden: pick.hidden, taken_at: takenAt, state, shoot_ms: Date.now() - t0, id: null, url: null, ...extra};
+    log(`  still${extra.shown ? ` (${extra.shown})` : ""} ${(bytes / 1024).toFixed(0)} KB in ${(entry.shoot_ms / 1000).toFixed(1)} s, angle ${pick.index}, ${JSON.stringify(state)}`);
     if (!dry) {
         const objectName = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|${Date.now()}`).digest("hex").slice(0, 8)}.jpg`;
         const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(file)});
@@ -417,9 +490,48 @@ async function shoot(page, item) {
         entry.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
         await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
         log(`  uploaded; snap ${entry.id}`);
+        if (entry.id) lastShot.set(`${id}|${kind}`, {id: entry.id, at: Date.now()});
     }
     return entry;
 }
+
+/**
+ * SNAP-ROBUST, the ladder's end, when nothing of it or its spot could be shot (not drawn, or every rung failed): its
+ * last real photo if it is under 24 hours old (the app's caption says how old: "On the Ark · 3 hours ago"; no new row,
+ * its requests answered with it), else a portrait of its kind from its own rig at the Ark's landing (`shown: portrait`).
+ * Throws only when even the portrait could not be taken.
+ */
+async function lastResort(page, item, t0, name, why, prepared, tried = []) {
+    const id = item.voyage_animal_id;
+    log(`  ${why.slice(0, 240)}: its last photo of today, else a portrait`);
+    const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
+    const [earlier] = await rest(`ark_snaps?select=id,taken_at,state,image_path&voyage_animal_id=eq.${id}&kind=eq.self&taken_at=gt.${since}&order=taken_at.desc&limit=1`).catch(() => []);
+    const shownBefore = earlier?.state?.sight?.shown ?? null;
+    if (earlier && (!shownBefore || shownBefore === "burrow")) {
+        const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind: "self", file: null, reused: earlier.id, taken_at: earlier.taken_at, state: earlier.state, shoot_ms: Date.now() - t0, id: earlier.id, url: `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${earlier.image_path}`, rung: "earlier", shown: "earlier", ladder: [...tried, {rung: "earlier", why: null}]};
+        log(`  earlier: its photo from ${earlier.taken_at} (snap ${earlier.id})`);
+        if (!dry && !fakeQueue) {
+            await rest(`ark_snap_requests?voyage_animal_id=eq.${id}&kind=eq.self&status=eq.queued`, {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({status: "done", snap_id: earlier.id, done_at: new Date().toISOString(), error: `answered by its photo from ${earlier.taken_at}: ${why}`.slice(0, 300)})});
+        }
+        return entry;
+    }
+    const slug = await page.evaluate((a) => window.__clips.slugOf(a), id).catch(() => null);
+    if (!slug) throw new Error(`${why} | no photo of today, no portrait (its model is not known)`.slice(0, 900));
+    const result = await page.evaluate((s) => window.__clips.portrait(s), slug).catch((error) => ({error: String(error).slice(0, 200), tries: []}));
+    await page.evaluate(() => window.__clips.end()).catch(() => undefined);
+    const triesLog = (result.tries ?? []).map(({image, ...t}) => t);
+    if (keepTries) for (const t of result.tries ?? []) writeFileSync(path.join(out, `${name}-portrait-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
+    log(`  portrait tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"}`).join(" | ") || result.error}`);
+    if (!result.best) throw new Error(`${why} | portrait: ${triesLog.map((t) => t.why.join("/")).join(" | ") || result.error}`.slice(0, 900));
+    const hour = typeof prepared?.hour === "number" ? Math.round(prepared.hour * 10) / 10 : 12;
+    const dark = typeof prepared?.dark === "number" ? prepared.dark : 0;
+    const state = {activity: "awake", place_words: "the Ark's landing", near: [], hour, island: "wild", ...(dark > 0.5 ? {dark: true} : {}), sight: {light: dark > 0.66 ? "night" : dark > 0.25 ? "dusk" : "day", shown: "portrait"}};
+    const pick = {bytes: Buffer.from(result.best.image.slice(result.best.image.indexOf(",") + 1), "base64"), index: result.best.index, hidden: null};
+    return keepStill({item, kind: "self", name, pick, state, t0, extra: {tries: triesLog, rung: "portrait", shown: "portrait", ladder: [...tried, {rung: "earlier", why: earlier ? `its newest is a ${shownBefore}` : "none in 24 h"}, {rung: "portrait", why: null}]}});
+}
+
+/** SNAP-ROBUST: the stills this watcher recorded, by animal and kind, for the requests that come in right after one. */
+const lastShot = new Map();
 
 /** The queue: production's (claimed for 2 minutes) or the local fake one. */
 const readFake = () => (existsSync(fakeQueue) ? JSON.parse(readFileSync(fakeQueue, "utf8")) : []);
@@ -454,10 +566,19 @@ async function answer(item, entry, why) {
 
 async function take(page, item) {
     log(`— ${item.voyage_animal_id.slice(0, 8)} (card ${item.capture_id.slice(0, 8)}${item.requested_at ? `, asked ${((Date.now() - Date.parse(item.requested_at)) / 1000).toFixed(1)} s ago` : ""})`);
+    // SNAP-ROBUST (owner's badger, 2026-12-19: the chat's open and its reply each asked): a request for an animal this
+    // watcher shot in the last 90 s is answered with that still, not shot again.
+    const kindNow = item.kind === "pov" || item.kind === "clip" ? item.kind : "self";
+    const recent = kindNow !== "clip" && !dry && !fakeQueue ? lastShot.get(`${item.voyage_animal_id}|${kindNow}`) : null;
+    if (recent && Date.now() - recent.at < 90_000) {
+        await rest(`ark_snap_requests?voyage_animal_id=eq.${item.voyage_animal_id}&kind=eq.${kindNow}&status=eq.queued`, {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({status: "done", snap_id: recent.id, done_at: new Date().toISOString()})}).catch((error) => log(`  dedupe: ${error.message}`));
+        log(`  answered by its still from ${((Date.now() - recent.at) / 1000).toFixed(0)} s ago (snap ${recent.id})`);
+        return;
+    }
     try {
         const entry = await shoot(page, item);
         made.push(entry);
-        if (shots) {
+        if (shots && entry.file) {
             copyFileSync(entry.file, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}${entry.kind === "self" ? "" : `-${entry.kind}`}.jpg`));
             if (entry.video) copyFileSync(entry.video, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}-${entry.event_id ? `replay-${entry.event_id}` : "clip"}.mp4`));
         }

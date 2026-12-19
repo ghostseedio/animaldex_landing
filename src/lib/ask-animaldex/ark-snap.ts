@@ -53,6 +53,23 @@ export type ArkSnapState = {
   sight: Record<string, unknown> | null;
   /// False when the drawn pose does not read as its state (asleep by its day, drawn on its feet).
   poseReads: boolean;
+  /// SNAP-ROBUST (owner 2026-12-19): what the picture shows when it is not a plain photo of the animal (the shooter's
+  /// ladder; `sight.shown` in the stored state): burrow (it, down in its burrow, through the Ark's cutaway), den (the
+  /// way into its burrow or den: it is inside), water (the surface over it), spot (its spot: it is there, hidden),
+  /// portrait (a portrait of its kind: not where it is now). Null: a photo of it.
+  shown: ArkSnapShown | null;
+};
+
+export type ArkSnapShown = "burrow" | "den" | "water" | "spot" | "portrait";
+const SHOWN: readonly ArkSnapShown[] = ["burrow", "den", "water", "spot", "portrait"];
+
+/// What a picture that is not a plain photo of it shows, as a fact for the prompt.
+const SHOWN_FACT: Record<ArkSnapShown, string> = {
+  burrow: "you, down in your burrow (the Ark's cutaway view)",
+  den: "the way into your burrow or den: you are inside it, out of sight",
+  water: "the water's surface where you are: you are under it, out of sight",
+  spot: "your spot: you are there, hidden from view",
+  portrait: "a portrait of your kind, not where you are now",
 };
 
 export type ArkSnap = {
@@ -138,8 +155,15 @@ export function parseArkSnap(data: unknown): ArkSnap | null {
       heightM: typeof state.height_m === "number" && Number.isFinite(state.height_m) ? Math.round(state.height_m * 10) / 10 : null,
       sight: sightOf(state.sight),
       poseReads: state.pose_reads !== false,
+      shown: shownOf(state),
     },
   };
+}
+
+/// `sight.shown` (or a top-level `shown`), when it is one of the known kinds.
+function shownOf(state: Record<string, unknown>): ArkSnapShown | null {
+  const raw = obj(state.sight).shown ?? state.shown;
+  return SHOWN.find((kind) => kind === raw) ?? null;
 }
 
 /// The sight facts as stored (bounded: a few named things, short words only).
@@ -322,8 +346,9 @@ export function arkSnapPrompt(
   if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null };
   // A still whose pose does not read as its state (asleep, but drawn on its feet) is never sent as a photo of it:
   // its facts still inform the words, and its view (pov) shows where it is napping.
-  const napping = offer.snap != null && !offer.snap.state.poseReads;
-  const snap = napping ? null : offer.snap;
+  const napping = offer.snap != null && !offer.snap.state.poseReads && offer.snap.state.shown == null;
+  // SNAP-ROBUST: a portrait is never "your latest photo" (it is not where you are); it is retaken when they ask.
+  const snap = napping || offer.snap?.state.shown === "portrait" ? null : offer.snap;
   const recent = snap != null && snap.minutes <= ARK_SNAP_RETAKE_MINUTES;
   const lines: string[] = [
     "ark_snap — the Ark's own camera can show them where you really are on the Ark: a real photo (never made up, never AI).",
@@ -339,6 +364,7 @@ export function arkSnapPrompt(
     lines.push(
       `Your latest photo, taken ${arkSnapAgo(snap.minutes)}. What it shows, and nothing more:\n${
         JSON.stringify({
+          ...(snap.state.shown ? { it_shows: SHOWN_FACT[snap.state.shown] } : {}),
           you_were: snap.state.activity,
           ...(snap.state.placeWords ? { where: snap.state.placeWords } : {}),
           ...(snap.state.withYoung > 0 ? { your_young_in_it: snap.state.withYoung } : {}),
@@ -353,7 +379,7 @@ export function arkSnapPrompt(
   }
   if (!recent && !napping) {
     lines.push(
-      `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds), put this block on its own lines instead, exactly as written:`,
+      `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds: you if you can be seen, else where you are, e.g. the way into your burrow), put this block on its own lines instead, exactly as written:`,
       ...block({ request: turn.requestId }),
     );
   }
@@ -396,8 +422,8 @@ export function arkSnapPrompt(
       : recent
       ? "  Send the latest photo above."
       : snap
-      ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will take one now."
-      : "  Take one (the request block), and say you will take one now.",
+      ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will show them where you are now."
+      : "  Take one (the request block), and say you will show them where you are now.",
     ...(must
       ? [
         turn.greeting
@@ -405,7 +431,7 @@ export function arkSnapPrompt(
           : "- Their message is a hello (in any language): a photo of you goes with your answer, every time, the way a friend answers 'hey' with a selfie (the app adds it if you leave it out).",
         fresh
           ? "  It is the latest photo above (the ready block): say how you are in it in a few words of your own, from what it shows above only."
-          : "  The latest is not fresh, so a new one is being taken (the request block, the very last thing in your reply): say you'll snap them one now (\"hang on, I'll snap you one\"), never what it will show.",
+          : "  The latest is not fresh, so a new one is being taken (the request block, the very last thing in your reply): say you'll show them where you are (\"hang on, I'll show you where I am\"), never what it will show: if you are asleep, in your burrow or den, or under water, it may show only your spot.",
         "  Your words are the photo's caption: one short line, at most about 12 words. No introduction, no facts about you, no question back.",
       ]
       : []),
@@ -419,7 +445,7 @@ export function arkSnapPrompt(
           ? "  Not a photo of you now: your napping spot from your own eyes (the view block) fits, or just your words."
           : fresh
           ? "  Send the latest photo above, the way a friend answers 'hey' with a selfie: say how you are in it in a few words of your own."
-          : "  The latest is not fresh, so take a new one (the request block): say you'll snap them one (\"hang on, I'll snap you one\").",
+          : "  The latest is not fresh, so take a new one (the request block): say you'll show them where you are (\"hang on, I'll show you where I am\").",
         "  Skip it only when it would be odd: they are upset, worried or straight into something serious.",
       ].filter(Boolean)
       : []),
@@ -465,7 +491,8 @@ export function arkSnapPrompt(
     "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
     "- Say it in a few words of your own, in their language. About the latest photo, say only what it shows above: never add a",
     "  place, an animal, a deed or a feeling it does not show; it is from a little while ago, so never say it is live. About a new",
-    "  one you cannot know what it will show: say only that you will take it.",
+    "  one you cannot know what it will show: say only that you will show them where you are. Never promise a photo of you,",
+    "  a selfie or your face: when you cannot be seen (in your burrow, under water, deep in the leaves) it shows your spot.",
     "- When you send the latest photo, what it shows wins over anything else you know of your Ark life (it may show you standing",
     "  when the Ark says you sleep): talk about the photo only as it shows you. Never offer a menu of things to show (a photo, your",
     "  view, a film); pick the one that fits, or none.",

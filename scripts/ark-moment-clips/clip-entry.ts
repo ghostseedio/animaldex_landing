@@ -50,6 +50,8 @@ export type ClipShot = {
 };
 
 type Point = {x: number; y: number; z: number};
+/** SNAP-ROBUST: a still's options (the ladder's rungs): the angle set, extra light, the cutaway open. */
+type SnapOptions = {angles?: "default" | "low" | "close"; stops?: number; cutaway?: boolean; /** The checks as before the ladder (no "dark"): a measurement's "before". */ legacy?: boolean};
 const clamp01 = (k: number) => Math.min(Math.max(k, 0), 1);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -148,7 +150,12 @@ async function main() {
     const byId = new Map(snapshot.animals.map((animal) => [animal.id, animal]));
     const el = document.getElementById("ark")!;
     const clock = installRecordClock(window);
-    const realNow = () => Date.now();
+    // SNAP-ROBUST (2026-12-19): `?at=<epoch ms>` runs this page's world at that time instead of now (a measurement's
+    // night and day from one read; development only, like the whole page). The clock still moves on from there.
+    const atParam = Number(params.get("at") ?? "");
+    const pageOffset = Number.isFinite(atParam) && atParam > 0 ? atParam - Date.now() : 0;
+    let offset = pageOffset;
+    const realNow = () => Date.now() + offset;
     let ready = false;
     const handle: ArkArchipelagoHandle = mountArchipelago(el, {
         snapshot,
@@ -339,6 +346,12 @@ async function main() {
     };
     const api = {
         drawn: (id: string) => drawnOf(id),
+        /** SNAP-ROBUST: the model it is drawn with (for its portrait). */
+        slugOf: (id: string) => byId.get(id)?.model_slug ?? null,
+        /** SNAP-ROBUST (measurement only): the next shot's world at this time (epoch ms), or null: the page's own. */
+        setClock: (at: number | null) => {
+            offset = typeof at === "number" && Number.isFinite(at) && at > 0 ? at - Date.now() : pageOffset;
+        },
         snapMode: (on: boolean) => {
             snapMode = on;
         },
@@ -348,7 +361,7 @@ async function main() {
         counts: () => ({animals: snapshot.animals.length, attached: handle.attached(), loading: handle.loading(), island: handle.island(), asOf: snapshot.as_of ?? null}),
         resolve,
         darkNow: () => Math.round(clamp01((1 - daylightAt(islandHours(realNow())).daylight) / 0.75) * 100) / 100,
-        prepare: async (target: ClipTarget, seconds: number) => {
+        prepare: async (target: ClipTarget, seconds: number, opts: {shownWait?: number} = {}) => {
             total = Math.round(seconds * FPS);
             // The world at the real time of the recording.
             pinArkClock(realNow() / 1000);
@@ -421,13 +434,20 @@ async function main() {
             // Frames without time passing until its models are in (two minutes at most).
             const until = realNow() + 120_000;
             let quiet = 0;
+            // SNAP-ROBUST: a snap waits for its subject to be drawn only so long once the models are in (`shownWait`): one
+            // the scene keeps undrawn (a tiny one under the leaf litter) was two minutes of nothing before its ladder.
+            let loadedAt = 0;
             while (realNow() < until) {
                 set(base);
                 clock.tick(0);
                 const seen = next.subject ? handle.locate(next.subject) : null;
-                if (handle.loading() || (next.subject && seen?.shown === false)) quiet = 0;
+                const loading = handle.loading();
+                if (loading) loadedAt = 0;
+                else if (!loadedAt) loadedAt = realNow();
+                if (loading || (next.subject && seen?.shown === false)) quiet = 0;
                 else if (!quiet) quiet = realNow();
                 else if (realNow() - quiet > 1200) break;
+                if (opts.shownWait && loadedAt && realNow() - loadedAt > opts.shownWait) break;
                 await new Promise((resolve) => setTimeout(resolve, 60));
             }
             // Two seconds of the world unrecorded, the camera already on it (its smoothing settled), then the clip.
@@ -532,14 +552,17 @@ async function main() {
          * geometry at the lens, sharp), the best kept. Also what the scene draws it doing (its reactive action, its rest,
          * its behaviour), so the words stored with the still are what the picture shows.
          */
-        snap: async (id: string, withIds: string[] = []) => {
+        snap: async (id: string, withIds: string[] = [], opts: SnapOptions = {}) => {
             const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; pick: (x: number, y: number) => unknown; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
             const first = handle.locate(id);
             if (!first) return {error: "not in the scene"};
             const all = () => [id, ...withIds].map((other) => handle.locate(other)).filter((at): at is ArkLocated => Boolean(at));
             const dark = exposure();
+            // SNAP-ROBUST: the cutaway (the scene's own, as the tap card opens it for an underground animal) shows one down
+            // in its burrow; it is closed again at the end.
+            if (opts.cutaway) handle.setCutaway?.(true);
             photoApi?.enter();
-            photoApi?.set({stops: Math.round(dark * 1.6 * 10) / 10, aperture: 0.35, filter: "natural"});
+            photoApi?.set({stops: Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10, aperture: 0.35, filter: "natural"});
             // On a wall or a perch (well off the ground under it): the camera level with it, from the side.
             const lifted = first.y - first.height * 0.5 - first.ground > Math.max(first.height * 1.5, 0.15);
             // On something drawn: a surface under it, or (on a wall) beside it, within its own size. An animal drawn in
@@ -562,19 +585,28 @@ async function main() {
             let best: {score: number; image: string; index: number} | null = null;
             // Three low three-quarter angles; if none passes (a wall or a fence close by), three from higher up.
             // SNAP-FIX (2026-12-19): and if still none (a small animal under leaves), two from well above, either side.
-            const yaws = [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6, first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI, first.yaw + 0.4, first.yaw - 2.4];
+            // SNAP-ROBUST (owner 2026-12-19, "make this more robust"): "close" is the ladder's next try for one hidden by
+            // plants: lower and nearer (under a bush's leaves), all round it, then straight down from close above it.
+            const close = opts.angles === "close";
+            const yaws = close
+                ? [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2, first.yaw - Math.PI / 2, first.yaw + Math.PI, first.yaw + 0.3]
+                : opts.angles === "low"
+                ? [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6]
+                : [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6, first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI, first.yaw + 0.4, first.yaw - 2.4];
             for (let index = 0; index < yaws.length; index++) {
-                if ((index === 3 || index === 6) && best) break;
-                const polar = index < 3 ? polarLow : index < 6 ? 1.12 : 0.8;
+                if (!close && (index === 3 || index === 6) && best) break;
+                const polar = close ? (index < 5 ? 1.5 : 0.35) : index < 3 ? polarLow : index < 6 ? 1.12 : 0.8;
                 const at = handle.locate(id);
                 if (!at) break;
                 const focus = middle(at);
-                let distance = Math.min(Math.max(at.length * 3 + 0.25, 0.12), 40);
+                let distance = Math.min(Math.max(at.length * (close ? 1.8 : 3) + (close ? 0.12 : 0.25), 0.1), 40);
                 const clear = handle.clearView?.(focus, distance, polar, yaws[index], all().map((b) => ({x: b.x, y: b.y, z: b.z}))) ?? {polar, azimuth: yaws[index]};
-                const view: ArkCameraView = {target: focus, distance, polar: index >= 6 ? polar : Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: index >= 6 ? yaws[index] : clear.azimuth};
-                // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`).
+                const fixed = close || index >= 6;
+                const view: ArkCameraView = {target: focus, distance, polar: fixed ? polar : Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: fixed ? yaws[index] : clear.azimuth};
+                // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`); closer in the
+                // close set (a little bigger in the picture, under the leaves).
                 for (let k = 0; k < 4; k++) {
-                    const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), {least: 0.3, most: 0.4});
+                    const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), close ? {least: 0.38, most: 0.5} : {least: 0.3, most: 0.4});
                     distance = Math.min(Math.max(distance * scale, 0.06), 60);
                     view.distance = distance;
                 }
@@ -613,15 +645,19 @@ async function main() {
                 if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
                 if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
                 if (check.sharp < 6) why.push(`soft ${check.sharp.toFixed(1)}`);
+                // SNAP-ROBUST: a picture too dark to see anything in (the night's own lift was not enough) is tried
+                // again brighter (the ladder's "bright" rung), never sent as a black square.
+                if (check.light < 12 && !opts.legacy) why.push(`dark ${check.light}`);
                 if (!grounded) why.push("not on anything drawn");
                 // (A big flat red shape in frame: the zoo's food item reads oddly up close; another angle is preferred.)
                 const oddRed = check.red > 0.004 ? 0.8 : 0;
-                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (index >= 6 ? 0.8 : index >= 3 ? 0.5 : 0) - oddRed;
+                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (close ? index * 0.1 : index >= 6 ? 0.8 : index >= 3 ? 0.5 : 0) - oddRed;
                 const image = shot.toDataURL("image/jpeg", 0.95);
                 tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: Math.round(view.distance * 100) / 100, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
             }
             photoApi?.exit();
+            if (opts.cutaway) handle.setCutaway?.(null);
             return {
                 best: best ? {index: best.index, image: best.image} : null,
                 tries,
@@ -629,6 +665,82 @@ async function main() {
                 dark,
                 drawn: drawnOf(id)
             };
+        },
+        /**
+         * SNAP-ROBUST (owner 2026-12-19: a promised picture always arrives, and is honest): where it is, when it cannot be
+         * seen there. Not a picture of it; the words say so (`shown` in the stored state):
+         *   den    the way into its burrow or den, where it is (it has gone in: the scene draws it under the ground);
+         *   water  the water's surface over it (it is under);
+         *   spot   its spot from a little way back (it is there, behind the leaves or the rocks);
+         * A few angles round the place, each checked like a still (no dark band, no flat shapes at the lens, sharp, not
+         * black), never for the animal itself; the best kept.
+         */
+        place: async (id: string, rung: "den" | "water" | "spot", stops = 0) => {
+            const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; pick: (x: number, y: number) => unknown; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
+            const at = handle.locate(id);
+            if (!at) return {error: "not in the scene"};
+            const dark = exposure();
+            photoApi?.enter();
+            photoApi?.set({stops: Math.round((dark * 1.6 + stops) * 10) / 10, aperture: rung === "spot" ? 0.2 : 0.3, filter: "natural"});
+            const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
+            const size = Math.max(at.length, at.height, 0.15);
+            // The point the picture is of: the ground where it is (a den's way in is there), or the water's top over it.
+            const focus = rung === "water" ? {x: at.x, y: at.y + (at.under ?? 0), z: at.z} : {x: at.x, y: ground + Math.min(size * 0.15, 0.3), z: at.z};
+            const distance = rung === "den" ? Math.min(Math.max(size * 3.2, 1.1), 12) : rung === "water" ? Math.min(Math.max(size * 4, 2.2), 20) : Math.min(Math.max(size * 6, 3), 30);
+            const polars = rung === "den" ? [1.12, 1.12, 1.0, 0.85] : rung === "water" ? [1.0, 1.0, 0.8, 0.6] : [1.08, 1.08, 0.95, 0.8];
+            const yaws = [at.yaw + 0.75, at.yaw - 0.75, at.yaw + Math.PI, at.yaw + Math.PI / 2];
+            const tries: Array<Record<string, unknown>> = [];
+            let best: {score: number; image: string; index: number} | null = null;
+            for (let index = 0; index < yaws.length; index++) {
+                const clear = handle.clearView?.(focus, distance, polars[index], yaws[index], [{x: at.x, y: at.y, z: at.z}]) ?? {polar: polars[index], azimuth: yaws[index]};
+                const view: ArkCameraView = {target: focus, distance, polar: Math.min(Math.max(clear.polar, polars[index] - 0.15), polars[index] + 0.2), azimuth: clear.azimuth};
+                for (let k = 0; k < 14; k++) {
+                    set(view);
+                    handle.setNearCone?.(null);
+                    clock.tick(1000 / FPS);
+                }
+                handle.filmFocus?.(null);
+                const cam = debug()?.camera;
+                const c = canvas();
+                let onScreenNow = true;
+                if (cam && c) {
+                    const v = new Vector3(focus.x, focus.y, focus.z).project(cam);
+                    onScreenNow = Math.abs(v.x) <= 0.9 && Math.abs(v.y) <= 0.9 && v.z < 1;
+                    if (photoApi && onScreenNow) {
+                        const rect = c.getBoundingClientRect();
+                        photoApi.pick(rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height);
+                    }
+                }
+                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const check = pictureCheck(shot, null);
+                const why: string[] = [];
+                if (!onScreenNow) why.push("not in the picture");
+                if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
+                if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
+                if (check.sharp < 4) why.push(`soft ${check.sharp.toFixed(1)}`);
+                if (check.light < 12) why.push(`dark ${check.light}`);
+                const score = why.length ? -1 : 1 + Math.min(check.sharp, 60) / 60 - index * 0.15;
+                const image = shot.toDataURL("image/jpeg", 0.95);
+                tries.push({index, rung, polar: view.polar, azimuth: view.azimuth, distance: Math.round(distance * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                if (score > 0 && (!best || score > best.score)) best = {score, image, index};
+                if (best && index >= 1) break;
+            }
+            photoApi?.exit();
+            return {best: best ? {index: best.index, image: best.image} : null, tries, dark, drawn: drawnOf(id)};
+        },
+        /**
+         * SNAP-ROBUST: how the scene has it now, for the ladder's choice: drawn under its ground (gone into its burrow or
+         * den, or down in an underground one's tunnel), under the water, its rest words. Read only.
+         */
+        whereabouts: (id: string) => {
+            const at = handle.locate(id);
+            if (!at) return null;
+            const t = (window as unknown as {__arkDebug?: {traceOf?: (id: string) => {drawn?: {y: number} | null; ground?: number | null} | null}}).__arkDebug?.traceOf?.(id) ?? null;
+            const ground = typeof t?.ground === "number" ? t.ground : at.ground;
+            const base = typeof t?.drawn?.y === "number" ? t.drawn.y : at.y - at.height * 0.5;
+            const sunk = Math.round((ground - base) * 100) / 100;
+            const rest = String(handle.rest?.(id) ?? "");
+            return {sunk, below: sunk > Math.max(at.height * 0.3, 0.05) || /_den$|_burrow$/.test(rest), under: Math.round((at.under ?? 0) * 100) / 100, rest: rest || null, height: Math.round(at.height * 100) / 100, shown: at.shown !== false};
         },
         /**
          * Ark snaps, a photo from its eyes ("pov"): the camera at its own eye height and place for its size (a mouse's at
@@ -705,6 +817,47 @@ async function main() {
             goldenHook.__arkGoldenCamera = goldenBefore;
             photoApi?.exit();
             return {best: best ? {index: best.index, image: best.image} : null, tries, eye: {height_m: Math.round(Math.max(eye.y - at.ground, 0) * 100) / 100}, lookAt: target ? lookAt : null, dark};
+        },
+        /**
+         * SNAP-ROBUST, the ladder's last rung: a portrait of its kind (its own rig, the model every one of its kind is
+         * drawn with), standing at the Ark's landing as the chat's visitor stands there (`setVisitor`): clearly a
+         * portrait, never "now" (`shown: portrait`). Taken like a still (the low angles, every check); the visitor goes.
+         */
+        portrait: async (slug: string) => {
+            handle.follow(null);
+            handle.setWatchedCut?.(null);
+            if (handle.twoIslands() && handle.island() !== "wild") {
+                const flown = handle.crossTo("wild");
+                let done = false;
+                void flown.then(() => (done = true), () => (done = true));
+                for (let i = 0; i < 400 && !done; i++) {
+                    clock.tick(1000 / FPS);
+                    await new Promise((resolve) => setTimeout(resolve, 5));
+                }
+            }
+            await handle.preload([slug]);
+            const id = handle.setVisitor?.({slug, name: "", label: ""} as never) ?? null;
+            if (!id) return {error: "no visitor"};
+            try {
+                const at = await bringIntoView(id);
+                if (!at) return {error: "the portrait was not drawn"};
+                handle.follow(id);
+                const until = realNow() + 60_000;
+                let quiet = 0;
+                while (realNow() < until) {
+                    clock.tick(1000 / FPS);
+                    const seen = handle.locate(id);
+                    if (handle.loading() || seen?.shown === false) quiet = 0;
+                    else if (!quiet) quiet = realNow();
+                    else if (realNow() - quiet > 1200) break;
+                    await new Promise((resolve) => setTimeout(resolve, 40));
+                }
+                // (The page's own still, through the window: `api` is still being built here.)
+                return await (window as unknown as {__clips: {snap: (id: string, withIds: string[], opts: SnapOptions) => Promise<unknown>}}).__clips.snap(id, [], {angles: "low"});
+            } finally {
+                handle.follow(null);
+                handle.setVisitor?.(null);
+            }
         },
         /** Of these, the ones the scene draws as young (not yet adult): a parent's still has only its young in it. */
         juvenile: (ids: string[]) => ids.filter((id) => handle.lifeOf?.(id)?.adult === false),

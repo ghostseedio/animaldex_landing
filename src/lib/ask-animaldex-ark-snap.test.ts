@@ -83,7 +83,8 @@ test("arkSnapPrompt: the real ids and state, the rules, and nothing without an o
   assertStringIncludes(text, "in any words or language: send one, always");
   assertStringIncludes(text, "This is your hello");
   // 40 minutes old is not fresh: a hello takes a new one.
-  assertStringIncludes(text, "hang on, I'll snap you one");
+  assertStringIncludes(text, "hang on, I'll show you where I am");
+  assert(!text.includes("snap you one"), "never promises a photo of it (SNAP-ROBUST)");
   assertEquals(old.allowed, { ...both, pov: null, clip: null, events: [] });
   // A 5-minute-old still: no request offered.
   // A reply at the start: a greeting in their message gets the fresh still; later replies get no greeting rule.
@@ -278,4 +279,17 @@ test("arkSnapPrompt (SNAP-FIX): on a call the block is allowed and never spoken"
   const call = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, call: true }).lines.join("\n");
   assertStringIncludes(call, "You are on a voice call");
   assert(!arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ }).lines.join("\n").includes("voice call"));
+});
+
+test("SNAP-ROBUST: a still that is not a plain photo of it says what it shows; a portrait is never its latest photo", () => {
+    const den = parseArkSnapOffer({on: true, snap: {...SNAP, minutes: 5, state: {...SNAP.state, sight: {light: "night", shown: "den"}}}})!;
+    assertEquals(den.snap?.state.shown, "den");
+    const text = arkSnapPrompt(den, {greeting: false, sent: false, requestId: REQ}).lines.join("\n");
+    assertStringIncludes(text, '"it_shows":"the way into your burrow or den: you are inside it, out of sight"');
+    assertStringIncludes(text, fence({snap: ID}));
+    const portrait = parseArkSnapOffer({on: true, snap: {...SNAP, minutes: 5, state: {...SNAP.state, sight: {light: "day", shown: "portrait"}}}})!;
+    const turn = arkSnapPrompt(portrait, {greeting: false, sent: false, requestId: REQ});
+    assertEquals(turn.allowed.snap, null);
+    assertEquals(turn.allowed.request, REQ);
+    assertEquals(parseArkSnapOffer({on: true, snap: {...SNAP, state: {...SNAP.state, sight: {shown: "selfie"}}}})?.snap?.state.shown, null);
 });
