@@ -53,7 +53,7 @@ test("no friends yet says so kindly; no notes left today says that, and the frie
     assert.match(none, /data-testid="animal-post-no-friends"/);
     assert.match(text(none), /No friends to write to yet\./);
     const spent = sheet({settings: settings({sentToday: 5}), animalId: null, friends: [friend(1)]});
-    assert.match(text(spent), /That is all the notes for today\. Try again tomorrow\./);
+    assert.match(text(spent), /That is all the notes for today\. Come back tomorrow\./);
     assert.equal((spent.match(/disabled=""/g) ?? []).length, 1);
 });
 
