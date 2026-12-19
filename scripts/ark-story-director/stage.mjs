@@ -309,7 +309,7 @@ function viewOf(shot, u, fix) {
         az = onSide(az + az0 + (shot.diag ?? 0.45));
         const sep = Math.hypot(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
         const span = Math.abs(sep * Math.cos(az - line - Math.PI / 2)) + Math.max(a.S, c.S) * 1.2;
-        const d = Math.max(fit(span * 1.25, Math.max(a.h, c.h) * 3), Math.max(a.S, c.S) * 1.6) * ds;
+        const d = Math.max(fit(span * 1.08, Math.max(a.h, c.h) * 2.6), Math.max(a.S, c.S) * 1.5) * ds;
         v = {target: t, distance: d * push, polar: shot.polar ?? 1.4, azimuth: az};
     } else if (shot.kind === "ots") {
         // (over the listener's shoulder onto the speaker: the listener big and soft at the edge, the speaker sharp)
@@ -496,7 +496,7 @@ function checkShot(s, rows, frameDir) {
     const problems = [];
     const stats = {};
     const spoken = lines.filter((l) => l.t0 < s.t1 && l.t1 > s.t0);
-    const minFill = {close: 0.4, medium: 0.25, low: 0.25, ots: 0.2, two: 0.12, track: 0.12, wide: 0}[s.kind] ?? 0.2;
+    const minFill = {close: 0.4, medium: 0.25, low: 0.25, ots: 0.2, two: 0.15, track: 0.12, wide: 0}[s.kind] ?? 0.2;
     for (const l of spoken) {
         const during = rows.filter((r) => r.t >= Math.max(l.t0, s.t0) && r.t < Math.min(l.t1, s.t1));
         if (during.length < 0.8 * FPS && during.length < (l.t1 - l.t0) * FPS * 0.8) continue;
