@@ -434,6 +434,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                 centreName={who}
                                 centreArt={kind || who ? arkIconUrl(arkAroundArtSlug(kind || who)) : null}
                                 onAroundMention={chatRows?.aroundMention}
+                                onSurvivalTaken={onClose}
                             />
                         ) : null}
                         {chatRows && living ? (

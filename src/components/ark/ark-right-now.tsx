@@ -10,6 +10,9 @@
  *   needs   hunger, fear and energy as three pips with the server's word and an icon (`voyage_animal_needs_v1`, the same read
  *           as the strip); trust in words only, once the person has given it a warning (the server sends no trust row until then)
  *
+ * SURVIVAL-ODDS (owner 2026-12-19; iOS ArkRightNowSection): for the reader's own animal, the server's "Chance of surviving the next Ark day" card with
+ * "Do a Trial" sits above the needs (the one place numbers are said: the server's own words, `ark-survival-card.tsx`).
+ *
  * Never numbers. Pips are a shape, the word says which way it reads and the icon is its own shape per need, so colour is never the
  * only signal. Draws nothing until it has something true to say. The needs are last known (greyed, with the strip's own note)
  * while the read is offline.
@@ -24,6 +27,9 @@ import {decodeArkTalkOpen} from "@/lib/ark-talk";
 
 /** Its life, who lives around it and its day (AROUND-ME): fetched only when the sheet shows an animal that is aboard, so /ark's first load never carries it. */
 const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel").then((module) => ({default: module.ArkAroundPanel})));
+
+/** SURVIVAL-ODDS: its chance of surviving the next Ark day and "Do a Trial", above its needs (its own chunk, with the read it shares with the radar). */
+const ArkSurvivalSectionLazy = lazy(() => import("@/components/ark/ark-survival-card").then((module) => ({default: module.ArkSurvivalSection})));
 
 /** The habitat as the Ark's public header words it, kept for ten minutes: it does not change by the minute. */
 const KEEP_MS = 10 * 60_000;
@@ -127,7 +133,7 @@ function PinIcon() {
     );
 }
 
-export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale, captureId = null, centreName = "", centreArt = null, onAroundMention}: {
+export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale, captureId = null, centreName = "", centreArt = null, onAroundMention, onSurvivalTaken}: {
     /** "Right now". */
     title: string;
     /** "The grassland · Wild": the habitat, then the place the card knows; null while neither is known. */
@@ -150,6 +156,8 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
     centreArt?: string | null;
     /** A radar dot's "Make friends" / "Run away": the chat puts the @mention in its message bar. Absent: no buttons. */
     onAroundMention?: (request: ArkAroundMentionRequest) => void;
+    /** SURVIVAL-ODDS: the chat took "Do a Trial" (the sheet that holds this steps aside, so the chat shows it was sent). */
+    onSurvivalTaken?: () => void;
 }) {
     const rows = card && card.items.length > 0 ? card : null;
     const line = [activity?.word, placeText].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
@@ -160,7 +168,21 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
             </Suspense>
         </div>
     ) : null;
-    if (!line && !rows) return around;
+    const survival = captureId ? (
+        <div className="mt-3" data-testid="ark-right-now-survival">
+            <Suspense fallback={null}>
+                <ArkSurvivalSectionLazy captureId={captureId} locale={locale} onTaken={onSurvivalTaken} />
+            </Suspense>
+        </div>
+    ) : null;
+    if (!line && !rows) {
+        return (
+            <>
+                {survival}
+                {around}
+            </>
+        );
+    }
     return (
         <>
             <section aria-label={title} className="mt-4" data-testid="ark-right-now">
@@ -171,8 +193,9 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
                         <span>{line}</span>
                     </p>
                 ) : null}
+                {survival}
                 {rows ? (
-                    <div className={`mt-2.5 ${stale ? "opacity-60" : ""}`} data-testid="ark-right-now-needs">
+                    <div className={`mt-3 ${stale ? "opacity-60" : ""}`} data-testid="ark-right-now-needs">
                         <NeedsRows card={rows} locale={locale} now={Date.now()} edge="px-0" />
                         {stale ? <p className="mt-1.5 text-[12px] leading-4 text-white/55" role="status">{words.needs.offline}</p> : null}
                     </div>

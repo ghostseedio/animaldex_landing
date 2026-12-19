@@ -3405,6 +3405,8 @@ function AskConversation({
             setComposer(text);
             requestAnimationFrame(() => composerRef.current?.focus());
         },
+        // SURVIVAL-ODDS: the survival card's "Do a Trial" sends the server's own words as the person's message.
+        send: sendFromCard,
         mention: attachAroundMention
     });
     // What a reply's pictures may show of this chat's animal; the call screen gets the same (a photo the animal sends on a call).

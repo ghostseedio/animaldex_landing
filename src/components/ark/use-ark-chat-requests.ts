@@ -11,6 +11,7 @@
  *         order: () => composerRef.current?.focus(),
  *         talk: () => composerRef.current?.focus(),
  *         idea: (text) => { setComposer(text); composerRef.current?.focus(); },
+ *         send: (text) => submit(text, "chip"),
  *         mention: attachAroundMention
  *     });
  */
@@ -26,6 +27,8 @@ export type ArkChatRequestHandlers = {
     talk?: () => void;
     /** An order idea's words ("go to the water"). */
     idea?: (text: string) => void;
+    /** SURVIVAL-ODDS: "Do a Trial": send these words as the person's own message (the normal Orders flow). */
+    send?: (text: string) => void;
     /** A dot's or a danger's "Make friends" / "Run away". */
     mention?: (request: ArkAroundMentionRequest) => void;
 };
@@ -52,6 +55,11 @@ export function useArkChatRequests(captureId: string | null | undefined, handler
             if (request.kind === "idea") {
                 if (!now.idea) return false;
                 now.idea(request.text);
+                return true;
+            }
+            if (request.kind === "send") {
+                if (!now.send) return false;
+                now.send(request.text);
                 return true;
             }
             if (!now.mention) return false;
