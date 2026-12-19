@@ -1691,7 +1691,7 @@
             "lines": "Lijnen",
             "made": "Klaar",
             "moment": "Even pauze",
-            "stick": "Stuurknuppel",
+            "stick": "Joystick",
             "senses": {
                 "sight": "Gezien",
                 "smell": "Geroken",
@@ -1699,7 +1699,7 @@
                 "trail": "Op het spoor"
             },
             "remote": {
-                "line": "Bestuurd door {name} · {doing}",
+                "line": "Geleid door {name} · {doing}",
                 "aPlayer": "een speler",
                 "moment": "even gestopt",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Kijkt om",
                 "wander_off": "Loopt weg"
             }
+        },
+        "bubbles": {
+            "label": "Tekstballonnen",
+            "hint": "Wat dieren zeggen, verschijnt boven hun hoofd zolang de chat verborgen is.",
+            "hide": "Chat verbergen",
+            "open": "Chat openen",
+            "placeholder": "Zeg iets tegen {name}…",
+            "send": "Versturen"
+        },
+        "guide": {
+            "button": "{name} leiden",
+            "short": "Leiden",
+            "practice": "Oefenen · telt niet mee",
+            "danger": "Gevaar dichtbij: leid hem naar een veilige plek",
+            "stop": "Stoppen met leiden",
+            "order": "Voert je opdracht uit",
+            "back": "Weer bij jou",
+            "talk": "Praat of geef een opdracht",
+            "othersOnly": "Alleen oefenen: hij is niet van jou",
+            "guiding": "Je leidt {name}"
         }
     },
     "talkPage": {

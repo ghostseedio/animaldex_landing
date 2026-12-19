@@ -103,7 +103,7 @@ export const HUD_WORDS = {
     /** POWERS IN THE ARK (`power-moments.ts`): its button or hunt is the behaviour its kind's Power is matched to. */
     powerMoment: "Lesson moment: {power}",
     /** The touch stick's accessible name. */
-    stick: "Steering stick",
+    stick: "Guide stick",
     /** The practice panel's own words (`ark-practice/practice-panel.tsx`; I18N-2, 2026-12-19): in the Ark bundles as `ark.steer.panel`. */
     panel: {
         tag: "Practice",

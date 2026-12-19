@@ -1691,7 +1691,7 @@
             "lines": "Linjer",
             "made": "Færdig",
             "moment": "En kort pause",
-            "stick": "Styrepind",
+            "stick": "Joystick",
             "senses": {
                 "sight": "Set",
                 "smell": "Lugtet",
@@ -1699,7 +1699,7 @@
                 "trail": "På sporet"
             },
             "remote": {
-                "line": "Styres af {name} · {doing}",
+                "line": "Guides af {name} · {doing}",
                 "aPlayer": "en spiller",
                 "moment": "holder en kort pause",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Ser sig tilbage",
                 "wander_off": "Går sin vej"
             }
+        },
+        "bubbles": {
+            "label": "Talebobler",
+            "hint": "Det, dyrene siger, vises over deres hoveder, mens chatten er skjult.",
+            "hide": "Skjul chat",
+            "open": "Åbn chat",
+            "placeholder": "Sig noget til {name}…",
+            "send": "Send"
+        },
+        "guide": {
+            "button": "Guid {name}",
+            "short": "Guid",
+            "practice": "Øvelse · tæller ikke",
+            "danger": "Fare nær: guid den i sikkerhed",
+            "stop": "Stop med at guide",
+            "order": "Udfører din ordre",
+            "back": "Tilbage til dig",
+            "talk": "Tal eller giv en ordre",
+            "othersOnly": "Kun øvelse: den er ikke din",
+            "guiding": "Guider {name}"
         }
     },
     "talkPage": {

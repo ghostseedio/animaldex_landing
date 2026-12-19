@@ -1691,7 +1691,7 @@
             "lines": "Linee",
             "made": "Fatto",
             "moment": "Mi fermo un attimo",
-            "stick": "Joystick",
+            "stick": "Levetta di guida",
             "senses": {
                 "sight": "Visto",
                 "smell": "Fiutato",
@@ -1699,7 +1699,7 @@
                 "trail": "Sulle sue tracce"
             },
             "remote": {
-                "line": "Controllato da {name} · {doing}",
+                "line": "Guidato da {name} · {doing}",
                 "aPlayer": "un giocatore",
                 "moment": "si ferma un attimo",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Si volta indietro",
                 "wander_off": "Si allontana"
             }
+        },
+        "bubbles": {
+            "label": "Fumetti",
+            "hint": "Quello che dicono gli animali appare sopra la loro testa mentre la chat è nascosta.",
+            "hide": "Nascondi chat",
+            "open": "Apri chat",
+            "placeholder": "Di’ qualcosa a {name}…",
+            "send": "Invia"
+        },
+        "guide": {
+            "button": "Guida {name}",
+            "short": "Guida",
+            "practice": "Allenamento · non conta",
+            "danger": "Pericolo vicino: guidalo al sicuro",
+            "stop": "Smetti di guidare",
+            "order": "Esegue il tuo ordine",
+            "back": "Di nuovo con te",
+            "talk": "Parla o dai un ordine",
+            "othersOnly": "Solo allenamento: non è tuo",
+            "guiding": "Stai guidando {name}"
         }
     },
     "talkPage": {

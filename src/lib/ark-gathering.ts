@@ -289,7 +289,8 @@ export function arkGatheringAsDialogue(gathering: ArkGathering): ArkDialogue {
             audioUrl: line.audioUrl,
             words: line.words,
             ms: line.ms,
-            backupVoice: line.backupVoice
+            backupVoice: line.backupVoice,
+            animalId: line.animalId
         }))
     };
 }

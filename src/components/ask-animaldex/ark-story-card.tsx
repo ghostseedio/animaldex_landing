@@ -10,6 +10,7 @@
  * warning shows here and on the notifications page only. A replay in it plays in place, as in the order card.
  */
 
+import {arkGuideButtonFor} from "@/lib/ark-guide-words";
 import React, {lazy, Suspense, useEffect, useState, type CSSProperties} from "react";
 import {ArkIcon, type ArkIconName} from "@/components/ark/ark-card-icons";
 import {GettingReplay, KeyMoments} from "@/components/ask-animaldex/order-parts";
@@ -118,8 +119,15 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 return action.url ? <LinkTag key={action.label} href={action.url} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
             case "support":
                 return handlers.onSupport ? <button key={action.label} type="button" className={QUIET_BUTTON} data-testid="ark-peril-support" onClick={() => handlers.onSupport!(action)}><ArkIcon.heart size={12} />{action.label}</button> : null;
-            case "open_animal":
-            case "open_ark": {
+            case "open_ark":
+                if (action.guide) {
+                    // GUIDE-MERGE: the peril's guide is the one "Guide {name}" (its animal's name, in the reader's words), in the danger colour.
+                    const href = handlers.arkHref?.(action) ?? null;
+                    const label = card.animal?.name ? arkGuideButtonFor(locale, card.animal.name) : action.label;
+                    return href ? <LinkTag key={action.label} href={href} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#ff7a45] px-3.5 text-[13px] font-bold text-black ${FOCUS}`}>{label}<ArkIcon.chevron size={12} /></LinkTag> : null;
+                }
+            // falls through
+            case "open_animal": {
                 const href = handlers.arkHref?.(action) ?? null;
                 return href ? <LinkTag key={action.label} href={href} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
             }
