@@ -2704,6 +2704,12 @@
         "meet": "Kenali haiwan di Ark",
         "intro": "Apa yang mungkin dikatakan dua haiwan antara satu sama lain selepas bertemu di Ark. Detik-detiknya benar. Kata-katanya rekaan. Setiap haiwan ada pelajaran.",
         "metaTitle": "Terdengar di Ark: haiwan berbual sesama sendiri",
-        "metaDescription": "Perbualan pendek rekaan antara haiwan di AnimalDex Ark, masing-masing berdasarkan satu detik benar atau dua jiran sebenar, masing-masing ada pelajaran."
+        "metaDescription": "Perbualan pendek rekaan antara haiwan di AnimalDex Ark, masing-masing berdasarkan satu detik benar atau dua jiran sebenar, masing-masing ada pelajaran.",
+        "yours": "{kind} anda",
+        "yoursOther": "{kind} anda yang lain",
+        "another": "{kind} lain",
+        "wild": "{kind} liar",
+        "anotherWild": "{kind} liar yang lain",
+        "possessive": "{kind} milik {owner}"
     }
 }

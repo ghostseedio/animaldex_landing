@@ -2704,6 +2704,12 @@
         "meet": "Möt djuren på Ark",
         "intro": "Vad två djur kan säga till varandra efter att de korsat varandras vägar på Ark. Ögonblicken är verkliga. Orden är påhittade. Varje djur har en lektion.",
         "metaTitle": "Uppsnappat på Ark: djur som pratar med varandra",
-        "metaDescription": "Korta, påhittade samtal mellan djur på AnimalDex Ark, vart och ett baserat på ett verkligt ögonblick eller två riktiga grannar, vart och ett med en lektion."
+        "metaDescription": "Korta, påhittade samtal mellan djur på AnimalDex Ark, vart och ett baserat på ett verkligt ögonblick eller två riktiga grannar, vart och ett med en lektion.",
+        "yours": "Din {kind}",
+        "yoursOther": "Din andra {kind}",
+        "another": "en annan {kind}",
+        "wild": "en vild {kind}",
+        "anotherWild": "en annan vild {kind}",
+        "possessive": "{owner}s {kind}"
     }
 }

@@ -2704,6 +2704,12 @@
         "meet": "Maak kennis met de dieren op de Ark",
         "intro": "Wat twee dieren tegen elkaar kunnen zeggen nadat ze elkaar op de Ark zijn tegengekomen. De momenten zijn echt. De woorden zijn verzonnen. Elk dier heeft een les.",
         "metaTitle": "Opgevangen op de Ark: dieren die met elkaar praten",
-        "metaDescription": "Korte verzonnen gesprekjes tussen dieren op de AnimalDex Ark, elk gebaseerd op een echt moment of twee echte buren, elk met een les."
+        "metaDescription": "Korte verzonnen gesprekjes tussen dieren op de AnimalDex Ark, elk gebaseerd op een echt moment of twee echte buren, elk met een les.",
+        "yours": "Jouw {kind}",
+        "yoursOther": "Jouw andere {kind}",
+        "another": "een andere {kind}",
+        "wild": "een wilde {kind}",
+        "anotherWild": "een andere wilde {kind}",
+        "possessive": "{kind} van {owner}"
     }
 }

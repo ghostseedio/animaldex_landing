@@ -2704,6 +2704,12 @@
         "meet": "Seznam se se zvířaty na Ark",
         "intro": "Co si mohou říct dvě zvířata, když se potkají na Ark. Chvíle jsou skutečné. Slova jsou vymyšlená. Každé zvíře má lekci.",
         "metaTitle": "Zaslechnuto na Ark: zvířata si povídají",
-        "metaDescription": "Krátké vymyšlené rozhovory zvířat na Ark v AnimalDex, každý podle skutečné chvíle nebo dvou skutečných sousedů, a v každém je lekce."
+        "metaDescription": "Krátké vymyšlené rozhovory zvířat na Ark v AnimalDex, každý podle skutečné chvíle nebo dvou skutečných sousedů, a v každém je lekce.",
+        "yours": "Tvůj {kind}",
+        "yoursOther": "Tvůj druhý {kind}",
+        "another": "jiný {kind}",
+        "wild": "divoký {kind}",
+        "anotherWild": "jiný divoký {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

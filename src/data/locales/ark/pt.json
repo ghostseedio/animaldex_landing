@@ -2704,6 +2704,12 @@
         "meet": "Conheça os animais da Ark",
         "intro": "O que dois animais poderiam dizer um ao outro depois de se cruzarem na Ark. Os momentos são reais. As palavras são imaginadas. Todo animal tem uma lição.",
         "metaTitle": "Entreouvido na Ark: animais conversando entre si",
-        "metaDescription": "Conversas curtas e imaginadas entre animais da Ark do AnimalDex, cada uma baseada em um momento real ou em dois vizinhos reais, cada uma com uma lição."
+        "metaDescription": "Conversas curtas e imaginadas entre animais da Ark do AnimalDex, cada uma baseada em um momento real ou em dois vizinhos reais, cada uma com uma lição.",
+        "yours": "O teu {kind}",
+        "yoursOther": "O teu outro {kind}",
+        "another": "outro {kind}",
+        "wild": "um {kind} selvagem",
+        "anotherWild": "outro {kind} selvagem",
+        "possessive": "{kind} de {owner}"
     }
 }

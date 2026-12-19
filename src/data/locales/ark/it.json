@@ -2704,6 +2704,12 @@
         "meet": "Conosci gli animali dell’Ark",
         "intro": "Cosa potrebbero dirsi due animali dopo essersi incrociati sull’Ark. I momenti sono reali. Le parole sono immaginate. Ogni animale ha una lezione.",
         "metaTitle": "Sentito per caso sull’Ark: animali che parlano tra loro",
-        "metaDescription": "Brevi conversazioni immaginate tra animali dell’Ark di AnimalDex, ognuna basata su un momento reale o su due vicini reali, ognuna con una lezione."
+        "metaDescription": "Brevi conversazioni immaginate tra animali dell’Ark di AnimalDex, ognuna basata su un momento reale o su due vicini reali, ognuna con una lezione.",
+        "yours": "Il tuo {kind}",
+        "yoursOther": "Il tuo altro {kind}",
+        "another": "un altro {kind}",
+        "wild": "un {kind} selvatico",
+        "anotherWild": "un altro {kind} selvatico",
+        "possessive": "{kind} di {owner}"
     }
 }

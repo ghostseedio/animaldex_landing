@@ -2704,6 +2704,12 @@
         "meet": "Cunoaște animalele de pe Ark",
         "intro": "Ce și-ar putea spune două animale după ce se întâlnesc pe Ark. Momentele sunt reale. Cuvintele sunt imaginate. Fiecare animal are o lecție.",
         "metaTitle": "Auzit pe Ark: animale care vorbesc între ele",
-        "metaDescription": "Scurte conversații imaginate între animale de pe Ark din AnimalDex, fiecare bazată pe un moment real sau pe doi vecini reali, și fiecare cu o lecție."
+        "metaDescription": "Scurte conversații imaginate între animale de pe Ark din AnimalDex, fiecare bazată pe un moment real sau pe doi vecini reali, și fiecare cu o lecție.",
+        "yours": "{kind} al tău",
+        "yoursOther": "Celălalt {kind} al tău",
+        "another": "alt {kind}",
+        "wild": "un {kind} sălbatic",
+        "anotherWild": "încă un {kind} sălbatic",
+        "possessive": "{kind} ({owner})"
     }
 }

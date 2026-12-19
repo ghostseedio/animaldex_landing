@@ -2704,6 +2704,12 @@
         "meet": "認識 Ark 上的動物",
         "intro": "兩隻動物在 Ark 上擦身而過後，可能會對彼此說些什麼。時刻是真的，話語是想像的。每隻動物都有一堂課。",
         "metaTitle": "Ark 上偷聽到的話：動物們彼此聊天",
-        "metaDescription": "AnimalDex Ark 上動物之間簡短的想像對話，每段都根據一個真實時刻或兩位真實的鄰居，每段都帶著一堂課。"
+        "metaDescription": "AnimalDex Ark 上動物之間簡短的想像對話，每段都根據一個真實時刻或兩位真實的鄰居，每段都帶著一堂課。",
+        "yours": "你的{kind}",
+        "yoursOther": "你的另一隻{kind}",
+        "another": "另一隻{kind}",
+        "wild": "一隻野生{kind}",
+        "anotherWild": "另一隻野生{kind}",
+        "possessive": "{owner}的{kind}"
     }
 }

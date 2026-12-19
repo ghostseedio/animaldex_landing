@@ -6,7 +6,7 @@
  * rules the sheet and the tests share. No server imports.
  */
 
-import type {ArkDialogue} from "@/lib/ark-dialogue";
+import {UNKNOWN_WHO, type ArkDialogue} from "@/lib/ark-dialogue";
 
 export const ARK_GATHERINGS_FLAG = "ark_gatherings";
 
@@ -284,6 +284,7 @@ export function arkGatheringAsDialogue(gathering: ArkGathering): ArkDialogue {
             n: line.n,
             speaker: "a",
             species: "",
+            who: UNKNOWN_WHO,
             text: line.text,
             audioUrl: line.audioUrl,
             words: line.words,

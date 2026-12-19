@@ -2704,6 +2704,12 @@
         "meet": "Kilalanin ang mga hayop sa Ark",
         "intro": "Ang maaaring sabihin ng dalawang hayop sa isa't isa pagkatapos nilang magkita sa Ark. Totoo ang mga sandali. Kathang-isip ang mga salita. Bawat hayop ay may aral.",
         "metaTitle": "Narinig sa Ark: mga hayop na nag-uusap",
-        "metaDescription": "Maiikling kathang-isip na usapan ng mga hayop sa AnimalDex Ark, bawat isa ay batay sa totoong sandali o sa dalawang tunay na kapitbahay, bawat isa ay may aral."
+        "metaDescription": "Maiikling kathang-isip na usapan ng mga hayop sa AnimalDex Ark, bawat isa ay batay sa totoong sandali o sa dalawang tunay na kapitbahay, bawat isa ay may aral.",
+        "yours": "Ang iyong {kind}",
+        "yoursOther": "Ang isa mo pang {kind}",
+        "another": "isa pang {kind}",
+        "wild": "isang ligaw na {kind}",
+        "anotherWild": "isa pang ligaw na {kind}",
+        "possessive": "{kind} ni {owner}"
     }
 }

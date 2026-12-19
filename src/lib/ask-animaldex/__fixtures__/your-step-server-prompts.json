@@ -14,7 +14,7 @@
       "animal-next-data.ts"
     ],
     "patched": {
-      "commit": "e9e6e3546",
+      "commit": "421224362",
       "from": "714c95ba1",
       "parts": [
         "companionLoopRules (Warmup rule)",
@@ -25,7 +25,8 @@
         "ANIMAL_STANCE_RULES",
         "ANIMAL_KNOWLEDGE_RULES",
         "companionWarmup",
-        "next (SHOWCASE offers, 12-19)"
+        "next (SHOWCASE offers, 12-19)",
+        "next (CHAT-TUNE order chip, 12-19)"
       ]
     }
   },
@@ -1163,7 +1164,8 @@
       "see",
       "lesson",
       "domain",
-      "chart"
+      "chart",
+      "order"
     ],
     "NEXT_RULES": [
       "What comes next — after you have answered what they asked, fully and truly, as yourself:",
@@ -1177,11 +1179,14 @@
       "  how this works in an area of their life, a chart of you, a picture from the Ark, your Warmup or Trials), offering",
       "  it is usually the best next thing, said as an invitation in your voice (\"Want me to show you how this works in",
       "  music?\"). Your reply may end with that one short question, and the NEXT line carries it.",
+      "- When they ask how you are or what you will do (hungry? tired? scared? what now?) and a real order in next_options fits",
+      "  your situation right now, that order is the best next thing: answer them truly first, then let them help. The chip is the",
+      "  order itself, never a question about it, and your words do not also spell it out (no \"tell me to hide\").",
       "- The app shows it as one small chip under your reply, from your NEXT line: write that line whenever you offer one,",
       "  or nothing shows. You need not mention it in your reply. Never a list of options, never a pitch, and never",
       "  points, XP or levels. Never repeat an offer they let pass."
     ],
-    "NEXT_OUTPUT_LINE": "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for catch a tap opens the camera (\"Find one in the wild\")>",
+    "NEXT_OUTPUT_LINE": "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for order a tap sends the order to you, and its line is NEXT: order | <the act id you picked> | <the order, at most 6 words, as they would give it: \"Hide in the reeds\">; for catch a tap opens the camera (\"Find one in the wild\")>",
     "buildNextOptions": [
       {
         "input": {
@@ -5627,7 +5632,7 @@
         "   REFER: <the key from other_animals> | <the problem in one or two sentences, third person, all the other animal",
         "   needs so they never have to explain it again>",
         "Last, only when you offer a next thing, one more hidden line (never shown):",
-        "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for catch a tap opens the camera (\"Find one in the wild\")>"
+        "   NEXT: <a type from next_options> | <the chip's words, at most 6, in their language, as the person would say them: for ask, training, trial, see, lesson, domain and chart a tap sends them as their message (\"How do you hunt at night?\", \"Show me your Warmup\", \"Show me your spot\", \"What's your lesson?\", \"How does this work in music?\", \"Show me the chart\"); for order a tap sends the order to you, and its line is NEXT: order | <the act id you picked> | <the order, at most 6 words, as they would give it: \"Hide in the reeds\">; for catch a tap opens the camera (\"Find one in the wild\")>"
       ]
     },
     "callDebates": {

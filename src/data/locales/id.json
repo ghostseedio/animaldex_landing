@@ -10189,7 +10189,13 @@
     "meet": "Temui para hewan di Ark",
     "intro": "Apa yang mungkin dikatakan dua hewan saat berpapasan di Ark. Momennya nyata. Kata-katanya rekaan. Setiap hewan punya pelajaran.",
     "metaTitle": "Terdengar di Ark: hewan saling bicara",
-    "metaDescription": "Percakapan rekaan singkat antara hewan di Ark AnimalDex, masing-masing dari momen nyata atau dua tetangga, lengkap dengan pelajarannya."
+    "metaDescription": "Percakapan rekaan singkat antara hewan di Ark AnimalDex, masing-masing dari momen nyata atau dua tetangga, lengkap dengan pelajarannya.",
+    "yours": "{kind} milikmu",
+    "yoursOther": "{kind} lainmu",
+    "another": "{kind} lain",
+    "wild": "{kind} liar",
+    "anotherWild": "{kind} liar lainnya",
+    "possessive": "{kind} milik {owner}"
   },
   "arkGathering": {
     "gather": "Kumpulkan satwa terdekat",

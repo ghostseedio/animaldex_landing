@@ -2704,6 +2704,12 @@
         "meet": "Coneix els animals de l’Ark",
         "intro": "El que es podrien dir dos animals després de creuar-se a l’Ark. Els moments són reals. Les paraules són imaginades. Cada animal té una lliçó.",
         "metaTitle": "Sentit de passada a l’Ark: animals que parlen entre ells",
-        "metaDescription": "Converses curtes imaginades entre animals de l’Ark d’AnimalDex, cadascuna basada en un moment real o en dos veïns reals, cadascuna amb una lliçó."
+        "metaDescription": "Converses curtes imaginades entre animals de l’Ark d’AnimalDex, cadascuna basada en un moment real o en dos veïns reals, cadascuna amb una lliçó.",
+        "yours": "El teu {kind}",
+        "yoursOther": "El teu altre {kind}",
+        "another": "un altre {kind}",
+        "wild": "un {kind} salvatge",
+        "anotherWild": "un altre {kind} salvatge",
+        "possessive": "{kind} de {owner}"
     }
 }

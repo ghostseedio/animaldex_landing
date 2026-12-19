@@ -2704,6 +2704,12 @@
         "meet": "Ismerd meg az Ark állatait",
         "intro": "Mit mondhatna egymásnak két állat, miután összefutottak az Arkon. A pillanatok valódiak. A szavak kitaláltak. Minden állatnak van egy leckéje.",
         "metaTitle": "Elcsípve az Arkon: állatok beszélgetnek egymással",
-        "metaDescription": "Rövid, kitalált beszélgetések az AnimalDex Ark állatai között, mindegyik egy valódi pillanaton vagy két valódi szomszédon alapul, mindegyikben van egy lecke."
+        "metaDescription": "Rövid, kitalált beszélgetések az AnimalDex Ark állatai között, mindegyik egy valódi pillanaton vagy két valódi szomszédon alapul, mindegyikben van egy lecke.",
+        "yours": "A te {kind} állatod",
+        "yoursOther": "A másik {kind} állatod",
+        "another": "egy másik {kind}",
+        "wild": "egy vad {kind}",
+        "anotherWild": "egy másik vad {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }
