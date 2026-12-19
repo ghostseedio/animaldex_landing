@@ -65,6 +65,8 @@ const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map
 const dry = flag("dry");
 /** SNAP-ROBUST: `--no-ladder` shoots the plain photo only, as before the ladder (a measurement's "before"). */
 const ladder = !flag("no-ladder");
+/** SNAP-ROBUST (a measurement or a check, with --dry): `--force-rung portrait` skips straight to the portrait. */
+const forceRung = arg("force-rung", "");
 const keepTries = flag("keep-tries");
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -374,6 +376,10 @@ async function shoot(page, item) {
     const prepared = await page.evaluate(([t, secs, o]) => window.__clips.prepare(t, secs, o), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, 1, ladder ? {shownWait: 8000} : {}]);
     const shot = prepared.shot;
     const kind = item.kind === "pov" ? "pov" : "self";
+    if (forceRung === "portrait" && dry) {
+        await page.evaluate(() => window.__clips.end());
+        return lastResort(page, item, t0, name, "forced", prepared, [], {skipEarlier: true});
+    }
     if (shot.mode !== "animal" || shot.subject !== id) {
         await page.evaluate(() => window.__clips.end());
         const why = `not drawn in the scene (${shot.why})`;
@@ -452,6 +458,10 @@ async function shoot(page, item) {
         if (hiddenShare >= 0.5) await rung("close", snapWith({angles: "close"}), null);
         // 4. Too dark (the night's own lift was not enough): brighter, the same low angles.
         if (dark) await rung("bright", snapWith({angles: "low", stops: 1.5}), null);
+        // 4b. Framed with its young and one of them far or off the picture ("small 0.00"): it alone.
+        if (shot.with.length && triesLog.some((t) => t.why.some((w) => /^small|^too close/.test(w)))) {
+            await rung("alone", {fn: ([a, o]) => window.__clips.snap(a, [], o), args: [id, {}]}, null);
+        }
         // 5. Its spot, from a little way back (it is there, out of sight), brighter at night if needed.
         await rung("spot", placeOf("spot"), "spot");
         if (dark) await rung("spot-bright", placeOf("spot", 1.5), "spot");
@@ -501,11 +511,11 @@ async function keepStill({item, kind, name, pick, state, t0, extra}) {
  * its requests answered with it), else a portrait of its kind from its own rig at the Ark's landing (`shown: portrait`).
  * Throws only when even the portrait could not be taken.
  */
-async function lastResort(page, item, t0, name, why, prepared, tried = []) {
+async function lastResort(page, item, t0, name, why, prepared, tried = [], {skipEarlier = false} = {}) {
     const id = item.voyage_animal_id;
     log(`  ${why.slice(0, 240)}: its last photo of today, else a portrait`);
     const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
-    const [earlier] = await rest(`ark_snaps?select=id,taken_at,state,image_path&voyage_animal_id=eq.${id}&kind=eq.self&taken_at=gt.${since}&order=taken_at.desc&limit=1`).catch(() => []);
+    const [earlier] = skipEarlier ? [] : await rest(`ark_snaps?select=id,taken_at,state,image_path&voyage_animal_id=eq.${id}&kind=eq.self&taken_at=gt.${since}&order=taken_at.desc&limit=1`).catch(() => []);
     const shownBefore = earlier?.state?.sight?.shown ?? null;
     if (earlier && (!shownBefore || shownBefore === "burrow")) {
         const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind: "self", file: null, reused: earlier.id, taken_at: earlier.taken_at, state: earlier.state, shoot_ms: Date.now() - t0, id: earlier.id, url: `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${earlier.image_path}`, rung: "earlier", shown: "earlier", ladder: [...tried, {rung: "earlier", why: null}]};
@@ -635,7 +645,10 @@ try {
     let refreshing = null;
     let tidiedAt = 0;
     if (!watch) {
-        for (const item of only) await take(page, item);
+        for (const item of only) {
+            if (stopping) break;
+            await take(page, item);
+        }
     } else {
         log(`watching the ${fakeQueue ? `local queue ${fakeQueue}` : "queue"} every ${poll} s`);
         while (!stopping) {

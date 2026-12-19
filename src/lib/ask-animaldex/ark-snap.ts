@@ -341,6 +341,13 @@ export function arkSnapPrompt(
     /// SNAP-FIX (owner 2026-12-19): a voice call. The words are spoken; the block is not: the call screen shows the
     /// picture over the call as it arrives, and it lands in the chat after.
     call?: boolean;
+    /// SNAP-ROBUST (owner 2026-12-19, "sometimes it should just send a snap, other times ask for approval"): the
+    /// "see" chip is in this turn's next_options (animal-next.ts): a picture they did not ask for is offered with it.
+    offerChip?: boolean;
+    /// Their last 3 picture offers in a day went by untapped: none offered now (one still comes whenever they ask).
+    offersMuted?: boolean;
+    /// They tap the picture offers often: the latest photo may go unasked when it is worth seeing (once a conversation).
+    likesPictures?: boolean;
   },
 ): { lines: string[]; allowed: ArkSnapAllowed; ensure: ArkSnapEnsure | null } {
   if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null };
@@ -449,21 +456,41 @@ export function arkSnapPrompt(
         "  Skip it only when it would be odd: they are upset, worried or straight into something serious.",
       ].filter(Boolean)
       : []),
+    // SNAP-ROBUST (owner 2026-12-19): AUTO-SEND only when they ask to see, for a hello (above), or as an order's result;
+    // any other moment it is OFFERED first and nothing is taken until they say yes.
     turn.sent
       ? "- Otherwise: you already sent a photo in this conversation, so do not send another unless they ask."
       : must
       ? "- Any other photo of you in this conversation: only if they ask."
-      : snap
-      ? `- ${opening ? "Any other time" : "Otherwise"} send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
-      : "- Otherwise send nothing: never the request block unasked.",
+      : snap && turn.likesPictures
+      ? `- ${opening ? "Any other time" : "Otherwise"} (they love your photos) you may send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
+      : "- Otherwise never send a photo, view or film they did not ask for.",
+    ...(turn.offersMuted
+      ? ["- They have let your last few offers to show them something go by: do not offer one now; send one only when they ask."]
+      : turn.call
+      ? [
+        "- When something would be worth showing them but they did not ask, you may ask in spoken words (\"Want me to show you?\"),",
+        "  at most once in a call, and send nothing yet: if they say yes (in any words), send it in your next reply.",
+      ]
+      : turn.offerChip
+      ? [
+        "- When something would be worth showing them but they did not ask (your spot, what you see, you moving), ask softly",
+        "  in your own words (\"Want to see my spot?\") and offer it as your next thing (NEXT: see | \"Show me your spot\" in",
+        "  their words). Send no block and never say a picture is coming: a tap asks you for it, and you send it then.",
+        "  At most once in a conversation, and never instead of answering them.",
+      ]
+      : [
+        "- When something would be worth showing them but they did not ask, you may ask softly in your own words (\"Want to see",
+        "  my spot?\") and send nothing yet: if they say yes, send it then. At most once in a conversation.",
+      ]),
     ...(turn.povId
       ? [
         "- What you see (the block with \"kind\":\"pov\"): send it when they ask what you see, what you are looking at or for your view.",
         "  A photo of you shows you; your view shows what you are looking at. When what you are doing is watching something in",
         "  your sight above (your young, a hunter, prey, others of your kind), your view answers better than a photo of you.",
-        "  You may also offer it in your own words when something in your sight above is worth showing (your young, another animal",
-        "  you are watching, water, the view from high up); if they say yes, send it then. Say only what the facts above",
-        "  show; you cannot know what the new photo will show beyond them.",
+        "  You may also offer it (as above: ask first, never send it unasked) when something in your sight above is worth showing",
+        "  (your young, another animal you are watching, water, the view from high up). Say only what the facts above show; you",
+        "  cannot know what the new photo will show beyond them.",
       ]
       : []),
     ...(turn.clipId
@@ -474,18 +501,17 @@ export function arkSnapPrompt(
         ...(events.length
           ? [
             "- When they ask how you hunt, what you eat, how you raise your young, how you get away, or about your lesson, and a line",
-            "  above shows it: answer in a line or two, then send that event's film: it shows it better than words (say in a few words",
-            "  that it happened, when, and whether it was you or one of your kind). When they did not ask for it, offer it in a few",
-            "  words instead, and send it if they say yes. Never offer a film of something not in the lines above.",
+            "  above shows it: answer in a line or two, then offer that event's film (ask first, as above): it shows it better than",
+            "  words. When they asked to see it, send it (say in a few words that it happened, when, and whether it was you or one",
+            "  of your kind). Never offer a film of something not in the lines above.",
           ]
           : []),
       ]
       : []),
     ...(turn.povId || turn.clipId
       ? [
-        "- Showing beats telling: when a view, a film or a replay above would answer them better than more words, send it with one",
-        "  short line instead of explaining. When you do not send one but could, one of your follow-up lines may offer it in their",
-        "  words ('Show me', 'Can I see?'): a tap sends it as their message, and then you send it.",
+        "- Showing beats telling: when a view, a film or a replay above would answer them better than more words, offer it (ask",
+        "  first, as above) with one short line instead of explaining; when they asked to see, send it.",
       ]
       : []),
     "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
