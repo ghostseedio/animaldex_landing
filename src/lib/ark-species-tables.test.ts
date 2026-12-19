@@ -45,10 +45,21 @@ const BOARDED_2026_12_09 = [
 ];
 
 /**
+ * The 25 models ATLAS-FEED held (published 2026-12-09, no scene rows until lane ATLAS-25, 2026-12-19): the same map gap as
+ * the 85 above, until the B1 inventory covers them.
+ */
+const HELD_2026_12_19 = [
+    "asian-painted-frog", "austral-blackbird", "austral-thrush", "australian-lungfish", "blue-crab", "blue-skimmer-dragonfly", "checkered-swallowtail",
+    "chimney-swift", "common-bottlenose-dolphin", "coromandel-marsh-dart", "dark-winged-fungus-gnat", "dunlin", "false-wolf-spider",
+    "green-and-golden-bell-frog", "green-tortoise-beetle", "grey-dagger-moth", "hickory-tussock-moth", "monk-parakeet", "north-american-porcupine",
+    "rough-legged-buzzard", "sabertooth-longhorn-beetle", "spotted-lady-beetle", "star-barnacle", "white-throated-magpie", "yucatan-jay"
+];
+
+/**
  * Shown species the map has no row for yet, from before the 36 (the polar zone's arrivals and the head louse,
  * `scripts/ark-map.mts` reads the B1 inventory, which they postdate): listed so a new gap still fails.
  */
-const MAP_GAPS = new Set(["adelie-penguin", "antarctic-petrel", "blood-parrot-cichlid", "crocodile-icefish", "emperor-penguin", "flowerhorn-cichlid", "gentoo-penguin", "head-louse", "king-penguin", "leopard-seal", "macaroni-penguin", "snow-petrel", "snowy-sheathbill", "southern-rockhopper-penguin", "weddell-seal", ...BOARDED_2026_12_09]);
+const MAP_GAPS = new Set(["adelie-penguin", "antarctic-petrel", "blood-parrot-cichlid", "crocodile-icefish", "emperor-penguin", "flowerhorn-cichlid", "gentoo-penguin", "head-louse", "king-penguin", "leopard-seal", "macaroni-penguin", "snow-petrel", "snowy-sheathbill", "southern-rockhopper-penguin", "weddell-seal", ...BOARDED_2026_12_09, ...HELD_2026_12_19]);
 
 const TABLES: Array<[string, (slug: string) => boolean, Set<string>?]> = [
     ["behaviours.json", (s) => s in (behaviours as {species: Record<string, unknown>}).species],
