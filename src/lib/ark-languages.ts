@@ -7,7 +7,9 @@
  * `ark.*`, the Talk pages' Ark keys (`talkPage.ark*`, `talkPage.animalTitleA/An`),
  * and, since captures + thrive (2026-11-11), the chat's and the profile's Ark
  * words (`companions.ark.*`: the step's line, the Ark Score and its
- * explanation) and the home page's Ark band (`home.ark.*`), so every Ark
+ * explanation), the home page's Ark band (`home.ark.*`) and, since I18N-AUDIT
+ * (2026-12-19), the gathering sheet and the overheard player (`arkGathering.*`,
+ * `arkDialogue.*`), so every Ark
  * word exists in every app language.
  * The apps' Ark panel (`/ark/embed.html?lang=<code>`) and `/ark?lang=<code>`
  * read them, English key by key where one is missing.
@@ -82,7 +84,11 @@ export function isArkTalkKey(key: string): boolean {
     return key.startsWith("ark") || key === "animalTitleA" || key === "animalTitleAn";
 }
 
-/** Just the Ark's namespaces of a full locale file (en.json, id.json), in a bundle's shape. */
+/**
+ * Just the Ark's namespaces of a full locale file (en.json, id.json), in a bundle's shape. Since I18N-AUDIT (2026-12-19) that
+ * includes the gathering sheet (`arkGathering`) and the overheard player (`arkDialogue`), which read English in every language but
+ * en and id before.
+ */
 export function arkMessagesOf(messages: Messages): Messages {
     const talk = (messages.talkPage ?? {}) as Messages;
     const companions = (messages.companions ?? {}) as Messages;
@@ -91,7 +97,9 @@ export function arkMessagesOf(messages: Messages): Messages {
         ark: messages.ark ?? {},
         talkPage: Object.fromEntries(Object.entries(talk).filter(([key]) => isArkTalkKey(key))),
         companions: {ark: companions.ark ?? {}},
-        home: {ark: home.ark ?? {}}
+        home: {ark: home.ark ?? {}},
+        arkGathering: messages.arkGathering ?? {},
+        arkDialogue: messages.arkDialogue ?? {}
     };
 }
 

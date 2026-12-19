@@ -180,6 +180,7 @@ import {mentionPromptLines, mentionsFromRequest} from "@/lib/ask-animaldex/ark-m
 import type {MentionChoices} from "@/lib/ask-animaldex/ark-orders/mention-choices";
 import {measureReach, reachLevelOf, reachSwitch, type LevelAdmin, type ReachAdmin} from "@/lib/ask-animaldex/ark-orders/reach";
 import {reachAtlasWithin} from "@/lib/ask-animaldex/ark-reach-atlas";
+import {chartWordsForLocale} from "@/lib/ask-animaldex/chart-words";
 import {type AnimalCharts, buildAnimalCharts, chartFilteredSource, chartMenu, chartPromptLines, crossDomainTitles, filterChartFences, loadLessonChartData, SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
 import {arkAroundLines, arkAroundOffered} from "@/lib/ask-animaldex/ark-around-prompt";
 import {bareMentionChoices, type BareMentionInput} from "@/lib/ask-animaldex/ark-mention-bare";
@@ -1359,13 +1360,15 @@ export async function POST(request: Request) {
     const mentionChoicesNow: MentionChoices | null = bareMention?.choices ?? null;
     // SHOWCASE: the real charts this animal has now (`data-chart.ts`): its lesson's stored chart, its modes, its stats beside the middle
     // animal, its kind on the Ark. None on a call, a Trial turn or a quiet one.
+    const chartWords = drawsShowcase && !aboutTrial && turnRead?.safety !== true ? await chartWordsForLocale(service as unknown as Parameters<typeof chartWordsForLocale>[0], body.locale) : null;
     const animalCharts: AnimalCharts | null = drawsShowcase && !aboutTrial && turnRead?.safety !== true
         ? await lessonChartDataPending.catch(() => ({visualization: null, dynamics: null})).then((lesson) => buildAnimalCharts({
             visualization: lesson.visualization,
             dynamics: lesson.dynamics,
             stats: (companion?.stats ?? null) as unknown as Record<string, unknown> | null,
             quantiles: quantiles as unknown as Record<string, unknown> | null,
-            arkSelf: arkChat?.noted.self === "self" ? arkSelfFacts : null
+            arkSelf: arkChat?.noted.self === "self" ? arkSelfFacts : null,
+            ...(chartWords ? {words: chartWords} : {})
         }))
         : null;
     const nextSeen = await nextEventsPending;

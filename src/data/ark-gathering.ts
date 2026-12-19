@@ -1,7 +1,7 @@
 import "server-only";
 import enMessages from "@/data/locales/en.json";
+import {getArkMessages} from "@/loaders/ark-words";
 import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc, type ArkTalkReader} from "@/data/ark-talk";
-import {loadLocaleMessages} from "@/loaders/locale";
 import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
 import {arkGatheringWords, ARK_GATHERINGS_FLAG, type ArkGatheringWords} from "@/lib/ark-gathering";
 import {forwardArkGathering, type ArkGatheringTurn} from "@/lib/ask-animaldex/ark-gathering-proxy";
@@ -22,9 +22,9 @@ export async function arkGatheringOn(reader: ArkTalkReader | null): Promise<bool
 }
 
 export async function arkGatheringWordsFor(locale: unknown): Promise<ArkGatheringWords> {
-    const code = typeof locale === "string" && /^[a-z]{2}$/i.test(locale) ? locale.toLowerCase() : "en";
-    const own = await loadLocaleMessages(code).catch(() => null);
-    return arkGatheringWords((own as Record<string, unknown> | null)?.arkGathering, (enMessages as Record<string, unknown>).arkGathering);
+    // Any app language (the en/id site files, or an Ark bundle), English key by key where a word is missing.
+    const {messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({messages: null}));
+    return arkGatheringWords(messages?.arkGathering, (enMessages as Record<string, unknown>).arkGathering);
 }
 
 /** One of the reader's own gathering functions, as `{available, data}`. */

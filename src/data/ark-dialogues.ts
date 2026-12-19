@@ -2,16 +2,16 @@ import "server-only";
 import {NextResponse, type NextRequest} from "next/server";
 import {arkTalkJson, arkTalkRpc} from "@/data/ark-talk";
 import enMessages from "@/data/locales/en.json";
-import {loadLocaleMessages} from "@/loaders/locale";
+import {getArkMessages} from "@/loaders/ark-words";
 import {arkDialogueWords, type ArkDialogueWords} from "@/lib/ark-dialogue";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
 
 /** The player's and the strip's words (`arkDialogue` in the locale file), English where the locale lacks one. */
 export async function arkDialogueWordsFor(locale: unknown): Promise<ArkDialogueWords> {
-    const code = typeof locale === "string" && /^[a-z]{2}$/i.test(locale) ? locale.toLowerCase() : "en";
-    const own = await loadLocaleMessages(code).catch(() => null);
-    return arkDialogueWords((own as Record<string, unknown> | null)?.arkDialogue, (enMessages as Record<string, unknown>).arkDialogue);
+    // Any app language (the en/id site files, or an Ark bundle), English key by key where a word is missing.
+    const {messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({messages: null}));
+    return arkDialogueWords(messages?.arkDialogue, (enMessages as Record<string, unknown>).arkDialogue);
 }
 
 /**

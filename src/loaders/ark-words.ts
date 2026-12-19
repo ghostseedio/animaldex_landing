@@ -14,7 +14,7 @@ async function readArkMessages(language: ArkLanguage): Promise<Messages | null> 
     return bundle ? (bundle.default as Messages) : null;
 }
 
-type ArkNamespaces = {ark: Messages; talkPage: Messages; companions: {ark: Messages}; home: {ark: Messages}};
+type ArkNamespaces = {ark: Messages; talkPage: Messages; companions: {ark: Messages}; home: {ark: Messages}; arkGathering: Messages; arkDialogue: Messages};
 
 /**
  * The Ark's namespaces (`ark`, the Talk pages' Ark keys, `companions.ark`,

@@ -109,7 +109,9 @@ test("each Ark bundle is translated, not English carried over (a few cognates an
             ark: messages.ark ?? {},
             talkPage: Object.fromEntries(Object.entries(talk).filter(([key]) => key.startsWith("ark") || key === "animalTitleA" || key === "animalTitleAn")),
             companions: {ark: ((messages.companions ?? {}) as Messages).ark ?? {}},
-            home: {ark: ((messages.home ?? {}) as Messages).ark ?? {}}
+            home: {ark: ((messages.home ?? {}) as Messages).ark ?? {}},
+            arkGathering: messages.arkGathering ?? {},
+            arkDialogue: messages.arkDialogue ?? {}
         });
     };
     const source = ark(readJson("en.json"));

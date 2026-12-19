@@ -6,6 +6,9 @@ import test from "node:test";
 import {
     arkChart,
     buildAnimalCharts,
+    CHART_WORDS_EN,
+    CHART_WORD_KEYS,
+    chartWordsFrom,
     chartFence,
     chartFilteredSource,
     chartMenu,
@@ -136,4 +139,28 @@ test("the chat decodes the filled fence (body or whole fence), lenient like the 
     assert.equal(parseDataChartFence('{"kind":"bar","title":"t","series":[{"name":"a","points":[]}]}'), null);
     assert.equal(parseDataChartFence('{"of":"lesson"}'), null);
     assert.equal(parseDataChartFence("not json"), null);
+});
+
+// I18N-AUDIT (2026-12-19): the labels a chart prints come in the reader's language, English key by key where a word is missing.
+test("chart labels follow the reader's words and fall back to English key by key", () => {
+    const de = chartWordsFrom({
+        "chart.stats.title": "Ich gegen das mittlere Tier", "chart.stat.speed": "Tempo", "chart.note.speed": "schneller als {1}% der Tiere",
+        "chart.note.rarity": "kaputt ohne Zahl", "chart.stats.me": "  "
+    });
+    assert.equal(de.statsTitle, "Ich gegen das mittlere Tier");
+    assert.equal(de.me, CHART_WORDS_EN.me, "a blank word keeps the English");
+    assert.equal(de.noteRarity, CHART_WORDS_EN.noteRarity, "a note without its {1} keeps the English");
+    const stats = statsChart({speed: 88, intelligence: 40, dominance: 30, rarity: 10}, {speed: grid, intelligence: grid, dominance: grid, rarity: grid}, de)!;
+    assert.equal(stats.title, "Ich gegen das mittlere Tier");
+    assert.deepEqual(stats.series[0].points[0], {x: "Tempo", y: 88, note: "schneller als 87% der Tiere"});
+    assert.equal(stats.series[0].points[1].x, "Smarts", "an untranslated label stays English");
+    assert.equal(stats.series[1].name, "Middle animal");
+    assert.equal(chartWordsFrom(null).arkAboard, "My kind aboard");
+    assert.equal(Object.keys(CHART_WORD_KEYS).length, Object.keys(CHART_WORDS_EN).length);
+    assert.ok(Object.values(CHART_WORD_KEYS).every((key) => /^chart\.[a-z_.]+$/.test(key)));
+    const ring = modesChart(egretModes, null, chartWordsFrom({"chart.modes.title": "Wohin meine Kraft geht", "chart.modes.series": "Anteil"}))!;
+    assert.equal(ring.title, "Wohin meine Kraft geht");
+    assert.equal(ring.series[0].name, "Anteil");
+    const ark = arkChart({status: "alive", kind: {aboard: 12, nearMe: 3}, family: {livingYoung: 2}}, chartWordsFrom({"chart.ark.aboard": "Meine Art an Bord"}))!;
+    assert.deepEqual(ark.series[0].points.map((p) => p.x), ["Meine Art an Bord", "Near me", "My young"]);
 });

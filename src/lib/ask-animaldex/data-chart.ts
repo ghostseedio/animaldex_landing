@@ -262,8 +262,59 @@ export function lessonChart(visualization: unknown): ChartSpec | null {
   };
 }
 
+
+/// The words a chart prints, in the reader's language (I18N-AUDIT, 2026-12-19). Server keys `chart.*` in public.server_strings
+/// (migration 20270250100000, English and the 44 app languages); English here is the fallback key by key, so a chart never loses a
+/// label for want of a translation. `{1}` in a note is the percentage.
+export type ChartWords = {
+  statsTitle: string; statsSubtitle: string; me: string; middle: string;
+  speed: string; smarts: string; strength: string; rarity: string;
+  noteSpeed: string; noteSmarts: string; noteStrength: string; noteRarity: string;
+  modesTitle: string; modesShare: string;
+  arkTitle: string; arkAboard: string; arkNear: string; arkYoung: string; arkSeries: string;
+};
+export const CHART_WORDS_EN: ChartWords = {
+  statsTitle: "Me against the middle animal",
+  statsSubtitle: "My AnimalDex stats beside the middle of every animal in AnimalDex.",
+  me: "Me",
+  middle: "Middle animal",
+  speed: "Speed", smarts: "Smarts", strength: "Strength", rarity: "Rarity",
+  noteSpeed: "faster than {1}% of animals",
+  noteSmarts: "smarter than {1}% of animals",
+  noteStrength: "stronger than {1}% of animals",
+  noteRarity: "rarer than {1}% of animals",
+  modesTitle: "Where my energy goes",
+  modesShare: "Share",
+  arkTitle: "My kind on the Ark right now",
+  arkAboard: "My kind aboard",
+  arkNear: "Near me",
+  arkYoung: "My young",
+  arkSeries: "Animals",
+};
+/// ChartWords field -> its public.server_strings key.
+export const CHART_WORD_KEYS: Readonly<Record<keyof ChartWords, string>> = {
+  statsTitle: "chart.stats.title", statsSubtitle: "chart.stats.subtitle", me: "chart.stats.me", middle: "chart.stats.middle",
+  speed: "chart.stat.speed", smarts: "chart.stat.intelligence", strength: "chart.stat.dominance", rarity: "chart.stat.rarity",
+  noteSpeed: "chart.note.speed", noteSmarts: "chart.note.intelligence", noteStrength: "chart.note.dominance", noteRarity: "chart.note.rarity",
+  modesTitle: "chart.modes.title", modesShare: "chart.modes.series",
+  arkTitle: "chart.ark.title", arkAboard: "chart.ark.aboard", arkNear: "chart.ark.near", arkYoung: "chart.ark.young", arkSeries: "chart.ark.series",
+};
+/// The words from a `{key: text}` answer (server_texts / server_texts_for_locale), English for any key that is missing, empty or
+/// (for the notes) lacks its `{1}`.
+export function chartWordsFrom(texts: Record<string, unknown> | null | undefined): ChartWords {
+  const out = { ...CHART_WORDS_EN };
+  if (!texts || typeof texts !== "object") return out;
+  for (const field of Object.keys(CHART_WORD_KEYS) as Array<keyof ChartWords>) {
+    const text = texts[CHART_WORD_KEYS[field]];
+    if (typeof text !== "string" || !text.trim() || text.length > 160) continue;
+    if (field.startsWith("note") && !text.includes("{1}")) continue;
+    out[field] = text.trim();
+  }
+  return out;
+}
+
 /** How its energy splits between its modes (system_dynamics.modes[].conceptual_weight), as a ring; null with fewer than two weighted modes. */
-export function modesChart(modes: unknown, archetype?: unknown): ChartSpec | null {
+export function modesChart(modes: unknown, archetype?: unknown, words: ChartWords = CHART_WORDS_EN): ChartSpec | null {
   if (!Array.isArray(modes)) return null;
   const points: ChartPoint[] = [];
   for (const raw of modes.slice(0, 6)) {
@@ -281,9 +332,9 @@ export function modesChart(modes: unknown, archetype?: unknown): ChartSpec | nul
   return {
     of: "modes",
     kind: "ring",
-    title: "Where my energy goes",
+    title: words.modesTitle,
     ...(arch ? { subtitle: arch } : {}),
-    series: [{ name: "Share", points }],
+    series: [{ name: words.modesShare, points }],
   };
 }
 
@@ -296,23 +347,14 @@ export function percentileOf(grid: unknown, value: number): number | null {
 }
 
 const STAT_ORDER = ["speed", "intelligence", "dominance", "rarity"] as const;
-const STAT_LABEL: Readonly<Record<(typeof STAT_ORDER)[number], string>> = {
-  speed: "Speed",
-  intelligence: "Smarts",
-  dominance: "Strength",
-  rarity: "Rarity",
-};
-const STAT_NOTE: Readonly<Record<(typeof STAT_ORDER)[number], string>> = {
-  speed: "faster than",
-  intelligence: "smarter than",
-  dominance: "stronger than",
-  rarity: "rarer than",
-};
+const STAT_LABEL_KEY = { speed: "speed", intelligence: "smarts", dominance: "strength", rarity: "rarity" } as const;
+const STAT_NOTE_KEY = { speed: "noteSpeed", intelligence: "noteSmarts", dominance: "noteStrength", rarity: "noteRarity" } as const;
 
 /** Its stats beside the middle animal of the catalogue; null without stats or the catalogue's spread. */
 export function statsChart(
   stats: Record<string, unknown> | null | undefined,
   quantiles: Record<string, unknown> | null | undefined,
+  words: ChartWords = CHART_WORDS_EN,
 ): ChartSpec | null {
   if (!stats || !quantiles) return null;
   const me: ChartPoint[] = [];
@@ -322,17 +364,17 @@ export function statsChart(
     const grid = quantiles[key];
     const p = value === null ? null : percentileOf(grid, value);
     if (value === null || p === null) continue;
-    me.push({ x: STAT_LABEL[key], y: Math.round(value), note: `${STAT_NOTE[key]} ${p}% of animals` });
-    middle.push({ x: STAT_LABEL[key], y: Math.round((grid as number[])[50]) });
+    me.push({ x: words[STAT_LABEL_KEY[key]], y: Math.round(value), note: words[STAT_NOTE_KEY[key]].replace("{1}", String(p)) });
+    middle.push({ x: words[STAT_LABEL_KEY[key]], y: Math.round((grid as number[])[50]) });
   }
   if (me.length < 2) return null;
   return {
     of: "stats",
     kind: "bar",
-    title: "Me against the middle animal",
-    subtitle: "My AnimalDex stats beside the middle of every animal in AnimalDex.",
+    title: words.statsTitle,
+    subtitle: words.statsSubtitle,
     y_max: 100,
-    series: [{ name: "Me", points: me }, { name: "Middle animal", points: middle }],
+    series: [{ name: words.me, points: me }, { name: words.middle, points: middle }],
   };
 }
 
@@ -341,17 +383,17 @@ export function arkChart(self: {
   status?: string | null;
   kind?: { aboard?: number | null; nearMe?: number | null } | null;
   family?: { livingYoung?: number | null } | null;
-} | null | undefined): ChartSpec | null {
+} | null | undefined, words: ChartWords = CHART_WORDS_EN): ChartSpec | null {
   if (!self || self.status !== "alive") return null;
   const aboard = num(self.kind?.aboard);
   if (aboard === null || aboard <= 0) return null;
-  const points: ChartPoint[] = [{ x: "My kind aboard", y: aboard }];
+  const points: ChartPoint[] = [{ x: words.arkAboard, y: aboard }];
   const near = num(self.kind?.nearMe);
-  if (near !== null) points.push({ x: "Near me", y: near });
+  if (near !== null) points.push({ x: words.arkNear, y: near });
   const young = num(self.family?.livingYoung);
-  if (young !== null && young > 0) points.push({ x: "My young", y: young });
+  if (young !== null && young > 0) points.push({ x: words.arkYoung, y: young });
   if (points.length < 2) return null;
-  return { of: "ark", kind: "bar", title: "My kind on the Ark right now", series: [{ name: "Animals", points }] };
+  return { of: "ark", kind: "bar", title: words.arkTitle, series: [{ name: words.arkSeries, points }] };
 }
 
 export type AnimalCharts = Partial<Record<ChartOf, ChartSpec>>;
@@ -534,15 +576,18 @@ export function buildAnimalCharts(input: {
   stats: Record<string, unknown> | null | undefined;
   quantiles: Record<string, unknown> | null | undefined;
   arkSelf?: Parameters<typeof arkChart>[0];
+  /** The reader's language for the labels the chart prints (`chartWordsFrom`); English when absent. */
+  words?: ChartWords;
 }): AnimalCharts {
+  const words = input.words ?? CHART_WORDS_EN;
   const out: AnimalCharts = {};
   const lesson = lessonChart(input.visualization);
   if (lesson) out.lesson = lesson;
-  const modes = modesChart(input.dynamics?.modes, input.dynamics?.archetype_name);
+  const modes = modesChart(input.dynamics?.modes, input.dynamics?.archetype_name, words);
   if (modes) out.modes = modes;
-  const stats = statsChart(input.stats, input.quantiles);
+  const stats = statsChart(input.stats, input.quantiles, words);
   if (stats) out.stats = stats;
-  const ark = arkChart(input.arkSelf);
+  const ark = arkChart(input.arkSelf, words);
   if (ark) out.ark = ark;
   return out;
 }
