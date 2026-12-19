@@ -1699,7 +1699,7 @@
                 "trail": "Jäljillä"
             },
             "remote": {
-                "line": "Ohjaaja: {name} · {doing}",
+                "line": "Ohjaajana {name} · {doing}",
                 "aPlayer": "pelaaja",
                 "moment": "pysähtyy hetkeksi",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Katsoo taakseen",
                 "wander_off": "Lähtee pois"
             }
+        },
+        "bubbles": {
+            "label": "Puhekuplat",
+            "hint": "Eläinten sanat näkyvät niiden pään yllä, kun keskustelu on piilotettu.",
+            "hide": "Piilota keskustelu",
+            "open": "Avaa keskustelu",
+            "placeholder": "Sano jotain: {name}…",
+            "send": "Lähetä"
+        },
+        "guide": {
+            "button": "Ohjaa: {name}",
+            "short": "Ohjaa",
+            "practice": "Harjoitus · ei lasketa",
+            "danger": "Vaara lähellä: ohjaa se turvaan",
+            "stop": "Lopeta ohjaus",
+            "order": "Tekee käskysi",
+            "back": "Taas sinun ohjattavana",
+            "talk": "Puhu tai anna käsky",
+            "othersOnly": "Vain harjoitus: se ei ole sinun",
+            "guiding": "Ohjaat: {name}"
         }
     },
     "talkPage": {

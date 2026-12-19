@@ -94,7 +94,8 @@ import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
-import {emitAnimalVoice} from "@/lib/ark/animal-voice";
+import {emitAnimalVoice, onAnimalSayRequest} from "@/lib/ark/animal-voice";
+import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
 import {askThinkingPhases} from "@/lib/ask-animaldex/thinking-phases";
@@ -270,7 +271,7 @@ import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
 import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
 import type {AwareChip} from "@/lib/ark-aware";
 import {AwareCelebration} from "@/components/ask-animaldex/aware-sparkle";
-import {awareNow} from "@/components/ark/ark-aware-store";
+import {requestArkGuide} from "@/lib/ark-guide";
 import {addCardXp} from "@/lib/card-level-client";
 import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
 import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
@@ -286,6 +287,7 @@ import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
 import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictation-views";
+import {ArkTalkHideButton} from "@/components/ark/ark-talk-bar";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
 import {entryHidden} from "@/lib/hidden-entry-points";
@@ -1498,9 +1500,15 @@ function AskConversation({
         shownRef.current = {id, length: text.length};
         if (id && text.length > from) emitAnimalVoice({kind: "text", chunk: text.slice(from), ...voiceSubject});
     }, [messenger, pacer.messageId, pacer.visibleText, voiceSubject]);
+    // (SPEECH-BUBBLES: with the word being said and the reply's words, so the Ark's bubble lights the same word.)
+    const spokenId = speech.cursor?.messageId ?? null;
+    const spokenText = useMemo(() => {
+        const message = spokenId ? messages.find((one) => one.id === spokenId) : null;
+        return message ? askReplyWordsOf(message.text).join(" ") : null;
+    }, [spokenId, messages]);
     useEffect(() => {
-        if (messenger && speech.isPlaying && speech.cursor) emitAnimalVoice({kind: "spoken", ...voiceSubject});
-    }, [messenger, speech.isPlaying, speech.cursor, voiceSubject]);
+        if (messenger && speech.isPlaying && speech.cursor) emitAnimalVoice({kind: "spoken", word: speech.cursor.word, text: spokenText ?? undefined, ...voiceSubject});
+    }, [messenger, speech.isPlaying, speech.cursor, spokenText, voiceSubject]);
     // The open thread follows their other devices: read again every few
     // seconds while this tab is on screen, and at once when it comes back.
     // Never while the animal is answering here (the merge would leave that
@@ -1773,9 +1781,20 @@ function AskConversation({
             setMentionHints([]);
             setMentionNote(null);
         }
+        // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
+        if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
         void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
-    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions]);
+    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject]);
     gatedSubmitRef.current = submit;
+    // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
+    useEffect(() => {
+        if (!page || !messenger) return;
+        return onAnimalSayRequest((text) => {
+            if (isSending && greetingState !== "loading") return false;
+            submit(text, "form");
+            return true;
+        });
+    }, [page, messenger, submit, isSending, greetingState]);
 
     // 3.6 Ark cards (lane WEB-CARDS): the owner's own animal's chat only. A card's own button sends the person's message
     // (a hint's "spin 2 times", a warning's "Freeze in the grass"); the Circle opens in place on the Bond screen; the needs strip
@@ -2607,12 +2626,11 @@ function AskConversation({
         },
         openWarmup: openWarmupItem ? {messageId: messages.find((message) => message.warmup === openWarmupItem)?.id ?? "", prompt: openWarmupItem.prompt, choices: openWarmupItem.choices} : null,
         answerWarmup,
-        guideTo: (animalId) => {
+        guideTo: () => {
             const own = arkLife?.animalId;
             if (!own) return;
-            const starter = awareNow().guideStarter;
-            if (starter) starter(own, animalId);
-            else router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(own)}&guide=1`);
+            // (GUIDE-MERGE: the Ark's page starts guiding it; no Ark page here, the Ark is opened on it, guiding.)
+            if (!requestArkGuide({kind: "start", animalId: own})) router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(own)}&guide=1`);
         }
     });
     awareHearRef.current = awareChat.hear;
@@ -4322,6 +4340,7 @@ function AskConversation({
                     >
                         <PencilIcon />
                     </button>}
+                    {(arkTalk || page?.dockClose) && page ? <ArkTalkHideButton /> : null}
                     {onPage && page?.headerAccessory ? page.headerAccessory : null}
                     {messenger ? (
                         <span>

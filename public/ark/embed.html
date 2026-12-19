@@ -489,6 +489,14 @@
  *                                                                distance in metres from the animal `except` (the person's own), else
  *                                                                from the camera; activity = the scene's short word, when known). Ask it
  *                                                                right before sending a chat message to the person's own animal.
+ *   {type: "ark:bubbles", enabled, chat}                         SPEECH-BUBBLES (2026-12-19): enabled = the person's "Speech bubbles"
+ *                                                                setting (default on: animals' conversations over their heads);
+ *                                                                chat = the chat with the talking animal is out of sight (the phone's
+ *                                                                Ark over the chat, a call): its reply shows over its head, word by
+ *                                                                word, and the person's own messages rise from the foot (default off)
+ *   {type: "ark:said", text}                                     the person's own message as it is sent (shown only with enabled && chat)
+ *   {type: "ark:talk-word", word, text?}                         the reply heard aloud: the word being said (-1 between) of text (its
+ *                                                                spoken words, one space apart; sent with the first word of a reply)
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
  *   {type: "ark:herd", key}                                      a herd (a very popular species): fly to it, or null to clear
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
@@ -940,6 +948,7 @@ window.AnimalDexArkStart = function () {
       snapshot: snapshot,
       modelBase: models,
       talkingBase: talking,
+      speechLocale: lang,
       iconUrl: function (slug) { return iconFor(slug); },
       mineOnly: params.get("mine") === "1",
       reducedMotion: motion.matches,
@@ -1023,6 +1032,7 @@ window.AnimalDexArkStart = function () {
   function mounted(snapshot) {
     for (var held in runtimeHeld) scene.receive(runtimeHeld[held]);
     runtimeHeld = {};
+    if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
     if (hunting && scene.setHunting) scene.setHunting(hunting);
     // Realistic kills: the meals under way (the read's, with the event log's records) and the marker chip, in the page.
     if (hunting && Ark.arkSyncMeals) Ark.arkSyncMeals(scene, hunting, {snapshot: snapshot});
@@ -1230,6 +1240,8 @@ window.AnimalDexArkStart = function () {
 
   // The runtime's messages (ark:visible, ark:power) may come before the scene is up: the latest of each waits for it.
   var runtimeHeld = {};
+  // SPEECH-BUBBLES: the host's latest ark:bubbles, for a scene that comes up after it.
+  var bubblesHeld = null;
   // (And whether the host shows the panel: while it says it is covered, the Ark is not read again either.)
   var hostVisible = true;
   // (And a focus link (ark:select) sent before the first snapshot is read: the latest waits for the mount.)
@@ -1332,6 +1344,13 @@ window.AnimalDexArkStart = function () {
     else if (scene && message.type === "ark:talking") scene.setTalking(message.talking || null);
     else if (scene && message.type === "ark:talk-text") scene.talkText(String(message.chunk || ""));
     else if (scene && message.type === "ark:talk-pulse") scene.talkPulse(Number(message.level) || 0);
+    // SPEECH-BUBBLES (2026-12-19): the setting and whether the chat is out of sight; kept until the scene is up.
+    else if (message.type === "ark:bubbles") {
+      bubblesHeld = {enabled: message.enabled !== false, chat: message.chat === true};
+      if (scene && scene.setBubbles) scene.setBubbles(bubblesHeld);
+    }
+    else if (scene && message.type === "ark:said" && scene.said) scene.said(String(message.text || ""));
+    else if (scene && message.type === "ark:talk-word" && scene.talkWord) scene.talkWord(Number(message.word), typeof message.text === "string" ? message.text : null);
     else if (live && message.type === "ark:herd") live.selectHerd(message.key || null);
     // The host's own Full 3D control (D2: its own warning sheet, then "Open anyway"): {type: "ark:view", view: "3d"|"lite"}.
     else if (message.type === "ark:view" && message.view === "3d" && liteAble) open3d();

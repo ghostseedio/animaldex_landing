@@ -12,6 +12,7 @@
  * Talk page) those go to `/talk/<species>` as before.
  */
 
+import {linkArkGuideCapture} from "@/lib/ark-guide";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import AskConversation, {type AskConversationPage} from "@/components/ask-animaldex/ask-conversation";
@@ -19,6 +20,7 @@ import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {loadArkTalkOn} from "@/components/ark/ark-talk-access";
 import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {useCompanionCards} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {trackEvent} from "@/lib/analytics";
@@ -145,6 +147,8 @@ function ArkOwnChat({target, onClose}: {target: ArkTalkTarget; onClose: () => vo
     const slug = card?.slug ?? target.modelSlug ?? slugOf(target.name);
     const name = target.name;
     const captureId = card?.captureId ?? null;
+    // GUIDE-MERGE: this chat is that Ark animal's own card: a message sent while it is guided carries `guided` (`lib/ark-guide.ts`).
+    useEffect(() => (captureId ? linkArkGuideCapture(target.animalId, captureId) : undefined), [target.animalId, captureId]);
     const speciesProfileId = card?.speciesProfileId ?? null;
     const page = useMemo<AskConversationPage | null>(() => (labels && captureId && speciesProfileId ? {
         onMenu: onClose,
@@ -214,6 +218,12 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
         },
         arkTalk: {open, words, voices, onUnavailable: setRefused}
     } : null), [open, words, labels, talking, voices, slug, name, onClose]);
+
+    // SPEECH-BUBBLES: opened hidden (Talk nearby) but it cannot talk here (a refusal, a failed read): the chat shows its card.
+    const cannotTalk = failed || Boolean(open && words && reason);
+    useEffect(() => {
+        if (cannotTalk) setArkTalkCollapsed(false);
+    }, [cannotTalk]);
 
     if (page && labels) return <AskConversation key={target.animalId} labels={labels} presentation="page" page={page} />;
 

@@ -780,8 +780,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
         };
         document.documentElement.dataset.arkSteering = "1";
-        // (ARK-AWARE: a practice run is told apart from live guiding: "We're just practising, right?".)
-        document.documentElement.dataset.arkPractice = "1";
         // (Page Up/Down, Home/End: no scrolling the page under the steered animal either.)
         const noScroll = (event: KeyboardEvent) => {
             if (!typing(event) && /^(PageUp|PageDown|Home|End)$/.test(event.code)) event.preventDefault();
@@ -795,7 +793,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         window.addEventListener("blur", blur);
         return () => {
             delete document.documentElement.dataset.arkSteering;
-            delete document.documentElement.dataset.arkPractice;
             window.removeEventListener("keydown", noScroll, true);
             window.removeEventListener("keydown", down, true);
             window.removeEventListener("keyup", up);
@@ -856,9 +853,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md" data-ark-steer-card="">
                         <span className="flex items-center gap-1.5">
                             <span className="font-semibold">{steering.name}</span>
-                            <span className="bg-amber-300/90 px-1 text-[9.5px] font-bold uppercase tracking-wide text-black" title={PRACTICE_NOTE} data-ark-practice-tag="">
-                                {HUD_WORDS.panel.tag}
-                            </span>
+                            {/* (GUIDE-MERGE: no Practice tag here: guide mode's bar has the "Practice · doesn't count" toggle.) */}
                             <button type="button" className="pointer-events-auto ml-auto flex h-5 w-5 items-center justify-center border border-white/25 text-[11px] font-bold text-white/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label={HUD_WORDS.panel.controls} aria-expanded={help} onClick={() => setHelp((now) => !now)} data-testid="ark-steer-help">
                                 ?
                             </button>
@@ -955,11 +950,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 // (A newcomer owning nothing has no launcher: the owner, 12-05, UI clean-up: "Try steering" removed, the card's
                 // "Steer" is the way in. Its toast (why that one can't be steered) still shows at the bottom middle.)
                 <div className={trialFirst ? TRIAL_SPOT : "absolute left-3 top-40 flex flex-col items-start gap-2"}>
-                    {trialFirst ? null : (
-                        <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open} data-testid="ark-practice-launcher">
-                            {open ? HUD_WORDS.panel.close : HUD_WORDS.panel.tag}
-                        </button>
-                    )}
+                    {/* (GUIDE-MERGE, owner 2026-12-19: no Practice launcher: the card's one "Guide {name}" is the way in, its practice a toggle there.) */}
                     {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
                     {open ? (
                         <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">

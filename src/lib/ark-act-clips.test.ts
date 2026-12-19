@@ -29,6 +29,20 @@ const OVERLAY = {
             ]
         },
         "ball-python": {set: 6, rig: "bbbbbbbbbbbb", file: FILE, bones: 2, rows: 3, act_clips: [{name: "sleep", duration: 2, frames: 2, row: 0, rows: 3, loop: true}]},
+        // ANIM-PORT-2: a fight and the gaits; a gait without its pace is left out.
+        "shore-crab": {
+            set: 3,
+            rig: "dddddddddddd",
+            file: FILE,
+            bones: 2,
+            rows: 12,
+            act_clips: [
+                {name: "fight", base: "composed:display+strike", duration: 2.2, frames: 2, row: 0, rows: 3, loop: true},
+                {name: "run", base: "run", duration: 0.2, frames: 2, row: 3, rows: 3, loop: true, ground_speed: 3.5, duty: 0.38, stride: 0.7},
+                {name: "climb", base: "climb", duration: 0.2, frames: 2, row: 6, rows: 3, loop: true},
+                {name: "gallop", base: "gallop", duration: 0.2, frames: 2, row: 9, rows: 3, loop: true, ground_speed: 0}
+            ]
+        },
         // Malformed: a v5 big cat, a bad file name, a clip past its rows, a name that is not an act clip.
         "sumatran-tiger": {set: 5, rig: "cccccccccccc", file: FILE, bones: 2, rows: 3, act_clips: [{name: "strike", duration: 1, row: 0, rows: 3}]},
         "bad-file": {set: 3, rig: "cccccccccccc", file: "x.fmove.bin", bones: 2, rows: 3, act_clips: [{name: "strike", duration: 1, row: 0, rows: 3}]},
@@ -47,12 +61,16 @@ const OVERLAY = {
     }
 };
 
-test("the overlay's read: v3 and v6 rigs, the web's strike / graze / sleep only, every clip inside its bin", () => {
+test("the overlay's read: v3 and v6 rigs, the web's strike / graze / sleep / fight / run / climb / gallop only, every clip inside its bin", () => {
     const list = decodeActClips(OVERLAY)!;
-    assert.deepEqual(Array.from(list.keys()).sort(), ["ball-python", "black-ant"]);
+    assert.deepEqual(Array.from(list.keys()).sort(), ["ball-python", "black-ant", "shore-crab"]);
     const ant = list.get("black-ant")!;
     assert.deepEqual(ant.clips.map((c) => [c.name, c.row, c.rows, c.seconds, c.loop]), [["graze", 0, 3, 1.6, true], ["sleep", 3, 3, 4, true], ["strike", 6, 3, 0.8, false]]);
     assert.equal(list.get("ball-python")!.set, 6);
+    const crab = list.get("shore-crab")!;
+    assert.deepEqual(crab.clips.map((c) => c.name), ["fight", "run"]);
+    assert.equal(crab.clips[1].ground_speed, 3.5);
+    assert.equal(crab.clips[1].duty, 0.38);
     assert.equal(decodeActClips({...OVERLAY, kind: "ark-fmove-clips"}), null);
     assert.equal(decodeActClips({...OVERLAY, version: 2}), null);
     assert.equal(decodeActClips(null), null);
@@ -128,6 +146,24 @@ test("RigLibrary.addActClips: after the rig's own rows, never over a clip of its
     assert.equal((m.texture.image as {height: number}).height, 13);
     assert.equal(rigs.addActClips("black-ant", 3, "aaaaaaaaaaaa", bin(9), ant.clips), false, "once per rig load");
     assert.equal(rigs.addActClips("sumatran-tiger", 5, "cccccccccccc", bin(9), ant.clips), false, "never a v5 big cat");
+});
+
+test("ANIM-PORT-2: an appended fight plays the recipes' fight, box and play-fight; a run keeps its pace (a v1 rig's divided by its duty)", async () => {
+    const {RigLibrary} = await import("@/ark-scene/rig-player");
+    const rigs = new RigLibrary(null, {species: 4, bytes: 1e9});
+    const models = (rigs as unknown as {models: Map<string, RigModel>}).models;
+    const v1 = fakeModel(3, "dddddddddddd", 2, 4, ["idle", "walk"]);
+    (v1 as {entryVersion: number}).entryVersion = 1;
+    models.set("shore-crab", v1);
+    const crab = decodeActClips(OVERLAY)!.get("shore-crab")!;
+    assert.equal(rigs.addActClips("shore-crab", 3, "dddddddddddd", bin(12), crab.clips), true);
+    const m = models.get("shore-crab")!;
+    assert.deepEqual(m.actClips, ["fight", "run"]);
+    const has = (name: string) => Boolean(m.clips[name]);
+    for (const state of ["fight", "box", "play_fight"]) assert.equal(recipeClip(state, has)?.name, "fight", state);
+    assert.equal(recipeClip("fight", has)?.play, "loop");
+    assert.equal(recipeClip("run", has)?.name, "run");
+    assert.ok(Math.abs(m.clips.run.ground_speed! - 3.5 / 0.38) < 1e-9, "a v1 rig's pace is the stance sweep: divided by the duty on load");
 });
 
 test("the loader: the list once, a rig that loaded before it looked at when it comes, its bin only for what it lacks", async () => {

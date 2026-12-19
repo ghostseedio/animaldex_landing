@@ -21,8 +21,9 @@ import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
-import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
+import {arkIslandCounts, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
+import type {ArkGuideApi} from "@/app/[locale]/(composited)/ark/ark-guide-host";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {arkIconFallback, arkIconUrl, isArkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
@@ -156,6 +157,7 @@ type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
  * the card is in the DOM on the same render as before and the band's height (`--ark-card-h`, the view inset) is read at once. */
 const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({default: module.ArkAnimalCard})));
 /** PC-FEEL (resume12): the steered animal's relation lines while it is steered (its card is closed then). */
+const ArkGuideHost = lazy(() => import("@/app/[locale]/(composited)/ark/ark-guide-host"));
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
@@ -607,6 +609,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
             setControlling(null);
+            if (guideApi.current?.ended(note)) return sayControl(null);
             if (ANIMAL_END_REASONS.has(note.reason)) {
                 sayControl(null);
                 void showControlEndRef.current(note.animalId, note.reason);
@@ -669,49 +672,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     showControlEndRef.current = showControlEnd;
     const onControlNoteRef = useRef(onControlNote);
     onControlNoteRef.current = onControlNote;
-    const startControl = useCallback(async (animal: ArkAnimal) => {
-        const config = liveConfig;
-        if (!offersControl(config) || controlling) return;
-        sayControl("Starting control…", 10);
-        const two = snapshotRef.current ? arkTwoIslands(snapshotRef.current) : false;
-        const asked = arkIslandOf(animal, two);
-        type TicketAnswer = {ok?: boolean; ticket?: string; island?: string; reason?: string};
-        const answer: TicketAnswer = await fetch("/api/ark/control-ticket", {
-            method: "POST",
-            headers: {"content-type": "application/json"},
-            body: JSON.stringify({animalId: animal.id, slug: animal.model_slug, zone: animal.zone, island: asked})
-        })
-            .then((response) => response.json() as Promise<TicketAnswer>)
-            .catch((): TicketAnswer => ({ok: false, reason: "network"}));
-        if (!answer.ok || !answer.ticket || (answer.island !== "wild" && answer.island !== "town")) {
-            sayControl(controlLine("refused", answer.reason));
-            return;
-        }
-        const scene = sceneRef.current;
-        const asking = await scene?.startControl?.({
-            animalId: animal.id,
-            slug: animal.model_slug,
-            name: animal.name,
-            zone: animal.zone,
-            area: animal.area ?? null,
-            enclosure: animal.enclosure ?? null,
-            island: answer.island,
-            ticket: answer.ticket,
-            // (Stage 1, walking: every act flag is off, so no act button shows. They come from the reader's own answer.)
-            acts: {hunting: config?.allowed ? config.hunting : false, signatures: config?.allowed ? config.signatures : false, mating: config?.allowed ? config.mating : false}
-        });
-        if (!asking) sayControl(controlLine("refused", "not_here"));
-    }, [liveConfig, controlling, sayControl]);
-    // ARK-PERIL "Guide it live" (`?guide=1` with `?focus=<its id>`): the peril card's button opens the Ark on the animal and starts
-    // steering it, once, when the room offers control. Only the reader's own animal; anything else is the plain focus.
-    // (Kept small: the page's static JavaScript is at its budget, ark-page-weight.test.ts. The id is the animal's own, lowercase.)
-    const guideDone = useRef(false);
-    useEffect(() => {
-        const animal = guideAsked && !guideDone.current && ready && offersControl(liveConfig) ? snapshot?.animals.find((a) => a.mine && a.id === focusOn) : null;
-        if (!animal) return;
-        guideDone.current = true;
-        void startControl(animal);
-    }, [guideAsked, ready, focusOn, liveConfig, snapshot, startControl]);
+    // GUIDE-MERGE (owner 2026-12-19): the one "Guide {name}", player control's start and `?guide=1` live in the lazy guide host
+    // (`ark-guide-host.tsx`; the page's first JavaScript is at its budget).
+    const guideApi = useRef<ArkGuideApi | null>(null);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
@@ -1579,6 +1542,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
                 {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
+                {ready && !failed ? <Suspense fallback={null}><ArkGuideHost api={guideApi} sceneRef={sceneRef} snapshot={snapshot} liveConfig={liveConfig} controlling={controlling} practiceSteering={practiceSteering} practiceOn={!!practice} ask={(id) => setPracticeAsk({id, n: Date.now()})} say={sayControl} words={words} talk={talkToAnimal} liteShown={liteShown} open3d={open3d} guideAsked={guideAsked} focusOn={focusOn} /></Suspense> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1633,7 +1597,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             lite={{on: liteChoice ?? liteOn, auto: liteChoice === null && liteOn, onToggle: toggleLite}}
                             sound={{on: soundOn, onToggle: () => setSound(!soundOn)}}
                             photo={ready && sceneRef.current?.photo?.() ? {onOpen: () => setPhotoOn(true)} : null}
-                            fullscreen={{on: Boolean(full), onToggle: toggleFull, label: full ? words.fullscreen?.exit ?? "Exit full screen" : words.fullscreen?.label ?? "Full screen", hint: words.fullscreen?.hint ?? "The Ark alone on your screen (Esc to leave)."}}
+                            fullscreen={{on: Boolean(full), onToggle: toggleFull, label: full ? words.fullscreen?.exit ?? "Exit full screen" : words.fullscreen?.label ?? "Full screen", hint: words.fullscreen?.hint ?? ""}}
                             lines={selected || controlling || practiceSteering ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                             more={{
                                 words: {label: words.more?.label ?? "More", view: words.more?.view ?? "View", watch: words.watch?.start ?? "Watch", about: words.seo.aboutEyebrow},
@@ -1849,20 +1813,11 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             rest={selectedRest?.id === selected.id ? selectedRest.rest : sceneRef.current?.rest(selected.id) ?? null}
                             following={following}
                             onFollow={toggleFollow}
-                            onControl={controlOffered && selected.mine && !controlling ? () => {
+                            onGuide={!controlling && ((controlOffered && selected.mine) || practice) ? () => {
                                 const animal = selected;
                                 closeCard();
-                                void startControl(animal);
+                                guideApi.current?.start(animal, {skill: life?.id === animal.id ? life.life?.step_skill : null});
                             } : undefined}
-                            onPractice={
-                                practice && !controlling
-                                    ? () => {
-                                          setPracticeAsk({id: selected.id, n: Date.now()});
-                                          closeCard();
-                                      }
-                                    : undefined
-                            }
-                            practiceLead={practice?.trial && !selected.mine}
                             storyOpen={storyOpen}
                             onStory={() => setStoryOpen((open) => !open)}
                             onClose={closeCard}

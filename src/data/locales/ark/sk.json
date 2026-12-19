@@ -1691,7 +1691,7 @@
             "lines": "Čiary",
             "made": "Hotovo",
             "moment": "Krátka zastávka",
-            "stick": "Joystick",
+            "stick": "Ovládacia páčka",
             "senses": {
                 "sight": "Zazreté",
                 "smell": "Zavetrené",
@@ -1699,7 +1699,7 @@
                 "trail": "Po stope"
             },
             "remote": {
-                "line": "Riadi: {name} · {doing}",
+                "line": "Vedie ho {name} · {doing}",
                 "aPlayer": "hráč",
                 "moment": "krátka zastávka",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Obzerá sa",
                 "wander_off": "Odchádza"
             }
+        },
+        "bubbles": {
+            "label": "Bubliny s rečou",
+            "hint": "Čo zvieratá hovoria, sa zobrazí nad ich hlavou, kým je chat skrytý.",
+            "hide": "Skryť chat",
+            "open": "Otvoriť chat",
+            "placeholder": "Povedz niečo: {name}…",
+            "send": "Odoslať"
+        },
+        "guide": {
+            "button": "Viesť: {name}",
+            "short": "Viesť",
+            "practice": "Cvičenie · nepočíta sa",
+            "danger": "Nebezpečenstvo blízko: doveď ho do bezpečia",
+            "stop": "Prestať viesť",
+            "order": "Plní tvoj príkaz",
+            "back": "Zase vedieš ty",
+            "talk": "Hovor alebo daj príkaz",
+            "othersOnly": "Iba cvičenie: nie je tvoje",
+            "guiding": "Vedieš: {name}"
         }
     },
     "talkPage": {

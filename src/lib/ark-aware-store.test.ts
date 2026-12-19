@@ -15,7 +15,6 @@ import {
     setAwareChat,
     setAwareFocus,
     setAwareGuide,
-    setAwareGuideStarter,
     setAwarePendingAsk,
     takeAwarePendingAsk,
     type AwareChatSink
@@ -120,9 +119,7 @@ test("chips: slow and turn back use the guide's own controls when the page has t
 
 test("chips: lead me closer starts guiding toward that animal", async () => {
     const log: string[] = [];
-    setAwareGuideStarter(() => log.push("starter"));
     await runAwareChip(context(log), chip({kind: "client", action: "guide_to", tapped_animal_id: DEER}));
-    setAwareGuideStarter(null);
     assert.deepEqual(log, [`guide:${DEER}`, "done"]);
 });
 

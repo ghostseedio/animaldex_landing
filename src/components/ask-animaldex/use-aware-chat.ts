@@ -21,6 +21,7 @@ import {awareNow, noteAwareTap, setAwareChat, takeAwarePendingAsk, type AwareCha
 import {createAskMessage, type AskMessage} from "@/lib/ask-animaldex/thread";
 import type {AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
 import {readCardLevel} from "@/lib/card-level-client";
+import {arkTalkCollapsedNow} from "@/components/ark/ark-talk-bubbles";
 
 type OpenWarmup = {messageId: string; prompt: string; choices: string[]} | null;
 
@@ -79,7 +80,8 @@ export function useAwareChat(params: UseAwareChatParams) {
             speciesProfileId: params.speciesProfileId,
             animalName: params.animalName,
             slug: params.slug,
-            visible: () => document.visibilityState === "visible" && !ref.current.onCall,
+            // (SPEECH-BUBBLES: a chat tucked away under the Ark is not on screen: the line is the animal's bubble and a chip card then.)
+            visible: () => document.visibilityState === "visible" && !ref.current.onCall && !arkTalkCollapsedNow(),
             voice: () => ref.current.onCall || ref.current.dictationActive,
             busy: () => ({typing: ref.current.composer.trim().length > 0 || ref.current.dictationActive, speaking: ref.current.animalBusy || ref.current.onCall}),
             lastInputAt: () => {

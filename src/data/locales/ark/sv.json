@@ -1691,7 +1691,7 @@
             "lines": "Linjer",
             "made": "Klart",
             "moment": "En kort paus",
-            "stick": "Styrspak",
+            "stick": "Joystick",
             "senses": {
                 "sight": "Sett",
                 "smell": "Luktat",
@@ -1699,7 +1699,7 @@
                 "trail": "På spåret"
             },
             "remote": {
-                "line": "Styrs av {name} · {doing}",
+                "line": "Leds av {name} · {doing}",
                 "aPlayer": "en spelare",
                 "moment": "pausar ett ögonblick",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Tittar bakåt",
                 "wander_off": "Går iväg"
             }
+        },
+        "bubbles": {
+            "label": "Pratbubblor",
+            "hint": "Det djuren säger visas ovanför deras huvud medan chatten är dold.",
+            "hide": "Dölj chatten",
+            "open": "Öppna chatten",
+            "placeholder": "Säg något till {name} …",
+            "send": "Skicka"
+        },
+        "guide": {
+            "button": "Led {name}",
+            "short": "Led",
+            "practice": "Övning · räknas inte",
+            "danger": "Fara nära: led den i säkerhet",
+            "stop": "Sluta leda",
+            "order": "Utför din order",
+            "back": "Tillbaka till dig",
+            "talk": "Prata eller ge en order",
+            "othersOnly": "Bara övning: den är inte din",
+            "guiding": "Leder {name}"
         }
     },
     "talkPage": {

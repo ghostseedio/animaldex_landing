@@ -6930,7 +6930,7 @@
       "lines": "Lines",
       "made": "Done",
       "moment": "Stopping for a moment",
-      "stick": "Steering stick",
+      "stick": "Guide stick",
       "senses": {
         "sight": "Seen",
         "smell": "Smelt",
@@ -6938,7 +6938,7 @@
         "trail": "On its trail"
       },
       "remote": {
-        "line": "Steered by {name} · {doing}",
+        "line": "Being guided by {name} · {doing}",
         "aPlayer": "a player",
         "moment": "stopping for a moment",
         "doing": {
@@ -7093,6 +7093,26 @@
         "look_back": "Looks back",
         "wander_off": "Wanders off"
       }
+    },
+    "bubbles": {
+      "label": "Speech bubbles",
+      "hint": "What animals say shows above their heads while the chat is hidden.",
+      "hide": "Hide chat",
+      "open": "Open chat",
+      "placeholder": "Say something to {name}…",
+      "send": "Send"
+    },
+    "guide": {
+      "button": "Guide {name}",
+      "short": "Guide",
+      "practice": "Practice · doesn't count",
+      "danger": "Danger near: guide it to safety",
+      "stop": "Stop guiding",
+      "order": "Doing your order",
+      "back": "Back to you",
+      "talk": "Talk or give an order",
+      "othersOnly": "Practice only: it isn't yours",
+      "guiding": "Guiding {name}"
     }
   },
   "seo": {

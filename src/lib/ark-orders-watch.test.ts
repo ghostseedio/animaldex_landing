@@ -23,7 +23,7 @@ test("orders watch: the card says the beat in words and never a name", () => {
     assert.equal(orderWords(w({beat: "alarm_call", kind: "alarm", act: "warn_group"})), "Raising the alarm");
     assert.equal(orderWords(w({beat: "refuse", kind: "none"})), "Not doing that");
     // (A steered card is unchanged.)
-    assert.equal(remoteLine(pose(), "@fern"), "Steered by @fern · Walking");
+    assert.equal(remoteLine(pose(), "@fern"), "Being guided by @fern · Walking");
 });
 
 test("orders watch: the reader's words replace the English per beat; a bad one is ignored", () => {

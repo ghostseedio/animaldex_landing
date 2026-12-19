@@ -26,6 +26,8 @@ export type ArkDialogueLine = {
     words: ArkDialogueWord[];
     ms: number | null;
     backupVoice: boolean;
+    /** Which animal on the Ark said it, where known (a gathering's lines): the scene puts it over that animal's head. */
+    animalId?: string | null;
 };
 
 export type ArkDialogue = {
@@ -35,7 +37,7 @@ export type ArkDialogue = {
     gapMs: number;
     lesson: string | null;
     overheard: boolean;
-    speakers: {speaker: ArkDialogueSpeaker; species: string; who: ArkDialogueWho}[];
+    speakers: {speaker: ArkDialogueSpeaker; species: string; who: ArkDialogueWho; animalId?: string | null}[];
     lines: ArkDialogueLine[];
 };
 
@@ -116,7 +118,8 @@ export function decodeArkDialogue(raw: unknown): ArkDialogue | null {
     if (!lines.length) return null;
     const named = rows(row.speakers).flatMap((speaker): ArkDialogue["speakers"] => {
         const species = text(speaker.species);
-        return species ? [{speaker: speaker.speaker === "b" ? "b" : "a", species, who: whoOf(speaker)}] : [];
+        // (`animal_id`: which animal on the Ark said it, so the scene can put its lines over its head.)
+        return species ? [{speaker: speaker.speaker === "b" ? "b" : "a", species, who: whoOf(speaker), animalId: text(speaker.animal_id)}] : [];
     });
     return {
         id,

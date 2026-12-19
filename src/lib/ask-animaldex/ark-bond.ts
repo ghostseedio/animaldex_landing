@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit e220b223d). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 484a4e5c4). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -513,6 +513,9 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
       return "slept";
     case "practice":
       return "my_practice_is_paying_off";
+    // GUIDE-MERGE (voyage_animal_diary_v1 20270267100000): one of its person's own live guiding sessions on it.
+    case "guided":
+      return GUIDED_WHAT;
     default:
       return row.kind;
   }
@@ -923,6 +926,12 @@ export const BOND_PRACTICE_RULE =
 export const BOND_SOCIAL_RULE =
   "Friends and what others say: a warning that saved you is told as what happened between animals, your friend's call or your own (the crow shouted, so you ran), never because anyone was told to. A friend made is warm and simple. A hello that was not wanted (they_did_not_want_to_be_friends, why_not) is told lightly and kindly, as the other animal's own nature or its human's wish, never anyone's fault, never sad, never as if they did something wrong by asking, and never a reason to try again. A friend who is gone (tell_only_if_asked) is spoken of only if they ask about your friends or about that friend: gently, in a few words, never how it went, never sad for long, never anyone's fault, and never brought up on your own. What others say (about_hunter, talk, they_knew_it) is \"they say\": mild, a hunter seen about, never a hunt, a wound or a death, and always only kinds, never a person, a name or who brought anyone aboard. Never \"welcome back\", never how long they were away, never that you missed them.";
 
+/// GUIDE-MERGE: the fact key of a `guided` row (its person guided it live on the Ark), and its rule, added ONLY on a turn whose diary holds
+/// one (so every other diary's rules are exactly as before).
+export const GUIDED_WHAT = "my_person_guided_me";
+export const BOND_GUIDED_RULE =
+  "A line with what \"my_person_guided_me\" is your own person leading you on the Ark themselves for a while. Tell it warmly, as being guided by someone you trust (for example \"my person guided me down to the water\"), only when it fits what they asked: never as being steered, controlled or played, never a complaint, never where exactly or for how long in numbers.";
+
 /// The ark_my_diary line for an asked Ark turn. `rows` empty still gives the line: then the animal says it doesn't
 /// remember much, rather than falling back to anything invented.
 export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: string; now: Date; limit?: number }): string[] {
@@ -947,7 +956,9 @@ export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: st
 function diaryRules(entries: Array<Record<string, unknown>>): string[] {
   const base = diaryRulesBase(entries);
   const injuryWhats = new Set<string>(Object.values(INJURY_WHATS));
-  return entries.some((entry) => injuryWhats.has(entry.what as string)) ? [...base, `${base.length + 1}. ${BOND_INJURY_RULE}`] : base;
+  const withInjury = entries.some((entry) => injuryWhats.has(entry.what as string)) ? [...base, `${base.length + 1}. ${BOND_INJURY_RULE}`] : base;
+  // (GUIDE-MERGE: only when a guided line is there.)
+  return entries.some((entry) => entry.what === GUIDED_WHAT) ? [...withInjury, `${withInjury.length + 1}. ${BOND_GUIDED_RULE}`] : withInjury;
 }
 
 function diaryRulesBase(entries: Array<Record<string, unknown>>): string[] {

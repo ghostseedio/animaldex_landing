@@ -12,7 +12,7 @@
  *
  * Mounted by the site's chat surface only while the person has an own-card chat open or is on the Ark with animals of their own
  * (`useAwareActive`), so the Ark's page never carries it: which animal is in focus is read from the scene itself (its `selection`, the
- * reader's own animals, the steering flag), not told by the page.
+ * reader's own animals) and how it is guided from GUIDE-MERGE's state (`lib/ark-guide.ts`), not told by the page.
  */
 
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
@@ -42,6 +42,7 @@ import {arkOwnCandidates, arkOwnCard, arkOwnNeedsLives} from "@/lib/ark-own-chat
 import {addCardXp, readCardLevel} from "@/lib/card-level-client";
 import {decodeSpeciesTraining, type SpeciesTraining} from "@/lib/species-training";
 import {submitSpeciesTraining} from "@/components/animal-detail/species-training/use-species-training";
+import {requestArkGuide, useArkGuide} from "@/lib/ark-guide";
 import {getLocalePath} from "@/lib/site";
 
 /** How long a line's card stays over the scene before it goes by itself (a lesson's, longer: it asks something). */
@@ -50,43 +51,36 @@ const STRIP_LESSON_MS = 75_000;
 /** The look is tried again this soon when presence holds but nothing could be asked yet (page hidden, chat in the way). */
 const RETRY_MS = 5_000;
 
-/** What the scene says about the person's own animal in focus (read about every 1.5 s while the Ark is on screen). */
-type SceneFocus = {animalId: string; steering: boolean; practice: boolean};
 const POLL_MS = 1500;
 
 /**
- * The person's own animal the Ark is focused on (selected, or followed while it is steered), read from the scene itself: its `selection`,
- * the reader's own animals (`practiceRoster`) and the steering flags the scene and the practice panel set on the page. A tap on another
- * animal while their own chat is open is remembered for the chat's next message (`tapped_animal_id`).
+ * The person's own animal the Ark is focused on (selected), read from the scene itself: its `selection` and the reader's own animals
+ * (`practiceRoster`). A tap on another animal while their own chat is open is remembered for the chat's next message (`tapped_animal_id`).
+ * Guiding (GUIDE-MERGE's state, `lib/ark-guide.ts`) names its own animal, which is the focus whether or not the card is selected.
  */
-function useSceneFocus(): SceneFocus | null {
+function useSceneFocus(guidedId: string | null): string | null {
     const stage = useArkTalkStage();
-    const [focus, setFocus] = useState<SceneFocus | null>(null);
+    const [selectedOwn, setSelectedOwn] = useState<string | null>(null);
     const lastTap = useRef<string | null>(null);
     useEffect(() => {
         if (!stage) {
-            setFocus(null);
+            setSelectedOwn(null);
             return undefined;
         }
         const read = () => {
             if (document.visibilityState !== "visible") return;
             const scene = stage.scene();
-            const picked = scene?.selection?.() ?? null;
-            const roster = scene?.practiceRoster?.() ?? [];
-            const root = document.documentElement.dataset;
-            const steering = root.arkSteering === "1";
-            const id = (picked?.selected ?? (steering ? picked?.followed : null)) ?? null;
-            const own = id !== null && roster.some((animal) => animal.id === id);
+            const id = scene?.selection?.().selected ?? null;
+            const own = id !== null && (scene?.practiceRoster?.() ?? []).some((animal) => animal.id === id);
             if (id && !own && id !== lastTap.current && awareNow().chat) noteAwareTap(id);
             lastTap.current = id && !own ? id : null;
-            const next: SceneFocus | null = own && id ? {animalId: id, steering, practice: root.arkPractice === "1"} : null;
-            setFocus((current) => (current?.animalId === next?.animalId && current?.steering === next?.steering && current?.practice === next?.practice ? current : next));
+            setSelectedOwn(own ? id : null);
         };
         read();
         const timer = window.setInterval(read, POLL_MS);
         return () => window.clearInterval(timer);
     }, [stage]);
-    return focus;
+    return guidedId ?? selectedOwn;
 }
 
 /** The card (capture) of that animal: the person's cards of its kind, then which of them holds it (the same find the chat's own panel makes). */
@@ -132,17 +126,18 @@ export default function ArkAwareHost() {
     const {locale} = useAskAnimalDex();
     const router = useRouter();
     const stage = useArkTalkStage();
-    const sceneFocus = useSceneFocus();
-    const focusCard = useFocusCard(sceneFocus?.animalId ?? null);
+    const guide = useArkGuide();
+    const guidedOwn = guide?.own ? guide : null;
+    const focusId = useSceneFocus(guidedOwn?.animalId ?? null);
+    const focusCard = useFocusCard(focusId);
     // The Ark's focus and how it is guided, as the look and the chat's chips read them (the store holds them for the chat's request).
-    const focus = useMemo<AwareFocus | null>(() => (sceneFocus && focusCard && stage
-        ? {animalId: sceneFocus.animalId, name: focusCard.name, modelSlug: focusCard.slug, speciesProfileIds: [focusCard.speciesProfileId], scene: stage.scene as AwareSceneSource}
-        : null), [sceneFocus, focusCard, stage]);
-    const guideMode = sceneFocus?.steering ? (sceneFocus.practice ? "practice" : "live") : null;
-    const guideSince = useRef<number>(0);
+    const focus = useMemo<AwareFocus | null>(() => (focusId && focusCard && stage
+        ? {animalId: focusId, name: focusCard.name, modelSlug: focusCard.slug, speciesProfileIds: [focusCard.speciesProfileId], scene: stage.scene as AwareSceneSource}
+        : null), [focusId, focusCard, stage]);
+    // How it is guided (live, practice or the escape), from when; the web's "Slow down" / "Turn back" let the held keys go.
+    const guideMode = guidedOwn && focus && guidedOwn.animalId === focus.animalId ? guidedOwn.mode : null;
     useEffect(() => {
-        guideSince.current = Date.now();
-        setAwareGuide(guideMode && focus ? {mode: guideMode, since: guideSince.current, ...(guideMode === "live" ? {slow: awareReleaseInput, turnBack: awareReleaseInput} : {})} : null);
+        setAwareGuide(guideMode ? {mode: guideMode, since: Date.now(), ...(guideMode !== "practice" ? {slow: awareReleaseInput, turnBack: awareReleaseInput} : {})} : null);
     }, [guideMode, Boolean(focus)]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         setAwareFocus(focus);
@@ -363,9 +358,8 @@ export default function ArkAwareHost() {
         guideTo: (animalId) => {
             const here = focusRef.current;
             if (!here) return;
-            const starter = awareNow().guideStarter;
-            if (starter) starter(here.animalId, animalId);
-            else router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(here.animalId)}&guide=1`);
+            // (GUIDE-MERGE's ask to the Ark's page: it starts guiding this animal; no Ark page listening: the Ark opened on it, guiding.)
+            if (!requestArkGuide({kind: "start", animalId: here.animalId})) router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(here.animalId)}&guide=1`);
         }
     }), [sayInStrip, startQuiz, celebrate, later, router, locale]);
 

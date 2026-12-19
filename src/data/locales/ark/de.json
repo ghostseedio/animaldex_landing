@@ -1691,7 +1691,7 @@
             "lines": "Linien",
             "made": "Fertig",
             "moment": "Kurze Pause",
-            "stick": "Steuerstick",
+            "stick": "Joystick",
             "senses": {
                 "sight": "Gesehen",
                 "smell": "Gerochen",
@@ -1699,7 +1699,7 @@
                 "trail": "Auf der Fährte"
             },
             "remote": {
-                "line": "Gesteuert von {name} · {doing}",
+                "line": "Geführt von {name} · {doing}",
                 "aPlayer": "ein Spieler",
                 "moment": "macht kurz Pause",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Schaut zurück",
                 "wander_off": "Geht weg"
             }
+        },
+        "bubbles": {
+            "label": "Sprechblasen",
+            "hint": "Was Tiere sagen, erscheint über ihrem Kopf, solange der Chat ausgeblendet ist.",
+            "hide": "Chat ausblenden",
+            "open": "Chat öffnen",
+            "placeholder": "Sag etwas zu {name} …",
+            "send": "Senden"
+        },
+        "guide": {
+            "button": "{name} führen",
+            "short": "Führen",
+            "practice": "Übung · zählt nicht",
+            "danger": "Gefahr in der Nähe: bring es in Sicherheit",
+            "stop": "Führen beenden",
+            "order": "Führt deinen Befehl aus",
+            "back": "Wieder bei dir",
+            "talk": "Sprich oder gib einen Befehl",
+            "othersOnly": "Nur Übung: nicht deins",
+            "guiding": "Du führst {name}"
         }
     },
     "talkPage": {

@@ -10,6 +10,7 @@
  * in the thread.
  */
 
+import {arkGuidedWire} from "@/lib/ark-guide";
 import {mentionOutbox, mentionWire, type ArkMention} from "@/lib/ark-mention";
 import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
@@ -628,6 +629,8 @@ export function useAskThread(params: {
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
             // ARK-AWARE: the animals on the Ark screen (nearest first) and the one just tapped, for the owner's own card chat only (never a call).
             ...(callbacks.current.ownerChat && !subject.ark && !options.onCallEvent ? awareRequestFields() : {}),
+            // GUIDE-MERGE: its person is guiding this card's own Ark animal right now (the Ark page's guide mode): the animal knows.
+            ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
             ...askTurnVisuals({
                 ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                 richColumns: callbacks.current.richColumns,

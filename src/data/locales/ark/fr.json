@@ -1691,7 +1691,7 @@
             "lines": "Lignes",
             "made": "Terminé",
             "moment": "Arrêt un instant",
-            "stick": "Joystick",
+            "stick": "Manette de guidage",
             "senses": {
                 "sight": "Vu",
                 "smell": "Senti",
@@ -1699,7 +1699,7 @@
                 "trail": "Sur sa piste"
             },
             "remote": {
-                "line": "Contrôlé par {name} · {doing}",
+                "line": "Guidé par {name} · {doing}",
                 "aPlayer": "un joueur",
                 "moment": "s'arrête un instant",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Regarde en arrière",
                 "wander_off": "S'éloigne"
             }
+        },
+        "bubbles": {
+            "label": "Bulles de parole",
+            "hint": "Ce que disent les animaux s’affiche au-dessus de leur tête quand la discussion est masquée.",
+            "hide": "Masquer la discussion",
+            "open": "Ouvrir la discussion",
+            "placeholder": "Dis quelque chose à {name}…",
+            "send": "Envoyer"
+        },
+        "guide": {
+            "button": "Guider {name}",
+            "short": "Guider",
+            "practice": "Entraînement · ne compte pas",
+            "danger": "Danger proche : guide-le en sécurité",
+            "stop": "Arrêter de guider",
+            "order": "Exécute ton ordre",
+            "back": "De retour avec toi",
+            "talk": "Parle ou donne un ordre",
+            "othersOnly": "Entraînement seulement : il n'est pas à toi",
+            "guiding": "Tu guides {name}"
         }
     },
     "talkPage": {

@@ -80,14 +80,12 @@ type State = {
     guide: AwareGuideState | null;
     chat: AwareChatSink | null;
     tap: AwareTap | null;
-    /** The page's own way to start guiding the animal toward another (the Ark page's control start), when it has one. */
-    guideStarter: ((animalId: string, towardId: string | null) => void) | null;
     /** The Ark scene a chat request can read what is in view from, when the chat is the Ark's own panel. */
     scene: AwareSceneSource | null;
     version: number;
 };
 
-let state: State = {focus: null, pending: null, guide: null, chat: null, tap: null, guideStarter: null, scene: null, version: 0};
+let state: State = {focus: null, pending: null, guide: null, chat: null, tap: null, scene: null, version: 0};
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<Omit<State, "version">>) {
@@ -120,10 +118,6 @@ export function setAwareGuide(next: AwareGuideState | null) {
 export function setAwareChat(next: AwareChatSink | null) {
     if (state.chat === next) return;
     set({chat: next});
-}
-
-export function setAwareGuideStarter(next: State["guideStarter"]) {
-    if (state.guideStarter !== next) set({guideStarter: next});
 }
 
 /** The Ark's scene for the chat's `visible_animals` (the panel's stage), set by whoever mounts the chat over it. */

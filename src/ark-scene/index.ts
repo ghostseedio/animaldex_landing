@@ -489,6 +489,7 @@ import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
+import {SpeechScene} from "@/ark-scene/speech-scene";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
 import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
@@ -13853,6 +13854,58 @@ const walkOf = (slug: string): number => {
         }
     };
 
+    // MARK: Speech bubbles (SPEECH-BUBBLES, owner 2026-12-19: `speech-scene.ts`)
+
+    /** The jaw is the scene's own (an animal of a conversation acted over its head), not the chat's. */
+    let talkingByScene = false;
+    const speechHead = new Vector3();
+    const speechStep = new Vector3();
+    /** Its head on the view: null when it is not drawn, behind the camera, well off the view or behind the ground. */
+    const speechAnchorOf = (id: string) => {
+        const entry = findEntry(id);
+        const middle = entry ? ownMiddle(entry) : null;
+        if (!entry || !middle) return null;
+        speechHead.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + 0.18);
+        // Behind a hill: the ground rises over the line from the camera to its head.
+        for (let i = 1; i <= 5; i += 1) {
+            speechStep.copy(camera.position).lerp(speechHead, i / 6);
+            if (heightAt(speechStep.x, speechStep.z) > speechStep.y + 0.35) return null;
+        }
+        speechHead.project(camera);
+        if (speechHead.z > 1 || Math.abs(speechHead.x) > 1.25 || Math.abs(speechHead.y) > 1.25) return null;
+        // (Over the selected animal's bars box, not on it.)
+        const bars = id === selectedId ? selectionBars?.shownHeight() ?? 0 : 0;
+        return {x: (speechHead.x + 1) / 2 * width, y: (1 - speechHead.y) / 2 * height - (bars ? bars + 12 : 0), edge: Math.abs(speechHead.x) > 1 || Math.abs(speechHead.y) > 1};
+    };
+    const speech = new SpeechScene(el, reducedMotion, {
+        anchorOf: speechAnchorOf,
+        focusId: () => puppet?.id ?? followId ?? selectedId,
+        near: (id) => {
+            const entry = findEntry(id);
+            const middle = entry ? ownMiddle(entry) : null;
+            return Boolean(middle && camera.position.distanceTo(middle) < 55);
+        },
+        slugOf: (id) => findEntry(id)?.animal.model_slug ?? null,
+        talkAs: (who) => {
+            if (talking.target?.active && !talkingByScene) return false;
+            if (!who) {
+                if (talkingByScene && talking.target) setTalking({...talking.target, active: false});
+                talkingByScene = false;
+                return true;
+            }
+            setTalking({slug: who.slug, animalId: who.id, active: true});
+            talking.mouth.feed(`${who.text} `, performance.now() / 1000 - started / 1000);
+            talkingByScene = true;
+            return true;
+        }
+    }, {dialogues: options.speechDialogues !== false, locale: options.speechLocale ?? (document.documentElement.lang || "en")});
+    /** The chat's own: whoever talks there holds the jaw and its bubbles. */
+    const setTalkingFromChat = (next: ArkTalking | null) => {
+        talkingByScene = false;
+        setTalking(next);
+        speech.chatTalking(next?.animalId ?? null, Boolean(next?.active));
+    };
+
     /** Each frame: the mouth from the text (or the voice), and the swap back once it has been quiet a while. */
     let lastTalkStep = 0;
     const stepTalking = (elapsed: number) => {
@@ -17600,6 +17653,7 @@ const walkOf = (slug: string): number => {
             placeLabels();
             placeVisitorLabel();
             placeBadges();
+            speech.step(width, height);
         } catch (error) {
             frameErrors.note("labels", error);
         }
@@ -18442,6 +18496,7 @@ const walkOf = (slug: string): number => {
         setReducedMotion: (reduced) => {
             if (reduced === reducedMotion) return;
             reducedMotion = reduced;
+            speech.setReducedMotion(reduced);
             selectionBars?.setReducedMotion(reduced);
             barTags?.setReducedMotion(reduced);
             liveliness.setReducedMotion(reduced);
@@ -19652,11 +19707,34 @@ const walkOf = (slug: string): number => {
             return ghosts.length ? prepareGhostPlaces(ghosts).then(() => undefined) : Promise.resolve();
         },
         setVisitor,
-        setTalking,
+        setTalking: setTalkingFromChat,
         talkText: (chunk) => {
             if (!talking.target) return;
             talking.mouth.feed(chunk, performance.now() / 1000 - started / 1000);
+            if (!talkingByScene) speech.chatText(chunk);
         },
+        setBubbles: (state) => speech.set(state),
+        said: (text) => speech.said(text),
+        talkWord: (word, text) => speech.chatWord(word, text ?? null),
+        speechLine: (line) => speech.line(line),
+        endSpeechLines: (conversation) => speech.endLines(conversation),
+        setSpeechFoot: (pixels) => speech.setFoot(pixels),
+        nearestTo: (id, metres) => {
+            const me = findEntry(id);
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here) return null;
+            let best: Entry | null = null;
+            let bd = metres;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
+                const d = Math.hypot(e.middle.x - here.x, e.middle.z - here.z);
+                if (d >= bd) continue;
+                best = e;
+                bd = d;
+            }
+            return best ? {id: best.animal.id, distance: bd, animal: best.animal} : null;
+        },
+        speechFocus: () => puppet?.id ?? followId,
         talkPulse: (level) => {
             talking.pulse = Math.min(Math.max(level, 0), 1);
             talking.pulseAt = performance.now() / 1000;
@@ -20000,6 +20078,7 @@ const walkOf = (slug: string): number => {
             })()
         }),
         dispose: () => {
+            speech.dispose();
             setActGround(null);
             setAirFloor(null);
             // (A live session lets go first: the page is going.)

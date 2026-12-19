@@ -474,7 +474,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
         if (!scene || !slug || !voiceIsAbout(event, visiting ? {slug, speciesProfileId: null} : subject)) return;
         if (event.kind === "talking") scene.setTalking({slug, animalId: visiting ? visiting.animalId : focusIdRef.current, active: event.active});
         else if (event.kind === "text") scene.talkText(event.chunk);
-        else scene.talkPulse(0.9);
+        else if (event.kind === "spoken") scene.talkPulse(0.9);
     }), [subject, visiting]);
 
     // An arrival of the reader's (a step that worked, Part 2): read the Ark again so it plays its entrance, then fly to it.

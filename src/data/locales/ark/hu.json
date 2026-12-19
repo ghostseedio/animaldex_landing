@@ -1691,7 +1691,7 @@
             "lines": "Vonalak",
             "made": "Kész",
             "moment": "Rövid megállás",
-            "stick": "Irányítókar",
+            "stick": "Irányító kar",
             "senses": {
                 "sight": "Látta",
                 "smell": "Megszagolta",
@@ -1699,7 +1699,7 @@
                 "trail": "Nyomon"
             },
             "remote": {
-                "line": "Irányítja: {name} · {doing}",
+                "line": "Vezeti: {name} · {doing}",
                 "aPlayer": "egy játékos",
                 "moment": "rövid megállás",
                 "doing": {
@@ -1854,6 +1854,26 @@
                 "look_back": "Visszanéz",
                 "wander_off": "Elballag"
             }
+        },
+        "bubbles": {
+            "label": "Szövegbuborékok",
+            "hint": "Amit az állatok mondanak, a fejük fölött jelenik meg, amíg a csevegés el van rejtve.",
+            "hide": "Csevegés elrejtése",
+            "open": "Csevegés megnyitása",
+            "placeholder": "Mondj valamit neki: {name}…",
+            "send": "Küldés"
+        },
+        "guide": {
+            "button": "Vezetés: {name}",
+            "short": "Vezetés",
+            "practice": "Gyakorlás · nem számít",
+            "danger": "Veszély a közelben: vezesd biztonságba",
+            "stop": "Vezetés leállítása",
+            "order": "Teljesíti a parancsodat",
+            "back": "Újra nálad",
+            "talk": "Beszélj vagy adj parancsot",
+            "othersOnly": "Csak gyakorlás: nem a tiéd",
+            "guiding": "Te vezeted: {name}"
         }
     },
     "talkPage": {
