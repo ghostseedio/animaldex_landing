@@ -9,7 +9,9 @@ The director's cut gives provider-neutral lines: {speaker, text, direction: ["wh
     timeline.json: {"provider", "model", "duration", "lines": [{"beat", "k", "speaker", "text", "t0", "t1", "words": [{"w","t0","t1"}]}]}
     dialogue.wav : 48 kHz mono, the whole take (the head's silence trimmed)
 
-Providers (STORY_TTS_PROVIDER, default elevenlabs_v3_dialogue):
+Providers (STORY_TTS_PROVIDER, default gemini_tts: the owner approved its voices 12-19):
+  gemini_tts              one Gemini TTS call a line (gemini-2.5-flash-preview-tts, structured direction prompt)
+  elevenlabs_lines        one ElevenLabs call a line (STORY_EL_MODEL, default eleven_v4), neighbouring lines as context
   elevenlabs_v3_dialogue  ONE Text-to-Dialogue call (eleven_v3, with-timestamps): the direction becomes audio tags
                           ("[whispers] [nervous] text"), every speaker in one acted take (no stitched lines).
 Add another provider by writing one function with the same signature and registering it in PROVIDERS.
@@ -405,7 +407,7 @@ def tempo(out_dir, factor=TEMPO):
 
 def synthesize(cut, out_dir, provider=None):
     os.makedirs(out_dir, exist_ok=True)
-    provider = provider or os.environ.get("STORY_TTS_PROVIDER", "elevenlabs_v3_dialogue")
+    provider = provider or os.environ.get("STORY_TTS_PROVIDER", "gemini_tts")  # (owner 12-19: "those voices work")
     lines = lines_of(cut)
     take, timed, meta = PROVIDERS[provider](cut, lines, out_dir)
     # the head's silence (or breath) trimmed; times shifted to match

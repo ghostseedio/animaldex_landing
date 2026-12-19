@@ -5,7 +5,7 @@ finished vertical film `story.mp4` + `story.jpg`:
 
   picture   hard cuts on every change of speaker; the turn's shot slowed (filmed at half length, blended frames) with a
             two-frame flash into it; a light grade (contrast, a cool shadow, a vignette); the hook's words in the first
-            second; a small disclosure ("Real Ark events · voices imagined") for 3 s; word-by-word captions in the speaker's
+            second; word-by-word captions in the speaker's
             colour with its kind's name; tiny markers ("TURNED AWAY: 31 TIMES") on the beats the cut marks; the end card
             (<= 3.2 s): the motto, the lesson owner's kind and stored lesson, the story's lesson line
   sound     the acted take, line by line on its shots; an ORIGINAL score synthesised here (a tense pulse before the turn, a
@@ -323,8 +323,6 @@ def main(rd):
             if turn and turn["start"] <= t < turn["start"] + 2 / FPS:
                 img = Image.blend(img, Image.new("RGB", img.size, (255, 255, 255)), 0.55)
                 d = ImageDraw.Draw(img)
-            if t < 3.0:
-                centred(d, cut["disclosure"].replace("·", "|"), small, 120, (235, 235, 235), 3)
             if t < 1.9:
                 rows = wrap(d, [(w, False) for w in cut["hookText"].upper().split()], big, 960)
                 draw_words(d, rows, big, int(H * 0.22), (255, 255, 255), stroke=9)
@@ -385,6 +383,8 @@ def main(rd):
             head = f"{end['species']}  |  {end['lessonName']}" if end.get("lessonName") else end["species"]
             y = wrapped_centred(d, head.upper(), font(44), y, (255, 214, 102), 960, 4) + 26
             y = wrapped_centred(d, end["lessonLine"], font(50), y, (240, 240, 240), 900, 5)
+            # (owner 12-19: the disclosure on the end card, not the opening)
+            centred(d, cut.get("disclosure", "").replace("·", "|"), small, int(H * 0.80), (225, 225, 225), 3)
             centred(d, "AnimalDex", font(40), int(H * 0.86), (255, 255, 255), 3)
         img.save(f"{out_dir}/{i:05d}.jpg", quality=92)
     poster.save(f"{rd}/story.jpg", quality=90)
