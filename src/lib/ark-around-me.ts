@@ -50,10 +50,10 @@ export type ArkAroundDot = {
     isOwn: boolean;
     relation: ArkAroundRelation;
     tie: ArkAroundTie | null;
-    /** Friends together (app 9717c9a58): a friend, so the radar draws the bond line between the two. False from an older server. */
-    bond: boolean;
+    /** Friends together (app 9717c9a58): a friend, so the radar draws the bond line between the two. The decoder always sets it (false from an older server). */
+    bond?: boolean;
     /** Friends together: how often the two helped each other in the last 7 days (a warning, a guard, a burrow, the smoke); 0 when none. */
-    helpedCount: number;
+    helpedCount?: number;
     distanceM: number;
     /** North up, clockwise, 0-360. */
     bearingDeg: number;

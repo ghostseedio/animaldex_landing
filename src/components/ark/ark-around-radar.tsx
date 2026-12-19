@@ -110,7 +110,7 @@ function Art({src, size}: {src: string; size: number}) {
 export function arkAroundDotLine(dot: ArkAroundDot, words: Words, locale: string): string {
     const parts = [relationWord(dot.relation, words)];
     if (dot.tie) parts.push(arkAroundTieWord(dot.tie, words));
-    const helped = arkAroundHelpedWord(dot.helpedCount, words);
+    const helped = arkAroundHelpedWord(dot.helpedCount ?? 0, words);
     if (helped) parts.push(helped);
     parts.push(arkAroundMetres(dot.distanceM, locale));
     parts.push(dot.withinReach ? words.aroundWithinReach : words.aroundOutOfReach);
@@ -121,7 +121,7 @@ export function arkAroundDotLine(dot: ArkAroundDot, words: Words, locale: string
 export function arkAroundDotSpoken(dot: ArkAroundDot, words: Words, locale: string): string {
     const parts = [arkAroundDisplayName(dot, {named: words.aroundNamed, animal: words.aroundAnimal}), relationWord(dot.relation, words)];
     if (dot.tie) parts.push(arkAroundTieWord(dot.tie, words));
-    const helped = arkAroundHelpedWord(dot.helpedCount, words);
+    const helped = arkAroundHelpedWord(dot.helpedCount ?? 0, words);
     if (helped) parts.push(helped);
     if (dot.count > 1) parts.push(arkAroundSay(words.aroundMany, {count: dot.count}));
     parts.push(arkAroundMetres(dot.distanceM, locale));
@@ -194,10 +194,10 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                     </g>
                 );
             })}
-            {around.dots.filter((dot) => dot.bond).map((dot) => {
+            {around.dots.filter((dot) => dot.bond === true).map((dot) => {
                 // Friends together: a bond line from it to each friend (thicker the more they helped each other this week), under the dots.
                 const p = points[dot.id] ?? {x: 0, y: 0};
-                const line = arkBondLineStyle(dot.helpedCount);
+                const line = arkBondLineStyle(dot.helpedCount ?? 0);
                 return (
                     <line
                         key={`bond-${dot.id}`}
