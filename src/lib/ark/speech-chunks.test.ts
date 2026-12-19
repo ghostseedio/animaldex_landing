@@ -20,6 +20,10 @@ test("pieces end at a sentence's end, and at a comma once they have a few words"
     ]);
 });
 
+test("a piece reaches a pause just ahead rather than cutting a phrase", () => {
+    assert.deepEqual(pieces("Oh, I love sweet grass at dawn, when it is still wet with dew."), ["Oh, I love sweet grass at dawn,", "when it is still wet with dew."]);
+});
+
 test("no piece runs past the word or character cap, and every word is in exactly one piece", () => {
     const text = "Persistence means that valuable things are often buried deep beneath the ground where nobody thinks to look for them at all";
     const words = speechWords(text);
@@ -28,8 +32,8 @@ test("no piece runs past the word or character cap, and every word is in exactly
     assert.equal(chunks[chunks.length - 1].to, words.length);
     for (let i = 1; i < chunks.length; i++) assert.equal(chunks[i].from, chunks[i - 1].to);
     for (const chunk of chunks) {
-        assert.ok(chunk.to - chunk.from <= SPEECH_CHUNK_WORDS + 1);
-        assert.ok(words.slice(chunk.from, chunk.to).join(" ").length <= SPEECH_CHUNK_CHARS + 8);
+        assert.ok(chunk.to - chunk.from <= SPEECH_CHUNK_WORDS + 2);
+        assert.ok(words.slice(chunk.from, chunk.to).join(" ").length <= SPEECH_CHUNK_CHARS + 10);
     }
 });
 

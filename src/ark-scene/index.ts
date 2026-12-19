@@ -13873,7 +13873,9 @@ const walkOf = (slug: string): number => {
         }
         speechHead.project(camera);
         if (speechHead.z > 1 || Math.abs(speechHead.x) > 1.25 || Math.abs(speechHead.y) > 1.25) return null;
-        return {x: (speechHead.x + 1) / 2 * width, y: (1 - speechHead.y) / 2 * height, edge: Math.abs(speechHead.x) > 1 || Math.abs(speechHead.y) > 1};
+        // (Over the selected animal's bars box, not on it.)
+        const bars = id === selectedId ? selectionBars?.shownHeight() ?? 0 : 0;
+        return {x: (speechHead.x + 1) / 2 * width, y: (1 - speechHead.y) / 2 * height - (bars ? bars + 12 : 0), edge: Math.abs(speechHead.x) > 1 || Math.abs(speechHead.y) > 1};
     };
     const speech = new SpeechScene(el, reducedMotion, {
         anchorOf: speechAnchorOf,
@@ -19730,8 +19732,9 @@ const walkOf = (slug: string): number => {
                 best = e;
                 bd = d;
             }
-            return best ? {id: best.animal.id, distance: bd} : null;
+            return best ? {id: best.animal.id, distance: bd, animal: best.animal} : null;
         },
+        speechFocus: () => puppet?.id ?? followId,
         talkPulse: (level) => {
             talking.pulse = Math.min(Math.max(level, 0), 1);
             talking.pulseAt = performance.now() / 1000;

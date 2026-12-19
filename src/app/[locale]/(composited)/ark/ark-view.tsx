@@ -41,8 +41,7 @@ import {arkAsksForPhoto, decodeArkCapturePhoto, type ArkCapturePhoto} from "@/li
 import {postArkOpenProfile} from "@/lib/ark-profile-link";
 import {useParams} from "next/navigation";
 import ArkAgeAsk from "@/components/ark/ark-age-ask";
-import {arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkBubbles, setArkTalkStage, type ArkBubbleWords} from "@/components/ark/ark-talk-store";
-import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
+import {arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
 import {ARK_SOUND_STORAGE_KEY, initialSoundPreference, storedSoundPreference} from "@/lib/ark-sound";
 import {ARK_RELATION_LINES_EVENT, arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 import ArkLoaderCard, {type ArkLoaderNewest} from "@/app/[locale]/(composited)/ark/ark-loader";
@@ -166,9 +165,7 @@ const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"
  * right of the Ark, or over a phone's screen. The animal itself where `ark_talk_others` allows, else its kind. None of them
  * navigates, so the scene (`mountRef`, mounted once below) is never rebuilt by a chat.
  */
-const talkToAnimal = (animal: ArkAnimal, kindOnly?: boolean, collapsed?: boolean) => openArkTalk(arkTalkTargetOf(animal, kindOnly), {collapsed});
-/** SPEECH-BUBBLES (owner 2026-12-19): the "Speech bubbles" setting, on unless turned off on this device. */
-const ARK_BUBBLES_KEY = "animaldex:ark:speech-bubbles";
+const talkToAnimal = (animal: ArkAnimal, kindOnly?: boolean) => openArkTalk(arkTalkTargetOf(animal, kindOnly));
 
 function storage(): Storage | null {
     try {
@@ -870,7 +867,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         wildIslandRegionLabels: words.wildIslandRegions,
                         reducedMotion,
                         hours,
-                        speechLocale: locale,
                         onFollowEnd: () => setFollowing(false),
                         watchIdle: true,
                         onWatch: (on) => {
@@ -1253,44 +1249,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         if (soundRemembered.current && !soundOn) setSound(true);
     };
 
-    // SPEECH-BUBBLES (owner 2026-12-19): what animals say over their heads while the chat is hidden, their conversations
-    // over theirs; the setting turns it all off (kept on this device). The chat reads the words and the setting from the store.
-    const [bubblesOn, setBubblesOn] = useState(true);
-    useEffect(() => {
-        try {
-            if (window.localStorage.getItem(ARK_BUBBLES_KEY) === "0") setBubblesOn(false);
-        } catch {
-            // On, then.
-        }
-    }, []);
-    const bubbleWords = useMemo<ArkBubbleWords>(() => ({
-        label: words.bubbles?.label ?? "Speech bubbles",
-        hint: words.bubbles?.hint ?? "What animals say shows above their heads while the chat is hidden.",
-        hide: words.bubbles?.hide ?? "Hide chat",
-        open: words.bubbles?.open ?? "Open chat",
-        placeholder: words.bubbles?.placeholder ?? "Say something to {name}…",
-        send: words.bubbles?.send ?? "Send"
-    }), [words.bubbles]);
-    useEffect(() => {
-        setArkTalkBubbles({words: bubbleWords, on: bubblesOn});
-        return () => setArkTalkBubbles(null);
-    }, [bubbleWords, bubblesOn]);
-    useEffect(() => {
-        if (ready) sceneRef.current?.setBubbles?.({enabled: bubblesOn});
-    }, [ready, bubblesOn]);
-    const toggleBubbles = () => {
-        const next = !bubblesOn;
-        setBubblesOn(next);
-        try {
-            window.localStorage.setItem(ARK_BUBBLES_KEY, next ? "1" : "0");
-        } catch {
-            // For this visit.
-        }
-    };
-    const animalById = useCallback((id: string) => snapshotRef.current?.animals.find((animal) => animal.id === id) ?? null, []);
-    const talkNearbyLabel = useCallback((animal: ArkAnimal) => talkTitle(animal.name, talkTitles), [talkTitles]);
-    const talkNearby = useCallback((animal: ArkAnimal) => talkToAnimal(animal, false, true), []);
-
     const toggleLite = () => {
         const next = !(liteChoice ?? liteOn);
         setLiteChoice(next);
@@ -1620,7 +1578,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {ready && !replay && bubblesOn ? <ArkTalkNearby scene={sceneOf} focusId={practiceSteering ?? controlling ?? (following ? selected?.id ?? null : null)} animalOf={animalById} label={talkNearbyLabel} onTalk={talkNearby} /> : null}
                 {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
@@ -1683,8 +1640,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 watch: ready && !replay && !reducedMotion ? {on: watching, label: watching ? words.watch?.stop ?? "Stop watching" : words.watch?.start ?? "Watch", onToggle: () => sceneRef.current?.watch?.(!watching)} : null,
                                 clip: ready && !replay ? {label: words.clip?.label ?? "Clip", onStart: () => setClipAsk((n) => n + 1)} : null,
                                 footer: <ArkAboardFooter words={words} locale={locale} />,
-                                about: {href: aboutHref, onOpen: openArkMenu},
-                                bubbles: {on: bubblesOn, onToggle: toggleBubbles, label: bubbleWords.label, hint: bubbleWords.hint}
+                                about: {href: aboutHref, onOpen: openArkMenu}
                             }}
                         />
 

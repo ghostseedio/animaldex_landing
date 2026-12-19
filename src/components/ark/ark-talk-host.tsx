@@ -14,7 +14,8 @@ import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider
 import ArkTalkChat from "@/components/ark/ark-talk-chat";
 import ArkTalkPanel from "@/components/ark/ark-talk-panel";
 import ArkTalkBar from "@/components/ark/ark-talk-bar";
-import {closeArkTalk, useArkTalkBubbles, useArkTalkCollapsed, useArkTalkStage, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {closeArkTalk, useArkTalkStage, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useArkTalkBubbles, useArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {onAnimalVoice, voiceIsAbout} from "@/lib/ark/animal-voice";
 import {ARK_TALK_DOCK_MIN_WIDTH, arkTalkPresentation, type ArkTalkPresentation} from "@/lib/ark-talk-layout";
 

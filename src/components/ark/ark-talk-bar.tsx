@@ -12,7 +12,8 @@
 import {useEffect, useRef, useState} from "react";
 import {DictationButton} from "@/components/ask-animaldex/dictation-views";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
-import {setArkTalkCollapsed, useArkTalkBubbles, useArkTalkTarget, type ArkBubbleWords} from "@/components/ark/ark-talk-store";
+import {useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalVoice, requestAnimalSay} from "@/lib/ark/animal-voice";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";

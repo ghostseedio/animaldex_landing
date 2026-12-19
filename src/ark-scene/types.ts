@@ -623,7 +623,9 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * Talk nearby (owner 2026-12-19): the nearest other animal drawn within `metres` of this one (the one steered or
      * followed), by its middle; null when none. For the page's "Talk to it" chip.
      */
-    nearestTo?: (id: string, metres: number) => {id: string; distance: number} | null;
+    nearestTo?: (id: string, metres: number) => {id: string; distance: number; animal: ArkAnimal} | null;
+    /** Talk nearby: the animal the viewer steers in the browser or follows now, or null. */
+    speechFocus?: () => string | null;
     /** Select a herd (A14): fly to it and show its count (or clear with null). Returns false when the species isn't a herd. */
     selectHerd: (key: string | null) => boolean;
     /** The lighter view: true on, false off, null decided by the device. */

@@ -33,9 +33,9 @@ const CSS = `
 .ark-sb-text{display:block;transition:opacity 200ms ease,transform 240ms ease}
 .ark-sb-text[data-state="in"]{opacity:0;transform:translateY(7px)}
 .ark-sb-text[data-state="out"]{position:absolute;left:14px;right:14px;opacity:0;transform:translateY(-8px)}
-.ark-sb-w{display:inline-block;transition:color 140ms ease,opacity 140ms ease,transform 180ms cubic-bezier(.2,1.6,.4,1),text-shadow 180ms ease}
+.ark-sb-w{display:inline-block;margin:0 .08em;transition:color 140ms ease,opacity 140ms ease,transform 180ms cubic-bezier(.2,1.6,.4,1),text-shadow 180ms ease}
 .ark-sb-w[data-w="said"]{color:rgba(255,255,255,.96)}
-.ark-sb-w[data-w="now"]{color:var(--sb-colour);font-weight:800;transform:scale(1.14);text-shadow:0 0 14px var(--sb-glow)}
+.ark-sb-w[data-w="now"]{color:var(--sb-colour);font-weight:800;transform:scale(1.1);text-shadow:0 0 14px var(--sb-glow)}
 .ark-sb-w[data-w="soon"]{color:rgba(255,255,255,.4)}
 .ark-sb-w[data-w="hidden"]{opacity:0}
 .ark-sb-you{position:absolute;left:50%;bottom:var(--sb-foot,84px);max-width:min(300px,78vw);padding:9px 15px 10px;border-radius:18px 18px 6px 18px;background:${SPEECH_YOU_COLOUR};color:#0e140e;font:700 15px/1.32 var(--font-sans,ui-sans-serif,system-ui,sans-serif);box-shadow:0 10px 28px rgba(0,0,0,.35);text-wrap:balance;transform:translate(-50%,28px);opacity:0;transition:transform 420ms cubic-bezier(.2,1.2,.4,1),opacity 300ms ease}
@@ -193,7 +193,8 @@ class Line {
             const spans = this.textEl!.children;
             for (let index = 0; index < spans.length; index += 1) {
                 const at = chunk.from + index;
-                const state = at < current || (at === current && !saying) ? "said" : at === current ? "now" : voiced ? "soon" : "hidden";
+                // (Words still to come show faint, as the films' captions do: the whole piece reads at once, the said ones lit.)
+                const state = at < current || (at === current && !saying) ? "said" : at === current ? "now" : "soon";
                 (spans[index] as HTMLElement).dataset.w = state;
             }
             this.shownWord = saying ? current : -2;

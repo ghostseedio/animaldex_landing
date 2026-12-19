@@ -56,8 +56,6 @@ export type ArkMoreMenu = {
     footer: React.ReactNode;
     /** About the Ark: opens the site's Ark menu (from xl up), else follows the link to How the Ark works. */
     about: {href: string; onOpen: () => boolean};
-    /** SPEECH-BUBBLES: the "Speech bubbles" setting (what animals say over their heads); absent: none. */
-    bubbles?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
 };
 
 function FullscreenIcon({on}: {on: boolean}) {

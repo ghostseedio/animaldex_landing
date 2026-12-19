@@ -18,7 +18,8 @@ import AskConversation, {type AskConversationPage} from "@/components/ask-animal
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {loadArkTalkOn} from "@/components/ark/ark-talk-access";
-import {setArkTalkCollapsed, type ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {useCompanionCards} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {trackEvent} from "@/lib/analytics";

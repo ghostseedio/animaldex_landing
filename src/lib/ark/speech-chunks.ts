@@ -85,12 +85,19 @@ export function speechChunks(words: readonly string[]): SpeechChunk[] {
         const last = index === words.length - 1;
         if (last) break;
         const nextChars = chars + 1 + Array.from(words[index + 1]).length;
-        // The sentence's last word, if the next one ends it: kept with this piece rather than left alone.
-        const nextEndsSentence = SENTENCE_END.test(words[index + 1]);
         let cut = false;
         if (SENTENCE_END.test(word)) cut = true;
         else if (PAUSE.test(word) && count >= 3) cut = true;
-        else if ((count >= SPEECH_CHUNK_WORDS || nextChars > SPEECH_CHUNK_CHARS) && !(nextEndsSentence && count < SPEECH_CHUNK_WORDS + 1 && nextChars <= SPEECH_CHUNK_CHARS + 8)) cut = true;
+        else if (count >= SPEECH_CHUNK_WORDS || nextChars > SPEECH_CHUNK_CHARS) {
+            // (A pause one or two words on, within a little more room: cut there, not mid-phrase ("… grass at | dawn,").)
+            const after = words[index + 2];
+            const pauseNext = SENTENCE_END.test(words[index + 1]) || PAUSE.test(words[index + 1]);
+            const pauseAfter = after !== undefined && (SENTENCE_END.test(after) || PAUSE.test(after));
+            const afterChars = after === undefined ? Infinity : nextChars + 1 + Array.from(after).length;
+            const roomy = (pauseNext && count + 1 <= SPEECH_CHUNK_WORDS + 2 && nextChars <= SPEECH_CHUNK_CHARS + 10)
+                || (pauseAfter && count + 2 <= SPEECH_CHUNK_WORDS + 2 && afterChars <= SPEECH_CHUNK_CHARS + 10);
+            cut = !roomy;
+        }
         if (cut) {
             chunks.push({from, to: index + 1});
             from = index + 1;
