@@ -320,6 +320,8 @@ async function main() {
     };
 
     // The shot under way.
+    /** STORY-DIRECTOR: a beat's size in the picture (a wide shot small, a close-up big); null: the clip's own 30-50%. */
+    let lookFill: {least: number; most: number} | null = null;
     let shot: ClipShot | null = null;
     let tracked: Point | null = null;
     let base: ArkCameraView | null = null;
@@ -368,7 +370,7 @@ async function main() {
             // Its size in the picture held at 30–50% (measured through the lens, `replay/fill.ts`), the others kept in.
             const view: ArkCameraView = {target: tracked, distance, polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
             // (CLIP-MACRO: a tiny one as big in the film as in its macro still.)
-            let scale = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov(), macro !== null ? MACRO_FILL : undefined);
+            let scale = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov(), macro !== null ? MACRO_FILL : lookFill ?? undefined);
             // (Everyone framed in the picture, with a margin: further back while any of them is outside it.)
             const span = arkBodiesSpan(view, all.length ? all : [subject], aspect(), fov());
             if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.75 || span[3] > 0.75) scale = Math.max(scale, 1.25);
@@ -413,6 +415,8 @@ async function main() {
     /** The leaves and ground plants between the camera and who is filmed dissolve (the replay shot's own way, `near-fade.ts`); the animals never do. */
     // Ark snaps: no dissolving cone of leaves in a snap film (it reads as a hole in the plants; the stills have none).
     let snapMode = false;
+    /** STORY-DIRECTOR: a story shot dissolves the leaves across more of the picture (near leaf cards crossed the frame). */
+    let coneTan = 0.24;
     const cone = (view: ArkCameraView) => {
         const all = shot?.mode === "zone" || snapMode ? [] : bodies();
         if (!all.length) {
@@ -421,7 +425,7 @@ async function main() {
             return;
         }
         const far = Math.max(...all.map((at) => Math.hypot(at.x - view.target.x, at.y - view.target.y, at.z - view.target.z) + Math.max(at.length, at.height) * 0.8));
-        handle.setNearCone?.({tan: 0.24, end: view.distance + far});
+        handle.setNearCone?.({tan: coneTan, end: view.distance + far});
         handle.setGroundClear?.(all.map((at) => ({x: at.x, z: at.z, r: Math.min(Math.max(at.length, 0.25) * 0.9 + 0.25, 2.5)})));
     };
 
@@ -456,8 +460,23 @@ async function main() {
         counts: () => ({animals: snapshot.animals.length, attached: handle.attached(), loading: handle.loading(), island: handle.island(), asOf: snapshot.as_of ?? null}),
         resolve,
         darkNow: () => Math.round(clamp01((1 - daylightAt(islandHours(realNow())).daylight) / 0.75) * 100) / 100,
-        prepare: async (target: ClipTarget, seconds: number, opts: {shownWait?: number} = {}) => {
+        /**
+         * STORY-DIRECTOR (2026-12-19): the page's world at this time (epoch ms) from the next `prepare` on (a story beat filmed
+         * at its own moment, as `together` does); null: back to the page's own time. Returns the world time it set.
+         */
+        /** STORY-DIRECTOR: the last drawn frame's share of flat blocks (a leaf or a stone at the lens: `pictureCheck`). */
+        clutter: () => {
+            const c = canvas();
+            return c ? pictureCheck(c, null).flat : 0;
+        },
+        worldAt: (ms: number | null) => {
+            offset = ms === null ? pageOffset : ms - Date.now();
+            return new Date(realNow()).toISOString();
+        },
+        prepare: async (target: ClipTarget, seconds: number, opts: {shownWait?: number; look?: {azimuth?: number; polar?: number; scale?: number; fill?: {least: number; most: number}; cone?: number}} = {}) => {
             total = Math.round(seconds * FPS);
+            lookFill = null;
+            coneTan = opts.look?.cone ?? 0.24;
             // The world at the real time of the recording.
             pinArkClock(realNow() / 1000);
             handle.setHours(null);
@@ -521,6 +540,12 @@ async function main() {
                 const places = bodies().map((at) => ({x: at.x, y: at.y, z: at.z}));
                 const clear = handle.clearView?.(middle(first), distance, 1.2, want, places) ?? {polar: 1.2, azimuth: want};
                 base = {target: middle(first), distance, polar: Math.min(Math.max(clear.polar, 1.0), 1.32), azimuth: clear.azimuth};
+                // STORY-DIRECTOR: a beat's own angle (wide, close, low, from the side): turned, tilted and pushed from there.
+                lookFill = opts.look?.fill ?? null;
+                if (opts.look) {
+                    distance = Math.min(Math.max(distance * (opts.look.scale ?? 1), 0.4), 90);
+                    base = {...base, distance, polar: Math.min(Math.max(opts.look.polar ?? base.polar, 0.9), 1.5), azimuth: base.azimuth + (opts.look.azimuth ?? 0)};
+                }
                 // The scene's own follow keeps its detail and height (a flyer); the town's walls between are not drawn.
                 handle.follow(next.subject);
                 if (next.island === "town") handle.setWatchedCut?.(next.subject);

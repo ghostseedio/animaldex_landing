@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>app.animaldex.ark-story-director</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/lennybeadle/AnimalDex-work/wt/ark-moment-clips-runner/scripts/ark-story-director/job.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict><key>TZ</key><string>Asia/Jakarta</string></dict>
+    <key>StartCalendarInterval</key>
+    <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
+    <key>RunAtLoad</key><false/>
+    <key>Nice</key><integer>10</integer>
+    <key>LowPriorityIO</key><true/>
+    <key>ProcessType</key><string>Background</string>
+    <key>StandardOutPath</key><string>/Users/lennybeadle/AnimalDex-work/story-director/logs/launchd.out.log</string>
+    <key>StandardErrorPath</key><string>/Users/lennybeadle/AnimalDex-work/story-director/logs/launchd.err.log</string>
+</dict>
+</plist>
