@@ -235,7 +235,8 @@ import {
 import {ASK_SUGGESTION_FRESHNESS_MS, askLabelledIndices, askReplyPieces, askTimeLabel} from "@/lib/ask-animaldex/thread-layout";
 import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessages} from "@/lib/ask-animaldex/animal-messages";
 import {usePerilCards} from "@/components/ask-animaldex/use-peril-cards";
-import {AnimalPostActions, AnimalPostLabel} from "@/components/ask-animaldex/animal-post-block";
+import {AnimalPostActions, AnimalPostLabel, AnimalPostReportedLine} from "@/components/ask-animaldex/animal-post-block";
+import {AnimalPostEntryCard} from "@/components/ask-animaldex/animal-post-entry";
 import {AnimalPostSettingsRows} from "@/components/ask-animaldex/animal-post-settings";
 import {useAnimalPostFriends, useAnimalPostHidden} from "@/components/ask-animaldex/use-animal-post";
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
@@ -1305,9 +1306,6 @@ function AskConversation({
     const animalPostHidden = useAnimalPostHidden(animalPostIds);
     const animalPost = useAnimalPostFriends(ownerChat && arkLife?.status === "alive" ? lifeCaptureId : null);
     const [showingAnimalPost, setShowingAnimalPost] = useState(false);
-    const removeAnimalPost = useCallback((messageId: string) => {
-        transformThread((current) => current.filter((message) => message.animalMessageId !== messageId));
-    }, [transformThread]);
 
     /** "Mute messages from Luna" / "Let Luna message you", back as it was if that fails. */
     const toggleAnimalMuted = useCallback(() => {
@@ -3596,6 +3594,10 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
+                            {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
+                                <AnimalPostEntryCard data={animalPost.friends} name={speakerName} words={words.ark.post} onOpen={() => setShowingAnimalPost(true)} />
+                            ) : null}
                             {publicChat && talkWords ? (
                                 <TalkCapabilities
                                     name={speakerName}
@@ -3614,7 +3616,10 @@ function AskConversation({
                                 {/* The AI tag beside the name is the notice (owner, 2026-11-06: "drop both"). */}
                                 {debateBlocks("top")}
                                 {arkDeathAnchor === null ? arkDeathLine : null}
-                                {messages.flatMap((message, index) => index < drawnFrom || (message.animalMessageId && animalPostHidden.has(message.animalMessageId)) ? [] : [
+                                {messages.flatMap((message, index) => index < drawnFrom ? [] : message.animalMessageId && animalPostHidden.has(message.animalMessageId) ? [
+                                    // ANIMAL-POST: a carried note the person reported stays as one quiet line (iOS `ArkAnimalPostHiddenLine`).
+                                    <AnimalPostReportedLine key={message.id} text={words.ark.post.reportedLabel} />
+                                ] : [
                                     // The open step no reply here carries, where the conversation picks up.
                                     index === threadStepAt ? threadStepMessage : null,
                                     <div
@@ -3683,7 +3688,6 @@ function AskConversation({
                                                 name={speakerName}
                                                 words={words.ark.post}
                                                 onOpenDirect={(userId) => router.push(getLocalePath(locale, `/app/messages/${encodeURIComponent(userId)}`))}
-                                                onReported={removeAnimalPost}
                                             />
                                         ) : null}
                                         {arkBlocks(message)}

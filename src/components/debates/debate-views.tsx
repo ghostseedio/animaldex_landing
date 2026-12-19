@@ -17,6 +17,7 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace, AskReplyBubbles, AskSpecialLabel, AskTypingBubble} from "@/components/ask-animaldex/ask-messenger";
+import TranslatedUserText from "@/components/translated-user-text";
 import {ASK_GROUP_COLORS} from "@/lib/ask-animaldex/group-thread";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
@@ -152,9 +153,14 @@ export function DebateRow({debate, words, href}: {debate: Debate; words: Compani
  * pace, its species icon art beside the last; the three-dot bubble while it
  * finds its words. A tap shows the rest at once. No voice on debate turns.
  */
-export function DebateTurnMessage({participant, text, live = false, typingLabel, onSkip, words}: {
+export function DebateTurnMessage({participant, text, live = false, typingLabel, onSkip, words, translateKey}: {
     participant: DebateParticipant | null;
     text: string;
+    /**
+     * A finished turn's Translate control key (`debate-turn#<debate>#<index>`; I18N-2, iOS `DebateTranslatedTurn`): a turn in another
+     * language than the app's gets the one control under it. A turn typing out now never does (its text is still changing).
+     */
+    translateKey?: string;
     live?: boolean;
     typingLabel?: string;
     onSkip?: () => void;
@@ -171,7 +177,11 @@ export function DebateTurnMessage({participant, text, live = false, typingLabel,
                     {words && debateParticipantIsWild(participant) ? <DebateWildTag words={words} /> : null}
                 </p>
             ) : null}
-            {text ? (
+            {text && translateKey && !live ? (
+                <TranslatedUserText contentKey={translateKey} text={text}>
+                    {(shown) => <AskReplyBubbles text={shown} isLive={false} avatarUrl={face} speakerName={name} photoUrl={null} photoAlt="" onSkip={onSkip} />}
+                </TranslatedUserText>
+            ) : text ? (
                 <AskReplyBubbles text={text} isLive={live} avatarUrl={face} speakerName={name} photoUrl={null} photoAlt="" onSkip={onSkip} />
             ) : (
                 <AskTypingBubble avatarUrl={face} label={typingLabel ?? name} />
@@ -265,7 +275,12 @@ export function DebateReportSections({debate, words, locale, onTryWay, choosing,
             {report ? (
                 <section className="flex flex-col gap-2.5" aria-label={words.debate.reportTitle} data-testid="debate-report">
                     <AskSpecialLabel icon={<ReportIcon />}>{words.debate.reportTitle}</AskSpecialLabel>
-                    {report.problem ? <p className="text-[15px] font-bold leading-6 text-white">{report.problem}</p> : null}
+                    {report.problem ? (
+                        // The asker's own words: in another language than the app's they get the Translate control (I18N-AUDIT, iOS DebateDetailView).
+                        <TranslatedUserText contentKey={`debate-problem#${debate.id.toLowerCase()}`} text={report.problem}>
+                            {(shown) => <p className="text-[15px] font-bold leading-6 text-white">{shown}</p>}
+                        </TranslatedUserText>
+                    ) : null}
                     {rated ? (
                         <>
                             <p className="text-[11px] leading-4 text-white/45" data-testid="debate-fit-caption">{words.debate.fitCaption}</p>

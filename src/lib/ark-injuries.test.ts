@@ -124,3 +124,32 @@ test("drawn: the chips (amber healing, red lasting) with their lines, the life b
     assert.equal((quiet.match(/data-testid="ark-around-hurt"/g) ?? []).length, 1);
     assert.doesNotMatch(quiet, /ark-around-legend-hurt/);
 });
+
+test("match-3: the drawer's chips say what the lasting ones took off its life; a lasting chip is a cross, a healing one a plaster; the bar names its cut", () => {
+    const read = decodeArkInjuries(injuries)!;
+    const chips = renderToStaticMarkup(createElement(ArkInjuryChips, {injuries: read}));
+    assert.match(chips, /data-testid="ark-injury-chips-life"[^>]*>Its injuries took about 2\.4 real days off its life\./);
+    assert.doesNotMatch(renderToStaticMarkup(createElement(ArkInjuryChips, {injuries: {...read, lifeLine: null}})), /ark-injury-chips-life/);
+    // The cross (lasting) draws no stroke; the plaster (healing) does.
+    assert.match(chips, /data-tone="lasting"[^>]*><svg[^>]*fill="currentColor"/);
+    assert.match(chips, /data-tone="healing"[^>]*><svg[^>]*fill="none"/);
+
+    const life = {barNow: 0.3, barFrom: 0.55, barEnd: 0.8, leftLow: 1, leftHigh: 2, ageRealDays: 3, overdue: false, wild: true, cut: {lostRealDays: 2.4, wasFrom: 0.9}};
+    const bar = renderToStaticMarkup(createElement(ArkLifetimeBar, {life, words, locale: "en", cutLine: "Its injuries took about 2.4 real days off its life."}));
+    assert.match(bar, /data-testid="ark-lifetime-was" style="left:90%/);
+    assert.match(bar, /aria-label="[^"]*Its injuries took about 2\.4 real days off its life\."/);
+    // The tick only where the old end lies inside the taken stretch; no cut line spoken without a taken stretch.
+    assert.doesNotMatch(renderToStaticMarkup(createElement(ArkLifetimeBar, {life: {...life, cut: {lostRealDays: 2.4, wasFrom: 0.7}}, words, locale: "en"})), /ark-lifetime-was/);
+    assert.doesNotMatch(renderToStaticMarkup(createElement(ArkLifetimeBar, {life: {...life, barEnd: undefined}, words, locale: "en", cutLine: "X cut"})), /X cut/);
+});
+
+test("match-3: the radar's hurt word may come alone (the focused animal itself is unhurt), and the hurt mark is a cross at the dot's bottom left", () => {
+    const read = decodeArkAroundMe({...base, radar_word: "Hurt"});
+    assert.ok(read);
+    assert.equal(read.radarWord, "Hurt");
+    assert.equal(read.injuries, undefined);
+    assert.equal(decodeArkAroundMe(base)?.radarWord, undefined);
+    const dot: ArkAroundDot = {id: "a1", speciesProfileId: null, kindName: "Bank Vole", name: null, captureId: null, isOwn: false, relation: "prey", tie: null, distanceM: 19, bearingDeg: 90, withinReach: true, isFar: false, count: 1, hurt: true};
+    const html = renderToStaticMarkup(createElement(ArkAroundRadar, {around: {viewM: 120, reachM: 60, discM: 8, dots: [dot]}, words, locale: "en", hurtWord: read.radarWord ?? null}));
+    assert.match(html, /data-testid="ark-around-hurt"[^>]*><circle[^>]*fill="#E0533F"/);
+});

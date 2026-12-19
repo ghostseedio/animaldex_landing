@@ -66,7 +66,7 @@ export function OutcomeRow({outcome, line, ratio = null, cannot = false}: {outco
     );
 }
 
-const MARKER_ICON = {warning: ArkIcon.flag, escape: ArkIcon.escape, catch: ArkIcon.catch, arrived: ArkIcon.escape, hunter_left: ArkIcon.escape, other: ArkIcon.flag} as const;
+const MARKER_ICON = {warning: ArkIcon.flag, escape: ArkIcon.escape, catch: ArkIcon.catch, arrived: ArkIcon.escape, hunter_left: ArkIcon.escape, friend: ArkIcon.heart, other: ArkIcon.flag} as const;
 
 /**
  * The key moments under a replay (a warning, an escape, a catch): each a shape and a word with its time; a tap jumps there. The

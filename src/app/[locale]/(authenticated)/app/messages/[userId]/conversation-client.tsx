@@ -46,6 +46,7 @@ import {
 } from "@/lib/direct-message-presentation";
 import {directMessageKnownErrors, fillWords, type DirectMessageWords} from "@/lib/direct-message-words";
 import {AppRequestError, userFacingError} from "@/lib/user-facing-error";
+import TranslatedUserText from "@/components/translated-user-text";
 import type {DirectMessageGate} from "@/lib/direct-message-gate";
 import type {GuideCard} from "@/lib/virtual-wildlife-guides";
 
@@ -550,10 +551,22 @@ export default function ConversationClient({
                         {withArticle ? (
                             <div className="text-[15px] text-white"><SupportMessageBody body={text} /></div>
                         ) : (
-                            <p className="whitespace-pre-wrap break-words text-base leading-[1.35] text-white">
-                                {text}
-                                <span className="float-right ml-2 mt-[5px] translate-y-[3px]">{meta(message, isOutgoing)}</span>
-                            </p>
+                            isOutgoing ? (
+                                <p className="whitespace-pre-wrap break-words text-base leading-[1.35] text-white">
+                                    {text}
+                                    <span className="float-right ml-2 mt-[5px] translate-y-[3px]">{meta(message, isOutgoing)}</span>
+                                </p>
+                            ) : (
+                                // A message someone sent in another language than the app's gets the one Translate control (I18N-2, iOS; never your own).
+                                <TranslatedUserText contentKey={`dm#${message.id.toLowerCase()}`} text={text}>
+                                    {(shown) => (
+                                        <p className="whitespace-pre-wrap break-words text-base leading-[1.35] text-white">
+                                            {shown}
+                                            <span className="float-right ml-2 mt-[5px] translate-y-[3px]">{meta(message, isOutgoing)}</span>
+                                        </p>
+                                    )}
+                                </TranslatedUserText>
+                            )
                         )}
                         {withArticle ? <div className="mt-1 flex justify-end">{meta(message, isOutgoing)}</div> : null}
                     </div>

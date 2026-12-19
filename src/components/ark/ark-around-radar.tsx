@@ -32,6 +32,9 @@ export const ARK_AROUND_TINT: Record<ArkAroundRelation, string> = {
 /** Friends together: a friend's badge, its bond line and a trip with a friend (iOS ArkAroundStyle.friendPink). */
 export const ARK_FRIEND_PINK = "#FF5C8A";
 const TRIP_TINT = "#FFD27A";
+/** A flood path in blue, a food path in green (iOS `tripTint`); a flight stays amber, a friend's pink. */
+const TRIP_FLOOD = "#4FC3F7";
+const TRIP_FOOD = "#A7F432";
 
 /** The bond line's width (thicker the more the two helped each other this week, as iOS) and its opacity. */
 export function arkBondLineStyle(helpedCount: number): {width: number; opacity: number} {
@@ -53,15 +56,15 @@ const TIE_BADGE: Record<ArkAroundTie, {fill: string; glyph: string}> = {
 
 type Words = MatchWords;
 
-/** INJURIES: the mark on a hurt animal's dot (top left): a small plaster, amber, with the legend's word beside the radar. */
-const HURT_FILL = "#FFB454";
-const HURT_GLYPH = "M4.5 9.5l5-5a3 3 0 0 1 4.2 4.2l-5 5a3 3 0 0 1-4.2-4.2zM8 8l2 2";
+/** INJURIES: the mark on a hurt animal's dot (bottom left, as iOS): a small white cross on a red disc, with the legend's word beside the radar. */
+const HURT_FILL = "#E0533F";
+const HURT_GLYPH = "M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z";
 
 function HurtMark({x, y, r = 6.5}: {x: number; y: number; r?: number}) {
     return (
         <g transform={`translate(${x} ${y})`} data-testid="ark-around-hurt" aria-hidden="true">
-            <circle r={r} fill={HURT_FILL} stroke="#1b1b1b" strokeOpacity={0.35} strokeWidth={0.8} />
-            <path d={HURT_GLYPH} transform={`translate(${-r * 0.75} ${-r * 0.75}) scale(${r / 12})`} fill="none" stroke="#1b1b1b" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+            <circle r={r} fill={HURT_FILL} stroke="#000" strokeOpacity={0.5} strokeWidth={0.5} />
+            <path d={HURT_GLYPH} transform={`translate(${-r * 0.5} ${-r * 0.5}) scale(${(r * 1.0) / 24})`} fill="#fff" />
         </g>
     );
 }
@@ -199,7 +202,7 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                 const a = at(trip.from);
                 const b = at(trip.to);
                 // (Friends together: a trip closer to a friend, or with one, in the friend's pink.)
-                const tint = trip.why ? ARK_FRIEND_PINK : TRIP_TINT;
+                const tint = trip.why ? ARK_FRIEND_PINK : trip.reason === "flood" ? TRIP_FLOOD : trip.reason === "food" ? TRIP_FOOD : TRIP_TINT;
                 return (
                     <g key={`trip-${i}`} opacity={i === 0 ? 0.85 : 0.45} data-testid="ark-around-trip" data-reason={trip.reason} data-why={trip.why}>
                         <title>{words.aroundTrip ?? "Its trip"}</title>
@@ -281,7 +284,7 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                                     <path d={badge.glyph} transform="translate(-4.5 -4.5) scale(0.375)" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
                                 </g>
                             ) : null}
-                            {dot.hurt ? <HurtMark x={-size / 2 + 1} y={-size / 2 + 1} /> : null}
+                            {dot.hurt ? <HurtMark x={-size / 2 + 1} y={size / 2 - 1} /> : null}
                             {dot.count > 1 ? (
                                 <g transform={`translate(${size / 2 + 1} ${size / 2 - 1})`}>
                                     <rect x={-11} y={-6.5} width={22} height={13} rx={6.5} fill={tint} />

@@ -310,6 +310,8 @@ export type ArkAroundRead = {
     survival?: ArkSurvival | null;
     /** INJURIES: its open and lately healed injuries (absent: none, or an older server). */
     injuries?: ArkInjuries;
+    /** INJURIES: the radar legend's word for a hurt dot, sent alone when the focused animal itself is unhurt (the server's `radar_word`; else `injuries.radarWord`). */
+    radarWord?: string;
 };
 
 // -- Decoding ---------------------------------------------------------------------------------------------------------------
@@ -659,7 +661,8 @@ export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
         arkDay: num(root.ark_day),
         dangers: decodeArkDangers(root.dangers),
         survival: decodeArkSurvival(root.survival),
-        ...withInjuries(decodeArkInjuries(root.injuries))
+        ...withInjuries(decodeArkInjuries(root.injuries)),
+        ...(text(root.radar_word, 40) ? {radarWord: text(root.radar_word, 40) as string} : {})
     };
 }
 

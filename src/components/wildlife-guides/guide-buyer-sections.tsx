@@ -2,6 +2,7 @@
 
 import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
+import TranslatedUserText from "@/components/translated-user-text";
 import {
     GUIDE_BAND,
     GUIDE_NEON,
@@ -200,7 +201,9 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                             </span>
                         </div>
                         {guide.hasPrivateAccess && animal.note ? (
-                            <p className="mt-2 whitespace-pre-line pl-16 text-xs leading-5 text-white/65">{animal.note}</p>
+                            <TranslatedUserText contentKey={`guide-note#${animal.speciesProfileId.toLowerCase()}`} text={animal.note}>
+                                {(shown) => <p className="mt-2 whitespace-pre-line pl-16 text-xs leading-5 text-white/65">{shown}</p>}
+                            </TranslatedUserText>
                         ) : null}
                     </div>
                 );
