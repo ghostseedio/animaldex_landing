@@ -54,7 +54,7 @@ export const ARK_POST_WORDS_EN = {
     friendUnavailable: "That friend cannot get notes right now.",
     empty: "Write a few words first.",
     tooLong: "That is too long. Make it shorter.",
-    dailyLimit: "That is all the notes for today. Try again tomorrow.",
+    dailyLimit: "That is all the notes for today. Come back tomorrow.",
     refused: "{name} cannot carry that. Try kind words.",
     personal: "Keep names, ages, schools, places and contact details out of it.",
     care: "Your animal is here to listen. If you feel unsafe, talk to someone you trust.",
