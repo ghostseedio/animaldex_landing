@@ -165,7 +165,7 @@ test("arkSnapPrompt: the recorded events a film can replay, and the offer rule",
   assertStringIncludes(text, "139119: you caught and ate a Field Mouse, 20 hours ago");
   assertStringIncludes(text, '"event":"139119"');
   const flat = text.replace(/\s+/g, " ");
-  assertStringIncludes(flat, "offer it in a few words instead");
+  assertStringIncludes(flat, "then offer that event's film (ask first, as above)");
   assertStringIncludes(flat, "it shows it better than words");
   assertStringIncludes(text, "always comes LAST");
   // Showing beats telling, and the words with any picture are its caption.

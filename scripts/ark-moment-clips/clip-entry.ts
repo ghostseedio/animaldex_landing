@@ -561,8 +561,13 @@ async function main() {
             // SNAP-ROBUST: the cutaway (the scene's own, as the tap card opens it for an underground animal) shows one down
             // in its burrow; it is closed again at the end.
             if (opts.cutaway) handle.setCutaway?.(true);
+            // SNAP-ROBUST (the owner's Manta Ray on a call, 2026-12-19: all 8 angles "soft 1.0–2.0"): under the water the
+            // scene's own murk softens every picture, so there the lens keeps all in focus (no depth of field) and the
+            // sharpness floor is the water's (it still rejects a true blur); at night the haze lowers it a little too.
+            const wet = (first.under ?? 0) > 0.05;
+            const softFloor = opts.legacy ? 6 : wet ? 0.8 : dark > 0.5 ? 4 : 6;
             photoApi?.enter();
-            photoApi?.set({stops: Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10, aperture: 0.35, filter: "natural"});
+            photoApi?.set({stops: Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10, aperture: wet && !opts.legacy ? 0 : 0.35, filter: "natural"});
             // On a wall or a perch (well off the ground under it): the camera level with it, from the side.
             const lifted = first.y - first.height * 0.5 - first.ground > Math.max(first.height * 1.5, 0.15);
             // On something drawn: a surface under it, or (on a wall) beside it, within its own size. An animal drawn in
@@ -644,7 +649,7 @@ async function main() {
                 if (fill > 0.75) why.push(`too close ${fill.toFixed(2)}`);
                 if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
                 if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
-                if (check.sharp < 6) why.push(`soft ${check.sharp.toFixed(1)}`);
+                if (check.sharp < softFloor) why.push(`soft ${check.sharp.toFixed(1)}`);
                 // SNAP-ROBUST: a picture too dark to see anything in (the night's own lift was not enough) is tried
                 // again brighter (the ladder's "bright" rung), never sent as a black square.
                 if (check.light < 12 && !opts.legacy) why.push(`dark ${check.light}`);
@@ -681,7 +686,8 @@ async function main() {
             if (!at) return {error: "not in the scene"};
             const dark = exposure();
             photoApi?.enter();
-            photoApi?.set({stops: Math.round((dark * 1.6 + stops) * 10) / 10, aperture: rung === "spot" ? 0.2 : 0.3, filter: "natural"});
+            const wet = rung === "water" || (at.under ?? 0) > 0.05;
+            photoApi?.set({stops: Math.round((dark * 1.6 + stops) * 10) / 10, aperture: wet ? 0 : rung === "spot" ? 0.2 : 0.3, filter: "natural"});
             const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
             const size = Math.max(at.length, at.height, 0.15);
             // The point the picture is of: the ground where it is (a den's way in is there), or the water's top over it.
@@ -717,7 +723,7 @@ async function main() {
                 if (!onScreenNow) why.push("not in the picture");
                 if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
                 if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
-                if (check.sharp < 4) why.push(`soft ${check.sharp.toFixed(1)}`);
+                if (check.sharp < (wet ? 0.8 : 4)) why.push(`soft ${check.sharp.toFixed(1)}`);
                 if (check.light < 12) why.push(`dark ${check.light}`);
                 const score = why.length ? -1 : 1 + Math.min(check.sharp, 60) / 60 - index * 0.15;
                 const image = shot.toDataURL("image/jpeg", 0.95);
@@ -839,19 +845,22 @@ async function main() {
             const id = handle.setVisitor?.({slug, name: "", label: ""} as never) ?? null;
             if (!id) return {error: "no visitor"};
             try {
-                const at = await bringIntoView(id);
-                if (!at) return {error: "the portrait was not drawn"};
+                // (The visitor always has a place, so `bringIntoView` would not fly: selected, the scene's own flight takes
+                // the camera to it at the landing, and its models load there.)
+                handle.select(id, true);
                 handle.follow(id);
-                const until = realNow() + 60_000;
+                const until = realNow() + 25_000;
                 let quiet = 0;
                 while (realNow() < until) {
                     clock.tick(1000 / FPS);
                     const seen = handle.locate(id);
-                    if (handle.loading() || seen?.shown === false) quiet = 0;
+                    if (handle.loading() || seen?.shown !== true) quiet = 0;
                     else if (!quiet) quiet = realNow();
                     else if (realNow() - quiet > 1200) break;
-                    await new Promise((resolve) => setTimeout(resolve, 40));
+                    await new Promise((resolve) => setTimeout(resolve, 20));
                 }
+                handle.select(null);
+                if (handle.locate(id)?.shown !== true) return {error: "the portrait was not drawn at the landing", tries: []};
                 // (The page's own still, through the window: `api` is still being built here.)
                 return await (window as unknown as {__clips: {snap: (id: string, withIds: string[], opts: SnapOptions) => Promise<unknown>}}).__clips.snap(id, [], {angles: "low"});
             } finally {
