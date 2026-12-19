@@ -89,9 +89,12 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
     };
     const bars: string[] = [];
     const edges: Array<[string, number, number, number, number]> = [["top", 0, 0, w, 8], ["bottom", 0, h - 8, w, h], ["left", 0, 0, 8, h], ["right", w - 8, 0, w, h]];
+    // SNAP-FIX (2026-12-19): a band is a black edge in a picture that is lit elsewhere (a lens in the ground or a wall);
+    // a picture dark all over (the sea at night) has no band, only its dark.
+    const lit = total / (w * h) > 30;
     for (const [name, x0, y0, x1, y1] of edges) {
         const b = band(x0, y0, x1, y1);
-        if (b.mean < 14 && b.sd < 6) bars.push(name);
+        if (lit && b.mean < 14 && b.sd < 6) bars.push(name);
     }
     let flat = 0;
     let blocks = 0;
@@ -109,7 +112,10 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
         const max = Math.max(r, gg, b) / 36;
         const min = Math.min(r, gg, b) / 36;
         const sat = max > 0 ? (max - min) / max : 0;
-        if (sd < 3 && sat > 0.5 && max > 60) flat += 1;
+        // SNAP-FIX (2026-12-19): open sky and open water are smooth blue by nature, not geometry at the lens (the
+        // baseline failed every sea animal and every blue-sky view on them): a blue or cyan block is not counted.
+        const blue = b >= r && b >= gg * 0.85 && b > r * 1.25;
+        if (sd < 3 && sat > 0.5 && max > 60 && !blue) flat += 1;
     }
     // Sharpness inside the animal's box (the whole picture without one).
     const [sx0, sx1, sy0, sy1] = span ? [span[0], span[1], span[2], span[3]] : [-1, 1, -1, 1];
@@ -545,21 +551,27 @@ async function main() {
                 return u ? u.hits.some((hit) => Math.abs(hit.gap) <= near) || (!n && Math.abs(u.drawnGround) <= near) : null;
             };
             const probes = [touching(), ...(lifted ? [{x: 1, y: 0, z: 0}, {x: -1, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 0, y: 0, z: -1}].map((n) => touching(n)) : [])];
-            const grounded = probes.every((p) => p === null) || probes.some((p) => p === true);
+            // SNAP-FIX (2026-12-19): a swimmer is held by the water (the probe leaves water out), and an animal the scene
+            // rests on a perch is on a branch the probe cannot meet (the trees are instanced, left out with the animals):
+            // neither is "in the air". Every other animal still needs something drawn under or beside it.
+            const restNow = String(handle.rest?.(id) ?? "");
+            const held = (first.under ?? 0) > 0.05 || /water|swim|float/.test(restNow) || /perch|roost|branch|tree/.test(restNow);
+            const grounded = held || probes.every((p) => p === null) || probes.some((p) => p === true);
             const polarLow = lifted ? 1.52 : 1.36;
             const tries: Array<Record<string, unknown>> = [];
             let best: {score: number; image: string; index: number} | null = null;
             // Three low three-quarter angles; if none passes (a wall or a fence close by), three from higher up.
-            const yaws = [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6, first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI];
+            // SNAP-FIX (2026-12-19): and if still none (a small animal under leaves), two from well above, either side.
+            const yaws = [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6, first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI, first.yaw + 0.4, first.yaw - 2.4];
             for (let index = 0; index < yaws.length; index++) {
-                if (index === 3 && best) break;
-                const polar = index < 3 ? polarLow : 1.12;
+                if ((index === 3 || index === 6) && best) break;
+                const polar = index < 3 ? polarLow : index < 6 ? 1.12 : 0.8;
                 const at = handle.locate(id);
                 if (!at) break;
                 const focus = middle(at);
                 let distance = Math.min(Math.max(at.length * 3 + 0.25, 0.12), 40);
                 const clear = handle.clearView?.(focus, distance, polar, yaws[index], all().map((b) => ({x: b.x, y: b.y, z: b.z}))) ?? {polar, azimuth: yaws[index]};
-                const view: ArkCameraView = {target: focus, distance, polar: Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: clear.azimuth};
+                const view: ArkCameraView = {target: focus, distance, polar: index >= 6 ? polar : Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: index >= 6 ? yaws[index] : clear.azimuth};
                 // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`).
                 for (let k = 0; k < 4; k++) {
                     const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), {least: 0.3, most: 0.4});
@@ -604,7 +616,7 @@ async function main() {
                 if (!grounded) why.push("not on anything drawn");
                 // (A big flat red shape in frame: the zoo's food item reads oddly up close; another angle is preferred.)
                 const oddRed = check.red > 0.004 ? 0.8 : 0;
-                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (index >= 3 ? 0.5 : 0) - oddRed;
+                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (index >= 6 ? 0.8 : index >= 3 ? 0.5 : 0) - oddRed;
                 const image = shot.toDataURL("image/jpeg", 0.95);
                 tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: Math.round(view.distance * 100) / 100, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
@@ -644,11 +656,19 @@ async function main() {
             // The point it looks at stays above the ground (the scene keeps the view's target out of the ground, which would
             // move the camera off its eyes): close ahead and level for a low animal, farther and a little down for a high one.
             const eyeUp = Math.max(eye.y - at.ground, 0.02);
-            const far = target ? Math.max(Math.hypot(target.x - eye.x, target.z - eye.z), 1) : Math.min(Math.max(eyeUp * 12, 2), 25);
-            const down = target ? Math.atan2(eye.y - (target.y + target.height * 0.4), far) : Math.min(0.14, Math.atan2(eyeUp * 0.5, far));
+            const reach = target ? Math.max(Math.hypot(target.x - eye.x, target.z - eye.z), 1) : Math.min(Math.max(eyeUp * 12, 2), 25);
+            const down = target ? Math.atan2(eye.y - (target.y + target.height * 0.4), reach) : Math.min(0.14, Math.atan2(eyeUp * 0.5, reach));
+            // SNAP-FIX (2026-12-19, every pov failed "camera moved ~1 m"): the scene lifts its camera off the ground by a
+            // quarter of its distance to what it looks at (up to 1.2 m), and holds it under 1.36 rad of polar angle (no
+            // looking level or up). The view's point is put just ahead of the eye instead (the same direction: only the
+            // direction makes the picture), and the golden hook (development only) lets this one view look level or up.
+            const far = Math.min(Math.max(eyeUp * 0.3, 0.08), 0.5);
             const tries: Array<Record<string, unknown>> = [];
             let best: {score: number; image: string; index: number} | null = null;
             const headings = [base, base + 0.35, base - 0.35];
+            const goldenHook = window as unknown as {__arkGoldenCamera?: {maxPolar?: number; free?: boolean}};
+            const goldenBefore = goldenHook.__arkGoldenCamera;
+            goldenHook.__arkGoldenCamera = {maxPolar: 2.9, free: true};
             for (let index = 0; index < headings.length; index++) {
                 const h = headings[index];
                 const dir = {x: Math.sin(h) * Math.cos(down), y: -Math.sin(down), z: Math.cos(h) * Math.cos(down)};
@@ -656,10 +676,11 @@ async function main() {
                 const look = {x: eye.x + dir.x * far, y: eye.y + dir.y * far, z: eye.z + dir.z * far};
                 const view: ArkCameraView = {target: look, distance: far, polar: Math.acos(Math.min(Math.max(-dir.y, -1), 1)), azimuth: Math.atan2(-dir.x, -dir.z)};
                 for (let k = 0; k < 14; k++) {
-                    const d = debug();
+                    const d = debug() as {controls: {minDistance: number; maxDistance: number; maxPolarAngle?: number}} | null;
                     if (d) {
                         d.controls.minDistance = 0.01;
                         d.controls.maxDistance = 100000;
+                        d.controls.maxPolarAngle = 2.9;
                     }
                     handle.setView(view);
                     clock.tick(1000 / FPS);
@@ -681,6 +702,7 @@ async function main() {
                 tries.push({index, heading: Math.round(h * 100) / 100, moved: moved === null ? null : Math.round(moved * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
             }
+            goldenHook.__arkGoldenCamera = goldenBefore;
             photoApi?.exit();
             return {best: best ? {index: best.index, image: best.image} : null, tries, eye: {height_m: Math.round(Math.max(eye.y - at.ground, 0) * 100) / 100}, lookAt: target ? lookAt : null, dark};
         },

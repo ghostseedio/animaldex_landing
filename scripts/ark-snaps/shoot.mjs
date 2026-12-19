@@ -463,10 +463,29 @@ async function take(page, item) {
         }
         await answer(item, entry, null);
     } catch (error) {
-        const why = error instanceof Error ? error.message.slice(0, 300) : String(error);
-        skipped.push({voyage_animal_id: item.voyage_animal_id, why});
-        log(`  skipped: ${why}`);
+        let why = error instanceof Error ? error.message.slice(0, 300) : String(error);
         await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
+        // SNAP-FIX (owner 2026-12-19, "twice it said it'd show me but nothing"): a view from its eyes that will not come
+        // is answered with a photo of it where it is (the chat promised a picture; one of it is honest), never nothing.
+        if (item.kind === "pov") {
+            log(`  pov failed (${why.slice(0, 120)}): a photo of it instead`);
+            try {
+                const entry = await shoot(page, {...item, kind: "self", event_id: null});
+                entry.fallback_for = "pov";
+                made.push(entry);
+                if (!dry && !fakeQueue && entry.id) {
+                    await rest(`ark_snap_requests?voyage_animal_id=eq.${item.voyage_animal_id}&kind=eq.pov&status=eq.queued`, {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({status: "done", snap_id: entry.id, done_at: new Date().toISOString(), error: `pov answered by a photo: ${why}`.slice(0, 300)})});
+                    log(`  pov request answered by snap ${entry.id}`);
+                }
+                if (fakeQueue) await answer(item, entry, null);
+                return;
+            } catch (second) {
+                why = `${why} | then a photo: ${second instanceof Error ? second.message : String(second)}`.slice(0, 300);
+                await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
+            }
+        }
+        skipped.push({voyage_animal_id: item.voyage_animal_id, kind: item.kind ?? "self", why});
+        log(`  skipped: ${why}`);
         await answer(item, null, why);
     }
 }
@@ -477,14 +496,22 @@ let stopping = false;
 process.on("SIGTERM", () => (stopping = true));
 process.on("SIGINT", () => (stopping = true));
 try {
-    const page = await (await browser.newContext({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1})).newPage();
-    page.on("console", (m) => {
-        if (m.text().startsWith("[clips]") || (m.type() === "error" && !/Failed to load resource/.test(m.text()))) log("page:", m.text().slice(0, 300));
-    });
-    page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
+    const context = await browser.newContext({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
+    const newPage = async () => {
+        const fresh = await context.newPage();
+        fresh.on("console", (m) => {
+            if (m.text().startsWith("[clips]") || (m.type() === "error" && !/Failed to load resource/.test(m.text()))) log("page:", m.text().slice(0, 300));
+        });
+        fresh.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
+        return fresh;
+    };
+    let page = await newPage();
     log(`opening ${pageUrl}`);
     await openArk(page);
     let mountedAt = Date.now();
+    // SNAP-FIX (2026-12-19): the half-hourly fresh read mounts a second page while the first keeps shooting (a request
+    // that came in during a remount used to wait up to five minutes), then the two swap.
+    let refreshing = null;
     let tidiedAt = 0;
     if (!watch) {
         for (const item of only) await take(page, item);
@@ -497,10 +524,35 @@ try {
                 await removeObjects(Array.isArray(gone) ? gone : []);
             }
             const items = await claim().catch((error) => (log(`queue: ${error.message}`), []));
-            if (!items.length && Date.now() - mountedAt > REFRESH_MS) {
-                // A fresh read of who is aboard, while nobody is waiting.
-                await fetchVoyage().then(() => openArk(page)).catch((error) => log(`refresh: ${error.message}`));
+            if (!refreshing && Date.now() - mountedAt > REFRESH_MS) {
+                // A fresh read of who is aboard, on a second page in the background.
                 mountedAt = Date.now();
+                const slot = {fresh: null, done: false};
+                refreshing = slot;
+                void (async () => {
+                    const fresh = await newPage();
+                    try {
+                        await fetchVoyage();
+                        await openArk(fresh);
+                        slot.fresh = fresh;
+                    } catch (error) {
+                        log(`refresh: ${error instanceof Error ? error.message : String(error)}`);
+                        await fresh.close().catch(() => undefined);
+                    }
+                    slot.done = true;
+                })().catch((error) => {
+                    log(`refresh: ${error instanceof Error ? error.message : String(error)}`);
+                    slot.done = true;
+                });
+            }
+            if (refreshing?.done && !items.length) {
+                if (refreshing.fresh) {
+                    const old = page;
+                    page = refreshing.fresh;
+                    await old.close().catch(() => undefined);
+                    log("swapped to the freshly mounted page");
+                }
+                refreshing = null;
             }
             for (const item of items) await take(page, item);
             if (exitAfter && timings.length >= exitAfter) break;

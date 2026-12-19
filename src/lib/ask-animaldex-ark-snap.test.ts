@@ -202,7 +202,9 @@ test("filterArkSnapFences: one offered fence passes; others, made-up ids and unc
   const seen: string[] = [];
   assertEquals(filterArkSnapFences(asked, both, true, (f) => seen.push(`${f.kind}:${f.id}`)), `Hang on, taking one now!\n\n${fence({ request: REQ })}`);
   assertEquals(seen, [`request:${REQ}`]);
-  assertEquals(filterArkSnapFences(asked, { snap: ID, request: null }, true), "Hang on, taking one now!");
+  // SNAP-FIX: a new photo asked for when its still is from the last few minutes: that still, never a broken promise.
+  assertEquals(filterArkSnapFences(asked, { snap: ID, request: null }, true), `Hang on, taking one now!\n${fence({ snap: ID })}`);
+  assertEquals(filterArkSnapFences(asked, { snap: null, request: null }, true), "Hang on, taking one now!");
   // At most one block a reply, of either form.
   const twice = `a\n${fence({ snap: ID })}\nb\n${fence({ request: REQ })}\nc`;
   assertEquals(filterArkSnapFences(twice, both, true), `a\n${fence({ snap: ID })}\nb\nc`);
@@ -252,4 +254,28 @@ test("arkSnapFilteredSource: the stream a client gets, and the request written o
   // The request goes last, after all the words.
   assertEquals(got, `Sure, one sec!\n\n\nThere.\n\n${fence({ request: REQ })}`);
   assertEquals(requests, [`self:${REQ}`]);
+});
+
+test("filterArkSnapFences (SNAP-FIX): a promised picture keeps its block; a made-up request id is this turn's", () => {
+  const allowed = { snap: ID, request: REQ, pov: POV, clip: CLIP, events: ["139119"] };
+  const seen: string[] = [];
+  // A made-up or cut-off id: the request offered for its kind goes out (and is written).
+  assertEquals(
+    filterArkSnapFences(`One sec!\n${fence({ request: "<uuid>" })}`, allowed, true, (f) => seen.push(`${f.kind}:${f.id}`)),
+    `One sec!\n\n${fence({ request: REQ })}`,
+  );
+  assertEquals(filterArkSnapFences(`Look.\n${fence({ request: OTHER, kind: "pov" })}`, allowed, true, (f) => seen.push(`${f.kind}:${f.id}`)), `Look.\n\n${fence({ request: POV, kind: "pov" })}`);
+  assertEquals(seen, [`request:${REQ}`, `pov:${POV}`]);
+  // Napping (no still of it may go, none may be taken): a request for one is its view.
+  assertEquals(filterArkSnapFences(`Here.\n${fence({ request: OTHER })}`, { snap: null, request: null, pov: POV }, true), `Here.\n\n${fence({ request: POV, kind: "pov" })}`);
+  // Still taken out: an offered id under another kind, a replay not offered, a ready still with a wrong id.
+  assertEquals(filterArkSnapFences(`a\n${fence({ request: CLIP, kind: "pov" })}`, allowed, true), "a");
+  assertEquals(filterArkSnapFences(`a\n${fence({ request: OTHER, kind: "clip", event: "1" })}`, allowed, true), "a");
+  assertEquals(filterArkSnapFences(`a\n${fence({ snap: OTHER })}`, allowed, true), "a");
+});
+
+test("arkSnapPrompt (SNAP-FIX): on a call the block is allowed and never spoken", () => {
+  const call = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, call: true }).lines.join("\n");
+  assertStringIncludes(call, "You are on a voice call");
+  assert(!arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ }).lines.join("\n").includes("voice call"));
 });

@@ -314,6 +314,9 @@ export function arkSnapPrompt(
     selfie?: boolean;
     /// SHOWCASE: a reader of the words said this message is NOT a hello: the hello rules are left out.
     notGreeting?: boolean;
+    /// SNAP-FIX (owner 2026-12-19): a voice call. The words are spoken; the block is not: the call screen shows the
+    /// picture over the call as it arrives, and it lands in the chat after.
+    call?: boolean;
   },
 ): { lines: string[]; allowed: ArkSnapAllowed; ensure: ArkSnapEnsure | null } {
   if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null };
@@ -468,6 +471,13 @@ export function arkSnapPrompt(
     "  view, a film); pick the one that fits, or none.",
     "- Your words with a photo, view or film are its caption: one short line, at most about 12 words, that points at it. Never",
     "  explain it, never add facts it does not show.",
+    ...(turn.call
+      ? [
+        "- You are on a voice call: your words are spoken aloud. A block is the one thing that is not spoken: the app shows the",
+        "  photo, view or film on the call screen as it arrives (and in the chat after). It is still allowed here, as the very",
+        "  last thing after your spoken words; say in a few spoken words that you are showing them (never read the block out).",
+      ]
+      : []),
     "- At most ONE block per reply. Copy it exactly as above: never change an id, never make one up. Never describe the block or say",
     "  'here is a photo' as a report; your words and the picture say it.",
     "- A new photo or film (a block with \"request\") always comes LAST: first your short words (the answer, a line or two at most),",
@@ -495,25 +505,57 @@ export function arkSnapPrompt(
 
 const SNAP_OPENER = "```" + ARK_SNAP_FENCE;
 
-function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
+/// The fence's form, its id read loosely: null for an id that is no UUID (a made-up "<uuid>", a cut-off one).
+function fenceShapeOf(payload: string): { kind: ArkSnapFenceKind; id: string | null; event?: string } | null {
   try {
     const parsed = obj(JSON.parse(payload.trim()));
     const keys = Object.keys(parsed).sort().join(",");
     const id = (value: unknown) => typeof value === "string" && UUID.test(value.trim()) ? value.trim().toLowerCase() : null;
-    if (keys === "snap" && id(parsed.snap)) return { kind: "snap", id: id(parsed.snap)! };
-    if (keys === "request" && id(parsed.request)) return { kind: "request", id: id(parsed.request)! };
-    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && id(parsed.request)) {
-      return { kind: parsed.kind, id: id(parsed.request)! };
+    if (keys === "snap" && typeof parsed.snap === "string") return { kind: "snap", id: id(parsed.snap) };
+    if (keys === "request" && typeof parsed.request === "string") return { kind: "request", id: id(parsed.request) };
+    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && typeof parsed.request === "string") {
+      return { kind: parsed.kind, id: id(parsed.request) };
     }
     const event = typeof parsed.event === "string" || typeof parsed.event === "number" ? String(parsed.event).trim() : "";
-    if (keys === "event,kind,request" && parsed.kind === "clip" && id(parsed.request) && /^[0-9]+$/.test(event)) {
-      return { kind: "clip", id: id(parsed.request)!, event };
+    if (keys === "event,kind,request" && parsed.kind === "clip" && typeof parsed.request === "string" && /^[0-9]+$/.test(event)) {
+      return { kind: "clip", id: id(parsed.request), event };
     }
     return null;
   } catch {
     return null;
   }
 }
+
+/// SNAP-FIX (owner 2026-12-19, "twice it said it'd show me but nothing"): words that promise a picture never go out
+/// without one. A request whose id is none this turn offered (made up, cut off, copied from an earlier reply) is the
+/// request offered for its kind; a request for a new photo of it when none may be taken (its still is from the last
+/// few minutes) is that still, or, napping, its view. Anything else (an offered id under another kind, a replay of an
+/// event not offered, a ready still with a wrong id) is taken out as before.
+export function repairArkSnapFence(
+  fence: { kind: ArkSnapFenceKind; id: string | null; event?: string },
+  allowed: ArkSnapAllowed,
+): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
+  const offered = new Set([allowed.snap, allowed.request, allowed.pov, allowed.clip].filter((id): id is string => Boolean(id)));
+  if (fence.kind === "snap") return fence.id && allowed.snap === fence.id ? { kind: "snap", id: fence.id } : null;
+  if (fence.id && offered.has(fence.id) && allowed[fence.kind] !== fence.id) return null;
+  if (fence.event && !(allowed.events ?? []).includes(fence.event)) return null;
+  const own = allowed[fence.kind];
+  if (own) return { kind: fence.kind, id: own, ...(fence.event ? { event: fence.event } : {}) };
+  if (fence.kind === "request" && allowed.snap) return { kind: "snap", id: allowed.snap };
+  if (fence.kind === "request" && allowed.pov) return { kind: "pov", id: allowed.pov };
+  return null;
+}
+
+const fenceBlock = (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) =>
+  block(
+    fence.kind === "snap"
+      ? { snap: fence.id }
+      : fence.kind === "request"
+      ? { request: fence.id }
+      : fence.event
+      ? { request: fence.id, kind: fence.kind, event: fence.event }
+      : { request: fence.id, kind: fence.kind },
+  );
 
 /// The reply as it may be shown, for the text received so far: one snap fence
 /// (any form) is kept, the first that is closed and carries an id in
@@ -597,18 +639,18 @@ export function filterArkSnapFences(
           if (!final) out.push(""); // still arriving: held
           break; // final: never closed, dropped
         }
-        const fence = fenceIdOf(lines.slice(index + 1, close).join("\n"));
-        const ok = !done && fence && allowed && allowed[fence.kind] != null && allowed[fence.kind] === fence.id &&
-          (!fence.event || (allowed.events ?? []).includes(fence.event));
-        if (ok) {
+        const shape = fenceShapeOf(lines.slice(index + 1, close).join("\n"));
+        const fence = !done && shape && allowed ? repairArkSnapFence(shape, allowed) : null;
+        if (fence) {
           done = true;
           heldIsEnsure = false;
-          const body = lines.slice(index, close + 1).map((item) => item.trim());
-          if (fence!.kind === "snap") {
+          const exact = shape!.kind === fence.kind && shape!.id === fence.id && (shape!.event ?? null) === (fence.event ?? null);
+          const body = exact ? lines.slice(index, close + 1).map((item) => item.trim()) : fenceBlock(fence);
+          if (fence.kind === "snap") {
             out.push(...body);
             held = null;
           } else held = body;
-          kept?.(fence!);
+          kept?.(fence);
         }
         index = close;
         continue;
