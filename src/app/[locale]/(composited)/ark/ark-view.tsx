@@ -21,8 +21,9 @@ import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
-import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
+import {arkIslandCounts, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
+import type {ArkGuideApi} from "@/app/[locale]/(composited)/ark/ark-guide-host";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {arkIconFallback, arkIconUrl, isArkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
@@ -42,10 +43,6 @@ import {postArkOpenProfile} from "@/lib/ark-profile-link";
 import {useParams} from "next/navigation";
 import ArkAgeAsk from "@/components/ark/ark-age-ask";
 import {arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
-import * as arkTalkStore from "@/components/ark/ark-talk-store";
-import {arkGuideDanger, onArkGuideRequest, setArkGuide, setArkGuideDanger, setArkGuideWaiting, useArkGuideDanger, type ArkGuideMode, type ArkGuideRequest} from "@/lib/ark-guide";
-import {ARK_STEER_AWAY_EVENT} from "@/ark-scene/control/steer-chrome";
-import type {ArkStepSkill} from "@/lib/ark-life";
 import {ARK_SOUND_STORAGE_KEY, initialSoundPreference, storedSoundPreference} from "@/lib/ark-sound";
 import {ARK_RELATION_LINES_EVENT, arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 import ArkLoaderCard, {type ArkLoaderNewest} from "@/app/[locale]/(composited)/ark/ark-loader";
@@ -160,10 +157,7 @@ type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
  * the card is in the DOM on the same render as before and the band's height (`--ark-card-h`, the view inset) is read at once. */
 const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({default: module.ArkAnimalCard})));
 /** PC-FEEL (resume12): the steered animal's relation lines while it is steered (its card is closed then). */
-/** GUIDE-MERGE: guide mode's bar (lazy: only once guiding starts). */
-const ArkGuideBar = lazy(() => import("@/components/ark/ark-guide-bar"));
-/** GUIDE-MERGE: how long guiding waits for a typed order to be acted before it resumes anyway (ms). */
-const GUIDE_ORDER_WAIT_MS = 180_000;
+const ArkGuideHost = lazy(() => import("@/app/[locale]/(composited)/ark/ark-guide-host"));
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
@@ -603,8 +597,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         };
     }, [ready]);
     const controlOffered = offersControl(liveConfig);
-    /** GUIDE-MERGE: `guideSwitch` (declared with the guide below), for the session notes. */
-    const guideSwitchRef = useRef<React.MutableRefObject<{to: "practice" | "live" | "wait"; animal: ArkAnimal} | null> | null>(null);
     const steered = useMemo(() => (controlling ? snapshot?.animals.find((animal) => animal.id === controlling) ?? null : null), [controlling, snapshot]);
     // (The scene's notes: the HUD has the session itself; the page says only a refusal or an end.)
     const onControlNote = useCallback((note: ArkControlNote) => {
@@ -617,14 +609,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
             setControlling(null);
-            // (GUIDE-MERGE: our own end, to practise the same animal or to let an order be acted: no "ended" line.)
-            const next = guideSwitchRef.current?.current ?? null;
-            if (next && note.reason === "player" && next.animal.id.toLowerCase() === note.animalId.toLowerCase()) {
-                if (guideSwitchRef.current) guideSwitchRef.current.current = null;
-                sayControl(null);
-                if (next.to === "practice") setPracticeAsk({id: next.animal.id, n: Date.now()});
-                return;
-            }
+            if (guideApi.current?.ended(note)) return sayControl(null);
             if (ANIMAL_END_REASONS.has(note.reason)) {
                 sayControl(null);
                 void showControlEndRef.current(note.animalId, note.reason);
@@ -687,57 +672,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     showControlEndRef.current = showControlEnd;
     const onControlNoteRef = useRef(onControlNote);
     onControlNoteRef.current = onControlNote;
-    const startControl = useCallback(async (animal: ArkAnimal) => {
-        const config = liveConfig;
-        if (!offersControl(config) || controlling) return;
-        sayControl("Starting control…", 10);
-        const two = snapshotRef.current ? arkTwoIslands(snapshotRef.current) : false;
-        const asked = arkIslandOf(animal, two);
-        type TicketAnswer = {ok?: boolean; ticket?: string; island?: string; reason?: string};
-        const answer: TicketAnswer = await fetch("/api/ark/control-ticket", {
-            method: "POST",
-            headers: {"content-type": "application/json"},
-            body: JSON.stringify({animalId: animal.id, slug: animal.model_slug, zone: animal.zone, island: asked})
-        })
-            .then((response) => response.json() as Promise<TicketAnswer>)
-            .catch((): TicketAnswer => ({ok: false, reason: "network"}));
-        if (!answer.ok || !answer.ticket || (answer.island !== "wild" && answer.island !== "town")) {
-            sayControl(controlLine("refused", answer.reason));
-            return;
-        }
-        const scene = sceneRef.current;
-        const asking = await scene?.startControl?.({
-            animalId: animal.id,
-            slug: animal.model_slug,
-            name: animal.name,
-            zone: animal.zone,
-            area: animal.area ?? null,
-            enclosure: animal.enclosure ?? null,
-            island: answer.island,
-            ticket: answer.ticket,
-            // (Stage 1, walking: every act flag is off, so no act button shows. They come from the reader's own answer.)
-            acts: {hunting: config?.allowed ? config.hunting : false, signatures: config?.allowed ? config.signatures : false, mating: config?.allowed ? config.mating : false}
-        });
-        if (!asking) sayControl(controlLine("refused", "not_here"));
-    }, [liveConfig, controlling, sayControl]);
-    // ARK-PERIL "Guide it live" (`?guide=1` with `?focus=<its id>`): the peril card's button opens the Ark on the animal and starts
-    // steering it, once, when the room offers control. Only the reader's own animal; anything else is the plain focus.
-    // (Kept small: the page's static JavaScript is at its budget, ark-page-weight.test.ts. The id is the animal's own, lowercase.)
-    const guideDone = useRef(false);
-    /** GUIDE-MERGE: the live session now is the escape from a peril (the bar and the chat say so). */
-    const guideEscape = useRef(false);
-    // GUIDE-MERGE: the peril card's "Guide {name}" is the escape: its animal is in danger (its button is the danger colour).
-    useEffect(() => {
-        if (guideAsked && focusOn) setArkGuideDanger(focusOn, true);
-    }, [guideAsked, focusOn]);
-    useEffect(() => {
-        const animal = guideAsked && !guideDone.current && ready && offersControl(liveConfig) ? snapshot?.animals.find((a) => a.mine && a.id === focusOn) : null;
-        if (!animal) return;
-        guideDone.current = true;
-        guideEscape.current = true;
-        void startControl(animal);
-    }, [guideAsked, ready, focusOn, liveConfig, snapshot, startControl]);
-
+    // GUIDE-MERGE (owner 2026-12-19): the one "Guide {name}", player control's start and `?guide=1` live in the lazy guide host
+    // (`ark-guide-host.tsx`; the page's first JavaScript is at its budget).
+    const guideApi = useRef<ArkGuideApi | null>(null);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
@@ -810,145 +747,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         rememberView("lite");
         setLiteShown(true);
     }, [rememberView]);
-
-    // MARK: Guide (GUIDE-MERGE, owner 2026-12-19: ONE "Guide {name}" button where Control, Steer and Practise it were)
-
-    /** Switching the same animal between live and practice (the bar's toggle), or pausing for an order: the end that comes next is ours. */
-    const guideSwitch = useRef<{to: "practice" | "live" | "wait"; animal: ArkAnimal} | null>(null);
-    guideSwitchRef.current = guideSwitch;
-    const selectedDanger = useArkGuideDanger(selected?.id ?? null);
-    /** Practise its lesson inside practice: the guided animal's `step_skill` (its card's life read, or the Lite panel's). */
-    const [guideSkill, setGuideSkill] = useState<{id: string; skill: ArkStepSkill} | null>(null);
-    /** A typed order of the guided animal is being acted: guiding waits, then resumes (or after `GUIDE_ORDER_WAIT_MS`). */
-    const [guideWait, setGuideWait] = useState<{orderId: string; animal: ArkAnimal; mode: ArkGuideMode; until: number} | null>(null);
-    const [guideBack, setGuideBack] = useState(false);
-    /** A guide asked from elsewhere (the Lite panel, a request) before the Ark could take it: started once it can. */
-    const [guidePending, setGuidePending] = useState<{animalId: string; escape: boolean; skill: ArkStepSkill | null} | null>(null);
-    const guidedId = controlling ?? practiceSteering ?? guideWait?.animal.id ?? null;
-    const guided = useMemo(() => (guidedId ? (guideWait?.animal.id === guidedId ? guideWait.animal : snapshot?.animals.find((animal) => animal.id === guidedId) ?? null) : null), [guidedId, guideWait, snapshot]);
-    const guideMode: ArkGuideMode | null = controlling ? (guideEscape.current ? "escape" : "live") : practiceSteering ? "practice" : guideWait?.mode ?? null;
-    // (The chat's `guided`: what it guides and what it is doing now, from the scene's own status line.)
-    useEffect(() => {
-        if (!guided || !guideMode) {
-            setArkGuide(null);
-            return;
-        }
-        const id = guided.id;
-        setArkGuide({animalId: id, name: guided.name, mode: guideMode, own: guided.mine === true}, () => {
-            const status = sceneRef.current?.animalStatus?.(id) ?? null;
-            if (!status) return null;
-            return status.line ?? (status.activity ? wordsRef.current.activity[status.activity] ?? null : null);
-        });
-    }, [guided, guideMode]);
-    useEffect(() => () => setArkGuide(null), []);
-    // (Seamless talk while guiding: the open chat steps aside to its slim bar and the words go over the animal's head, lane
-    // SPEECH-BUBBLES' `setArkTalkCollapsed`, where that build has it; put back as it was when guiding stops.)
-    const guideCollapsed = useRef(false);
-    useEffect(() => {
-        const collapse = (arkTalkStore as {setArkTalkCollapsed?: (on: boolean) => void}).setArkTalkCollapsed;
-        if (!collapse) return;
-        if (guidedId && !guideCollapsed.current && arkTalkStore.arkTalkNow().target) {
-            guideCollapsed.current = true;
-            collapse(true);
-        } else if (!guidedId && guideCollapsed.current) {
-            guideCollapsed.current = false;
-            collapse(false);
-        }
-    }, [guidedId]);
-    /** Guide this animal: live where its owner may steer it on the shared Ark, else a practice run where practice is offered. */
-    const startGuide = useCallback((animal: ArkAnimal, options: {escape?: boolean; practice?: boolean; skill?: ArkStepSkill | null} = {}) => {
-        if (options.skill) setGuideSkill({id: animal.id, skill: options.skill});
-        setGuideBack(false);
-        if (!options.practice && animal.mine && offersControl(liveConfig)) {
-            guideEscape.current = options.escape ?? arkGuideDanger(animal.id);
-            void startControl(animal);
-            return true;
-        }
-        if (practice) {
-            setPracticeAsk({id: animal.id, n: Date.now()});
-            return true;
-        }
-        return false;
-    }, [liveConfig, startControl, practice]);
-    const stopPractice = useCallback(() => window.dispatchEvent(new CustomEvent(ARK_STEER_AWAY_EVENT, {detail: null})), []);
-    /** The bar's toggle: the same animal, live and practice. */
-    const guidePractice = useCallback((on: boolean) => {
-        const animal = guided;
-        if (!animal) return;
-        if (on && controlling) {
-            guideSwitch.current = {to: "practice", animal};
-            sceneRef.current?.stopControl?.("player");
-        } else if (!on && practiceSteering && animal.mine && offersControl(liveConfig)) {
-            guideSwitch.current = {to: "live", animal};
-            stopPractice();
-        }
-    }, [guided, controlling, practiceSteering, liveConfig, stopPractice]);
-    const stopGuide = useCallback(() => {
-        guideSwitch.current = null;
-        setGuideWait(null);
-        setArkGuideWaiting(null);
-        if (controlling) sceneRef.current?.stopControl?.("player");
-        else if (practiceSteering) stopPractice();
-    }, [controlling, practiceSteering, stopPractice]);
-    // (The toggle's other half: once practice has ended, live starts; once live has ended, practice starts: `onControlNote`.)
-    useEffect(() => {
-        const next = guideSwitch.current;
-        if (!next || next.to !== "live" || practiceSteering || controlling) return;
-        guideSwitch.current = null;
-        guideEscape.current = arkGuideDanger(next.animal.id);
-        void startControl(next.animal);
-    }, [practiceSteering, controlling, startControl]);
-    /** Guiding again after an order: as it was (live, escape or practice), with "Back to you" for a moment. */
-    const resumeGuide = useCallback((wait: {animal: ArkAnimal; mode: ArkGuideMode}) => {
-        setGuideWait(null);
-        setArkGuideWaiting(null);
-        setGuideBack(true);
-        window.setTimeout(() => setGuideBack(false), 3000);
-        if (wait.mode === "practice") setPracticeAsk({id: wait.animal.id, n: Date.now()});
-        else {
-            guideEscape.current = wait.mode === "escape";
-            void startControl(wait.animal);
-        }
-    }, [startControl]);
-    useEffect(() => {
-        if (!guideWait) return;
-        const timer = window.setTimeout(() => resumeGuide(guideWait), Math.max(0, guideWait.until - Date.now()));
-        return () => window.clearTimeout(timer);
-    }, [guideWait, resumeGuide]);
-    // Asks from elsewhere: "guide this one" (the Lite focus panel), and an order card of the guided animal (a typed order overrides the
-    // current guiding step: the live session ends so the room can act it; guiding resumes when it settles).
-    const guideAsk = useRef<(request: ArkGuideRequest) => boolean>(() => false);
-    guideAsk.current = (request) => {
-        if (request.kind === "start") {
-            if (!snapshotRef.current?.animals.some((animal) => animal.id.toLowerCase() === request.animalId.toLowerCase())) return false;
-            setGuidePending({animalId: request.animalId.toLowerCase(), escape: request.escape === true, skill: request.skill ?? null});
-            if (liteShown) open3d();
-            return true;
-        }
-        if (request.kind === "order") {
-            const animal = guided;
-            if (!animal || animal.id.toLowerCase() !== request.animalId || !guideMode || guideWait) return false;
-            const wait = {orderId: request.orderId, animal, mode: guideMode, until: Date.now() + GUIDE_ORDER_WAIT_MS};
-            setGuideWait(wait);
-            setArkGuideWaiting({orderId: wait.orderId, animalId: animal.id, until: wait.until});
-            guideSwitch.current = {to: "wait", animal};
-            if (controlling) sceneRef.current?.stopControl?.("player");
-            else if (practiceSteering) stopPractice();
-            return true;
-        }
-        if (guideWait && guideWait.orderId === request.orderId) {
-            resumeGuide(guideWait);
-            return true;
-        }
-        return false;
-    };
-    useEffect(() => onArkGuideRequest((request) => guideAsk.current(request)), []);
-    useEffect(() => {
-        if (!guidePending || !ready || liteShown || controlling || practiceSteering) return;
-        const animal = snapshot?.animals.find((a) => a.id.toLowerCase() === guidePending.animalId) ?? null;
-        setGuidePending(null);
-        if (animal) startGuide(animal, {escape: guidePending.escape, skill: guidePending.skill});
-    }, [guidePending, ready, liteShown, controlling, practiceSteering, snapshot, startGuide]);
 
     useEffect(() => {
         const el = mountRef.current;
@@ -1744,26 +1542,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
                 {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
-                {/* GUIDE-MERGE: one bar while guiding, live or practice: the practice toggle, its lesson's practice, Stop, an order's wait. */}
-                {guided && guideMode && ready && !failed ? (
-                    <Suspense fallback={null}>
-                        <ArkGuideBar
-                            name={guided.name}
-                            mode={guideMode}
-                            own={guided.mine === true}
-                            canLive={guided.mine === true && controlOffered}
-                            waiting={Boolean(guideWait)}
-                            back={guideBack}
-                            words={words.guide}
-                            lifeWords={words.life.practise}
-                            stepSkill={guideSkill?.id === guided.id ? guideSkill.skill : null}
-                            slug={guided.model_slug}
-                            onPractise={() => talkToAnimal(guided, false)}
-                            onPractice={guidePractice}
-                            onStop={stopGuide}
-                        />
-                    </Suspense>
-                ) : null}
+                {ready && !failed ? <Suspense fallback={null}><ArkGuideHost api={guideApi} sceneRef={sceneRef} snapshot={snapshot} liveConfig={liveConfig} controlling={controlling} practiceSteering={practiceSteering} practiceOn={!!practice} ask={(id) => setPracticeAsk({id, n: Date.now()})} say={sayControl} words={words} talk={talkToAnimal} liteShown={liteShown} open3d={open3d} guideAsked={guideAsked} focusOn={focusOn} /></Suspense> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -2034,14 +1813,11 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             rest={selectedRest?.id === selected.id ? selectedRest.rest : sceneRef.current?.rest(selected.id) ?? null}
                             following={following}
                             onFollow={toggleFollow}
-                            // GUIDE-MERGE: the one "Guide {name}": its owner's live (the escape in a peril), else a practice run.
-                            onGuide={!controlling && !guideWait && ((controlOffered && selected.mine) || practice) ? () => {
+                            onGuide={!controlling && ((controlOffered && selected.mine) || practice) ? () => {
                                 const animal = selected;
-                                const skill = life?.id === animal.id ? life.life?.step_skill ?? null : null;
                                 closeCard();
-                                startGuide(animal, {skill});
+                                guideApi.current?.start(animal, {skill: life?.id === animal.id ? life.life?.step_skill : null});
                             } : undefined}
-                            guideDanger={selectedDanger}
                             storyOpen={storyOpen}
                             onStory={() => setStoryOpen((open) => !open)}
                             onClose={closeCard}

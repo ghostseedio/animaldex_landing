@@ -1505,7 +1505,7 @@ export async function POST(request: Request) {
         : null;
     const guidedLines = guidedNow ? guidedPromptLines(guidedNow) : [];
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...guidedLines, ...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines];
+        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({

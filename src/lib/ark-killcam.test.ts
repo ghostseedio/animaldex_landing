@@ -51,7 +51,8 @@ test("while a replay's bar is up, the panel's launcher is hidden (12-05 fix); th
         const code = read(file).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
         assert.doesNotMatch(code, /ark-try-steering|ark-practice-choose|"Try steering"|Choose an animal/, file);
     }
-    assert.match(read("src/ark-practice/practice-panel.tsx"), /\{trialFirst \? null : \(\s*<button type="button" className=\{chip\}/);
+    // (GUIDE-MERGE, 12-19: no launcher chip at all: the card's one "Guide {name}" is the way in.)
+    assert.doesNotMatch(read("src/ark-practice/practice-panel.tsx"), /\{trialFirst \? null : \(\s*<button type="button" className=\{chip\}/);
 });
 
 test("the bar's title is the tapped line's own sentence, its time a friendly translated one (12-05 fix)", () => {

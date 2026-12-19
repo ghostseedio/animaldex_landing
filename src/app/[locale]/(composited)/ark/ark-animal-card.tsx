@@ -14,6 +14,7 @@ import type {ArkAnimalFounders, ArkFounder, ArkFounderStory} from "@/lib/ark-fou
 import {ArkBringerNames, ArkBroughtByFounder, ArkFounderLink, ArkFounderStoryBlock, type ArkBringerEntry} from "@/components/ark/ark-founder-bits";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {ARK_GUIDE_DANGER, arkGuideLabel, arkGuideWords} from "@/lib/ark-guide-words";
+import {useArkGuideDanger} from "@/lib/ark-guide";
 import {arkLineageHasAny, arkLineageLine, arkThriveWords} from "@/lib/ark-thrive";
 import {ARK_ACTIVITY_ENGLISH, ARK_CARD_ENGLISH, arkRecordNoteFromLife, arkStatusSignature, arkStatusText, type ArkAnimalStatus, type ArkRecordNote} from "@/lib/ark-animal-status";
 import {arkHumanDays} from "@/lib/ark-human-time";
@@ -224,8 +225,6 @@ type CardProps = {
      * what it starts (its owner's: live guiding; anyone's while practice is offered: a practice run); absent: no button.
      */
     onGuide?: () => void;
-    /** A live peril on it: the same button in the danger colour (guiding it is the escape). */
-    guideDanger?: boolean;
     storyOpen: boolean;
     onStory: () => void;
     onClose: () => void;
@@ -311,7 +310,7 @@ function ArkTalkLabel({full, short, icon = CHAT_ICON}: {full: string; short: str
     );
 }
 
-export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onGuide, guideDanger = false, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
+export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onGuide, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
     arkPerfCountRender();
     // Someone else's animal can be talked to as itself where the server says so; otherwise its kind, as before.
     const talkOthers = useArkTalkOn() && Boolean(onTalkAnimal) && !animal.mine;
@@ -394,6 +393,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const asleepNow = status?.activity === "sleeping" || (!status && asleep) || arkRestIsSleep(rest);
     const simple = words.simple;
     const guideWords = arkGuideWords(words.guide);
+    // A live peril on it (its chat's warning, `?guide=1`, the Lite panel's live hunter): the same button in the danger colour.
+    const guideDanger = useArkGuideDanger(animal.id);
     const guideLabel = arkGuideLabel(words.guide, animal.name);
     // The next moves: talk to it, and as icons follow it, its life story, share (in the header row on a desktop, under the
     // status on a phone; the one not shown is out of the page, so each control is there once).
