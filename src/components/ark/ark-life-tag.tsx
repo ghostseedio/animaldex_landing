@@ -19,6 +19,7 @@ import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
 import type {LevelActions} from "@/components/card-level/level-chip";
 import type {ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkNeedsCard} from "@/lib/ark-cards/types";
+import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
 
 /** The sheet, loaded on the first tap (its spend flows and the Credit store stay out of every list's first load). */
 const ArkLifeSheet = dynamic(() => import("@/components/ark/ark-life-sheet"), {ssr: false});
@@ -91,7 +92,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, levelActions, rightNow, seeInArk, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -115,6 +116,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     rightNow?: {card: ArkNeedsCard | null; stale: boolean; words: ArkCardWords; title: string};
     /** "See it in the Ark": opens the Ark beside the chat, where the chat has one. */
     seeInArk?: {label: string; onOpen: () => void} | null;
+    /** The pill's sheet, the radar (AROUND-ME): a dot's "Make friends" / "Run away" hands the choice to the chat, which puts the @mention in its bar. */
+    aroundMention?: (request: ArkAroundMentionRequest) => void;
     /** The card's animal's name and kind, for the sheet's words ("Revive Luna", "catch another Red Fox"). */
     name?: string;
     kind?: string;
@@ -205,7 +208,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
                     locale={locale}
                     name={name}
                     kind={kind}
-                    chatRows={pill ? {levelActions, rightNow, seeInArk} : undefined}
+                    chatRows={pill ? {levelActions, rightNow, seeInArk, aroundMention} : undefined}
                     onClose={() => setOpen(false)}
                     onChanged={() => {
                         const store = arkLivesStore();

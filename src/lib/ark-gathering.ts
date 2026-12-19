@@ -306,7 +306,7 @@ export const ARK_GATHERING_WORD_KEYS = [
     "hunting", "lineFailed", "again", "earlier", "remove", "removeConfirm", "back", "close", "loading",
     "loadFailed", "tryAgain", "interrupted", "signIn", "signInAction", "age", "notYours", "notOnArk", "animalResting",
     "budget", "off", "limit", "useCredits", "noCredits", "hearIt", "free", "costOne", "costMany", "making", "play",
-    "pause", "playAgain", "voiceFailed", "backupVoice", "entryTitle"
+    "pause", "playAgain", "voiceFailed", "backupVoice", "entryTitle", "askPlaceholder", "startGather", "startAsk"
 ] as const;
 
 export type ArkGatheringWords = Record<(typeof ARK_GATHERING_WORD_KEYS)[number], string>;

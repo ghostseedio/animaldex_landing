@@ -70,7 +70,7 @@
  * while the server's switch is off.
  */
 
-import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
+import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
 import {memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import dynamic from "next/dynamic";
@@ -81,7 +81,8 @@ import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-ba
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
 import PastConversationsSheet, {usePastConversations} from "@/components/ask-animaldex/past-conversations";
-import {addMentionIdea, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
+import {addMentionIdea, mentionToken, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
+import type {ArkAroundMentionRequest} from "@/lib/ark-around-me";
 import {takePendingMention} from "@/lib/ark-mention-handoff";
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
@@ -241,7 +242,7 @@ import SurfaceBoundary from "@/components/error-boundary";
 import ArkCircleBand from "@/components/ark/ark-circle-band";
 import {ArkReturnStack} from "@/components/ark/ark-return-stack";
 import {useArkCircle, useArkNeeds, useArkReturnStack} from "@/components/ark/use-ark-cards";
-import BondNeeds from "@/components/companions/bond-needs";
+import {useArkChatRequests} from "@/components/ark/use-ark-chat-requests";
 import {newestStoredCard, threadArkCards} from "@/lib/ark-cards/decode";
 import type {ArkCard} from "@/lib/ark-cards/types";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
@@ -254,6 +255,12 @@ import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
+import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
+import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
+import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
+import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
+import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
 import type {DebateEdit, DebateHost} from "@/components/debates/debate-sheet";
 import {fetchDebate, noteDebateChanged, useMyDebates} from "@/components/debates/use-debates";
@@ -1440,6 +1447,12 @@ function AskConversation({
         () => askNextChipMessageId(messages, {sending: isSending, typingId: pacer.revealing ? pacer.messageId : null}),
         [messages, isSending, pacer.revealing, pacer.messageId]
     );
+    // SHOWCASE: the choices under the reply to a bare @mention follow the same rule (newest finished reply, nothing after it, typed out).
+    const mentionChoicesId = useMemo(() => {
+        const newest = messages[messages.length - 1];
+        if (isSending || !newest || newest.role !== "assistant" || newest.status !== "complete" || !newest.mentionChoices) return null;
+        return pacer.revealing && pacer.messageId === newest.id ? null : newest.id;
+    }, [messages, isSending, pacer.revealing, pacer.messageId]);
     // Tell anything beside the chat (the Ark panel) that it is talking, what appears, and each word heard.
     const voiceSubject = useMemo(() => ({slug: resolvedSubject.slug ?? null, speciesProfileId: context?.speciesProfileId ?? null}), [resolvedSubject.slug, context?.speciesProfileId]);
     const voiceTalking = messenger && (animalTalking || speech.isPlaying);
@@ -1679,15 +1692,15 @@ function AskConversation({
     const dictationStop = dictation.stop;
     const dictationActive = dictation.active;
 
-    const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean) => void) | null>(null);
-    const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false) => {
+    const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean, extraMentions?: readonly ArkMention[]) => void) | null>(null);
+    const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false, extraMentions: readonly ArkMention[] = []) => {
         // The reader may talk over the animal's greeting (it keeps what it
         // had said); any other reply in flight has to finish or be stopped.
         if (!question.trim() || (isSending && greetingState !== "loading")) return;
         // The gate first (SPEC 3.1): their words stay in the composer until it is passed.
         if (!passed && !aiGate.ready) {
             void aiGate.request().then((allowed) => {
-                if (allowed) gatedSubmitRef.current?.(question, source, true);
+                if (allowed) gatedSubmitRef.current?.(question, source, true, extraMentions);
             });
             return;
         }
@@ -1718,7 +1731,7 @@ function AskConversation({
         speech.prime();
         noteFunnelMessage(source === "form" ? "typed" : "suggested");
         // The tags still in the words go with the message (one per card); the ideas under the bar are done with.
-        const tagged = mentionsToSend(mentions, question);
+        const tagged = mentionsToSend([...mentions, ...extraMentions], question);
         if (mentions.length > 0) {
             setMentions([]);
             setMentionHints([]);
@@ -1911,8 +1924,23 @@ function AskConversation({
     // The animal's face is its icon art, never a capture photo.
     const faceUrl = speaksAsAnimal ? avatarUrl : photoUrl;
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
+    // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
+    // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    const orderHints = useOrderHints({
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
+        sentCount: messages.filter((message) => message.role === "user").length
+    });
+    // An order's card has come back in this chat: the person knows how to ask.
+    const orderGiven = useMemo(
+        () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
+        [messages]
+    );
     // Concise (the owner, 2026-11-06): "Say 'hey' to Luna".
-    const placeholder = messenger && animalName && !(aboutTrial && !hasConversation)
+    const placeholder = orderHints && animalName && !aboutTrial
+        ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
+        : messenger && animalName && !(aboutTrial && !hasConversation)
         ? labels.sayHey.replace("{name}", nickname ?? animalName)
         : hasConversation
         ? (speaksAsAnimal && animalName
@@ -2880,6 +2908,19 @@ function AskConversation({
         }
     };
     /**
+     * A choice under the reply to a bare @mention was tapped (SHOWCASE 2026-12-19, iOS `openMentionChoice`): the row is gone, and the
+     * words go as their next message WITH the mention, so the server aims the order (or the question) at that animal: the normal
+     * order path (its judge, the reach, the order card). "Tell me about it" asks the animal to describe that animal its way.
+     */
+    const openMentionChoice = (message: AskMessage, choice: MentionChoice) => {
+        const choices = message.mentionChoices;
+        if (!choices) return;
+        trackEvent("chat_mention_choice_tapped", {kind: choice.kind, act: choice.kind === "order" ? choice.act : "", surface: "web"});
+        updateMessage(message.id, {mentionChoices: undefined});
+        const text = mentionChoiceSendText(choice, choices, words.ark.match.mentionChoiceTellMessage);
+        if (text.trim()) submit(text, "chip", false, [mentionChoicesMention(choices)]);
+    };
+    /**
      * Animal Bond: the intent chip was tapped. It goes to the Ark through our
      * route; the reply keeps what came back (`intent-chip.ts`).
      */
@@ -2925,8 +2966,8 @@ function AskConversation({
         ? message.intentChip ?? null
         : null);
 
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent};
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2940,6 +2981,7 @@ function AskConversation({
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
         onNext: (message) => rowClosuresRef.current.openNext(message),
         onIntent: (message) => rowClosuresRef.current.tapIntent(message),
+        onMentionChoice: (message, choice) => rowClosuresRef.current.openMentionChoice(message, choice),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
     }), []);
     // Under the first real-problem reply on the public Talk chat, once: why to sign up (one object, so the row stays memoised).
@@ -3318,13 +3360,58 @@ function AskConversation({
         : null;
     const publicTalk = publicTalkChat;
 
+    /**
+     * AROUND-ME (the web-match pass, 2026-12-19): a radar dot's "Make friends" / "Run away" (the Ark drawer's and the chat's `animaldex-around`
+     * block): the words and the mention go into the message bar over nothing already typed, with the ideas the two kinds can do about each
+     * other under it. Nothing is sent: sending is the normal Orders path (iOS `attachAroundMention`).
+     */
+    const attachAroundMention = (request: ArkAroundMentionRequest) => {
+        if (!ownerChat || composer.trim() !== "") return;
+        const token = mentionToken(request.name, request.kindName ?? request.name ?? "Animal");
+        const mention: ArkMention = {token, captureId: request.captureId, arkAnimalId: null, speciesProfileId: request.speciesProfileId, owner: request.isOwn ? "own" : "other"};
+        const lead = fillWords(request.action === "flee" ? words.ark.match.mentionFlee : words.ark.match.mentionFriends, {token});
+        setMentions([mention]);
+        setMentionHints([]);
+        setMentionNote(null);
+        setComposer(`${lead} `);
+        requestAnimationFrame(() => composerRef.current?.focus());
+        trackEvent("around_mention_filled");
+        const actor = resolvedSubject.captureId ?? null;
+        if (!actor) return;
+        void fetch("/api/ask/mention-suggestions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({actor_capture_id: actor, target_capture_id: mention.captureId, token})
+        })
+            .then((response) => (response.ok ? response.json() as Promise<{ok?: boolean; hints?: ArkMentionHint[]; note?: string | null}> : null))
+            .then((payload) => {
+                if (!payload?.ok) return;
+                setMentionHints(Array.isArray(payload.hints) ? payload.hints : []);
+                setMentionNote(typeof payload.note === "string" ? payload.note : null);
+            })
+            .catch(() => undefined);
+    };
+    // The Ark focus panel's buttons ("Give an order", an order idea, a danger's or a dot's "Run away") ask this chat of its own card to do
+    // something; nothing is sent without a tap (`use-ark-chat-requests.ts`). While no chat listens, the panel draws no order buttons.
+    useArkChatRequests(ownerChat ? lifeCaptureId : null, {
+        order: focusComposer,
+        // "Practise its Power" in the panel: the chat is already open, so it is the message bar.
+        talk: focusComposer,
+        idea: (text) => {
+            setComposer(text);
+            requestAnimationFrame(() => composerRef.current?.focus());
+        },
+        mention: attachAroundMention
+    });
+    // What a reply's pictures may show of this chat's animal; the call screen gets the same (a photo the animal sends on a call).
+    const blockContextValue: AnimalChatBlockContextValue = {speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, captureId: lifeCaptureId, attachMention: ownerChat ? attachAroundMention : null, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer};
     // The thread itself: the bond, the memory or the sound credits in its place when open.
     // The reply's own pictures (animal-chat-blocks): the animal this chat is
     // with, for a Trial loop or its Power's icon inside a reply. Trials and
     // the icon are read by the blocks themselves, once a species. A snap (its
     // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer}}>
+        <AnimalChatBlockContext.Provider value={blockContextValue}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">
@@ -3437,13 +3524,7 @@ function AskConversation({
                                     </SurfaceBoundary>
                                 </div>
                             ) : null}
-                            {ownerChat && arkNeeds.card ? (
-                                <div className="sticky top-0 z-10 bg-canvas-950" data-testid="chat-needs">
-                                    <SurfaceBoundary name="ark-needs-strip" resetKey={arkNeeds.card.id}>
-                                        <BondNeeds card={arkNeeds.card} words={words.ark.cards} locale={locale} stale={arkNeeds.stale} onTalk={() => requestAnimationFrame(() => composerRef.current?.focus())} />
-                                    </SurfaceBoundary>
-                                </div>
-                            ) : null}
+                            {/* The needs strip (Peckish · Calm · Rested) no longer draws over the thread (iOS 2026-12-19): its rows live only in the Ark drawer's Right now section. */}
                             <AskAnimalHero
                                 // An empty chat at the tab's root greets with the app's own words for the time of day, under the
                                 // animal's face, as the Claude app does (the owner, 2026-11-06); the animal's name is the line under it.
@@ -3547,6 +3628,7 @@ function AskConversation({
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
                                             nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
                                             intent={shownIntent(message)}
                                             locale={locale}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
@@ -3841,10 +3923,6 @@ function AskConversation({
             label: arkGatheringButtons(locale).gather,
             icon: <ReferralIcon />,
             onSelect: () => setGatheringKind("gather")
-        }, {
-            label: arkGatheringButtons(locale).ask,
-            icon: <DebateIcon />,
-            onSelect: () => setGatheringKind("ask")
         }] : []),
         // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
         ...(askAnotherAnimal && page ? [{
@@ -3955,6 +4033,7 @@ function AskConversation({
                                     released={arkIsReleased(chatPlace)}
                                     levelActions={{talk: () => undefined, training: () => { if (training?.speciesProfileId) startWarmup(null); }}}
                                     rightNow={ownerChat ? {card: arkNeeds.card, stale: arkNeeds.stale, words: words.ark.cards, title: words.ark.match.rightNow} : undefined}
+                                    aroundMention={ownerChat ? attachAroundMention : undefined}
                                     seeInArk={arkPanel ? {label: words.ark.arrivalSee, onOpen: arkPanel.openPanel} : null}
                                 />
                             ) : page?.headerAccessory ?? null}
@@ -4368,6 +4447,23 @@ function AskConversation({
                                     <p className="mt-0.5 text-[13px] leading-5 text-ink-300">{labels.under13Body}</p>
                                 </div>
                             ) : <>
+                            {orderHints && !reporting && !debateEdit && !onCall && !quota.reached && !animalTalking && !mentionChoicesId && orderHintsShown({
+                                hints: orderHints.read.hints,
+                                barIsEmpty: composer.trim() === "",
+                                hasMention: mentions.length > 0,
+                                messagesSent: orderHints.sent,
+                                orderGiven
+                            }) ? (
+                                // "Try asking" (ORDER-HINTS): 2-3 orders this animal could be given; a tap sends the words as a normal message.
+                                <OrderHintsRow
+                                    title={orderHints.read.title}
+                                    hints={orderHints.read.hints.slice(0, ORDER_HINTS_MOST)}
+                                    onPick={(hint) => {
+                                        trackEvent("order_hint_tapped", {hint: hint.id, surface: "web"});
+                                        submit(hint.words, "chip");
+                                    }}
+                                />
+                            ) : null}
                             {mentions.length > 0 && !reporting && !debateEdit ? (
                                 // The ideas under the message bar (the tag is already in it): tap one to add its words; or, when the two animals
                                 // cannot meet now, the server says why, in words (CONTRACT-MENTIONS "hints").
@@ -4506,6 +4602,19 @@ function AskConversation({
                                             sounds.stop();
                                         }}
                                         onCallChange={setOnCall}
+                                        // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
+                                        // explains its lesson with the AI notice in the sheet (as the chat's hero), or is the AI notice alone.
+                                        snapContext={blockContextValue}
+                                        closeLabel={words.ark.match.snapClose}
+                                        info={(
+                                            <ChatLessonInfo
+                                                topic={lessonTopic ? {...lessonTopic, fullHref: null} : null}
+                                                label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic?.name ?? animalName})}
+                                                closeLabel={labels.close}
+                                                moreLabel={labels.openOnCard}
+                                                aiNotice={labels.aiNotice}
+                                            />
+                                        )}
                                     />
                                 ) : null}
                                 {messenger && dictation.available && !debateEdit && !showStop ? (
@@ -4734,6 +4843,8 @@ type AskRowActions = {
     onNext: (message: AskMessage) => void;
     /** Animal Bond: the intent chip under a reply was tapped. */
     onIntent: (message: AskMessage) => void;
+    /** SHOWCASE: a choice under the reply to a bare @mention was tapped (`mention-choices-row.tsx`). */
+    onMentionChoice: (message: AskMessage, choice: MentionChoice) => void;
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
@@ -4771,6 +4882,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     signInHref,
     reportable = false,
     nextOffer = null,
+    mentionChoices = null,
     resolvesFollowUp = false,
     intent = null,
     locale
@@ -4781,6 +4893,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
+    /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
+    mentionChoices?: MentionChoices | null;
     /** Animal Bond: the intent chip this reply shows, if any. */
     intent?: AskIntentChip | null;
     locale: string;
@@ -4830,6 +4944,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
     const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    const mentionRow = mentionChoices ? <MentionChoicesRow choices={mentionChoices} onPick={(choice) => actions.onMentionChoice(message, choice)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
     // 3.6 Ark cards (the order card, the Circle link, a friend, a warning): kept with the reply, drawn under it.
     const arkCardList = message.arkCards?.length ? threadArkCards(message.arkCards) : NO_ARK_CARDS;
@@ -4974,7 +5089,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || intentChip || arkCardList.length) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || intentChip || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
@@ -5015,6 +5130,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             {event}
                             {intentChip}
                             {nextChip}
+                            {mentionRow}
                             {askAnother ? (
                                 <div className="flex flex-col items-start gap-1.5" data-testid="ask-another">
                                     <button
@@ -5342,6 +5458,7 @@ function AskNextChip({next, onTap}: {next: AskNext; onTap: () => void}) {
             data-next-type={next.type}
         >
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary-300/40 bg-primary-400/[0.08] px-3.5 py-1.5 text-[12px] font-semibold leading-[18px] text-primary-200 transition-colors group-hover/next:border-primary-300/65 group-hover/next:bg-primary-400/[0.14] group-active/next:bg-primary-400/[0.2]">
+                <NextChipIcon type={next.type} />
                 <span className="min-w-0 break-words">{next.label}</span>
                 {askNextOpensPlace(next.type) ? <ArrowUpRightIcon /> : null}
             </span>

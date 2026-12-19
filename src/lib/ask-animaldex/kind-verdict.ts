@@ -183,6 +183,11 @@ export type AskKindVerdictOrder = {
     acts: string;
     /** The place ids an order may name. */
     places: readonly string[];
+    /**
+     * (the apps' lane SERVER-MENTIONS) The `@tags` of other animals the message mentions (`ark-orders/mentions.ts`; checked to be in the
+     * text). Absent or empty: the order lines are what they were, byte for byte.
+     */
+    mentions?: readonly string[];
 };
 
 /** Extra room the answer needs when it may carry an order (about 45 tokens at its word limits). */
@@ -351,7 +356,10 @@ export function askOrderPromptLines(order: AskKindVerdictOrder): string[] {
         "\"danger\": the predator's name or true if they warn of a danger, \"tone\": kind, neutral, harmful (it would hurt or",
         "endanger the animal) or testing (probing or joking)}. Questions, hellos and ideas are not orders: no \"order\" key.",
         `ACTS: ${clip(order.acts, 1400)}`,
-        `PLACES: ${order.places.join(", ")}`
+        `PLACES: ${order.places.join(", ")}`,
+        ...(order.mentions && order.mentions.length > 0
+            ? [`MENTIONS: ${order.mentions.join(", ")} (each one animal on the Ark: an order aimed at one puts its tag in "target"; a warning about one puts its tag in "danger")`]
+            : [])
     ];
 }
 

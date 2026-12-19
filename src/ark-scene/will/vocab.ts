@@ -42,6 +42,8 @@ export const ACTS: Readonly<Record<BuiltinAct, ActInfo>> = {
   come: { group: "movement", gloss: "come to you", counted: false, engine: false, plan: "goto", rank: 2 },
   explore: { group: "movement", gloss: "explore around", counted: false, engine: false, plan: "goto", rank: 8 },
   wander_off: { group: "movement", gloss: "wander off alone", counted: false, engine: false, plan: "goto", rank: 31 },
+  // (lane SERVER-MENTIONS: "follow @Duck", one mentioned animal; scene-only, the scene walks after it. Listed only with a mention.)
+  follow: { group: "movement", gloss: "follow another animal", counted: false, engine: false, plan: "goto", rank: 13 },
   // locomotion
   run: { group: "locomotion", gloss: "run fast", counted: true, engine: false, plan: "goto", rank: 9 },
   climb: { group: "locomotion", gloss: "climb up high", counted: false, engine: false, plan: "goto", rank: 10 },
@@ -179,6 +181,9 @@ export function canDo(act: string, profile: AnimalProfile, state: AnimalState, p
       return null;
     case "come":
       return placeOk("me", s) ? null : "body_cant";
+    case "follow":
+      // (it moves after another animal: anything that is not fixed in place)
+      return null;
     case "run":
       return canRun(s) ? null : "body_cant";
     case "jump":
@@ -232,11 +237,13 @@ export function playLevel(s: SpeciesRow, stage: AgeStage): number {
  * Acts that exist only while their own switch is on: never listed for the parse unless the caller says so (so with the switch off
  * the vocabulary, and the prompt built from it, is exactly what it was before the act existed).
  */
-const SWITCHED_ACTS: ReadonlySet<string> = new Set(["befriend"]);
+const SWITCHED_ACTS: ReadonlySet<string> = new Set(["befriend", "follow"]);
 
 export interface VocabularyOptions {
   /** The chat offers `befriend` (app flag ark_befriend with ties on; ark-orders/befriend.ts). Default false. */
   befriend?: boolean;
+  /** (lane SERVER-MENTIONS) The message carries a `@mention` of another animal: `follow` (that animal) is listed. Default false. */
+  mentions?: boolean;
 }
 
 /** The acts a caller may list for the parse prompt: catalog first, then builtins it can do, ≤ `most` ids. */
@@ -249,7 +256,7 @@ export function vocabularyOf(profile: AnimalProfile, state: AnimalState, most = 
     out.push({ id: c.id, gloss: catalogInfo(c).gloss });
   }
   const builtins = (Object.keys(ACTS) as BuiltinAct[])
-    .filter((a) => !seen.has(a) && (options.befriend || !SWITCHED_ACTS.has(a)) && canDo(a, profile, { ...state, steered: false, dormant: false }) === null)
+    .filter((a) => !seen.has(a) && (!SWITCHED_ACTS.has(a) || (a === "befriend" ? options.befriend : options.mentions) === true) && canDo(a, profile, { ...state, steered: false, dormant: false }) === null)
     .sort((a, b) => ACTS[a].rank - ACTS[b].rank || (a < b ? -1 : 1));
   for (const a of builtins) out.push({ id: a, gloss: ACTS[a].gloss });
   return out.slice(0, most);

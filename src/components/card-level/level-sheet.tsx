@@ -9,6 +9,8 @@ import {LEVEL_NEON, levelProgress, levelSheetRows, type CardXpWeights, type Leve
 import type {ArkLevelsWords} from "@/lib/card-level-words";
 import type {ArkLifeWords} from "@/lib/ark-capture-lives";
 import {fillPluralWords} from "@/lib/plural-words";
+import LevelPerksSection from "@/components/card-level/level-perks-section";
+import {useCardLevelSeen} from "@/components/card-level/use-card-level-seen";
 
 /**
  * "How {name} levels up" (CLIENT-SPEC 2): a bottom sheet on the dark canvas. The level and its bar, then seven rows
@@ -110,6 +112,7 @@ export default function LevelSheet({captureId, own, name, xp, words, lifeWords, 
     const general = !own || (settled && !steps);
     const total = steps && read?.totalXp !== null && read?.totalXp !== undefined ? Math.max(xp, read.totalXp) : xp;
     const progress = levelProgress(total);
+    useCardLevelSeen(captureId, total, !general);
     const rows = useMemo(
         () => levelSheetRows({steps, weights, alive: living, zoo: place?.place === "zoo"}, words, locale),
         [steps, weights, living, place?.place, words, locale]
@@ -151,6 +154,9 @@ export default function LevelSheet({captureId, own, name, xp, words, lifeWords, 
                         <li key={row.id}><Row row={row} words={words} tappable={!general && Boolean(steps)} onTap={onRow} /></li>
                     ))}
                 </ul>
+
+                {/* LEVEL-PERKS (owner 2026-12-19): what each level gives, with this card's numbers, and its frames. */}
+                <LevelPerksSection captureId={own ? captureId : null} xp={total} maxLevelWord={words.maxLevel} locale={locale} />
 
                 <p className="mt-5 text-center text-[13px] leading-[18px] text-white/50">{words.footer}</p>
                 <button type="button" onClick={onClose} className="mt-3 min-h-11 w-full px-5 text-sm font-bold text-white/60 transition-colors hover:text-white" data-testid="level-sheet-close">{lifeWords.sheetClose}</button>

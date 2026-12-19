@@ -24,6 +24,7 @@ import {MentionBarButton} from "@/components/card-level/mention-bar-button";
 import {mentionToken} from "@/lib/ark-mention";
 import {useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
 import CardLessonCheck from "@/components/card-level/card-lesson-check";
+import CardLessonCheckBand from "@/components/card-level/card-lesson-check-band";
 import {TRAINING_COPY} from "@/lib/species-training";
 import {useCardLevelRead, useCardXp} from "@/components/card-level/use-card-level";
 import {useLessonXp, useVisibleDwell} from "@/components/card-level/use-lesson-xp";
@@ -312,6 +313,8 @@ export default function CaptureDetailClient({
     const nextStep = viewer.isOwner ? cardNextStep(levelRead?.steps ?? null, Boolean(speciesProfileId)) : "talk";
     const levelWords = useArkPhase2Words().levels;
     const [checkingLesson, setCheckingLesson] = useState(false);
+    // The Lesson check band reads the quiz again as its sheet opens and closes (a pass moves it).
+    const lessonCheckToken = checkingLesson ? 1 : 0;
     const doneNote = viewer.isOwner ? cardDoneNote(nextStep, levelRead?.steps ?? null, cardXp ?? levelRead?.totalXp ?? null, levelWords) : null;
     const sendLessonXp = useLessonXp(capture.id);
     const lessonBandRef = useRef<HTMLDivElement | null>(null);
@@ -870,6 +873,10 @@ export default function CaptureDetailClient({
                                 // From the first problem, Power earned or not (Debates v2, iOS 059ba3df).
                                 onDebate={myDebates.enabled ? () => openAsk(undefined, {kind: "debate"}) : null}
                                 onBondChanged={animalBond.setBond}
+                                // Owner 2026-12-19 (iOS CardLessonCheckBand): where this animal's lesson check stands, and a way in.
+                                lessonCheckBand={speciesProfileId ? (
+                                    <CardLessonCheckBand speciesProfileId={speciesProfileId} reloadToken={lessonCheckToken} onTake={() => setCheckingLesson(true)} />
+                                ) : null}
                                 locale={locale}
                                 words={words}
                             />

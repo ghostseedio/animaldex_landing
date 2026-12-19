@@ -322,7 +322,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
     const frame = typeof document === "undefined" ? null : document.fullscreenElement ?? document.body;
     if (!frame) return null;
 
-    const title = kind === "ask" ? words.ask : words.gather;
+    // One entry (owner 2026-12-19, as iOS): "Gather nearby animals"; typing a question in the optional field turns it into an ask.
+    const title = words.gather;
     const button = "w-full bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
     const quiet = "w-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-ink-100 transition-colors hover:text-white";
     const byId = new Map((gathering?.participants ?? []).map((one) => [one.animalId, one]));
@@ -391,24 +392,27 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                                     className="space-y-3 px-4 py-4"
                                     onSubmit={(event) => {
                                         event.preventDefault();
-                                        if (kind === "gather" || question.trim()) void find();
+                                        void find();
                                     }}
                                 >
-                                    <div role="radiogroup" aria-label={words.entryTitle} className="grid grid-cols-2 gap-px bg-white/10">
-                                        {(["gather", "ask"] as const).map((option) => (
-                                            <button key={option} type="button" role="radio" aria-checked={kind === option} onClick={() => setKind(option)} className={`px-3 py-2.5 text-[13px] font-semibold leading-snug ${kind === option ? "bg-primary-400/15 text-primary-100" : "bg-canvas-950 text-ink-300 hover:text-white"}`}>
-                                                {option === "ask" ? words.ask : words.gather}
-                                            </button>
-                                        ))}
-                                    </div>
                                     <p className="text-[14px] leading-6 text-ink-200">{(kind === "ask" ? words.askIntro : words.intro).replace("{name}", name)}</p>
-                                    {kind === "ask" ? (
-                                        <label className="block">
-                                            <span className="text-[12px] font-bold uppercase tracking-wide text-ink-300">{words.questionLabel}</span>
-                                            <textarea value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={ARK_GATHERING_QUESTION_MAX} rows={3} placeholder={words.questionPlaceholder} className="mt-1 w-full resize-none border border-white/15 bg-transparent px-3 py-2 text-[16px] leading-6 text-white placeholder:text-ink-400 focus:border-primary-300 focus:outline-none" />
-                                        </label>
-                                    ) : null}
-                                    <button type="submit" disabled={kind === "ask" && !question.trim()} className={button}>{words.find}</button>
+                                    <label className="block">
+                                        <textarea
+                                            value={question}
+                                            onChange={(event) => {
+                                                setQuestion(event.target.value);
+                                                // Nothing typed gathers them; a question asks them.
+                                                setKind(event.target.value.trim() ? "ask" : "gather");
+                                            }}
+                                            maxLength={ARK_GATHERING_QUESTION_MAX}
+                                            rows={2}
+                                            aria-label={words.askPlaceholder}
+                                            placeholder={words.askPlaceholder}
+                                            className="w-full resize-none border border-white/15 bg-transparent px-3 py-2 text-[16px] leading-6 text-white placeholder:text-ink-400 focus:border-primary-300 focus:outline-none"
+                                            data-testid="ark-gathering-ask-field"
+                                        />
+                                    </label>
+                                    <button type="submit" className={button}>{words.find}</button>
                                 </form>
                             )}
                             {earlier.length ? (
@@ -483,7 +487,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     <footer className="space-y-2 border-t border-white/10 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
                         {view.at === "found" ? (
                             <>
-                                <button type="button" onClick={() => start()} className={button} data-ark-gathering-start="">{words.start}</button>
+                                <button type="button" onClick={() => start()} className={button} data-ark-gathering-start="">{kind === "ask" ? words.startAsk : words.startGather}</button>
                                 <p className="text-center text-[12px] text-ink-400 [text-wrap:balance]">{words.cost.replace("{n}", String(view.linesMax))}</p>
                             </>
                         ) : view.at === "notice" ? (
@@ -508,7 +512,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                                     </button>
                                 ) : null}
                                 {voiceRefusal ? <p role="alert" className="text-center text-[13px] text-ink-100">{voiceRefusal}</p> : null}
-                                {open.canGather ? <button type="button" onClick={back} className={quiet}>{kind === "ask" ? words.ask : words.again}</button> : null}
+                                {open.canGather ? <button type="button" onClick={back} className={quiet}>{words.again}</button> : null}
                             </>
                         ) : null}
                     </footer>

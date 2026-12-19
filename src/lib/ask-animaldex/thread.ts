@@ -15,6 +15,7 @@
 
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import type {MentionChoices} from "@/lib/ark-mention-choices";
 import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 
@@ -72,6 +73,11 @@ export type AskMessage = {
      * like the apps' disk cache keeps it.
      */
     next?: AskNext;
+    /**
+     * SHOWCASE (2026-12-19): what the animal could do about the animal they @mentioned alone (`done.mention_choices`,
+     * `ark-mention-choices.ts`): one row under the newest finished reply, gone once a choice is tapped. Not kept past the page.
+     */
+    mentionChoices?: MentionChoices;
     /** Animal Bond: the intent the animal offered here, and what became of it (`intent-chip.ts`). */
     intentChip?: AskIntentChip;
     /**

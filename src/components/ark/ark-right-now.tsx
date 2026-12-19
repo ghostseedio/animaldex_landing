@@ -15,11 +15,15 @@
  * while the read is offline.
  */
 
-import {useEffect, useState} from "react";
+import {Suspense, lazy, useEffect, useState} from "react";
 import {NeedsRows} from "@/components/companions/bond-needs";
+import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
 import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {decodeArkTalkOpen} from "@/lib/ark-talk";
+
+/** Its life, who lives around it and its day (AROUND-ME): fetched only when the sheet shows an animal that is aboard, so /ark's first load never carries it. */
+const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel").then((module) => ({default: module.ArkAroundPanel})));
 
 /** The habitat as the Ark's public header words it, kept for ten minutes: it does not change by the minute. */
 const KEEP_MS = 10 * 60_000;
@@ -123,7 +127,7 @@ function PinIcon() {
     );
 }
 
-export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale}: {
+export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale, captureId = null, centreName = "", centreArt = null, onAroundMention}: {
     /** "Right now". */
     title: string;
     /** "The grassland · Wild": the habitat, then the place the card knows; null while neither is known. */
@@ -135,25 +139,46 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
     stale: boolean;
     words?: ArkCardWords;
     locale: string;
+    /**
+     * AROUND-ME (iOS: the drawer's Right now section draws its life in real days, who lives around it and its day under the needs):
+     * the reader's own card whose animal is aboard. Absent: the section is as it was. The three draw nothing until the server has
+     * something true to say.
+     */
+    captureId?: string | null;
+    /** The animal's name and icon art, for the radar's centre. */
+    centreName?: string;
+    centreArt?: string | null;
+    /** A radar dot's "Make friends" / "Run away": the chat puts the @mention in its message bar. Absent: no buttons. */
+    onAroundMention?: (request: ArkAroundMentionRequest) => void;
 }) {
     const rows = card && card.items.length > 0 ? card : null;
     const line = [activity?.word, placeText].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
-    if (!line && !rows) return null;
+    const around = captureId ? (
+        <div className="mt-5" data-testid="ark-right-now-around">
+            <Suspense fallback={null}>
+                <ArkAroundPanelLazy captureId={captureId} centreName={centreName} centreArt={centreArt} onMention={onAroundMention} />
+            </Suspense>
+        </div>
+    ) : null;
+    if (!line && !rows) return around;
     return (
-        <section aria-label={title} className="mt-4" data-testid="ark-right-now">
-            <h3 className="font-display text-[15px] font-extrabold leading-5 text-white">{title}</h3>
-            {line ? (
-                <p className="mt-2.5 flex items-start gap-3 text-[15px] font-semibold leading-5 text-white" data-testid="ark-right-now-place" data-activity={activity?.activity ?? undefined}>
-                    <span className="grid h-6 w-6 shrink-0 place-items-center text-white/60"><ActivityIcon activity={activity?.activity ?? null} /></span>
-                    <span>{line}</span>
-                </p>
-            ) : null}
-            {rows ? (
-                <div className={`mt-2.5 ${stale ? "opacity-60" : ""}`} data-testid="ark-right-now-needs">
-                    <NeedsRows card={rows} locale={locale} now={Date.now()} edge="px-0" />
-                    {stale ? <p className="mt-1.5 text-[12px] leading-4 text-white/55" role="status">{words.needs.offline}</p> : null}
-                </div>
-            ) : null}
-        </section>
+        <>
+            <section aria-label={title} className="mt-4" data-testid="ark-right-now">
+                <h3 className="font-display text-[15px] font-extrabold leading-5 text-white">{title}</h3>
+                {line ? (
+                    <p className="mt-2.5 flex items-start gap-3 text-[15px] font-semibold leading-5 text-white" data-testid="ark-right-now-place" data-activity={activity?.activity ?? undefined}>
+                        <span className="grid h-6 w-6 shrink-0 place-items-center text-white/60"><ActivityIcon activity={activity?.activity ?? null} /></span>
+                        <span>{line}</span>
+                    </p>
+                ) : null}
+                {rows ? (
+                    <div className={`mt-2.5 ${stale ? "opacity-60" : ""}`} data-testid="ark-right-now-needs">
+                        <NeedsRows card={rows} locale={locale} now={Date.now()} edge="px-0" />
+                        {stale ? <p className="mt-1.5 text-[12px] leading-4 text-white/55" role="status">{words.needs.offline}</p> : null}
+                    </div>
+                ) : null}
+            </section>
+            {around}
+        </>
     );
 }

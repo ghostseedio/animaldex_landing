@@ -27,6 +27,7 @@ import {standInFor} from "@/ark-scene/gpu/webgpu/ports/look/from-shader";
 import {lookJungleDim, lookJungleHaze, lookJungleMist, lookJungleShafts} from "@/ark-scene/gpu/webgpu/ports/look/jungle";
 import {lookLandform, lookLandformFoam} from "@/ark-scene/gpu/webgpu/ports/look/landform";
 import {lookFireflies, lookSmallLife, lookSnowFalling} from "@/ark-scene/gpu/webgpu/ports/look/points";
+import {lookRubble} from "@/ark-scene/gpu/webgpu/ports/look/rubble";
 import {lookSandstone} from "@/ark-scene/gpu/webgpu/ports/look/sandstone";
 import {lookScrub} from "@/ark-scene/gpu/webgpu/ports/look/scrub";
 import {lookRainbow, lookSunGlow} from "@/ark-scene/gpu/webgpu/ports/look/sky-billboards";
@@ -53,6 +54,7 @@ registerGpuPort<{doubleSided: boolean}>("look:reef", (m, p) => lookReef(m as Nod
 registerGpuPort<{uniforms: Record<string, {value: unknown}>}>("look:landform", (m, p) => lookLandform(m as Node, p));
 registerGpuPort<{time: {value: number}}>("look:landform-foam", (m, p) => lookLandformFoam(m as never, p));
 registerGpuPort<{uniforms: Record<string, {value: unknown}>}>("look:sandstone", (m, p) => lookSandstone(m as Node, p));
+registerGpuPort<{uniforms: Record<string, {value: unknown}>}>("look:rubble", (m, p) => lookRubble(m as Node, p));
 registerGpuPort("look:snow-floe", (m) => lookSnowFloe(m as Node));
 
 // The animals' look (A5) on RIG-FIX's animal node material ("rig:animal" hands it on as "look:animal"): its hooks in

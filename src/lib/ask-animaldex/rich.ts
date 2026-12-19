@@ -10,6 +10,8 @@ import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
 import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
 import {BOND_INTENT_VISUAL} from "@/lib/ask-animaldex/ark-bond-intent";
 import {ARK_CARD_VISUAL} from "@/lib/ark-cards/turn";
+import {SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
+import {ARK_AROUND_VISUAL} from "@/lib/ask-animaldex/ark-around-prompt";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -27,7 +29,7 @@ import {ARK_CARD_VISUAL} from "@/lib/ark-cards/turn";
  * the Ark (ARK-SNAPS 2026-12-14, `animal-chat-blocks.tsx`), in either form of its
  * fence. Only the owner's own card chat says it (the server only offers one there,
  * and only while the switch and the tester gate are on); a public chat never does.
- * Needs `chatBlocks`. Never on a call. Before "next" and "rich".
+ * Needs `chatBlocks`. On a call too (SNAP-FIX 2026-12-19: the call screen draws it over the call). Before "next" and "rich".
  *
  * `intent` (Animal Bond, 12-15): the chat draws the animal's wish chip under a reply (`intent-chip.ts`) and sends its
  * tap to the Ark. Only the owner's own card chat says it; the server offers no wish (and the animal never speaks of a
@@ -48,6 +50,13 @@ export function askTurnVisuals(params: {
     nextChip?: boolean;
     /** 3.6 Ark cards (`ark_card`, lane WEB-CARDS): the owner's own chat draws them; the server drops the token for anyone else. */
     arkCard?: boolean;
+    /**
+     * SHOWCASE (2026-12-19): the chat draws real charts (`animaldex-datachart`, `data-chart.ts`), the lesson / domain / chart chips and
+     * the choices under a bare @mention (`ark-mention-choices.ts`). Typed chat only, never a call.
+     */
+    showcase?: boolean;
+    /** AROUND-ME (2026-12-19): the chat draws the `animaldex-around` block (who is around the animal, its day). Typed chat only. */
+    around?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -55,11 +64,15 @@ export function askTurnVisuals(params: {
         for (const name of ASK_CHAT_BLOCK_VISUALS) {
             if (!visuals.includes(name)) visuals.push(name);
         }
-        if (params.snap && !visuals.includes(ASK_SNAP_VISUAL)) visuals.push(ASK_SNAP_VISUAL);
     }
+    // SNAP-FIX (2026-12-19): the call screen shows a photo, view or film the animal sends over the call (`call-snap-media.tsx`), so a
+    // call says "snap" too (and only that of the chat's pictures).
+    if (params.chatBlocks && params.snap && !visuals.includes(ASK_SNAP_VISUAL)) visuals.push(ASK_SNAP_VISUAL);
     if (params.intent && !params.call && !visuals.includes(BOND_INTENT_VISUAL)) visuals.push(BOND_INTENT_VISUAL);
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
     if (params.arkCard && !params.call && !visuals.includes(ARK_CARD_VISUAL)) visuals.push(ARK_CARD_VISUAL);
+    if (params.showcase && !params.call && !visuals.includes(SHOWCASE_VISUAL)) visuals.push(SHOWCASE_VISUAL);
+    if (params.around && !params.call && !visuals.includes(ARK_AROUND_VISUAL)) visuals.push(ARK_AROUND_VISUAL);
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
     return {

@@ -335,9 +335,9 @@ export function companionLoopRules(params: {offersSteps: boolean; debates?: bool
                 "  your own Trials instead, with the trial card: they pick the one that suits them, and it becomes their step.",
                 "  Say in a sentence what your Trials ask of them, as yourself.",
                 "- Your Warmup (companion.warmup): a few quick questions on your lesson, a little XP, never a condition for",
-                "  anything. Only while companion.warmup.may_offer is true, and only after you have told them your lesson in",
-                "  your own words in this conversation, you may offer it once, with the training card. If they skip it or let",
-                "  it pass, never offer it again in this conversation. When they tell you how their Warmup went, react as",
+                "  anything. Only while companion.warmup.may_offer is true, and only in a reply where you have just explained",
+                "  your lesson in your own words, you may end that reply by offering it once, with the training card. If they",
+                "  skip it or let it pass, never offer it again in this conversation. When they tell you how their Warmup went, react as",
                 "  yourself: a pass gets a line of recognition; a miss gets how your kind actually sees it, plainly, from your",
                 "  own life — no consolation speech, and nothing about trying again."
             ]
@@ -432,15 +432,19 @@ export const COMPANION_OUTPUT_LINES = [
 ];
 
 /**
- * The Warmup's standing in this conversation. The animal may offer it once,
- * in the first conversation, while it is not passed (SPEC section 1.2).
+ * The Warmup's standing in this conversation. The animal may offer it once
+ * a conversation, right after it explains its lesson, while it is not passed
+ * (SPEC section 1.2; owner 2026-12-19: any day, it was the first day only).
  */
 export type CompanionWarmup = {available: boolean; passed: boolean; may_offer: boolean};
 
 /**
  * Whether the animal may offer its Warmup in this reply: there is one, they
- * have not passed it, this is their first day talking with it, and it has
- * not already been offered in this conversation. The apps' `companionWarmup`.
+ * have not passed it, and it has not already been offered in this
+ * conversation. Owner 2026-12-19: suggested right after the animal explains
+ * its lesson, on any day (it was the first day only); the model decides it
+ * explained it. `daysTalked` is kept for callers and no longer limits it.
+ * The apps' `companionWarmup`.
  */
 export function companionWarmup(params: {
     ownerProgress: Record<string, unknown> | null | undefined;
@@ -454,7 +458,7 @@ export function companionWarmup(params: {
     return {
         available,
         passed,
-        may_offer: available && !passed && params.daysTalked <= 1 && !params.offeredInConversation
+        may_offer: available && !passed && !params.offeredInConversation
     };
 }
 

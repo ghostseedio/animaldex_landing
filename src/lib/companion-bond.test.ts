@@ -182,7 +182,8 @@ test("the 3.2 words are the SPEC's, word for word, and none of the retired ones 
     // C34-LEVELS (CLIENT-SPEC 2, 12-09) names one Level sheet row "Pass its Training" (the Warmup, as iOS words it), so that group is left out here.
     // C34-PROFILE (CONTRACT §3, §6) brings back "Your Trial" (what 3.2 called "Your step") and names the Stats row
     // "Training passed", so the Profile 3.4 words are left out too and "Your Trial" is no longer retired.
-    const english = JSON.stringify({...COMPANION_WORDS_EN, ark: {...COMPANION_WORDS_EN.ark, levels: undefined, profile34: undefined}});
+    // The card's Bond tab "Lesson check" band is back (owner 2026-12-19, iOS CardLessonCheckBand): its two words are left out too.
+    const english = JSON.stringify({...COMPANION_WORDS_EN, ark: {...COMPANION_WORDS_EN.ark, levels: undefined, profile34: undefined, match: {...COMPANION_WORDS_EN.ark.match, lessonCheckBand: undefined, lessonCheckPassed: undefined}}});
     for (const retired of ["Lesson check", "lesson check", "Training", "Apply It Your Way", "Prove it", "Try again tomorrow", "Animal Trials"]) {
         assert.equal(english.includes(retired), false, retired);
     }

@@ -6,6 +6,7 @@
  * every string in the reader's language, so nothing here translates.
  */
 
+import {decodeArkSnap} from "@/lib/ark-snap";
 import type {
     ArkBeat,
     ArkCard,
@@ -19,10 +20,18 @@ import type {
     ArkNeedItem,
     ArkNeedKey,
     ArkOrderCard,
+    ArkOrderDeal,
+    ArkOrderEta,
+    ArkOrderLive,
+    ArkOrderMoment,
+    ArkOrderNotify,
+    ArkOrderPhoto,
     ArkOrderResult,
     ArkReplay,
     ArkStackItem,
     ArkStoryCard,
+    ArkStoryChips,
+    ArkStoryItem,
     ArkStrength,
     ArkTrackStep
 } from "@/lib/ark-cards/types";
@@ -166,6 +175,86 @@ export function decodeReplay(raw: unknown): ArkReplay | null {
     };
 }
 
+/** A titled row of at most three chips ("Right now", "What changed"); null when it has no title or no readable chip. */
+export function decodeStoryChips(raw: unknown): ArkStoryChips | null {
+    if (!isRecord(raw)) return null;
+    const title = str(raw.title, 60);
+    if (!title) return null;
+    const items = list(raw.items, 3).flatMap((item): ArkStoryItem[] => {
+        if (!isRecord(item)) return [];
+        const text = str(item.text, 120);
+        return text ? [{key: str(item.key, 40) ?? "", icon: str(item.icon, 20) ?? "", text}] : [];
+    });
+    return items.length ? {title, items} : null;
+}
+
+/** An ISO time as epoch ms, or null. */
+function timeMs(value: unknown): number | null {
+    const text = str(value, 40);
+    if (!text) return null;
+    const at = Date.parse(text);
+    return Number.isFinite(at) ? at : null;
+}
+
+export function decodeOrderLive(raw: unknown): ArkOrderLive | null {
+    if (!isRecord(raw)) return null;
+    const text = str(raw.text, 200);
+    if (!text) return null;
+    return {kind: str(raw.kind, 40) ?? "", text, atMs: timeMs(raw.at), count: Math.max(0, int(raw.n) ?? 0)};
+}
+
+/** `{at, in, due}`; the template must hold its `{1}` slot (the client's own minutes go there) and both words must be there. */
+export function decodeOrderEta(raw: unknown): ArkOrderEta | null {
+    if (!isRecord(raw)) return null;
+    const atMs = timeMs(raw.at);
+    const inTemplate = str(raw.in, 120);
+    const due = str(raw.due, 120);
+    if (atMs === null || !inTemplate || !inTemplate.includes("{1}") || !due) return null;
+    return {atMs, inTemplate, due};
+}
+
+/** `{on, set, label, hint}`: only with the bell's label (its name for a screen reader). */
+export function decodeOrderNotify(raw: unknown): ArkOrderNotify | null {
+    if (!isRecord(raw)) return null;
+    const label = str(raw.label, 80);
+    if (!label) return null;
+    return {on: raw.on === true, chosen: raw.set === true, label, hint: str(raw.hint, 200)};
+}
+
+/** A positive whole number of metres under a million, or null. */
+export function decodeMetres(raw: unknown): number | null {
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 && raw < 1_000_000 ? Math.round(raw) : null;
+}
+
+function decodeMoment(raw: unknown): ArkOrderMoment | null {
+    if (!isRecord(raw)) return null;
+    const tMs = int(raw.t_ms);
+    const text = str(raw.text, 200);
+    if (tMs === null || !text) return null;
+    return {tMs: Math.max(0, tMs), kind: str(raw.kind, 40) ?? "", text, title: str(raw.title, 60) ?? text};
+}
+
+function decodeDeal(raw: unknown): ArkOrderDeal | null {
+    if (!isRecord(raw)) return null;
+    const text = str(raw.text, 300);
+    const label = str(raw.label, 80);
+    const first = str(raw.first, 240);
+    const then = str(raw.then, 240);
+    if (!text || !label || !first || !then) return null;
+    return {text, label, first, then, thenLabel: str(raw.then_label, 120) ?? then};
+}
+
+/** `{state, snap}`; a "ready" with no usable still reads as none (never an empty frame). */
+export function decodeOrderPhoto(raw: unknown): ArkOrderPhoto | null {
+    if (!isRecord(raw)) return null;
+    if (raw.state === "pending") return {state: "pending", snap: null};
+    if (raw.state === "ready") {
+        const snap = decodeArkSnap(raw.snap);
+        return snap ? {state: "ready", snap} : {state: "none", snap: null};
+    }
+    return {state: "none", snap: null};
+}
+
 const OUTCOMES = new Set(["done", "partly", "own_way", "interrupted", "refused", "cannot"]);
 
 function decodeResult(raw: unknown): ArkOrderResult | null {
@@ -177,18 +266,29 @@ function decodeResult(raw: unknown): ArkOrderResult | null {
     const hintText = isRecord(raw.hint) ? str(raw.hint.text, 300) : null;
     const hint = hintText ? {text: hintText, action: decodeAction((raw.hint as Json).action)} : null;
     const still = isRecord(raw.still) ? safeUrl(raw.still.url) : null;
+    const count = (value: unknown) => {
+        const n = int(value);
+        return n !== null && n >= 0 && n <= 10_000 ? n : null;
+    };
     return {
         outcome,
         outcomeLabel,
+        refusalKind: raw.refusal_kind === "cannot" ? "cannot" : raw.refusal_kind === "refuse" ? "refuse" : null,
         reason,
         hint,
         account: str(raw.account, 400),
+        did: count(raw.did),
+        planned: count(raw.planned),
         settledAt: str(raw.settled_at, 40),
         beats: list(raw.beats, 12).map(decodeBeat).filter((beat): beat is ArkBeat => beat !== null),
         stillUrl: still,
         replay: decodeReplay(raw.replay),
         next: str(raw.next, 80),
-        actions: decodeActions(raw.actions)
+        actions: decodeActions(raw.actions),
+        changed: decodeStoryChips(raw.changed),
+        moment: decodeMoment(raw.moment),
+        deal: decodeDeal(raw.deal),
+        photo: decodeOrderPhoto(raw.photo)
     };
 }
 
@@ -236,7 +336,13 @@ function decodeOrder(raw: Json): ArkOrderCard | null {
             createdAt: str(order.created_at, 40),
             startedAt: str(order.started_at, 40),
             layer: order.layer === "engine" ? "engine" : order.layer === "scene" ? "scene" : null,
-            theirWords: str(order.their_words, 240)
+            theirWords: str(order.their_words, 240),
+            // What only an open card has (a settled one says it in its result), as iOS reads it.
+            stakes: state === "result" ? null : decodeStoryChips(order.stakes),
+            live: state === "on_it" ? decodeOrderLive(order.live) : null,
+            eta: state === "result" ? null : decodeOrderEta(order.eta),
+            notify: state === "result" ? null : decodeOrderNotify(order.notify),
+            awayM: state === "result" ? null : decodeMetres(order.away_m)
         },
         state,
         title,

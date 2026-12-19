@@ -20,12 +20,18 @@ import type {AskPersonaDials} from "@/lib/ask-animaldex/persona";
 /** ElevenLabs' PCM at 24 kHz, 16-bit mono: what a call streams. */
 export const CALL_SAMPLE_RATE = 24_000;
 
-/** How long a reply on a call is, in place of the chat's length line (the edge function's `CALL_REPLY_LINE`). */
+/**
+ * How long a reply on a call is, in place of the chat's length line (the edge function's `CALL_REPLY_LINE`). Its size
+ * follows what they need (owner 2026-12-19: "it should be dynamic, as sometimes the user requires a big response"): the
+ * old "no bigger than what they said" turned "What should I do?" into two safety lines. The voice streams sentence by
+ * sentence, so a longer answer never delays the first sound.
+ */
 export const CALL_REPLY_LINE =
-    "this_reply — a live voice call: they hear you and can't see a screen. Usually a sentence or a few, the "
-    + "way you'd say it out loud, and no bigger than what they said: a hello gets a hello back. If they ask for a full "
-    + "or long answer, say it all, in spoken sentences. No markdown, lists, headings, cards, drawings or links. Only "
-    + "the answer is spoken.";
+    "this_reply — a live voice call: they hear you and can't see a screen. Size it to what they need, not to how "
+    + "short their words were: a hello gets a hello back, small talk a line or two; a problem or a decision (even a "
+    + "short 'what should I do?') gets your full five-part answer from your lesson, one short spoken sentence a part; "
+    + "a request for more gets it all. Plain spoken sentences: no markdown, lists, headings, cards, drawings or links. "
+    + "Only the answer is spoken.";
 
 // MARK: - What is said
 
@@ -118,12 +124,40 @@ function speakable(text: string): string[] {
  */
 export class SpokenSentences {
     private pending = "";
+    /**
+     * SNAP-FIX (2026-12-19): text from an opened fence (a photo or film block on a call) until it closes; a fenced block is never
+     * spoken, even when its lines arrive one by one.
+     */
+    private fenced = "";
 
     static readonly shortest = 12;
     static readonly longestBeforeComma = 110;
 
+    /** The text with every fenced block taken out; an opened one (or a "`" that may open one) is held until it closes. */
+    private unfenced(text: string, final = false): string {
+        this.fenced += text;
+        let out = "";
+        for (;;) {
+            const open = this.fenced.indexOf("```");
+            if (open < 0) {
+                const hold = final ? 0 : this.fenced.endsWith("``") ? 2 : this.fenced.endsWith("`") ? 1 : 0;
+                out += this.fenced.slice(0, this.fenced.length - hold);
+                this.fenced = this.fenced.slice(this.fenced.length - hold);
+                return out;
+            }
+            const close = this.fenced.indexOf("```", open + 3);
+            if (close < 0) {
+                out += this.fenced.slice(0, open);
+                this.fenced = final ? "" : this.fenced.slice(open);
+                return out;
+            }
+            out += this.fenced.slice(0, open) + "\n";
+            this.fenced = this.fenced.slice(close + 3);
+        }
+    }
+
     push(text: string): string[] {
-        this.pending += text;
+        this.pending += this.unfenced(text);
         const out: string[] = [];
         for (;;) {
             const cut = this.boundary();
@@ -152,7 +186,7 @@ export class SpokenSentences {
 
     /** Whatever is left once the reply has finished. */
     flush(): string[] {
-        const rest = this.pending;
+        const rest = this.pending + this.unfenced("", true);
         this.pending = "";
         return speakable(rest);
     }

@@ -89,8 +89,12 @@ export type ArkSnapEvent = {
   other: string | null;
 };
 
+/// LEVEL-PERKS (owner 2026-12-19; migration 20270241100000, app flag level_perks_media): the films and new photos its card's level
+/// lets the animal send in the chat today, and how many are left. Absent with the flag off: no daily count, as before.
+export type ArkSnapMedia = { level: number; filmsDay: number; photosDay: number; filmsLeft: number; photosLeft: number };
+
 /// The chat's read: let in and aboard, with its newest still (≤ 3 h) if any, and the events a clip can replay.
-export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[] };
+export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[]; media?: ArkSnapMedia };
 
 /// The ids the stream lets through this turn: the still, a new still of it, a new photo from its eyes.
 export type ArkSnapAllowed = {
@@ -210,7 +214,20 @@ export function parseArkSnapOffer(data: unknown): ArkSnapOffer | null {
   const row = obj(data);
   if (row.on !== true) return null;
   const events = parseEvents(row.events);
-  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}) };
+  const media = parseMedia(row.media);
+  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}), ...(media ? { media } : {}) };
+}
+
+/// LEVEL-PERKS: the offer's `media`, or null when absent or not the documented shape (then nothing is counted).
+function parseMedia(value: unknown): ArkSnapMedia | null {
+  const row = obj(value);
+  const n = (key: string) => {
+    const v = typeof row[key] === "number" ? row[key] as number : Number(row[key]);
+    return Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+  };
+  const level = n("level"), filmsDay = n("films_day"), photosDay = n("photos_day"), filmsLeft = n("films_left"), photosLeft = n("photos_left");
+  if (level === null || filmsDay === null || photosDay === null || filmsLeft === null || photosLeft === null) return null;
+  return { level, filmsDay, photosDay, filmsLeft, photosLeft };
 }
 
 /// One plain line for a recorded event (the facts only).
@@ -351,6 +368,12 @@ export function arkSnapPrompt(
   },
 ): { lines: string[]; allowed: ArkSnapAllowed; ensure: ArkSnapEnsure | null } {
   if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null };
+  // LEVEL-PERKS: today's films and new photos used up (level_perks_media on): no film or new photo is offered (the SQL refuses one
+  // anyway); a ready still is still theirs to see. With no `media`: everything as before.
+  const media = offer.media ?? null;
+  const shoot = !media || media.photosLeft > 0;
+  if (media && media.filmsLeft <= 0) turn = { ...turn, clipId: null };
+  if (!shoot) turn = { ...turn, povId: null };
   // A still whose pose does not read as its state (asleep, but drawn on its feet) is never sent as a photo of it:
   // its facts still inform the words, and its view (pov) shows where it is napping.
   const napping = offer.snap != null && !offer.snap.state.poseReads && offer.snap.state.shown == null;
@@ -384,7 +407,17 @@ export function arkSnapPrompt(
       ...block({ snap: snap.id }),
     );
   }
-  if (!recent && !napping) {
+  if (!shoot) {
+    // LEVEL-PERKS: the day's new photos are used up (its card's level sets how many).
+    lines.push(
+      `ark_media_today — you have sent all the new photos${media!.filmsLeft <= 0 ? " and films" : ""} you can today (${media!.photosDay}${
+        media!.filmsLeft <= 0 ? ` photos, ${media!.filmsDay} films` : ""
+      }). No new one until tomorrow; as your card levels up you can send more each day.`,
+    );
+  } else if (media && media.filmsLeft <= 0) {
+    lines.push(`ark_media_today — you have sent all the films you can today (${media.filmsDay}); photos are still fine. As your card levels up you can send more each day.`);
+  }
+  if (!recent && !napping && shoot) {
     lines.push(
       `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds: you if you can be seen, else where you are, e.g. the way into your burrow), put this block on its own lines instead, exactly as written:`,
       ...block({ request: turn.requestId }),
@@ -420,7 +453,7 @@ export function arkSnapPrompt(
   const fresh = snap != null && snap.minutes <= ARK_SNAP_AUTO_MINUTES;
   // SHOWCASE: a hello always carries the photo (the server attaches it when the words leave it out), unless the chat sent one
   // in the last 3 hours or the pose does not read. `sent` is then true: the hello rules below stay out.
-  const must = turn.selfie === true && !napping && !turn.sent;
+  const must = turn.selfie === true && !napping && !turn.sent && (shoot || fresh);
   const opening = (turn.opening ?? turn.greeting) && !turn.sent && !turn.notGreeting && !must;
   lines.push([
     "- If they ask to see you, where you are, what you look like now or for a photo, in any words or language: send one, always.",
@@ -428,6 +461,10 @@ export function arkSnapPrompt(
       ? "  But not a photo of you now (see above): your napping spot from your own eyes (the view block), or words."
       : recent
       ? "  Send the latest photo above."
+      : !shoot
+      ? snap
+        ? "  Send the latest photo above (no new one today), and say it is from a little while ago."
+        : "  No new photo today: say so in a few words of your own (more each day as your card levels up); no block."
       : snap
       ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will show them where you are now."
       : "  Take one (the request block), and say you will show them where you are now.",
@@ -452,6 +489,8 @@ export function arkSnapPrompt(
           ? "  Not a photo of you now: your napping spot from your own eyes (the view block) fits, or just your words."
           : fresh
           ? "  Send the latest photo above, the way a friend answers 'hey' with a selfie: say how you are in it in a few words of your own."
+          : !shoot
+          ? snap ? "  Send the latest photo above (no new one today), the way a friend answers 'hey' with a selfie." : "  Just your words this time (no new photo today)."
           : "  The latest is not fresh, so take a new one (the request block): say you'll show them where you are (\"hang on, I'll show you where I am\").",
         "  Skip it only when it would be odd: they are upset, worried or straight into something serious.",
       ].filter(Boolean)
@@ -544,12 +583,12 @@ export function arkSnapPrompt(
     "  ready photo (\"snap\") may sit where it fits.",
   ].join("\n"));
   const requestId = turn.requestId.toLowerCase();
-  const ensure: ArkSnapEnsure | null = !must ? null : snap && (fresh || recent) ? { kind: "snap", id: snap.id } : !recent ? { kind: "request", id: requestId } : null;
+  const ensure: ArkSnapEnsure | null = !must ? null : snap && (fresh || recent) ? { kind: "snap", id: snap.id } : !recent && shoot ? { kind: "request", id: requestId } : null;
   return {
     lines,
     allowed: {
       snap: snap ? snap.id : null,
-      request: recent || napping ? null : requestId,
+      request: recent || napping || !shoot ? null : requestId,
       pov: turn.povId ? turn.povId.toLowerCase() : null,
       clip: turn.clipId ? turn.clipId.toLowerCase() : null,
       events: events.map((event) => event.id),

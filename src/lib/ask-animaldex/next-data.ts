@@ -1,9 +1,9 @@
-/* Ported from the apps' supabase/functions/_shared/animal-next-data.ts (AnimalDex 3.4 C34-TALK, 2026-12-09): keep the two in step. */
+/* Ported from the apps' supabase/functions/_shared/animal-next-data.ts (AnimalDex 3.4 C34-TALK, 2026-12-09; SHOWCASE 2026-12-19, app e9e6e3546): keep the two in step. */
 /// The reads and writes behind the one next chip (animal-next.ts) and the Ark
 /// story a hello may pick up (3.4 C34-TALK). Each one never fails a turn: a
 /// missing table or a failed read is "nothing".
 
-import { type NextType, offersLetPass } from "./next";
+import { type NextType, offersLetPass, seeTaste, showcaseCapped } from "./next";
 
 type Admin = { from: (table: string) => any };
 
@@ -12,19 +12,30 @@ export const NEXT_LET_PASS_DAYS = 14;
 
 /// The offers this person let pass with this animal lately, newest first.
 export async function loadNextLetPass(admin: Admin, userId: string, speciesProfileId: string, now = new Date()): Promise<NextType[]> {
+  return (await loadNextTaste(admin, userId, speciesProfileId, now)).letPass;
+}
+
+/// The offers they let pass, and how they take the animal's picture offers (`seeTaste`). One read.
+/// (SHOWCASE: `capped`, today's few feature offers are made: showcaseCapped.)
+export async function loadNextTaste(
+  admin: Admin,
+  userId: string,
+  speciesProfileId: string,
+  now = new Date(),
+): Promise<{ letPass: NextType[]; seeLikes: boolean; capped?: boolean }> {
   try {
     const since = new Date(now.getTime() - NEXT_LET_PASS_DAYS * 86_400_000).toISOString();
     const { data, error } = await admin.from("animal_chat_next_events")
-      .select("type, event")
+      .select("type, event, created_at")
       .eq("user_id", userId)
       .eq("species_profile_id", speciesProfileId)
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(60);
-    if (error || !Array.isArray(data)) return [];
-    return offersLetPass(data);
+    if (error || !Array.isArray(data)) return { letPass: [], seeLikes: false };
+    return { letPass: offersLetPass(data, now), seeLikes: seeTaste(data, now).likes, capped: showcaseCapped(data, now) };
   } catch {
-    return [];
+    return { letPass: [], seeLikes: false };
   }
 }
 
