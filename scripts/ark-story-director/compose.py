@@ -322,6 +322,106 @@ def wrapped_centred(d, s, f, y, fill, max_w=900, stroke=5):
     return y + len(rows) * int(f.size * 1.22)
 
 
+# ------------------------------------------------------------------ captions (owner 12-19: fewer words, one word at a time)
+EMPHATIC = {"mine", "all", "him", "big", "eats", "everybody", "nobody", "wrong", "seeds", "birds", "never", "always", "everything",
+            "nothing", "alone", "home", "help", "run", "stop", "no", "yes", "love", "fair", "thanks", "neighbour", "neighbor"}
+BREAK_BEFORE = {"and", "but", "so", "or", "because", "then", "when", "if", "you", "i'm", "that's", "the"}
+CAP_FONT = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"
+CAP_HEAVY = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
+
+
+def bare(w):
+    return w.strip(".,!?;:\"'()[]…-—").lower()
+
+
+def emphatic(w):
+    b = bare(w)
+    letters = [c for c in w if c.isalpha()]
+    return (len(letters) >= 2 and all(c.isupper() for c in letters)) or w.rstrip().endswith("!") or b in EMPHATIC
+
+
+def caption_chunks(words, who, max_words=4):
+    """1-4 words a caption, broken at the phrase's own boundaries (after a comma, a stop, a pause; before a conjunction)."""
+    chunks, cur = [], []
+    for i, w in enumerate(words):
+        if cur and (len(cur) >= max_words or (bare(w["w"]) in BREAK_BEFORE and len(cur) >= 2)):
+            chunks.append(cur)
+            cur = []
+        cur.append(w)
+        if w["w"].rstrip().endswith((".", ",", "!", "?", "…", "-", "—", ";", ":")) or (i + 1 < len(words) and words[i + 1]["t0"] - w["t1"] > 0.35):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    out = []
+    for j, c in enumerate(chunks):
+        nxt = chunks[j + 1][0]["t0"] if j + 1 < len(chunks) else c[-1]["t1"] + 0.3
+        out.append({"who": who, "t0": c[0]["t0"] - 0.04, "t1": min(nxt, c[-1]["t1"] + 0.6), "words": c})
+    return out
+
+
+def draw_caption(img, chunk, t, colour, name, y_mid):
+    """The chunk centred in the lower middle: the word being said pops (the speaker's colour, ~115-125% with a quick ease,
+    an emphatic word heavier and bigger), the rest white and a little dimmed; a strong outline and a soft shadow; at most
+    two short lines; the speaker's name small above."""
+    base = 76
+    f_reg, f_hot, f_emph = font(base, CAP_FONT), font(int(base * 1.16), CAP_FONT), font(int(base * 1.3), CAP_HEAVY)
+    probe = ImageDraw.Draw(img)
+    words = chunk["words"]
+    space = text_w(probe, " ", f_reg)
+    widths = [text_w(probe, w["w"], f_reg) for w in words]
+    rows, cur, cur_w = [], [], 0
+    for i, wd in enumerate(widths):
+        if cur and cur_w + space + wd > 860:
+            rows.append(cur)
+            cur, cur_w = [], 0
+        cur_w = cur_w + (space if cur else 0) + wd
+        cur.append(i)
+    rows.append(cur)
+    rows = rows[:2]
+    line_h = int(base * 1.32)
+    top = y_mid - (len(rows) * line_h) // 2
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    if name:
+        nf = font(34)
+        nw = text_w(ld, name, nf)
+        ny = top - 58
+        sd.text(((W - nw) / 2 + 3, ny + 4), name, font=nf, fill=(0, 0, 0, 150))
+        ld.text(((W - nw) / 2, ny), name, font=nf, fill=colour + (255,), stroke_width=4, stroke_fill=(0, 0, 0, 255))
+    for r, row in enumerate(rows):
+        # (each word in its own font now: the one being said bigger; laid out on its real width, so nothing overlaps)
+        styled = []
+        for i in row:
+            w = words[i]
+            now = w["t0"] <= t < max(w["t1"], w["t0"] + 0.12)
+            said = t >= w["t1"]
+            emph = emphatic(w["w"])
+            if now:
+                k = min(1.0, (t - w["t0"]) / 0.09)
+                k = k * k * (3 - 2 * k)
+                scale = 1.3 if emph else 1.16
+                f = font(int(base * (1 + (scale - 1) * k)), CAP_HEAVY if emph else CAP_FONT)
+                fill = colour + (255,)
+            else:
+                f = f_reg
+                fill = (235, 235, 235, 255) if said else (205, 205, 205, 235)
+            styled.append((w["w"], f, fill, now, text_w(ld, w["w"], f)))
+        gap = space * 1.05
+        total = sum(x[4] for x in styled) + gap * (len(styled) - 1)
+        x = (W - total) / 2
+        y = top + r * line_h
+        for word, f, fill, now, ww in styled:
+            yy = y + (base - f.size) * 0.55
+            sd.text((x + 4, yy + 6), word, font=f, fill=(0, 0, 0, 170))
+            ld.text((x, yy), word, font=f, fill=fill, stroke_width=8 if now else 7, stroke_fill=(0, 0, 0, 255))
+            x += ww + gap
+    out = Image.alpha_composite(img.convert("RGBA"), shadow.filter(ImageFilter.GaussianBlur(6)))
+    return Image.alpha_composite(out, layer).convert("RGB")
+
+
 def main(rd):
     cut = json.load(open(f"{rd}/cut.json"))
     plan = json.load(open(f"{rd}/shots.json"))
@@ -336,9 +436,12 @@ def main(rd):
     os.makedirs(f"{work}/norm")
     os.makedirs(f"{work}/frames")
 
-    # ---- picture: each shot to its exact length (the turn slowed), then one stream
+    # ---- picture: the staged film (STAGED-SCENES: one directed take, `stage.mjs`), else each shot to its exact length
+    # (the turn slowed), then one stream
+    staged = os.path.join(rd, "staged", "film.mp4") if os.path.exists(os.path.join(rd, "staged", "film.mp4")) else None
+    screens = json.load(open(os.path.join(rd, "staged", "screens.json"))) if staged and os.path.exists(os.path.join(rd, "staged", "screens.json")) else None
     listing = []
-    for s in shots:
+    for s in ([] if staged else shots):
         src = f"{rd}/shots/shot-{s['i']:02d}.mp4"
         dst = f"{work}/norm/{s['i']:02d}.mp4"
         frames = int(round(s["seconds"] * FPS))
@@ -352,7 +455,14 @@ def main(rd):
     grade = ("eq=contrast=1.07:saturation=1.12:gamma=0.98,"
              "colorbalance=rs=-0.03:gs=-0.01:bs=0.04:rh=0.015:gh=0.005:bh=-0.015,"
              "vignette=angle=PI/4.8")
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
+    if staged:
+        # (the staged set is lit by the beat's preset already: a lighter hand, the mid-tones lifted a little, a soft vignette)
+        grade = ("eq=contrast=1.05:saturation=1.1:gamma=1.1,"
+                 "colorbalance=rs=-0.02:gs=-0.01:bs=0.03:rh=0.02:gh=0.008:bh=-0.012,"
+                 "vignette=angle=PI/6")
+        run(["ffmpeg", "-y", "-v", "error", "-i", staged, "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
+    else:
+        run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
     frames = sorted(os.listdir(f"{work}/frames"))
     body = len(frames)
     end_frames = int(END_CARD * FPS)
@@ -369,10 +479,7 @@ def main(rd):
             continue
         off = line_at[line["k"]] - line["t0"]
         words = [{"w": w["w"], "t0": w["t0"] + off, "t1": w["t1"] + off} for w in line["words"]]
-        for i in range(0, len(words), 5):
-            part = words[i:i + 5]
-            end = words[i + 5]["t0"] if i + 5 < len(words) else part[-1]["t1"] + 0.25
-            chunks.append({"who": line["speaker"], "t0": part[0]["t0"] - 0.05, "t1": end, "words": part, "first": i == 0})
+        chunks.extend(caption_chunks(words, line["speaker"]))
     big, cap, small, tag = font(88), font(66), font(30), font(34)
     mono = ImageFont.truetype(MONO, 36)
     turn = next((x for x in shots if x.get("slowmo")), None)
@@ -384,6 +491,19 @@ def main(rd):
         for key, k0 in ((sh["speaker"], 0), ((beat.get("with") or {}).get("key"), 1)):
             if key and key in cast and key not in intro and not sh.get("establishing"):
                 intro[key] = (sh, k0)
+    # (STAGED-SCENES: each character's tag from the first moment it speaks with its head in the picture)
+    staged_intro = {}
+    if screens:
+        for line in sorted(tl["lines"], key=lambda x: line_at.get(x["k"], 1e9)):
+            key = line["speaker"]
+            if key in staged_intro or key not in cast or line["k"] not in line_at:
+                continue
+            f0 = int(line_at[line["k"]] * FPS)
+            for f in range(f0, min(f0 + 60, len(screens["frames"]))):
+                fr = screens["frames"][f]
+                if fr and fr.get(key):
+                    staged_intro[key] = f / FPS
+                    break
     out_dir = f"{work}/final"
     os.makedirs(out_dir)
     poster = None
@@ -413,17 +533,12 @@ def main(rd):
                 d.text((x0 + 26, y0 + 13), m, font=mono, fill=(255, 255, 255))
             cur = [c for c in chunks if c["t0"] <= t < c["t1"]][-1:]
             for c in cur:
-                words = [(w["w"], w["t0"] <= t) for w in c["words"]]
-                rows = wrap(d, words, cap, 920)
-                y = int(H * 0.66)
-                if c["who"] == "narrator":
-                    draw_words(d, rows, cap, y, (230, 230, 230))
-                else:
-                    name = cast[c["who"]]["name"].upper()
-                    centred(d, name, tag, y - 58, colour[c["who"]], 4)
-                    draw_words(d, rows, cap, y, colour[c["who"]])
+                who_colour = (230, 230, 230) if c["who"] == "narrator" else colour[c["who"]]
+                name = None if c["who"] == "narrator" else cast[c["who"]]["name"].upper()
+                img = draw_caption(img, c, t, who_colour, name, int(H * 0.71))
+                d = ImageDraw.Draw(img)
             # WHO'S WHO (owner 12-19): a name tag over each character the first time it is on screen, for 2.6 s
-            for key, (sh, k0) in intro.items():
+            for key, (sh, k0) in ({} if screens else intro).items():
                 if not (sh["start"] + 0.2 <= t < sh["start"] + min(2.8, sh["seconds"])):
                     continue
                 q = qc.get(sh["i"], {}).get("screens") or []
@@ -440,6 +555,27 @@ def main(rd):
                 y0 = min(max(py - 30, 200), H * 0.58)
                 od.rounded_rectangle([x0, y0, x0 + tw + 36, y0 + 56], radius=14, fill=(8, 12, 20, 200))
                 od.polygon([(px - 12, y0 + 56), (px + 12, y0 + 56), (px, y0 + 76)], fill=(8, 12, 20, 200))
+                img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+                d = ImageDraw.Draw(img)
+                d.text((x0 + 18, y0 + 9), label, font=tag, fill=colour[key])
+            # (STAGED-SCENES: over its head as the staged film drew it, from its first line on)
+            for key, t_in in (staged_intro if screens else {}).items():
+                if not (t_in <= t < t_in + 2.4):
+                    continue
+                fr = screens["frames"][i] if i < len(screens["frames"]) else None
+                pos = fr.get(key) if fr else None
+                if not pos:
+                    continue
+                px, py = (pos[0] + 1) / 2 * W, (1 - pos[1]) / 2 * H - 120
+                label = cast[key]["name"].upper()
+                tw = text_w(d, label, tag)
+                ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
+                od = ImageDraw.Draw(ov)
+                x0 = min(max(px - tw / 2 - 18, 24), W - tw - 60)
+                y0 = min(max(py - 30, 200), H * 0.56)
+                od.rounded_rectangle([x0, y0, x0 + tw + 36, y0 + 56], radius=14, fill=(8, 12, 20, 200))
+                if abs(px - (x0 + tw / 2 + 18)) < tw / 2 + 10:
+                    od.polygon([(px - 12, y0 + 56), (px + 12, y0 + 56), (px, y0 + 76)], fill=(8, 12, 20, 200))
                 img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
                 d = ImageDraw.Draw(img)
                 d.text((x0 + 18, y0 + 9), label, font=tag, fill=colour[key])

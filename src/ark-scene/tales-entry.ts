@@ -20,6 +20,8 @@ import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformI
 import {Raycaster, type BufferGeometry, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
 import {flattenSmears} from "@/ark-scene/tales-skin";
 import {microDecor} from "@/ark-scene/micro-decor";
+import {arkBodiesSpan} from "@/ark-scene/replay/fill";
+import {setGrassClearings} from "@/ark-scene/grass-clear";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -27,8 +29,10 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
 export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"};
-export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
+export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}; /** STAGED-SCENES: each in a slot of its own, so no cast member is laid out as another's follower (a group's birds flew off to keep with their "leader"). */ ownGroups?: boolean};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
+/** STAGED-SCENES: the director's blocking of a frame, by actor (its pinned pose's fields). */
+type Moves = Record<string, Partial<{x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string; beat: string; air: unknown; lift: number}>>;
 type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number; line?: number} | null};
 
 function castId(i: number): string {
@@ -72,7 +76,7 @@ async function main() {
     (globalThis as {__arkQuality?: string}).__arkQuality = params.get("q") ?? params.get("quality") ?? "medium";
     const stage = (await (await fetch(`./stage.json?${Date.now()}`)).json()) as TaleStage;
     const template = fixture.animals[0];
-    const animals: Raw[] = stage.cast.map((c, i) => ({...template, id: castId(i), species_profile_id: speciesId(i), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: stage.zone, activity: stage.activity ?? "any", sociality: "solitary", slot: 0, slot_rank: i}) as Raw);
+    const animals: Raw[] = stage.cast.map((c, i) => ({...template, id: castId(i), species_profile_id: speciesId(i), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: stage.zone, activity: stage.activity ?? "any", sociality: "solitary", ...(stage.ownGroups ? {slot: i, slot_rank: 0} : {slot: 0, slot_rank: i})}) as Raw);
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");
     let ready = false;
@@ -286,6 +290,8 @@ async function main() {
         if (!s) return m;
         return {x: m.x + Math.sin(s.yaw) * L * 0.38, y: m.y + L * 0.12, z: m.z + Math.cos(s.yaw) * L * 0.38};
     };
+    /** STAGED-SCENES: the grass's bare rounds on the lens's way (re-applied every frame: the props lane writes them too). */
+    let grassRounds: Array<{x: number; z: number; inner: number; outer: number}> = [];
     let clearSpec: {eyes: Array<{x: number; z: number}>; subjects: string[]} | null = null;
     /**
      * The shot's set dressing applied (again): the scene re-lays its flora as the world steps (its chunks stream), so
@@ -431,6 +437,53 @@ async function main() {
         skins: () => skinLog,
         /** Round 3c: how many lamp-post meshes and glows the film hid. */
         lamps: () => lampsHidden,
+        /**
+         * STAGED-SCENES (story films, owner 12-19: "the chipmunk doesn't nibble at the ground or move around"): the director's
+         * blocking for this frame, each actor's pinned pose moved (where it is, its heading, whether it moves, is aloft, and
+         * what it is doing and its beat: a graze's bite, a run, a flight), so the scene's own rig picks the clip for it.
+         */
+        block: (moves: Moves) => {
+            for (const [id, m] of Object.entries(moves)) {
+                const p = poses[id];
+                if (!p || !m) continue;
+                // (no height given: on the ground where it now is, lifted by `lift` (a bird a little up off it))
+                const {lift, ...rest} = m as typeof m & {lift?: number};
+                const y = rest.y ?? (rest.x !== undefined || rest.z !== undefined || lift !== undefined ? ground(rest.x ?? p.x, rest.z ?? p.z) + (lift ?? 0) : p.y);
+                poses[id] = {...p, ...rest, y} as typeof p;
+                const q = poses[id];
+                spots[id] = {x: q.x, y: q.y, z: q.z, yaw: q.yaw};
+            }
+        },
+        /** STAGED-SCENES: the light of a beat (its hour, the lens's exposure and fill) and the lens's focus (shallow depth of field). */
+        light: (hours: number, gain = 1, fill = 1) => {
+            handle.setHours(hours);
+            handle.setExposure?.(gain, fill);
+        },
+        focus: (distance: number | null, aperture = 0.55) => handle.filmFocus?.(distance === null ? null : {distance, aperture}),
+        /** STAGED-SCENES: a body act (strike, crouch, rear, bow, stoop) through the body layer. */
+        act: (id: string, kind: "strike" | "crouch" | "bow" | "rear" | "stoop", seconds = 1.2) => debug.anim?.act(id, kind, {seconds}),
+        /** STAGED-SCENES: the rig's clips for a kind (what the director may ask of it). */
+        clips: (slug: string) => ((window as unknown as {__arkDebug?: {rigClips?: (s: string) => string[]}}).__arkDebug?.rigClips?.(slug) ?? []),
+        /** STAGED-SCENES: each actor's box on screen now (-1..1: x0, x1, y0, y1), its clip, and where it is drawn. */
+        sample: () => {
+            const c = debug.camera as unknown as {fov: number; aspect: number} & Camera;
+            const view = handle.view();
+            return Object.fromEntries(ids.map((id) => {
+                const at = handle.locate(id);
+                // (the drawn middle is only kept up while the model is in the picture: off it, where it was last drawn; the
+                // pinned pose is where the director has it now, which the drawn model follows within a few frames: the box
+                // and the head on screen are measured on the pin, the drawn place is kept for the motion checks)
+                const p = poses[id];
+                const L = Math.max(at?.length ?? lengthOf(id), 0.05);
+                const h = Math.max(at?.height ?? L * 0.5, 0.03);
+                const span = p ? arkBodiesSpan(view, [{x: p.x, y: p.y + h * 0.5, z: p.z, yaw: p.yaw, length: L, height: h}], c.aspect, c.fov) : null;
+                const hp = p ? new Vector3(p.x + Math.sin(p.yaw) * L * 0.38, p.y + h * 0.85, p.z + Math.cos(p.yaw) * L * 0.38).project(c) : null;
+                const r = debug.rigState(id) as {clip?: string | null} | null;
+                return [id, {span: span ? span.map((v) => +v.toFixed(3)) : null, head: hp ? [+hp.x.toFixed(3), +hp.y.toFixed(3), +hp.z.toFixed(4)] : null, clip: r?.clip ?? null,
+                    pin: p ? {x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), yaw: +p.yaw.toFixed(3), length: +L.toFixed(3), height: +h.toFixed(3)} : null,
+                    at: at ? {x: +at.x.toFixed(3), y: +at.y.toFixed(3), z: +at.z.toFixed(3), yaw: +at.yaw.toFixed(3), length: +at.length.toFixed(3), height: +at.height.toFixed(3), shown: at.shown !== false} : null}];
+            }));
+        },
         frame: async (dt: number, view: View, faces: Record<string, Face>) => {
             if (++skinTick % 30 === 0) cleanSkins();
             for (const id of ids) {
@@ -458,9 +511,11 @@ async function main() {
             debug.camera.updateProjectionMatrix();
             handle.setView(view);
             applyClear();
+            if (grassRounds.length) setGrassClearings(grassRounds);
             await frames(1);
             handle.setView(view);
             applyClear();
+            if (grassRounds.length) setGrassClearings(grassRounds);
             await frames(1);
             return true;
         },
@@ -477,9 +532,17 @@ async function main() {
             return Object.fromEntries(Object.entries(jaws).map(([k, v]) => [k, {max: Math.max(0, ...v), frames: v.length}]));
         },
         /** The world on by `dt` s, the faces of the performance at its time `t` (s), the camera at `view`; returns the faces. */
-        frameAt: async (t: number, dt: number, view: View) => {
+        frameAt: async (t: number, dt: number, view: View, moves?: Moves, over?: Record<string, Partial<Face> & {pitchAdd?: number; yawAdd?: number}>) => {
             sceneT = t - dt;
-            const faces = performing ? performAt(performing, t) : {};
+            // (STAGED-SCENES: the director's blocking for this frame first, then the faces with its overrides: whom each
+            // looks at off its lines (the chipmunk up at the buzzard), and a head lifted or turned on top of the mood)
+            if (moves) api.block(moves);
+            const faces: Record<string, Face> = performing ? (performAt(performing, t) as unknown as Record<string, Face>) : {};
+            for (const [id, o] of Object.entries(over ?? {})) {
+                const f = faces[id] ?? {jaw: 0, lids: 0.05, look: null, yaw: 0, pitch: 0, weight: 0.9, cue: null};
+                const {pitchAdd, yawAdd, ...rest} = o;
+                faces[id] = {...f, ...rest, pitch: (rest.pitch ?? f.pitch) + (pitchAdd ?? 0), yaw: (rest.yaw ?? f.yaw) + (yawAdd ?? 0)};
+            }
             await api.frame(dt, view, faces);
             return faces;
         },
@@ -508,6 +571,33 @@ async function main() {
                 })),
                 subjects
             };
+            // (STAGED-SCENES: the grass tufts and fallen leaves too, which are not the instanced flora: bare rounds along the
+            // lens's way to each subject (the near half of it), so no blade stands across a close-up; the leaf cards and the
+            // ground's standing plants dissolved in the lens's cone, as the replay shot does)
+            const rounds: Array<{x: number; z: number; inner: number; outer: number}> = [];
+            const plants: Array<{x: number; z: number; r: number}> = [];
+            for (const eye of clearSpec.eyes.slice(0, 1)) {
+                for (const id of subjects) {
+                    const at = handle.locate(id);
+                    if (!at) continue;
+                    const dx = at.x - eye.x;
+                    const dz = at.z - eye.z;
+                    const len = Math.hypot(dx, dz);
+                    const steps = Math.min(6, Math.max(1, Math.ceil(len / 0.5)));
+                    for (let k = 0; k < steps; k++) {
+                        const f = (k + 0.5) / steps;
+                        // (short of the animal's feet by half its length: the grass it stands in stays)
+                        if (len * (1 - f) < Math.max(at.length * 0.6, 0.12)) continue;
+                        const r = 0.18 + 0.12 * (1 - f) * Math.min(len, 3);
+                        rounds.push({x: eye.x + dx * f, z: eye.z + dz * f, inner: r, outer: r * 1.6});
+                        plants.push({x: eye.x + dx * f, z: eye.z + dz * f, r: r * 1.4});
+                    }
+                }
+            }
+            grassRounds = rounds.slice(0, 14);
+            setGrassClearings(grassRounds);
+            handle.setGroundClear?.(plants.length ? plants : null);
+            handle.setNearCone?.(views.length ? {tan: 0.35, end: Math.max(views[0].distance * 0.75, 0.1)} : null);
             return applyClear();
         },
         /**

@@ -1,0 +1,75 @@
+/**
+ * STAGED-SCENES: the story films' stage page (development only). Builds the talking tales' stage
+ * (`src/ark-scene/tales-entry.ts`: a cast-only scene in a real habitat on a controlled clock) into `.ark-golden/stage/`,
+ * serves it with the scene's art and opens it in Chrome. Nothing here deploys; the live Ark is never touched.
+ *
+ *   const {page, close} = await openStage(stage, {quality: "high"});
+ */
+import {createServer} from "node:http";
+import {existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+import {build} from "esbuild";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+export async function openStage(stage, {quality = "high", width = 1080, height = 1920, log = () => {}} = {}) {
+    const site = path.join(root, ".ark-golden", "stage");
+    mkdirSync(site, {recursive: true});
+    if (!existsSync(path.join(root, "public", "ark", "ark-town-worker.js"))) throw new Error("public/ark has no workers: run `node scripts/build-ark-bundle.mjs` first");
+    await build({
+        entryPoints: [path.join(root, "src/ark-scene/tales-entry.ts")],
+        outfile: path.join(site, "tales-scene.js"),
+        bundle: true,
+        format: "iife",
+        platform: "browser",
+        target: ["es2020"],
+        minify: true,
+        tsconfig: path.join(root, "tsconfig.json"),
+        define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify("stage"), "process.env.ARK_GPU": JSON.stringify("webgl")},
+        banner: {js: "var process = globalThis.process || {env: {}};"},
+        jsx: "automatic",
+        loader: {".json": "json"},
+        logLevel: "warning"
+    });
+    writeFileSync(path.join(site, "tales.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ark story stage</title>
+<style>html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}#ark{position:fixed;inset:0}</style>
+</head><body><div id="ark"></div><script src="./tales-scene.js"></script></body></html>`);
+    writeFileSync(path.join(site, "stage.json"), JSON.stringify(stage));
+    const TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".wasm": "application/wasm", ".ktx2": "image/ktx2", ".glb": "model/gltf-binary"};
+    const server = createServer((request, response) => {
+        const url = new URL(request.url, "http://localhost");
+        const folder = url.pathname.startsWith("/ark/") ? path.join(root, "public") : site;
+        const file = path.join(folder, path.normalize(decodeURIComponent(url.pathname)).replace(/^\/+/, "") || "tales.html");
+        if (!file.startsWith(folder) || !existsSync(file) || !statSync(file).isFile()) return void response.writeHead(404).end();
+        response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${server.address().port}/tales.html?q=${quality}`;
+    const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
+    const args = ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
+    let browser;
+    try {
+        browser = await chromium.launch({channel: "chrome", headless: true, args});
+    } catch {
+        const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+        const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
+        browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args});
+    }
+    const page = await (await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1})).newPage();
+    page.on("console", (m) => {
+        const t = m.text();
+        if (/\[tales\]|rror/.test(t) && !/favicon|404/.test(t)) log("page:", t.slice(0, 300));
+    });
+    page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
+    await page.goto(url);
+    await page.waitForFunction(() => window.__talesReady || window.__talesError, null, {timeout: 300_000});
+    const err = await page.evaluate(() => window.__talesError ?? null);
+    if (err) throw new Error(err);
+    return {page, close: async () => {
+        await browser.close().catch(() => undefined);
+        server.close();
+    }};
+}

@@ -1,0 +1,554 @@
+#!/usr/bin/env node
+/**
+ * STAGED-SCENES (owner 12-19 on Home Alone v1: "visuals are poor, the chipmunk doesn't nibble at the ground or move
+ * around and doesn't accurately do what's in the script; sometimes when the voice changes it doesn't show the correct
+ * animal; if there are multiple it should show them together talking to each other"; "and no mouth movements").
+ *
+ * A story film's STAGED mode, render only (development and the Mac job; the live Ark and players' animals are never
+ * touched): the cast is set down together on a small film set in its real habitat (the talking tales' stage,
+ * `src/ark-scene/tales-entry.ts`: a cast-only scene on a controlled clock, the habitat's own ground, plants and light),
+ * and every beat is DIRECTED:
+ *
+ *   blocking   each actor's marks and moves per beat from its species' real behaviour: a graze (the rig's own graze
+ *              clip, or the Roblox act clip where the rig lacked one), a scurry or a hop to the next mark (the rig's
+ *              run and walk paced by its speed), a freeze and a look round, a perch, a take-off, a swoop and a landing
+ *              (the rig's takeoff, flap and glide); always forward along its way, never a jump
+ *   faces      each speaker's jaw or beak from its own line's voice (`talk-face.ts` jawFromEnvelope: the shader's jaw
+ *              hinge on the Ark model, on top of whatever clip plays), shut between lines; blinks, its line's mood in
+ *              the lids and chin; it looks at whom it talks to and the listener at it (look-at), and the director's
+ *              extra looks (the chipmunk up at the buzzard)
+ *   light      the emotion map's preset per beat (a golden morning, a warm day, dusk with fill), no rain
+ *   camera     establishing wide, two-shots when two interact, shot/reverse-shot and over-the-shoulder for an exchange,
+ *              close-ups for feelings; the speaker always on screen during its line; one side of the action (180°);
+ *              a shallow depth of field on whom the shot is about; slow push-ins
+ *   checks     per shot (re-shot on a fail, up to --passes): the speaker in the picture and big enough during its line,
+ *              its mouth moving (the jaw signal's spread), the directed clip really playing, no backwards motion, no
+ *              teleport, the picture bright enough
+ *
+ *   node scripts/ark-story-director/stage.mjs --render <dir: cut.json, scene-plan.json, voice/> --direction <direction.json> --out <dir>
+ *        [--quality high] [--passes 2] [--clips] [--until <seconds>]
+ *
+ * Writes <out>/frames/*.jpg, <out>/film.mp4 (the picture, the body's exact length), <out>/stage-qc.json (per shot),
+ * <out>/screens.json (each cast member's head on screen per frame, for the edit's name tags), <out>/shots.json.
+ * Run through heavy.sh.
+ */
+import {spawnSync} from "node:child_process";
+import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import path from "node:path";
+import {openStage} from "./stage-page.mjs";
+
+const arg = (name, fallback) => {
+    const at = process.argv.indexOf(`--${name}`);
+    return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
+};
+const flag = (name) => process.argv.includes(`--${name}`);
+const FPS = 30;
+const W = 1080;
+const H = 1920;
+const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
+
+const rd = path.resolve(arg("render", ""));
+const out = path.resolve(arg("out", path.join(rd, "staged")));
+const direction = JSON.parse(readFileSync(path.resolve(arg("direction", "")), "utf8"));
+const cut = JSON.parse(readFileSync(path.join(rd, "cut.json"), "utf8"));
+const plan = JSON.parse(readFileSync(path.join(rd, "scene-plan.json"), "utf8"));
+mkdirSync(out, {recursive: true});
+
+// ------------------------------------------------------------------ the script's lines on the film's clock
+const cutLines = cut.beats.flatMap((b) => b.lines);
+const EMOTION = [[/whisper/, "whisper"], [/shout|angry|furious/, "indignant"], [/laugh|giggl|chuckl/, "laughing"], [/sad|soft|quiet/, "sad"], [/nervous|scared|panic|gasp/, "scared"], [/smug|sly|smirk/, "sly"], [/surpris/, "surprised"], [/excit/, "excited"]];
+const emotionOf = (direction) => {
+    const d = (direction ?? []).join(" ").toLowerCase();
+    for (const [re, e] of EMOTION) if (re.test(d)) return e;
+    return "neutral";
+};
+const lines = plan.beats.flatMap((b) => b.lines.map((l) => ({...l, beat: b.i, t0: l.at, t1: l.at + l.seconds, text: cutLines[l.k]?.text ?? "", emotion: direction.emotions?.[l.k] ?? emotionOf(cutLines[l.k]?.direction)})));
+const body = plan.body;
+const until = Number(arg("until", String(body)));
+const nFrames = Math.round(Math.min(body, until) * FPS);
+
+// ------------------------------------------------------------------ each speaker's voice loudness per frame
+function pcm(file) {
+    const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", "48000", "-"], {maxBuffer: 1 << 30});
+    if (r.status !== 0) throw new Error(`ffmpeg could not read ${file}`);
+    return new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.byteLength / 4);
+}
+const rms = {};
+for (const l of lines) {
+    const file = path.join(rd, "voice", `line-${String(l.k).padStart(2, "0")}.wav`);
+    if (!existsSync(file)) throw new Error(`no voice for line ${l.k}: ${file}`);
+    const s = pcm(file);
+    const per = 48000 / FPS;
+    const arr = (rms[l.speaker] ??= new Array(Math.round(body * FPS) + FPS).fill(0));
+    const f0 = Math.round(l.at * FPS);
+    for (let i = 0; i * per < s.length && f0 + i < arr.length; i++) {
+        let q = 0;
+        const a = Math.floor(i * per);
+        const b = Math.min(s.length, Math.floor((i + 1) * per));
+        for (let j = a; j < b; j++) q += s[j] * s[j];
+        arr[f0 + i] = Math.max(arr[f0 + i], Math.sqrt(q / Math.max(b - a, 1)));
+    }
+}
+
+// ------------------------------------------------------------------ the stage
+const castKeys = direction.cast.map((c) => c.key);
+const stage = {ownGroups: true, zone: direction.zone ?? cut.zone, hours: direction.light?.[0]?.hours ?? 8, date: direction.date ?? 1781107200, centre: direction.centre,
+    cast: direction.cast.map((c) => ({slug: c.slug, name: c.name ?? c.key, mark: c.mark, lift: c.lift}))};
+const {page, close} = await openStage(stage, {quality: arg("quality", "high"), log});
+const T = (fn, ...a) => page.evaluate(fn, ...a);
+if (flag("clips")) {
+    for (const c of direction.cast) log(c.slug, JSON.stringify(await T((s) => window.__tales.clips(s), c.slug)));
+}
+const placed = await T(([c, r]) => window.__tales.place(c, r), [direction.centre, direction.rot ?? 0]);
+const ids = placed.cast.map((c) => c.id);
+const idOf = Object.fromEntries(castKeys.map((k, i) => [k, ids[i]]));
+const keyOf = Object.fromEntries(castKeys.map((k, i) => [ids[i], k]));
+const slugOf = Object.fromEntries(direction.cast.map((c) => [c.key, c.slug]));
+const clipsOf = {};
+for (const c of direction.cast) clipsOf[c.key] = new Set(await T((s) => window.__tales.clips(s), c.slug));
+log("clips", JSON.stringify(Object.fromEntries(Object.entries(clipsOf).map(([k, v]) => [k, [...v]]))));
+const rot = direction.rot ?? 0;
+const C = direction.centre;
+const ax = {x: Math.cos(rot), z: -Math.sin(rot)};
+const tw = {x: Math.sin(rot), z: Math.cos(rot)};
+const sideAz = Math.atan2(tw.x, tw.z);
+const ground = async (x, z) => T(([a, b]) => window.__tales.ground(a, b), [x, z]);
+/** A mark (a name in the direction's `marks`, or {u, v[, h]}) on the ground (h: metres above it). */
+const markCache = new Map();
+async function mark(m) {
+    const spec = typeof m === "string" ? direction.marks[m] : m;
+    if (!spec) throw new Error(`no mark ${JSON.stringify(m)}`);
+    const key = JSON.stringify(spec);
+    if (markCache.has(key)) return markCache.get(key);
+    const x = C.x + ax.x * spec.u + tw.x * spec.v;
+    const z = C.z + ax.z * spec.u + tw.z * spec.v;
+    const p = {x, z, g: await ground(x, z), h: spec.h ?? 0};
+    markCache.set(key, p);
+    return p;
+}
+const angle = (d) => {
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return d;
+};
+const smooth = (u) => u * u * (3 - 2 * u);
+
+// ------------------------------------------------------------------ the world's clock (slow motion: the world runs slower than the film)
+const rateAt = (t) => (direction.slowmo ?? []).find((s) => t >= s.from && t < s.to)?.rate ?? 1;
+/** The world's time at film time t (the direction's times are film times; the world lags through a slow-motion stretch). */
+function worldOf(t) {
+    let w = t;
+    for (const s of direction.slowmo ?? []) if (t > s.from) w -= (Math.min(t, s.to) - s.from) * (1 - s.rate);
+    return w;
+}
+
+// ------------------------------------------------------------------ the blocking
+/**
+ * Each actor's segments (direction.blocking[key]: [{t, do, at, to, dur, face, apex, h}]), resolved to world points once.
+ * `do`: graze | stand | scan | freeze | crouch | run | hop | walk | fly | perch | sit. A move (run, hop, walk, fly) goes
+ * from where the last segment left it to `to` over `dur` (s); the others hold at `at` (or where it is).
+ */
+const blocking = {};
+for (const key of castKeys) {
+    const segs = [...(direction.blocking[key] ?? [])].sort((a, b) => a.t - b.t);
+    const outSegs = [];
+    let here = await mark(direction.cast.find((c) => c.key === key).markName ?? direction.cast.find((c) => c.key === key).mark);
+    let yaw = null;
+    for (const s of segs) {
+        const seg = {...s, t: worldOf(s.t), dur: s.dur === undefined ? undefined : worldOf(s.t + s.dur) - worldOf(s.t)};
+        if (["run", "hop", "walk", "fly"].includes(s.do)) {
+            seg.from = here;
+            seg.to = await mark(s.to);
+            here = seg.to;
+        } else if (s.at) here = await mark(s.at);
+        seg.here = here;
+        if (s.face) seg.facePoint = typeof s.face === "string" && idOf[s.face] ? {actor: s.face} : typeof s.face === "number" ? {yaw: s.face} : await mark(s.face);
+        outSegs.push(seg);
+    }
+    blocking[key] = outSegs;
+}
+/** Where the last drawn frame had each actor (for facing an actor). */
+let lastAt = {};
+function headingOf(key, seg, fallback) {
+    const f = seg.facePoint;
+    if (!f) return fallback;
+    if (f.yaw !== undefined) return rot + f.yaw;
+    const p = f.actor ? lastAt[idOf[f.actor]] : f;
+    if (!p) return fallback;
+    return Math.atan2(p.x - seg.here.x, p.z - seg.here.z);
+}
+const heldYaw = {};
+/** An actor's pose at film time t: its pinned pose's fields, the beat that drives its clip, and its face overrides. */
+function poseAt(key, t) {
+    const segs = blocking[key];
+    let k = -1;
+    for (let i = 0; i < segs.length; i++) if (segs[i].t <= t) k = i;
+    const s = segs[Math.max(k, 0)];
+    if (!s) return null;
+    if (k < 0) return {x: s.here.x, z: s.here.z, lift: s.here.h, yaw: heldYaw[key] ?? rot, moving: false, aloft: false, doing: "watch", beat: "pause", over: {}};
+    const over = {};
+    const prevYaw = heldYaw[key] ?? rot;
+    if (["run", "hop", "walk", "fly"].includes(s.do)) {
+        const dur = Math.max(s.dur ?? 1, 0.2);
+        const u = Math.min(Math.max((t - s.t) / dur, 0), 1);
+        const e = s.do === "fly" ? u : smooth(u);
+        const yaw = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
+        heldYaw[key] = u >= 1 ? headingOf(key, s, yaw) : yaw;
+        const x = s.from.x + (s.to.x - s.from.x) * e;
+        const z = s.from.z + (s.to.z - s.from.z) * e;
+        if (s.do === "fly") {
+            const y0 = s.from.g + s.from.h;
+            const y1 = s.to.g + s.to.h;
+            const apex = s.apex ?? 0;
+            const y = y0 + (y1 - y0) * e + apex * 4 * e * (1 - e);
+            const landed = u >= 1;
+            const stage = u < 0.15 ? "climb" : u > 0.8 ? "glide_in" : "cruise";
+            return {x, z, y, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
+        }
+        const moving = u < 1;
+        return {x, z, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
+    }
+    const yaw = headingOf(key, s, prevYaw);
+    heldYaw[key] = yaw;
+    const base = {x: s.here.x, z: s.here.z, lift: s.here.h, yaw, moving: false, aloft: false};
+    const since = t - s.t;
+    if (s.do === "graze" || s.do === "dig" || s.do === "nibble") {
+        // (the rig's own: a nibble sits up and eats from its paws (eat_hold) where the rig has it, a dig digs (the rig's dig
+        // under the scene's feeding beat), a graze takes the head down to the ground (graze); a rig with none of them gets the
+        // head down and a chewing jaw between its lines, from the face layer)
+        const has = (n) => clipsOf[key].has(n);
+        const nibble = s.do === "nibble" && (has("eat_hold") || has("graze"));
+        const own = nibble || has("graze") || has("dig");
+        if (!own) {
+            over.pitchAdd = -0.45 + 0.08 * Math.sin(since * 9);
+            over.nibble = 0.35 + 0.3 * Math.max(0, Math.sin(since * 13));
+        } else if (nibble) over.nibble = 0.2 + 0.25 * Math.max(0, Math.sin(since * 14));
+        return {...base, doing: nibble ? "graze" : "forage", beat: nibble ? "peck" : "bite", over, expect: !own ? null : nibble ? ["eat_hold", "graze", "sit_down"] : ["graze", "dig"]};
+    }
+    if (s.do === "scan" || s.do === "freeze") {
+        // (stops dead, looks one way, then the other: a prey animal's freeze)
+        over.yawAdd = 0.55 * Math.sin(Math.min(since / 1.6, 1) * Math.PI * 2) * (s.do === "freeze" ? 1 : 0.6);
+        over.pitchAdd = 0.12;
+        over.lids = 0;
+        return {...base, doing: "watch", beat: s.do === "freeze" ? "pause" : "scan", over};
+    }
+    if (s.do === "lookup") {
+        over.pitchAdd = (s.pitch ?? 0.5) * smooth(Math.min(since / 0.4, 1));
+        over.look = null;
+        return {...base, doing: "watch", beat: "pause", over};
+    }
+    if (s.do === "perch") return {...base, doing: "perch", beat: "pause", over};
+    if (s.do === "crouch") return {...base, doing: "watch", beat: "pause", over, crouch: true};
+    return {...base, doing: "watch", beat: "pause", over};
+}
+/** The director's looks (direction.looks: [{key, t0, t1, look, pitchAdd, yawAdd}]) over the faces' own. */
+function looksAt(key, t) {
+    const o = {};
+    for (const l of direction.looks ?? []) if (l.key === key && t >= l.t0 && t < l.t1) {
+        if (l.look !== undefined) o.look = l.look === null ? null : idOf[l.look];
+        if (l.pitchAdd) o.pitchAdd = (o.pitchAdd ?? 0) + l.pitchAdd;
+        if (l.yawAdd) o.yawAdd = (o.yawAdd ?? 0) + l.yawAdd;
+    }
+    return o;
+}
+
+// ------------------------------------------------------------------ the performance (faces from the voices)
+const performLines = lines.map((l) => ({who: idOf[l.speaker], to: idOf[direction.to?.[l.k] ?? ""] ?? null, t0: l.t0, t1: l.t1, emotion: l.emotion, gesture: direction.gestures?.[l.k] ?? null}));
+const jaws = await T((x) => window.__tales.perform(x), {cast: ids, fps: FPS, duration: body, lines: performLines, jaws: {}, rms: Object.fromEntries(Object.entries(rms).map(([k, v]) => [idOf[k], v]))});
+log("jaws", JSON.stringify(jaws));
+
+// ------------------------------------------------------------------ the camera grammar
+const fovDeg = await T(() => window.__tales.fov());
+const vfov = (fovDeg * Math.PI) / 180;
+const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (W / H));
+const fit = (width, height) => Math.max(width / 2 / Math.tan(hfov / 2), height / 2 / Math.tan(vfov / 2));
+const shots = direction.shots.map((s, i) => ({...s, i}));
+const shotAt = (t) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
+/** An actor as drawn: its middle, head, size, heading. */
+function figure(id) {
+    const a = lastAt[id];
+    if (!a) return null;
+    const L = Math.max(a.length ?? 0.2, 0.05);
+    const h = Math.max(a.height ?? L * 0.5, 0.04);
+    const f = {x: Math.sin(a.yaw), z: Math.cos(a.yaw)};
+    // (a.y: the pinned pose's base, on the ground or the perch)
+    return {mid: {x: a.x, y: a.y + h * 0.5, z: a.z}, head: {x: a.x + f.x * L * 0.38, y: a.y + h * 0.85, z: a.z + f.z * L * 0.38}, L, h, S: Math.max(L, h), yaw: a.yaw, f};
+}
+/** Keeps an azimuth on the scene's side of the action (the 180-degree rule): within `spread` of the side. */
+const onSide = (az, spread = 1.25) => sideAz + Math.max(-spread, Math.min(spread, angle(az - sideAz)));
+const fromEye = (eye, target) => {
+    const dx = eye.x - target.x, dy = eye.y - target.y, dz = eye.z - target.z;
+    const d = Math.hypot(dx, dy, dz);
+    return {target, distance: d, polar: Math.acos(Math.max(-1, Math.min(1, dy / d))), azimuth: Math.atan2(dx, dz)};
+};
+/** A shot's view at u (0..1 through it), from where the cast is drawn now; `fix` the shot's re-shoot adjustments. */
+function viewOf(shot, u, fix) {
+    const on = (Array.isArray(shot.on) ? shot.on : [shot.on]).map((k) => idOf[k]);
+    const bs = on.map(figure).filter(Boolean);
+    if (!bs.length) return null;
+    const push = 1 - (shot.push ?? 0.06) * smooth(u);
+    const az0 = (shot.az ?? 0) + (fix.daz ?? 0);
+    const ds = fix.ds ?? 1;
+    const b = bs[0];
+    // (three-quarter front, toward the camera's side, unless the shot names its angle)
+    const threeQ = () => onSide(b.yaw + Math.sign(angle(sideAz - b.yaw) || 1) * 0.75 + az0);
+    let v;
+    if (shot.kind === "wide") {
+        const cx = bs.reduce((s, x) => s + x.mid.x, 0) / bs.length;
+        const cy = bs.reduce((s, x) => s + x.mid.y, 0) / bs.length;
+        const cz = bs.reduce((s, x) => s + x.mid.z, 0) / bs.length;
+        const spread = Math.max(...bs.map((x) => Math.hypot(x.mid.x - cx, x.mid.z - cz))) * 2 + Math.max(...bs.map((x) => x.S));
+        const d = Math.max(fit(spread * 1.6, spread * 1.6), (shot.min ?? 3)) * ds;
+        v = {target: {x: cx, y: cy + (shot.up ?? 0), z: cz}, distance: d * push, polar: shot.polar ?? 1.22, azimuth: onSide(sideAz + az0 + 0.1 * u)};
+    } else if (shot.kind === "two") {
+        const a = bs[0], c = bs[1] ?? bs[0];
+        const t = {x: (a.mid.x + c.mid.x) / 2, y: (a.head.y + c.head.y) / 2, z: (a.mid.z + c.mid.z) / 2};
+        const line = Math.atan2(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
+        let az = line + Math.PI / 2;
+        if (Math.abs(angle(az - sideAz)) > Math.PI / 2) az += Math.PI;
+        az = onSide(az + az0 + (shot.diag ?? 0.45));
+        const sep = Math.hypot(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
+        const span = Math.abs(sep * Math.cos(az - line - Math.PI / 2)) + Math.max(a.S, c.S) * 1.2;
+        const d = Math.max(fit(span * 1.25, Math.max(a.h, c.h) * 3), Math.max(a.S, c.S) * 1.6) * ds;
+        v = {target: t, distance: d * push, polar: shot.polar ?? 1.4, azimuth: az};
+    } else if (shot.kind === "ots") {
+        // (over the listener's shoulder onto the speaker: the listener big and soft at the edge, the speaker sharp)
+        const sp = b;
+        const ls = figure(idOf[shot.over]);
+        if (!ls) return viewOf({...shot, kind: "medium"}, u, fix);
+        const dir = {x: ls.mid.x - sp.mid.x, z: ls.mid.z - sp.mid.z};
+        const n = Math.hypot(dir.x, dir.z) || 1;
+        const side = Math.sign(angle(sideAz - Math.atan2(dir.x, dir.z)) || 1);
+        const perp = {x: dir.z / n * side, z: -dir.x / n * side};
+        const back = ls.S * (shot.back ?? 1.1) * ds;
+        const eye = {x: ls.mid.x + (dir.x / n) * back + perp.x * ls.S * (shot.offset ?? 0.55), y: Math.max(ls.head.y, sp.head.y) + ls.h * (shot.rise ?? 0.6), z: ls.mid.z + (dir.z / n) * back + perp.z * ls.S * (shot.offset ?? 0.55)};
+        v = fromEye(eye, {x: sp.head.x, y: sp.head.y - sp.h * 0.15, z: sp.head.z});
+        v.distance *= push;
+    } else if (shot.kind === "track") {
+        const d = fit(b.S * 3.2, b.S * 3.2) * ds;
+        v = {target: b.mid, distance: Math.max(d, shot.min ?? 0) * push, polar: shot.polar ?? 1.38, azimuth: onSide(sideAz + az0)};
+    } else {
+        // medium | close | low: one character, three-quarter front
+        const k = shot.kind === "close" ? 1.15 : shot.kind === "low" ? 2.0 : 1.9;
+        const d = fit(b.S * k, b.S * k * 0.9) * ds;
+        const polar = shot.polar ?? (shot.kind === "low" ? 1.78 : shot.kind === "close" ? 1.5 : 1.44);
+        const t = shot.kind === "close" ? {x: b.head.x * 0.7 + b.mid.x * 0.3, y: b.head.y * 0.7 + b.mid.y * 0.3, z: b.head.z * 0.7 + b.mid.z * 0.3} : {x: b.mid.x * 0.6 + b.head.x * 0.4, y: b.mid.y * 0.6 + b.head.y * 0.4, z: b.mid.z * 0.6 + b.head.z * 0.4};
+        v = {target: t, distance: d * push, polar, azimuth: shot.az !== undefined && shot.absAz ? rot + shot.az : threeQ()};
+    }
+    if (fix.dpol) v.polar += fix.dpol;
+    return v;
+}
+/** The view eased from the last frame's (a held camera follows its subject softly; a cut lands at once). */
+let eased = null;
+function easeView(v, cutNow) {
+    if (!eased || cutNow) return (eased = JSON.parse(JSON.stringify(v)));
+    const k = 0.18;
+    const lerp = (a, b) => a + (b - a) * k;
+    eased = {target: {x: lerp(eased.target.x, v.target.x), y: lerp(eased.target.y, v.target.y), z: lerp(eased.target.z, v.target.z)}, distance: lerp(eased.distance, v.distance), polar: lerp(eased.polar, v.polar), azimuth: eased.azimuth + angle(v.azimuth - eased.azimuth) * k};
+    return eased;
+}
+
+// ------------------------------------------------------------------ light
+const lightAt = (t) => [...(direction.light ?? [])].filter((l) => l.from <= t).pop() ?? {hours: 8, gain: 1, fill: 1};
+
+// ------------------------------------------------------------------ settle, then film
+/** The cast set down on its first marks and given a few seconds of the world to take them up (again before each pass). */
+async function settle() {
+    await T(([c, r]) => window.__tales.place(c, r), [direction.centre, rot]);
+    for (const k of Object.keys(heldYaw)) delete heldYaw[k];
+    const g0 = await ground(C.x, C.z);
+    for (let i = 0; i < 90; i++) {
+        const moves = {};
+        for (const key of castKeys) {
+            const p = poseAt(key, 0);
+            if (p) moves[idOf[key]] = (({over, expect, crouch, ...m}) => m)(p);
+        }
+        await T(([t, v, m]) => window.__tales.frameAt(t, 1 / 15, v, m, {}), [-6 + i / 15, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz}, moves]);
+    }
+    const settled = await T(() => window.__tales.sample());
+    for (const [id, s] of Object.entries(settled)) lastAt[id] = s.pin;
+    log("settled", JSON.stringify(Object.fromEntries(Object.entries(settled).map(([id, s]) => [keyOf[id], [s.at?.x, s.at?.z, s.clip]]))));
+}
+
+const fixes = Object.fromEntries(shots.map((s) => [s.i, {}]));
+const passes = Number(arg("passes", "2"));
+let report = null;
+for (let pass = 1; pass <= passes; pass++) {
+    const redo = report ? new Set(report.filter((r) => !r.ok).map((r) => r.i)) : null;
+    if (redo && !redo.size) break;
+    log(`pass ${pass}${redo ? `: re-shooting ${[...redo].join(", ")}` : ""}`);
+    const frames = path.join(out, "frames");
+    if (!redo) {
+        rmSync(frames, {recursive: true, force: true});
+        mkdirSync(frames, {recursive: true});
+    }
+    const qcFile = path.join(out, `qc-pass${pass}.jsonl`);
+    writeFileSync(qcFile, "");
+    let lastShot = -1;
+    let litKey = "";
+    const began = Date.now();
+    // (the world from the top each pass, so a re-shot shot plays exactly what the film around it plays)
+    await settle();
+    eased = null;
+    for (let f = 0; f < nFrames; f++) {
+        const t = f / FPS;
+        const shot = shotAt(t);
+        const capture = !redo || redo.has(shot.i);
+        const cutNow = shot.i !== lastShot;
+        const L = lightAt(t);
+        const gain = (L.gain ?? 1) * (fixes[shot.i].gain ?? 1);
+        const lk = `${L.hours}|${gain}|${L.fill ?? 1}`;
+        if (lk !== litKey) {
+            await T(([h, g, fl]) => window.__tales.light(h, g, fl), [L.hours, gain, L.fill ?? 1]);
+            litKey = lk;
+        }
+        const moves = {};
+        const over = {};
+        for (const key of castKeys) {
+            const p = poseAt(key, worldOf(t));
+            if (!p) continue;
+            const {over: o, expect, crouch, ...m} = p;
+            moves[idOf[key]] = m;
+            const looks = looksAt(key, t);
+            const ov = {...o, ...looks};
+            if (o.pitchAdd !== undefined && looks.pitchAdd !== undefined) ov.pitchAdd = o.pitchAdd + looks.pitchAdd;
+            // (a nibble between its lines: the jaw chews; on its line the voice drives it)
+            const speaking = lines.some((l) => l.speaker === key && t >= l.t0 - 0.05 && t < l.t1 + 0.05);
+            if (o.nibble !== undefined && !speaking) ov.jaw = o.nibble;
+            if (speaking && o.pitchAdd !== undefined && o.pitchAdd < -0.2) ov.pitchAdd = o.pitchAdd * 0.35;
+            delete ov.nibble;
+            if (Object.keys(ov).length) over[idOf[key]] = ov;
+            if (crouch && Math.round(t * FPS) % 30 === 0) await T(([id]) => window.__tales.act(id, "crouch", 1.3), [idOf[key]]);
+        }
+        const u = (t - shot.t0) / Math.max(shot.t1 - shot.t0, 0.01);
+        // (a shot may hold still from a moment on: the robin flies out of a held frame)
+        const raw = shot.lockAfter !== undefined && t - shot.t0 > shot.lockAfter && eased ? eased : viewOf(shot, Math.min(Math.max(u, 0), 1), fixes[shot.i]);
+        let view = easeView(raw ?? eased, cutNow);
+        // (the lens never in the ground or a bank: lifted until it is a little over the ground under it)
+        for (let k = 0; k < 8; k++) {
+            const eye = {x: view.target.x + view.distance * Math.sin(view.polar) * Math.sin(view.azimuth), y: view.target.y + view.distance * Math.cos(view.polar), z: view.target.z + view.distance * Math.sin(view.polar) * Math.cos(view.azimuth)};
+            const g = await ground(eye.x, eye.z);
+            const clearance = Math.min(0.06 + view.distance * 0.06, 0.4);
+            if (eye.y >= g + clearance) break;
+            view = {...view, polar: view.polar - 0.06};
+            eased = view;
+        }
+        if (cutNow || f % 10 === 0) {
+            const subjects = (Array.isArray(shot.on) ? shot.on : [shot.on]).map((k) => idOf[k]);
+            await T(([vs, ss]) => window.__tales.clearPath(vs, ss), [[view], subjects]);
+            const focusId = idOf[shot.focus ?? (Array.isArray(shot.on) ? shot.on[0] : shot.on)];
+            const fb = figure(focusId);
+            const eye = {x: view.target.x + view.distance * Math.sin(view.polar) * Math.sin(view.azimuth), y: view.target.y + view.distance * Math.cos(view.polar), z: view.target.z + view.distance * Math.sin(view.polar) * Math.cos(view.azimuth)};
+            await T(([d, a]) => window.__tales.focus(d, a), [shot.kind === "wide" || !fb ? null : Math.hypot(fb.mid.x - eye.x, fb.mid.y - eye.y, fb.mid.z - eye.z), shot.kind === "close" ? 0.5 : 0.6]);
+        }
+        lastShot = shot.i;
+        const dt = (f === 0 ? 0.001 : 1 / FPS) * rateAt(t);
+        const faces = await T(([tt, d, v, m, o]) => window.__tales.frameAt(tt, d, v, m, o), [t, dt, view, moves, over]);
+        const sample = await T(() => window.__tales.sample());
+        for (const [id, s] of Object.entries(sample)) if (s.pin) lastAt[id] = s.pin;
+        const heads = Object.fromEntries(ids.map((id) => [keyOf[id], sample[id].head]));
+        if (capture) writeFileSync(path.join(frames, `${String(f).padStart(5, "0")}.jpg`), await page.screenshot({type: "jpeg", quality: 92}));
+        appendFileSync(qcFile, JSON.stringify({f, t: +t.toFixed(3), shot: shot.i, captured: capture, view: {d: +view.distance.toFixed(3), p: +view.polar.toFixed(3), a: +view.azimuth.toFixed(3)},
+            cast: Object.fromEntries(ids.map((id) => [keyOf[id], {span: sample[id].span, clip: sample[id].clip, at: sample[id].at, head: heads[keyOf[id]], jaw: faces[id]?.jaw ?? 0, doing: moves[id]?.doing, beat: moves[id]?.beat, expect: poseAt(keyOf[id], worldOf(t))?.expect ?? null}]))}) + "\n");
+        if (f % 150 === 0) log(`  frame ${f}/${nFrames} (${((Date.now() - began) / 1000).toFixed(0)} s)`);
+    }
+    // ---- the checks, per shot
+    const rows = readFileSync(qcFile, "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames")));
+    for (const r of report) {
+        log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
+        if (!r.ok) {
+            const fx = fixes[r.i];
+            for (const p of r.problems) {
+                if (/small/.test(p)) fx.ds = (fx.ds ?? 1) * 0.72;
+                if (/big|cut off/.test(p)) fx.ds = (fx.ds ?? 1) * 1.3;
+                if (/not on screen|hidden/.test(p)) fx.daz = (fx.daz ?? 0) + 0.35;
+                if (/dark/.test(p)) fx.gain = (fx.gain ?? 1) * 1.35;
+            }
+        }
+    }
+    writeFileSync(path.join(out, "stage-qc.json"), JSON.stringify({pass, fixes, shots: report}, null, 1));
+}
+await close();
+
+// ------------------------------------------------------------------ the picture, the screens
+const qcRows = [];
+for (let p = 1; p <= passes; p++) {
+    const file = path.join(out, `qc-pass${p}.jsonl`);
+    if (!existsSync(file)) continue;
+    for (const r of readFileSync(file, "utf8").trim().split("\n").map((x) => JSON.parse(x))) if (r.captured) qcRows[r.f] = r;
+}
+writeFileSync(path.join(out, "screens.json"), JSON.stringify({fps: FPS, frames: qcRows.map((r) => r ? Object.fromEntries(Object.entries(r.cast).map(([k, c]) => [k, c.head && Math.abs(c.head[0]) < 1 && Math.abs(c.head[1]) < 1 && c.head[2] < 1 ? [c.head[0], c.head[1]] : null])) : null)}));
+writeFileSync(path.join(out, "shots.json"), JSON.stringify(shots.map((s) => ({...s, fix: fixes[s.i]})), null, 1));
+const enc = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", String(FPS), "-i", path.join(out, "frames", "%05d.jpg"), "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", path.join(out, "film.mp4")], {stdio: "inherit"});
+if (enc.status !== 0) throw new Error("encode failed");
+log(`film: ${path.join(out, "film.mp4")}`);
+
+// ------------------------------------------------------------------ the checks
+function lumaOf(file) {
+    const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=54:96,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 24});
+    if (r.status !== 0) return null;
+    let s = 0;
+    for (const b of r.stdout) s += b;
+    return s / r.stdout.length;
+}
+function checkShot(s, rows, frameDir) {
+    const problems = [];
+    const stats = {};
+    const spoken = lines.filter((l) => l.t0 < s.t1 && l.t1 > s.t0);
+    const minFill = {close: 0.4, medium: 0.25, low: 0.25, ots: 0.2, two: 0.12, track: 0.12, wide: 0}[s.kind] ?? 0.2;
+    for (const l of spoken) {
+        const during = rows.filter((r) => r.t >= Math.max(l.t0, s.t0) && r.t < Math.min(l.t1, s.t1));
+        if (during.length < 0.8 * FPS && during.length < (l.t1 - l.t0) * FPS * 0.8) continue;
+        const c = during.map((r) => r.cast[l.speaker]);
+        const inFrame = c.filter((x) => x.head && Math.abs(x.head[0]) < 0.92 && Math.abs(x.head[1]) < 0.92 && x.head[2] < 1).length / c.length;
+        const fills = c.map((x) => (x.span ? Math.max((x.span[1] - x.span[0]) / 2, (x.span[3] - x.span[2]) / 2) : 0)).sort((a, b) => a - b);
+        const fill = fills[Math.floor(fills.length / 2)];
+        const jaws = c.map((x) => x.jaw);
+        const mean = jaws.reduce((a, b) => a + b, 0) / jaws.length;
+        const sd = Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / jaws.length);
+        stats[`line${l.k}`] = {speaker: l.speaker, onScreen: +inFrame.toFixed(2), fill: +fill.toFixed(2), jawSd: +sd.toFixed(3), jawMax: +Math.max(...jaws).toFixed(2)};
+        if (inFrame < 0.9) problems.push(`speaker ${l.speaker} not on screen for line ${l.k} (${(inFrame * 100).toFixed(0)}%)`);
+        if (minFill && fill < minFill) problems.push(`speaker ${l.speaker} too small for line ${l.k} (${(fill * 100).toFixed(0)}% < ${(minFill * 100).toFixed(0)}%)`);
+        if (fill > 0.95 && s.kind !== "close") problems.push(`speaker ${l.speaker} too big / cut off for line ${l.k}`);
+        if (s.kind !== "wide" && (sd < 0.06 || Math.max(...jaws) < 0.25)) problems.push(`speaker ${l.speaker} mouth not moving on line ${l.k} (sd ${sd.toFixed(3)})`);
+    }
+    // the directed clip really playing (once it has had a quarter second to blend in)
+    for (const key of castKeys) {
+        const want = rows.filter((r) => r.cast[key].expect && r.cast[key].head && Math.abs(r.cast[key].head[0]) < 1 && Math.abs(r.cast[key].head[1]) < 1);
+        if (want.length < 10) continue;
+        const ok = want.filter((r) => r.cast[key].expect.includes(r.cast[key].clip)).length / want.length;
+        stats[`clip_${key}`] = +ok.toFixed(2);
+        if (ok < 0.5) problems.push(`${key}'s directed clip not playing (${(ok * 100).toFixed(0)}%: ${[...new Set(want.map((r) => r.cast[key].clip))].join("/")})`);
+    }
+    // no backwards motion, no teleports (on screen)
+    for (const key of castKeys) {
+        let moving = 0, back = 0, jumps = 0;
+        const L = placed.cast[castKeys.indexOf(key)].length;
+        for (let i = 3; i < rows.length; i += 1) {
+            const a = rows[i - 3].cast[key].at, b = rows[i].cast[key].at;
+            const vis = rows[i].cast[key].head && Math.abs(rows[i].cast[key].head[0]) < 1 && Math.abs(rows[i].cast[key].head[1]) < 1;
+            if (!a || !b || !vis) continue;
+            const dx = b.x - a.x, dz = b.z - a.z;
+            const step = Math.hypot(dx, dz);
+            const dt = (rows[i].t - rows[i - 3].t) * rateAt(rows[i].t);
+            if (dt <= 0) continue;
+            const flying = rows[i].cast[key].doing === "fly";
+            if (step / dt > (flying ? 25 : 12)) jumps += 1;
+            if (step / dt < Math.max(0.06, L / 3)) continue;
+            moving += 1;
+            if ((dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / step < -0.2) back += 1;
+        }
+        if (jumps) problems.push(`${key} jumped ${jumps}x`);
+        if (moving >= 6 && back / moving > 0.25) problems.push(`${key} moved backwards (${((back / moving) * 100).toFixed(0)}%)`);
+        stats[`motion_${key}`] = {moving, back, jumps};
+    }
+    // the picture bright enough (the middle frame and the ends)
+    const caps = rows.filter((r) => r.captured);
+    const sampleFrames = caps.length ? [caps[0], caps[Math.floor(caps.length / 2)], caps[caps.length - 1]] : [];
+    const lum = sampleFrames.map((r) => lumaOf(path.join(frameDir, `${String(r.f).padStart(5, "0")}.jpg`))).filter((x) => x !== null);
+    const luma = lum.length ? lum.reduce((a, b) => a + b, 0) / lum.length : null;
+    stats.luma = luma === null ? null : +luma.toFixed(1);
+    if (luma !== null && luma < (direction.lumaFloor ?? 62)) problems.push(`too dark (luma ${luma.toFixed(0)})`);
+    return {i: s.i, kind: s.kind, on: s.on, t0: s.t0, t1: s.t1, ok: !problems.length, problems, stats};
+}
