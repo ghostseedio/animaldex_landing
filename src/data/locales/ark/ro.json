@@ -1854,6 +1854,14 @@
                 "look_back": "Se uită înapoi",
                 "wander_off": "Pleacă"
             }
+        },
+        "bubbles": {
+            "label": "Baloane de vorbire",
+            "hint": "Ce spun animalele apare deasupra capului lor cât timp chatul este ascuns.",
+            "hide": "Ascunde chatul",
+            "open": "Deschide chatul",
+            "placeholder": "Spune ceva pentru {name}…",
+            "send": "Trimite"
         }
     },
     "talkPage": {

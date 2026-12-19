@@ -1854,6 +1854,14 @@
                 "look_back": "Anatazama nyuma",
                 "wander_off": "Anaondoka"
             }
+        },
+        "bubbles": {
+            "label": "Viputo vya maneno",
+            "hint": "Wanachosema wanyama huonekana juu ya vichwa vyao wakati gumzo limefichwa.",
+            "hide": "Ficha gumzo",
+            "open": "Fungua gumzo",
+            "placeholder": "Mwambie {name} kitu…",
+            "send": "Tuma"
         }
     },
     "talkPage": {

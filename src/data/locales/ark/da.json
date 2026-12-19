@@ -1854,6 +1854,14 @@
                 "look_back": "Ser sig tilbage",
                 "wander_off": "Går sin vej"
             }
+        },
+        "bubbles": {
+            "label": "Talebobler",
+            "hint": "Det, dyrene siger, vises over deres hoveder, mens chatten er skjult.",
+            "hide": "Skjul chat",
+            "open": "Åbn chat",
+            "placeholder": "Sig noget til {name}…",
+            "send": "Send"
         }
     },
     "talkPage": {

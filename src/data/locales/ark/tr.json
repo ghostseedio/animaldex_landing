@@ -1854,6 +1854,14 @@
                 "look_back": "Arkasına bakıyor",
                 "wander_off": "Uzaklaşıyor"
             }
+        },
+        "bubbles": {
+            "label": "Konuşma balonları",
+            "hint": "Sohbet gizliyken hayvanların söyledikleri başlarının üstünde görünür.",
+            "hide": "Sohbeti gizle",
+            "open": "Sohbeti aç",
+            "placeholder": "{name} için bir şey söyle…",
+            "send": "Gönder"
         }
     },
     "talkPage": {

@@ -1854,6 +1854,14 @@
                 "look_back": "Mira atrás",
                 "wander_off": "Se aleja"
             }
+        },
+        "bubbles": {
+            "label": "Bocadillos",
+            "hint": "Lo que dicen los animales aparece sobre su cabeza mientras el chat está oculto.",
+            "hide": "Ocultar chat",
+            "open": "Abrir chat",
+            "placeholder": "Di algo a {name}…",
+            "send": "Enviar"
         }
     },
     "talkPage": {

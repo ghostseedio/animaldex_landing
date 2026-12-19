@@ -1854,6 +1854,14 @@
                 "look_back": "Menoleh ke belakang",
                 "wander_off": "Beredar"
             }
+        },
+        "bubbles": {
+            "label": "Belon cakap",
+            "hint": "Apa yang dikatakan haiwan muncul di atas kepala mereka semasa sembang disembunyikan.",
+            "hide": "Sembunyikan sembang",
+            "open": "Buka sembang",
+            "placeholder": "Katakan sesuatu kepada {name}…",
+            "send": "Hantar"
         }
     },
     "talkPage": {

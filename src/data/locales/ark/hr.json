@@ -1854,6 +1854,14 @@
                 "look_back": "Osvrće se",
                 "wander_off": "Odlazi"
             }
+        },
+        "bubbles": {
+            "label": "Oblačići govora",
+            "hint": "Ono što životinje kažu prikazuje se iznad njihove glave dok je chat skriven.",
+            "hide": "Sakrij chat",
+            "open": "Otvori chat",
+            "placeholder": "Reci nešto: {name}…",
+            "send": "Pošalji"
         }
     },
     "talkPage": {

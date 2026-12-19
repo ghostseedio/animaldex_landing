@@ -430,6 +430,13 @@ export type ArkSceneOptions = ArkRuntimeOptions & {
      * swapped in while an animal talks. Default: `modelBase` without its trailing `/ark`.
      */
     talkingBase?: string;
+    /**
+     * SPEECH-BUBBLES (2026-12-19): the reader's language for the conversations the scene reads itself (`speech-scene.ts`:
+     * the newest conversation of an animal looked at, acted over its speakers); default the page's `lang`.
+     */
+    speechLocale?: string;
+    /** SPEECH-BUBBLES: act an animal's newest conversation over its speakers' heads while it is looked at. Default on. */
+    speechDialogues?: boolean;
     /** A fixed hour (0–24) for the light and who is asleep; default: the viewer's clock, read every minute. */
     hours?: number | null;
     /** The behaviour schedule (`behaviour-schedule.ts`): animals walk, fly, swim, sleep at their roosts and visit places by the time and their ids. Default on. */
@@ -596,6 +603,27 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     talkText: (chunk: string) => void;
     /** The reply heard aloud: how loud it is now (0…1), as the voice call's meter. */
     talkPulse: (level: number) => void;
+    /**
+     * SPEECH-BUBBLES (owner 2026-12-19): the "Speech bubbles" setting (`enabled`, default on) and whether the chat with
+     * the talking animal is out of sight (`chat`, default off: its words are in the chat). With both, its reply shows
+     * over its head and the reader's own messages rise from the foot (`speech-scene.ts`).
+     */
+    setBubbles?: (state: {enabled?: boolean; chat?: boolean}) => void;
+    /** SPEECH-BUBBLES: the reader's own message as it is sent. */
+    said?: (text: string) => void;
+    /** SPEECH-BUBBLES: the voice reached word `word` (-1 between words) of `text` (the reply's spoken words, one space apart). */
+    talkWord?: (word: number, text?: string | null) => void;
+    /** SPEECH-BUBBLES: a line of a conversation the page plays (a gathering, an overheard conversation), over its speaker. */
+    speechLine?: (line: import("@/ark-scene/speech-scene").SpeechLine) => void;
+    /** SPEECH-BUBBLES: that conversation is over or closed. */
+    endSpeechLines?: (conversation: string) => void;
+    /** SPEECH-BUBBLES: how far up from the view's foot the reader's own bubble sits (CSS px; over the page's composer). */
+    setSpeechFoot?: (pixels: number) => void;
+    /**
+     * Talk nearby (owner 2026-12-19): the nearest other animal drawn within `metres` of this one (the one steered or
+     * followed), by its middle; null when none. For the page's "Talk to it" chip.
+     */
+    nearestTo?: (id: string, metres: number) => {id: string; distance: number} | null;
     /** Select a herd (A14): fly to it and show its count (or clear with null). Returns false when the species isn't a herd. */
     selectHerd: (key: string | null) => boolean;
     /** The lighter view: true on, false off, null decided by the device. */

@@ -1854,6 +1854,14 @@
                 "look_back": "Si volta indietro",
                 "wander_off": "Si allontana"
             }
+        },
+        "bubbles": {
+            "label": "Fumetti",
+            "hint": "Quello che dicono gli animali appare sopra la loro testa mentre la chat è nascosta.",
+            "hide": "Nascondi chat",
+            "open": "Apri chat",
+            "placeholder": "Di’ qualcosa a {name}…",
+            "send": "Invia"
         }
     },
     "talkPage": {

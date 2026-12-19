@@ -14,7 +14,7 @@ import {existsSync, readFileSync} from "node:fs";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import ArkTalkPanel from "@/components/ark/ark-talk-panel";
-import {arkTalkNow, arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
+import {arkTalkNow, arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkBubbles, setArkTalkCollapsed, setArkTalkStage} from "@/components/ark/ark-talk-store";
 import {ARK_TALK_DOCK_MIN_WIDTH, ARK_TALK_DOCK_WIDTH, arkTalkPresentation, clampArkTalkDockWidth} from "./ark-talk-layout";
 
 (globalThis as {React?: typeof React}).React = React;
@@ -77,6 +77,38 @@ test("opening, switching animals and closing the chat never touch the Ark's stag
     closeArkTalk();
     assert.equal(arkTalkNow().target, null);
     assert.equal(arkTalkNow().stage, stage, "close");
+    setArkTalkStage(null);
+});
+
+test("SPEECH-BUBBLES: the chat hides into the Ark's bubbles and back, without touching the stage; closing shows it next time", () => {
+    const stage = {scene: () => null};
+    setArkTalkStage(stage);
+    const words = {label: "Speech bubbles", hint: "", hide: "Hide chat", open: "Open chat", placeholder: "Say something to {name}…", send: "Send"};
+    setArkTalkBubbles({words, on: true});
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkNow().collapsed, false, "nothing to hide while no chat is open");
+    const zebra = arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false});
+    openArkTalk(zebra);
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkNow().collapsed, true);
+    assert.equal(arkTalkNow().stage, stage);
+    setArkTalkCollapsed(false);
+    assert.equal(arkTalkNow().collapsed, false);
+    // Talk nearby opens straight into the bubbles.
+    openArkTalk(zebra, {collapsed: true});
+    assert.equal(arkTalkNow().collapsed, true);
+    closeArkTalk();
+    assert.equal(arkTalkNow().collapsed, false);
+    openArkTalk(zebra);
+    assert.equal(arkTalkNow().collapsed, false, "a Talk opens the chat");
+    // The setting off: the chat is never hidden into bubbles.
+    setArkTalkCollapsed(true);
+    setArkTalkBubbles({words, on: false});
+    assert.equal(arkTalkNow().collapsed, false);
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkNow().collapsed, false);
+    closeArkTalk();
+    setArkTalkBubbles(null);
     setArkTalkStage(null);
 });
 

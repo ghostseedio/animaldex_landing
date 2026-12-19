@@ -1854,6 +1854,14 @@
                 "look_back": "回頭看",
                 "wander_off": "走開"
             }
+        },
+        "bubbles": {
+            "label": "對話泡泡",
+            "hint": "聊天隱藏時，動物說的話會顯示在牠們頭頂。",
+            "hide": "隱藏聊天",
+            "open": "開啟聊天",
+            "placeholder": "對{name}說點什麼…",
+            "send": "傳送"
         }
     },
     "talkPage": {

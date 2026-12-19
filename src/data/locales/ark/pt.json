@@ -1854,6 +1854,14 @@
                 "look_back": "Olha para trás",
                 "wander_off": "Vai embora"
             }
+        },
+        "bubbles": {
+            "label": "Balões de fala",
+            "hint": "O que os animais dizem aparece sobre a cabeça deles enquanto o chat está oculto.",
+            "hide": "Ocultar chat",
+            "open": "Abrir chat",
+            "placeholder": "Diga algo para {name}…",
+            "send": "Enviar"
         }
     },
     "talkPage": {

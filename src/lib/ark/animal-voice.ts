@@ -4,7 +4,9 @@
  *
  * - `talking`: it started or stopped answering (typing, streaming or being heard);
  * - `text`: more of its reply appeared on screen (what the reader sees, word by word);
- * - `spoken`: the voice reached its next word, when the reply is heard aloud.
+ * - `spoken`: the voice reached its next word, when the reply is heard aloud (`word`: its index among `text`, the
+ *   reply's shown words one space apart; -1 between words);
+ * - `said`: the reader sent a message (typed or dictated): the Ark's speech bubbles show it while the chat is hidden.
  *
  * Each names the animal (its species slug and canonical id) so a listener
  * beside another chat ignores it. In the browser only; nothing is sent anywhere.
@@ -15,7 +17,8 @@ export type AnimalVoiceSubject = {slug: string | null; speciesProfileId: string 
 export type AnimalVoiceEvent =
     | ({kind: "talking"; active: boolean} & AnimalVoiceSubject)
     | ({kind: "text"; chunk: string} & AnimalVoiceSubject)
-    | ({kind: "spoken"} & AnimalVoiceSubject);
+    | ({kind: "spoken"; word?: number; text?: string} & AnimalVoiceSubject)
+    | ({kind: "said"; text: string} & AnimalVoiceSubject);
 
 type Listener = (event: AnimalVoiceEvent) => void;
 
@@ -42,4 +45,31 @@ export function onAnimalVoice(listener: Listener): () => void {
 export function voiceIsAbout(event: AnimalVoiceSubject, subject: AnimalVoiceSubject): boolean {
     if (event.speciesProfileId && subject.speciesProfileId && event.speciesProfileId === subject.speciesProfileId) return true;
     return Boolean(event.slug && subject.slug && event.slug === subject.slug);
+}
+
+// MARK: Saying something from outside the chat
+
+type SayListener = (text: string) => boolean;
+const sayListeners = new Set<SayListener>();
+
+/**
+ * SPEECH-BUBBLES: the Ark's collapsed chat bar sends a message to the chat it hid (the chat is still mounted, only out
+ * of sight). True once a chat took it.
+ */
+export function requestAnimalSay(text: string): boolean {
+    for (const listener of sayListeners) {
+        try {
+            if (listener(text)) return true;
+        } catch {
+            // The next one, then.
+        }
+    }
+    return false;
+}
+
+export function onAnimalSayRequest(listener: SayListener): () => void {
+    sayListeners.add(listener);
+    return () => {
+        sayListeners.delete(listener);
+    };
 }

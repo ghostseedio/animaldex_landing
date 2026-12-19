@@ -1854,6 +1854,14 @@
                 "look_back": "Ngoái lại",
                 "wander_off": "Bỏ đi"
             }
+        },
+        "bubbles": {
+            "label": "Bong bóng lời nói",
+            "hint": "Lời của các con vật hiện trên đầu chúng khi khung trò chuyện được ẩn.",
+            "hide": "Ẩn trò chuyện",
+            "open": "Mở trò chuyện",
+            "placeholder": "Nói gì đó với {name}…",
+            "send": "Gửi"
         }
     },
     "talkPage": {

@@ -1854,6 +1854,14 @@
                 "look_back": "Lumilingon",
                 "wander_off": "Lumalayo"
             }
+        },
+        "bubbles": {
+            "label": "Speech bubble",
+            "hint": "Lalabas sa itaas ng ulo ng mga hayop ang sinasabi nila habang nakatago ang chat.",
+            "hide": "Itago ang chat",
+            "open": "Buksan ang chat",
+            "placeholder": "Magsabi ng kahit ano kay {name}…",
+            "send": "Ipadala"
         }
     },
     "talkPage": {

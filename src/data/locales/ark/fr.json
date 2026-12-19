@@ -1854,6 +1854,14 @@
                 "look_back": "Regarde en arrière",
                 "wander_off": "S'éloigne"
             }
+        },
+        "bubbles": {
+            "label": "Bulles de parole",
+            "hint": "Ce que disent les animaux s’affiche au-dessus de leur tête quand la discussion est masquée.",
+            "hide": "Masquer la discussion",
+            "open": "Ouvrir la discussion",
+            "placeholder": "Dis quelque chose à {name}…",
+            "send": "Envoyer"
         }
     },
     "talkPage": {

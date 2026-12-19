@@ -7088,6 +7088,14 @@
         "look_back": "Menoleh ke belakang",
         "wander_off": "Pergi sendiri"
       }
+    },
+    "bubbles": {
+      "label": "Balon kata",
+      "hint": "Ucapan hewan muncul di atas kepalanya saat obrolan disembunyikan.",
+      "hide": "Sembunyikan obrolan",
+      "open": "Buka obrolan",
+      "placeholder": "Katakan sesuatu kepada {name}…",
+      "send": "Kirim"
     }
   },
   "seo": {

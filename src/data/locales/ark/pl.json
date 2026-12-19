@@ -1854,6 +1854,14 @@
                 "look_back": "Ogląda się",
                 "wander_off": "Odchodzi"
             }
+        },
+        "bubbles": {
+            "label": "Dymki",
+            "hint": "To, co mówią zwierzęta, pojawia się nad ich głowami, gdy czat jest ukryty.",
+            "hide": "Ukryj czat",
+            "open": "Otwórz czat",
+            "placeholder": "Powiedz coś: {name}…",
+            "send": "Wyślij"
         }
     },
     "talkPage": {

@@ -1854,6 +1854,14 @@
                 "look_back": "Visszanéz",
                 "wander_off": "Elballag"
             }
+        },
+        "bubbles": {
+            "label": "Szövegbuborékok",
+            "hint": "Amit az állatok mondanak, a fejük fölött jelenik meg, amíg a csevegés el van rejtve.",
+            "hide": "Csevegés elrejtése",
+            "open": "Csevegés megnyitása",
+            "placeholder": "Mondj valamit neki: {name}…",
+            "send": "Küldés"
         }
     },
     "talkPage": {

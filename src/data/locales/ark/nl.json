@@ -1854,6 +1854,14 @@
                 "look_back": "Kijkt om",
                 "wander_off": "Loopt weg"
             }
+        },
+        "bubbles": {
+            "label": "Tekstballonnen",
+            "hint": "Wat dieren zeggen, verschijnt boven hun hoofd zolang de chat verborgen is.",
+            "hide": "Chat verbergen",
+            "open": "Chat openen",
+            "placeholder": "Zeg iets tegen {name}…",
+            "send": "Versturen"
         }
     },
     "talkPage": {

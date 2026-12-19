@@ -1854,6 +1854,14 @@
                 "look_back": "Tittar bakåt",
                 "wander_off": "Går iväg"
             }
+        },
+        "bubbles": {
+            "label": "Pratbubblor",
+            "hint": "Det djuren säger visas ovanför deras huvud medan chatten är dold.",
+            "hide": "Dölj chatten",
+            "open": "Öppna chatten",
+            "placeholder": "Säg något till {name} …",
+            "send": "Skicka"
         }
     },
     "talkPage": {

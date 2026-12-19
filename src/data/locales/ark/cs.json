@@ -1854,6 +1854,14 @@
                 "look_back": "Ohlíží se",
                 "wander_off": "Odchází"
             }
+        },
+        "bubbles": {
+            "label": "Bubliny s řečí",
+            "hint": "Co zvířata říkají, se zobrazí nad jejich hlavou, když je chat skrytý.",
+            "hide": "Skrýt chat",
+            "open": "Otevřít chat",
+            "placeholder": "Řekni něco: {name}…",
+            "send": "Odeslat"
         }
     },
     "talkPage": {

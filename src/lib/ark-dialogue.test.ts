@@ -63,6 +63,12 @@ test("what may be asked for, and what only reads", () => {
     assert.ok(!arkDialoguePlayable(decodeArkDialogue(plain)!));
 });
 
+test("each speaker's animal on the Ark, where the server names it", () => {
+    const named = manifest("voiced");
+    named.speakers = [{speaker: "a", species: "Red Fox", animal_id: "fox-1"}, {speaker: "b", species: "European Hedgehog"}] as typeof named.speakers;
+    assert.deepEqual(decodeArkDialogue(named)!.speakers.map((one) => one.animalId), ["fox-1", null]);
+});
+
 test("the backup voice is marked", () => {
     const backup = manifest("voiced");
     backup.lines[0] = {...backup.lines[0], provider: "google_tts", words: []};

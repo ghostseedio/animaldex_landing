@@ -1854,6 +1854,14 @@
                 "look_back": "振り返る",
                 "wander_off": "立ち去る"
             }
+        },
+        "bubbles": {
+            "label": "吹き出し",
+            "hint": "チャットを隠している間、動物の言葉が頭の上に表示されます。",
+            "hide": "チャットを隠す",
+            "open": "チャットを開く",
+            "placeholder": "{name}に話しかける…",
+            "send": "送信"
         }
     },
     "talkPage": {

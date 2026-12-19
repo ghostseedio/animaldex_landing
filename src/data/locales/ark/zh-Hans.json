@@ -1854,6 +1854,14 @@
                 "look_back": "回头看",
                 "wander_off": "走开"
             }
+        },
+        "bubbles": {
+            "label": "对话气泡",
+            "hint": "聊天隐藏时，动物说的话会显示在它们头顶。",
+            "hide": "隐藏聊天",
+            "open": "打开聊天",
+            "placeholder": "对{name}说点什么…",
+            "send": "发送"
         }
     },
     "talkPage": {

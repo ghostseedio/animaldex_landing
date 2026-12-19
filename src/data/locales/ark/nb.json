@@ -1854,6 +1854,14 @@
                 "look_back": "Ser seg tilbake",
                 "wander_off": "Går sin vei"
             }
+        },
+        "bubbles": {
+            "label": "Snakkebobler",
+            "hint": "Det dyrene sier, vises over hodet deres mens chatten er skjult.",
+            "hide": "Skjul chatten",
+            "open": "Åpne chatten",
+            "placeholder": "Si noe til {name} …",
+            "send": "Send"
         }
     },
     "talkPage": {

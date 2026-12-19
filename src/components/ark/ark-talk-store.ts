@@ -14,6 +14,9 @@ import type {ArkSceneHandle} from "@/ark-scene/types";
 /** The Ark page under the chat: its 3D scene, where the talking animal's mouth moves (Ark Lite has none: it reads null). */
 export type ArkTalkStage = {scene: () => ArkSceneHandle | null};
 
+/** SPEECH-BUBBLES (`ark.bubbles` in the locale files). */
+export type ArkBubbleWords = {label: string; hint: string; hide: string; open: string; placeholder: string; send: string};
+
 export type ArkTalkTarget = {
     animalId: string;
     name: string;
@@ -55,6 +58,22 @@ export function arkTalkTargetOf(
 
 let target: ArkTalkTarget | null = null;
 let stage: ArkTalkStage | null = null;
+/** SPEECH-BUBBLES (owner 2026-12-19): the chat hidden, the Ark full: its animal's words show over its head. */
+let collapsed = false;
+/** SPEECH-BUBBLES: the page's words for hiding and showing the chat, and the setting (off: no hiding into bubbles). */
+let bubbles: {words: ArkBubbleWords; on: boolean} | null = null;
+
+/** The Ark's page says its words and the setting (null: not an Ark page with bubbles). */
+export function setArkTalkBubbles(next: {words: ArkBubbleWords; on: boolean} | null) {
+    if (next && bubbles && next.on === bubbles.on && next.words === bubbles.words) return;
+    bubbles = next;
+    if (!next?.on) collapsed = false;
+    emit();
+}
+
+export function useArkTalkBubbles(): {words: ArkBubbleWords; on: boolean} | null {
+    return useSyncExternalStore(subscribe, () => bubbles, () => null);
+}
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -63,6 +82,15 @@ function emit() {
 
 function set(next: ArkTalkTarget | null) {
     target = next;
+    if (!next) collapsed = false;
+    emit();
+}
+
+/** Hide the chat (the Ark full, its words in bubbles) or show it again. Nothing while no chat is open. */
+export function setArkTalkCollapsed(next: boolean) {
+    const value = Boolean(next && target && bubbles?.on);
+    if (value === collapsed) return;
+    collapsed = value;
     emit();
 }
 
@@ -71,7 +99,9 @@ export function setArkTalkStage(next: ArkTalkStage | null) {
     emit();
 }
 
-export function openArkTalk(next: ArkTalkTarget) {
+/** `collapsed`: open it hidden, straight into the Ark's bubbles (Talk nearby). */
+export function openArkTalk(next: ArkTalkTarget, options: {collapsed?: boolean} = {}) {
+    collapsed = Boolean(options.collapsed && bubbles?.on);
     set(next);
 }
 
@@ -87,8 +117,12 @@ function subscribe(listener: () => void) {
 }
 
 /** What the store holds now, for code outside React (the tests, the instrumented check). */
-export function arkTalkNow(): {target: ArkTalkTarget | null; stage: ArkTalkStage | null} {
-    return {target, stage};
+export function arkTalkNow(): {target: ArkTalkTarget | null; stage: ArkTalkStage | null; collapsed: boolean} {
+    return {target, stage, collapsed};
+}
+
+export function useArkTalkCollapsed(): boolean {
+    return useSyncExternalStore(subscribe, () => collapsed, () => false);
 }
 
 export function useArkTalkTarget(): ArkTalkTarget | null {

@@ -1854,6 +1854,14 @@
                 "look_back": "Katsoo taakseen",
                 "wander_off": "Lähtee pois"
             }
+        },
+        "bubbles": {
+            "label": "Puhekuplat",
+            "hint": "Eläinten sanat näkyvät niiden pään yllä, kun keskustelu on piilotettu.",
+            "hide": "Piilota keskustelu",
+            "open": "Avaa keskustelu",
+            "placeholder": "Sano jotain: {name}…",
+            "send": "Lähetä"
         }
     },
     "talkPage": {

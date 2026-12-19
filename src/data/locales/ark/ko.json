@@ -1854,6 +1854,14 @@
                 "look_back": "뒤돌아봐요",
                 "wander_off": "떠나요"
             }
+        },
+        "bubbles": {
+            "label": "말풍선",
+            "hint": "채팅을 숨기면 동물이 하는 말이 머리 위에 표시돼요.",
+            "hide": "채팅 숨기기",
+            "open": "채팅 열기",
+            "placeholder": "{name}에게 말 걸기…",
+            "send": "보내기"
         }
     },
     "talkPage": {

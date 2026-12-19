@@ -7086,6 +7086,14 @@
         "look_back": "Looks back",
         "wander_off": "Wanders off"
       }
+    },
+    "bubbles": {
+      "label": "Speech bubbles",
+      "hint": "What animals say shows above their heads while the chat is hidden.",
+      "hide": "Hide chat",
+      "open": "Open chat",
+      "placeholder": "Say something to {name}…",
+      "send": "Send"
     }
   },
   "seo": {

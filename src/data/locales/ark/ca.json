@@ -1854,6 +1854,14 @@
                 "look_back": "Mira enrere",
                 "wander_off": "Se'n va"
             }
+        },
+        "bubbles": {
+            "label": "Bafarades",
+            "hint": "El que diuen els animals apareix sobre el seu cap quan el xat està amagat.",
+            "hide": "Amaga el xat",
+            "open": "Obre el xat",
+            "placeholder": "Digues alguna cosa a {name}…",
+            "send": "Envia"
         }
     },
     "talkPage": {
