@@ -11,6 +11,7 @@ import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
 import {BOND_INTENT_VISUAL} from "@/lib/ask-animaldex/ark-bond-intent";
 import {ARK_CARD_VISUAL} from "@/lib/ark-cards/turn";
 import {SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
+import {ORDER_CHIP_VISUAL} from "@/lib/ask-animaldex/next";
 import {ARK_AROUND_VISUAL} from "@/lib/ask-animaldex/ark-around-prompt";
 
 /**
@@ -72,6 +73,8 @@ export function askTurnVisuals(params: {
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
     if (params.arkCard && !params.call && !visuals.includes(ARK_CARD_VISUAL)) visuals.push(ARK_CARD_VISUAL);
     if (params.showcase && !params.call && !visuals.includes(SHOWCASE_VISUAL)) visuals.push(SHOWCASE_VISUAL);
+    // CHAT-TUNE: a real order as the one next chip ("Hide in the reeds"), for a chat that draws both the chip and the showcase.
+    if (params.showcase && params.nextChip && !params.call && !visuals.includes(ORDER_CHIP_VISUAL)) visuals.push(ORDER_CHIP_VISUAL);
     if (params.around && !params.call && !visuals.includes(ARK_AROUND_VISUAL)) visuals.push(ARK_AROUND_VISUAL);
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
