@@ -37,6 +37,8 @@ void main() {
 
 /** The depth of field: where it is sharp (metres from the eye) and how strongly the rest blurs (0 none … 1 a wide lens). */
 export type PhotoFocus = {distance: number; aperture: number};
+/** The nearest a photo or a clip focuses (m): a tiny animal's macro view (CLIP-MACRO) is a centimetre or two away. */
+export const PHOTO_FOCUS_NEAREST = 0.002;
 
 /** The blur's reach at full aperture, as a share of the picture's height. */
 export const DOF_MAX_SHARE = 0.014;
@@ -67,7 +69,7 @@ float depthAt(vec2 uv) {
     return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
 }
 float blurOf(float z) {
-    float off = abs(1.0 - focusDistance / max(z, 0.01));
+    float off = abs(1.0 - focusDistance / max(z, 0.001));
     return clamp((off - 0.04) * 2.2, 0.0, 1.0) * aperture * maxPixels;
 }
 void main() {
@@ -156,7 +158,8 @@ export class PhotoScenePass extends Pass {
         u.tDepth.value = this.target.depthTexture;
         u.cameraNear.value = camera.near;
         u.cameraFar.value = camera.far;
-        u.focusDistance.value = Math.max(this.focus.distance, 0.05);
+        // (CLIP-MACRO: down to a few millimetres, a tiny animal's macro photo: an ant from 2 cm was focused at 5 cm, soft.)
+        u.focusDistance.value = Math.max(this.focus.distance, PHOTO_FOCUS_NEAREST);
         u.aperture.value = Math.min(Math.max(this.focus.aperture, 0), 1);
         renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
         this.quad.render(renderer);

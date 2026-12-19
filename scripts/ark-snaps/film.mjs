@@ -127,6 +127,7 @@ export async function filmLive(page, item, ctx) {
             const count = {frames: 0, seen: 0, looked: 0, clear: 0};
             const acts = new Map();
             let poster = null;
+            const probes = [];
             for (;;) {
                 const frame = await ev(() => window.__clips.frame(0.88));
                 const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
@@ -139,11 +140,18 @@ export async function filmLive(page, item, ctx) {
                 }
                 if (frame.act) acts.set(frame.act, (acts.get(frame.act) ?? 0) + 1);
                 if (!poster) poster = bytes;
+                if (frame.probe && probes.length < 3) probes.push(frame.probe);
                 if (frame.done) break;
+                // CLIP-MACRO (a 2.5 mm wall spider the film lost at once): out of the picture for nearly all of its
+                // first second, the take is given up there, leaving time to film its place.
+                if (!pick.place && count.frames === FPS && count.seen < FPS * 0.2) {
+                    count.aborted = true;
+                    break;
+                }
             }
             encoder.stdin.end();
             await encoded;
-            return {count, acts, poster};
+            return {count, acts, poster, probes};
         };
 
         let pick = await pickView(false);
@@ -151,9 +159,9 @@ export async function filmLive(page, item, ctx) {
         const silent = path.join(out, `${name}-clip-${Date.now()}-silent.mp4`);
         const recT0 = Date.now();
         let take = await record(pick, silent);
-        let check = pick.place ? {ok: true, share: 1, visible: null} : filmSeenWell(take.count);
+        let check = pick.place ? {ok: true, share: 1, visible: null} : take.count.aborted ? {ok: false, share: take.count.seen / Math.max(take.count.frames, 1), visible: null} : filmSeenWell(take.count);
         if (!check.ok) {
-            log(`  film: it was hidden for most of it (in the picture ${(check.share * 100).toFixed(0)}%, not hidden ${check.visible === null ? "n/a" : `${(check.visible * 100).toFixed(0)}%`})`);
+            log(`  film: it was hidden for most of it (in the picture ${(check.share * 100).toFixed(0)}%, not hidden ${check.visible === null ? "n/a" : `${(check.visible * 100).toFixed(0)}%`}); ${JSON.stringify(take.probes.slice(0, 2))}`);
             if (Date.now() - t0 > RETRY_BUDGET_MS) throw new Error(`not seen well enough (in the picture ${(check.share * 100).toFixed(0)}%), no time to film its place`);
             await ev(() => window.__clips.end());
             await ev(([t, secs, o]) => window.__clips.prepare(t, secs, o), [{animalId: id, withIds: [], speciesProfileId: null, zone: null, wide: false}, FILM_SECONDS, {shownWait: 4000}]);

@@ -340,7 +340,7 @@ async function shoot(page, item) {
             for (const t of result.tries ?? []) writeFileSync(path.join(out, `${name}-${label}-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
         }
         const triesLog = (result.tries ?? []).map(({image, ...t}) => t);
-        log(`  ${label} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}`).join(" | ")}${label === kind ? `; drawn ${JSON.stringify(result.drawn ?? null)}` : ""}${label === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
+        log(`  ${label} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}${t.macro ? ` macro ${t.macro} m at ${t.real} m (asked ${t.distance}) feet ${t.feet ?? "-"} front ${t.front ?? "-"}` : ""}`).join(" | ")}${label === kind ? `; drawn ${JSON.stringify(result.drawn ?? null)}` : ""}${label === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
         return triesLog;
     };
     const whyOf = (triesLog, result) => triesLog.map((t) => t.why.join("/")).join(" | ") || result.error || "no tries";

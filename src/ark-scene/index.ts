@@ -662,6 +662,8 @@ const MICRO_DRAW_WITHIN = 42;
 const MICRO_CLOSE_WITHIN = 3.5;
 /** How close the camera may come to a small animal (m). */
 const MICRO_MIN_DISTANCE = CAMERA_RANGE.close;
+/** CLIP-MACRO: a followed animal under this true length (m) with a shot's closest set is filmed at its own scale (`fitCloseUp`). */
+const MACRO_BELOW = 0.1;
 /** Lane CLIMB: a tiny animal steered (a flea) is chased from this many of its lengths. */
 const PUPPET_TINY_BODIES = 14;
 /** ARK-CONTACT (the owner's Cunner): development's before-and-after of the under-the-sea fixes (`__arkSwimFixOff`). */
@@ -12088,14 +12090,18 @@ const walkOf = (slug: string): number => {
         // Close up to an animal under about 5 cm (an ant, a gecko's hatchling, a spider): the scenery around it is huge at
         // its scale. The camera keeps above the ground it is on, and the near plane comes out to just short of the animal,
         // so a grass blade or a leaf the camera is in is cut away instead of filling the view.
-        const tiny = selected && selected.trueLength < 0.05 && selected.middle ? selected : castTiny;
+        // CLIP-MACRO (Ark snaps and live clips, 2026-12-19: ants, spiders, beetles and small frogs were photographed from
+        // 6 to 12 cm, a speck on the grass, and fell back to "where I am"): or a small one a shot follows with its closest
+        // set (`setNearCut(null, closest)`), filmed at its own scale.
+        const macro = !selected && !castTiny && shotClosest !== null && followId ? findEntry(followId) : null;
+        const tiny = selected && selected.trueLength < 0.05 && selected.middle ? selected : castTiny ?? (macro && macro.trueLength < MACRO_BELOW && macro.middle ? macro : null);
         if (tiny && distance < Math.max(tiny.trueLength * 40, 0.6) && !flight) {
             // (V1: under a shot's cast the bed as it is drawn, as the view's own floor above: a lake's analytic bed
             // stands centimetres over the drawn one, and the camera, lifted onto it after it had been aimed, looked
             // over a water flea's body from a centimetre away: the body was under the picture's lower edge.)
             const floor = shotClosest !== null ? Math.min(heightAt(camera.position.x, camera.position.z), standGround(camera.position.x, camera.position.z)) : heightAt(camera.position.x, camera.position.z);
             // (V2 replay: one of a shot's cast is filmed from as near as its size asks, millimetres over its leaf.)
-            const clear = floor + Math.max(distance * 0.3, tiny === castTiny ? 0.002 : 0.02);
+            const clear = floor + Math.max(distance * 0.3, tiny === castTiny || tiny === macro ? 0.002 : 0.02);
             // (On land; under water the floor is the seabed, and the camera keeps above it the same way.)
             if (camera.position.y < clear && tiny.middle!.y < floor + 0.5) {
                 camera.position.y = clear;
@@ -17065,9 +17071,15 @@ const walkOf = (slug: string): number => {
         const moved = controls.update();
         keepInWorld();
         runtime.collide(controls.target, 1 / 60, controls.minDistance < 1);
-        // (Never under the ground: a free-fly camera stays a hand above it.)
-        const floor = heightAt(camera.position.x, camera.position.z) + 0.12;
-        if (camera.position.y < floor) camera.position.y = floor;
+        if (shotClosest !== null) {
+            // CLIP-MACRO: a shot's close camera (a tiny animal's macro photo, `setNearCut(null, closest)`) keeps the
+            // close-up's own floor and near plane, at the animal's scale, not a hand over the ground.
+            fitCloseUp();
+        } else {
+            // (Never under the ground: a free-fly camera stays a hand above it.)
+            const floor = heightAt(camera.position.x, camera.position.z) + 0.12;
+            if (camera.position.y < floor) camera.position.y = floor;
+        }
         if (moved || photo.dirty) {
             photo.dirty = false;
             photo.settleUntil = now + 2;

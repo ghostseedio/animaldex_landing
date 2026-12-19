@@ -17,6 +17,7 @@ import {mountArchipelago, type ArkArchipelagoHandle} from "@/ark-scene/islands/a
 import {installRecordClock} from "@/ark-scene/record-clock";
 import {pinArkClock, arkEpochSeconds} from "@/ark-scene/shared-clock";
 import {arkBodiesSpan, arkFillScale} from "@/ark-scene/replay/fill";
+import {arkBody} from "@/ark-scene/stats";
 import {islandHours} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
 import type {ArkAnimal, ArkCameraView, ArkLocated, ArkSnapshot} from "@/ark-scene/types";
@@ -28,6 +29,16 @@ const FPS = 30;
 /** The replay shot's own lift of the dark (`replay/shot.ts`): the camera's exposure and fill, never the world's hour. */
 const NIGHT_EXPOSURE = 2.6;
 const NIGHT_FILL = 3.2;
+/**
+ * CLIP-MACRO (2026-12-19; ARK-CLIPS and SNAP-ROBUST found ants, spiders, beetles, flies and small frogs mostly sent as
+ * "Where I am", grass): an animal under this true body length (m, its species data: `arkBody`) is shot at its own scale,
+ * a macro view: the camera low and a few of its lengths off (not held 6 cm back and a hand over the ground), the near
+ * plane brought in short of it (the scene's close-up, `setNearCut(null, closest)`), the lens focused that close, and it
+ * drawn a little bigger in the picture. Then the same checks as every still.
+ */
+export const MACRO_BELOW = 0.1;
+/** CLIP-MACRO: its size in the picture in a macro view (a share of the picture, as `arkFillScale` measures). */
+const MACRO_FILL = {least: 0.34, most: 0.46};
 
 export type ClipTarget = {
     /** The moment's animal (`ark_moments.subject_animal_id`), when it has one. */
@@ -51,17 +62,20 @@ export type ClipShot = {
 
 type Point = {x: number; y: number; z: number};
 /** SNAP-ROBUST: a still's options (the ladder's rungs): the angle set, extra light, the cutaway open. */
-type SnapOptions = {angles?: "default" | "low" | "close" | "under"; stops?: number; cutaway?: boolean; /** The checks as before the ladder (no "dark"): a measurement's "before". */ legacy?: boolean};
+type SnapOptions = {angles?: "default" | "low" | "close" | "under"; stops?: number; cutaway?: boolean; /** The checks as before the ladder (no "dark"): a measurement's "before". */ legacy?: boolean; /** CLIP-MACRO: false shoots a tiny one as before (a measurement's "before"). */ macro?: boolean};
 const clamp01 = (k: number) => Math.min(Math.max(k, 0), 1);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
+
+/** CLIP-MACRO: which cells of the picture (rows from the top) have something drawn in front of the animal. */
+type FrontMask = {cols: number; rows: number; cells: boolean[]};
 
 /**
  * Ark snaps' picture check, on a 270×338 copy of the still: a near-black band along an edge (`bars`: top, bottom, left,
  * right); the share of 6×6 blocks that are one flat saturated colour (`flat`: a leaf or a stone at the lens, drawn as
  * flat triangles); the sharpness inside the animal's box (`sharp`: the Laplacian's spread), and the picture's light.
  */
-function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
+function pictureCheck(source: HTMLCanvasElement, span: number[] | null, front: FrontMask | null = null) {
     const w = 270;
     const h = 338;
     const c = document.createElement("canvas");
@@ -107,6 +121,9 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
     for (let by = 0; by + 6 <= h; by += 6) for (let bx = 0; bx + 6 <= w; bx += 6) {
         if (own && bx + 3 >= own.x0 && bx + 3 <= own.x1 && by + 3 >= own.y0 && by + 3 <= own.y1) continue;
         blocks += 1;
+        // CLIP-MACRO: in a macro view only what is drawn in front of the animal counts (the land behind it is the lens's
+        // blur, smooth by nature, as in any macro photo).
+        if (front && !front.cells[Math.min(front.rows - 1, Math.floor(((by + 3) / h) * front.rows)) * front.cols + Math.min(front.cols - 1, Math.floor(((bx + 3) / w) * front.cols))]) continue;
         let r = 0, gg = 0, b = 0, sd = 0;
         const b0 = band(bx, by, bx + 6, by + 6);
         sd = b0.sd;
@@ -195,6 +212,68 @@ async function main() {
     const fov = () => debug()?.camera.fov ?? 45;
     const islandOf = (animal: ArkAnimal | undefined): "wild" | "town" => (animal?.island === "town" ? "town" : "wild");
     const middle = (at: ArkLocated): Point => ({x: at.x, y: at.y + at.height * 0.45, z: at.z});
+    /** CLIP-MACRO: its true body length (m) when it is shot at its own scale (under `MACRO_BELOW`), else null. */
+    const macroOf = (id: string | null): number | null => {
+        const animal = id ? byId.get(id) : undefined;
+        if (!animal) return null;
+        let metres: number;
+        try {
+            metres = arkBody(animal).metres;
+        } catch {
+            return null;
+        }
+        return Number.isFinite(metres) && metres > 0 && metres < MACRO_BELOW ? metres : null;
+    };
+    /** CLIP-MACRO: the macro view under way (its true length), or null: the scene's close-up held to it (`setNearCut`). */
+    let macro: number | null = null;
+    const setMacro = (metres: number | null) => {
+        macro = metres;
+        // (The nearest the camera comes: a little under its own length; the scene then keeps its floor and near plane at
+        // its scale, `fitCloseUp`.)
+        handle.setNearCut?.(null, metres === null ? null : Math.max(metres * 0.9, 0.003));
+    };
+    /**
+     * CLIP-MACRO, from the last drawn frame's own depth (`drawnHidden`, one point at a time): which cells of the picture
+     * have something drawn in front of the animal (nearer than its middle by most of its size), for the flat-shapes check.
+     */
+    const frontMask = (at: ArkLocated, metres: number): FrontMask | null => {
+        const cam = debug()?.camera;
+        if (!cam || !handle.drawnHidden) return null;
+        cam.updateMatrixWorld();
+        const mid = new Vector3(at.x, at.y + at.height * 0.45, at.z).applyMatrix4(cam.matrixWorldInverse);
+        const depth = -mid.z - Math.max(at.length, at.height, metres) * 0.75;
+        if (depth <= cam.near) return null;
+        const forward = new Vector3();
+        cam.getWorldDirection(forward);
+        const cols = 6;
+        const rows = 8;
+        const cells: boolean[] = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const ray = new Vector3(((c + 0.5) / cols) * 2 - 1, 1 - ((r + 0.5) / rows) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
+            const p = cam.position.clone().addScaledVector(ray, depth / Math.max(ray.dot(forward), 1e-3));
+            cells.push((handle.drawnHidden([{x: p.x, y: p.y, z: p.z, slack: 0}]) ?? 0) > 0.5);
+        }
+        return {cols, rows, cells};
+    };
+    /**
+     * CLIP-MACRO: whether a drawn surface is at its feet in the picture (the ground, a wall, a leaf it stands on), from
+     * the frame's own depth: points just under its feet, along and across its body, each with something drawn no further
+     * than a couple of its lengths past it. One drawn in the air has the land metres behind it there. Null without depth.
+     */
+    const footing = (at: ArkLocated, metres: number): number | null => {
+        if (!handle.drawnHidden) return null;
+        const tol = Math.max(metres * 2, 0.01);
+        const feet = at.y - at.height * 0.5 - Math.max(at.height * 0.3, 0.001);
+        const s = Math.sin(at.yaw);
+        const c = Math.cos(at.yaw);
+        const L = Math.max(at.length, metres);
+        const points = [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.3], [0, -0.3]].map(([a, b]) => ({x: at.x + s * L * a + c * L * b, y: feet, z: at.z + c * L * a - s * L * b, slack: -tol}));
+        let on = 0;
+        for (const point of points) on += (handle.drawnHidden([point]) ?? 0) > 0.5 ? 1 : 0;
+        return on / points.length;
+    };
+    /** How far in front of a body point a drawn surface counts as hiding it (`drawnHidden`'s slack past its own half): 2 cm, or in a macro view a share of its length. */
+    const hideSlack = (at: ArkLocated) => Math.min(at.length, at.height) * 0.5 + (macro !== null ? Math.max(macro * 0.3, 0.001) : 0.02);
 
     /**
      * Who to film, best first (the honest fallbacks): the moment's animal (with its young), else ones of its kind aboard
@@ -282,7 +361,8 @@ async function main() {
             tracked = tracked ? {x: lerp(tracked.x, want.x, 0.18), y: lerp(tracked.y, want.y, 0.18), z: lerp(tracked.z, want.z, 0.18)} : want;
             // Its size in the picture held at 30–50% (measured through the lens, `replay/fill.ts`), the others kept in.
             const view: ArkCameraView = {target: tracked, distance, polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
-            let scale = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov());
+            // (CLIP-MACRO: a tiny one as big in the film as in its macro still.)
+            let scale = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov(), macro !== null ? MACRO_FILL : undefined);
             // (Everyone framed in the picture, with a margin: further back while any of them is outside it.)
             const span = arkBodiesSpan(view, all.length ? all : [subject], aspect(), fov());
             if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.75 || span[3] > 0.75) scale = Math.max(scale, 1.25);
@@ -312,14 +392,16 @@ async function main() {
         if (!view) return;
         const d = debug();
         if (d) {
-            d.controls.minDistance = 0.05;
+            // (CLIP-MACRO: a macro view comes to within millimetres.)
+            d.controls.minDistance = macro !== null ? 0.002 : 0.05;
             d.controls.maxDistance = 100000;
         }
         handle.setView(view);
         cone(view);
         // The recorder's lens (GROWTH moments v2): focused on who is filmed, a shallow depth of field; its depth pass is
-        // also what tells whether the subject was really seen.
-        handle.filmFocus?.(shot?.mode === "zone" ? null : {distance: view.distance, aperture: 0.55});
+        // also what tells whether the subject was really seen. (CLIP-MACRO: less in a macro view, where the depth across
+        // the animal is a large share of the distance: shallow, the animal itself sharp.)
+        handle.filmFocus?.(shot?.mode === "zone" ? null : {distance: view.distance, aperture: macro !== null ? 0.3 : 0.55});
     };
 
     /** The leaves and ground plants between the camera and who is filmed dissolve (the replay shot's own way, `near-fade.ts`); the animals never do. */
@@ -481,7 +563,7 @@ async function main() {
                 const star = handle.locate(shot.subject);
                 if (star) {
                     const along = (k: number) => ({x: star.x + Math.sin(star.yaw) * star.length * k, z: star.z + Math.cos(star.yaw) * star.length * k});
-                    const slack = Math.min(star.length, star.height) * 0.5 + 0.02;
+                    const slack = hideSlack(star);
                     const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: star.y + star.height * 0.15, slack}));
                     points.push({x: star.x, y: star.y + star.height * 0.4, z: star.z, slack});
                     hidden = handle.drawnHidden(points);
@@ -573,6 +655,9 @@ async function main() {
             // sharpness floor is the water's (it still rejects a true blur); at night the haze lowers it a little too.
             const wet = (first.under ?? 0) > 0.05;
             const softFloor = opts.legacy ? 6 : wet ? 0.8 : dark > 0.5 ? 4 : 6;
+            // CLIP-MACRO: a tiny one at its own scale (not under the water, where the murk is the picture's limit).
+            const tiny = opts.legacy || opts.macro === false || wet ? null : macroOf(id);
+            setMacro(tiny);
             photoApi?.enter();
             photoApi?.set({stops: Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10, aperture: wet && !opts.legacy ? 0 : 0.35, filter: "natural"});
             // On a wall or a perch (well off the ground under it): the camera level with it, from the side.
@@ -590,7 +675,11 @@ async function main() {
             // rests on a perch is on a branch the probe cannot meet (the trees are instanced, left out with the animals):
             // neither is "in the air". Every other animal still needs something drawn under or beside it.
             const restNow = String(handle.rest?.(id) ?? "");
-            const held = (first.under ?? 0) > 0.05 || /water|swim|float/.test(restNow) || /perch|roost|branch|tree/.test(restNow);
+            // CLIP-MACRO (an orb weaver asleep in its web 43 cm up a wall, every angle "not on anything drawn"): a spider at
+            // its own web, which the scene draws (`spider-webs-draw.ts`, threads the probe's ray does not meet), is held by it.
+            const web = (window as unknown as {__arkWebs?: {web?: (id: string) => {hub: Point; radius: number} | null}}).__arkWebs?.web?.(id) ?? null;
+            const onWeb = Boolean(web && Math.hypot(first.x - web.hub.x, first.y - web.hub.y, first.z - web.hub.z) <= web.radius + Math.max(first.length, 0.02));
+            const held = (first.under ?? 0) > 0.05 || /water|swim|float/.test(restNow) || /perch|roost|branch|tree/.test(restNow) || onWeb;
             const grounded = held || probes.every((p) => p === null) || probes.some((p) => p === true);
             const polarLow = lifted ? 1.52 : 1.36;
             const tries: Array<Record<string, unknown>> = [];
@@ -617,15 +706,16 @@ async function main() {
                 const at = handle.locate(id);
                 if (!at) break;
                 const focus = middle(at);
-                let distance = Math.min(Math.max(at.length * (close ? 1.8 : 3) + (close ? 0.12 : 0.25), 0.1), 40);
+                // (CLIP-MACRO: a few of its lengths, not a quarter of a metre more: the fill below brings it in from there.)
+                let distance = tiny !== null ? Math.max(Math.max(at.length, tiny) * (close ? 2.2 : 3), 0.008) : Math.min(Math.max(at.length * (close ? 1.8 : 3) + (close ? 0.12 : 0.25), 0.1), 40);
                 const clear = handle.clearView?.(focus, distance, polar, yaws[index], all().map((b) => ({x: b.x, y: b.y, z: b.z}))) ?? {polar, azimuth: yaws[index]};
                 const fixed = close || underSet || index >= 6;
                 const view: ArkCameraView = {target: focus, distance, polar: fixed ? polar : Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: fixed ? yaws[index] : clear.azimuth};
                 // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`); closer in the
                 // close set (a little bigger in the picture, under the leaves).
                 for (let k = 0; k < 4; k++) {
-                    const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), close ? {least: 0.38, most: 0.5} : {least: 0.3, most: 0.4});
-                    distance = Math.min(Math.max(distance * scale, 0.06), 60);
+                    const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), tiny !== null ? MACRO_FILL : close ? {least: 0.38, most: 0.5} : {least: 0.3, most: 0.4});
+                    distance = Math.min(Math.max(distance * scale, tiny !== null ? Math.max(tiny * 0.9, 0.003) : 0.06), 60);
                     view.distance = distance;
                 }
                 for (let k = 0; k < 14; k++) {
@@ -640,13 +730,21 @@ async function main() {
                 let hidden: number | null = null;
                 if (handle.drawnHidden) {
                     const along = (k: number) => ({x: now.x + Math.sin(now.yaw) * now.length * k, z: now.z + Math.cos(now.yaw) * now.length * k});
-                    const slack = Math.min(now.length, now.height) * 0.5 + 0.02;
+                    const slack = hideSlack(now);
                     const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: now.y + now.height * 0.15, slack}));
                     points.push({x: now.x, y: now.y + now.height * 0.4, z: now.z, slack});
                     hidden = handle.drawnHidden(points);
                 }
+                // CLIP-MACRO: what is drawn in front of it, and whether something drawn is at its feet (the frame's depth).
+                const front = tiny !== null && seen.in ? frontMask(now, tiny) : null;
+                const feet = tiny !== null && seen.in && !grounded ? footing(now, tiny) : null;
                 const span = arkBodiesSpan(view, all().length ? all() : [now], aspect(), fov());
-                const fill = span ? Math.max((span[1] - span[0]) / 2, (span[3] - span[2]) / 2) : 0;
+                // CLIP-MACRO: its size through the lens where the camera really is (the scene may have held it back or
+                // lifted it): in a macro view that is the size checked.
+                const realView = handle.view();
+                const realSpan = arkBodiesSpan(realView, all().length ? all() : [now], aspect(), fov());
+                const realFill = realSpan ? Math.max((realSpan[1] - realSpan[0]) / 2, (realSpan[3] - realSpan[2]) / 2) : 0;
+                const fill = tiny !== null ? realFill : span ? Math.max((span[1] - span[0]) / 2, (span[3] - span[2]) / 2) : 0;
                 // The photo through the scene's photo mode, its focus on the animal.
                 const c = canvas();
                 if (photoApi && c && seen.in) {
@@ -654,7 +752,7 @@ async function main() {
                     photoApi.pick(rect.left + ((seen.x + 1) / 2) * rect.width, rect.top + ((1 - seen.y) / 2) * rect.height);
                 }
                 const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
-                const check = pictureCheck(shot, span);
+                const check = pictureCheck(shot, tiny !== null ? realSpan : span, front);
                 const why: string[] = [];
                 // (SNAP-ROBUST: drawn this frame, strictly: one `locate` places without drawing it is not in the picture.)
                 if (!seen.in || !seen.shown || (!opts.legacy && now.shown !== true)) why.push("not in the picture");
@@ -672,15 +770,16 @@ async function main() {
                 // SNAP-ROBUST: a picture too dark to see anything in (the night's own lift was not enough) is tried
                 // again brighter (the ladder's "bright" rung), never sent as a black square.
                 if (check.light < 12 && !opts.legacy) why.push(`dark ${check.light}`);
-                if (!grounded) why.push("not on anything drawn");
+                if (!grounded && !(feet !== null && feet >= 0.6)) why.push("not on anything drawn");
                 // (A big flat red shape in frame: the zoo's food item reads oddly up close; another angle is preferred.)
                 const oddRed = check.red > 0.004 ? 0.8 : 0;
                 const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (close ? index * 0.1 : index >= 6 ? 0.8 : index >= 3 ? 0.5 : 0) - oddRed;
                 const image = shot.toDataURL("image/jpeg", 0.95);
-                tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: Math.round(view.distance * 100) / 100, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: tiny !== null ? Math.round(view.distance * 10000) / 10000 : Math.round(view.distance * 100) / 100, real: Math.round(realView.distance * 10000) / 10000, realFill: Math.round(realFill * 100) / 100, macro: tiny, feet, front: front ? front.cells.filter(Boolean).length : null, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
             }
             photoApi?.exit();
+            setMacro(null);
             if (opts.cutaway) handle.setCutaway?.(null);
             if (underSet) goldenHook.__arkGoldenCamera = goldenBefore;
             return {
@@ -904,7 +1003,7 @@ async function main() {
          * the place the still was of, a slow push in; the frames then never ask whether it is seen. Two seconds of the
          * world unrecorded first, the camera settled. Nothing is added or acted.
          */
-        aim: (view: {polar: number; azimuth: number; distance: number}, seconds: number, opts: {place?: "den" | "water" | "spot" | null} = {}) => {
+        aim: (view: {polar: number; azimuth: number; distance: number}, seconds: number, opts: {place?: "den" | "water" | "spot" | null; macro?: boolean} = {}) => {
             if (!shot || !base) return {error: "nothing prepared"};
             total = Math.max(Math.round(seconds * FPS), 2);
             tracked = null;
@@ -926,6 +1025,8 @@ async function main() {
             } else {
                 base = {...base, polar: view.polar, azimuth: view.azimuth};
                 distance = view.distance;
+                // CLIP-MACRO: a tiny one filmed at its own scale, as its still was.
+                setMacro(opts.macro === false ? null : macroOf(shot.subject));
             }
             // (Two seconds: the scene's camera smoothing has come all the way from the still's last angle.)
             for (let i = 0; i < 2 * FPS; i++) {
@@ -937,6 +1038,7 @@ async function main() {
             return {ok: true, dark: Math.round(exposure() * 100) / 100};
         },
         end: () => {
+            if (macro !== null) setMacro(null);
             handle.follow(null);
             handle.setWatchedCut?.(null);
             handle.setNearCone?.(null);

@@ -108,7 +108,7 @@ export function photoDof(
         const read = sampled ? depth.uv(at).x : textureLoad(depth.value, ivec2(min(clamp(at, 0, 1).mul(depthSize), depthSize.sub(1))) as never).x;
         return (perspectiveDepthToViewZ(read, near, far) as unknown as N).negate();
     };
-    const blurOf = (z: N) => clamp(abs(float(1).sub(focus.div(max(z, 0.01)))).sub(0.04).mul(2.2), 0, 1).mul(aperture).mul(maxPixels);
+    const blurOf = (z: N) => clamp(abs(float(1).sub(focus.div(max(z, 0.001)))).sub(0.04).mul(2.2), 0, 1).mul(aperture).mul(maxPixels);
     // (A Fn called with no inputs is handed the builder first.)
     return (Fn as unknown as (f: (builder: {renderer?: {backend?: {isWebGLBackend?: boolean}}}) => N) => () => N)((builder) => {
         sampled = builder.renderer?.backend?.isWebGLBackend === true;
