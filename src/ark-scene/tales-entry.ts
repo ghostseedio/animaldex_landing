@@ -23,6 +23,7 @@ import {COTTAGE, microCorner, microDecor, MICRO_ZONES} from "@/ark-scene/micro-d
 import {sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {arkBodiesSpan} from "@/ark-scene/replay/fill";
 import {setGrassClearings} from "@/ark-scene/grass-clear";
+import {freshLevelAt, freshWaterAt} from "@/ark-scene/water-level";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -454,6 +455,12 @@ async function main() {
         landmarks: (zone: string) => ({site: (ZONE_SITES as Record<string, {x: number; z: number; clearing?: number}>)[zone] ?? null, cottage: {x: COTTAGE.x, z: COTTAGE.z},
             corners: MICRO_ZONES.map((z) => ({zone: z, ...microCorner(z)}))}),
         zoneOf: (x: number, z: number) => zoneAt(sampleGround(x, z)),
+        /**
+         * LONGFORM-1 (v3's rivers and lake stand above the sea): the water's surface over a point (m): the lake's or river's own
+         * level where it is fresh water, the sea's (0) where the ground is at sea level, else null (dry land). A swimmer is set
+         * on it, never on the riverbed.
+         */
+        water: (x: number, z: number) => (freshWaterAt(x, z) >= 0.5 ? freshLevelAt(x, z) : ground(x, z) < 0.03 ? 0 : null),
         /** Round 3c: how many lamp-post meshes and glows the film hid. */
         lamps: () => lampsHidden,
         /**
