@@ -200,6 +200,32 @@ test("engine-client: a session check must answer the animal's facts (decision 54
     }
 });
 
+test("engine-client: engine-live's own session-check answer (app 82e3b9fab, ARK-GUIDE 2026-12-20) is read: the facts reach the room", async () => {
+    // A verbatim engine-live wire body (scripts/ark/engine-runner/live.ts, with live-decider.ts checkFacts): until, the animal's
+    // facts, hunter, pvp, court, moves, senses. Before it, engine-live answered no facts and every start was "not its shape".
+    const KIND = "11111111-2222-4333-8444-555555555555";
+    const answers: Record<string, unknown> = {
+        wild: {ok: true, until: 1086.8, move: "walk", slug: "red-fox", zone: "woodland", area: null, enclosure: null, kind: KIND, hunter: {preyKinds: [PREY], dueFrom: 1085.2, townKind: null, searchM: 9.5}, pvp: false, court: false, moves: [], senses: {wind: true, trails: true, calls: true}},
+        town: {ok: true, until: 1086.8, move: "walk", slug: "domestic-cat", zone: "farm_garden", area: "house", enclosure: "cage-1", hunter: null, pvp: false, court: false, moves: [], senses: {wind: true, trails: false, calls: false}},
+        zoo: {ok: true, until: 1086.8, move: "fly", slug: "scarlet-macaw", zone: "rainforest", area: "zoo", enclosure: "aviaries-2", kind: KIND, hunter: null, pvp: false, court: false, moves: [], senses: {wind: false, trails: false, calls: false}}
+    };
+    const fake = new FakeEngineLive(KEY);
+    const url = await fake.listen();
+    const engine = new HttpEngine({url, keyBase64: KEY, log: () => undefined});
+    try {
+        for (const [island, answer] of Object.entries(answers)) {
+            fake.answer = () => ({body: answer});
+            const check = await engine.sessionCheck({requestId: "00000000-0000-4000-8000-000000000104", userId: USER, animalId: ANIMAL, island: island === "wild" ? "wild" : "town", minutes: 10});
+            assert.equal(check.ok, true, island);
+            const a = answer as Record<string, unknown>;
+            assert.ok(check.ok && check.slug === a.slug && check.move === a.move && check.zone === a.zone && check.area === a.area && check.enclosure === a.enclosure, island);
+        }
+        assert.equal(engine.counters.badAnswer, 0, "none of them is 'not its shape'");
+    } finally {
+        await fake.close();
+    }
+});
+
 test("engine-client: a lost call is sent again with the SAME requestId (freshly signed) before notAfter (decision 548); never after a timeout or a deadline", async () => {
     const fake = new FakeEngineLive(KEY);
     const url = await fake.listen();

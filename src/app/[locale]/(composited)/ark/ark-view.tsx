@@ -606,7 +606,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         } else if (note.kind === "denied") {
             if (process.env.NODE_ENV !== "production") console.info(`[ark control] refused: ${note.reason}`);
             setControlling(null);
-            sayControl(controlLine("refused", note.reason));
+            // (Guide is never a dead end: a refusal a moment mends goes on in practice, with its own line: ark-guide-host.)
+            if (!guideApi.current?.denied(note)) sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
             setControlling(null);
             if (guideApi.current?.ended(note)) return sayControl(null);
