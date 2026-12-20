@@ -575,6 +575,20 @@ for (let pass = 1; pass <= passes; pass++) {
             }
         }
     }
+    // (AUTO-STORY: an actor drawn off to one side in every single on it (a squirrel at x 0.94 in all its mediums, its body
+    // not where its pin says): the side learnt from its singles that were measured is given to its singles that were not)
+    const sideOf = {};
+    for (const r of report) {
+        const sh = shots[r.i];
+        if (!r.ok && ["close", "medium", "low"].includes(sh.kind) && typeof sh.on === "string" && r.stats.drawnCentre) (sideOf[sh.on] ??= []).push(r.stats.drawnCentre[0]);
+    }
+    for (const r of report) {
+        const sh = shots[r.i];
+        const xs = typeof sh.on === "string" ? sideOf[sh.on] : null;
+        if (r.ok || !xs || xs.length < 2 || r.stats.drawnCentre || !["close", "medium", "low"].includes(sh.kind) || (redo && !redo.has(r.i))) continue;
+        const mid = [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+        if (Math.abs(mid) > 0.3) fixes[r.i].shift = [(fixes[r.i].shift?.[0] ?? 0) + mid * 0.6, fixes[r.i].shift?.[1] ?? 0];
+    }
     writeFileSync(path.join(out, "stage-qc.json"), JSON.stringify({pass, fixes, shots: report}, null, 1));
 }
 await close();
