@@ -37,7 +37,9 @@ def plan(cut, timeline):
     for bi, beat in enumerate(cut["beats"]):
         start = t
         mine = [l for l in lines if l["beat"] == bi]
-        at = start + (OPEN if bi == 0 else 0.3)
+        # (LONGFORM-1: a beat may name how long the picture runs before its first word (`lead`) and its shortest length
+        # (`hold`): a long-form chapter opens on its place, and a wordless stretch (a montage, a held look) lasts)
+        at = start + (beat["lead"] if beat.get("lead") is not None else OPEN if bi == 0 else 0.3)
         if bi == cut.get("turnBeat") and bi > 0:
             at += BEFORE_TURN
         placed = []
@@ -50,11 +52,12 @@ def plan(cut, timeline):
             placed.append({"k": l["k"], "speaker": l["speaker"], "at": round(at, 3), "seconds": round(l["t1"] - l["t0"], 3)})
             at += l["t1"] - l["t0"]
             prev = l
-        end = (at + TAIL) if placed else start + SILENT_BEAT
-        seconds = max(end - start, MIN_BEAT)
+        end = (at + TAIL) if placed else start + (beat.get("hold") or SILENT_BEAT)
+        seconds = max(end - start, beat.get("hold") or MIN_BEAT)
         beats.append({"i": bi, "start": round(start, 3), "seconds": round(seconds, 3), "lines": placed, "turn": bi == cut.get("turnBeat")})
         t = start + seconds
-    return {"beats": beats, "body": round(t, 3), "total": round(t + END_CARD, 3), "endCard": END_CARD}
+    end_card = cut.get("endCardSeconds", END_CARD)
+    return {"beats": beats, "body": round(t, 3), "total": round(t + end_card, 3), "endCard": end_card}
 
 
 def main(cut_path, voice_dir, out):
@@ -108,7 +111,8 @@ def main(cut_path, voice_dir, out):
                 segs.append((pb["start"] + BEFORE_TURN, pb["seconds"] - BEFORE_TURN, cue))
             else:
                 segs.append((pb["start"], pb["seconds"], cue))
-        segs.append((p["body"], p["endCard"], cut.get("endCue", "tender")))
+        if p["endCard"] > 0:
+            segs.append((p["body"], p["endCard"], cut.get("endCue", "tender")))
         music = C.score_from_cues(p["total"], segs)
     else:
         music = C.score(p["total"], slow_from, slow_from, slow_to, p["body"])
@@ -128,9 +132,10 @@ def main(cut_path, voice_dir, out):
     fxbuf = np.zeros(total_n)
     for pb in p["beats"]:
         for k, kind in enumerate(cut["beats"][pb["i"]].get("sfx") or []):
-            clip = C.fx(kind, min(pb["seconds"], 3.0), seed=pb["i"] * 7 + k)
+            # (a bed sound (rain, a rushing current) runs the whole beat; a one-off, at most 3 s)
+            clip = C.fx(kind, pb["seconds"] if kind in C.BEDS else min(pb["seconds"], 3.0), seed=pb["i"] * 7 + k)
             if clip is not None and len(clip):
-                C.place(fxbuf, clip / max(1e-6, np.abs(clip).max()), pb["start"] + 0.3 + k * 0.4, {"seeds": 0.35, "heartbeat": 0.45, "wingbeats": 0.4, "splash": 0.3, "wind": 0.15, "hiss": 0.2}.get(kind, 0.2))
+                C.place(fxbuf, clip / max(1e-6, np.abs(clip).max()), pb["start"] + 0.3 + k * 0.4, {"seeds": 0.35, "heartbeat": 0.45, "wingbeats": 0.4, "splash": 0.3, "wind": 0.15, "hiss": 0.2, "rain": 0.3, "rush": 0.35}.get(kind, 0.2))
     duck = 1 - 0.55 * C.lowpass(env[:total_n], 6)
     mix = dry / peak * 0.9 + music * 0.55 * duck + bed * 0.22 * (1 - 0.3 * C.lowpass(env[:total_n], 6)) + fxbuf * (1 - 0.4 * C.lowpass(env[:total_n], 6))
     mix = mix / max(1e-6, np.abs(mix).max()) * 0.9

@@ -402,6 +402,9 @@ def elevenlabs_lines(cut, lines, out_dir):
         if hit:
             mp3 = wav.replace(".wav", ".mp3")
             shutil.copyfile(hit, mp3)
+            # (its word timings too, so a reused line's captions stay word-timed)
+            if os.path.exists(hit + ".align.json"):
+                shutil.copyfile(hit + ".align.json", mp3 + ".align.json")
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-af",
                             "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=48000",
                             "-ac", "1", wav], check=True)

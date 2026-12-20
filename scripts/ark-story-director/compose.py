@@ -259,7 +259,25 @@ def seed_crunch(seed=3):
     return out
 
 
+BEDS = ("rain", "rush")
+
+
 def fx(kind, seconds=1.0, seed=5):
+    # LONGFORM-1 (the flood chapter): rain on the water (a soft high hiss with drops) and a rushing current (a low roar
+    # that swells): bed sounds that run the beat's length
+    if kind == "rain":
+        x = noise(seconds, seed)
+        hiss = (x - lowpass(x, 4000)) * 0.5 + lowpass(x - lowpass(x, 900), 2500) * 0.6
+        drops = np.zeros(len(x))
+        rng = np.random.default_rng(seed + 1)
+        for t in rng.uniform(0, max(seconds - 0.05, 0.01), int(seconds * 14)):
+            d = noise(0.03, int(t * 997) % 10000) * np.exp(-np.arange(int(0.03 * SR)) / SR * 160)
+            place(drops, d - lowpass(d, 1500), t, 0.6)
+        return (hiss + drops) * env_adsr(len(x), min(1.5, seconds / 4), 0.1, 1.0, min(1.5, seconds / 4))
+    if kind == "rush":
+        x = lowpass(noise(seconds, seed), 450)
+        swell = 0.7 + 0.3 * np.sin(np.linspace(0, seconds * 0.9, len(x)))
+        return x * swell * env_adsr(len(x), min(2.0, seconds / 4), 0.1, 1.0, min(2.0, seconds / 4))
     if kind == "seeds":
         return seed_crunch(seed)
     if kind == "heartbeat":
@@ -360,11 +378,22 @@ def caption_chunks(words, who, max_words=4):
     return out
 
 
+CAP = {"base": 76, "maxw": 860, "name": 34}
+
+
+def set_aspect(aspect):
+    """LONGFORM-1: a 16:9 film (1920x1080): the captions in the lower third, a little smaller, wider rows."""
+    global W, H
+    if aspect == "16:9":
+        W, H = 1920, 1080
+        CAP.update(base=58, maxw=1400, name=28)
+
+
 def draw_caption(img, chunk, t, colour, name, y_mid):
     """The chunk centred in the lower middle: the word being said pops (the speaker's colour, ~115-125% with a quick ease,
     an emphatic word heavier and bigger), the rest white and a little dimmed; a strong outline and a soft shadow; at most
     two short lines; the speaker's name small above."""
-    base = 76
+    base = CAP["base"]
     f_reg, f_hot, f_emph = font(base, CAP_FONT), font(int(base * 1.16), CAP_FONT), font(int(base * 1.3), CAP_HEAVY)
     probe = ImageDraw.Draw(img)
     words = chunk["words"]
@@ -372,7 +401,7 @@ def draw_caption(img, chunk, t, colour, name, y_mid):
     widths = [text_w(probe, w["w"], f_reg) for w in words]
     rows, cur, cur_w = [], [], 0
     for i, wd in enumerate(widths):
-        if cur and cur_w + space + wd > 860:
+        if cur and cur_w + space + wd > CAP["maxw"]:
             rows.append(cur)
             cur, cur_w = [], 0
         cur_w = cur_w + (space if cur else 0) + wd
@@ -386,9 +415,9 @@ def draw_caption(img, chunk, t, colour, name, y_mid):
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
     if name:
-        nf = font(34)
+        nf = font(CAP["name"])
         nw = text_w(ld, name, nf)
-        ny = top - 58
+        ny = top - int(CAP["name"] * 1.7)
         sd.text(((W - nw) / 2 + 3, ny + 4), name, font=nf, fill=(0, 0, 0, 150))
         ld.text(((W - nw) / 2, ny), name, font=nf, fill=colour + (255,), stroke_width=4, stroke_fill=(0, 0, 0, 255))
     for r, row in enumerate(rows):
@@ -422,15 +451,62 @@ def draw_caption(img, chunk, t, colour, name, y_mid):
     return Image.alpha_composite(out, layer).convert("RGB")
 
 
+def chapter_card(img, chapter, t, until):
+    """LONGFORM-1: the chapter's title over its opening shot, lower left: CHAPTER N small, its name large; eased in and out."""
+    a = min(1.0, max(0.0, (t - 0.8) / 0.7)) * min(1.0, max(0.0, (until - t) / 0.8))
+    if a <= 0:
+        return img
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    grad = Image.new("L", (1, H), 0)
+    for y in range(H):
+        grad.putpixel((0, y), int(150 * a * max(0, (y - H * 0.55) / (H * 0.45)) ** 1.4))
+    shade = Image.new("RGBA", img.size, (4, 8, 14, 0))
+    shade.putalpha(grad.resize(img.size))
+    x0, y0 = int(W * 0.06), int(H * 0.76)
+    small, big = font(int(H * 0.03)), font(int(H * 0.07))
+    d.text((x0, y0), f"CHAPTER {chapter['n']}", font=small, fill=(255, 214, 102, int(255 * a)), stroke_width=3, stroke_fill=(0, 0, 0, int(200 * a)))
+    d.text((x0, y0 + int(H * 0.045)), chapter["title"], font=big, fill=(255, 255, 255, int(255 * a)), stroke_width=4, stroke_fill=(0, 0, 0, int(200 * a)))
+    out = Image.alpha_composite(img.convert("RGBA"), shade)
+    return Image.alpha_composite(out, layer).convert("RGB")
+
+
+def end_overlay(img, end, disclosure, u):
+    """LONGFORM-1: the end card over the film's last, wide shot (u 0..1 through it): darkened, the motto, the lesson owner's
+    kind and lesson, the story's echo line, the honest label; each line eased in after the last."""
+    dark = Image.new("RGB", img.size, (6, 10, 18))
+    img = Image.blend(img, dark, 0.55 * min(1.0, u * 8))
+    d = ImageDraw.Draw(img)
+    def fade(k):
+        return min(1.0, max(0.0, (u * 20 - k * 1.2) / 1.0))
+    rows = [(end["motto"], font(int(H * 0.075)), (255, 255, 255), 0),
+            (f"{end['species'].upper()}  |  {end['lessonName'].upper()}", font(int(H * 0.04)), (255, 214, 102), 1),
+            (f"\u201c{end['lessonMotto']}\u201d", font(int(H * 0.042)), (235, 235, 235), 1.5),
+            (end["lessonLine"], font(int(H * 0.055)), (240, 240, 240), 3)]
+    y = int(H * 0.26)
+    for text, f, colour, k in rows:
+        a = fade(k)
+        if a > 0:
+            c = tuple(int(v * a + 10 * (1 - a)) for v in colour)
+            centred(d, text, f, y, c, 5)
+        y += int(f.size * 1.6)
+    a = fade(4.5)
+    if a > 0:
+        centred(d, disclosure, font(int(H * 0.026)), int(H * 0.80), tuple(int(225 * a) for _ in range(3)), 3)
+        centred(d, "AnimalDex", font(int(H * 0.04)), int(H * 0.86), tuple(int(255 * a) for _ in range(3)), 3)
+    return img
+
+
 def main(rd):
     cut = json.load(open(f"{rd}/cut.json"))
+    set_aspect(cut.get("aspect", "9:16"))
     plan = json.load(open(f"{rd}/shots.json"))
     shots = plan["shots"]
     tl = json.load(open(f"{rd}/voice/timeline.json"))
     kit = json.load(open(f"{rd}/kit.json")) if os.path.exists(f"{rd}/kit.json") else {"calls": {}}
     cast = {c["key"]: c for c in cut["cast"]}
     allies = [c["key"] for c in cut["cast"] if c["role"] == "ally"]
-    colour = {k: (ALLY2 if c["role"] == "ally" and allies.index(k) == 1 else ROLE_COLOURS.get(c["role"], (255, 255, 255))) for k, c in cast.items()}
+    colour = {k: tuple(c["colour"]) if c.get("colour") else (ALLY2 if c["role"] == "ally" and allies.index(k) == 1 else ROLE_COLOURS.get(c["role"], (255, 255, 255))) for k, c in cast.items()}
     work = f"{rd}/edit"
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(f"{work}/norm")
@@ -465,9 +541,16 @@ def main(rd):
         run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
     frames = sorted(os.listdir(f"{work}/frames"))
     body = len(frames)
-    end_frames = int(END_CARD * FPS)
+    end_frames = int(cut.get("endCardSeconds", END_CARD) * FPS)
     total = (body + end_frames) / FPS
     last = Image.open(f"{work}/frames/{frames[-1]}").convert("RGB")
+    # (LONGFORM-1: the chapter's title over its opening, until just before its first word; the end card over the last beat)
+    first_word = min((l["at"] for x in shots for l in x.get("lines", [])), default=6.0)
+    card_until = min(6.0, first_word - 0.3) if cut.get("chapter") else 0
+    end_from = None
+    if cut.get("end") and any(b.get("endCard") for b in cut["beats"]):
+        eb = next(i for i, b in enumerate(cut["beats"]) if b.get("endCard"))
+        end_from = next((x["start"] for x in shots if x["beat"] == eb), None)
     card_bg = Image.blend(last.filter(ImageFilter.GaussianBlur(22)), Image.new("RGB", last.size, (8, 12, 20)), 0.5)
 
     # each line's start in the film (the shots' lines: the scene plan's, or one a shot)
@@ -516,7 +599,14 @@ def main(rd):
             if turn and turn["start"] <= t < turn["start"] + 2 / FPS:
                 img = Image.blend(img, Image.new("RGB", img.size, (255, 255, 255)), 0.55)
                 d = ImageDraw.Draw(img)
-            if t < 1.9:
+            if card_until and t < card_until:
+                img = chapter_card(img, cut["chapter"], t, card_until)
+                d = ImageDraw.Draw(img)
+            if end_from is not None and t >= end_from:
+                img = end_overlay(img, cut["end"], cut.get("disclosure", ""), (t - end_from) / max(body / FPS - end_from, 1))
+                d = ImageDraw.Draw(img)
+            # (LONGFORM-1: a Short cut from a chapter starts at `hookAt`: its hook there)
+            if cut.get("hookText") and cut.get("hookAt", 0) <= t < cut.get("hookAt", 0) + 1.9:
                 rows = wrap(d, [(w, False) for w in cut["hookText"].upper().split()], big, 960)
                 draw_words(d, rows, big, int(H * 0.22), (255, 255, 255), stroke=9)
             shot = next((x for x in shots if x["start"] <= t < x["start"] + x["seconds"]), shots[-1])
@@ -535,7 +625,7 @@ def main(rd):
             for c in cur:
                 who_colour = (230, 230, 230) if c["who"] == "narrator" else colour[c["who"]]
                 name = None if c["who"] == "narrator" else cast[c["who"]]["name"].upper()
-                img = draw_caption(img, c, t, who_colour, name, int(H * 0.71))
+                img = draw_caption(img, c, t, who_colour, name, int(H * (0.85 if W > H else 0.71)))
                 d = ImageDraw.Draw(img)
             # WHO'S WHO (owner 12-19): a name tag over each character the first time it is on screen, for 2.6 s
             for key, (sh, k0) in ({} if screens else intro).items():
@@ -560,19 +650,21 @@ def main(rd):
                 d.text((x0 + 18, y0 + 9), label, font=tag, fill=colour[key])
             # (STAGED-SCENES: over its head as the staged film drew it, from its first line on)
             for key, t_in in (staged_intro if screens else {}).items():
+                if "introduce" in cut and key not in cut["introduce"]:
+                    continue
                 if not (t_in <= t < t_in + 2.4):
                     continue
                 fr = screens["frames"][i] if i < len(screens["frames"]) else None
                 pos = fr.get(key) if fr else None
                 if not pos:
                     continue
-                px, py = (pos[0] + 1) / 2 * W, (1 - pos[1]) / 2 * H - 120
+                px, py = (pos[0] + 1) / 2 * W, (1 - pos[1]) / 2 * H - (70 if W > H else 120)
                 label = cast[key]["name"].upper()
                 tw = text_w(d, label, tag)
                 ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
                 od = ImageDraw.Draw(ov)
                 x0 = min(max(px - tw / 2 - 18, 24), W - tw - 60)
-                y0 = min(max(py - 30, 200), H * 0.56)
+                y0 = min(max(py - 30, 60 if W > H else 200), H * (0.6 if W > H else 0.56))
                 od.rounded_rectangle([x0, y0, x0 + tw + 36, y0 + 56], radius=14, fill=(8, 12, 20, 200))
                 if abs(px - (x0 + tw / 2 + 18)) < tw / 2 + 10:
                     od.polygon([(px - 12, y0 + 56), (px + 12, y0 + 56), (px, y0 + 76)], fill=(8, 12, 20, 200))
@@ -596,7 +688,7 @@ def main(rd):
             centred(d, cut.get("disclosure", "").replace("·", "|"), small, int(H * 0.80), (225, 225, 225), 3)
             centred(d, "AnimalDex", font(40), int(H * 0.86), (255, 255, 255), 3)
         img.save(f"{out_dir}/{i:05d}.jpg", quality=92)
-    poster.save(f"{rd}/story.jpg", quality=90)
+    (poster or last).save(f"{rd}/story.jpg", quality=90)
 
     # ---- sound
     voice = load_audio(f"{rd}/voice/dialogue.wav")
@@ -659,9 +751,9 @@ def main(rd):
             elif kind == "heartbeat":
                 place(sfx, heartbeat(), s["start"] + 0.1, 0.4)
             else:
-                clip = fx(kind, min(s["seconds"], 3.0), seed=s["i"] + 7)
+                clip = fx(kind, s["seconds"] if kind in BEDS else min(s["seconds"], 3.0), seed=s["i"] + 7)
                 if clip is not None:
-                    gain = {"splash": 0.25, "wind": 0.12, "wingbeats": 0.2, "hiss": 0.18}.get(kind, 0.15)
+                    gain = {"splash": 0.25, "wind": 0.12, "wingbeats": 0.2, "hiss": 0.18, "rain": 0.3, "rush": 0.32}.get(kind, 0.15)
                     place(sfx, clip / max(1e-6, np.abs(clip).max()), s["start"] + 0.05, gain)
     # ducking: music and effects step back under every word
     env = np.zeros(len(mix_voice))

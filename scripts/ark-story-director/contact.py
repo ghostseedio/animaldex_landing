@@ -24,8 +24,10 @@ def main(rd, out):
     texts = [l for b in cut["beats"] for l in b["lines"]]
     lines = [dict(l, t0=l["at"], t1=l["at"] + l["seconds"]) for b in plan["beats"] for l in b["lines"]]
     film = os.path.join(rd, "story.mp4")
-    tw, th = 270, 480
-    cols = 6
+    # (LONGFORM-1: a widescreen film's tiles are 16:9)
+    wide = cut.get("aspect") == "16:9"
+    tw, th = (400, 225) if wide else (270, 480)
+    cols = 5 if wide else 6
     tiles = []
     for s in shots:
         t = (s["t0"] + s["t1"]) / 2

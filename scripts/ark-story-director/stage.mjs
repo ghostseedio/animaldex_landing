@@ -43,8 +43,10 @@ const arg = (name, fallback) => {
 };
 const flag = (name) => process.argv.includes(`--${name}`);
 const FPS = 30;
-const W = 1080;
-const H = 1920;
+// (LONGFORM-1: --aspect 16:9 films a widescreen 1920x1080 picture (YouTube long-form); 9:16, the default, the vertical one)
+const ASPECT = arg("aspect", "9:16");
+const W = ASPECT === "16:9" ? 1920 : 1080;
+const H = ASPECT === "16:9" ? 1080 : 1920;
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 
 const rd = path.resolve(arg("render", ""));
@@ -106,8 +108,8 @@ lines.forEach((l, n) => {
 // ------------------------------------------------------------------ the stage
 const castKeys = direction.cast.map((c) => c.key);
 const stage = {ownGroups: true, zone: direction.zone ?? cut.zone, hours: direction.light?.[0]?.hours ?? 8, date: direction.date ?? 1781107200, centre: direction.centre,
-    cast: direction.cast.map((c) => ({slug: c.slug, name: c.name ?? c.key, mark: c.mark, lift: c.lift}))};
-const {page, close} = await openStage(stage, {quality: arg("quality", "high"), log});
+    cast: direction.cast.map((c) => ({slug: c.slug, name: c.name ?? c.key, mark: c.mark, lift: c.lift, ...(typeof c.ageDays === "number" ? {ageDays: c.ageDays} : {})}))};
+const {page, close} = await openStage(stage, {quality: arg("quality", "high"), width: W, height: H, log});
 const T = (fn, ...a) => page.evaluate(fn, ...a);
 if (flag("clips")) {
     for (const c of direction.cast) log(c.slug, JSON.stringify(await T((s) => window.__tales.clips(s), c.slug)));
@@ -162,6 +164,9 @@ function worldOf(t) {
  * from where the last segment left it to `to` over `dur` (s); the others hold at `at` (or where it is).
  */
 const blocking = {};
+// (LONGFORM-1: "swim" a move through the water (the rig's paddle), "limp" a slow walk with a hitch in its step (an injured
+// leg: the pace falters every stride, the head dips on the bad step); always forward along its way)
+const MOVES = ["run", "hop", "walk", "fly", "swim", "limp"];
 for (const key of castKeys) {
     const segs = [...(direction.blocking[key] ?? [])].sort((a, b) => a.t - b.t);
     const outSegs = [];
@@ -169,7 +174,7 @@ for (const key of castKeys) {
     let yaw = null;
     for (const s of segs) {
         const seg = {...s, t: worldOf(s.t), dur: s.dur === undefined ? undefined : worldOf(s.t + s.dur) - worldOf(s.t)};
-        if (["run", "hop", "walk", "fly"].includes(s.do)) {
+        if (MOVES.includes(s.do)) {
             seg.from = here;
             seg.to = await mark(s.to);
             here = seg.to;
@@ -206,10 +211,12 @@ function poseAt(key, t) {
     if (k < 0) return {x: s.here.x, z: s.here.z, lift: s.here.h, yaw: heldYaw[key] ?? rot, moving: false, aloft: false, doing: "watch", beat: "pause", over: {}};
     const over = {};
     const prevYaw = heldYaw[key] ?? rot;
-    if (["run", "hop", "walk", "fly"].includes(s.do)) {
+    if (MOVES.includes(s.do)) {
         const dur = Math.max(s.dur ?? 1, 0.2);
         const u = Math.min(Math.max((t - s.t) / dur, 0), 1);
-        const e = s.do === "fly" ? u : smooth(u);
+        // (a limp: the stride's pace falters (monotone: never back), about 1.6 strides a second)
+        const strides = Math.max(1, Math.round(dur * 1.6));
+        const e = s.do === "fly" || s.do === "swim" ? u : s.do === "limp" ? u - (0.9 / (2 * Math.PI * strides)) * Math.sin(2 * Math.PI * strides * u) : smooth(u);
         const yaw = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
         heldYaw[key] = u >= 1 ? headingOf(key, s, yaw) : yaw;
         const x = s.from.x + (s.to.x - s.from.x) * e;
@@ -224,6 +231,8 @@ function poseAt(key, t) {
             return {x, z, y, act: null, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
         }
         const moving = u < 1;
+        if (s.do === "swim") return {x, z, act: moving ? directedAct(key, "swim") : null, lift: 0, yaw: heldYaw[key], moving, aloft: false, doing: "swim", beat: moving ? "swim" : "pause", over, expect: moving && t - s.t > 0.6 ? ["paddle", "swim"] : null};
+        if (s.do === "limp" && moving) over.pitchAdd = -0.16 * Math.max(0, Math.sin(2 * Math.PI * strides * u));
         return {x, z, act: null, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
     }
     const yaw = headingOf(key, s, prevYaw);
@@ -261,6 +270,8 @@ function poseAt(key, t) {
         return {...base, doing: "watch", beat: "pause", over};
     }
     if (s.do === "perch") return {...base, doing: "perch", beat: "pause", over};
+    // (LONGFORM-1: afloat on its mark, treading water: the paddle in place)
+    if (s.do === "float") return {...base, lift: 0, act: directedAct(key, "swim"), doing: "swim", beat: "pause", over};
     if (s.do === "crouch") return {...base, doing: "watch", beat: "pause", over, crouch: true};
     return {...base, doing: "watch", beat: "pause", over};
 }
@@ -382,6 +393,8 @@ function easeView(v, cutNow) {
 
 // ------------------------------------------------------------------ light
 const lightAt = (t) => [...(direction.light ?? [])].filter((l) => l.from <= t).pop() ?? {hours: 8, gain: 1, fill: 1};
+// (LONGFORM-1: the weather of a stretch (rain, storm, wetness, fog, cloud, wind), else the stage's dry calm)
+const weatherAt = (t) => [...(direction.weather ?? [])].filter((w) => w.from <= t).pop() ?? null;
 
 // ------------------------------------------------------------------ settle, then film
 /** The cast set down on its first marks and given a few seconds of the world to take them up (again before each pass). */
@@ -430,6 +443,7 @@ for (let pass = 1; pass <= passes; pass++) {
     writeFileSync(qcFile, "");
     let lastShot = -1;
     let litKey = "";
+    let weatherKey = "";
     const began = Date.now();
     // (the world from the top each pass, so a re-shot shot plays exactly what the film around it plays)
     await settle();
@@ -445,6 +459,13 @@ for (let pass = 1; pass <= passes; pass++) {
         if (lk !== litKey) {
             await T(([h, g, fl]) => window.__tales.light(h, g, fl), [L.hours, gain, L.fill ?? 1]);
             litKey = lk;
+        }
+        const Wx = weatherAt(t);
+        const wk = JSON.stringify(Wx);
+        if (wk !== weatherKey) {
+            const {from, ...w} = Wx ?? {};
+            await T((x) => window.__tales.weather?.(x), w);
+            weatherKey = wk;
         }
         const moves = {};
         const over = {};
@@ -506,12 +527,38 @@ for (let pass = 1; pass <= passes; pass++) {
             const others = ["two", "ots"].includes(shot.kind) ? [...(Array.isArray(shot.on) ? shot.on : [shot.on]), ...(shot.over ? [shot.over] : [])].filter((k) => !speakers.includes(k)) : [];
             const silent = !speakers.length && shot.kind !== "wide" ? (Array.isArray(shot.on) ? shot.on : [shot.on]) : [];
             const want = [...(f % 6 === 0 ? [...speakers, ...silent] : []), ...(f % 12 === 0 ? others : [])];
+            // (LONGFORM-1: two of one kind on screen (a father and his pup) share their ID colour; each blob of it is given to
+            // the one whose drawn box (from its pose) it sits nearest, so each is measured on its own pixels)
+            const idOfSlug = {};
             for (const key of [...new Set(want)]) {
-                await T(([slug]) => window.__tales.hideKind(slug, true), [slugOf[key]]);
-                const b = await page.screenshot({type: "jpeg", quality: 92});
-                if (process.env.STAGE_ID_DEBUG && f % 60 === 0) writeFileSync(path.join(process.env.STAGE_ID_DEBUG, `id-${String(f).padStart(5, "0")}-${key}.jpg`), b);
-                await T(([slug]) => window.__tales.hideKind(slug, false), [slugOf[key]]);
-                drawn[key] = await T(([x]) => window.__tales.idPixels(x), [b.toString("base64")]);
+                if (!idOfSlug[slugOf[key]]) {
+                    await T(([slug]) => window.__tales.hideKind(slug, true), [slugOf[key]]);
+                    const b = await page.screenshot({type: "jpeg", quality: 92});
+                    if (process.env.STAGE_ID_DEBUG && f % 60 === 0) writeFileSync(path.join(process.env.STAGE_ID_DEBUG, `id-${String(f).padStart(5, "0")}-${key}.jpg`), b);
+                    await T(([slug]) => window.__tales.hideKind(slug, false), [slugOf[key]]);
+                    idOfSlug[slugOf[key]] = await T(([x]) => window.__tales.idPixels(x), [b.toString("base64")]);
+                }
+                const all = idOfSlug[slugOf[key]];
+                const twins = castKeys.filter((k) => k !== key && slugOf[k] === slugOf[key]);
+                if (!twins.length || !all.blobs?.length) {
+                    drawn[key] = all;
+                    continue;
+                }
+                const centreOf = (k) => {
+                    const sp = sample[idOf[k]]?.span;
+                    return sp ? [(sp[0] + sp[1]) / 2, (sp[2] + sp[3]) / 2, Math.max(sp[1] - sp[0], 0.02)] : null;
+                };
+                const me = centreOf(key);
+                const others = twins.map(centreOf).filter(Boolean);
+                const dist = (m, c) => Math.hypot(m[0] - c[0], m[1] - c[1]) / c[2];
+                const mine = me ? all.blobs.filter((bl) => others.every((o) => dist(bl.mid, me) <= dist(bl.mid, o))) : all.blobs;
+                if (!mine.length) {
+                    drawn[key] = {share: 0, box: null, mid: null};
+                    continue;
+                }
+                const n = mine.reduce((a, bl) => a + bl.n, 0);
+                drawn[key] = {share: +(n / all.px).toFixed(4), box: [Math.min(...mine.map((bl) => bl.box[0])), Math.max(...mine.map((bl) => bl.box[1])), Math.min(...mine.map((bl) => bl.box[2])), Math.max(...mine.map((bl) => bl.box[3]))],
+                    mid: [mine.reduce((a, bl) => a + bl.mid[0] * bl.n, 0) / n, mine.reduce((a, bl) => a + bl.mid[1] * bl.n, 0) / n]};
             }
         }
         appendFileSync(qcFile, JSON.stringify({f, t: +t.toFixed(3), shot: shot.i, captured: capture, drawn, view: {d: +view.distance.toFixed(3), p: +view.polar.toFixed(3), a: +view.azimuth.toFixed(3)},

@@ -29,7 +29,7 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
-export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"};
+export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"; /** LONGFORM-1: a young one, this many Ark days old at the stage's date (drawn at its age's scale, `ark-age.ts`: an otter pup). */ ageDays?: number};
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}; /** STAGED-SCENES: each in a slot of its own, so no cast member is laid out as another's follower (a group's birds flew off to keep with their "leader"). */ ownGroups?: boolean};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 /** STAGED-SCENES: the director's blocking of a frame, by actor (its pinned pose's fields). */
@@ -146,6 +146,16 @@ async function main() {
      */
     const place = async (centre: {x: number; z: number}, rot: number, cheat = 0.45) => {
         axis = {centre, rot};
+        // (LONGFORM-1: a young cast member (`ageDays`) is made born that many Ark days before the scene's own day, so the
+        // scene's age layer (`ark-age.ts`) draws it at its age's size: an otter pup beside its father)
+        const live = (debug as unknown as {liveliness?: {arkDayNow?: number; young?: Map<string, unknown>}}).liveliness;
+        stage.cast.forEach((c, i) => {
+            const e = entryOf(ids[i]) as unknown as {animal: {origin?: string; born_ark_day?: number | null}} | null;
+            if (typeof c.ageDays !== "number" || !e || typeof live?.arkDayNow !== "number") return;
+            e.animal.origin = "born";
+            e.animal.born_ark_day = live.arkDayNow - c.ageDays;
+            live.young?.delete(ids[i]);
+        });
         const lens = ids.map(lengthOf);
         // (round 2: a little closer (was x1.25 + 0.5 m): a tall frame's two-shot held a pair that far apart too small to read a bow)
         const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.1 + 0.35;
@@ -464,6 +474,12 @@ async function main() {
             }
         },
         /** STAGED-SCENES: the light of a beat (its hour, the lens's exposure and fill) and the lens's focus (shallow depth of field). */
+        /**
+         * LONGFORM-1 (the flood chapter): the weather pinned for a beat (rain, storm, wetness, fog, cloud, wind; 0-1), on top of
+         * the stage's dry, calm default. Render only; the live Ark's weather is never touched.
+         */
+        weather: (w: Partial<{rain: number; storm: number; wetness: number; fog: number; cloud: number; wind: number}>) =>
+            handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0, cloud: 0.2, ...w}),
         light: (hours: number, gain = 1, fill = 1) => {
             handle.setHours(hours);
             handle.setExposure?.(gain, fill);
@@ -508,8 +524,9 @@ async function main() {
                 i.onerror = reject;
                 i.src = "data:image/jpeg;base64," + b64;
             });
-            const w = 216;
-            const h = 384;
+            // (LONGFORM-1: a widescreen picture is sampled widescreen)
+            const w = img.width > img.height ? 384 : 216;
+            const h = img.width > img.height ? 216 : 384;
             const c = document.createElement("canvas");
             c.width = w;
             c.height = h;
@@ -540,7 +557,37 @@ async function main() {
                 x1 = Math.max(x1, x);
             }
             const box = n && x1 >= 0 && y1 >= 0 ? [x0 / w * 2 - 1, (x1 + 1) / w * 2 - 1, 1 - (y1 + 1) / h * 2, 1 - y0 / h * 2].map((v) => +v.toFixed(3)) : null;
-            return {share: +(n / (w * h)).toFixed(4), box, mid: n ? [+((sx / n) / w * 2 - 1).toFixed(3), +(1 - (sy / n) / h * 2).toFixed(3)] : null};
+            // (LONGFORM-1: the ID pixels' connected blobs, so two of one kind on screen (a father and his pup) can be told
+            // apart by where each is drawn: each blob's pixels, box and middle, the biggest first)
+            const lab = new Int32Array(w * h).fill(-1);
+            const isId = (i: number) => {
+                const r = px[i * 4], gg = px[i * 4 + 1], bb = px[i * 4 + 2];
+                return r > 160 && bb > 160 && gg < Math.min(r, bb) - 45 && Math.abs(r - bb) < 70;
+            };
+            const blobs: Array<{n: number; box: number[]; mid: number[]}> = [];
+            for (let start = 0; start < w * h && blobs.length < 12; start++) {
+                if (lab[start] >= 0 || !isId(start)) continue;
+                const stack = [start];
+                lab[start] = blobs.length;
+                let bn = 0, bx = 0, by = 0, a0 = w, a1 = -1, b0 = h, b1 = -1;
+                while (stack.length) {
+                    const i = stack.pop()!;
+                    const x = i % w, y = (i - x) / w;
+                    bn++;
+                    bx += x;
+                    by += y;
+                    a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y);
+                    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) {
+                        if (j >= 0 && lab[j] < 0 && isId(j)) {
+                            lab[j] = blobs.length;
+                            stack.push(j);
+                        }
+                    }
+                }
+                if (bn >= 4) blobs.push({n: bn, box: [a0 / w * 2 - 1, (a1 + 1) / w * 2 - 1, 1 - (b1 + 1) / h * 2, 1 - b0 / h * 2].map((v) => +v.toFixed(3)), mid: [+((bx / bn) / w * 2 - 1).toFixed(3), +(1 - (by / bn) / h * 2).toFixed(3)]});
+            }
+            blobs.sort((a, b) => b.n - a.n);
+            return {share: +(n / (w * h)).toFixed(4), box, mid: n ? [+((sx / n) / w * 2 - 1).toFixed(3), +(1 - (sy / n) / h * 2).toFixed(3)] : null, blobs: blobs.map((b) => ({...b, share: +(b.n / (w * h)).toFixed(4)})), px: w * h};
         },
         /** STAGED-SCENES: the rig's clips for a kind (what the director may ask of it). */
         clips: (slug: string) => ((window as unknown as {__arkDebug?: {rigClips?: (s: string) => string[]}}).__arkDebug?.rigClips?.(slug) ?? []),
