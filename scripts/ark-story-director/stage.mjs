@@ -33,6 +33,7 @@
  * Run through heavy.sh.
  */
 import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {openStage} from "./stage-page.mjs";
@@ -45,8 +46,11 @@ const flag = (name) => process.argv.includes(`--${name}`);
 const FPS = 30;
 // (LONGFORM-1: --aspect 16:9 films a widescreen 1920x1080 picture (YouTube long-form); 9:16, the default, the vertical one)
 const ASPECT = arg("aspect", "9:16");
-const W = ASPECT === "16:9" ? 1920 : 1080;
-const H = ASPECT === "16:9" ? 1080 : 1920;
+// (LONGFORM-2, the owner's "faster way": --preview films at a third of the size (640x360 or 360x640) for the preview pass;
+// every check runs the same, on the smaller picture)
+const SCALE = flag("preview") ? 1 / 3 : 1;
+const W = Math.round((ASPECT === "16:9" ? 1920 : 1080) * SCALE);
+const H = Math.round((ASPECT === "16:9" ? 1080 : 1920) * SCALE);
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 
 const rd = path.resolve(arg("render", ""));
@@ -314,6 +318,40 @@ const vfov = (fovDeg * Math.PI) / 180;
 const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (W / H));
 const fit = (width, height) => Math.max(width / 2 / Math.tan(hfov / 2), height / 2 / Math.tan(vfov / 2));
 const shots = direction.shots.map((s, i) => ({...s, i}));
+// ------------------------------------------------------------------ the shot cache (LONGFORM-2, the owner's "faster way")
+// Each shot's inputs hashed: the shot itself, plus everything that can change what it shows (the rest of the direction, the
+// script's lines and their timing, the size, quality and the stage's code). With --reuse, a film already in <out> keeps
+// every shot whose hash is unchanged and that passed its checks last time; only the changed, failed or --shots ones are
+// filmed again. The world still runs through every frame (each shot plays exactly what the film around it plays), but
+// frames are only captured and checked for the shots being re-filmed.
+const codeHash = createHash("sha1").update(readFileSync(new URL(import.meta.url))).update(readFileSync(new URL("./stage-page.mjs", import.meta.url))).digest("hex").slice(0, 12);
+const sceneHash = createHash("sha1").update(JSON.stringify({d: {...direction, shots: undefined}, lines: plan.beats, cut: cut.beats.map((b) => b.lines), W, H, q: arg("quality", "high"), fps: FPS, code: codeHash})).digest("hex");
+const shotHash = (s) => createHash("sha1").update(sceneHash).update(JSON.stringify({...s, i: undefined})).digest("hex").slice(0, 16);
+const hashes = Object.fromEntries(shots.map((s) => [s.i, shotHash(s)]));
+const cacheFile = path.join(out, "shot-cache.json");
+let initRedo = null;
+let cachedReport = null;
+if (flag("reuse") && existsSync(cacheFile) && existsSync(path.join(out, "stage-qc.json"))) {
+    const old = JSON.parse(readFileSync(cacheFile, "utf8"));
+    const oldQc = JSON.parse(readFileSync(path.join(out, "stage-qc.json"), "utf8"));
+    const okOld = Object.fromEntries((oldQc.shots ?? []).map((r) => [r.i, r]));
+    const framesThere = (() => { try { return existsSync(path.join(out, "frames", `${String(Math.max(0, Math.round(Math.min(body, until) * FPS) - 1)).padStart(5, "0")}.jpg`)); } catch { return false; } })();
+    if (old.nFrames === Math.round(Math.min(body, until) * FPS) && framesThere) {
+        const forced = new Set(String(arg("shots", "")).split(",").filter(Boolean).map(Number));
+        initRedo = new Set(shots.filter((s) => forced.has(s.i) || old.hashes?.[s.i] !== hashes[s.i] || !okOld[s.i]?.ok).map((s) => s.i));
+        cachedReport = shots.map((s) => (initRedo.has(s.i) ? null : okOld[s.i])).filter(Boolean);
+        // (the kept shots' per-frame rows, for the name tags' screens.json)
+        const keep = [];
+        for (let p = 1; p <= 9; p++) {
+            const f = path.join(out, `qc-pass${p}.jsonl`);
+            if (existsSync(f)) for (const r of readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) if (r.captured && !initRedo.has(r.shot)) keep[r.f] = r;
+        }
+        if (existsSync(path.join(out, "qc-cache.jsonl"))) for (const r of readFileSync(path.join(out, "qc-cache.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) if (!initRedo.has(r.shot) && !keep[r.f]) keep[r.f] = r;
+        writeFileSync(path.join(out, "qc-cache.jsonl"), keep.filter(Boolean).map((r) => JSON.stringify(r)).join("\n") + "\n");
+        for (let p = 1; p <= 9; p++) rmSync(path.join(out, `qc-pass${p}.jsonl`), {force: true});
+        log(`shot cache: ${shots.length - initRedo.size} of ${shots.length} shots kept; filming ${[...initRedo].join(", ") || "none"}`);
+    } else log("shot cache: the old film does not match (length or frames): filming everything");
+}
 const shotAt = (t) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
 /** An actor as drawn: its middle, head, size, heading. */
 function figure(id) {
@@ -456,9 +494,9 @@ async function settle(attempt = 1) {
 
 const fixes = Object.fromEntries(shots.map((s) => [s.i, {}]));
 const passes = Number(arg("passes", "2"));
-let report = null;
+let report = cachedReport;
 for (let pass = 1; pass <= passes; pass++) {
-    const redo = report ? new Set(report.filter((r) => !r.ok).map((r) => r.i)) : null;
+    const redo = pass === 1 && initRedo ? initRedo : report ? new Set(report.filter((r) => !r.ok).map((r) => r.i)) : null;
     if (redo && !redo.size) break;
     log(`pass ${pass}${redo ? `: re-shooting ${[...redo].join(", ")}` : ""}`);
     const frames = path.join(out, "frames");
@@ -629,6 +667,7 @@ for (let pass = 1; pass <= passes; pass++) {
     // (a shot not re-shot this pass keeps its last check: its frames are the last pass's)
     const last = report ? Object.fromEntries(report.map((r) => [r.i, r])) : {};
     report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => (redo && !redo.has(s.i) && last[s.i] ? last[s.i] : checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames"))));
+    writeFileSync(cacheFile, JSON.stringify({nFrames, code: codeHash, hashes}, null, 1));
     for (const r of report) {
         log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
         if (!r.ok && (!redo || redo.has(r.i))) {
@@ -701,6 +740,7 @@ await close();
 
 // ------------------------------------------------------------------ the picture, the screens
 const qcRows = [];
+if (existsSync(path.join(out, "qc-cache.jsonl"))) for (const r of readFileSync(path.join(out, "qc-cache.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) qcRows[r.f] = r;
 for (let p = 1; p <= passes; p++) {
     const file = path.join(out, `qc-pass${p}.jsonl`);
     if (!existsSync(file)) continue;
