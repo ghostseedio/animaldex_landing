@@ -770,8 +770,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         const start = () => import("@/ark-scene/gpu/load-ports").then(({arkGpuReady}) => arkGpuReady()).then(() => import("@/ark-scene/islands/wild-default"))
             .then(({arkChooseWorlds}) => {
                 const asked = snapshotRef.current ?? first;
-                if (arkTwoIslands(asked)) arkChooseWorlds(asked.world_layout, undefined, location.search);
-                return import("@/ark-scene/islands/archipelago");
+                if (!arkTwoIslands(asked)) return import("@/ark-scene/islands/archipelago");
+                // ARK-SLOW (12-20): the wild island is set before the archipelago's modules load. Some of them sample the
+                // ground as they load (micro-decor's cottage), so a `setArkWorld` inside `mountArchipelago` came after the
+                // world was sampled: the page's behaviour sampler then differed from the places worker's, whose points were
+                // thrown away and the whole sampler built again on the main thread (seconds of frozen page before the island).
+                const wild = arkChooseWorlds(asked.world_layout, undefined, location.search);
+                const world = wild !== "v1" ? import("@/ark-scene/world").then(({setArkWorld}) => setArkWorld(wild)) : Promise.resolve();
+                return world.then(() => import("@/ark-scene/islands/archipelago"));
             })
             .then(async ({mountArchipelago}) => {
                 if (disposed) return;
