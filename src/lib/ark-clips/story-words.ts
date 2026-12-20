@@ -1,6 +1,7 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import path from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import {anthropicApiKey, anthropicClient} from "@/lib/anthropic-keys";
 import {checkArkStoryWords, withSmoothedWords, type ArkStoryInput, type ArkStoryScript} from "@/lib/ark-clips/story";
 import {ARK_STORY_PRICES, arkStoryCanSpend, logArkStoryCost} from "@/lib/ark-clips/story-costs";
 
@@ -62,7 +63,7 @@ export async function smoothArkStoryWords(eventId: string, script: ArkStoryScrip
             // (A broken cache file is asked again.)
         }
     }
-    const apiKey = options.apiKey?.trim() || process.env.ANTHROPIC_API_KEY?.trim();
+    const apiKey = options.apiKey?.trim() || process.env.ANTHROPIC_API_KEY?.trim() || anthropicApiKey();
     if (!apiKey) return {script, smoothed: false, problems: ["no Anthropic key: the template's lines"], usd: 0, cached: false};
     if (!arkStoryCanSpend(0.01)) return {script, smoothed: false, problems: ["the lane's $5 cap is reached"], usd: 0, cached: false};
     const facts = {
@@ -77,7 +78,8 @@ export async function smoothArkStoryWords(eventId: string, script: ArkStoryScrip
         draft: {setup: script.lines[0]?.text, tension: script.lines[1]?.text, moment: script.lines[2]?.text, lesson: script.lessonSpoken}
     };
     try {
-        const client = new Anthropic({apiKey});
+        // Through the shared client: LLM_PROVIDER=gemini answers on Gemini (gemini-bridge.ts).
+        const client = anthropicClient({apiKey});
         const response = await client.messages.create({
             model: ARK_STORY_WORDS_MODEL,
             max_tokens: 2000,
