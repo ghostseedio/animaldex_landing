@@ -452,6 +452,8 @@ function checkDirection(d, cut, plan, probe) {
                 if (!(s.dur >= 0.3 && s.dur <= 4.5)) errs.push(`blocking.${k} t ${s.t}: dur 0.3-4.5`);
                 if (s.do === "fly" && !canFly(k)) errs.push(`blocking.${k}: ${k} cannot fly (no flap/takeoff clip)`);
             } else if (s.at !== undefined && !isMark(s.at)) errs.push(`blocking.${k} t ${s.t}: at ${JSON.stringify(s.at)} is not a mark`);
+            const hAt = (m) => (typeof m === "string" ? marks[m]?.h : m?.h) ?? 0;
+            if (!["run", "hop", "walk", "fly"].includes(s.do) && hAt(s.at) > 1.2 && s !== segs[segs.length - 1]) errs.push(`blocking.${k} t ${s.t}: "${s.do}" at ${JSON.stringify(s.at)} holds it ${hAt(s.at)} m up in the air: nothing hovers or stands in the sky; land it on the ground or a low perch (h <= 1) (only its last segment, after flying off, may be up in the air)`);
             if (s.do === "act") {
                 const clips = probe.clips[cut.cast.find((c) => c.key === k)?.slug] ?? [];
                 const shows = (ACT_STATES[s.state] ?? []).filter((c) => clips.includes(c));
@@ -728,12 +730,14 @@ async function main() {
 
     const direction = await direct(cut, plan, probe);
     if (until === "direct") return log("stopped after the director");
-    let take = film(path.join(run, "direction.json"), 2);
     // (who brought the cast to the Ark: their names must never show)
     const bringers = cut.cast.flatMap((c) => pool.bringers?.[c.individual] ?? []).filter((n) => n.length >= 4);
     const slug = `${slugify(cut.title)}-${day}`;
+    // (a resumed run whose first take already failed its gate goes straight to the second)
+    const first = readJSON(path.join(run, "gate-1.json"));
+    let take = first && !first.ok ? {ok: false, reason: "resumed"} : film(path.join(run, "direction.json"), 2);
     let caption = take.ok ? captionOf(cut, slug, bringers) : null;
-    let verdict = take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]};
+    let verdict = first && !first.ok ? first : take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]};
     writeJSON(path.join(run, "gate-1.json"), verdict);
     log(`GATE 1: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? "" : `\n  - ${verdict.problems.join("\n  - ")}`}`);
     if (!verdict.ok) {

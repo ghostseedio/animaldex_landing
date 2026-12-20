@@ -542,7 +542,8 @@ for (let pass = 1; pass <= passes; pass++) {
                 }
                 if (/off-centre|too small|cut off/.test(p) && r.stats.drawnCentre) {
                     // (re-aimed on where it is drawn: the aim moved by its drawn centre's offset in the picture)
-                    fx.shift = [(fx.shift?.[0] ?? 0) + r.stats.drawnCentre[0], (fx.shift?.[1] ?? 0) + r.stats.drawnCentre[1] * 0.5];
+                    // (damped: a full step overshot to the other side on AUTO-STORY's takes, -0.62 then +0.39)
+                    fx.shift = [(fx.shift?.[0] ?? 0) + r.stats.drawnCentre[0] * 0.6, (fx.shift?.[1] ?? 0) + r.stats.drawnCentre[1] * 0.3];
                 }
                 if (/headroom/.test(p)) {
                     fx.ds = (fx.ds ?? 1) * 1.2;
