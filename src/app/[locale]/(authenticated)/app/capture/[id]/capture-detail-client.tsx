@@ -649,7 +649,7 @@ export default function CaptureDetailClient({
                                 <button
                                     type="button"
                                     onClick={() => talk()}
-                                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
+                                    className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
                                 >
                                     {words.bond.talkToIt}
                                 </button>
