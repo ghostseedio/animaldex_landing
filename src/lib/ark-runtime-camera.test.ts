@@ -7,15 +7,22 @@ import {heightAt} from "@/ark-scene/world";
 
 const options = {dt: 1 / 60, diving: false, clearance: 1.2, closeUp: false};
 
-test("runtime camera: the scenery's trees, rocks and buildings are obstacles; soft things are not", () => {
+test("runtime camera: the scenery's trees, rocks and buildings are obstacles; bushes soft ones; other soft things are not", () => {
     const decor = worldDecor();
     const tree = decor.find((item) => item.kind === "broadleaf")!;
     const rock = decor.find((item) => item.kind === "rock")!;
     assert.equal(obstaclesOf(tree).length, 2, "a trunk and a crown");
     assert.equal(obstaclesOf(rock).length, 1);
-    for (const kind of ["reed", "lily", "flower", "leaf", "shrub", "coral"] as const) {
+    for (const kind of ["reed", "lily", "flower", "leaf", "coral"] as const) {
         const item = decor.find((d) => d.kind === kind);
         if (item) assert.equal(obstaclesOf(item).length, 0, kind);
+    }
+    // (ARK-SLOW 12-21: a bush is a soft ellipsoid, as a crown is: the camera eases out of its dark heart, never in a close-up.)
+    const bush = decor.find((d) => d.kind === "shrub");
+    if (bush) {
+        const [soft, ...rest] = obstaclesOf(bush);
+        assert.equal(rest.length, 0);
+        assert.ok(soft.kind === "ellipsoid" && !soft.solid, "a bush is soft");
     }
     const all = CameraObstacles.forScene();
     assert.ok(all.count > decor.length / 4, `${all.count} obstacles`);
