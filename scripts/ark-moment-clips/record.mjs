@@ -63,6 +63,7 @@ import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
 import {momentScene, voiceClip} from "./voice.mjs";
+import {cameraShake} from "./camera-shake.mjs";
 import {holdFriendsForSocial} from "./social-hold.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -258,11 +259,19 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     }
     const silent = file.replace(/\.mp4$/, "-silent.mp4");
     await run("mv", [file, silent]);
-    // CLIP-VOICES: no shaking camera (LONGFORM-1's limits, measured from the picture: `shake.py`).
+    // CLIP-VOICES: no shaking camera. LONGFORM-1's check on the camera itself where the filming reported it
+    // (`camera-shake.mjs`); else measured from the picture (`shake.py`: a death's replay or memorial film). The picture's
+    // measure is logged either way (animals and leaves moving at the picture's edges can read as motion there).
     const shake = await shakeOf(silent);
     about.shake = shake;
-    if (shake?.shaky) {
-        note(`camera shake (${Math.round(shake.jerk_share * 100)}% of frames jerk: ${shake.zoom_jerks} zoom, ${shake.pan_jerks} pan)`);
+    if (about.camera) {
+        log(`  camera: ${Math.round(about.camera.share * 100)}% of frames jerk (worst ${about.camera.worst}); picture ${shake ? `${Math.round(shake.jerk_share * 100)}%` : "n/a"}`);
+        if (about.camera.shaky) {
+            note(`camera shake (${Math.round(about.camera.share * 100)}% of frames jerk, LONGFORM-1's check)`);
+            return null;
+        }
+    } else if (shake?.shaky) {
+        note(`camera shake (${Math.round(shake.jerk_share * 100)}% of frames jerk in the picture: ${shake.zoom_jerks} zoom, ${shake.pan_jerks} pan)`);
         return null;
     }
     // CLIP-VOICES: the animals speak (voice.mjs); a clip nobody could voice keeps its place and calls, and says so.
@@ -354,8 +363,14 @@ async function filmTogether(page, group, lead, name, note) {
         let clear = 0;
         let poster = null;
         const posterAt = Math.round((prepared.plan.warnAt + 1.2) * 30);
+        const cams = [];
+        const cuts = [];
+        let lastBeat = null;
         for (;;) {
             const frame = await page.evaluate(() => window.__clips.frame(0.9));
+            cams.push(frame.cam ?? null);
+            if (lastBeat !== null && frame.act !== lastBeat) cuts.push(cams.length - 1);
+            lastBeat = frame.act;
             const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
             if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
             if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -382,7 +397,7 @@ async function filmTogether(page, group, lead, name, note) {
         log(`  filmed ${frames} frames; each beat's lead in the picture ${JSON.stringify(beats)}; in the picture ${JSON.stringify(share)}; lead not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`}`);
         if (Object.values(beats).some((v) => v < 0.6) || (visible !== null && visible < 0.6)) return note(`the friends were not seen well enough (${JSON.stringify(beats)}, not hidden ${visible === null ? "n/a" : (visible * 100).toFixed(0)}%)`);
         const signalCall = (facts.signal ?? (facts.how === "lookout" ? "call" : null)) === "call";
-        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams, cuts), together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
     } catch (error) {
         note(error instanceof Error ? error.message.slice(0, 300) : String(error));
         await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
@@ -543,8 +558,10 @@ try {
             let clear = 0;
             let poster = null;
             const acts = new Map();
+            const cams = [];
             for (;;) {
                 const frame = await page.evaluate(() => window.__clips.frame(0.9));
+                cams.push(frame.cam ?? null);
                 const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
                 if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
                 if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -573,7 +590,7 @@ try {
                 note(`the subject was not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
                 continue;
             }
-            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams), shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
             // (finish() records a kept clip: its ledger entry cleared, the clip in `made`.)
             if (!entry) continue;
         } catch (error) {

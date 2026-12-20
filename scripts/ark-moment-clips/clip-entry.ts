@@ -709,6 +709,11 @@ async function main() {
             clock.tick(1000 / FPS);
             const c = canvas();
             const image = c ? c.toDataURL("image/jpeg", quality) : "";
+            // CLIP-VOICES (owner 12-20, "no shaking"): where the camera really was in this frame (after the scene's own
+            // ground and trunk guards), and the distance it was asked for: LONGFORM-1's shake check (`camera-shake.mjs`).
+            const lens = debug()?.camera;
+            const forward = lens ? lens.getWorldDirection(new Vector3()) : null;
+            const cam = lens && forward ? [lens.position.x, lens.position.y, lens.position.z, forward.x, forward.y, forward.z, handle.view().distance] : null;
             if (film) {
                 // FRIENDS-TOGETHER: the beat's lead in the picture (the lookout, then the helped one, then both), and
                 // which of the three were in it (the log's account of the film).
@@ -729,7 +734,7 @@ async function main() {
                     }
                 }
                 index += 1;
-                return {index: index - 1, done: index >= total, image, seen: Boolean(lead && inPicture[beat.focus[0]]), hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: beat.name, roles: inPicture, probe: null};
+                return {index: index - 1, done: index >= total, image, seen: Boolean(lead && inPicture[beat.focus[0]]), hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: beat.name, roles: inPicture, probe: null, cam};
             }
             // (The picture's own depth, five times a second: how much of the subject's body the drawn frame hid, off the
             // picture or behind a plant or a trunk (`drawnHidden`, the GROWTH recorder's test). Null without the depth.)
@@ -748,7 +753,7 @@ async function main() {
             const at = shot?.subject ? handle.locate(shot.subject) : null;
             index += 1;
             const probe = (index - 1) % FPS === 0 ? {screen: [Math.round(seen.x * 100) / 100, Math.round(seen.y * 100) / 100], shown: seen.shown, at: seen.at, camera: eye()} : null;
-            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe,
+            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe, cam,
                 // STORY-DIRECTOR: where the subject is drawn and which way it faces (the renderer's backwards-motion check), and
                 // where it and its first companion are in the picture (-1..1; the name tags of the film's first seconds)
                 pose: at ? {x: at.x, z: at.z, yaw: at.yaw, length: at.length} : null,

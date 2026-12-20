@@ -65,3 +65,20 @@ test("the clip camera uses the steady fit, with no fixed 1.25 left", () => {
     assert.ok(!/scale = Math\.max\(scale, 1\.25\)/.test(entry));
     assert.ok((entry.match(/steadyScale\(/g) ?? []).length >= 3);
 });
+
+test("LONGFORM-1's camera check: a smooth orbit passes, a pumping distance fails, a cut is not a jerk", async () => {
+    const {cameraShake} = await import("../../scripts/ark-moment-clips/camera-shake.mjs");
+    const cam = (t: number, d: number) => {
+        const az = 0.4 + 0.0015 * t;
+        const eye = [Math.sin(az) * d, 1.2, Math.cos(az) * d];
+        const len = Math.hypot(...eye);
+        return [...eye, -eye[0] / len, -eye[1] / len, -eye[2] / len, d];
+    };
+    const smooth = Array.from({length: 240}, (_, t) => cam(t, 4 * (1 - 0.05 * (t / 240))));
+    assert.equal(cameraShake(smooth)!.shaky, false);
+    const pump = Array.from({length: 240}, (_, t) => cam(t, 4 * [1, 1.01, 1.02][t % 3]));
+    assert.equal(cameraShake(pump)!.shaky, true);
+    const cut = [...Array.from({length: 120}, (_, t) => cam(t, 4)), ...Array.from({length: 120}, (_, t) => cam(t + 900, 7))];
+    assert.ok(cameraShake(cut)!.jerks > 0, "an unmarked cut jerks");
+    assert.equal(cameraShake(cut, [120])!.jerks, 0);
+});
