@@ -11,6 +11,13 @@
  * Drawn as page elements over the canvas (no GPU work): placed each frame from the scene's `anchorOf` (its head on the
  * screen, or null when it is not drawn, behind the camera, well off the view or behind the ground), clamped inside the
  * view, kept apart from each other. Reduced motion: no pop and no rise, plain fades.
+ *
+ * Steady (owner 2026-12-20: bubbles escaped their box and the text flashed):
+ * - The words sit in a clipped stage whose size is measured for the whole piece (the words still to come laid out, faint),
+ *   so a lit word changes only its colour and glow: one weight for every word, no scale, no re-wrap, no remount. A new
+ *   piece crossfades in the same stage while the stage eases to its size; a long word breaks inside the box.
+ * - The bubble moves by transform only, at whole device pixels, eased; a head that is lost for an instant (a hill's edge,
+ *   a step behind a rock) keeps its bubble where it was rather than blinking it off and on.
  */
 
 import {SPEECH_YOU_COLOUR, speechChunkAt, speechChunkHold, speechChunks, speechWords, speechWordSeconds, type SpeechChunk} from "@/lib/ark/speech-chunks";
@@ -25,24 +32,28 @@ const CSS = `
 .ark-sb-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;contain:layout style}
 .ark-sb{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity 220ms ease}
 .ark-sb[data-on="1"]{opacity:1}
-.ark-sb-card{position:relative;transform-origin:50% 100%;max-width:min(252px,72vw);padding:8px 14px 9px;border-radius:18px;background:rgba(10,14,20,.84);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--sb-ring);box-shadow:0 10px 30px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.06) inset;font:600 15px/1.34 var(--font-sans,ui-sans-serif,system-ui,sans-serif);color:#fff;text-align:center;text-wrap:balance;transition:transform 260ms cubic-bezier(.2,1.4,.4,1)}
+.ark-sb-card{position:relative;box-sizing:content-box;max-width:calc(100vw - 24px);padding:8px 14px 9px;border-radius:18px;background:rgba(10,14,20,.84);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--sb-ring);box-shadow:0 10px 30px rgba(0,0,0,.38),0 1px 0 rgba(255,255,255,.06) inset;font:700 15px/1.34 var(--font-sans,ui-sans-serif,system-ui,sans-serif);color:#fff;text-align:center;transform-origin:50% 100%;transition:transform 260ms cubic-bezier(.2,1.4,.4,1)}
 .ark-sb[data-on="0"] .ark-sb-card{transform:scale(.86) translateY(6px)}
 .ark-sb-tail{position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:rgba(10,14,20,.84);border-right:1px solid var(--sb-ring);border-bottom:1px solid var(--sb-ring);border-bottom-right-radius:3px;transition:opacity 160ms ease}
 .ark-sb[data-edge="1"] .ark-sb-tail{opacity:0}
-.ark-sb-label{display:block;margin:0 0 2px;font:800 10px/1.2 var(--font-sans,ui-sans-serif,system-ui,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--sb-colour);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ark-sb-text{display:block;transition:opacity 200ms ease,transform 240ms ease}
-.ark-sb-text[data-state="in"]{opacity:0;transform:translateY(7px)}
-.ark-sb-text[data-state="out"]{position:absolute;left:14px;right:14px;opacity:0;transform:translateY(-8px)}
-.ark-sb-w{display:inline-block;margin:0 .08em;transition:color 140ms ease,opacity 140ms ease,transform 180ms cubic-bezier(.2,1.6,.4,1),text-shadow 180ms ease}
+.ark-sb-label{display:block;width:0;min-width:100%;margin:0 0 2px;font:800 10px/1.2 var(--font-sans,ui-sans-serif,system-ui,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--sb-colour);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ark-sb-stage{position:relative;overflow:hidden;overflow:clip;transition:width 160ms ease-out,height 160ms ease-out}
+.ark-sb-stage[data-snap="1"]{transition:none}
+.ark-sb-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity 160ms ease 80ms}
+.ark-sb-text[data-state="in"]{opacity:0;transition:none}
+.ark-sb-text[data-state="out"]{opacity:0;transition:opacity 120ms ease;pointer-events:none}
+.ark-sb-line{flex:none;box-sizing:content-box;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.ark-sb-w{transition:color 140ms ease,text-shadow 180ms ease}
 .ark-sb-w[data-w="said"]{color:rgba(255,255,255,.96)}
-.ark-sb-w[data-w="now"]{color:var(--sb-colour);font-weight:800;transform:scale(1.1);text-shadow:0 0 14px var(--sb-glow)}
+.ark-sb-w[data-w="now"]{color:var(--sb-colour);text-shadow:0 0 14px var(--sb-glow)}
 .ark-sb-w[data-w="soon"]{color:rgba(255,255,255,.4)}
-.ark-sb-w[data-w="hidden"]{opacity:0}
-.ark-sb-you{position:absolute;left:50%;bottom:var(--sb-foot,84px);max-width:min(300px,78vw);padding:9px 15px 10px;border-radius:18px 18px 6px 18px;background:${SPEECH_YOU_COLOUR};color:#0e140e;font:700 15px/1.32 var(--font-sans,ui-sans-serif,system-ui,sans-serif);box-shadow:0 10px 28px rgba(0,0,0,.35);text-wrap:balance;transform:translate(-50%,28px);opacity:0;transition:transform 420ms cubic-bezier(.2,1.2,.4,1),opacity 300ms ease}
+.ark-sb-you{position:absolute;left:50%;bottom:var(--sb-foot,84px);width:max-content;max-width:min(300px,78vw);padding:9px 15px 10px;border-radius:18px 18px 6px 18px;background:${SPEECH_YOU_COLOUR};color:#0e140e;font:700 15px/1.32 var(--font-sans,ui-sans-serif,system-ui,sans-serif);box-shadow:0 10px 28px rgba(0,0,0,.35);text-wrap:balance;overflow-wrap:anywhere;transform:translate(-50%,28px);opacity:0;transition:transform 420ms cubic-bezier(.2,1.2,.4,1),opacity 300ms ease}
 .ark-sb-you[data-state="up"]{transform:translate(-50%,0);opacity:1}
 .ark-sb-you[data-state="gone"]{transform:translate(-50%,-46px);opacity:0;transition:transform 1100ms ease-in,opacity 900ms ease-in}
 .ark-sb-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ark-sb-layer[data-still="1"] .ark-sb-card,.ark-sb-layer[data-still="1"] .ark-sb-text,.ark-sb-layer[data-still="1"] .ark-sb-w{transition:opacity 200ms ease;transform:none!important}
+.ark-sb-layer[data-still="1"] .ark-sb-card{transition:opacity 200ms ease;transform:none!important}
+.ark-sb-layer[data-still="1"] .ark-sb-stage{transition:none}
+.ark-sb-layer[data-still="1"] .ark-sb-w{transition:none}
 .ark-sb-layer[data-still="1"] .ark-sb-you{transition:opacity 300ms ease;transform:translate(-50%,0)!important}
 `;
 
@@ -53,12 +64,30 @@ function hexToRgba(hex: string, alpha: number): string {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
+/** The width of the text in a bubble at most (CSS px), for a view `view` px wide: the card is that plus its padding. */
+export function speechTextWidth(view: number): number {
+    return Math.max(72, Math.min(252, Math.floor(view * 0.72) - 30, Math.floor(view) - 54));
+}
+/** Four lines at most in one piece: a longer run is cut off at the box, never past it (15 px at 1.34). */
+const MAX_TEXT_HEIGHT = 81;
+/** The card's padding and border around its stage (CSS px). */
+const CARD_X = 30;
+const CARD_Y = 19;
+/** A lost head keeps its bubble where it was this long (s), then it fades. */
+const LOST_HOLD = 0.7;
+
+type WordState = "said" | "now" | "soon";
+
 /** One speaker's line: its words as they come, when each is said, and its bubble. */
 class Line {
     readonly el: HTMLDivElement;
     private readonly card: HTMLDivElement;
     private readonly labelEl: HTMLSpanElement;
+    private readonly stage: HTMLDivElement;
+    /** The piece on show: its layer, its block of words, and the words it was drawn from. */
     private textEl: HTMLSpanElement | null = null;
+    private lineEl: HTMLSpanElement | null = null;
+    private shownKey = "";
     private raw = "";
     /** Whole words so far (the stream's last, unfinished word waits). */
     private words: string[] = [];
@@ -69,11 +98,18 @@ class Line {
     private clockEnd = 0;
     /** The voice: its words and the one being said (-1 between). */
     private voiceWords: string[] | null = null;
+    private voiceText = "";
+    private voiceChunks: SpeechChunk[] = [];
     private voiceWord = -1;
     private voiceAt = 0;
     private voiceSaying = false;
     private shownChunk = -1;
-    private shownWord = -2;
+    /** What the words were last painted for ("chunk:word:saying"). */
+    private paintedFor = "";
+    /** The widest the text may be, and the label's own width (CSS px). */
+    private maxText = 252;
+    private labelWidth = 0;
+    private labelHeight = 0;
     done = false;
     /** When it was asked to go (s), or Infinity. */
     goneAt = Infinity;
@@ -81,9 +117,14 @@ class Line {
     /** Its place on the view, eased. */
     x = NaN;
     y = NaN;
+    /** Its box when it has settled (CSS px; the stage eases to it). */
     width = 0;
     height = 0;
     visible = false;
+    /** When its head was lost (s), or NaN while it is found. */
+    lostAt = NaN;
+    /** The tail hides while the bubble is held in from the view's edge (kept steady: it does not flicker at the limit). */
+    edge = false;
 
     constructor(readonly key: string, readonly speaker: SpeechSpeaker, layer: HTMLElement, private readonly announce: (text: string) => void) {
         this.el = document.createElement("div");
@@ -99,11 +140,27 @@ class Line {
         this.labelEl.className = "ark-sb-label";
         if (speaker.label) this.labelEl.textContent = speaker.label;
         else this.labelEl.style.display = "none";
+        this.stage = document.createElement("div");
+        this.stage.className = "ark-sb-stage";
+        this.stage.dataset.snap = "1";
         const tail = document.createElement("span");
         tail.className = "ark-sb-tail";
-        this.card.append(this.labelEl, tail);
+        this.card.append(this.labelEl, this.stage, tail);
         this.el.append(this.card);
         layer.append(this.el);
+    }
+
+    /** The widest its text may be (from the view's width); a change re-fits the piece on show. */
+    setMaxText(pixels: number) {
+        if (pixels === this.maxText) return;
+        this.maxText = pixels;
+        this.refit();
+    }
+
+    /** Measure again (a web font arrived, the view changed width): the stage eases to the new size. */
+    refit() {
+        this.refitLabel();
+        if (this.lineEl) this.fit(this.lineEl, false);
     }
 
     /** More of what it says, as it appears. */
@@ -144,9 +201,13 @@ class Line {
 
     /** The voice reached word `word` of `text` (its spoken words, one space between). */
     voice(word: number, text: string | null, now: number) {
-        if (text !== null) {
+        if (text !== null && text !== this.voiceText) {
             const words = text.split(" ").filter(Boolean);
-            if (words.length) this.voiceWords = words;
+            if (words.length) {
+                this.voiceWords = words;
+                this.voiceText = text;
+                this.voiceChunks = speechChunks(words);
+            }
         }
         if (!this.voiceWords) return;
         // (Between two words the last one stays, no longer lit.)
@@ -163,7 +224,11 @@ class Line {
 
     /** When its last piece has been up long enough to read (s). */
     private finishedAt(): number {
-        if (this.voiceWords) return this.voiceAt + speechChunkHold(4);
+        if (this.voiceWords) {
+            // (A voice that has not reached its last word may only be slow to fetch the next sentence: wait for it.)
+            const waiting = this.voiceWord < this.voiceWords.length - 1;
+            return this.voiceAt + (waiting ? 8 : speechChunkHold(4));
+        }
         const last = this.chunks[this.chunks.length - 1];
         return last ? (this.ends[this.ends.length - 1] ?? 0) + speechChunkHold(last.to - last.from) : 0;
     }
@@ -182,56 +247,118 @@ class Line {
         }
         if (current < 0 && !voiced) return false;
         if (this.done && now > this.finishedAt()) return false;
-        const chunks = voiced ? speechChunks(words) : this.chunks;
+        const chunks = voiced ? this.voiceChunks : this.chunks;
         const chunkIndex = speechChunkAt(chunks, Math.max(current, 0));
         const chunk = chunks[chunkIndex];
         if (!chunk) return false;
         // The last word said and its piece's hold over: the word stays lit only while it is being said.
         const saying = voiced ? current >= 0 && this.voiceSaying : now < (this.ends[current] ?? 0);
-        if (chunkIndex !== this.shownChunk || !this.textEl || this.textEl.childElementCount !== chunk.to - chunk.from) this.drawChunk(chunk, words, chunkIndex !== this.shownChunk, chunkIndex);
-        if (current !== this.shownWord || !saying) {
-            const spans = this.textEl!.children;
-            for (let index = 0; index < spans.length; index += 1) {
-                const at = chunk.from + index;
-                // (Words still to come show faint, as the films' captions do: the whole piece reads at once, the said ones lit.)
-                const state = at < current || (at === current && !saying) ? "said" : at === current ? "now" : "soon";
-                (spans[index] as HTMLElement).dataset.w = state;
-            }
-            this.shownWord = saying ? current : -2;
+        const key = words.slice(chunk.from, chunk.to).join(" ");
+        if (chunkIndex !== this.shownChunk || !this.lineEl) this.drawChunk(chunk, words, chunkIndex);
+        else if (key !== this.shownKey) this.syncChunk(chunk, words);
+        const signature = `${chunkIndex}:${current}:${saying ? 1 : 0}`;
+        if (signature !== this.paintedFor) {
+            this.paintedFor = signature;
+            this.paint(chunk.from, current, saying);
         }
         return true;
     }
 
-    private drawChunk(chunk: SpeechChunk, words: string[], fresh: boolean, chunkIndex: number) {
-        const next = document.createElement("span");
-        next.className = "ark-sb-text";
-        for (let index = chunk.from; index < chunk.to; index += 1) {
-            const span = document.createElement("span");
-            span.className = "ark-sb-w";
-            span.dataset.w = "hidden";
-            span.textContent = words[index];
-            next.append(span);
-            if (index < chunk.to - 1) next.append(document.createTextNode(" "));
+    /** Colour only: said words lit white, the one being said in the speaker's colour, those to come faint. */
+    private paint(from: number, current: number, saying: boolean) {
+        const spans = this.lineEl?.children;
+        if (!spans) return;
+        for (let index = 0; index < spans.length; index += 1) {
+            const at = from + index;
+            // (Words still to come show faint, as the films' captions do: the whole piece reads at once, the said ones lit.)
+            const state: WordState = at < current || (at === current && !saying) ? "said" : at === current ? "now" : "soon";
+            const span = spans[index] as HTMLElement;
+            if (span.dataset.w !== state) span.dataset.w = state;
         }
+    }
+
+    private fill(line: HTMLElement, words: string[], chunk: SpeechChunk) {
+        line.textContent = "";
+        for (let index = chunk.from; index < chunk.to; index += 1) this.addWord(line, words[index], index > chunk.from);
+    }
+
+    private addWord(line: HTMLElement, word: string, spaced: boolean) {
+        const span = document.createElement("span");
+        span.className = "ark-sb-w";
+        span.dataset.w = "soon";
+        span.textContent = word;
+        if (spaced) line.append(document.createTextNode(" "));
+        line.append(span);
+    }
+
+    /** The piece on show is longer, or reworded (the stream went on): the words that came are added in place, no remount. */
+    private syncChunk(chunk: SpeechChunk, words: string[]) {
+        const line = this.lineEl!;
+        const shown = this.shownKey ? this.shownKey.split(" ") : [];
+        const next = words.slice(chunk.from, chunk.to);
+        const grown = next.length >= shown.length && shown.every((word, index) => word === next[index]);
+        if (grown) for (let index = shown.length; index < next.length; index += 1) this.addWord(line, next[index], index > 0);
+        else this.fill(line, words, chunk);
+        this.shownKey = next.join(" ");
+        this.paintedFor = "";
+        this.fit(line, false);
+    }
+
+    /**
+     * Measure the piece whole, words still to come laid out, and set the stage to it: the box is its full size from the
+     * start of the piece, and the stage eases there (no snap but the first).
+     */
+    private fit(line: HTMLElement, snap: boolean) {
+        line.style.width = "max-content";
+        line.style.maxWidth = `${this.maxText}px`;
+        const textWidth = Math.min(this.maxText, line.offsetWidth + 2);
+        const textHeight = line.offsetHeight + 1;
+        line.style.width = `${textWidth}px`;
+        line.style.maxWidth = "";
+        // (Even widths: the centred box sits on whole pixels.)
+        const wide = Math.max(textWidth, Math.min(this.labelWidth, this.maxText));
+        const width = wide + (wide % 2);
+        const height = Math.min(textHeight, MAX_TEXT_HEIGHT);
+        this.stage.dataset.snap = snap ? "1" : "0";
+        this.stage.style.width = `${width}px`;
+        this.stage.style.height = `${height}px`;
+        this.width = width + CARD_X;
+        this.height = height + CARD_Y + (this.speaker.label ? this.labelHeight : 0);
+    }
+
+    private drawChunk(chunk: SpeechChunk, words: string[], chunkIndex: number) {
+        const layer = document.createElement("span");
+        layer.className = "ark-sb-text";
+        const line = document.createElement("span");
+        line.className = "ark-sb-line";
+        layer.append(line);
+        this.fill(line, words, chunk);
         const old = this.textEl;
+        const fresh = chunkIndex !== this.shownChunk;
         if (old && fresh) {
+            // The old piece fades where it is while the new one fades in, in the same box.
             old.dataset.state = "out";
-            window.setTimeout(() => old.remove(), 260);
-            next.dataset.state = "in";
-            this.card.insertBefore(next, this.labelEl.nextSibling);
+            window.setTimeout(() => old.remove(), 200);
+            layer.dataset.state = "in";
             requestAnimationFrame(() => {
-                next.dataset.state = "";
+                layer.dataset.state = "";
             });
-        } else {
-            old?.remove();
-            this.card.insertBefore(next, this.labelEl.nextSibling);
-        }
-        if (fresh) this.announce(`${this.speaker.label ? `${this.speaker.label}: ` : ""}${words.slice(chunk.from, chunk.to).join(" ")}`);
-        this.textEl = next;
+        } else old?.remove();
+        this.stage.append(layer);
+        if (!this.labelWidth) this.refitLabel();
+        this.textEl = layer;
+        this.lineEl = line;
+        this.shownKey = words.slice(chunk.from, chunk.to).join(" ");
         this.shownChunk = chunkIndex;
-        this.shownWord = -3;
-        this.width = this.card.offsetWidth;
-        this.height = this.card.offsetHeight;
+        this.paintedFor = "";
+        this.fit(line, !old);
+        if (fresh) this.announce(`${this.speaker.label ? `${this.speaker.label}: ` : ""}${this.shownKey}`);
+    }
+
+    private refitLabel() {
+        if (!this.speaker.label) return;
+        this.labelWidth = Math.ceil(this.labelEl.scrollWidth);
+        this.labelHeight = Math.ceil(this.labelEl.offsetHeight) + 2;
     }
 
     remove() {
@@ -249,6 +376,9 @@ export class SpeechBubbles {
     private lastStep = 0;
     private youTimer: number | null = null;
     private you: HTMLDivElement | null = null;
+    /** How far up from the view's foot the page's own bar reaches (CSS px): bubbles stay above it. */
+    private foot = 0;
+    private readonly refitAll = () => this.lines.forEach((line) => line.refit());
 
     constructor(host: HTMLElement, reducedMotion: boolean) {
         if (!document.getElementById(STYLE_ID)) {
@@ -266,6 +396,8 @@ export class SpeechBubbles {
         this.layer.append(this.live);
         host.append(this.layer);
         this.setReducedMotion(reducedMotion);
+        // (A web font that arrives after a piece was measured: measured again, no jump.)
+        document.fonts?.addEventListener?.("loadingdone", this.refitAll);
     }
 
     setReducedMotion(reduced: boolean) {
@@ -274,6 +406,7 @@ export class SpeechBubbles {
 
     /** How far up from the view's foot the reader's own bubble sits (CSS px; over the page's composer). */
     setFoot(pixels: number) {
+        this.foot = Math.max(0, pixels);
         this.layer.style.setProperty("--sb-foot", `${Math.round(pixels)}px`);
     }
 
@@ -367,7 +500,9 @@ export class SpeechBubbles {
     step(now: number, anchorOf: (id: string) => SpeechAnchor | null, width: number, height: number, topInset = 0, shown: (key: string) => boolean = () => true) {
         const dt = this.lastStep ? Math.min(Math.max(now - this.lastStep, 0), 0.1) : 0;
         this.lastStep = now;
-        const k = dt > 0 ? 1 - Math.exp(-dt / 0.07) : 1;
+        const k = dt > 0 ? 1 - Math.exp(-dt / 0.1) : 1;
+        const maxText = speechTextWidth(width);
+        const bottom = height - Math.max(12, this.foot > 0 ? this.foot + 8 : 0);
         const placed: Line[] = [];
         // (The newest line's speaker talks: an older line of another speaker fades once the newer one is up.)
         const order = [...this.lines.values()];
@@ -384,6 +519,7 @@ export class SpeechBubbles {
                 }
                 continue;
             }
+            line.setMaxText(maxText);
             if (!shown(line.key)) {
                 line.visible = false;
                 line.el.dataset.on = "0";
@@ -391,24 +527,42 @@ export class SpeechBubbles {
             }
             newestShown = line;
             const anchor = anchorOf(line.speaker.id);
+            let tx: number;
+            let ty: number;
             if (!anchor) {
-                line.visible = false;
-                line.el.dataset.on = "0";
-                continue;
+                // A head lost for an instant (a hill's edge, a step behind a rock): the bubble stays where it was, then goes.
+                if (!line.visible || !Number.isFinite(line.x)) {
+                    line.visible = false;
+                    line.el.dataset.on = "0";
+                    continue;
+                }
+                if (Number.isNaN(line.lostAt)) line.lostAt = now;
+                if (now - line.lostAt > LOST_HOLD) {
+                    line.visible = false;
+                    line.el.dataset.on = "0";
+                    continue;
+                }
+                tx = line.x;
+                ty = line.y;
+            } else {
+                line.lostAt = NaN;
+                const w = line.width || 120;
+                const h = line.height || 40;
+                tx = Math.min(Math.max(anchor.x, w / 2 + 10), width - w / 2 - 10);
+                ty = Math.min(Math.max(anchor.y - 12, h + 10 + topInset), bottom);
+                const off = Math.max(Math.abs(tx - anchor.x), Math.abs(ty - (anchor.y - 12)));
+                // (Steady at the limit: held in beyond 6 px, back out under 2.)
+                line.edge = anchor.edge || off > 6 || (line.edge && off >= 2);
             }
-            const w = line.width || 120;
-            const h = line.height || 40;
-            const tx = Math.min(Math.max(anchor.x, w / 2 + 10), width - w / 2 - 10);
-            const ty = Math.min(Math.max(anchor.y - 12, h + 10 + topInset), height - 12);
             if (!Number.isFinite(line.x) || !line.visible) {
                 line.x = tx;
                 line.y = ty;
             } else {
-                line.x += (tx - line.x) * k;
-                line.y += (ty - line.y) * k;
+                line.x = Math.abs(tx - line.x) < 0.2 ? tx : line.x + (tx - line.x) * k;
+                line.y = Math.abs(ty - line.y) < 0.2 ? ty : line.y + (ty - line.y) * k;
             }
             line.visible = true;
-            line.el.dataset.edge = anchor.edge || Math.abs(tx - anchor.x) > 2 || Math.abs(ty - (anchor.y - 12)) > 2 ? "1" : "0";
+            line.el.dataset.edge = line.edge ? "1" : "0";
             placed.push(line);
         }
         // Older lines of other speakers step back once a newer one is talking.
@@ -426,13 +580,17 @@ export class SpeechBubbles {
                 if (overlapX > 0 && overlapY > 0 && b.y <= a.y) b.y = Math.max(b.height + 10 + topInset, b.y - overlapY);
             }
         }
+        // Moved by transform alone, on whole device pixels (text on a half pixel shimmers as the bubble drifts).
+        const ratio = window.devicePixelRatio || 1;
+        const snap = (value: number) => Math.round(value * ratio) / ratio;
         for (const line of placed) {
-            line.el.style.transform = `translate(${line.x.toFixed(1)}px, ${line.y.toFixed(1)}px) translate(-50%, -100%)`;
+            line.el.style.transform = `translate(${snap(line.x)}px, ${snap(line.y)}px) translate(-50%, -100%)`;
             line.el.dataset.on = "1";
         }
     }
 
     dispose() {
+        document.fonts?.removeEventListener?.("loadingdone", this.refitAll);
         this.dropYou();
         this.lines.forEach((line) => line.remove());
         this.lines.clear();
