@@ -16,6 +16,8 @@ import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkWorldDataCachePut, arkWorldDataEncode, arkWorldDataFile, arkWorldDataVersion, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
 import {scheduleSamplerPoints, worldSampler} from "@/ark-scene/world-sampler";
 import {navCellsNow, navGridBuild, primeNavCells} from "@/ark-scene/behaviour-nav";
+import {wildJungle} from "@/ark-scene/islands/wild/jungle";
+import {arkWildWorld} from "@/ark-scene/world";
 
 /**
  * `withSchedule` (ARK-SLOW 12-20): the schedule world first, in this same worker, then the places. Before, a second
@@ -52,7 +54,10 @@ scope.onmessage = async (event) => {
         let began = Date.now();
         let pointsOk = true;
         try {
-            scope.postMessage({scheduleSamplerPoints: scheduleSamplerPoints(), ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}});
+            const points = scheduleSamplerPoints();
+            // (ARK-SLOW: and the jungle the sampler was just built from, for the page's own builds: same engine, same
+            // numbers, as the world data file's; ~1.5 s of an M3's main thread, several of a phone's, in one piece.)
+            scope.postMessage({scheduleSamplerPoints: points, ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}, ...(alone || !arkWildWorld() ? {} : {jungle: wildJungle()})});
         } catch (error) {
             scope.postMessage({scheduleSamplerPoints: null, error: String(error), ms: Date.now() - began});
             pointsOk = false;

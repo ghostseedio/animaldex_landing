@@ -51,7 +51,7 @@ import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPart, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
 import {ARK_ZONES, type ArkAnimal, type ArkSnapshot} from "@/ark-scene/types";
 import {alignArkPatch, arkPatchView, setArkPatch, unpatched, validArkPatch, type ArkPatch} from "@/ark-scene/world-patch";
-import {JUNGLE_REACH, primeWildJungle} from "@/ark-scene/islands/wild/jungle";
+import {JUNGLE_REACH, primeWildJungle, wildJungleReady} from "@/ark-scene/islands/wild/jungle";
 import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
 
 /**
@@ -180,10 +180,15 @@ function scheduleReceiver(waitMs: number, onDone?: () => void): ScheduleReceiver
     const timer = setTimeout(() => done("timeout"), waitMs);
     return {
         take: (raw) => {
-            const data = raw as {scheduleSamplerPoints?: ScheduleSamplerPoints | null; navCells?: NavCells | null; ms?: number; error?: string} | null;
+            const data = raw as {scheduleSamplerPoints?: ScheduleSamplerPoints | null; navCells?: NavCells | null; jungle?: Parameters<typeof primeWildJungle>[0]; ms?: number; error?: string} | null;
             if (!data || typeof data !== "object") return false;
             if ("scheduleSamplerPoints" in data) {
                 if (finished) return true;
+                // (The worker's jungle, unless the page has one already: the world data's, or its own.)
+                if (data.jungle && !wildJungleReady()) {
+                    primeWildJungle(data.jungle);
+                    detail.jungle = "primed";
+                }
                 detail.points = primeScheduleSamplerPoints(data.scheduleSamplerPoints);
                 detail.pointsMs = data.ms ?? null;
                 expectScheduleSamplerPoints(false);
