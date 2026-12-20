@@ -1861,7 +1861,8 @@
             "hide": "隐藏聊天",
             "open": "打开聊天",
             "placeholder": "对{name}说点什么…",
-            "send": "发送"
+            "send": "发送",
+            "back": "回到{name}"
         },
         "guide": {
             "button": "引导{name}",

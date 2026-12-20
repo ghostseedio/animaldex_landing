@@ -1861,7 +1861,8 @@
             "hide": "Ẩn trò chuyện",
             "open": "Mở trò chuyện",
             "placeholder": "Nói gì đó với {name}…",
-            "send": "Gửi"
+            "send": "Gửi",
+            "back": "Quay lại {name}"
         },
         "guide": {
             "button": "Dẫn {name}",

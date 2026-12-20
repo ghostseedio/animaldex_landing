@@ -1861,7 +1861,8 @@
             "hide": "Csevegés elrejtése",
             "open": "Csevegés megnyitása",
             "placeholder": "Mondj valamit neki: {name}…",
-            "send": "Küldés"
+            "send": "Küldés",
+            "back": "Vissza: {name}"
         },
         "guide": {
             "button": "Vezetés: {name}",

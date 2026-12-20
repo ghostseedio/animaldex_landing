@@ -7101,7 +7101,8 @@
       "hide": "Hide chat",
       "open": "Open chat",
       "placeholder": "Say something to {name}…",
-      "send": "Send"
+      "send": "Send",
+      "back": "Back to {name}"
     },
     "guide": {
       "button": "Guide {name}",

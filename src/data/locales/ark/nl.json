@@ -1861,7 +1861,8 @@
             "hide": "Chat verbergen",
             "open": "Chat openen",
             "placeholder": "Zeg iets tegen {name}…",
-            "send": "Versturen"
+            "send": "Versturen",
+            "back": "Terug naar {name}"
         },
         "guide": {
             "button": "{name} leiden",

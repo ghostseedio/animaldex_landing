@@ -1861,7 +1861,8 @@
             "hide": "Ascunde chatul",
             "open": "Deschide chatul",
             "placeholder": "Spune ceva pentru {name}…",
-            "send": "Trimite"
+            "send": "Trimite",
+            "back": "Înapoi la {name}"
         },
         "guide": {
             "button": "Ghidează: {name}",

@@ -1861,7 +1861,8 @@
             "hide": "Ukryj czat",
             "open": "Otwórz czat",
             "placeholder": "Powiedz coś: {name}…",
-            "send": "Wyślij"
+            "send": "Wyślij",
+            "back": "Wróć do {name}"
         },
         "guide": {
             "button": "Prowadź: {name}",

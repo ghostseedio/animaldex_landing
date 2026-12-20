@@ -1861,7 +1861,8 @@
             "hide": "Masquer la discussion",
             "open": "Ouvrir la discussion",
             "placeholder": "Dis quelque chose à {name}…",
-            "send": "Envoyer"
+            "send": "Envoyer",
+            "back": "Retour à {name}"
         },
         "guide": {
             "button": "Guider {name}",

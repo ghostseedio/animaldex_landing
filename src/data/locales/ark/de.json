@@ -1861,7 +1861,8 @@
             "hide": "Chat ausblenden",
             "open": "Chat öffnen",
             "placeholder": "Sag etwas zu {name} …",
-            "send": "Senden"
+            "send": "Senden",
+            "back": "Zurück zu {name}"
         },
         "guide": {
             "button": "{name} führen",

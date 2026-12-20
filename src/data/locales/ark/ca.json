@@ -1861,7 +1861,8 @@
             "hide": "Amaga el xat",
             "open": "Obre el xat",
             "placeholder": "Digues alguna cosa a {name}…",
-            "send": "Envia"
+            "send": "Envia",
+            "back": "Torna a {name}"
         },
         "guide": {
             "button": "Guia {name}",

@@ -1861,7 +1861,8 @@
             "hide": "Ocultar chat",
             "open": "Abrir chat",
             "placeholder": "Diga algo para {name}…",
-            "send": "Enviar"
+            "send": "Enviar",
+            "back": "Voltar para {name}"
         },
         "guide": {
             "button": "Guiar {name}",
