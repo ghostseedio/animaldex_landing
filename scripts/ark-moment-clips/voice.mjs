@@ -314,7 +314,12 @@ export async function writeLines(scene, {log = () => {}, budgetScale = 1} = {}) 
 }
 
 // ------------------------------------------------------------------ voices
-const CONTRAST = ["trickster", "small_forager", "songbird", "gentle_giant", "cool_cat", "swift_hunter", "waterbird", "bear"];
+const CONTRAST = ["small_forager", "gentle_giant", "cool_cat", "bear", "trickster", "songbird", "swift_hunter", "waterbird"];
+/**
+ * Library voices the chat table names by another account's copy (its id there), and their library id, which is the id an
+ * account that added the voice from the library sees (12-20: Zoe, Helen and Kaelen added to the clips' account).
+ */
+const LIBRARY_ORIGINALS = {"9BWtsMINqrJLrRacOk9x": "M6ic45wruJGWAxLFEMNK", "XB0fDUnXU5powFXDhCwa": "ImnfuV8oxhB7ya99oJfc", "2EiwWnXFnvU5JabPnv8n": "10NkTYmU7tSz3Kkl3Lex"};
 let voiceRows = null;
 async function chatVoices() {
     if (!voiceRows) voiceRows = new Map((await rest("animal_chat_voices?select=voice_key,label,elevenlabs_voice_id,base_speed,enabled")).map((r) => [r.voice_key, r]));
@@ -506,6 +511,8 @@ export async function voiceClip({seconds, scene, out, log = () => {}, clip = nul
         let useEleven = force !== "google" && Boolean(keys.eleven) && written.lines.every((l) => cast[l.speaker]?.elevenlabsVoiceId) && characters <= allowance;
         if (useEleven) {
             const known = await elevenVoices(keys.eleven);
+            // (A library voice the account added has its library id there, not the chat table's copy's id.)
+            if (known) for (const v of Object.values(cast)) if (v.elevenlabsVoiceId && !known.has(v.elevenlabsVoiceId) && known.has(LIBRARY_ORIGINALS[v.elevenlabsVoiceId])) v.elevenlabsVoiceId = LIBRARY_ORIGINALS[v.elevenlabsVoiceId];
             const missing = known ? written.lines.map((l) => cast[l.speaker]).filter((v) => !known.has(v.elevenlabsVoiceId)).map((v) => v.voiceKey) : [];
             if (missing.length) {
                 useEleven = false;
