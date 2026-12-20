@@ -74,21 +74,34 @@ function pcm(file) {
     return new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.byteLength / 4);
 }
 const rms = {};
-for (const l of lines) {
+// (STORY-2: a soft or whispered line drove the jaw at a third of a spoken one's gape (the heron's "Same pond...", jaw max
+// 0.15, the mouth check failed on every re-shoot): each line's loudness is lifted toward the take's typical line (its
+// frames' 90th percentile to the lines' median), at most 3x and never lowered, so a quiet line still moves the mouth)
+const lineRms = lines.map((l) => {
     const file = path.join(rd, "voice", `line-${String(l.k).padStart(2, "0")}.wav`);
     if (!existsSync(file)) throw new Error(`no voice for line ${l.k}: ${file}`);
     const s = pcm(file);
     const per = 48000 / FPS;
-    const arr = (rms[l.speaker] ??= new Array(Math.round(body * FPS) + FPS).fill(0));
-    const f0 = Math.round(l.at * FPS);
-    for (let i = 0; i * per < s.length && f0 + i < arr.length; i++) {
+    const out = [];
+    for (let i = 0; i * per < s.length; i++) {
         let q = 0;
         const a = Math.floor(i * per);
         const b = Math.min(s.length, Math.floor((i + 1) * per));
         for (let j = a; j < b; j++) q += s[j] * s[j];
-        arr[f0 + i] = Math.max(arr[f0 + i], Math.sqrt(q / Math.max(b - a, 1)));
+        out.push(Math.sqrt(q / Math.max(b - a, 1)));
     }
-}
+    return out;
+});
+const p90 = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length * 0.9)] ?? 0;
+const typical = [...lineRms.map(p90)].sort((x, y) => x - y)[Math.floor(lineRms.length / 2)] ?? 0;
+lines.forEach((l, n) => {
+    const gain = Math.min(3, Math.max(1, typical / Math.max(p90(lineRms[n]), 1e-6)));
+    const arr = (rms[l.speaker] ??= new Array(Math.round(body * FPS) + FPS).fill(0));
+    const f0 = Math.round(l.at * FPS);
+    lineRms[n].forEach((v, i) => {
+        if (f0 + i < arr.length) arr[f0 + i] = Math.max(arr[f0 + i], v * gain);
+    });
+});
 
 // ------------------------------------------------------------------ the stage
 const castKeys = direction.cast.map((c) => c.key);
