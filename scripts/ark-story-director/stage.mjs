@@ -114,7 +114,7 @@ const T = (fn, ...a) => page.evaluate(fn, ...a);
 if (flag("clips")) {
     for (const c of direction.cast) log(c.slug, JSON.stringify(await T((s) => window.__tales.clips(s), c.slug)));
 }
-const placed = await T(([c, r]) => window.__tales.place(c, r), [direction.centre, direction.rot ?? 0]);
+const placed = await T(([c, r]) => window.__tales.place(c, r), [direction.sets?.[0]?.centre ?? direction.centre, direction.sets?.[0]?.rot ?? direction.rot ?? 0]);
 const ids = placed.cast.map((c) => c.id);
 const idOf = Object.fromEntries(castKeys.map((k, i) => [k, ids[i]]));
 const keyOf = Object.fromEntries(castKeys.map((k, i) => [ids[i], k]));
@@ -122,21 +122,34 @@ const slugOf = Object.fromEntries(direction.cast.map((c) => [c.key, c.slug]));
 const clipsOf = {};
 for (const c of direction.cast) clipsOf[c.key] = new Set(await T((s) => window.__tales.clips(s), c.slug));
 log("clips", JSON.stringify(Object.fromEntries(Object.entries(clipsOf).map(([k, v]) => [k, [...v]]))));
-const rot = direction.rot ?? 0;
-const C = direction.centre;
-const ax = {x: Math.cos(rot), z: -Math.sin(rot)};
-const tw = {x: Math.sin(rot), z: Math.cos(rot)};
-const sideAz = Math.atan2(tw.x, tw.z);
+// LONGFORM-1 (owner: "use the whole map ... a journey"): a direction may move between SETS, real spots anywhere on the map
+// (direction.sets: [{from, name, centre, rot}], film times, each switch on a shot boundary). Marks are read in the set that
+// is on at their segment's time; the camera's side of the action is the set's. Without sets, the one centre and turn.
+const SETS = (direction.sets?.length ? direction.sets : [{from: 0, name: "set", centre: direction.centre, rot: direction.rot ?? 0}]).map((x) => ({...x})).sort((a, b) => a.from - b.from);
+const setAt = (t) => [...SETS].filter((x) => x.from <= t + 1e-6).pop() ?? SETS[0];
+let rot = SETS[0].rot ?? 0;
+let C = SETS[0].centre;
+let ax = {x: Math.cos(rot), z: -Math.sin(rot)};
+let tw = {x: Math.sin(rot), z: Math.cos(rot)};
+let sideAz = Math.atan2(tw.x, tw.z);
+function useSet(set) {
+    rot = set.rot ?? 0;
+    C = set.centre;
+    ax = {x: Math.cos(rot), z: -Math.sin(rot)};
+    tw = {x: Math.sin(rot), z: Math.cos(rot)};
+    sideAz = Math.atan2(tw.x, tw.z);
+}
 const ground = async (x, z) => T(([a, b]) => window.__tales.ground(a, b), [x, z]);
 /** A mark (a name in the direction's `marks`, or {u, v[, h]}) on the ground (h: metres above it). */
 const markCache = new Map();
-async function mark(m) {
+async function mark(m, set = SETS[0]) {
     const spec = typeof m === "string" ? direction.marks[m] : m;
     if (!spec) throw new Error(`no mark ${JSON.stringify(m)}`);
-    const key = JSON.stringify(spec);
+    const key = JSON.stringify([set.name, spec]);
     if (markCache.has(key)) return markCache.get(key);
-    const x = C.x + ax.x * spec.u + tw.x * spec.v;
-    const z = C.z + ax.z * spec.u + tw.z * spec.v;
+    const r = set.rot ?? 0;
+    const x = set.centre.x + Math.cos(r) * spec.u + Math.sin(r) * spec.v;
+    const z = set.centre.z - Math.sin(r) * spec.u + Math.cos(r) * spec.v;
     const p = {x, z, g: await ground(x, z), h: spec.h ?? 0};
     markCache.set(key, p);
     return p;
@@ -170,17 +183,21 @@ const MOVES = ["run", "hop", "walk", "fly", "swim", "limp"];
 for (const key of castKeys) {
     const segs = [...(direction.blocking[key] ?? [])].sort((a, b) => a.t - b.t);
     const outSegs = [];
-    let here = await mark(direction.cast.find((c) => c.key === key).markName ?? direction.cast.find((c) => c.key === key).mark);
+    let here = await mark(direction.cast.find((c) => c.key === key).markName ?? direction.cast.find((c) => c.key === key).mark, SETS[0]);
     let yaw = null;
+    let hereSet = SETS[0].name;
     for (const s of segs) {
         const seg = {...s, t: worldOf(s.t), dur: s.dur === undefined ? undefined : worldOf(s.t + s.dur) - worldOf(s.t)};
+        const set = setAt(s.t);
         if (MOVES.includes(s.do)) {
-            seg.from = here;
-            seg.to = await mark(s.to);
+            // (a move starts where the last segment left it, unless that was in another set: then at its own `from` mark)
+            seg.from = s.from ? await mark(s.from, set) : hereSet === set.name ? here : await mark(s.to, set);
+            seg.to = await mark(s.to, set);
             here = seg.to;
-        } else if (s.at) here = await mark(s.at);
+        } else if (s.at) here = await mark(s.at, set);
+        hereSet = set.name;
         seg.here = here;
-        if (s.face) seg.facePoint = typeof s.face === "string" && idOf[s.face] ? {actor: s.face} : typeof s.face === "number" ? {yaw: s.face} : await mark(s.face);
+        if (s.face) seg.facePoint = typeof s.face === "string" && idOf[s.face] ? {actor: s.face} : typeof s.face === "number" ? {yaw: s.face} : await mark(s.face, set);
         outSegs.push(seg);
     }
     blocking[key] = outSegs;
@@ -216,7 +233,7 @@ function poseAt(key, t) {
         const u = Math.min(Math.max((t - s.t) / dur, 0), 1);
         // (a limp: the stride's pace falters (monotone: never back), about 1.6 strides a second)
         const strides = Math.max(1, Math.round(dur * 1.6));
-        const e = s.do === "fly" || s.do === "swim" ? u : s.do === "limp" ? u - (0.9 / (2 * Math.PI * strides)) * Math.sin(2 * Math.PI * strides * u) : smooth(u);
+        const e = s.do === "fly" ? u : s.do === "limp" ? u - (0.9 / (2 * Math.PI * strides)) * Math.sin(2 * Math.PI * strides * u) : smooth(u);
         const yaw = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
         heldYaw[key] = u >= 1 ? headingOf(key, s, yaw) : yaw;
         const x = s.from.x + (s.to.x - s.from.x) * e;
@@ -322,7 +339,8 @@ function viewOf(shot, u, fix) {
     if (!bs.length) return null;
     const push = 1 - (shot.push ?? 0.06) * smooth(u);
     const az0 = (shot.az ?? 0) + (fix.daz ?? 0);
-    const ds = fix.ds ?? 1;
+    // (LONGFORM-1: a shot may ask to be framed tighter or looser (ds), as a vertical Short's wides do)
+    const ds = (fix.ds ?? 1) * (shot.ds ?? 1);
     const b = bs[0];
     // (three-quarter front, toward the camera's side, unless the shot names its angle)
     const threeQ = () => onSide(b.yaw + Math.sign(angle(sideAz - b.yaw) || 1) * 0.75 + az0);
@@ -339,7 +357,11 @@ function viewOf(shot, u, fix) {
         const t = {x: (a.mid.x + c.mid.x) / 2, y: (a.head.y + c.head.y) / 2, z: (a.mid.z + c.mid.z) / 2};
         const line = Math.atan2(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
         let az = line + Math.PI / 2;
-        if (Math.abs(angle(az - sideAz)) > Math.PI / 2) az += Math.PI;
+        // (LONGFORM-1: the side a two-shot was framed from is kept through the shot: when one of the pair walks past the
+        // other the line between them turns over, and choosing the side afresh whipped the camera round (0.4 rad in a frame))
+        const prevAz = twoSide.get(shot.i);
+        if (prevAz === undefined ? Math.abs(angle(az - sideAz)) > Math.PI / 2 : Math.abs(angle(az - prevAz)) > Math.PI / 2) az += Math.PI;
+        twoSide.set(shot.i, az);
         az = onSide(az + az0 + (shot.diag ?? 0.45));
         const sep = Math.hypot(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
         const span = Math.abs(sep * Math.cos(az - line - Math.PI / 2)) + Math.max(a.S, c.S) * 1.2;
@@ -383,6 +405,10 @@ function viewOf(shot, u, fix) {
 }
 /** The view eased from the last frame's (a held camera follows its subject softly; a cut lands at once). */
 let eased = null;
+/** Each two-shot's side (its pair line's normal) from the last frame, so it never flips mid-shot. */
+const twoSide = new Map();
+/** The ground-clearance ceiling on the camera's polar (a smoothed one: see the frame loop). */
+let polarCap = null;
 function easeView(v, cutNow) {
     if (!eased || cutNow) return (eased = JSON.parse(JSON.stringify(v)));
     const k = 0.18;
@@ -399,7 +425,8 @@ const weatherAt = (t) => [...(direction.weather ?? [])].filter((w) => w.from <= 
 // ------------------------------------------------------------------ settle, then film
 /** The cast set down on its first marks and given a few seconds of the world to take them up (again before each pass). */
 async function settle(attempt = 1) {
-    await T(([c, r]) => window.__tales.place(c, r), [direction.centre, rot]);
+    useSet(SETS[0]);
+    await T(([c, r]) => window.__tales.place(c, r), [C, rot]);
     for (const k of Object.keys(heldYaw)) delete heldYaw[k];
     const g0 = await ground(C.x, C.z);
     for (let i = 0; i < 90; i++) {
@@ -443,14 +470,41 @@ for (let pass = 1; pass <= passes; pass++) {
     writeFileSync(qcFile, "");
     let lastShot = -1;
     let litKey = "";
+    let curSet = SETS[0].name;
     let weatherKey = "";
     const began = Date.now();
     // (the world from the top each pass, so a re-shot shot plays exactly what the film around it plays)
     await settle();
     eased = null;
+    twoSide.clear();
     for (let f = 0; f < nFrames; f++) {
         const t = f / FPS;
         const shot = shotAt(t);
+        // (LONGFORM-1: a new set: the stage moved there (its ground, plants and the cast's homes), the cast set on their
+        // directed marks, and 1.5 s of the world run unfilmed so every animal has settled on its mark before the cut lands)
+        const setNow = setAt(t);
+        if (setNow.name !== curSet) {
+            curSet = setNow.name;
+            useSet(setNow);
+            if (f > 0) {
+                await T(([c, r]) => window.__tales.place(c, r), [C, rot]);
+                for (const k of Object.keys(heldYaw)) delete heldYaw[k];
+                const g0 = await ground(C.x, C.z);
+                for (let i = 0; i < 45; i++) {
+                    const mv = {};
+                    for (const key of castKeys) {
+                        const p = poseAt(key, worldOf(t));
+                        if (p) mv[idOf[key]] = (({over, expect, crouch, ...m}) => m)(p);
+                    }
+                    await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 30, v, m, {}), [t, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz}, mv]);
+                    for (const [id, x] of Object.entries(await T(() => window.__tales.sample()))) if (x.pin) lastAt[id] = x.pin;
+                }
+            }
+            eased = null;
+            polarCap = null;
+            litKey = "";
+            weatherKey = "";
+        }
         const capture = !redo || redo.has(shot.i);
         const cutNow = shot.i !== lastShot;
         const L = lightAt(t);
@@ -489,14 +543,19 @@ for (let pass = 1; pass <= passes; pass++) {
         // (a shot may hold still from a moment on: the robin flies out of a held frame)
         const raw = shot.lockAfter !== undefined && t - shot.t0 > shot.lockAfter && eased ? eased : viewOf(shot, Math.min(Math.max(u, 0), 1), fixes[shot.i]);
         let view = easeView(raw ?? eased, cutNow);
-        // (the lens never in the ground or a bank: lifted until it is a little over the ground under it)
-        for (let k = 0; k < 8; k++) {
-            const eye = {x: view.target.x + view.distance * Math.sin(view.polar) * Math.sin(view.azimuth), y: view.target.y + view.distance * Math.cos(view.polar), z: view.target.z + view.distance * Math.sin(view.polar) * Math.cos(view.azimuth)};
-            const g = await ground(eye.x, eye.z);
-            const clearance = Math.min(0.06 + view.distance * 0.06, 0.4);
-            if (eye.y >= g + clearance) break;
-            view = {...view, polar: view.polar - 0.06};
-            eased = view;
+        // (the lens never in the ground or a bank. LONGFORM-1, the owner's "shakiness": this lifted the eased view in 0.06 rad
+        // steps and wrote it back into the easing, so on a sloped bank the camera bobbed +-0.04 rad every frame (15 Hz).
+        // Now the highest polar that clears the ground is found finely (0.01 rad), kept as a ceiling that drops at once and
+        // rises slowly, and applied to the output only: the easing itself is never kicked)
+        {
+            const clearOf = async (v) => {
+                const eye = {x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(v.polar), z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)};
+                return eye.y >= (await ground(eye.x, eye.z)) + Math.min(0.06 + v.distance * 0.06, 0.4);
+            };
+            let need = view.polar;
+            for (let k = 0; k < 60 && !(await clearOf({...view, polar: need})); k++) need -= 0.01;
+            polarCap = cutNow || polarCap === null || need < polarCap ? need : polarCap + (need - polarCap) * 0.04;
+            if (view.polar > polarCap) view = {...view, polar: polarCap};
         }
         if (cutNow || f % 10 === 0) {
             const subjects = (Array.isArray(shot.on) ? shot.on : [shot.on]).map((k) => idOf[k]);
@@ -741,6 +800,32 @@ function checkShot(s, rows, frameDir) {
         if (jumps) problems.push(`${key} jumped ${jumps}x`);
         if (moving >= 6 && back / moving > 0.25) problems.push(`${key} moved backwards (${((back / moving) * 100).toFixed(0)}%)`);
         stats[`motion_${key}`] = {moving, back, jumps};
+    }
+    // LONGFORM-1 (the owner saw shakiness): no camera shake. The view's frame-to-frame second difference (polar, azimuth,
+    // distance relative to itself) over 0.012 rad on more than 4% of a shot's frames is a jittering camera; a subject drawn
+    // with its position jerking (second difference over 6% of its length a frame, not in flight) on more than 4% too
+    {
+        let jerks = 0, n = 0;
+        const subj = {};
+        for (let i = 2; i < rows.length; i++) {
+            const a = rows[i - 2], b = rows[i - 1], c = rows[i];
+            if (c.f - a.f !== 2) continue;
+            n += 1;
+            const dd = Math.abs(c.view.d - 2 * b.view.d + a.view.d) / Math.max(b.view.d, 0.1);
+            const dp = Math.abs(c.view.p - 2 * b.view.p + a.view.p);
+            const da = Math.abs(angle(c.view.a - b.view.a) - angle(b.view.a - a.view.a));
+            if (Math.max(dd, dp, da) > 0.012) jerks += 1;
+            for (const key of castKeys) {
+                const A = a.cast[key].at, Bp = b.cast[key].at, Cp = c.cast[key].at;
+                const vis = c.cast[key].head && Math.abs(c.cast[key].head[0]) < 1 && Math.abs(c.cast[key].head[1]) < 1;
+                if (!A || !Bp || !Cp || !vis || c.cast[key].doing === "fly" || b.cast[key].doing === "fly") continue;
+                const j = Math.hypot(Cp.x - 2 * Bp.x + A.x, Cp.y - 2 * Bp.y + A.y, Cp.z - 2 * Bp.z + A.z) / Math.max(Bp.length ?? 0.3, 0.1);
+                subj[key] = (subj[key] ?? 0) + (j > 0.06 ? 1 : 0);
+            }
+        }
+        stats.shake = n ? +(jerks / n).toFixed(3) : 0;
+        if (n >= 10 && jerks / n > 0.04) problems.push(`camera shake (${((jerks / n) * 100).toFixed(0)}% of frames jerk)`);
+        for (const [key, m] of Object.entries(subj)) if (n >= 10 && m / n > 0.04) problems.push(`${key} jitters (${((m / n) * 100).toFixed(0)}% of frames)`);
     }
     // the picture bright enough (the middle frame and the ends)
     const caps = rows.filter((r) => r.captured);
