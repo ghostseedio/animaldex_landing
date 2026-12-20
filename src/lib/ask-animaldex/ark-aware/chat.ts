@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit b1187afa5). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // ARK-AWARE in the chat turn (generate-applied-insight; the web's /api/ask/stream carries the same file): what the person points at on
 // their screen, and negotiation. Three steps the chat calls:

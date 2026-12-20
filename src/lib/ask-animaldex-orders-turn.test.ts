@@ -602,7 +602,8 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
     // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
-    assert.ok(route.includes("quickOrder?.confident && ordersGate && mentionInputs.length === 0 && !awareSeen"));
+    // (AWARE-FIX: a chip that is an order carries its act, `order_act`, and needs no read either.)
+    assert.ok(route.includes("(chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0"));
     assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null))"));
     assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags, awareLines)!} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
@@ -610,7 +611,7 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     assert.ok(route.includes("depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})"));
     assert.ok(route.includes("...(orderOnly ? {orderOnly: true} : {}),"));
     assert.ok(route.includes("&& !orderOnly,"));
-    assert.ok(route.includes("|| orderOnly;"));
+    assert.ok(route.includes("|| orderOnly || arkChat?.orderTurn === true;"));
     assert.equal((route.match(/\.\.\.orderTimingFields/g) ?? []).length, 2);
     // The chip path (the old INTENT line) stays for 3.5 clients: still read from arkChat.intents.
     assert.ok(route.includes("const bondIntents: BondIntentName[] = arkChat?.intents ?? [];"));

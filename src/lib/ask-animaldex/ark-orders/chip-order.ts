@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/chip-order.ts (app commit uncommitted). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/chip-order.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // AWARE-FIX (owner 2026-12-20, his Javan Pond Heron: tapped "Go and hide" under the animal's own warning and got a lesson speech and a
 // Trial card): a chip that IS an order says so. The app sends the chip's act with the message (`order_act` on the chat request: an

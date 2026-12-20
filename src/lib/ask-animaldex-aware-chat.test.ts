@@ -3,7 +3,7 @@
 //   bash ~/AnimalDex-work/heavy.sh deno test -A --no-lock supabase/functions/_shared/ark-aware/chat.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
-import { awareChatAfter, awareChatAim, awareChatPrepare } from "@/lib/ask-animaldex/ark-aware/chat";
+import { awareChatAfter, awareChatAim, awareChatPrepare, saidAfter, saidContextLines, saidLinesOf } from "@/lib/ask-animaldex/ark-aware/chat";
 import type { Decision } from "@/ark-scene/will/types";
 import type { RawOrder } from "@/lib/ask-animaldex/ark-orders/parse";
 
@@ -114,12 +114,11 @@ test("after: scared and declined -> 'I'll guide you round it'; a soft refusal ke
   assert.deepEqual((a.writes.at(-1) as { deal: { act: string } }).deal.act, "swim");
 });
 
-test("AWARE-FIX: what it said on its own lately is context for the next turn (30 min, newest 3)", async () => {
-  const { saidAfter, saidContextLines, saidLinesOf } = await import("./chat.ts");
+test("AWARE-FIX: what it said on its own lately is context for the next turn (30 min, newest 3)", () => {
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   const kept = saidAfter([{ text: "old", topic: "need.hungry", at: at(3600) }, { text: "a", topic: "need.tired", at: at(300) }],
     { text: "Wait… there's a burmese python close by.", topic: "danger.hunter", at: at(40), window: null }, NOW);
-  assert.deepEqual(kept.map((l) => l.text), ["a", "Wait… there's a burmese python close by."]);
+  assert.deepEqual(kept.map((l: { text: string }) => l.text), ["a", "Wait… there's a burmese python close by."]);
   const lines = saidContextLines(saidLinesOf(kept, NOW), NOW);
   assert.deepEqual(lines.length, 1);
   assert.ok(lines[0].includes("burmese python") && lines[0].includes("ark_aware_said"));

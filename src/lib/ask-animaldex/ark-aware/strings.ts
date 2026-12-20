@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-aware/strings.ts (app commit b1187afa5). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-aware/strings.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // ARK-AWARE: the English words (server_strings `aware.*` holds every language; supabase/i18n/aware/en.json is the source, pinned by
 // a test). Used when a language lacks a key, and before the strings migration is applied.
