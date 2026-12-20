@@ -6,7 +6,7 @@
  *   const {page, close} = await openStage(stage, {quality: "high"});
  */
 import {createServer} from "node:http";
-import {existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {createRequire} from "node:module";
@@ -16,7 +16,9 @@ import {build} from "esbuild";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export async function openStage(stage, {quality = "high", width = 1080, height = 1920, log = () => {}} = {}) {
-    const site = path.join(root, ".ark-golden", "stage");
+    // (LONGFORM-1: each render its own page folder: two renders at once both wrote stage.json here, and the second's page
+    // loaded the first's cast (a heron filmed as an otter pup))
+    const site = path.join(root, ".ark-golden", `stage-${process.pid}`);
     mkdirSync(site, {recursive: true});
     if (!existsSync(path.join(root, "public", "ark", "ark-town-worker.js"))) throw new Error("public/ark has no workers: run `node scripts/build-ark-bundle.mjs` first");
     await build({
@@ -71,5 +73,6 @@ export async function openStage(stage, {quality = "high", width = 1080, height =
     return {page, close: async () => {
         await browser.close().catch(() => undefined);
         server.close();
+        rmSync(site, {recursive: true, force: true});
     }};
 }
