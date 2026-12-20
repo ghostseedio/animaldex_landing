@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import {geminiMessagesResponse, isMessagesRequest, llmProvider} from "./gemini-bridge";
 
 // Every Claude key the server has, in the order they are tried, and a client
 // that moves to the next key when the one it sent is refused. The same rules
@@ -14,6 +15,11 @@ import Anthropic from "@anthropic-ai/sdk";
 // The fallback lives in the client's fetch, below the SDK's own retries and
 // every caller's provider fallback, so streams, JSON calls and tool loops keep
 // their shape: the response the caller sees is the one the next key got.
+//
+// Provider switch (owner 2026-12-20): LLM_PROVIDER=gemini (the default) answers
+// every Messages request with Gemini through gemini-bridge.ts, in this same
+// fetch, so no Claude request is sent. LLM_PROVIDER=anthropic goes back to
+// Claude with no other change.
 
 type Env = (name: string) => string | undefined;
 
@@ -31,9 +37,17 @@ export function anthropicApiKeys(env: Env = defaultEnv): string[] {
     return keys;
 }
 
-/** The key a call starts with: CLAUDE_API_KEY, else ANTHROPIC_API_KEY, else CLAUDE_API_KEY_2. */
+/** Stands in for a Claude key when Gemini answers and no Claude key is set. Never sent anywhere. */
+export const GEMINI_BRIDGE_KEY = "gemini-bridge";
+
+/**
+ * The key a call starts with: CLAUDE_API_KEY, else ANTHROPIC_API_KEY, else CLAUDE_API_KEY_2; with
+ * LLM_PROVIDER=gemini and none of those, a placeholder when GEMINI_API_KEY is set.
+ */
 export function anthropicApiKey(env: Env = defaultEnv): string | undefined {
-    return anthropicApiKeys(env)[0];
+    const key = anthropicApiKeys(env)[0];
+    if (key) return key;
+    return llmProvider(env) === "gemini" && env("GEMINI_API_KEY") ? GEMINI_BRIDGE_KEY : undefined;
 }
 
 const KEY_ERROR_TYPES = new Set(["authentication_error", "permission_error", "rate_limit_error", "billing_error"]);
@@ -71,6 +85,17 @@ function release(responses: Response[]) {
  */
 export function anthropicKeyFallbackFetch(base: typeof fetch = (input, init) => fetch(input, init), env: Env = defaultEnv): typeof fetch {
     return async (input, init) => {
+        if (llmProvider(env) === "gemini" && isMessagesRequest(input, init)) {
+            const body = init?.body;
+            const text = typeof body === "string"
+                ? body
+                : body instanceof Uint8Array || body instanceof ArrayBuffer
+                    ? new TextDecoder().decode(body)
+                    : input instanceof Request
+                        ? await input.clone().text()
+                        : "";
+            return geminiMessagesResponse(text, {env, signal: init?.signal ?? (input instanceof Request ? input.signal : undefined), fetchImpl: base});
+        }
         const first = await base(input, init);
         // A body that is a stream cannot be sent twice.
         const body = init?.body;

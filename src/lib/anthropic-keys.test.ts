@@ -15,7 +15,8 @@ function recorder(responses: Record<string, () => Response>) {
     return {sent, fetchImpl};
 }
 
-const env2 = envOf({CLAUDE_API_KEY: "one", CLAUDE_API_KEY_2: "two"});
+// LLM_PROVIDER=anthropic: these check the Claude key fallback, not the Gemini bridge.
+const env2 = envOf({CLAUDE_API_KEY: "one", CLAUDE_API_KEY_2: "two", LLM_PROVIDER: "anthropic"});
 const init = (key: string): RequestInit => ({method: "POST", headers: {"x-api-key": key}, body: "{}"});
 const URL_ = "https://api.anthropic.com/v1/messages";
 
