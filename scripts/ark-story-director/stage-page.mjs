@@ -15,14 +15,28 @@ import {build} from "esbuild";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-export async function openStage(stage, {quality = "high", width = 1080, height = 1920, log = () => {}} = {}) {
+/**
+ * The world the stage is built on (owner's real-data rule: the live /ark's world). v3, the wild island the live /ark and
+ * the picture checks show, is the default; `ARK_STAGE_WORLD=v1` (or `world: "v1"`) films the retired compact island, for a
+ * before/after or an older film's re-cut. The entry imports `golden-world-pick` first, so the world is set before any of
+ * the scene's modules sample it, and the page asks for it with `?world=`.
+ */
+export const STAGE_WORLD_DEFAULT = "v3";
+export function stageWorld(asked = process.env.ARK_STAGE_WORLD) {
+    return asked === "v1" || asked === "v2" || asked === "v3" ? asked : STAGE_WORLD_DEFAULT;
+}
+
+export async function openStage(stage, {quality = "high", width = 1080, height = 1920, log = () => {}, world = stageWorld()} = {}) {
     // (LONGFORM-1: each render its own page folder: two renders at once both wrote stage.json here, and the second's page
     // loaded the first's cast (a heron filmed as an otter pup))
     const site = path.join(root, ".ark-golden", `stage-${process.pid}`);
     mkdirSync(site, {recursive: true});
     if (!existsSync(path.join(root, "public", "ark", "ark-town-worker.js"))) throw new Error("public/ark has no workers: run `node scripts/build-ark-bundle.mjs` first");
+    // (the stage's entry: the world picked first, then the tales stage)
+    const entry = path.join(site, "stage-entry.ts");
+    writeFileSync(entry, `import ${JSON.stringify(path.join(root, "src/ark-scene/golden-world-pick"))};\nimport ${JSON.stringify(path.join(root, "src/ark-scene/tales-entry"))};\n`);
     await build({
-        entryPoints: [path.join(root, "src/ark-scene/tales-entry.ts")],
+        entryPoints: [entry],
         outfile: path.join(site, "tales-scene.js"),
         bundle: true,
         format: "iife",
@@ -49,7 +63,8 @@ export async function openStage(stage, {quality = "high", width = 1080, height =
         response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const url = `http://127.0.0.1:${server.address().port}/tales.html?q=${quality}`;
+    const url = `http://127.0.0.1:${server.address().port}/tales.html?q=${quality}&world=${world}`;
+    log(`stage world ${world}`);
     const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
     const args = ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
     let browser;

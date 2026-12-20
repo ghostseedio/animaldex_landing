@@ -539,7 +539,7 @@ def main(rd):
         # (LONGFORM-1: a chapter's own grade over the staged light: a storm darker, cooler and drained of colour; a grey
         # morning after rain a little muted)
         grade = {"storm": "eq=contrast=1.1:saturation=0.62:gamma=0.86:brightness=-0.03,colorbalance=rs=-0.06:gs=-0.01:bs=0.09:rm=-0.04:bm=0.05,vignette=angle=PI/4.2",
-                 "grey": "eq=contrast=1.04:saturation=0.82:gamma=1.0,colorbalance=rs=-0.03:bs=0.04,vignette=angle=PI/5.5"}.get(cut.get("grade") or "", grade)
+                 "grey": "eq=contrast=1.12:saturation=0.86:gamma=0.84:brightness=-0.05,colorbalance=rs=-0.03:bs=0.04,vignette=angle=PI/5"}.get(cut.get("grade") or "", grade)
         run(["ffmpeg", "-y", "-v", "error", "-i", staged, "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
     else:
         run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-vf", grade, "-q:v", "2", f"{work}/frames/%05d.jpg"])
