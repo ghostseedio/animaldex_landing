@@ -70,6 +70,8 @@ FACES AND LOOKS: "to": {line k: listener key} for every line (who it speaks to; 
 
 LIGHT: "light": [{"from": seconds, "hours": 7.5-18, "gain": 1.2-2.4, "fill": 1.0-2.4}] following the emotion map (a golden morning ~9.4, a warm day ~10.6-12, dusk ~17.6 with more gain and fill). "slowmo": [{"from", "to", "rate": 0.5}] over the turn beat's key move only (1.5-2.5 s). "lumaFloor": 55.
 
+WHAT FILMS RELIABLY (from the checks on earlier takes): the backbone is a single on whoever speaks ("medium", or "close" for a feeling), held through its line; use a "two" only while the two stand within about four body lengths of each other; use "ots" at most twice in a film and only when the two are within three body lengths on open ground; "low" only on an animal standing on the ground (a perch higher than 1 m drifts out of a low frame: keep perches at h <= 1); "track" only on a flight of under 3 s that stays within a few metres. A wide shot holds everyone it is on only if they stand within about 3 m of each other. Light: never below gain 1.5; in the rainforest gain 2.0-2.4 and fill 2.0-2.4 (its canopy is dark).
+
 SHOTS (the camera grammar): "shots": [{"t0", "t1", "kind": wide|medium|close|low|two|ots|track, "on": key or [keys], ...}], contiguous from 0 to at least body, each 2-7 s (a reaction insert may be 0.8-2 s), cut on meaning:
 - the FIRST shot is an establishing "wide" on the lead (about 2.2 s, "min": 3.5, "polar": 1.18, "push": 0.18);
 - the SPEAKER IS ON SCREEN FOR EVERY WORD: any shot that overlaps a line must have that line's speaker in "on" (for "ots" the speaker is "on" and the listener is "over"); when the speaker changes inside a shot, use a "two" shot with both, or cut;

@@ -331,7 +331,10 @@ async function write(pool, fix = null) {
     if (existsSync(file) && !fix) return readJSON(file);
     const used = usedFilms();
     const recentZones = used.filter((u) => u.zone).slice(-2).map((u) => u.zone);
-    const zones = arg("zone", null) ? [arg("zone")] : Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4).sort((a, b) => (recentZones.includes(a) ? 1 : 0) - (recentZones.includes(b) ? 1 : 0) || pool.zones[b].length - pool.zones[a].length).slice(0, 3);
+    // (biomes the stage films well first: open ground and good light; the rainforest's canopy is dark and its plants crowd
+    // the lens; the last biome used goes to the back)
+    const FILMABLE = ["woodland", "grassland", "river_lake", "wetland", "desert", "seashore", "mountains", "rainforest"];
+    const zones = arg("zone", null) ? [arg("zone")] : Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4).sort((a, b) => (recentZones.slice(-1).includes(a) ? 1 : 0) - (recentZones.slice(-1).includes(b) ? 1 : 0) || FILMABLE.indexOf(a) - FILMABLE.indexOf(b)).slice(0, 2);
     if (!zones.length) throw new Skipped("no land biome has four filmable kinds with real story events this week");
     const offer = Object.fromEntries(zones.map((z) => [z, pool.zones[z].slice(0, 26).map((s) => ({slug: s.slug, name: s.name, massKg: s.massKg, lesson: `${s.lesson.name}: ${s.lesson.motto ?? s.lesson.core ?? ""}`, individuals: s.individuals}))]));
     const example = readJSON(path.join(here, "examples", "home-alone-cut.json"));
@@ -507,7 +510,7 @@ Direct today's scene. Answer with the JSON object only.${fixNote ? `\n\nTHE LAST
         if (round > 2) throw new Held(`the direction failed its checks three times: ${errs.slice(0, 4).join("; ")}`);
         d = model("director-fix", DIRECTOR_SYSTEM, `${user}\n\nYOUR LAST ANSWER:\n${JSON.stringify(d)}\n\nIt failed these checks; fix every one and answer with the whole corrected JSON object only:\n- ${errs.join("\n- ")}`);
     }
-    const full = {about: `AUTO-STORY ${day}: ${cut.title}`, zone: cut.zone, centre: probe.centre, rot: 2.29, date: 1781107200,
+    const full = {about: `AUTO-STORY ${day}: ${cut.title}`, zone: cut.zone, centre: probe.centre, rot: probe.rot ?? 2.29, date: 1781107200,
         ...d, cast: cut.cast.map((c) => ({key: c.key, slug: c.slug, name: c.name, mark: (d.cast.find((x) => x.key === c.key) ?? {}).mark ?? {u: 0, v: 0}})), lumaFloor: d.lumaFloor ?? 55};
     writeJSON(file, full);
     return full;
@@ -623,7 +626,7 @@ function captionOf(cut, slug, bringers) {
 }
 function nextNumber() {
     let max = 0;
-    for (const dir of ["ark-story", "ark-story-posted", "ark-story-held", "ark-story-dry"]) {
+    for (const dir of ["ark-story", "ark-story-posted", "ark-story-held"]) {
         const d = path.join(SQ, dir);
         if (!existsSync(d)) continue;
         for (const n of readdirSync(d)) {
@@ -740,11 +743,11 @@ async function main() {
     writeJSON(usedFile, used);
     const name = `${nextNumber()}-${slug}`;
     if (!verdict.ok) {
-        const held = existsSync(path.join(rd, "story.mp4")) && caption ? place("ark-story-held", `A-${slug}`, {...caption, heldFor: verdict.problems}) : null;
+        const held = existsSync(path.join(rd, "story.mp4")) && caption ? place(dry ? "ark-story-dry" : "ark-story-held", `${dry ? "HELD" : "A"}-${slug}`, {...caption, heldFor: verdict.problems}) : null;
         if (held) writeJSON(path.join(held, "gate.json"), verdict);
         throw new Held(`failed the quality gate twice: ${verdict.problems.slice(0, 3).join("; ")}${held ? ` (held at ${held})` : ""}`);
     }
-    const queued = place(dry ? "ark-story-dry" : "ark-story", name, caption);
+    const queued = place(dry ? "ark-story-dry" : "ark-story", dry ? `DRY-${slug}` : name, caption);
     writeJSON(path.join(queued, "gate.json"), verdict);
     await finish("queued", {slug, film: cut.film.title, zone: cut.zone, path: queued, seconds: verdict.seconds});
     log(`QUEUED ${queued}`);

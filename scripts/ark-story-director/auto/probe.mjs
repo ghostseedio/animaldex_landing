@@ -47,18 +47,30 @@ try {
             return out;
         }, [c.x, c.z]);
         const range = Math.max(...hs) - Math.min(...hs);
-        if (Math.min(...hs) > 0.35) scored.push({...c, range: +range.toFixed(3)});
+        if (Math.min(...hs) <= 0.35) continue;
+        // (no sea, lake or river in the picture: land all round out to 22 m)
+        const ring = await T(([x, z]) => {
+            const out = [];
+            for (let i = 0; i < 16; i++) for (const r of [10, 22]) out.push(window.__tales.ground(x + Math.sin(i * 0.3927) * r, z + Math.cos(i * 0.3927) * r));
+            return Math.min(...out);
+        }, [c.x, c.z]);
+        if (ring <= 0.35) continue;
+        scored.push({...c, range: +range.toFixed(3)});
     }
     scored.sort((a, b) => a.range - b.range);
     // (the cast set down on the chosen spot, so each rig is loaded: its clips and drawn length)
-    if (scored[0]) await T(([c, r]) => window.__tales.place(c, r), [{x: scored[0].x, z: scored[0].z}, 2.29]);
+    // (the set's turn: the camera on the +v side looks toward -v, so -v points into the biome, at its site: the
+    // background is the biome's own interior)
+    const best = scored[0] ?? null;
+    const rot = best && site && Math.hypot(best.x - site.x, best.z - site.z) > 3 ? +Math.atan2(best.x - site.x, best.z - site.z).toFixed(3) : 2.29;
+    if (best) await T(([c, r]) => window.__tales.place(c, r), [{x: best.x, z: best.z}, rot]);
     const clips = {};
     for (const s of slugs) clips[s] = await T((x) => window.__tales.clips(x), s);
     const info = await T(() => window.__tales.info());
     const lengths = Object.fromEntries(info.cast.map((c) => [c.slug, +(c.length ?? 0).toFixed(3)]));
-    const result = {zone, clips, lengths, centre: scored[0] ? {x: scored[0].x, z: scored[0].z} : null, flatness: scored[0]?.range ?? null, candidates: scored.slice(0, 6)};
+    const result = {zone, clips, lengths, centre: best ? {x: best.x, z: best.z} : null, rot, flatness: scored[0]?.range ?? null, candidates: scored.slice(0, 6)};
     writeFileSync(out, JSON.stringify(result, null, 1));
-    log(JSON.stringify({lengths, centre: result.centre, flatness: result.flatness, clips: Object.fromEntries(Object.entries(clips).map(([k, v]) => [k, v.length]))}));
+    log(JSON.stringify({lengths, centre: result.centre, rot, flatness: result.flatness, clips: Object.fromEntries(Object.entries(clips).map(([k, v]) => [k, v.length]))}));
 } finally {
     await close();
 }
