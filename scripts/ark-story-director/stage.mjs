@@ -230,6 +230,11 @@ function poseAt(key, t) {
         } else if (nibble) over.nibble = 0.2 + 0.25 * Math.max(0, Math.sin(since * 14));
         return {...base, act: directedAct(key, nibble ? "eat" : s.do === "dig" && has("dig") ? "dig" : null), doing: nibble ? "graze" : s.do === "dig" ? "rest" : "forage", beat: nibble ? "peck" : "bite", over, expect: !own || since < 0.6 ? null : nibble ? ["eat_hold", "graze"] : s.do === "dig" ? ["dig"] : ["graze", "dig"]};
     }
+    if (s.do === "act") {
+        // (STORY-2: any recipe state the rig has a clip for, `rig-player.ts` RECIPE_CLIPS: an alligator's bask, a heron's
+        // call or strike, a fight; `expect` names the clips the check wants playing (none for a once-played strike))
+        return {...base, act: directedAct(key, s.state), doing: s.doing ?? "watch", beat: s.beat ?? "pause", over, expect: since < 0.6 || !s.expect ? null : s.expect};
+    }
     if (s.do === "scan" || s.do === "freeze") {
         // (stops dead, looks one way, then the other: a prey animal's freeze)
         over.yawAdd = 0.55 * Math.sin(Math.min(since / 1.6, 1) * Math.PI * 2) * (s.do === "freeze" ? 1 : 0.6);
