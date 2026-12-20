@@ -16131,7 +16131,7 @@ const walkOf = (slug: string): number => {
             // measurement pages or the audits, whose untouched views must stay as they were.)
             // (`?watch=1` starts it once: a touch that stops it is not undone a moment later.)
             const idle = (watchParam === "on" && !watchParamUsed) || (watchParam !== "off" && options.watchIdle === true && nowS - lastTouch > ARK_WATCH_IDLE);
-            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || selectionAwaited || watchHeld) return;
+            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || watchHeld || selectionAwaited) return;
             watchParamUsed = true;
             watchIdleStarted = true;
             startWatch();
