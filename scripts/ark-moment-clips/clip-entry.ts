@@ -17,6 +17,7 @@ import {mountArchipelago, type ArkArchipelagoHandle} from "@/ark-scene/islands/a
 import {installRecordClock} from "@/ark-scene/record-clock";
 import {pinArkClock, arkEpochSeconds} from "@/ark-scene/shared-clock";
 import {arkBodiesSpan, arkFillScale} from "@/ark-scene/replay/fill";
+import {steadyDistance, steadyScale} from "@/ark-scene/replay/steady-zoom";
 import {arkBody} from "@/ark-scene/stats";
 import {islandHours} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
@@ -383,11 +384,13 @@ async function main() {
             // Its size in the picture held at 30–50% (measured through the lens, `replay/fill.ts`), the others kept in.
             const view: ArkCameraView = {target: tracked, distance, polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
             // (CLIP-MACRO: a tiny one as big in the film as in its macro still.)
-            let scale = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov(), macro !== null ? MACRO_FILL : lookFill ?? undefined);
+            const fill = arkFillScale(view, subject, all.length ? all : [subject], aspect(), fov(), macro !== null ? MACRO_FILL : lookFill ?? undefined);
             // (Everyone framed in the picture, with a margin: further back while any of them is outside it.)
             const span = arkBodiesSpan(view, all.length ? all : [subject], aspect(), fov());
-            if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.75 || span[3] > 0.75) scale = Math.max(scale, 1.25);
-            distance = lerp(distance, distance * scale, 0.08);
+            // CLIP-VOICES (owner 12-20, "no shaking"): the fill and the margin no longer fight (in, in, then a fixed 1.25
+            // out: a zoom pumping at 10 Hz); the margin asks for just enough, small changes are let be, the step is eased.
+            // (A macro view keeps its quicker fit: a speck crosses its own picture in a moment.)
+            distance = steadyDistance(distance, steadyScale(fill, span, {x: 0.8, y: 0.75}), macro !== null ? {rate: 0.1, maxStep: 0.012, dead: 0.03} : {});
         }
         const target = tracked ?? base.target;
         return {target, distance: distance * (1 - 0.05 * ease(u)), polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
@@ -441,19 +444,16 @@ async function main() {
             // (A cut lands framed: the fit is run to its end at once, not eased in.)
             for (let k = 0; k < 6; k++) {
                 const v: ArkCameraView = {target: want, distance, polar: film.angle.polar, azimuth: film.angle.azimuth};
-                let scale = arkFillScale(v, main, ats, aspect(), fov());
-                const span = arkBodiesSpan(v, ats, aspect(), fov());
-                if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.72 || span[3] > 0.72) scale = Math.max(scale, 1.25);
+                const scale = steadyScale(arkFillScale(v, main, ats, aspect(), fov()), arkBodiesSpan(v, ats, aspect(), fov()), {x: 0.8, y: 0.72});
                 distance = Math.min(Math.max(distance * scale, 0.5), 120);
             }
         }
         tracked = tracked ? {x: lerp(tracked.x, want.x, 0.2), y: lerp(tracked.y, want.y, 0.2), z: lerp(tracked.z, want.z, 0.2)} : want;
         const drift = (t - beat.from) * 0.03;
         const view: ArkCameraView = {target: tracked, distance, polar: film.angle!.polar, azimuth: film.angle!.azimuth + drift};
-        let scale = arkFillScale(view, main, ats, aspect(), fov());
-        const span = arkBodiesSpan(view, ats, aspect(), fov());
-        if (!span || span[0] < -0.8 || span[1] > 0.8 || span[2] < -0.72 || span[3] > 0.72) scale = Math.max(scale, 1.25);
-        distance = Math.min(Math.max(lerp(distance, distance * scale, 0.1), 0.5), 120);
+        // (CLIP-VOICES: steady, as `viewAt`: no fixed 1.25 push out against the fill's pull in.)
+        const scale = steadyScale(arkFillScale(view, main, ats, aspect(), fov()), arkBodiesSpan(view, ats, aspect(), fov()), {x: 0.8, y: 0.72});
+        distance = Math.min(Math.max(steadyDistance(distance, scale), 0.5), 120);
         return {...view, distance};
     };
 
