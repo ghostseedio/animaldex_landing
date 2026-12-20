@@ -16,6 +16,7 @@
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import type {MentionChoices} from "@/lib/ark-mention-choices";
+import type {AwareDone, AwareLessonKind, AwareQuizWords} from "@/lib/ark-aware";
 import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 
@@ -78,6 +79,12 @@ export type AskMessage = {
      * `ark-mention-choices.ts`): one row under the newest finished reply, gone once a choice is tapped. Not kept past the page.
      */
     mentionChoices?: MentionChoices;
+    /**
+     * ARK-AWARE (the apps' lane ARK-AWARE, SPEC `~/AnimalDex-work/ark-aware/SPEC.md`): the chips under this reply (`done.aware`: which animal
+     * on screen, "lead me closer", a counter-offer) or under the animal's own line (`line`: it spoke up by itself). One row under the newest
+     * finished message, gone once a chip is used or the person moves on. Not kept past the page.
+     */
+    aware?: AskAwareRow;
     /** Animal Bond: the intent the animal offered here, and what became of it (`intent-chip.ts`). */
     intentChip?: AskIntentChip;
     /**
@@ -115,6 +122,11 @@ export type AskMessage = {
      * it, so the run is still there when the thread is reopened.
      */
     warmup?: AskWarmupItem;
+};
+
+/** ARK-AWARE: the row of chips under a message; `line` when the animal said it unprompted (its topic, for Skip; a lesson's words). */
+export type AskAwareRow = AwareDone & {
+    line?: {id: string; topic: string; lesson?: AwareLessonKind; quizWords?: AwareQuizWords; insist?: string};
 };
 
 /** One Warmup question in the thread (iOS `AnimalWarmupItem`). */

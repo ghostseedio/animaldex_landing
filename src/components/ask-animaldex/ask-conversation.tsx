@@ -97,7 +97,7 @@ import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex
 import {emitAnimalVoice, onAnimalSayRequest} from "@/lib/ark/animal-voice";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
-import {askThreadKey, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
+import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
 import {askThinkingPhases} from "@/lib/ask-animaldex/thinking-phases";
 import {WILD_PROFILE_PATH, isWildProfileFollowUp} from "@/lib/ask-animaldex/wild-profile";
 import {getLocalePath} from "@/lib/site";
@@ -265,6 +265,14 @@ import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+// ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
+// the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
+import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
+import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
+import type {AwareChip} from "@/lib/ark-aware";
+import {AwareCelebration} from "@/components/ask-animaldex/aware-sparkle";
+import {requestArkGuide} from "@/lib/ark-guide";
+import {addCardXp} from "@/lib/card-level-client";
 import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
 import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
@@ -1721,10 +1729,18 @@ function AskConversation({
     const dictationActive = dictation.active;
 
     const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean, extraMentions?: readonly ArkMention[]) => void) | null>(null);
+    // ARK-AWARE: a Warmup the animal offered by itself can be answered aloud (typed or dictated words go to the server's `hear`, not the chat).
+    const awareHearRef = useRef<((said: string) => boolean) | null>(null);
+    const awareCelebrateRef = useRef<(() => void) | null>(null);
     const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false, extraMentions: readonly ArkMention[] = []) => {
         // The reader may talk over the animal's greeting (it keeps what it
         // had said); any other reply in flight has to finish or be stopped.
         if (!question.trim() || (isSending && greetingState !== "loading")) return;
+        if (source === "form" && awareHearRef.current?.(question)) {
+            setComposer("");
+            if (composerRef.current) composerRef.current.style.height = "";
+            return;
+        }
         // The gate first (SPEC 3.1): their words stay in the composer until it is passed.
         if (!passed && !aiGate.ready) {
             void aiGate.request().then((allowed) => {
@@ -2501,9 +2517,14 @@ function AskConversation({
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
+        // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
+        if (outcome.result.passed && lifeCaptureId) {
+            if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
+            awareCelebrateRef.current?.();
+        }
         sticksToBottom.current = true;
         warmupTimers.current.push(window.setTimeout(() => submitRef.current(warmupResultMessage(outcome.result, words), "chip"), 600));
-    }, [transformThread, training, setTraining, words]);
+    }, [transformThread, training, setTraining, words, lifeCaptureId]);
     /** A choice tapped: kept on the question, and after a beat the next question appears; the last one sends the answers. */
     const answerWarmup = useCallback((messageId: string, choice: number) => {
         const item = messages.find((message) => message.id === messageId)?.warmup;
@@ -2580,6 +2601,46 @@ function AskConversation({
             : training.completed
                 ? "passed"
                 : trainingCanStart(training) ? "offer" : "hidden";
+    // ARK-AWARE: the look's sink in this thread, the chips under its lines and under a reply (`done.aware`), the Warmup answered aloud.
+    const awareChat = useAwareChat({
+        enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && Boolean(lifeCaptureId),
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        animalId: arkLife?.animalId ?? null,
+        animalName: nickname ?? animalName ?? "",
+        slug: resolvedSubject.slug ?? null,
+        messages,
+        transformThread,
+        updateMessage,
+        submit: (question, source) => submit(question, source),
+        composer,
+        dictationActive,
+        onCall,
+        animalBusy: animalTalking || speech.isPlaying,
+        speak: (messageId, text) => speech.speakAutomatically(messageId, text),
+        stopSpeech: speech.stop,
+        startWarmup: () => {
+            if (!training || !trainingCanStart(training)) return false;
+            startWarmup(null);
+            return true;
+        },
+        openWarmup: openWarmupItem ? {messageId: messages.find((message) => message.warmup === openWarmupItem)?.id ?? "", prompt: openWarmupItem.prompt, choices: openWarmupItem.choices} : null,
+        answerWarmup,
+        guideTo: () => {
+            const own = arkLife?.animalId;
+            if (!own) return;
+            // (GUIDE-MERGE: the Ark's page starts guiding it; no Ark page here, the Ark is opened on it, guiding.)
+            if (!requestArkGuide({kind: "start", animalId: own})) router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(own)}&guide=1`);
+        }
+    });
+    awareHearRef.current = awareChat.hear;
+    awareCelebrateRef.current = awareChat.celebrate;
+    // The chips under the newest finished message (an animal's own line, or the reply to what the person pointed at): one row, nothing after it.
+    const awareChipsId = useMemo(() => {
+        const newest = messages[messages.length - 1];
+        if (isSending || !newest || newest.role !== "assistant" || newest.status !== "complete" || !newest.aware) return null;
+        return pacer.revealing && pacer.messageId === newest.id ? null : newest.id;
+    }, [messages, isSending, pacer.revealing, pacer.messageId]);
 
     // "{name}'s Trials", inside the animal's message: one of them can be their step.
     const captionLanguage = useTrialMotionCaptionLanguage();
@@ -3005,8 +3066,8 @@ function AskConversation({
         ? message.intentChip ?? null
         : null);
 
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice};
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -3021,6 +3082,8 @@ function AskConversation({
         onNext: (message) => rowClosuresRef.current.openNext(message),
         onIntent: (message) => rowClosuresRef.current.tapIntent(message),
         onMentionChoice: (message, choice) => rowClosuresRef.current.openMentionChoice(message, choice),
+        onAwareChip: (message, chip) => rowClosuresRef.current.awareChip(message, chip),
+        onAwareSeen: (message, choice) => rowClosuresRef.current.awareSeen(message, choice),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
     }), []);
     // Under the first real-problem reply on the public Talk chat, once: why to sign up (one object, so the row stays memoised).
@@ -3682,6 +3745,7 @@ function AskConversation({
                                             reportable={context?.signedIn === true}
                                             nextOffer={message.id === nextChipId ? message.next ?? null : null}
                                             mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
+                                            aware={message.id === awareChipsId ? message.aware ?? null : null}
                                             intent={shownIntent(message)}
                                             locale={locale}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
@@ -4374,6 +4438,7 @@ function AskConversation({
                     </div>
                 ) : null}
 
+                <AwareCelebration moment={awareChat.celebration} />
                 <div ref={scrollRef} onScroll={onThreadScroll} className={`flex-1 overflow-y-auto overscroll-contain ${onPage ? "" : "px-4 py-4"}`}>
                     {onPage ? <div className={`${column} flex min-h-full flex-col px-4 py-4 ${rootBar ? "pt-[4.5rem]" : ""}`}>{threadContent}</div> : threadContent}
                 </div>
@@ -4931,6 +4996,9 @@ type AskRowActions = {
     onIntent: (message: AskMessage) => void;
     /** SHOWCASE: a choice under the reply to a bare @mention was tapped (`mention-choices-row.tsx`). */
     onMentionChoice: (message: AskMessage, choice: MentionChoice) => void;
+    /** ARK-AWARE: a chip under the animal's own line or under a reply to what the person pointed at, and a "which one?" choice. */
+    onAwareChip: (message: AskMessage, chip: AwareChip) => void;
+    onAwareSeen: (message: AskMessage, choice: AwareSeenChoice) => void;
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
@@ -4969,6 +5037,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     reportable = false,
     nextOffer = null,
     mentionChoices = null,
+    aware = null,
     resolvesFollowUp = false,
     intent = null,
     locale
@@ -4981,6 +5050,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     nextOffer?: AskNext | null;
     /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
     mentionChoices?: MentionChoices | null;
+    /** ARK-AWARE: the chips under the animal's own line or under this reply, while they show (the newest finished message only). */
+    aware?: AskAwareRow | null;
     /** Animal Bond: the intent chip this reply shows, if any. */
     intent?: AskIntentChip | null;
     locale: string;
@@ -5029,7 +5100,11 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const onResolveFollowUp = resolvesFollowUp ? (resolution: AskFollowUpResolution) => actions.onResolveFollowUp(message, resolution) : undefined;
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
-    const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    // (ARK-AWARE: its chips are this reply's one offer, as the mention choices are: no next chip beside them.)
+    const nextChip = nextOffer && !aware ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    const awareRow = aware && (aware.chips.length > 0 || aware.seenChoices.length > 0)
+        ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
+        : null;
     const mentionRow = mentionChoices ? <MentionChoicesRow choices={mentionChoices} onPick={(choice) => actions.onMentionChoice(message, choice)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
     // 3.6 Ark cards (the order card, the Circle link, a friend, a warning): kept with the reply, drawn under it.
@@ -5175,7 +5250,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || intentChip || arkCardList.length) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
@@ -5217,6 +5292,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             {intentChip}
                             {nextChip}
                             {mentionRow}
+                            {awareRow}
                             {askAnother ? (
                                 <div className="flex flex-col items-start gap-1.5" data-testid="ask-another">
                                     <button

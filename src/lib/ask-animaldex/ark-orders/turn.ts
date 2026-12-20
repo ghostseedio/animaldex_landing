@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 870416e32). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit b1187afa5). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -268,6 +268,8 @@ export type OrderTurn = {
   note: { act: string; decision: string; reasons: string[]; from: string; engine: boolean; put: string };
   /// After the response: the judge's own trust change, once (never when the put was a replay or did not happen).
   commit: () => Promise<void>;
+  /// (lane ARK-AWARE) Judges another order for the same animal in the same state, nothing written (counter-offers: would it do THAT?).
+  judgeAlso: (raw: RawOrder) => Decision;
 };
 
 /// Judges one order and writes it. Null when the animal cannot be judged at all (no row for its kind): then nothing is
@@ -286,12 +288,14 @@ export async function runOrderTurn(params: {
   now: Date;
   /// The most the write may be waited for.
   putTimeoutMs?: number;
+  /// (lane ARK-AWARE) The person talked it round after a refusal (ark-aware/negotiate.ts coaxNudge): judged with that nudge.
+  coax?: Order["coax"];
 }): Promise<OrderTurn | null> {
   const { raw, vocabulary, facts, state } = params;
   if (!facts.animalId || facts.status !== "alive") return null;
   const profile: AnimalProfile = { ...vocabulary.profile, animalId: facts.animalId };
   const animal = animalStateOf(facts, profile.species.zone, params.awake, params.now);
-  const order = buildOrder(raw, animal.zone);
+  const order: Order = params.coax ? { ...buildOrder(raw, animal.zone), coax: params.coax } : buildOrder(raw, animal.zone);
   const decision = judgeOrder(order, profile, animal, state.trust, state.recent, state.arkDay);
   const requestId = await orderRequestId(params.turnRequestId);
   const put = await Promise.race<PutResult>([
@@ -330,6 +334,7 @@ export async function runOrderTurn(params: {
       engine: voice.plan.engine === true,
       put: put.ok ? (put.replay ? "replay" : "ok") : `${put.code}/${put.reason}`,
     },
+    judgeAlso: (other: RawOrder) => judgeOrder(buildOrder(other, animal.zone), profile, animal, state.trust, state.recent, state.arkDay),
     commit: async () => {
       if (put.ok && !put.replay) {
         await applyJudgeTrust(params.admin, {

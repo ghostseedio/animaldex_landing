@@ -601,9 +601,10 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     assert.ok(route.includes("!isGreeting && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
-    assert.ok(route.includes("quickOrder?.confident && ordersGate && mentionInputs.length === 0"));
+    // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
+    assert.ok(route.includes("quickOrder?.confident && ordersGate && mentionInputs.length === 0 && !awareSeen"));
     assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null))"));
-    assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags)!} : {})"));
+    assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags, awareLines)!} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
     // The reply: a short one from the small model, no snap block, notes on the timing line.
     assert.ok(route.includes("depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})"));

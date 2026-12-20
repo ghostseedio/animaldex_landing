@@ -19,6 +19,7 @@ import {ArkLiveFixtureFeed} from "@/lib/ark-live-fixture";
 import {arkFoundersOf, decodeArkFounders} from "@/lib/ark-founders";
 import {fetchArkHunting} from "@/lib/ark-hunting";
 import {arkExtinctForHost, fetchArkExtinct} from "@/lib/ark-extinct";
+import {inViewForHost} from "@/lib/ark-aware-view"; // ARK-AWARE: the animals in view, for the apps' chat requests
 import {arkSyncMeals, mountArkHuntMarker} from "@/ark-scene/live-hunt-feed";
 import {mountArchipelago} from "@/ark-scene/islands/archipelago";
 import {arkSeeIt} from "@/ark-scene/see-it"; // See it in the Ark
@@ -50,6 +51,8 @@ declare global {
             /** Lost from the Ark (`/api/ark/extinct`), and its shape for the host (`ark:extinct`; docs/ark/EXTINCT-CONTRACT.md). */
             fetchArkExtinct: typeof fetchArkExtinct;
             arkExtinctForHost: typeof arkExtinctForHost;
+            /** ARK-AWARE: the animals on screen for the host's `{type:"ark:in-view?"}` (`src/lib/ark-aware-view.ts`). */
+            inViewForHost: typeof inViewForHost;
             /** Realistic kills: the read's live meals to the scene, and the marker chip drawn in the page. */
             arkSyncMeals: typeof arkSyncMeals;
             mountArkHuntMarker: typeof mountArkHuntMarker;
@@ -127,6 +130,7 @@ window.AnimalDexArk = {
     fetchArkHunting,
     fetchArkExtinct,
     arkExtinctForHost,
+    inViewForHost,
     arkSyncMeals,
     mountArkHuntMarker,
     ArkLiveFixtureFeed: process.env.NODE_ENV !== "production" ? ArkLiveFixtureFeed : undefined,
