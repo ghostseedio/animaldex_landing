@@ -13,7 +13,9 @@ export TZ=Asia/Jakarta
 RUNNER=${AUTO_STORY_RUNNER:-/Users/lennybeadle/AnimalDex-work/wt/auto-story-runner}
 ENV_FILE=${AUTO_STORY_ENV:-/Users/lennybeadle/AnimalDex-landing/.env}
 WORK=/Users/lennybeadle/AnimalDex-work/auto-story
-LOG=/Users/lennybeadle/AnimalDex-work/social-queue/logs/auto-story-$(date +%Y-%m-%d)$(case " $* " in *" --dry "*) echo -dry;; esac).log
+SUFFIX=""
+for a in "$@"; do [ "$a" = "--dry" ] && SUFFIX="-dry"; done
+LOG=/Users/lennybeadle/AnimalDex-work/social-queue/logs/auto-story-$(date +%Y-%m-%d)$SUFFIX.log
 mkdir -p "$WORK" "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
 say() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') [auto-story job] $*"; }

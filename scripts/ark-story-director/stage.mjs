@@ -601,8 +601,18 @@ for (let pass = 1; pass <= passes; pass++) {
                 }
                 if (/off-centre|too small|cut off/.test(p) && r.stats.drawnCentre) {
                     // (re-aimed on where it is drawn: the aim moved by its drawn centre's offset in the picture)
-                    // (damped: a full step overshot to the other side on AUTO-STORY's takes, -0.62 then +0.39)
-                    fx.shift = [(fx.shift?.[0] ?? 0) + r.stats.drawnCentre[0] * 0.6, (fx.shift?.[1] ?? 0) + r.stats.drawnCentre[1] * 0.3];
+                    // (AUTO-STORY: the step learnt from the last one (a full step overshot a lapwing, -0.62 then +0.39; a
+                    // 0.6 step barely moved a squirrel, 0.86 then 0.61): the offset's response to the last step sets this one)
+                    const x = r.stats.drawnCentre[0];
+                    let k = 0.6;
+                    if (fx.lastX !== undefined && fx.lastStep) {
+                        const response = (fx.lastX - x) / fx.lastStep;
+                        if (response > 0.15 && response < 4) k = 0.9 / response;
+                    }
+                    const step = Math.max(-1.5, Math.min(1.5, x * k));
+                    fx.shift = [(fx.shift?.[0] ?? 0) + step, (fx.shift?.[1] ?? 0) + r.stats.drawnCentre[1] * 0.3];
+                    fx.lastX = x;
+                    fx.lastStep = step;
                 }
                 if (/headroom/.test(p)) {
                     fx.ds = (fx.ds ?? 1) * 1.2;
@@ -611,6 +621,20 @@ for (let pass = 1; pass <= passes; pass++) {
                 if (/dark/.test(p)) fx.gain = (fx.gain ?? 1) * 1.35;
             }
         }
+    }
+    // (AUTO-STORY: an actor drawn off to one side in every single on it (a squirrel at x 0.94 in all its mediums, its body
+    // not where its pin says): the side learnt from its singles that were measured is given to its singles that were not)
+    const sideOf = {};
+    for (const r of report) {
+        const sh = shots[r.i];
+        if (!r.ok && ["close", "medium", "low"].includes(sh.kind) && typeof sh.on === "string" && r.stats.drawnCentre) (sideOf[sh.on] ??= []).push(r.stats.drawnCentre[0]);
+    }
+    for (const r of report) {
+        const sh = shots[r.i];
+        const xs = typeof sh.on === "string" ? sideOf[sh.on] : null;
+        if (r.ok || !xs || xs.length < 2 || r.stats.drawnCentre || !["close", "medium", "low"].includes(sh.kind) || (redo && !redo.has(r.i))) continue;
+        const mid = [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+        if (Math.abs(mid) > 0.3) fixes[r.i].shift = [(fixes[r.i].shift?.[0] ?? 0) + mid * 0.6, fixes[r.i].shift?.[1] ?? 0];
     }
     writeFileSync(path.join(out, "stage-qc.json"), JSON.stringify({pass, fixes, shots: report}, null, 1));
 }

@@ -17,21 +17,26 @@
  *                code (speaker on screen for every word, moves only for those that can, contiguous shots), repaired
  *   6 stage      stage.mjs (heavy.sh): filmed with every per-shot check and its own re-shoots; compose.py: captions, score,
  *                end card
- *   7 gate       the QUALITY GATE: every shot check passes (drawn speaker, mouth, directed clip, no backwards/teleports,
- *                exposure, headroom), 40-60 s, captions in sync with the voice, no usernames, honest caption, no graphic
- *                words, motto and lesson on the end card. A fail is directed again from the failures and re-rendered once;
- *                a second fail is HELD with its reasons (never posted) and the owner is alerted (admin push)
+ *   7 gate       the QUALITY GATE: the shot checks pass (drawn speaker, mouth, directed clip, no backwards/teleports,
+ *                exposure), up to MAX_FRAMING_SHOTS (4) shots may fail on framing alone (speaker slightly small or off-centre,
+ *                a foreground animal briefly undrawn; owner 2026-12-20, gate-rules.mjs), 40-60 s, captions in sync with the
+ *                voice, no usernames, honest caption, no graphic words, motto and lesson on the end card. A fail is directed
+ *                again from the failures and re-rendered once; a second fail is HELD with its reasons (never posted) and the
+ *                owner is alerted (admin push)
  *   8 queue      social-queue/ark-story/NNN-<slug>/ (caption.json in the poster's format), posted by the 19:00 WIB job
  *
  *   node --env-file=<landing .env> scripts/ark-story-director/auto/auto-story.mjs [--dry] [--day YYYY-MM-DD] [--force]
  *        [--run <dir>] [--zone <zone>] [--no-alert] [--until pool|write|voice|probe|direct]
  *   --dry: everything, but queued into social-queue/ark-story-dry/ (never posted) and no push.
+ *   --regate --run <dir>: judge a finished run folder's film again with the current gate (no render, no queue, no state, no
+ *        push); prints the verdict and writes <dir>/gate-regate.json.
  * Each step writes its file in the run folder and is skipped when the file is there, so a run can be resumed (--run).
  */
 import {spawnSync} from "node:child_process";
 import {appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {judgeShotChecks, MAX_FRAMING_SHOTS} from "./gate-rules.mjs";
 import {ACT_STATES, ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -564,8 +569,10 @@ function rmsWindows(wav, windows) {
 function gate(cut, caption) {
     const problems = [];
     const qc = readJSON(path.join(rd, "staged", "stage-qc.json"));
+    // (shots that failed on framing alone are let through up to MAX_FRAMING_SHOTS: gate-rules.mjs; any other shot problem fails)
+    const shotJudgement = qc ? judgeShotChecks(qc.shots) : null;
     if (!qc) problems.push("no stage QC");
-    else for (const s of qc.shots) if (!s.ok) problems.push(`shot ${s.i} (${s.kind} on ${JSON.stringify(s.on)}, ${s.t0}-${s.t1} s): ${s.problems.join("; ")}`);
+    else problems.push(...shotJudgement.failures);
     const story = path.join(rd, "story.mp4");
     const seconds = probeSeconds(story);
     if (!(seconds >= 40 && seconds <= 60)) problems.push(`length ${seconds.toFixed(1)} s (40-60)`);
@@ -608,9 +615,11 @@ function gate(cut, caption) {
     for (const [p, text] of Object.entries(caption.captions)) if (!text.includes("Inspired by real Ark behaviour") || !text.includes(HONEST)) problems.push(`${p} caption is missing the honest label`);
     if (cut.end.motto !== MOTTO || !cut.end.lessonLine || !cut.end.species) problems.push("end card: motto, species or lesson line missing");
     if (!/voices imagined/.test(cut.disclosure)) problems.push("end card disclosure missing");
-    const result = {ok: !problems.length, problems, seconds: +seconds.toFixed(2), luma: +mean.toFixed(1), unalignedLines: unaligned, shots: qc?.shots?.length ?? 0, at: new Date().toISOString()};
+    const result = {ok: !problems.length, problems, framingAccepted: shotJudgement?.accepted ?? [], framingLimit: MAX_FRAMING_SHOTS, seconds: +seconds.toFixed(2), luma: +mean.toFixed(1), unalignedLines: unaligned, shots: qc?.shots?.length ?? 0, at: new Date().toISOString()};
     return result;
 }
+
+const framingNote = (v) => (v.framingAccepted?.length ? ` (${v.framingAccepted.length} of ${MAX_FRAMING_SHOTS} allowed framing-only shots let through)\n  - ${v.framingAccepted.join("\n  - ")}` : "");
 
 // ------------------------------------------------------------------ 8. the queue
 const slugify = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
@@ -660,7 +669,19 @@ function place(dirName, name, caption) {
 }
 
 // ------------------------------------------------------------------ the day
+// --regate --run <dir>: a finished run's film judged again by today's gate (nothing is rendered, queued or recorded)
+function regate() {
+    const cut = readJSON(path.join(run, "cut.json"));
+    const pool = readJSON(path.join(run, "pool.json"), {});
+    if (!cut || !existsSync(path.join(rd, "story.mp4"))) throw new Error(`${run} has no cut.json / render/story.mp4 to judge`);
+    const bringers = cut.cast.flatMap((c) => pool.bringers?.[c.individual] ?? []).filter((n) => n.length >= 4);
+    const verdict = gate(cut, captionOf(cut, slugify(cut.title) + "-" + day, bringers));
+    writeJSON(path.join(run, "gate-regate.json"), verdict);
+    log(`REGATE ${cut.film.title}: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? framingNote(verdict) : `\n  - ${verdict.problems.join("\n  - ")}`}`);
+}
+
 async function main() {
+    if (flag("regate")) return regate();
     log(`== ${day}${dry ? " (DRY: queued into ark-story-dry, never posted, no push)" : ""}; run ${run}`);
     if (existsSync(path.join(WORK, "PAUSED"))) throw new Skipped("paused (auto-story/PAUSED)");
     const prev = readJSON(stateFile);
@@ -741,7 +762,7 @@ async function main() {
     let caption = take.ok ? captionOf(cut, slug, bringers) : null;
     let verdict = first && !first.ok ? first : take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]};
     writeJSON(path.join(run, "gate-1.json"), verdict);
-    log(`GATE 1: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? "" : `\n  - ${verdict.problems.join("\n  - ")}`}`);
+    log(`GATE 1: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? framingNote(verdict) : `\n  - ${verdict.problems.join("\n  - ")}`}`);
     if (!verdict.ok) {
         // re-rendered once: directed again from the failures, filmed with an extra re-shoot pass
         const second = readJSON(path.join(run, "gate-2.json"));
@@ -750,7 +771,7 @@ async function main() {
         caption = take.ok ? captionOf(cut, slug, bringers) : null;
         verdict = second ?? (take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]});
         writeJSON(path.join(run, "gate-2.json"), verdict);
-        log(`GATE 2: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? "" : `\n  - ${verdict.problems.join("\n  - ")}`}`);
+        log(`GATE 2: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? framingNote(verdict) : `\n  - ${verdict.problems.join("\n  - ")}`}`);
         void d2;
     }
     if (dry && flag("accept-gate") && !verdict.ok) {

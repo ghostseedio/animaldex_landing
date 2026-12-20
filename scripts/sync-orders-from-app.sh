@@ -11,6 +11,8 @@
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   ark-together-chain.ts (friends together: the help chain, which ark-bond.ts imports) -> src/lib/ask-animaldex/ark-together-chain.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
+#   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
+#                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
 #   ark-ecology/{rng,temperament}.ts                                     -> src/ark-scene/ark-ecology/ (what ark-will/hash.ts imports)
 #   src/ark-scene/ark-ecology/types.ts is NOT a copy: the engine's types.ts (95 KB, it imports the whole engine's types) is
@@ -55,6 +57,10 @@ def write(path: str, data: bytes) -> None:
 ALIASES = [
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
+    # (lane ARK-AWARE: the chat's pointing/negotiation modules, and the two engine files they read that the web carries under other names)
+    (re.compile(r"^ark-aware/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-aware/{m.group(1)}"),
+    (re.compile(r"^ark-positions/positions\.ts$"), lambda m: "@/ark-scene/positions/positions"),
+    (re.compile(r"^ark-ecology/search\.ts$"), lambda m: "@/ark-scene/senses"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^(ark-chat-self|ark-chat-mention|ark-kin-activity|ark-bond|ark-together-chain)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
 ]
@@ -84,6 +90,8 @@ def lib_text(rel: str) -> bytes:
 
     text = re.sub(r'(from\s+)"([^"]+)"( with \{ type: "json" \})?', lambda m: (swap(m) if True else m.group(0)), text)
     text = text.replace(' with { type: "json" }', "")
+    # (a type-only `import("./reach.ts")`: this repo's TypeScript 4.9.5 cannot read the extension; the web's reach.ts is its own twin)
+    text = re.sub(r'(import\(")(\.{1,2}/[^"]+?)\.ts("\))', r"\1\2\3", text)
     header = (
         f"// Web twin of AnimalDex supabase/functions/_shared/{rel} (app commit {last_commit(rel)}). Written by scripts/sync-orders-from-app.sh:\n"
         "// import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.\n"
@@ -94,8 +102,11 @@ def lib_text(rel: str) -> bytes:
 lib_files = {}
 # (mentions: the @mention binding, the aimed order and the mention's lines; web-match-2 prompt-copy, 2026-12-19. Its `reach.ts` import is a
 #  type only: the web's reach.ts is its own twin (web atlas), hand-adapted.)
-for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "order-offers"]:
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "order-offers", "chip-order"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
+# What the person points at on their screen, and negotiation (lane ARK-AWARE, 2026-12-19): the chat's three steps and their words.
+for name in ["chat", "seen", "negotiate", "strings"]:
+    lib_files[f"ark-aware/{name}.ts"] = f"src/lib/ask-animaldex/ark-aware/{name}.ts"
 # The Bond diary (lane web-chat-port): the diary's Orders facts, the practice line and the friendship rows. It was a hand copy; it is a sync now.
 lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"
 # Friends together (app 9717c9a58): the help chain's closed words and the chat's chain facts, which ark-bond.ts imports.

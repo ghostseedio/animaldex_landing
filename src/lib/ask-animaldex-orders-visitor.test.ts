@@ -16,7 +16,9 @@ test("the web chat asks the Orders gate only on the viewer's own card", () => {
     assert.ok(gate.includes("ordersAllowed(service, viewer.userId)"));
     // the read's order question and the quick-order skip both hang off that gate
     assert.ok(/const orderVocabularyPending[^;]*ordersGate &&/.test(route));
-    assert.ok(/quickOrder\?\.confident && ordersGate/.test(route));
+    // (AWARE-FIX: a chip's order act skips the read the same way, on the same gate.)
+    assert.ok(/\(chipAct \|\| quickOrder\?\.confident && !awareSeen\) && ordersGate/.test(route));
+    assert.ok(/const chipAct: string \| null = ordersGate \?/.test(route));
 });
 
 test("the shared owner gate: true only for the card's owner with Orders on", async () => {

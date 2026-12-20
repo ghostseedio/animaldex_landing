@@ -1,5 +1,6 @@
 "use client";
 
+import {useEffect, useRef, useState} from "react";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import type {CardNextStep} from "@/lib/card-level";
 
@@ -16,9 +17,42 @@ function StepIcon({step}: {step: CardNextStep}) {
     return <svg {...common}><path d="M4 5.2c0-.9.7-1.6 1.6-1.6h8.8c.9 0 1.6.7 1.6 1.6v6.2c0 .9-.7 1.6-1.6 1.6H9l-3.6 3v-3h-.2c-.9 0-1.6-.7-1.6-1.6V5.2Z" /></svg>;
 }
 
+/**
+ * The icon and the label on one line, never wrapped and never shrunk: `full` when it fits the room the button gives it, else
+ * `short` (iOS `talkLabel`; the Ark card's Talk label does the same). A hidden copy of the full label is measured against the
+ * room, again on every resize. With no `short` the label is cut with an ellipsis as before.
+ */
+function StepLabel({step, full, short}: {step: CardNextStep; full: string; short: string | null}) {
+    const boxRef = useRef<HTMLSpanElement | null>(null);
+    const fullRef = useRef<HTMLSpanElement | null>(null);
+    const [fits, setFits] = useState(true);
+    useEffect(() => {
+        const box = boxRef.current;
+        const measure = fullRef.current;
+        if (!short || !box || !measure) return;
+        const check = () => setFits(measure.scrollWidth <= box.clientWidth + 1);
+        check();
+        const observer = typeof ResizeObserver === "function" ? new ResizeObserver(check) : null;
+        observer?.observe(box);
+        return () => observer?.disconnect();
+    }, [full, short]);
+    return (
+        <span ref={boxRef} className="relative flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden">
+            <span ref={fullRef} aria-hidden="true" className="invisible absolute start-0 top-0 flex items-center gap-2 whitespace-nowrap">
+                <StepIcon step={step} />
+                {full}
+            </span>
+            <StepIcon step={step} />
+            <span className="min-w-0 truncate">{fits || !short ? full : short}</span>
+        </span>
+    );
+}
+
 export default function PrimaryStepButton({step, onClick, className = "flex"}: {step: CardNextStep; onClick: () => void; className?: string}) {
     const words = useArkPhase2Words().levels;
     const label = step === "lesson" ? words.learnLesson : step === "check" ? words.checkLesson : step === "trial" ? words.tryTrial : words.talk;
+    // Only Talk has a one-word fallback; the longer steps keep the ellipsis.
+    const short = step === "talk" ? words.talkShort : null;
     return (
         <button
             type="button"
@@ -27,8 +61,7 @@ export default function PrimaryStepButton({step, onClick, className = "flex"}: {
             data-testid="card-primary-step"
             data-step={step}
         >
-            <StepIcon step={step} />
-            <span className="min-w-0 truncate">{label}</span>
+            <StepLabel step={step} full={label} short={short} />
         </button>
     );
 }

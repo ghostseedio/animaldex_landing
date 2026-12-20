@@ -44,13 +44,19 @@ import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/
 import {animalStateOf, arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
 import {type OrderOffer, orderOffers} from "@/lib/ask-animaldex/ark-orders/order-offers";
 import {orderRequestId} from "@/lib/ask-animaldex/ark-orders/store";
+// (the apps' lane ARK-AWARE) what the person points at on their screen, and negotiation (`ark-aware/chat.ts`, a byte-for-byte twin).
+import {type AwareChatPrep, type AwareDone, awareChatAfter, awareChatAim, coaxFor} from "@/lib/ask-animaldex/ark-aware/chat";
+import {awareTextsFor} from "@/lib/ask-animaldex/ark-aware-chat";
+import {AWARE_TEXT_EN} from "@/lib/ask-animaldex/ark-aware/strings";
+import {chipOrderOf} from "@/lib/ask-animaldex/ark-orders/chip-order";
+import type {Atlas} from "@/ark-scene/positions/positions";
 
 export type ArkChatAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string} | null}>;
 };
 
 /** What the turn read says about this turn, as far as the Ark is concerned. */
-export type ArkChatRead = {ark?: true; safety: boolean; /** Orders: the read's own `order` object, when it was asked and found one. */ order?: Record<string, unknown>; /** The read's depth (an order-only turn is a light one). */ depth?: "light" | "full" | null} | null;
+export type ArkChatRead = {ark?: true; safety: boolean; /** Orders: the read's own `order` object, when it was asked and found one. */ order?: Record<string, unknown>; /** (lane ARK-AWARE) The read's own `coax` object: the person talks a declined order round. */ coax?: Record<string, unknown>; /** The read's depth (an order-only turn is a light one). */ depth?: "light" | "full" | null} | null;
 
 export type ArkChatTurn = {
     userId: string;
@@ -182,6 +188,12 @@ export type ArkChatLines = {
     orderChoices: OrderOffer[];
     /** Ark cards (`ark-cards/turn.ts`): the put's derived request id when this turn judged and WROTE an order (how the card finds it); null otherwise. */
     orderRequestId: string | null;
+    /** (lane ARK-AWARE) The chips under the reply (`done.aware`): which animal on screen, "lead me closer", a counter-offer; null: none. */
+    awareDone: AwareDone | null;
+    /** (AWARE-FIX) An order was judged this turn: the reply is about it only (no lesson, Trial, step, chart or photo block, no next chip). */
+    orderTurn: boolean;
+    /** (AWARE-FIX) The animal's few words (yes / not now) if its reply comes out empty on an order turn; null otherwise. */
+    orderEmptyAnswer: string | null;
 };
 
 /** Orders, for one turn: what the route knows that the Ark reads do not. */
@@ -196,6 +208,8 @@ export type ArkChatOrders = {
     names: Array<string | null | undefined>;
     /** The chat turn's own request id: a retried turn is the same order. */
     requestId: string;
+    /** (AWARE-FIX) The request's `order_act`, cleaned (`chip-order.ts orderActFromRequest`): a chip that is an order; null: none. */
+    chipAct?: string | null;
     /** Friendship (`ark-orders/befriend.ts`): the chat offers the act `befriend` (the vocabulary then lists it). Absent or false: the words are read as they were. */
     befriend?: boolean;
     /**
@@ -205,7 +219,17 @@ export type ArkChatOrders = {
      * distance to a `here` target; absent: the zone rule (`too_far_away`). Absent or no targets: the turn is what it was.
      */
     mentions?: {read: MentionRead | null; reachOf?: ((target: MentionTarget) => MentionReach | null) | null};
+    /**
+     * (the apps' lane ARK-AWARE, `ark-aware/chat.ts`) The animals on the person's screen (`visible_animals`, a tap's `tapped_animal_id`) as the
+     * database re-read them, and an open negotiation; `atlas` / `level` (the engine's reach switches on): whether its animal can make one out.
+     * Absent (ark_aware off for this person, nothing on screen and no deal): the turn is what it was.
+     */
+    aware?: {prep: AwareChatPrep; atlas: Atlas | null; level: number | null};
 };
+
+/** (AWARE-FIX, the edge's ORDER_TURN_ONLY_LINE) On a turn where an order was judged, the reply is about that order and nothing else. */
+export const ORDER_TURN_ONLY_LINE =
+    "order_turn_only — this whole reply is about that order and nothing else: no lesson, no teaching, no Trial, no step, no chart, no photo, no story and no question back. Just say, in your own voice, what you will do (or will not) and why, the way ark_order says.";
 
 /**
  * The Ark's lines for this turn, after the loop's own (the edge's order:
@@ -267,6 +291,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     let orderNotes: Record<string, unknown> = {};
     let orderRequestIdForCards: string | null = null;
     let orderChoices: OrderOffer[] = [];
+    let awareDone: AwareDone | null = null;
+    let orderEmptyAnswer: string | null = null;
     // Orders can act this turn (on for this account, the animal aboard and alive, its kind judged, its state read).
     let ordersReady = false;
     if (
@@ -275,14 +301,19 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     ) {
         const vocabulary = turn.orders.vocabulary;
         const ordersState = await reads.ordersState;
+        // (AWARE-FIX) What it said on its own just before (its warning, its offer): the person's message may answer it.
+        if (turn.orders.aware) lines.push(...await turn.orders.aware.prep.saidLines);
         if (ordersState) {
             ordersReady = true;
-            const fromRead = turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
+            // AWARE-FIX: a chip that is an order decides first (its act, never a model's reading of its words).
+            const fromChip = turn.orders.chipAct ? chipOrderOf(turn.orders.chipAct, vocabulary, turn.orders.message) : null;
+            if (turn.orders.chipAct) orderNotes = {...orderNotes, order_chip: {id: turn.orders.chipAct, ok: Boolean(fromChip)}};
+            const fromRead = !fromChip && turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
             // A read that answered decided; the words only stand in when no read was made.
-            const fromWords = !turn.read && !fromRead
+            const fromWords = !fromChip && !turn.read && !fromRead
                 ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary, befriend: turn.orders.befriend === true})
                 : null;
-            let raw: RawOrder | null = fromRead ?? fromWords?.order ?? null;
+            let raw: RawOrder | null = fromChip ?? fromRead ?? fromWords?.order ?? null;
             // @mention orders (`ark-orders/mentions.ts`; the edge does the same, in the same order): an order aimed at a mentioned animal is
             // aimed at THAT animal; one the asker cannot reach now (not aboard, gone, the other island, a fence) makes no order, and the
             // animal says so honestly. Only the card's own Ark animal's read counts.
@@ -303,8 +334,32 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                     };
                 }
             }
+            // ARK-AWARE (the apps' `ark-aware/chat.ts`; the edge does the same, in the same order): the animal on their screen the order points
+            // at (a tap decides; it must be able to make it out), "which one?", or the declined order talked round again. A @mention wins.
+            const awareHere = turn.orders.aware ?? null;
+            let awareAim: Awaited<ReturnType<typeof awareChatAim>> | null = null;
+            let awareTexts: Record<string, string> = {};
+            // (A chip's order is aimed at nobody unless the person tapped an animal for it.)
+            if (awareHere && !raw?.target_animal && !(fromChip && !awareHere.prep.tapped)) {
+                awareTexts = await awareTextsFor(admin, turn.userId);
+                awareAim = await awareChatAim({
+                    prep: awareHere.prep, raw, mentionAimed: false, readOrder: turn.read?.order ?? null, readCoax: turn.read?.coax ?? null,
+                    actorSlug: vocabulary.species.slug, atlas: awareHere.atlas, level: awareHere.level, texts: awareTexts
+                });
+                raw = awareAim.raw;
+                lines.push(...awareAim.lines);
+                awareDone = awareAim.done;
+                if (awareAim.note) orderNotes = {...orderNotes, aware: awareAim.note};
+            }
+            const awareCoax = awareAim?.coax && self.animalId
+                ? await coaxFor(admin as never, {
+                    userId: turn.userId, captureId: turn.captureId, animalId: self.animalId, coax: awareAim.coax, trust: ordersState.trust.trust,
+                    danger: (self.state?.huntersHere.length ?? 0) > 0
+                })
+                : undefined;
             if (raw) {
                 orderTurn = await runOrderTurn({
+                    ...(awareCoax ? {coax: awareCoax} : {}),
                     admin,
                     userId: turn.userId,
                     captureId: turn.captureId,
@@ -318,14 +373,30 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                 });
             }
             if (orderTurn) {
-                lines.push(...orderTurn.lines);
+                lines.push(...orderTurn.lines, ORDER_TURN_ONLY_LINE);
+                {
+                    const words = await awareTextsFor(admin, turn.userId);
+                    const key = ["accept", "partial", "own_way"].includes(orderTurn.voice.decision) ? "aware.order.yes" : "aware.order.no";
+                    orderEmptyAnswer = words[key] ?? AWARE_TEXT_EN[key] ?? null;
+                }
                 // A command the rules already judged is a short reply from the small model: a light read, or a plain
                 // imperative that needed no read (DESIGN §8.3).
-                orderOnly = turn.read?.depth === "light" || (fromWords?.confident === true && !turn.read);
+                orderOnly = turn.read?.depth === "light" || Boolean(fromChip) || (fromWords?.confident === true && !turn.read);
                 orderNotes = {...orderNotes, order: {...orderTurn.note, only: orderOnly}, order_act: orderTurn.note.act, order_decision: orderTurn.note.decision};
                 if (orderTurn.put.ok) orderRequestIdForCards = await orderRequestId(turn.orders.requestId);
                 // The judge's own trust change, once, never waited on (the edge runs it after its response).
                 void orderTurn.commit().catch(() => undefined);
+                // ARK-AWARE: a counter-offer from real state, the negotiation kept open or closed, a promise recorded.
+                if (awareHere && self.animalId && raw) {
+                    const after = await awareChatAfter({
+                        admin: admin as never, userId: turn.userId, captureId: turn.captureId, animalId: self.animalId, prep: awareHere.prep,
+                        aim: awareAim ?? {raw, lines: [], done: null, coax: null, target: null, note: null}, raw, decision: orderTurn.decision,
+                        judgeAlso: orderTurn.judgeAlso, trust: ordersState.trust.trust, huntersHere: (self.state?.huntersHere.length ?? 0) > 0,
+                        texts: Object.keys(awareTexts).length > 0 ? awareTexts : await awareTextsFor(admin, turn.userId), nowMs: Date.now()
+                    });
+                    lines.push(...after.lines);
+                    if (after.done) awareDone = after.done;
+                }
             } else if (!raw && !turn.call) {
                 // CHAT-TUNE: no order this turn: what they could give it now, from its own act list in its real state (never a model call).
                 try {
@@ -413,5 +484,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile, orderOnly, orderNotes, orderRequestId: orderRequestIdForCards, orderChoices};
+    return {
+        lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile, orderOnly, orderNotes,
+        orderRequestId: orderRequestIdForCards, orderChoices, awareDone, orderTurn: Boolean(orderTurn), orderEmptyAnswer
+    };
 }

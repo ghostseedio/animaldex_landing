@@ -28,6 +28,8 @@ export type ArkLevelsWords = LevelWords & {
     checkLesson: string;
     tryTrial: string;
     talk: string;
+    /** The one word "Talk" the button falls back to when "Talk to it" does not fit its half of the bar on one line. */
+    talkShort: string;
     /** The done state under "Talk to it": "Lesson learned · 40 XP to level 6" / "Trial done · ..." / "Max level". */
     lessonLearned: string;
     trialDone: string;
@@ -70,6 +72,7 @@ export const ARK_LEVELS_WORDS_EN: ArkLevelsWords = {
     checkLesson: "Check what you learned",
     tryTrial: "Do the Trial",
     talk: "Talk to it",
+    talkShort: "Talk",
     lessonLearned: "Lesson learned",
     trialDone: "Trial done",
     maxLevel: "Max level",
