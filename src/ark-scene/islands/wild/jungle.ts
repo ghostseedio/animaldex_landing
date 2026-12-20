@@ -372,6 +372,11 @@ export function primeWildJungle(value: {trees: FillItem[]; gaps: JungleGap[]}): 
     cached = v && !value.trees.some((t) => t.x > v.x0 - R && t.x < v.x1 + R && t.z > v.z0 - R && t.z < v.z1 + R) ? {trees: [], gaps: []} : value;
 }
 
+/** Built (or primed) already: `wildJungle` would answer at once (ARK-SLOW: the places worker's is taken only before). */
+export function wildJungleReady(): boolean {
+    return cached !== null;
+}
+
 /** The jungle's trees, as the forest fill's are listed (`decor.ts` jungleFill). */
 export function jungleTrees(): FillItem[] {
     return wildJungle().trees;
