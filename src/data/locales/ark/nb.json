@@ -1861,7 +1861,8 @@
             "hide": "Skjul chatten",
             "open": "Åpne chatten",
             "placeholder": "Si noe til {name} …",
-            "send": "Send"
+            "send": "Send",
+            "back": "Tilbake til {name}"
         },
         "guide": {
             "button": "Led {name}",

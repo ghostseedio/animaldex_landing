@@ -1861,7 +1861,8 @@
             "hide": "チャットを隠す",
             "open": "チャットを開く",
             "placeholder": "{name}に話しかける…",
-            "send": "送信"
+            "send": "送信",
+            "back": "{name}に戻る"
         },
         "guide": {
             "button": "{name}を導く",

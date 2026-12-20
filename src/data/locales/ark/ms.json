@@ -1861,7 +1861,8 @@
             "hide": "Sembunyikan sembang",
             "open": "Buka sembang",
             "placeholder": "Katakan sesuatu kepada {name}…",
-            "send": "Hantar"
+            "send": "Hantar",
+            "back": "Kembali ke {name}"
         },
         "guide": {
             "button": "Bimbing {name}",

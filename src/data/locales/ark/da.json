@@ -1861,7 +1861,8 @@
             "hide": "Skjul chat",
             "open": "Åbn chat",
             "placeholder": "Sig noget til {name}…",
-            "send": "Send"
+            "send": "Send",
+            "back": "Tilbage til {name}"
         },
         "guide": {
             "button": "Guid {name}",

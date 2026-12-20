@@ -1861,7 +1861,8 @@
             "hide": "Ficha gumzo",
             "open": "Fungua gumzo",
             "placeholder": "Mwambie {name} kitu…",
-            "send": "Tuma"
+            "send": "Tuma",
+            "back": "Rudi kwa {name}"
         },
         "guide": {
             "button": "Mwongoze {name}",

@@ -1861,7 +1861,8 @@
             "hide": "Sohbeti gizle",
             "open": "Sohbeti aç",
             "placeholder": "{name} için bir şey söyle…",
-            "send": "Gönder"
+            "send": "Gönder",
+            "back": "Geri dön: {name}"
         },
         "guide": {
             "button": "Yönlendir: {name}",

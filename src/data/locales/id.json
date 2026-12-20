@@ -7103,7 +7103,8 @@
       "hide": "Sembunyikan obrolan",
       "open": "Buka obrolan",
       "placeholder": "Katakan sesuatu kepada {name}…",
-      "send": "Kirim"
+      "send": "Kirim",
+      "back": "Kembali ke {name}"
     },
     "guide": {
       "button": "Pandu {name}",

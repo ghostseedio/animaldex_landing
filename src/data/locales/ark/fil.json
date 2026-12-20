@@ -1861,7 +1861,8 @@
             "hide": "Itago ang chat",
             "open": "Buksan ang chat",
             "placeholder": "Magsabi ng kahit ano kay {name}…",
-            "send": "Ipadala"
+            "send": "Ipadala",
+            "back": "Bumalik kay {name}"
         },
         "guide": {
             "button": "Gabayan si {name}",
