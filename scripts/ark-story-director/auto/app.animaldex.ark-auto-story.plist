@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- AUTO-STORY: today's Ark story clip, made and queued for the 19:00 WIB poster (owner 2026-12-20). 05:00 WIB, the Mac's own time zone.
+     Install: cp to ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/app.animaldex.ark-auto-story.plist
+     Stop:    launchctl bootout gui/$(id -u)/app.animaldex.ark-auto-story   (or touch ~/AnimalDex-work/auto-story/PAUSED) -->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>app.animaldex.ark-auto-story</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/lennybeadle/AnimalDex-work/wt/auto-story-runner/scripts/ark-story-director/auto/job.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict><key>TZ</key><string>Asia/Jakarta</string></dict>
+    <key>StartCalendarInterval</key>
+    <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
+    <key>RunAtLoad</key><false/>
+    <key>Nice</key><integer>10</integer>
+    <key>LowPriorityIO</key><true/>
+    <key>ProcessType</key><string>Background</string>
+    <key>StandardOutPath</key><string>/Users/lennybeadle/AnimalDex-work/social-queue/logs/auto-story-launchd.out.log</string>
+    <key>StandardErrorPath</key><string>/Users/lennybeadle/AnimalDex-work/social-queue/logs/auto-story-launchd.err.log</string>
+</dict>
+</plist>

@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/**
+ * AUTO-STORY probe (development and the Mac job only): opens the staged scenes' stage (stage-page.mjs) with a cast in its
+ * zone and reports what the director needs before it blocks a scene: each actor's rig clips (what it can really do on the
+ * set), its drawn length, and a flat, dry spot of the habitat for the set (candidates round the first actor's home, the
+ * flattest kept). Nothing is filmed.
+ *
+ *   node scripts/ark-story-director/auto/probe.mjs --zone woodland --cast eastern-chipmunk,european-robin --out probe.json
+ * Run through heavy.sh (it opens Chrome with the GPU).
+ */
+import {writeFileSync} from "node:fs";
+import path from "node:path";
+import {openStage} from "../stage-page.mjs";
+
+const arg = (name, fallback) => {
+    const at = process.argv.indexOf(`--${name}`);
+    return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
+};
+const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), "[probe]", ...parts);
+const zone = arg("zone", "woodland");
+const slugs = arg("cast", "").split(",").filter(Boolean);
+const out = path.resolve(arg("out", "probe.json"));
+if (!slugs.length) throw new Error("--cast <slug,slug,...> needed");
+
+const stage = {ownGroups: true, zone, hours: 9.5, date: 1781107200, cast: slugs.map((slug) => ({slug, name: slug}))};
+const {page, close} = await openStage(stage, {quality: "medium", log});
+try {
+    const T = (fn, ...a) => page.evaluate(fn, ...a);
+    // (the set: dry, flat ground round the first actor's home; the flattest of the candidates)
+    const cands = await T(() => window.__tales.candidates(40));
+    const scored = [];
+    for (const c of cands) {
+        const hs = await T(([x, z]) => {
+            const g = (a, b) => window.__tales.ground(a, b);
+            const out = [];
+            for (let i = 0; i < 12; i++) {
+                const r = i < 6 ? 1.5 : 3.5;
+                out.push(g(x + Math.sin(i * 1.047) * r, z + Math.cos(i * 1.047) * r));
+            }
+            out.push(g(x, z));
+            return out;
+        }, [c.x, c.z]);
+        const range = Math.max(...hs) - Math.min(...hs);
+        if (Math.min(...hs) > 0.35) scored.push({...c, range: +range.toFixed(3)});
+    }
+    scored.sort((a, b) => a.range - b.range);
+    // (the cast set down on the chosen spot, so each rig is loaded: its clips and drawn length)
+    if (scored[0]) await T(([c, r]) => window.__tales.place(c, r), [{x: scored[0].x, z: scored[0].z}, 2.29]);
+    const clips = {};
+    for (const s of slugs) clips[s] = await T((x) => window.__tales.clips(x), s);
+    const info = await T(() => window.__tales.info());
+    const lengths = Object.fromEntries(info.cast.map((c) => [c.slug, +(c.length ?? 0).toFixed(3)]));
+    const result = {zone, clips, lengths, centre: scored[0] ? {x: scored[0].x, z: scored[0].z} : null, flatness: scored[0]?.range ?? null, candidates: scored.slice(0, 6)};
+    writeFileSync(out, JSON.stringify(result, null, 1));
+    log(JSON.stringify({lengths, centre: result.centre, flatness: result.flatness, clips: Object.fromEntries(Object.entries(clips).map(([k, v]) => [k, v.length]))}));
+} finally {
+    await close();
+}

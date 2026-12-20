@@ -337,6 +337,43 @@ def gemini_tts(cut, lines, out_dir):
 EL_MODEL = os.environ.get("STORY_EL_MODEL", "eleven_v4")
 
 
+def _aligned_words(align_file, words, t, dur):
+    """Each word's time in the take from the call's character timings (the audio tag's characters skipped; the head's
+    trimmed silence taken off: the first spoken character is the trimmed file's start). None when there are no timings
+    or they do not match the words."""
+    if not os.path.exists(align_file):
+        return None
+    try:
+        a = json.load(open(align_file))
+        al = a["alignment"]
+        ch, st, en = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
+        skip = len(a.get("tag") or "")
+        out, cur, cs, pe = [], "", None, 0.0
+        for i in range(skip, len(ch)):
+            c = ch[i]
+            if c.isspace():
+                if cur:
+                    out.append((cur, cs, pe))
+                cur, cs = "", None
+            else:
+                cs = st[i] if cs is None else cs
+                cur += c
+                pe = en[i]
+        if cur:
+            out.append((cur, cs, pe))
+        if len(out) != len(words) or not out:
+            return None
+        head = out[0][1]
+        ws = []
+        for w, (_, a0, a1) in zip(words, out):
+            w0 = min(max(a0 - head, 0.0), dur)
+            w1 = min(max(a1 - head, w0 + 0.02), dur)
+            ws.append({"w": w, "t0": round(t + w0, 3), "t1": round(t + w1, 3)})
+        return ws
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
 def elevenlabs_lines(cut, lines, out_dir):
     import base64 as b64
     out_dir = os.path.abspath(out_dir)
@@ -375,6 +412,9 @@ def elevenlabs_lines(cut, lines, out_dir):
         d = _post(f"https://api.elevenlabs.io/v1/text-to-speech/{voices[line['speaker']]}/with-timestamps?output_format=mp3_44100_128", body)
         mp3 = wav.replace(".wav", ".mp3")
         open(mp3, "wb").write(b64.b64decode(d["audio_base64"]))
+        # (the call's own character timings, kept for word-timed captions: AUTO-STORY's caption sync)
+        if d.get("alignment"):
+            json.dump({"tag": tag, "alignment": d["alignment"]}, open(mp3 + ".align.json", "w"))
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-af",
                         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=48000",
                         "-ac", "1", wav], check=True)
@@ -392,13 +432,17 @@ def elevenlabs_lines(cut, lines, out_dir):
     for line, wav in parts:
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav], capture_output=True, text=True, check=True).stdout)
         words = line["text"].split()
-        total = sum(len(w) + 1 for w in words) or 1
-        acc, ws = 0, []
-        for w in words:
-            w0 = t + dur * acc / total
-            acc += len(w) + 1
-            ws.append({"w": w, "t0": round(w0, 3), "t1": round(t + dur * acc / total, 3)})
-        timed.append({**line, "t0": round(t, 3), "t1": round(t + dur, 3), "words": ws})
+        ws = _aligned_words(wav.replace(".wav", ".mp3") + ".align.json", words, t, dur)
+        aligned = ws is not None
+        if ws is None:
+            # (no timings from the call (a reused take): spread by the words' lengths)
+            total = sum(len(w) + 1 for w in words) or 1
+            acc, ws = 0, []
+            for w in words:
+                w0 = t + dur * acc / total
+                acc += len(w) + 1
+                ws.append({"w": w, "t0": round(w0, 3), "t1": round(t + dur * acc / total, 3)})
+        timed.append({**line, "t0": round(t, 3), "t1": round(t + dur, 3), "words": ws, "aligned": aligned})
         t += dur + gap
     return take, timed, {"provider": "elevenlabs_lines", "model": EL_MODEL, "voices": voices, "characters": chars}
 

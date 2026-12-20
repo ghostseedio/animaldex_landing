@@ -12,7 +12,7 @@
  *   3. sound kit: the zone's soundscape and the cast's own calls (sound.mjs banks: real recordings)
  *   4. compose.py: captions, markers, music, effects, the end card with the lesson; -16 LUFS; H.264 1080x1920 30 fps
  *
- *   node --env-file=<landing .env> scripts/ark-story-director/render.mjs --cut <cut.json> --out <dir> [--index 0] [--skip-voice] [--skip-film]
+ *   node --env-file=<landing .env> scripts/ark-story-director/render.mjs --cut <cut.json> --out <dir> [--index 0] [--skip-voice] [--skip-film] [--prep-only]
  *
  * Needs a GPU (WebGL at 1080x1920), ffmpeg, playwright-core's Chromium, python3 with PIL + numpy. Run through heavy.sh.
  */
@@ -156,6 +156,11 @@ for (const c of cut.cast) {
     if (bank) kit.calls[c.key] = bank;
 }
 writeFileSync(path.join(out, "kit.json"), JSON.stringify(kit, null, 1));
+if (flag("prep-only")) {
+    // (AUTO-STORY: the voice, the scene plan, the shot list and the sound kit only; the picture comes from stage.mjs)
+    log(`prepared: ${out}`);
+    process.exit(0);
+}
 
 // ------------------------------------------------------------------ 4. film the shots
 const shotDir = path.join(out, "shots");

@@ -1,0 +1,155 @@
+{
+ "beats": [
+  {
+   "i": 0,
+   "start": 0,
+   "seconds": 9.962,
+   "lines": [
+    {
+     "k": 0,
+     "speaker": "c0",
+     "at": 1.2,
+     "seconds": 2.933
+    },
+    {
+     "k": 1,
+     "speaker": "c0",
+     "at": 4.733,
+     "seconds": 1.29
+    },
+    {
+     "k": 2,
+     "speaker": "c0",
+     "at": 6.523,
+     "seconds": 2.739
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 1,
+   "start": 9.962,
+   "seconds": 3,
+   "lines": [
+    {
+     "k": 3,
+     "speaker": "c1",
+     "at": 10.262,
+     "seconds": 1.6
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 2,
+   "start": 12.962,
+   "seconds": 7.141,
+   "lines": [
+    {
+     "k": 4,
+     "speaker": "c0",
+     "at": 13.762,
+     "seconds": 5.641
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 3,
+   "start": 20.103,
+   "seconds": 5.01,
+   "lines": [
+    {
+     "k": 5,
+     "speaker": "c0",
+     "at": 20.903,
+     "seconds": 3.51
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 4,
+   "start": 25.113,
+   "seconds": 7.209,
+   "lines": [
+    {
+     "k": 6,
+     "speaker": "c0",
+     "at": 25.413,
+     "seconds": 1.877
+    },
+    {
+     "k": 7,
+     "speaker": "c1",
+     "at": 27.41,
+     "seconds": 1.638
+    },
+    {
+     "k": 8,
+     "speaker": "c0",
+     "at": 29.848,
+     "seconds": 1.774
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 5,
+   "start": 32.322,
+   "seconds": 4.389,
+   "lines": [
+    {
+     "k": 9,
+     "speaker": "c1",
+     "at": 34.422,
+     "seconds": 1.589
+    }
+   ],
+   "turn": true
+  },
+  {
+   "i": 6,
+   "start": 36.711,
+   "seconds": 11.109,
+   "lines": [
+    {
+     "k": 10,
+     "speaker": "c0",
+     "at": 37.811,
+     "seconds": 2.424
+    },
+    {
+     "k": 11,
+     "speaker": "c2",
+     "at": 40.935,
+     "seconds": 4.524
+    },
+    {
+     "k": 12,
+     "speaker": "c0",
+     "at": 45.759,
+     "seconds": 1.361
+    }
+   ],
+   "turn": false
+  },
+  {
+   "i": 7,
+   "start": 47.82,
+   "seconds": 5.009,
+   "lines": [
+    {
+     "k": 13,
+     "speaker": "c0",
+     "at": 48.92,
+     "seconds": 3.209
+    }
+   ],
+   "turn": false
+  }
+ ],
+ "body": 52.829,
+ "total": 56.129,
+ "endCard": 3.3
+}
