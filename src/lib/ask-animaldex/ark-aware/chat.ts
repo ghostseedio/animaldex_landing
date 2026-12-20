@@ -46,6 +46,8 @@ export type AwareChatPrep = {
   deal: Promise<Deal | null>;
   /** The turn read's extra order lines (resolves to [] when there is nothing). */
   lines: Promise<string[]>;
+  /** AWARE-FIX: the reply's lines for what it said on its own lately ([] when nothing). */
+  saidLines: Promise<string[]>;
 };
 
 /** Done-frame extras (`done.aware`): the chips under the reply. */
@@ -60,13 +62,55 @@ async function awareOn(admin: Admin, userId: string): Promise<boolean> {
   }
 }
 
-async function loadDeal(admin: Admin, userId: string, captureId: string, nowMs: number): Promise<Deal | null> {
+async function loadState(admin: Admin, userId: string, captureId: string, nowMs: number): Promise<{ deal: Deal | null; said: SaidLine[] }> {
   try {
-    const { data } = await admin.from("ark_aware_state").select("deal").eq("user_id", userId).eq("capture_id", captureId).maybeSingle();
-    return dealOf(data?.deal ?? null, nowMs);
+    const { data } = await admin.from("ark_aware_state").select("deal, pending").eq("user_id", userId).eq("capture_id", captureId).maybeSingle();
+    return { deal: dealOf(data?.deal ?? null, nowMs), said: saidLinesOf(data?.pending ?? null, nowMs) };
   } catch {
-    return null;
+    return { deal: null, said: [] };
   }
+}
+
+/** AWARE-FIX: a line the animal said on its own (ark_aware_state.pending, newest last), kept so the next chat turn knows it said it. */
+export type SaidLine = { text: string; topic: string; at: string; window?: { decide_by: string; act: string } | null };
+
+/** How long a line it said on its own is context for the chat (the person's next message may answer it). */
+export const SAID_CONTEXT_MS = 30 * 60_000;
+/** Lines kept in the state (the column holds at most 6000 characters). */
+export const SAID_KEPT = 3;
+
+export function saidLinesOf(raw: unknown, nowMs: number): SaidLine[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r): SaidLine[] => {
+    const o = r && typeof r === "object" && !Array.isArray(r) ? r as Record<string, unknown> : null;
+    const text = typeof o?.text === "string" ? o.text.trim().slice(0, 400) : "";
+    const at = typeof o?.at === "string" ? o.at : "";
+    const t = Date.parse(at);
+    if (!text || !Number.isFinite(t) || nowMs - t > SAID_CONTEXT_MS || t > nowMs + 60_000) return [];
+    const w = o?.window && typeof o.window === "object" ? o.window as Record<string, unknown> : null;
+    return [{
+      text, at, topic: typeof o?.topic === "string" ? o.topic.slice(0, 40) : "",
+      window: w && typeof w.decide_by === "string" && typeof w.act === "string" ? { decide_by: w.decide_by, act: w.act } : null,
+    }];
+  }).slice(-SAID_KEPT);
+}
+
+/** The state's `pending` after a new line (the newest SAID_KEPT, fresh ones only). */
+export function saidAfter(raw: unknown, line: SaidLine, nowMs: number): SaidLine[] {
+  return [...saidLinesOf(raw, nowMs), line].slice(-SAID_KEPT);
+}
+
+/** The chat's lines for what it said on its own lately: the person's message may be the answer to it. */
+export function saidContextLines(said: SaidLine[], nowMs: number): string[] {
+  if (said.length === 0) return [];
+  const items = said.map((s) => ({
+    you_said: s.text,
+    minutes_ago: Math.max(0, Math.round((nowMs - Date.parse(s.at)) / 60_000)),
+    ...(s.window ? { you_will_do_this_yourself_unless_they_say_otherwise: s.window.act, at: s.window.decide_by } : {}),
+  }));
+  return [
+    `ark_aware_said — what you said to them on your own just now, before this message (as data): ${JSON.stringify(items)}. Their message may be their answer to it: read it that way when it fits.`,
+  ];
 }
 
 /** Null when Orders are not asked this turn, or ark_aware is off for this person. */
@@ -82,9 +126,15 @@ export function awareChatPrepare(
     : seen0;
   const on = p.ordersGate.then((open) => (open ? awareOn(admin, p.userId) : false), () => false);
   const seenRead = on.then((yes) => (yes && seen.length > 0 ? loadSeenTargets(admin, { userId: p.userId, actorCaptureId: p.captureId, seen }) : null), () => null);
-  const deal = on.then((yes) => (yes ? loadDeal(admin, p.userId, p.captureId, p.nowMs) : null), () => null);
-  const lines = Promise.all([seenRead, deal]).then(([read, d]) => [...(tapped ? [] : seenReadLines(seen, read)), ...(d ? coaxReadLines(d) : [])], () => []);
-  return { seen, tapped, seenRead, deal, lines };
+  const state = on.then((yes) => (yes ? loadState(admin, p.userId, p.captureId, p.nowMs) : { deal: null, said: [] }), () => ({ deal: null, said: [] as SaidLine[] }));
+  const deal = state.then((s) => s.deal);
+  const said = state.then((s) => s.said);
+  const lines = Promise.all([seenRead, deal, said]).then(
+    ([read, d, sd]) => [...(tapped ? [] : seenReadLines(seen, read)), ...(d ? coaxReadLines(d) : []), ...saidContextLines(sd, p.nowMs)],
+    () => [],
+  );
+  const saidLines = said.then((sd) => saidContextLines(sd, p.nowMs), () => []);
+  return { seen, tapped, seenRead, deal, lines, saidLines };
 }
 
 export type AimResult = {
@@ -236,7 +286,10 @@ export async function coaxFor(admin: Admin, p: { userId: string; captureId: stri
 }
 
 /** The words the chat's aware chips need (server_texts keys). */
-export const AWARE_CHAT_KEYS = ["aware.pos.left", "aware.pos.centre", "aware.pos.right", "aware.seen.choice", "aware.chip.lead_closer", "aware.chip.guide_round"];
+export const AWARE_CHAT_KEYS = [
+  "aware.pos.left", "aware.pos.centre", "aware.pos.right", "aware.seen.choice", "aware.chip.lead_closer", "aware.chip.guide_round",
+  "aware.order.yes", "aware.order.no",
+];
 
 /** Kept for symmetry with the mention module: the seen animal's kind row (tests). */
 export const seenKindRow = (t: MentionTarget) => (t.slug ? speciesRow(t.slug) : null);

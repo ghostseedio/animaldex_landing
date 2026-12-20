@@ -16,7 +16,7 @@
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import type {MentionChoices} from "@/lib/ark-mention-choices";
-import type {AwareDone, AwareLessonKind, AwareQuizWords} from "@/lib/ark-aware";
+import type {AwareDone, AwareLessonKind, AwareQuizWords, AwareWindow} from "@/lib/ark-aware";
 import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 
@@ -126,7 +126,7 @@ export type AskMessage = {
 
 /** ARK-AWARE: the row of chips under a message; `line` when the animal said it unprompted (its topic, for Skip; a lesson's words). */
 export type AskAwareRow = AwareDone & {
-    line?: {id: string; topic: string; lesson?: AwareLessonKind; quizWords?: AwareQuizWords; insist?: string};
+    line?: {id: string; topic: string; lesson?: AwareLessonKind; quizWords?: AwareQuizWords; insist?: string; window?: AwareWindow};
 };
 
 /** One Warmup question in the thread (iOS `AnimalWarmupItem`). */

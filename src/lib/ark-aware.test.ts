@@ -3,6 +3,7 @@ import test from "node:test";
 import {
     AWARE_MIN_GAP_S,
     awareChipAction,
+    awareWindowLeft,
     awareDoingWord,
     awareHearBody,
     awareLookBody,
@@ -82,7 +83,7 @@ test("a line: decoded as sent, chips kept only when they can be carried out", ()
                 {id: "bad.send", label: "Nothing to send", kind: "send"},
                 {id: "bad.step", label: "No step", kind: "lesson", lesson: "step"},
                 {id: "bad.kind", label: "What", kind: "dance"},
-                {id: "bad.guide", label: "No target", kind: "client", action: "guide_to"}
+                {id: "bad.client", label: "No such action", kind: "client", action: "dance"}
             ],
             lesson: {kind: "warmup", species_profile_id: ID},
             quiz_words: {right: "Yes! That's it.", wrong: "Hmm… not quite.", done: "That's my lesson! +{1} XP", again: "Sorry… which one did you mean?"}
@@ -173,4 +174,32 @@ test("the route passes on only the contract's fields", () => {
     assert.deepEqual(awareUpstreamBody({action: "skip", capture_id: ID, topic: "need.hungry"}), {action: "skip", capture_id: ID, topic: "need.hungry"});
     assert.equal(awareUpstreamBody({action: "hear", capture_id: ID, said: "x", choices: ["only one"], question: "q"}), null);
     assert.deepEqual(awareUpstreamBody({action: "hear", capture_id: ID, said: "the red one", choices: ["red", "blue"], question: "Which?"}), {action: "hear", capture_id: ID, said: "the red one", choices: ["red", "blue"], question: "Which?"});
+});
+
+test("AWARE-FIX: an order chip carries its act; a peril window's countdown, support and own-animal guide chips", () => {
+    const look = decodeAwareLook({
+        ok: true,
+        next_s: 30,
+        line: {
+            id: "w1", topic: "danger.window", kind: "danger", text: "A burmese python is close. I'll hide in about 6 min unless you tell me otherwise.", big: false, speak: true,
+            window: {decide_by: "2026-12-20T04:26:00.000Z", act: "hide", label: "hide", after: "You didn't answer, so I chose for myself: I'll hide.", peril_k: 960},
+            chips: [
+                {id: "go.cover", label: "Go and hide", kind: "send", send: "Go and hide", order_act: "go.cover"},
+                {id: "peril.support", label: "You've got this", kind: "support", peril_k: 960},
+                {id: "peril.guide", label: "Guide it live", kind: "client", action: "guide_to"},
+                {id: "peril.decide", label: "Let it decide", kind: "skip"}
+            ]
+        }
+    });
+    assert.ok(look.ok && look.line);
+    if (!look.ok || !look.line) return;
+    assert.deepEqual(look.line.chips.map((c) => c.id), ["go.cover", "peril.support", "peril.guide", "peril.decide"]);
+    assert.deepEqual(awareChipAction(look.line.chips[0]), {type: "send", text: "Go and hide", orderAct: "go.cover"});
+    assert.deepEqual(awareChipAction(look.line.chips[1]), {type: "support", perilK: 960});
+    assert.deepEqual(awareChipAction(look.line.chips[2]), {type: "guide_to", animalId: ""});
+    assert.equal(look.line.window?.act, "hide");
+    assert.equal(look.line.window?.perilK, 960);
+    const at = Date.parse("2026-12-20T04:26:00.000Z");
+    assert.equal(awareWindowLeft(look.line.window!, at - 342_000), "5:42");
+    assert.equal(awareWindowLeft(look.line.window!, at + 1), null);
 });

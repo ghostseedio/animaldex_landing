@@ -277,7 +277,19 @@ export default function ArkAwareHost() {
         setStrip({line, captureId: subject.captureId, chipsGone: false, said: null});
         awareTalk(subject.slug, subject.speciesProfileId, line.text, focusRef.current);
         const hide = line.lesson ? STRIP_LESSON_MS : STRIP_MS;
-        later(() => setStrip((current) => (current && current.line.id === line.id ? null : current)), hide);
+        // AWARE-FIX: an open peril's window: the strip stays until it closes; unanswered then, it says what it chose by itself.
+        const windowMs = line.window ? Math.max(0, line.window.decideBy - Date.now()) : 0;
+        const after = line.window?.after ?? null;
+        if (line.window && after) {
+            later(() => {
+                if (stripRef.current?.line.id === line.id && !stripRef.current.chipsGone) {
+                    setStrip((current) => (current && current.line.id === line.id ? {...current, said: after, chipsGone: true} : current));
+                    const here = focusRef.current;
+                    awareTalk(here?.modelSlug ?? subject.slug, subject.speciesProfileId, after, here);
+                }
+            }, windowMs);
+        }
+        later(() => setStrip((current) => (current && current.line.id === line.id ? null : current)), Math.max(hide, windowMs + 8000));
     }, [later]);
 
     // ---- the chips
@@ -392,6 +404,7 @@ export default function ArkAwareHost() {
                             <div className="mt-2">
                                 <AwareChipsRow
                                     chips={s.line.chips}
+                                    window={s.line.window ?? null}
                                     onChip={(chip) => {
                                         if (chip.kind === "skip") setStrip(null);
                                         void runAwareChip(chipContext(s), chip);

@@ -95,10 +95,27 @@ export function useAwareChat(params: UseAwareChatParams) {
                 const message = append(line.text, {
                     chips: line.chips,
                     seenChoices: [],
-                    line: {id: line.id, topic: line.topic, ...(line.lesson ? {lesson: line.lesson.kind} : {}), ...(line.quizWords ? {quizWords: line.quizWords} : {}), ...(line.insist ? {insist: line.insist} : {})}
+                    line: {
+                        id: line.id, topic: line.topic, ...(line.lesson ? {lesson: line.lesson.kind} : {}), ...(line.quizWords ? {quizWords: line.quizWords} : {}),
+                        ...(line.insist ? {insist: line.insist} : {}), ...(line.window ? {window: line.window} : {})
+                    }
                 });
                 awareTalk(ref.current.slug, ref.current.speciesProfileId, line.text);
                 if (line.speak) ref.current.speak(message.id, line.text);
+                // AWARE-FIX: an open peril's window. Unanswered when it closes (its chips still there, nothing sent since), its own choice runs
+                // (the engine's) and it says so; answered, nothing more.
+                const window_ = line.window;
+                if (window_?.after) {
+                    const after = window_.after;
+                    window.setTimeout(() => {
+                        const list = ref.current.messages;
+                        const index = list.findIndex((m) => m.aware?.line?.id === line.id);
+                        if (index < 0 || list.slice(index + 1).some((m) => m.role === "user")) return;
+                        ref.current.transformThread((current) => current.map((m) => (m.aware?.line?.id === line.id ? {...m, aware: undefined} : m)));
+                        append(after);
+                        awareTalk(ref.current.slug, ref.current.speciesProfileId, after);
+                    }, Math.max(0, window_.decideBy - Date.now()));
+                }
             },
             send: (text, tapped) => {
                 if (tapped) noteAwareTap(tapped);

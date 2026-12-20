@@ -269,6 +269,7 @@ import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
 import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
+import {noteAwareOrder} from "@/components/ark/ark-aware-store";
 import type {AwareChip} from "@/lib/ark-aware";
 import {AwareCelebration} from "@/components/ask-animaldex/aware-sparkle";
 import {requestArkGuide} from "@/lib/ark-guide";
@@ -2998,6 +2999,8 @@ function AskConversation({
         updateMessage(message.id, {next: undefined});
         const action = askNextTapAction(offered, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
         if (action.kind === "send") {
+            // AWARE-FIX: an order chip's act goes with its words (`order_act`): the server takes the order path from it.
+            if (offered.type === "order" && offered.act) noteAwareOrder(offered.act);
             submit(action.text, "chip");
         } else if (action.kind === "ark" && action.panel && arkPanel) {
             arkPanel.openPanel();
@@ -5103,7 +5106,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     // (ARK-AWARE: its chips are this reply's one offer, as the mention choices are: no next chip beside them.)
     const nextChip = nextOffer && !aware ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
     const awareRow = aware && (aware.chips.length > 0 || aware.seenChoices.length > 0)
-        ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
+        ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} window={aware.line?.window ?? null} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
         : null;
     const mentionRow = mentionChoices ? <MentionChoicesRow choices={mentionChoices} onPick={(choice) => actions.onMentionChoice(message, choice)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;

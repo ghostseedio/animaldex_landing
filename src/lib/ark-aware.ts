@@ -101,8 +101,11 @@ function cleanGuide(guide: AwareGuide): AwareGuide | null {
 
 /** One chip, as the server sent it (the words are already in the person's language). */
 export type AwareChip =
-    | {id: string; label: string; kind: "send"; send: string; tappedAnimalId?: string}
+    // (AWARE-FIX: `orderAct`, a send chip that is an order: its act goes with the words as `order_act`, so the chat takes the order path.)
+    | {id: string; label: string; kind: "send"; send: string; tappedAnimalId?: string; orderAct?: string}
     | {id: string; label: string; kind: "client"; action: "slow" | "turn_back" | "guide_to"; tappedAnimalId?: string}
+    // (AWARE-FIX: "You've got this" on an open peril: `ark_peril_support_v1(capture, perilK)`.)
+    | {id: string; label: string; kind: "support"; perilK: number}
     | {id: string; label: string; kind: "insist"; about: string}
     | {id: string; label: string; kind: "lesson"; lesson: "warmup" | "step" | "trial"; speciesProfileId?: string; stepId?: string}
     | {id: string; label: string; kind: "skip"};
@@ -125,7 +128,30 @@ export type AwareLine = {
     chips: AwareChip[];
     lesson?: {kind: AwareLessonKind; speciesProfileId?: string; stepId?: string};
     quizWords?: AwareQuizWords;
+    /** AWARE-FIX: an open peril's decision window: the countdown, then its own choice (`after`, said when nobody answered). */
+    window?: AwareWindow;
 };
+
+/** AWARE-FIX: `line.window`. `decideBy` in ms. */
+export type AwareWindow = {decideBy: number; act: string; label: string; after: string | null; perilK: number | null};
+
+export function decodeAwareWindow(raw: unknown): AwareWindow | null {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const r = raw as Record<string, unknown>;
+    const decideBy = typeof r.decide_by === "string" ? Date.parse(r.decide_by) : NaN;
+    const act = str(r.act, 20);
+    if (!Number.isFinite(decideBy) || !act) return null;
+    const after = str(r.after, 300);
+    const perilK = typeof r.peril_k === "number" && Number.isInteger(r.peril_k) ? r.peril_k : null;
+    return {decideBy, act, label: str(r.label, 60) || act, after: after || null, perilK};
+}
+
+/** "5:42" left in the window, or null once it has passed. */
+export function awareWindowLeft(window: Pick<AwareWindow, "decideBy">, now: number): string | null {
+    const left = Math.ceil((window.decideBy - now) / 1000);
+    if (left <= 0) return null;
+    return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
 
 export type AwareLook =
     | {ok: true; nextS: number; quiet?: string; line: AwareLine | null}
@@ -144,12 +170,15 @@ export function decodeAwareChip(raw: unknown): AwareChip | null {
     switch (r.kind) {
         case "send": {
             const send = str(r.send, 300);
-            return send ? {id, label, kind: "send", send, ...tapped} : null;
+            const orderAct = str(r.order_act, 60);
+            return send ? {id, label, kind: "send", send, ...tapped, ...(orderAct ? {orderAct} : {})} : null;
         }
+        case "support":
+            return typeof r.peril_k === "number" && Number.isInteger(r.peril_k) ? {id, label, kind: "support", perilK: r.peril_k} : null;
         case "client": {
             const action = r.action === "slow" || r.action === "turn_back" || r.action === "guide_to" ? r.action : null;
             if (!action) return null;
-            if (action === "guide_to" && !tapped.tappedAnimalId) return null;
+            // (A guide_to with no animal named guides the person's own animal: AWARE-FIX's "Guide it live".)
             return {id, label, kind: "client", action, ...tapped};
         }
         case "insist": {
@@ -204,7 +233,9 @@ export function decodeAwareLine(raw: unknown): AwareLine | null {
     const lessonKind = lessonRaw && (lessonRaw.kind === "warmup" || lessonRaw.kind === "step" || lessonRaw.kind === "trial") ? lessonRaw.kind : null;
     const quizWords = decodeQuizWords(r.quiz_words);
     const insist = str(r.insist, 40);
+    const window = decodeAwareWindow(r.window);
     return {
+        ...(window ? {window} : {}),
         id,
         topic: str(r.topic, 80),
         kind,
@@ -228,7 +259,8 @@ export function decodeAwareLine(raw: unknown): AwareLine | null {
 
 /** What a chip does, in words the tests can read (the host and the chat each carry it out their own way). */
 export type AwareChipAction =
-    | {type: "send"; text: string; tappedAnimalId?: string}
+    | {type: "send"; text: string; tappedAnimalId?: string; orderAct?: string}
+    | {type: "support"; perilK: number}
     | {type: "slow"}
     | {type: "turn_back"}
     | {type: "guide_to"; animalId: string}
@@ -240,11 +272,14 @@ export type AwareChipAction =
 export function awareChipAction(chip: AwareChip): AwareChipAction | null {
     switch (chip.kind) {
         case "send":
-            return {type: "send", text: chip.send, ...(chip.tappedAnimalId ? {tappedAnimalId: chip.tappedAnimalId} : {})};
+            return {type: "send", text: chip.send, ...(chip.tappedAnimalId ? {tappedAnimalId: chip.tappedAnimalId} : {}), ...(chip.orderAct ? {orderAct: chip.orderAct} : {})};
+        case "support":
+            return {type: "support", perilK: chip.perilK};
         case "client":
             if (chip.action === "slow") return {type: "slow"};
             if (chip.action === "turn_back") return {type: "turn_back"};
-            return chip.tappedAnimalId ? {type: "guide_to", animalId: chip.tappedAnimalId} : null;
+            // (No animal named: guide the person's own animal; the page's guideTo knows which.)
+            return {type: "guide_to", animalId: chip.tappedAnimalId ?? ""};
         case "insist":
             return {type: "insist", about: chip.about};
         case "lesson":

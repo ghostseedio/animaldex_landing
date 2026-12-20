@@ -6,7 +6,8 @@
  * mention choices are: the newest finished message only, gone once one is used. The words are the server's (the person's language).
  */
 
-import type {AwareChip} from "@/lib/ark-aware";
+import {useEffect, useState} from "react";
+import {awareWindowLeft, type AwareChip, type AwareWindow} from "@/lib/ark-aware";
 
 export type AwareSeenChoice = {id: string; label: string; tappedAnimalId: string};
 
@@ -33,16 +34,39 @@ function EyeIcon() {
 
 const PILL = "inline-flex min-h-8 max-w-full items-center gap-[5px] rounded-full border border-white/10 bg-white/[0.06] px-[11px] text-left text-[11px] font-semibold leading-4 text-white transition-colors hover:border-primary-300/40 hover:bg-white/10 active:bg-white/[0.14] disabled:opacity-50";
 
-export default function AwareChipsRow({chips, seenChoices = [], onChip, onSeen, disabled = false}: {
+/** AWARE-FIX: the live countdown of an open peril's window ("5:42 · hide"); gone once it has passed (the animal then says what it chose). */
+function WindowPill({window: w}: {window: AwareWindow}) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = globalThis.setInterval(() => setNow(Date.now()), 1000);
+        return () => globalThis.clearInterval(timer);
+    }, []);
+    const left = awareWindowLeft(w, now);
+    if (!left) return null;
+    return (
+        <span className="inline-flex min-h-8 items-center gap-[5px] rounded-full border border-amber-300/40 bg-amber-300/10 px-[11px] text-[11px] font-semibold tabular-nums leading-4 text-white" data-testid="aware-window" role="timer">
+            <svg viewBox="0 0 24 24" className="h-[11px] w-[11px] shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+            </svg>
+            {left} · {w.label}
+        </span>
+    );
+}
+
+export default function AwareChipsRow({chips, seenChoices = [], onChip, onSeen, disabled = false, window: w = null}: {
     chips: readonly AwareChip[];
     seenChoices?: readonly AwareSeenChoice[];
     onChip: (chip: AwareChip) => void;
     onSeen?: (choice: AwareSeenChoice) => void;
     disabled?: boolean;
+    /** AWARE-FIX: an open peril's window under a danger line. */
+    window?: AwareWindow | null;
 }) {
     if (chips.length === 0 && seenChoices.length === 0) return null;
     return (
         <div className="flex w-full flex-wrap gap-2" data-testid="aware-chips">
+            {w ? <WindowPill window={w} /> : null}
             {seenChoices.map((choice) => (
                 <button key={`seen-${choice.id}`} type="button" disabled={disabled} onClick={() => onSeen?.(choice)} className={PILL} data-testid={`aware-seen-${choice.id}`}>
                     <EyeIcon />

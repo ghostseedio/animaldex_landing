@@ -80,12 +80,14 @@ type State = {
     guide: AwareGuideState | null;
     chat: AwareChatSink | null;
     tap: AwareTap | null;
+    /** AWARE-FIX: the act of the order chip just tapped: it goes with the next message (`order_act`). */
+    order: {act: string; at: number} | null;
     /** The Ark scene a chat request can read what is in view from, when the chat is the Ark's own panel. */
     scene: AwareSceneSource | null;
     version: number;
 };
 
-let state: State = {focus: null, pending: null, guide: null, chat: null, tap: null, scene: null, version: 0};
+let state: State = {focus: null, pending: null, guide: null, chat: null, tap: null, order: null, scene: null, version: 0};
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<Omit<State, "version">>) {
@@ -137,6 +139,12 @@ export function takeAwarePendingAsk(animalIds: readonly (string | null | undefin
     if (!pending || Date.now() - pending.at > 60_000 || !wanted.includes(pending.animalId.toLowerCase())) return null;
     state = {...state, pending: null};
     return pending;
+}
+
+/** AWARE-FIX: an order chip was tapped: its act goes with the next message (`order_act`, for 30 s). */
+export function noteAwareOrder(act: string | null | undefined) {
+    const clean = typeof act === "string" ? act.trim() : "";
+    set({order: clean ? {act: clean, at: Date.now()} : null});
 }
 
 /** The person tapped an animal in the scene: it goes with their next message. */

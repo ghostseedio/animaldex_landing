@@ -21,7 +21,9 @@ import {
     type AwareChipAction,
     awareChipAction
 } from "@/lib/ark-aware";
-import {awareNow, type AwareChatSink, type AwareFocus} from "@/components/ark/ark-aware-store";
+import {awareNow, noteAwareOrder, type AwareChatSink, type AwareFocus} from "@/components/ark/ark-aware-store";
+import {browserCardRpc} from "@/lib/ark-cards/reads";
+import {supportPeril} from "@/lib/ark-cards/peril";
 import {emitAnimalVoice} from "@/lib/ark/animal-voice";
 
 type Fetcher = typeof fetch;
@@ -102,9 +104,17 @@ export async function runAwareChip(context: AwareChipContext, chip: AwareChip): 
 async function carryOut(context: AwareChipContext, action: AwareChipAction): Promise<void> {
     switch (action.type) {
         case "send":
+            // AWARE-FIX: an order chip's act goes with its words (`order_act`): the chat takes the order path from it.
+            noteAwareOrder(action.orderAct ?? null);
             if (context.sink) context.sink.send(action.text, action.tappedAnimalId ?? null);
             else context.openChat(action.text, action.tappedAnimalId ?? null);
             return;
+        case "support": {
+            // "You've got this" on the open peril (CONTRACT-PERIL 3.6); the peril card updates itself.
+            const rpc = await browserCardRpc();
+            if (rpc) await supportPeril(rpc, context.captureId, action.perilK);
+            return;
+        }
         case "slow":
             awareNow().guide?.slow?.();
             return;

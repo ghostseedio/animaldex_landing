@@ -23,7 +23,7 @@ export const ASK_NEXT_TYPES = ["ask", "ark", "training", "trial", "catch", "see"
 export type AskNextType = typeof ASK_NEXT_TYPES[number];
 
 /** What `done.next` carries, as the server checked it against the options it offered. */
-export type AskNext = {type: AskNextType; label: string};
+export type AskNext = {type: AskNextType; label: string; /** AWARE-FIX: an `order` chip's act id, sent with its words as `order_act`. */ act?: string};
 
 const LABEL_MAX = 80;
 
@@ -34,7 +34,8 @@ export function decodeAskNext(raw: unknown): AskNext | null {
     const type = typeof row.type === "string" ? row.type.trim().toLowerCase() : "";
     if (!(ASK_NEXT_TYPES as readonly string[]).includes(type)) return null;
     const label = typeof row.label === "string" ? row.label.replace(/\s+/g, " ").trim().slice(0, LABEL_MAX) : "";
-    return label ? {type: type as AskNextType, label} : null;
+    const act = type === "order" && typeof row.act === "string" && /^[a-z][a-z0-9_]{0,40}$/.test(row.act.trim()) ? row.act.trim() : null;
+    return label ? {type: type as AskNextType, label, ...(act ? {act} : {})} : null;
 }
 
 /** A tap sends the label as their message (the animal then answers it, with its in-chat card). */

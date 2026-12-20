@@ -113,3 +113,15 @@ test("after: scared and declined -> 'I'll guide you round it'; a soft refusal ke
   assert.deepEqual(after.done?.chips[0].send, "I'll guide you round it");
   assert.deepEqual((a.writes.at(-1) as { deal: { act: string } }).deal.act, "swim");
 });
+
+test("AWARE-FIX: what it said on its own lately is context for the next turn (30 min, newest 3)", async () => {
+  const { saidAfter, saidContextLines, saidLinesOf } = await import("./chat.ts");
+  const at = (s: number) => new Date(NOW - s * 1000).toISOString();
+  const kept = saidAfter([{ text: "old", topic: "need.hungry", at: at(3600) }, { text: "a", topic: "need.tired", at: at(300) }],
+    { text: "Wait… there's a burmese python close by.", topic: "danger.hunter", at: at(40), window: null }, NOW);
+  assert.deepEqual(kept.map((l) => l.text), ["a", "Wait… there's a burmese python close by."]);
+  const lines = saidContextLines(saidLinesOf(kept, NOW), NOW);
+  assert.deepEqual(lines.length, 1);
+  assert.ok(lines[0].includes("burmese python") && lines[0].includes("ark_aware_said"));
+  assert.deepEqual(saidContextLines([], NOW), []);
+});
