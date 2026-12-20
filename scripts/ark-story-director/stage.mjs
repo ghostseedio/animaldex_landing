@@ -154,7 +154,8 @@ async function mark(m, set = SETS[0]) {
     const r = set.rot ?? 0;
     const x = set.centre.x + Math.cos(r) * spec.u + Math.sin(r) * spec.v;
     const z = set.centre.z - Math.sin(r) * spec.u + Math.cos(r) * spec.v;
-    const p = {x, z, g: await ground(x, z), h: spec.h ?? 0};
+    // (LONGFORM-1: the water's surface there, if any: a swim or a float rides it, v3's river and lake stand above the sea)
+    const p = {x, z, g: await ground(x, z), h: spec.h ?? 0, w: await T(([a, b]) => window.__tales.water?.(a, b) ?? null, [x, z])};
     markCache.set(key, p);
     return p;
 }
@@ -252,7 +253,10 @@ function poseAt(key, t) {
             return {x, z, y, act: null, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
         }
         const moving = u < 1;
-        if (s.do === "swim") return {x, z, act: moving ? directedAct(key, "swim") : null, lift: 0, yaw: heldYaw[key], moving, aloft: false, doing: "swim", beat: moving ? "swim" : "pause", over, expect: moving && t - s.t > 0.6 ? ["paddle", "swim"] : null};
+        if (s.do === "swim") {
+            const wa = s.from.w ?? s.from.g, wb = s.to.w ?? s.to.g;
+            return {x, z, y: wa + (wb - wa) * e, act: moving ? directedAct(key, "swim") : null, yaw: heldYaw[key], moving, aloft: false, doing: "swim", beat: moving ? "swim" : "pause", over, expect: moving && t - s.t > 0.6 ? ["paddle", "swim"] : null};
+        }
         if (s.do === "limp" && moving) over.pitchAdd = -0.16 * Math.max(0, Math.sin(2 * Math.PI * strides * u));
         return {x, z, act: null, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
     }
@@ -292,7 +296,7 @@ function poseAt(key, t) {
     }
     if (s.do === "perch") return {...base, doing: "perch", beat: "pause", over};
     // (LONGFORM-1: afloat on its mark, treading water: the paddle in place)
-    if (s.do === "float") return {...base, lift: 0, act: directedAct(key, "swim"), doing: "swim", beat: "pause", over};
+    if (s.do === "float") return {...base, ...(s.here.w !== null && s.here.w !== undefined ? {y: s.here.w} : {lift: 0}), act: directedAct(key, "swim"), doing: "swim", beat: "pause", over};
     if (s.do === "crouch") return {...base, doing: "watch", beat: "pause", over, crouch: true};
     return {...base, doing: "watch", beat: "pause", over};
 }
@@ -858,7 +862,8 @@ function checkShot(s, rows, frameDir) {
             for (const key of castKeys) {
                 const A = a.cast[key].at, Bp = b.cast[key].at, Cp = c.cast[key].at;
                 const vis = c.cast[key].head && Math.abs(c.cast[key].head[0]) < 1 && Math.abs(c.cast[key].head[1]) < 1;
-                if (!A || !Bp || !Cp || !vis || c.cast[key].doing === "fly" || b.cast[key].doing === "fly") continue;
+                // (in flight or afloat: a bird's flap and the water's bob are not jitter)
+                if (!A || !Bp || !Cp || !vis || ["fly", "swim"].includes(c.cast[key].doing) || ["fly", "swim"].includes(b.cast[key].doing)) continue;
                 const j = Math.hypot(Cp.x - 2 * Bp.x + A.x, Cp.y - 2 * Bp.y + A.y, Cp.z - 2 * Bp.z + A.z) / Math.max(Bp.length ?? 0.3, 0.1);
                 subj[key] = (subj[key] ?? 0) + (j > 0.06 ? 1 : 0);
             }
