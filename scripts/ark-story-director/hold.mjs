@@ -46,7 +46,13 @@ const probe = JSON.parse(readFileSync(path.join(dir, "shots.json"), "utf8"));
 const seconds = Math.round((probe.total + 3.2) * 10) / 10;
 const tagOf = (name) => "#" + name.replace(/[^A-Za-z0-9]/g, "");
 const tags = [...cut.cast.map((c) => tagOf(c.name)), "#AnimalStory", "#AnimalDex"];
-const truth = "Real events from the AnimalDex Ark's simulation: the engine decided every one. The voices are imagined.";
+// (STORY-2 / AUTO-STORY 12-20: the honest line is the default. A story film is staged (the cast set on a set and directed,
+// stage.mjs) and its voices imagined, so "the engine decided every one" is false for it. The old line only for a film
+// cut entirely from the engine's own replays, asked for with --real-events and never when a staged film exists.)
+const staged = existsSync(path.join(dir, "staged", "film.mp4")) || cut.mode === "film-first" || !process.argv.includes("--real-events");
+const truth = staged
+    ? `Inspired by real Ark behaviour${cut.captionNote ? `: in the AnimalDex Ark ${String(cut.captionNote).replace(/^in the animaldex ark\s*/i, "").replace(/\.$/, "")}.` : "."} Staged for the story; voices imagined.`
+    : "Real events from the AnimalDex Ark's simulation: the engine decided every one. The voices are imagined.";
 const lesson = cut.end.lessonName ? `${cut.end.species}: ${cut.end.lessonName}. ${cut.end.lessonLine}` : cut.end.lessonLine;
 const captions = {
     tiktok: [cut.logline, lesson, `${truth}\n${MOTTO}`, tags.join(" ")].join("\n\n"),

@@ -514,6 +514,23 @@ for (let pass = 1; pass <= passes; pass++) {
     for (const r of report) {
         log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
         if (!r.ok && (!redo || redo.has(r.i))) {
+            // (STORY-2's one failing kind: an over-the-shoulder whose foreground animal never appears. It is reframed, not
+            // re-shot the same way: to a two-shot of both, and if the listener is still not drawn, to a single on the speaker)
+            const sh = shots[r.i];
+            const missing = (k) => r.problems.some((p) => p.startsWith(`${k} not drawn on screen in the ${sh.kind}`));
+            if (sh.kind === "ots" && sh.over && missing(sh.over)) {
+                const {over, rise, back, offset, ...rest} = sh;
+                shots[r.i] = {...rest, kind: "two", on: [sh.on, over], focus: sh.on, reframed: "ots>two"};
+                fixes[r.i] = {};
+                log(`  shot ${r.i}: reframed from an over-the-shoulder to a two-shot (${over} never drawn in the foreground)`);
+                continue;
+            }
+            if (sh.kind === "two" && sh.reframed && Array.isArray(sh.on) && sh.on.slice(1).some(missing)) {
+                shots[r.i] = {...sh, kind: "medium", on: sh.focus ?? sh.on[0], reframed: `${sh.reframed}>single`};
+                fixes[r.i] = {};
+                log(`  shot ${r.i}: reframed to a single on ${shots[r.i].on} (the listener still not drawn)`);
+                continue;
+            }
             const fx = fixes[r.i];
             for (const p of r.problems) {
                 if (/small/.test(p)) fx.ds = (fx.ds ?? 1) * 0.72;

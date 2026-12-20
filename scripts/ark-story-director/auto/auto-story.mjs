@@ -32,7 +32,7 @@ import {spawnSync} from "node:child_process";
 import {appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
+import {ACT_STATES, ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SD = path.resolve(here, "..");
@@ -452,6 +452,12 @@ function checkDirection(d, cut, plan, probe) {
                 if (!(s.dur >= 0.3 && s.dur <= 4.5)) errs.push(`blocking.${k} t ${s.t}: dur 0.3-4.5`);
                 if (s.do === "fly" && !canFly(k)) errs.push(`blocking.${k}: ${k} cannot fly (no flap/takeoff clip)`);
             } else if (s.at !== undefined && !isMark(s.at)) errs.push(`blocking.${k} t ${s.t}: at ${JSON.stringify(s.at)} is not a mark`);
+            if (s.do === "act") {
+                const clips = probe.clips[cut.cast.find((c) => c.key === k)?.slug] ?? [];
+                const shows = (ACT_STATES[s.state] ?? []).filter((c) => clips.includes(c));
+                if (!shows.length) errs.push(`blocking.${k} t ${s.t}: act "${s.state}" is not a state ${k}'s rig can show (its clips: ${clips.join(", ")})`);
+                else s.expect = (s.expect ?? []).filter((c) => shows.includes(c)).length ? s.expect.filter((c) => shows.includes(c)) : shows;
+            }
             if (s.face !== undefined && typeof s.face !== "number" && !(typeof s.face === "string" && (keys.includes(s.face) || marks[s.face])) && !isMark(s.face)) errs.push(`blocking.${k} t ${s.t}: face ${JSON.stringify(s.face)}`);
         }
     }
@@ -478,7 +484,8 @@ function checkDirection(d, cut, plan, probe) {
             const on = Array.isArray(s.on) ? s.on : [s.on];
             if (!on.includes(l.speaker)) errs.push(`shot ${i} (${s.t0}-${s.t1}) overlaps line ${l.k} (${l.t0.toFixed(2)}-${l.t1.toFixed(2)}) by ${l.speaker}, who is not in "on"`);
         }
-        if (!d.to?.[l.k] || !keys.includes(d.to[l.k]) || d.to[l.k] === l.speaker) errs.push(`to.${l.k}: whom line ${l.k} is said to (another cast key)`);
+        const to = d.to?.[l.k];
+        if (to !== undefined && to !== null && (!keys.includes(to) || to === l.speaker)) errs.push(`to.${l.k}: whom line ${l.k} is said to must be another cast key (or left out for a line to itself)`);
     }
     for (const s of d.slowmo ?? []) if (!(s.to > s.from && s.to - s.from <= 3.5 && s.rate >= 0.3 && s.rate <= 0.8)) errs.push("slowmo: from < to, at most 3.5 s, rate 0.3-0.8");
     return errs;
@@ -490,10 +497,11 @@ async function direct(cut, plan, probe, fixNote = null) {
     const ex = {cut: readJSON(path.join(here, "examples", "home-alone-cut.json")), plan: readJSON(path.join(here, "examples", "home-alone-plan.json")), direction: readJSON(path.join(here, "examples", "home-alone-direction.json"))};
     const brief = (c, p) => ({cast: c.cast.map((x) => ({key: x.key, name: x.name, role: x.role})), beats: c.beats.map((b, i) => ({i, filmBeat: b.filmBeat, feel: b.feel, whatHappens: b.whatHappens, camera: b.camera, focus: b.focus.key, with: b.with?.key ?? null, slowmo: b.slowmo, lines: b.lines.map((l) => `${l.speaker}: ${l.text}`)})), turnBeat: c.turnBeat, plan: p});
     const exDir = Object.fromEntries(Object.entries(ex.direction).filter(([k]) => !["about", "zone", "centre", "rot", "date"].includes(k)));
-    const actors = cut.cast.map((c) => ({key: c.key, slug: c.slug, role: c.role, drawnLengthM: probe.lengths[c.slug], clips: probe.clips[c.slug], canFly: (probe.clips[c.slug] ?? []).some((x) => x === "flap" || x === "takeoff")}));
+    const actors = cut.cast.map((c) => ({key: c.key, slug: c.slug, role: c.role, drawnLengthM: probe.lengths[c.slug], clips: probe.clips[c.slug], canFly: (probe.clips[c.slug] ?? []).some((x) => x === "flap" || x === "takeoff"),
+        actStates: Object.entries(ACT_STATES).filter(([, cl]) => cl.some((x) => (probe.clips[c.slug] ?? []).includes(x))).map(([st]) => st)}));
     const user = `THE SCENE TO DIRECT:
 ${JSON.stringify(brief(cut, plan))}
-THE ACTORS (drawn length in metres, rig clips):
+THE ACTORS (drawn length in metres, rig clips, ACT STATES each can show with do: "act"):
 ${JSON.stringify(actors)}
 The body (the film before the end card) is ${plan.body} s.
 
