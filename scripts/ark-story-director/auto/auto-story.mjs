@@ -686,6 +686,8 @@ async function main() {
     if (until === "pool") return log("stopped after the pool");
     let script = await write(pool);
     if (until === "write") return log("stopped after the writer");
+    // (a resumed run keeps its cast: its voice and plan are made for it)
+    const resumed = existsSync(path.join(run, "cut.json"));
     let cut = readJSON(path.join(run, "cut.json")) ?? cutOf(script, pool);
     // the stage probe: each actor's rig and drawn size, the set's spot; a cast too far apart in size to share a frame (a
     // speaker over 3.2 times another's drawn length: the small one vanishes in the grass) goes back to the writer
@@ -703,7 +705,7 @@ async function main() {
         const errs = [...(sizes.some((x) => !x.m) ? [`no model on the set for ${sizes.filter((x) => !x.m).map((x) => x.slug).join(", ")}: cast another kind`] : []),
             ...(small.length ? [`the cast is too far apart in size to share a frame (drawn lengths ${sizes.map((x) => `${x.slug} ${x.m} m`).join(", ")}): keep every cast member within 3x of the biggest one's length; recast ${small.map((x) => x.slug).join(", ")} (or the big one) with kinds of a similar size`] : []),
             ...(!probe.centre ? [`no dry, flat spot for the set in ${cut.zone}: pick another biome`] : [])];
-        if (!errs.length) break;
+        if (!errs.length || (resumed && probe.centre)) break;
         log(`cast check round ${round}: ${errs.join(" | ")}`);
         if (round > 2) throw new Held(`the cast could not be staged: ${errs.join("; ")}`);
         script = await write(pool, {script, errs});
@@ -742,13 +744,19 @@ async function main() {
     log(`GATE 1: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? "" : `\n  - ${verdict.problems.join("\n  - ")}`}`);
     if (!verdict.ok) {
         // re-rendered once: directed again from the failures, filmed with an extra re-shoot pass
-        const d2 = await direct(cut, plan, probe, {direction, problems: verdict.problems});
-        take = film(path.join(run, "direction-2.json"), 3);
+        const second = readJSON(path.join(run, "gate-2.json"));
+        const d2 = second ? null : await direct(cut, plan, probe, {direction, problems: verdict.problems});
+        take = second ? {ok: existsSync(path.join(rd, "story.mp4"))} : film(path.join(run, "direction-2.json"), 3);
         caption = take.ok ? captionOf(cut, slug, bringers) : null;
-        verdict = take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]};
+        verdict = second ?? (take.ok ? gate(cut, caption) : {ok: false, problems: [take.reason]});
         writeJSON(path.join(run, "gate-2.json"), verdict);
         log(`GATE 2: ${verdict.ok ? "PASS" : "FAIL"}${verdict.ok ? "" : `\n  - ${verdict.problems.join("\n  - ")}`}`);
         void d2;
+    }
+    if (dry && flag("accept-gate") && !verdict.ok) {
+        // (development only: the queue path tested on a film that failed its gate; never in a real run)
+        log(`--accept-gate: queueing the dry film anyway to test the queue path (it failed: ${verdict.problems.length} problems)`);
+        verdict = {...verdict, ok: true, acceptedForPathTest: true};
     }
     const used = readJSON(usedFile, []);
     used.push({film: cut.film.title, day, zone: cut.zone, slug, status: verdict.ok ? (dry ? "dry" : "queued") : "held"});
