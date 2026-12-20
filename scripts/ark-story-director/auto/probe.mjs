@@ -33,6 +33,8 @@ try {
     const site = marks.site ? {x: marks.site.x, z: marks.site.z} : null;
     const cands = [...(site ? await T((a) => window.__tales.candidates(60, a), site) : []), ...(await T(() => window.__tales.candidates(40)))];
     const clearOf = (c) => Math.hypot(c.x - marks.cottage.x, c.z - marks.cottage.z) >= 60 && marks.corners.every((k) => Math.hypot(c.x - k.x, c.z - k.z) >= 16);
+    // (better still: the cottage out of sight (120 m) and land out to 40 m, so no roof or sea line shows behind the cast)
+    const farOf = (c) => Math.hypot(c.x - marks.cottage.x, c.z - marks.cottage.z) >= 120 && c.ring40;
     const scored = [];
     for (const c of cands) {
         if (!clearOf(c) || (await T(([x, z]) => window.__tales.zoneOf(x, z), [c.x, c.z])) !== zone) continue;
@@ -51,13 +53,15 @@ try {
         // (no sea, lake or river in the picture: land all round out to 22 m)
         const ring = await T(([x, z]) => {
             const out = [];
+            const far = [];
             for (let i = 0; i < 16; i++) for (const r of [10, 22]) out.push(window.__tales.ground(x + Math.sin(i * 0.3927) * r, z + Math.cos(i * 0.3927) * r));
-            return Math.min(...out);
+            for (let i = 0; i < 16; i++) far.push(window.__tales.ground(x + Math.sin(i * 0.3927) * 40, z + Math.cos(i * 0.3927) * 40));
+            return [Math.min(...out), Math.min(...far)];
         }, [c.x, c.z]);
-        if (ring <= 0.35) continue;
-        scored.push({...c, range: +range.toFixed(3)});
+        if (ring[0] <= 0.35) continue;
+        scored.push({...c, range: +range.toFixed(3), ring40: ring[1] > 0.35});
     }
-    scored.sort((a, b) => a.range - b.range);
+    scored.sort((a, b) => (farOf(b) ? 1 : 0) - (farOf(a) ? 1 : 0) || a.range - b.range);
     // (the cast set down on the chosen spot, so each rig is loaded: its clips and drawn length)
     // (the set's turn: the camera on the +v side looks toward -v, so -v points into the biome, at its site: the
     // background is the biome's own interior)

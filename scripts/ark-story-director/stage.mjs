@@ -385,7 +385,7 @@ const lightAt = (t) => [...(direction.light ?? [])].filter((l) => l.from <= t).p
 
 // ------------------------------------------------------------------ settle, then film
 /** The cast set down on its first marks and given a few seconds of the world to take them up (again before each pass). */
-async function settle() {
+async function settle(attempt = 1) {
     await T(([c, r]) => window.__tales.place(c, r), [direction.centre, rot]);
     for (const k of Object.keys(heldYaw)) delete heldYaw[k];
     const g0 = await ground(C.x, C.z);
@@ -400,6 +400,18 @@ async function settle() {
     const settled = await T(() => window.__tales.sample());
     for (const [id, s] of Object.entries(settled)) lastAt[id] = s.pin;
     log("settled", JSON.stringify(Object.fromEntries(Object.entries(settled).map(([id, s]) => [keyOf[id], [s.at?.x, s.at?.z, s.clip]]))));
+    // (AUTO-STORY: an actor that did not take up its first mark (a lapwing took flight from a buzzard set down near it and
+    // walked back for 9 s of the film) is set down again, up to three times)
+    const off = castKeys.filter((key) => {
+        const p = poseAt(key, 0);
+        const at = settled[idOf[key]]?.at;
+        const L = placed.cast[castKeys.indexOf(key)]?.length ?? 0.3;
+        return p && at && Math.hypot(at.x - p.x, at.z - p.z) > Math.max(0.6, L * 3);
+    });
+    if (off.length && attempt < 3) {
+        log(`  ${off.join(", ")} not on the first mark: settling again`);
+        return settle(attempt + 1);
+    }
 }
 
 const fixes = Object.fromEntries(shots.map((s) => [s.i, {}]));
