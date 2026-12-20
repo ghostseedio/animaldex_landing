@@ -29,8 +29,9 @@ test("engine-client: HMAC v1 matches live-intents §2.2's vector", () => {
     assert.equal(signV1(VECTOR.key, "POST", VECTOR.path, VECTOR.ts, VECTOR.nonce, VECTOR.body), VECTOR.sig);
 });
 
-test("engine-client: a session check waits 4 s; an act waits to its notAfter plus 6 s, past the room's own give-up", () => {
-    assert.equal(CHECK_TIMEOUT_MS, 4_000);
+test("engine-client: a session check waits 14.5 s (past engine-live's 13 s cold-cache check); an act waits to its notAfter plus 6 s, past the room's own give-up", () => {
+    assert.equal(CHECK_TIMEOUT_MS, 14_500);
+    assert.ok(CHECK_TIMEOUT_MS > 13_000 && CHECK_TIMEOUT_MS < 15_000, "longer than engine-live's CHECK_DEADLINE_MS (13 s), inside its 15 s answer bound");
     assert.equal(ACT_ANSWER_GRACE_MS, 6_000);
     assert.ok(ENGINE_DEADLINE_MS + ACT_ANSWER_GRACE_MS > ACT_TIMEOUT_MS, "a put begun just before the deadline is still heard, and shown late");
     let now = 1_000_000;
