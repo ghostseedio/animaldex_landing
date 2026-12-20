@@ -39,12 +39,11 @@ export function isFramingProblem(text) {
 /** The shot, written the way the gate reports it. */
 export const describeShot = (s) => `shot ${s.i} (${s.kind} on ${JSON.stringify(s.on)}, ${s.t0}-${s.t1} s): ${s.problems.join("; ")}`;
 
-/**
- * Judge the stage's per-shot checks.
- * @param shots stage-qc.json `shots` ({i, kind, on, t0, t1, problems: string[]})
- * @param maxFraming shots allowed to fail on framing alone
- * @returns {ok, failures, accepted, framingShots, hardShots}: on `ok`, `accepted` lists the framing-only shots let through and
- *   `failures` is empty; when not, `failures` lists every failing shot (a count line first if framing alone was over the limit)
+/*
+ * Judge the stage's per-shot checks. `shots` is stage-qc.json's shots (i, kind, on, t0, t1, problems[]); `maxFraming` is how
+ * many shots may fail on framing alone. The answer: ok, failures, accepted, framingShots, hardShots. When ok, `accepted` lists the
+ * framing-only shots let through and `failures` is empty; when not, `failures` lists every failing shot (a count line first if
+ * framing alone was over the limit). (Plain comment, not JSDoc: TypeScript reads JSDoc types in .mjs files the tests import.)
  */
 export function judgeShotChecks(shots, maxFraming = MAX_FRAMING_SHOTS) {
     const failing = (shots ?? []).filter((s) => (s.problems ?? []).length);
