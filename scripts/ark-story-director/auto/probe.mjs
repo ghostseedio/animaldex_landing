@@ -2,8 +2,9 @@
 /**
  * AUTO-STORY probe (development and the Mac job only): opens the staged scenes' stage (stage-page.mjs) with a cast in its
  * zone and reports what the director needs before it blocks a scene: each actor's rig clips (what it can really do on the
- * set), its drawn length, and a flat, dry spot of the habitat for the set (candidates round the first actor's home, the
- * flattest kept). Nothing is filmed.
+ * set), its drawn length, and a flat, dry spot of the habitat for the set (candidates inside the biome round its site and
+ * the first actor's home, away from the cottage and the micro corners' lamps and flowers; the flattest kept). Nothing is
+ * filmed.
  *
  *   node scripts/ark-story-director/auto/probe.mjs --zone woodland --cast eastern-chipmunk,european-robin --out probe.json
  * Run through heavy.sh (it opens Chrome with the GPU).
@@ -26,10 +27,15 @@ const stage = {ownGroups: true, zone, hours: 9.5, date: 1781107200, cast: slugs.
 const {page, close} = await openStage(stage, {quality: "medium", log});
 try {
     const T = (fn, ...a) => page.evaluate(fn, ...a);
-    // (the set: dry, flat ground round the first actor's home; the flattest of the candidates)
-    const cands = await T(() => window.__tales.candidates(40));
+    // (the set: dry, flat ground inside the biome, round its own site and round the first actor's home, away from the
+    // cottage and from every zone's micro corner (its lamp post and flower patch): nothing man-made in the picture)
+    const marks = await T((z) => window.__tales.landmarks(z), zone);
+    const site = marks.site ? {x: marks.site.x, z: marks.site.z} : null;
+    const cands = [...(site ? await T((a) => window.__tales.candidates(60, a), site) : []), ...(await T(() => window.__tales.candidates(40)))];
+    const clearOf = (c) => Math.hypot(c.x - marks.cottage.x, c.z - marks.cottage.z) >= 60 && marks.corners.every((k) => Math.hypot(c.x - k.x, c.z - k.z) >= 16);
     const scored = [];
     for (const c of cands) {
+        if (!clearOf(c) || (await T(([x, z]) => window.__tales.zoneOf(x, z), [c.x, c.z])) !== zone) continue;
         const hs = await T(([x, z]) => {
             const g = (a, b) => window.__tales.ground(a, b);
             const out = [];

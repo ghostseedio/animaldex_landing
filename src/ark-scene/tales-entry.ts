@@ -19,7 +19,8 @@ import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
 import {Raycaster, type BufferGeometry, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
 import {flattenSmears} from "@/ark-scene/tales-skin";
-import {microDecor} from "@/ark-scene/micro-decor";
+import {COTTAGE, microCorner, microDecor, MICRO_ZONES} from "@/ark-scene/micro-decor";
+import {sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {arkBodiesSpan} from "@/ark-scene/replay/fill";
 import {setGrassClearings} from "@/ark-scene/grass-clear";
 
@@ -435,6 +436,14 @@ async function main() {
         /** The world on by `dt` s with each animal's face, then the camera at `view`. */
         /** Round 3: the skins cleaned for this film (`skin: "flatten"`), and how much of each was touched. */
         skins: () => skinLog,
+        /**
+         * AUTO-STORY: where the world's man-made and staged things stand (the cottage, each land zone's micro corner with
+         * its lamp and flower patch) and the zone's own site, so a story's set is chosen inside its biome and away from them;
+         * `zoneOf` the biome under a point.
+         */
+        landmarks: (zone: string) => ({site: (ZONE_SITES as Record<string, {x: number; z: number; clearing?: number}>)[zone] ?? null, cottage: {x: COTTAGE.x, z: COTTAGE.z},
+            corners: MICRO_ZONES.map((z) => ({zone: z, ...microCorner(z)}))}),
+        zoneOf: (x: number, z: number) => zoneAt(sampleGround(x, z)),
         /** Round 3c: how many lamp-post meshes and glows the film hid. */
         lamps: () => lampsHidden,
         /**

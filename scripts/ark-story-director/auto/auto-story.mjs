@@ -326,9 +326,9 @@ function checkScript(s, pool, used) {
     return {errs, est, chars};
 }
 
-async function write(pool) {
+async function write(pool, fix = null) {
     const file = path.join(run, "script.json");
-    if (existsSync(file)) return readJSON(file);
+    if (existsSync(file) && !fix) return readJSON(file);
     const used = usedFilms();
     const recentZones = used.filter((u) => u.zone).slice(-2).map((u) => u.zone);
     const zones = arg("zone", null) ? [arg("zone")] : Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4).sort((a, b) => (recentZones.includes(a) ? 1 : 0) - (recentZones.includes(b) ? 1 : 0) || pool.zones[b].length - pool.zones[a].length).slice(0, 3);
@@ -344,7 +344,8 @@ A WORKED EXAMPLE the owner approved (Home Alone, posted 2026-12-20; its format d
 ${JSON.stringify({film: example.film, coreConflict: example.coreConflict, animalSwap: example.animalSwap, logline: example.logline, hookText: example.hookText, feeling: example.feeling, cast: example.cast.map((c) => ({key: c.key, name: c.name, role: c.role, performance: c.performance})), beats: example.beats.map((b) => ({filmBeat: b.filmBeat, feel: b.feel, cue: b.cue, whatHappens: b.whatHappens, camera: b.camera, focus: b.focus.key, with: b.with?.key ?? null, marker: b.marker, slowmo: b.slowmo, sfx: b.sfx, lines: b.lines})), turnBeat: example.turnBeat, end: example.end})}
 
 Write today's clip. Answer with the JSON object only.`;
-    let script = model("writer", WRITER_SYSTEM, user);
+    // (a fix from a later step, e.g. the cast's drawn sizes: the last script sent back with what to change)
+    let script = fix ? model("writer-fix", WRITER_SYSTEM, `${user}\n\nYOUR LAST ANSWER:\n${JSON.stringify(fix.script)}\n\nIt cannot be filmed as cast; fix this and answer with the whole corrected JSON object only:\n- ${fix.errs.join("\n- ")}`) : model("writer", WRITER_SYSTEM, user);
     for (let round = 1; ; round++) {
         const {errs, est, chars} = checkScript(script, pool, used);
         log(`writer round ${round}: "${script?.film?.title}" in ${script?.zone}, est ${est.toFixed(1)} s, ${chars} chars${errs.length ? `; problems: ${errs.join(" | ")}` : ": ok"}`);
@@ -670,10 +671,34 @@ async function main() {
     const until = arg("until", null); // (development: stop after pool | write | voice | probe | direct)
     const pool = await buildPool();
     if (until === "pool") return log("stopped after the pool");
-    const script = await write(pool);
+    let script = await write(pool);
     if (until === "write") return log("stopped after the writer");
     let cut = readJSON(path.join(run, "cut.json")) ?? cutOf(script, pool);
+    // the stage probe: each actor's rig and drawn size, the set's spot; a cast too far apart in size to share a frame (a
+    // speaker over 3.2 times another's drawn length: the small one vanishes in the grass) goes back to the writer
+    const probeFile = path.join(run, "probe.json");
+    let probe = null;
+    for (let round = 1; ; round++) {
+        if (!existsSync(probeFile)) {
+            const p = sh("bash", [HEAVY, "node", path.join(here, "probe.mjs"), "--zone", cut.zone, "--cast", cut.cast.map((c) => c.slug).join(","), "--out", probeFile], {timeout: 30 * 60_000});
+            if (p.status !== 0 || !existsSync(probeFile)) throw new Held("the stage probe failed");
+        }
+        probe = readJSON(probeFile);
+        const sizes = cut.cast.map((c) => ({key: c.key, slug: c.slug, m: probe.lengths[c.slug] ?? 0}));
+        const big = Math.max(...sizes.map((x) => x.m));
+        const small = sizes.filter((x) => x.m > 0 && big / x.m > 3.2);
+        const errs = [...(sizes.some((x) => !x.m) ? [`no model on the set for ${sizes.filter((x) => !x.m).map((x) => x.slug).join(", ")}: cast another kind`] : []),
+            ...(small.length ? [`the cast is too far apart in size to share a frame (drawn lengths ${sizes.map((x) => `${x.slug} ${x.m} m`).join(", ")}): keep every cast member within 3x of the biggest one's length; recast ${small.map((x) => x.slug).join(", ")} (or the big one) with kinds of a similar size`] : []),
+            ...(!probe.centre ? [`no dry, flat spot for the set in ${cut.zone}: pick another biome`] : [])];
+        if (!errs.length) break;
+        log(`cast check round ${round}: ${errs.join(" | ")}`);
+        if (round > 2) throw new Held(`the cast could not be staged: ${errs.join("; ")}`);
+        script = await write(pool, {script, errs});
+        cut = cutOf(script, pool);
+        rmSync(probeFile, {force: true});
+    }
     writeJSON(path.join(run, "cut.json"), cut);
+    if (until === "probe") return log("stopped after the probe");
     const chars = cut.beats.reduce((n, b) => n + b.lines.reduce((m, l) => m + l.text.length + (l.direction?.[0] ? l.direction[0].length + 3 : 0), 0), 0);
     if (!existsSync(path.join(rd, "voice", "timeline.json")) && budget.left - chars < RESERVE) throw new Skipped(`ElevenLabs budget: ${budget.left} left, the take needs ${chars}, ${RESERVE} stay for the app`);
     let plan = prep(cut);
@@ -689,15 +714,7 @@ async function main() {
     log(`voiced: ${tl.lines.length} lines, ${tl.characters ?? chars} characters, scene ${plan.total} s`);
     if (until === "voice") return log("stopped after the voice");
 
-    const probeFile = path.join(run, "probe.json");
-    if (!existsSync(probeFile)) {
-        const p = sh("bash", [HEAVY, "node", path.join(here, "probe.mjs"), "--zone", cut.zone, "--cast", cut.cast.map((c) => c.slug).join(","), "--out", probeFile], {timeout: 30 * 60_000});
-        if (p.status !== 0 || !existsSync(probeFile)) throw new Held("the stage probe failed");
-    }
-    const probe = readJSON(probeFile);
-    if (!probe.centre) throw new Held(`no dry, flat spot for the set in ${cut.zone}`);
 
-    if (until === "probe") return log("stopped after the probe");
     const direction = await direct(cut, plan, probe);
     if (until === "direct") return log("stopped after the director");
     let take = film(path.join(run, "direction.json"), 2);
