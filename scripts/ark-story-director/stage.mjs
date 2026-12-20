@@ -764,6 +764,14 @@ function lumaOf(file) {
     for (const b of r.stdout) s += b;
     return s / r.stdout.length;
 }
+/** The share of a frame's pixels that are pure black (a GPU failure, never a real night: the darkest scene keeps some light). */
+function blackShare(file) {
+    const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=192:108,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 24});
+    if (r.status !== 0) return null;
+    let n = 0;
+    for (const b of r.stdout) if (b < 4) n++;
+    return n / r.stdout.length;
+}
 function checkShot(s, rows, frameDir) {
     const problems = [];
     const stats = {};
@@ -879,5 +887,12 @@ function checkShot(s, rows, frameDir) {
     const luma = lum.length ? lum.reduce((a, b) => a + b, 0) / lum.length : null;
     stats.luma = luma === null ? null : +luma.toFixed(1);
     if (luma !== null && luma < (direction.lumaFloor ?? 62)) problems.push(`too dark (luma ${luma.toFixed(0)})`);
+    // (LONGFORM-2: black blocks. Under GPU pressure (several high-quality v3 stages at once) whole rectangles of a frame came
+    // back pure black (12 of 41 sampled frames in a chapter). Every fifth captured frame is checked: more than 2% of its
+    // pixels pure black in a frame fails the shot, so the shot cache films it again)
+    const black = caps.filter((_, i) => i % 5 === 0).map((r) => blackShare(path.join(frameDir, `${String(r.f).padStart(5, "0")}.jpg`))).filter((x) => x !== null);
+    const worst = black.length ? Math.max(...black) : 0;
+    stats.black = +worst.toFixed(3);
+    if (worst > 0.02) problems.push(`black blocks (${(worst * 100).toFixed(0)}% of a frame)`);
     return {i: s.i, kind: s.kind, on: s.on, t0: s.t0, t1: s.t1, ok: !problems.length, problems, stats};
 }
