@@ -178,7 +178,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -377,8 +377,8 @@ import {wildFrame, wildHomeView} from "@/ark-scene/islands/views";
 import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
 import {ARK_ISLANDS} from "@/ark-scene/islands"; // p2 (ocean)
 import {arkWorld} from "@/ark-scene/world"; // p2 (ocean)
-import {OCEAN_COLUMN, OCEAN_VIEW_MARGIN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
-import {SEA_FLIGHT_REACH, seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
+import {OCEAN_COLUMN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
+import {seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
 import {CRUISE_SHALLOW, surfaceCruiseAt} from "@/ark-scene/surface-cruise";
 import {ENTRY_RANGE, SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
@@ -490,6 +490,7 @@ import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
 import {SpeechScene} from "@/ark-scene/speech-scene";
+import {RefocusChip, type RefocusView} from "@/ark-scene/refocus-chip";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
 import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
@@ -11848,7 +11849,7 @@ const walkOf = (slug: string): number => {
         // SEA_FLIGHT_REACH beyond its place, past the open ocean's 200 m margin; the reach takes the larger.)
         // FOLLOW-REACH: a followed animal's own place is in reach too (`camera.ts` viewReachPull), within the world's edge.
         const origin = island?.origin ?? townWorldOrigin();
-        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWildWorld() ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
+        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: wildSeaMargin(arkWildWorld()), edge: worldEdge(arkWorld())}, followedPlace());
     };
     /** FOLLOW-REACH: where the followed animal is now (its drawn middle), or null when none is followed. */
     const followedPlace = (): {x: number; z: number} | null => {
@@ -11899,7 +11900,11 @@ const walkOf = (slug: string): number => {
             camera.position.z += capsule.dz;
         } else if (!island && reach > WORLD_RADIUS) {
             // (One island, v1: a disc round the centre; a followed animal's place is in reach too, as above.)
-            const pull = viewReachPull(target.x, target.z, {origin: {x: 0, z: 0}, r0: WORLD_RADIUS, r1: WORLD_RADIUS, margin: 0, edge: worldEdge(arkWorld())}, followedPlace());
+            // (ARK-SLOW 12-21, the v3 beach "not drawn" bug: the wild island alone (the story stage, the record view, the
+            // golden and test pages) had no sea margin, so the view's middle stopped at WORLD_RADIUS (270 m on v3) while the
+            // south beaches run out to ~280 m: a view asked for on the beach was pulled 4 m inland, the animal on its mark
+            // behind the camera. Out over the sea as the islands mode's wild end is: `singleIslandReach`.)
+            const pull = viewReachPull(target.x, target.z, singleIslandReach(WORLD_RADIUS, arkWildWorld(), worldEdge(arkWorld())), followedPlace());
             if (pull) {
                 target.x += pull.dx;
                 target.z += pull.dz;
@@ -13899,6 +13904,91 @@ const walkOf = (slug: string): number => {
             return true;
         }
     }, {dialogues: options.speechDialogues !== false, locale: options.speechLocale ?? (document.documentElement.lang || "en")});
+    // MARK: Back to the animal (REFOCUS, owner 2026-12-20: `refocus-chip.ts`)
+
+    /** Where an animal (or a replay's stand-in) is now, drawn or not (the handle's `locate`; the refocus chip reads it too). */
+    const locateAt = (id: string): ReturnType<ArkSceneHandle["locate"]> => {
+        // (A stand-in being acted first: an eaten prey's, a dead one's body, while the one in the roster is held back.)
+        const entry = (mealGhosts.length ? mealGhosts.find((ghost) => ghost.animal.id === id && !ghost.held) : null) ?? findEntry(id);
+        if (!entry) return null;
+        const ground = Math.max(entry.place.ground, 0);
+        // p2 (ocean): one out in the open ocean not drawn yet is where its loop has it now, not at its old place.
+        const sea = !entry.middle && entry.depth && oceanRoams(entry) ? oceanFix(entry.animal, entry.length, clockNow() - oceanHeld(entry)) : null;
+        if (sea) return {x: sea.x, y: ARK_ENVIRONMENT.seaLevel.value - 4, z: sea.z, ground: 0, length: entry.length, height: entry.drawnHeight, awake: entry.awake, yaw: sea.yaw};
+        // (Out of the picture, it is not drawn: where its act poses it, else where its day last had it, else its place.)
+        const posed = entry.act && !entry.act.hidden ? {x: entry.act.x, y: entry.act.base, z: entry.act.z} : entry.sched?.pose ?? null;
+        // ARK-CONTACT (the owner's Cunner, 2026-11-21): the chosen one not drawn this frame (a pilchard's school between
+        // its levels) is where its pose has it now, where the camera flies to and where it is drawn next: its lines
+        // started 19 m off, at its place at the surface.
+        // SEA-SURFACE: so is a flyer off the schedule on its own flight (the frigatebird's soaring over the sea), not
+        // drawn this frame: its place was where the camera went, 10–40 m from the bird, and it never moved there.
+        const flyingNow = !entry.middle && !entry.sched && !entry.act && !entry.moment && entry.air > 0.001;
+        const chosenNow = !entry.middle && (id === selectedId || flyingNow) && !swimFixOff() ? middleNow(entry) : null;
+        const middle = entry.middle ?? chosenNow ?? (posed ? new Vector3(posed.x, posed.y + entry.drawnHeight * 0.5, posed.z) : new Vector3(entry.place.x, ground + entry.drawnHeight * 0.5, entry.place.z));
+        // (V2 replay: how far under the water its middle is, where it swims: a shot films it from under the surface.)
+        const top = waterTopAt(middle.x, middle.z);
+        const under = heightAt(middle.x, middle.z) < top - 0.15 ? Math.max(top - middle.y, 0) : 0;
+        return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
+    };
+
+    /** The page's say of the animal it is with (the chat's), else the one steered, followed or selected. */
+    let refocusId: string | null = null;
+    /** A chat is open: the idle Watch does not start (it flew the view off the animal talked to). */
+    let watchHeld = false;
+    /** The idle Watch (not the page's toggle) started the director: a chat opening then takes the view back. */
+    let watchIdleStarted = false;
+    /** How far the page's own bar reaches up from the foot (`setSpeechFoot`). */
+    let refocusFoot = 0;
+    /** What the page draws over the top of the view: its controls (`setViewTop`) or, in the apps' embed, its ticker and chips (`setViewInset`). */
+    let pageTop = 0;
+    const coveredAtTop = () => Math.min(Math.max(chromeTop, pageTop), height * 0.45);
+    const refocusP = new Vector3();
+    const refocusViewOf = (id: string): RefocusView | null => {
+        // (Where it is now, drawn or not: out of the picture and far off it is not drawn at all.)
+        const at = findEntry(id) ? locateAt(id) : null;
+        if (!at) return null;
+        // In the camera's frame: x to its right, y up, z toward the viewer (behind it when positive).
+        refocusP.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse);
+        const behind = refocusP.z >= 0;
+        const distance = Math.max(refocusP.length(), 0.1);
+        // (Straight behind: turn round, the arrow down.)
+        const angle = behind && Math.hypot(refocusP.x, refocusP.y) < 0.5 ? Math.PI / 2 : Math.atan2(-refocusP.y, refocusP.x);
+        refocusP.set(at.x, at.y, at.z).project(camera);
+        const margin = 16;
+        const px = ((refocusP.x + 1) / 2) * width;
+        const py = ((1 - refocusP.y) / 2) * height;
+        // (What the page covers is not the view: its controls over the top, its card or bar over the foot.)
+        const topEdge = coveredAtTop() + margin;
+        const bottomEdge = height - Math.max(insetBottom, refocusFoot) - margin;
+        const inView = !behind && refocusP.z <= 1 && px >= margin && px <= width - margin && py >= topEdge && py <= Math.max(bottomEdge, topEdge + 40);
+        const tall = at.height > 0 ? (at.height / (2 * distance * Math.tan((camera.fov * Math.PI) / 360))) * height : Infinity;
+        // (Not drawn yet in the picture: too far to be seen.)
+        return {inView, far: tall < 22 || at.shown === false, angle};
+    };
+    /** Fly back to it as a tap on it does (the page is told of a selection only when another animal was chosen). */
+    const refocusFly = (id: string): boolean => {
+        if (!findEntry(id)) return false;
+        // (The chip's tap is the viewer's: the director stops, as at a selection from the page.)
+        if (!directing) stopWatch();
+        pairFramed = null;
+        if (selectedId === id) flyToChosen(id, false);
+        else arrive(id, false);
+        return true;
+    };
+    const refocusChip = new RefocusChip(el, {
+        target: () => {
+            // (The chat's animal when the scene has it: a herd's or a kind's chat has none, then the one steered, followed or selected.)
+            const entry = findEntry(refocusId) ?? findEntry(puppet?.id ?? followId ?? selectedId);
+            if (!entry) return null;
+            const slug = entry.animal.model_slug;
+            return {id: entry.animal.id, name: entry.animal.name, icon: slug ? options.iconUrl(slug) : null};
+        },
+        view: refocusViewOf,
+        busy: () => Boolean(flight) || Boolean(arriving) || opening || Boolean(replay) || watchOn || seenOn || Boolean(options.recording),
+        top: coveredAtTop,
+        go: (id) => void refocusFly(id)
+    }, reducedMotion);
+
     /** The chat's own: whoever talks there holds the jaw and its bubbles. */
     const setTalkingFromChat = (next: ArkTalking | null) => {
         talkingByScene = false;
@@ -15928,6 +16018,7 @@ const walkOf = (slug: string): number => {
     const stopWatch = () => {
         if (!watchOn) return;
         watchOn = false;
+        watchIdleStarted = false;
         watchState = arkWatchStart();
         watchAsked = null;
         watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
@@ -16044,8 +16135,9 @@ const walkOf = (slug: string): number => {
             // measurement pages or the audits, whose untouched views must stay as they were.)
             // (`?watch=1` starts it once: a touch that stops it is not undone a moment later.)
             const idle = (watchParam === "on" && !watchParamUsed) || (watchParam !== "off" && options.watchIdle === true && nowS - lastTouch > ARK_WATCH_IDLE);
-            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || selectionAwaited) return;
+            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || watchHeld || selectionAwaited) return;
             watchParamUsed = true;
+            watchIdleStarted = true;
             startWatch();
         }
         if (replay || opening) return;
@@ -17654,6 +17746,7 @@ const walkOf = (slug: string): number => {
             placeVisitorLabel();
             placeBadges();
             speech.step(width, height);
+            refocusChip.step(performance.now() / 1000);
         } catch (error) {
             frameErrors.note("labels", error);
         }
@@ -18497,6 +18590,7 @@ const walkOf = (slug: string): number => {
             if (reduced === reducedMotion) return;
             reducedMotion = reduced;
             speech.setReducedMotion(reduced);
+            refocusChip.setReducedMotion(reduced);
             selectionBars?.setReducedMotion(reduced);
             barTags?.setReducedMotion(reduced);
             liveliness.setReducedMotion(reduced);
@@ -19718,7 +19812,20 @@ const walkOf = (slug: string): number => {
         talkWord: (word, text) => speech.chatWord(word, text ?? null),
         speechLine: (line) => speech.line(line),
         endSpeechLines: (conversation) => speech.endLines(conversation),
-        setSpeechFoot: (pixels) => speech.setFoot(pixels),
+        setSpeechFoot: (pixels) => {
+            refocusFoot = Math.max(0, pixels);
+            speech.setFoot(pixels);
+        },
+        setRefocus: (state) => {
+            if (state.id !== undefined) refocusId = state.id;
+            if (state.label !== undefined) refocusChip.setLabel(state.label);
+        },
+        refocus: (id) => refocusFly(id),
+        holdWatch: (on) => {
+            watchHeld = on;
+            // (A director the idle Watch started cuts away from the animal just chosen to talk to: it stops. The page's own Watch stays.)
+            if (on && watchOn && watchIdleStarted) stopWatch();
+        },
         nearestTo: (id, metres) => {
             const me = findEntry(id);
             const here = me ? ownMiddle(me) : null;
@@ -19745,6 +19852,7 @@ const walkOf = (slug: string): number => {
             // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
             // is framed below it, the box clear of the page's chips.)
             const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
+            pageTop = Math.max(0, topPixels ?? 0);
             insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
             // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
             insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
@@ -19773,29 +19881,7 @@ const walkOf = (slug: string): number => {
             camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
             controls.update();
         },
-        locate: (id) => {
-            // (A stand-in being acted first: an eaten prey's, a dead one's body, while the one in the roster is held back.)
-            const entry = (mealGhosts.length ? mealGhosts.find((ghost) => ghost.animal.id === id && !ghost.held) : null) ?? findEntry(id);
-            if (!entry) return null;
-            const ground = Math.max(entry.place.ground, 0);
-            // p2 (ocean): one out in the open ocean not drawn yet is where its loop has it now, not at its old place.
-            const sea = !entry.middle && entry.depth && oceanRoams(entry) ? oceanFix(entry.animal, entry.length, clockNow() - oceanHeld(entry)) : null;
-            if (sea) return {x: sea.x, y: ARK_ENVIRONMENT.seaLevel.value - 4, z: sea.z, ground: 0, length: entry.length, height: entry.drawnHeight, awake: entry.awake, yaw: sea.yaw};
-            // (Out of the picture, it is not drawn: where its act poses it, else where its day last had it, else its place.)
-            const posed = entry.act && !entry.act.hidden ? {x: entry.act.x, y: entry.act.base, z: entry.act.z} : entry.sched?.pose ?? null;
-            // ARK-CONTACT (the owner's Cunner, 2026-11-21): the chosen one not drawn this frame (a pilchard's school between
-            // its levels) is where its pose has it now, where the camera flies to and where it is drawn next: its lines
-            // started 19 m off, at its place at the surface.
-            // SEA-SURFACE: so is a flyer off the schedule on its own flight (the frigatebird's soaring over the sea), not
-            // drawn this frame: its place was where the camera went, 10–40 m from the bird, and it never moved there.
-            const flyingNow = !entry.middle && !entry.sched && !entry.act && !entry.moment && entry.air > 0.001;
-            const chosenNow = !entry.middle && (id === selectedId || flyingNow) && !swimFixOff() ? middleNow(entry) : null;
-            const middle = entry.middle ?? chosenNow ?? (posed ? new Vector3(posed.x, posed.y + entry.drawnHeight * 0.5, posed.z) : new Vector3(entry.place.x, ground + entry.drawnHeight * 0.5, entry.place.z));
-            // (V2 replay: how far under the water its middle is, where it swims: a shot films it from under the surface.)
-            const top = waterTopAt(middle.x, middle.z);
-            const under = heightAt(middle.x, middle.z) < top - 0.15 ? Math.max(top - middle.y, 0) : 0;
-            return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
-        },
+        locate: (id) => locateAt(id),
         relationView: () => ({layer: labelLayer, width, height, inset: Math.max(insetTarget, 0)}),
         screenOf: (x, y, z, out) => {
             relationPoint.set(x, y, z).project(camera);
@@ -20079,6 +20165,7 @@ const walkOf = (slug: string): number => {
         }),
         dispose: () => {
             speech.dispose();
+            refocusChip.dispose();
             setActGround(null);
             setAirFloor(null);
             // (A live session lets go first: the page is going.)

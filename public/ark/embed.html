@@ -495,6 +495,11 @@
  *                                                                Ark over the chat, a call): its reply shows over its head, word by
  *                                                                word, and the person's own messages rise from the foot (default off)
  *   {type: "ark:said", text}                                     the person's own message as it is sent (shown only with enabled && chat)
+ *   {type: "ark:refocus", id?, label, hold?}                     REFOCUS (2026-12-20): the "Back to {name}" chip. label = its translated words
+ *                                                                with {name} in them (no chip until it is sent: the embed has no English
+ *                                                                words of its own); id = the animal the person is with (the chat's), else the
+ *                                                                one selected or followed; hold = a chat is open (the idle Watch stays off).
+ *                                                                Send it when the chat opens, switches animal or closes (id null, hold false).
  *   {type: "ark:talk-word", word, text?}                         the reply heard aloud: the word being said (-1 between) of text (its
  *                                                                spoken words, one space apart; sent with the first word of a reply)
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
@@ -1033,6 +1038,7 @@ window.AnimalDexArkStart = function () {
     for (var held in runtimeHeld) scene.receive(runtimeHeld[held]);
     runtimeHeld = {};
     if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
+    if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     if (hunting && scene.setHunting) scene.setHunting(hunting);
     // Realistic kills: the meals under way (the read's, with the event log's records) and the marker chip, in the page.
     if (hunting && Ark.arkSyncMeals) Ark.arkSyncMeals(scene, hunting, {snapshot: snapshot});
@@ -1242,6 +1248,7 @@ window.AnimalDexArkStart = function () {
   var runtimeHeld = {};
   // SPEECH-BUBBLES: the host's latest ark:bubbles, for a scene that comes up after it.
   var bubblesHeld = null;
+  var refocusHeld = null;
   // (And whether the host shows the panel: while it says it is covered, the Ark is not read again either.)
   var hostVisible = true;
   // (And a focus link (ark:select) sent before the first snapshot is read: the latest waits for the mount.)
@@ -1348,6 +1355,11 @@ window.AnimalDexArkStart = function () {
     else if (message.type === "ark:bubbles") {
       bubblesHeld = {enabled: message.enabled !== false, chat: message.chat === true};
       if (scene && scene.setBubbles) scene.setBubbles(bubblesHeld);
+    }
+    // REFOCUS (2026-12-20): the "Back to {name}" chip's animal and words, and the idle Watch held while a chat is open; kept until the scene is up.
+    else if (message.type === "ark:refocus") {
+      refocusHeld = {id: typeof message.id === "string" && message.id ? message.id : null, label: typeof message.label === "string" && message.label ? message.label : null, hold: message.hold === true};
+      if (scene && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     }
     else if (scene && message.type === "ark:said" && scene.said) scene.said(String(message.text || ""));
     else if (scene && message.type === "ark:talk-word" && scene.talkWord) scene.talkWord(Number(message.word), typeof message.text === "string" ? message.text : null);

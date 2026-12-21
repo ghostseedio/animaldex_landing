@@ -21,6 +21,8 @@ import {forestFill, worldDecor, type DecorItem, type DecorKind} from "@/ark-scen
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {canopyTree, COTTAGE} from "@/ark-scene/micro-decor";
 import {heightAt} from "@/ark-scene/world";
+import {OCEAN_VIEW_MARGIN} from "@/ark-scene/open-ocean";
+import {SEA_FLIGHT_REACH} from "@/ark-scene/sea-flight";
 
 /** The camera's own radius (m): how close its eye comes to a surface. */
 export const CAMERA_RADIUS = 0.35;
@@ -108,6 +110,11 @@ export function obstaclesOf(item: DecorItem): CameraObstacle[] {
             {kind: "ellipsoid", x: item.x, y: item.y + tree.crown.y * s, z: item.z, rx: (tree.crown.radius + 1.2) * s, ry: tree.crown.radius * tree.crown.squash * s * 1.4, rz: (tree.crown.radius + 1.2) * s, solid: false}
         ];
     }
+    // ARK-SLOW (12-21, the story films' "black blocks"): a bush is soft, but a camera inside one sees its dark heart (five
+    // 20-faced lumps, `vegetation.ts` shrub) as hard-edged dark shards across the picture, dithered by the near fade. The
+    // camera eases out of it as out of a crown (soft: never in a close-up, `closeUp`). Its leaves' reach as drawn:
+    // `shrubBlobs` (lumps up to 0.48 m out, 0.44 m across, leaves 1.12 × that), the middle about half a metre up.
+    if (item.kind === "shrub") return [{kind: "ellipsoid", x: item.x, y: item.y + 0.5 * s, z: item.z, rx: 0.95 * s, ry: 0.6 * s, rz: 0.95 * s, solid: false}];
     // The barn's body is 6.4 × 4.4 m, its roof's ridge 5.05 m up.
     if (item.kind === "barn") return [{kind: "box", x: item.x, z: item.z, y0: item.y - 1, y1: item.y + 5.05 * s, hx: 3.5 * s, hz: 2.6 * s, rotation: item.rotation}];
     if (item.kind === "cottage") return [];
@@ -569,6 +576,23 @@ export function viewReachPull(x: number, z: number, reach: {origin: {x: number; 
     }
     if (px === x && pz === z) return null;
     return {dx: px - x, dz: pz - z};
+}
+
+/**
+ * How far out over the sea past the wild island the view's middle may go (m): the open ocean's margin, or a soaring
+ * seabird's reach past its place if that is more (p2 ocean, FOLLOW-REACH). None on v1 (the compact island in its own sea).
+ */
+export function wildSeaMargin(wild: boolean): number {
+    return wild ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0;
+}
+
+/**
+ * The view's reach with the wild island alone (no town: the story stage, the record view, the golden and test pages): a
+ * disc round the centre, out over the sea by the same margin as the islands mode's wild end (ARK-SLOW 12-21: with no
+ * margin the view's middle stopped at WORLD_RADIUS, 270 m on v3, short of the south beaches at ~280 m).
+ */
+export function singleIslandReach(worldRadius: number, wild: boolean, edge: number) {
+    return {origin: {x: 0, z: 0}, r0: worldRadius, r1: worldRadius, margin: wildSeaMargin(wild), edge};
 }
 
 /** How far the view's middle may be from a followed animal before the reach pulls it (m): the follow's own lead and lag. */

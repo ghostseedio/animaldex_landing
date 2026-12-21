@@ -39,6 +39,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {build} from "esbuild";
 import {addSound} from "../ark-moment-clips/sound.mjs";
+import {snapScene, voiceClip} from "../ark-moment-clips/voice.mjs";
 import {filmLive} from "./film.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -269,7 +270,14 @@ async function shootReplay(item, t0) {
     const file = path.join(out, `${name}.mp4`);
     await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(start), "-to", String(end), "-i", raw, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-movflags", "+faststart", silent]);
     const zone = entry.plan?.cast?.find((c) => c.id === id)?.zone ?? null;
-    const sound = await addSound({file: silent, out: file, kind: event.kind === "meal" ? "your_young" : "snap", zone, featured: event.species_profile_id, other: null, death: null, seed: `${id}|${eventId}`, log});
+    // CLIP-VOICES (owner 12-20: every clip has dialogue): the animal speaks about the replayed event (voice.mjs).
+    let speech = null;
+    try {
+        speech = await voiceClip({seconds: end - start, scene: await snapScene({speciesId: event.species_profile_id, event: event.kind, zone, dark: 0, seconds: end - start}), out: path.join(out, `${name}-voice`), log, clip: `snap-replay:${id}|${eventId}`});
+    } catch (error) {
+        log(`  replay: no voice (${error instanceof Error ? error.message.slice(0, 120) : error})`);
+    }
+    const sound = await addSound({file: silent, out: file, kind: event.kind === "meal" ? "your_young" : "snap", zone, featured: event.species_profile_id, other: null, death: null, seed: `${id}|${eventId}`, speech, log});
     const posterFile = file.replace(/\.mp4$/, ".jpg");
     await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(start + (end - start) * 0.4), "-i", raw, "-frames:v", "1", "-q:v", "4", posterFile]);
     const bytes = await fitFilm(file);
@@ -281,7 +289,8 @@ async function shootReplay(item, t0) {
     log(`  replay of ${event.kind} ${eventId}: ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s (${start}–${end} of the act), drawn ${(share * 100).toFixed(0)}%, in ${(result.shoot_ms / 1000).toFixed(0)} s`);
     if (!dry) {
         const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|replay|${eventId}|${Date.now()}`).digest("hex").slice(0, 8)}`;
-        for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
+        const files = [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"], ...(speech ? [[speech.wordsFile, `${stem}.words.json`, "application/json"], [speech.vttFile, `${stem}.vtt`, "text/vtt"]] : [])];
+        for (const [local, objectName, type] of files) {
             const up = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
             if (!up.ok) throw new Error(`upload ${objectName} ${up.status}: ${(await up.text()).slice(0, 200)}`);
         }

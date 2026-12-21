@@ -37,7 +37,7 @@ import ChatSideMenu from "./chat-side-menu";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
 
-export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null};
+export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null; /** The Wild or Zoo chip in the side menu's Recents. */ setting?: "wild" | "zoo" | null};
 
 /** With more animals than fit a screen, a field to find one. */
 const SEARCH_FROM = 9;

@@ -21,7 +21,7 @@ const READ = {
         {id: "e23748", kind: "went_to_mate", at: "2026-11-24T18:02:00Z", ark_day: 413.2, distance: 143, way: "water", partner: {id: MATE, name: "Amazon Sailfin Catfish", status: "present"}},
         {id: "e23747", kind: "went_to_mate", at: "2026-11-24T18:01:00Z", ark_day: 413.1, distance: 143, way: "water", partner: {id: MATE, name: "Amazon Sailfin Catfish", status: "present"}},
         {id: "e6702", kind: "arrived", at: "2026-11-11T20:43:45Z", ark_day: 77.08, source: "capture", captured_on: "2026-01-02", owner: "x", bringer: "@someone"},
-        {id: "e1", kind: "laid", at: "2026-11-11T20:43:45Z"},
+        {id: "e1", kind: "teleported", at: "2026-11-11T20:43:45Z"},
         {id: "e2", kind: "died", at: "not a date"}
     ],
     total: 13,
@@ -97,4 +97,27 @@ test("another language: its own words, names said bare (no English article), num
     assert.equal(arkMomentText({...base, id: "d", kind: "went_to_mate", distance: 1250, way: "fly"}, {words, locale: "de"}), "Flog 1.250 m zu einem Partner");
     // English as before.
     assert.equal(arkMomentText({...base, id: "e", kind: "meal", prey: "Eurasian Wren"} as ArkMoment), "Caught a Eurasian Wren");
+});
+
+test("IOS-PANEL: a brood's laying, hatching and birth are moments of their own, and young that left a brood say the day they are on their own", () => {
+    const read = decodeArkMoments({moments: [
+        {id: "l1", kind: "laid", at: "2026-12-20T10:00:00Z", count: 4},
+        {id: "l2", kind: "laid", at: "2026-12-20T09:00:00Z"},
+        {id: "h1", kind: "hatched", at: "2026-12-20T08:00:00Z", count: 3},
+        {id: "h2", kind: "hatched", at: "2026-12-20T07:30:00Z", count: 1},
+        {id: "g1", kind: "gave_birth", at: "2026-12-20T07:00:00Z", count: 2},
+        {id: "g2", kind: "gave_birth", at: "2026-12-20T06:00:00Z", count: 1},
+        {id: "y1", kind: "young", at: "2026-12-20T05:00:00Z", count: 3, from_brood: true},
+        {id: "y2", kind: "young", at: "2026-12-20T04:00:00Z", count: 2, from_egg: true},
+        {id: "y3", kind: "young", at: "2026-12-20T03:00:00Z", count: 1}
+    ], total: 9, more: false});
+    assert.ok(read);
+    assert.equal(read.moments[6].fromBrood, true);
+    assert.equal(read.moments[7].fromBrood, undefined);
+    assert.deepEqual(read.moments.map((m) => arkMomentText(m)), [
+        "Laid 4 eggs", "Laid one egg", "3 of its eggs hatched", "One of its eggs hatched", "Gave birth to 2 young", "Gave birth to one young one",
+        "Now on their own: 3", "2 of its eggs hatched", "Had a young one"
+    ]);
+    assert.deepEqual(read.moments.slice(0, 6).map(arkMomentTone), ["family", "family", "family", "family", "family", "family"]);
+    assert.ok((ARK_MOMENT_KINDS as readonly string[]).includes("laid") && (ARK_MOMENT_KINDS as readonly string[]).includes("gave_birth"));
 });

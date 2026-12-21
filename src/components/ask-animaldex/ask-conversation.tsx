@@ -3720,11 +3720,11 @@ function AskConversation({
                                         {message.role === "assistant" && message.arkMessage ? (
                                             message.arkMessage.kind === "ark_post" ? (
                                                 // ANIMAL-POST: a note a friend's animal carried here, with "From the Ark" and the friend.
-                                                <AnimalPostLabel messageId={message.animalMessageId ?? null} fromArk={lifeWords.fromArk} words={words.ark.post} />
+                                                <AnimalPostLabel messageId={message.animalMessageId ?? null} fromArk={lifeWords.fromArk} words={words.ark.post} createdAt={message.createdAt} locale={locale} moment={words.ark.match.snapMoment} />
                                             ) : (
                                                 // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
                                                 // "From the Ark" (Ark Lite on the animal) and the stat chip.
-                                                <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} />
+                                                <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} createdAt={message.createdAt} moment={words.ark.match.snapMoment} />
                                             )
                                         ) : null}
                                         <AnimalMessageRow

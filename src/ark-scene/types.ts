@@ -620,6 +620,17 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** SPEECH-BUBBLES: how far up from the view's foot the reader's own bubble sits (CSS px; over the page's composer). */
     setSpeechFoot?: (pixels: number) => void;
     /**
+     * REFOCUS (owner 2026-12-20; `refocus-chip.ts`): the "Back to {name}" chip over the view while the animal the viewer is
+     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: the one steered,
+     * followed or selected; absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
+     * offered (the apps' embed shows none), null takes them away.
+     */
+    setRefocus?: (state: {id?: string | null; label?: string | null}) => void;
+    /** REFOCUS: the camera flies back to this animal, as a tap on it does. False when it is not in the scene. */
+    refocus?: (id: string) => boolean;
+    /** REFOCUS: while a chat is open the idle Watch does not start (and one it started stops). */
+    holdWatch?: (on: boolean) => void;
+    /**
      * Talk nearby (owner 2026-12-19): the nearest other animal drawn within `metres` of this one (the one steered or
      * followed), by its middle; null when none. For the page's "Talk to it" chip.
      */

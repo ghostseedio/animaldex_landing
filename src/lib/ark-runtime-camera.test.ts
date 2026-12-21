@@ -7,15 +7,22 @@ import {heightAt} from "@/ark-scene/world";
 
 const options = {dt: 1 / 60, diving: false, clearance: 1.2, closeUp: false};
 
-test("runtime camera: the scenery's trees, rocks and buildings are obstacles; soft things are not", () => {
+test("runtime camera: the scenery's trees, rocks and buildings are obstacles; bushes soft ones; other soft things are not", () => {
     const decor = worldDecor();
     const tree = decor.find((item) => item.kind === "broadleaf")!;
     const rock = decor.find((item) => item.kind === "rock")!;
     assert.equal(obstaclesOf(tree).length, 2, "a trunk and a crown");
     assert.equal(obstaclesOf(rock).length, 1);
-    for (const kind of ["reed", "lily", "flower", "leaf", "shrub", "coral"] as const) {
+    for (const kind of ["reed", "lily", "flower", "leaf", "coral"] as const) {
         const item = decor.find((d) => d.kind === kind);
         if (item) assert.equal(obstaclesOf(item).length, 0, kind);
+    }
+    // (ARK-SLOW 12-21: a bush is a soft ellipsoid, as a crown is: the camera eases out of its dark heart, never in a close-up.)
+    const bush = decor.find((d) => d.kind === "shrub");
+    if (bush) {
+        const [soft, ...rest] = obstaclesOf(bush);
+        assert.equal(rest.length, 0);
+        assert.ok(soft.kind === "ellipsoid" && !soft.solid, "a bush is soft");
     }
     const all = CameraObstacles.forScene();
     assert.ok(all.count > decor.length / 4, `${all.count} obstacles`);
@@ -224,4 +231,31 @@ test("FOLLOW-REACH: a followed frigatebird keeps the camera with it round its wh
     const edge = viewReachPull(0, reach.edge + 500, reach, {x: 0, z: reach.edge + 500})!;
     assert.ok(Math.abs(reach.edge + 500 + edge.dz - reach.edge) < 1e-6, "held at the edge");
     assert.ok(worldEdge("v2") > 3000 && worldEdge("v1") > 500, "the edge lies well out past every animal's place");
+});
+
+test("ARK-SLOW 12-21: with the wild island alone, a view on any v3 beach is not pulled inland (the story stage's otter on the south beach)", async () => {
+    const {singleIslandReach, viewReachPull, wildSeaMargin, worldEdge} = await import("@/ark-scene/runtime/camera");
+    const {wildWorldV2} = await import("@/ark-scene/islands/wild/world-v2");
+    const {setWildLayout} = await import("@/ark-scene/islands/wild/layout");
+    setWildLayout("v3");
+    try {
+        const v3 = wildWorldV2();
+        const reach = singleIslandReach(v3.WORLD_RADIUS, true, worldEdge("v3"));
+        // (The audit's marks: the south beach, its driftwood, the south coast scrub; all past WORLD_RADIUS, 270 m.)
+        for (const [x, z] of [[-34, 272], [-8, 276], [-50, 270]]) {
+            assert.ok(Math.hypot(x, z) > v3.WORLD_RADIUS - 1, "the mark lies at or past the old reach");
+            assert.equal(viewReachPull(x, z, reach), null, `a view at ${x},${z} stays where it is asked for`);
+        }
+        // The whole coast, every 2 degrees, and 20 m out over the water: in reach.
+        for (let deg = 0; deg < 360; deg += 2) {
+            const theta = (deg * Math.PI) / 180;
+            const r = v3.coastRadius(theta) + 20;
+            assert.equal(viewReachPull(Math.cos(theta) * r, Math.sin(theta) * r, reach), null, `coast at ${deg} deg`);
+        }
+        // Still held at the island's sea margin and the world's edge (not anywhere at all).
+        assert.ok(viewReachPull(0, v3.WORLD_RADIUS + wildSeaMargin(true) + 50, reach), "far out at sea it is pulled back");
+        assert.equal(wildSeaMargin(false), 0, "v1 keeps its disc");
+    } finally {
+        setWildLayout("v2");
+    }
 });

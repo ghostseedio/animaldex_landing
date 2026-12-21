@@ -168,7 +168,23 @@ export type ArkInjury = {
 };
 
 /** "Look after it" (the reader's own card only). */
-export type ArkInjurySupport = {can: boolean; done: boolean; button: string | null; doneText: string | null; note: string | null};
+export type ArkInjurySupport = {
+    can: boolean;
+    done: boolean;
+    button: string | null;
+    doneText: string | null;
+    note: string | null;
+    /** CHAT-ARK-MEMORY phase 2 (the effect of a care day, from the engine's own care rule): "Heals in about 9 hours → about 5 hours" before the tap. */
+    effect: string | null;
+    /** "Now heals in about 5 hours" once today's care is done. */
+    healsNow: string | null;
+    /** "Cared for 1 of 2 days". */
+    careLine: string | null;
+    /** "Rested 0 of 3 times". */
+    restLine: string | null;
+    /** A done Trial that counted as a day's care. */
+    trialNote: string | null;
+};
 
 /** INJURIES (`ark-around-me`'s `injuries`): its open injuries, the ones healed lately, the life they took and "Look after it". */
 export type ArkInjuries = {
@@ -197,7 +213,36 @@ export type ArkLiveRhythm = {
     marks: Array<{id: string; index: number; what: string; at: number | null}>;
     /** The share of the 24 hours awake. */
     awakeShare: number | null;
+    /** IOS-PANEL: its day on the 1-9 scale against its kind's ideal cycle and how in sync it was; null for a kind with no cycle (or an older server). */
+    sync?: ArkRhythmSync | null;
 };
+
+/**
+ * IOS-PANEL: `ark-around-me`'s `rhythm.sync` (`ark-around-live.ts` `rhythmSync`): 48 half hours, whole numbers 1-9. `off` are the half hours that broke
+ * its rhythm (it got away from a hunter, raised an alarm, was warned, or warned a friend); `score` is the share of its awake half hours that were
+ * whole (null: asleep all day).
+ */
+export type ArkRhythmSync = {
+    levels: number[];
+    ideal: number[];
+    off: number[];
+    strikes: number;
+    escapes: number;
+    alarms: number;
+    warned: number;
+    awakeSlots: number;
+    /** The share of its awake half hours that were not off its rhythm; null when there is nothing to judge (see `reason`). */
+    score: number | null;
+    /** RHYTHM-HONEST: its hard moments (a fight, an injury, a peril, a contest lost), by what and who it was with, most often first. */
+    hard: ArkSyncHard[];
+    /** Awake half hours with a recorded act in them: what the score is judged on. */
+    recordedSlots: number;
+    /** Why there is no score: "asleep" (all day) or "not_enough" (too little recorded to say; the engine records acts, not behaviour). null: scored. */
+    reason: "asleep" | "not_enough" | null;
+};
+
+/** One hard moment: fight, hurt, hunted, flood, hunger or lost_contest; `name` is the other animal's kind (the server's name for it) when known. */
+export type ArkSyncHard = {what: string; count: number; name: string | null};
 
 /** Practise its Power: the owner's practice on this animal, only for the reader's own animal while the server's `step_skill` is on. */
 export type ArkAroundStepSkill = {xp: number; hunts: boolean; hunted: boolean};
@@ -215,6 +260,10 @@ export type ArkAroundBrood = {
     recruited: number | null;
     laidArkDay: number | null;
     nextArkDay: number | null;
+    /** IOS-PANEL: "nest" for those that sit a nest; null from an older server. */
+    care: string | null;
+    /** IOS-PANEL: its kind's class ("Aves" says chicks); null from an older server. */
+    taxonClass: string | null;
     /** Newest first, as the record has them. */
     losses: Array<{cause: string; count: number; stage: string | null; arkDay: number | null; hunter: string | null}>;
 };
@@ -270,12 +319,29 @@ export type ArkSurvival = {
     reachText: string | null;
     /** "A Trial today makes it about 29% harder for a hunter to catch it." / "Today's Trial already counts...". */
     cutText: string | null;
-    /** "Do a Trial \u00b7 29% safer" / "Do a Trial \u00b7 +6%" / "Do a Trial". */
+    /** "Do a Trial · 29% safer" / "Do a Trial · +6%" / "Do a Trial". */
     button: string;
     /** How it is worked out (small print). */
     how: string | null;
     /** The person's message the button sends ("Let's do a Trial together, so you're safer on the Ark."). */
     ask: string;
+    /** IOS-PANEL: the long view (null from an older server: the lines above are drawn). */
+    oldAge?: ArkOldAge | null;
+};
+
+/**
+ * IOS-PANEL (owner 2026-12-20): the chance it is not taken before its natural end, now and with three Trials a week from today, and the next Ark
+ * day's risk as "1 in X". Numbers only: the words are this app's (`oldAge*` match words).
+ */
+export type ArkOldAge = {
+    /** 0-1. */
+    now: number;
+    habit: number;
+    /** The next Ark day's risk as "1 in X" (hunters due now), with and without a Trial today; null: under 1 in 2000. */
+    riskOneIn: number | null;
+    trialOneIn: number | null;
+    /** Up to two hunters' kinds that can reach it. */
+    reachNames: string[];
 };
 
 /** The card's colour from its chance: green from 95%, amber from 80%, else red. */
@@ -524,7 +590,18 @@ export function decodeArkInjuries(raw: unknown): ArkInjuries | null {
         now: {pace: share01(now?.pace), vision: share01(now?.vision), hunt: share01(now?.hunt), fear: share01(now?.fear)},
         lifeLine: text(o.life_line, 200),
         support: support
-            ? {can: support.can === true, done: support.done === true, button: text(support.button, 60), doneText: text(support.done_text, 160), note: text(support.note, 200)}
+            ? {
+                can: support.can === true,
+                done: support.done === true,
+                button: text(support.button, 60),
+                doneText: text(support.done_text, 160),
+                note: text(support.note, 200),
+                effect: text(support.effect, 120),
+                healsNow: text(support.heals_now, 120),
+                careLine: text(support.care_line, 80),
+                restLine: text(support.rest_line, 80),
+                trialNote: text(support.trial_note, 200)
+            }
             : null
     };
 }
@@ -545,7 +622,39 @@ function decodeRhythm(raw: unknown): ArkLiveRhythm | null {
         if (m && index !== null && index >= 0 && index < points.length && what) marks.push({id: `m${offset}`, index, what, at: when(m.at)});
     });
     const share = num(o.awake_share);
-    return {from, to, points, asleep, marks, awakeShare: share === null ? null : clamp(share, 0, 1)};
+    return {from, to, points, asleep, marks, awakeShare: share === null ? null : clamp(share, 0, 1), sync: decodeRhythmSync(o.sync, points.length)};
+}
+
+/** `rhythm.sync`: null unless both series are one value per half hour (an older or broken server draws the old chart). Levels are held to 1-9. */
+export function decodeRhythmSync(raw: unknown, slots: number): ArkRhythmSync | null {
+    const o = obj(raw);
+    if (!o) return null;
+    const series = (value: unknown): number[] | null => (Array.isArray(value) && value.length === slots ? value.map((item) => clamp(whole(item) ?? 1, 1, 9)) : null);
+    const levels = series(o.levels);
+    const ideal = series(o.ideal);
+    if (!levels || !ideal) return null;
+    const counts = obj(o.counts);
+    const count = (key: string) => Math.max(0, whole(counts?.[key]) ?? 0);
+    const off = Array.from(new Set((Array.isArray(o.off) ? o.off : []).map(whole).filter((index): index is number => index !== null && index >= 0 && index < slots))).sort((a, b) => a - b);
+    const score = num(o.score);
+    return {
+        levels,
+        ideal,
+        off,
+        strikes: count("strike"),
+        escapes: count("escape"),
+        alarms: count("alarm"),
+        warned: count("warn"),
+        awakeSlots: Math.max(0, whole(o.awake_slots) ?? 0),
+        score: score === null ? null : clamp(score, 0, 1),
+        hard: (Array.isArray(o.hard) ? o.hard : []).flatMap((row): ArkSyncHard[] => {
+            const h = obj(row);
+            const what = h ? text(h.what, 20) : null;
+            return h && what ? [{what, count: Math.max(1, whole(h.count) ?? 1), name: text(h.name, 60)}] : [];
+        }),
+        recordedSlots: Math.max(0, whole(o.recorded_slots) ?? 0),
+        reason: o.reason === "asleep" || o.reason === "not_enough" ? o.reason : null
+    };
 }
 
 function decodeStepSkill(raw: unknown): ArkAroundStepSkill | null {
@@ -583,6 +692,8 @@ function decodeBroods(raw: unknown): ArkAroundBrood[] {
             recruited: whole(o.recruited),
             laidArkDay: num(o.laid_ark_day),
             nextArkDay: num(o.next_ark_day),
+            care: text(o.care, 12),
+            taxonClass: text(o.taxon_class, 24),
             losses
         });
     });
@@ -639,8 +750,25 @@ export function decodeArkSurvival(raw: unknown): ArkSurvival | null {
         cutText: phrase(t.cut, 600),
         button,
         how: phrase(t.how, 800),
-        ask
+        ask,
+        ...withOldAge(decodeArkOldAge(o.old_age))
     };
+}
+
+const withOldAge = (oldAge: ArkOldAge | null): {oldAge?: ArkOldAge} => (oldAge ? {oldAge} : {});
+
+/** `survival.old_age`: null unless it holds its two chances; the "1 in X" counts only from 2 up (the server sends null under 1 in 2000). */
+export function decodeArkOldAge(raw: unknown): ArkOldAge | null {
+    const o = obj(raw);
+    const now = o ? num(o.now) : null;
+    const habit = o ? num(o.habit) : null;
+    if (!o || now === null || habit === null) return null;
+    const oneIn = (value: unknown): number | null => {
+        const n = whole(value);
+        return n !== null && n >= 2 ? n : null;
+    };
+    const names = (Array.isArray(o.reach_names) ? o.reach_names : []).map((name) => text(name, 80)).filter((name): name is string => name !== null);
+    return {now: clamp(now, 0, 1), habit: clamp(habit, 0, 1), riskOneIn: oneIn(o.risk_one_in), trialOneIn: oneIn(o.trial_one_in), reachNames: names.slice(0, 2)};
 }
 
 /** `ark-around-me`'s answer, or null for a refusal (`{ok: false, reason}`), an older server or anything else. */
@@ -839,6 +967,43 @@ export function decodeArkInjurySupport(raw: unknown): {ok: boolean; code: string
     return o.ok === true ? {ok: true, code: null} : {ok: false, code: text(o.code, 40)};
 }
 
+/**
+ * CHAT-ARK-MEMORY phase 2: `ark-injury-care`'s answer (iOS `ArkInjuryCareWire`): `{ok: true, new, effect, heals_now, care_line, rest_line, resting_text}`,
+ * or `{ok: false, code}` (age, not_yours, nothing_to_heal, not_signed_in). Each of the words is optional (an older server sends none).
+ */
+export type ArkInjuryCare = {
+    ok: boolean;
+    code: string | null;
+    isNew: boolean;
+    /** This tap's effect ("Heals in about 9 hours → about 5 hours"). */
+    effect: string | null;
+    /** "Now heals in about 5 hours". */
+    healsNow: string | null;
+    careLine: string | null;
+    restLine: string | null;
+    /** "It's lying down to rest": null when no rest order went, or it said no. */
+    restingText: string | null;
+};
+
+export function decodeArkInjuryCare(raw: unknown): ArkInjuryCare | null {
+    const o = obj(raw);
+    if (!o) return null;
+    if (o.ok !== true) {
+        const code = text(o.code, 40);
+        return code ? {ok: false, code, isNew: false, effect: null, healsNow: null, careLine: null, restLine: null, restingText: null} : null;
+    }
+    return {
+        ok: true,
+        code: null,
+        isNew: o.new === true,
+        effect: text(o.effect, 120),
+        healsNow: text(o.heals_now, 120),
+        careLine: text(o.care_line, 80),
+        restLine: text(o.rest_line, 80),
+        restingText: text(o.resting_text, 80)
+    };
+}
+
 /** Old, or nearly: the bar and the line turn amber. */
 export function arkLifeIsOld(life: Pick<ArkLifetime, "overdue" | "barNow" | "barFrom">): boolean {
     return life.overdue || (life.barFrom > 0 && life.barNow >= 0.8 * life.barFrom);
@@ -928,7 +1093,7 @@ export function arkAroundBroodAsBrood(brood: ArkAroundBrood, nowIso = new Date(0
         model_slug: "",
         parents: [],
         carer: null,
-        care: "none",
+        care: brood.care === "nest" || brood.care === "follow" || brood.care === "carry" || brood.care === "guard" ? brood.care : "none",
         hold: null,
         way: null,
         way_detail: null,

@@ -42,7 +42,14 @@
  * your_first_aboard; a litter's rows): rows are grouped by their voyage event, and ark_moment_set_clip_v1 also sets the
  * clip on the event's other rows.
  * A moment that failed twice is left (the ledger in the runs folder). Needs a GPU (WebGL at 1080×1920; a Mac), ffmpeg
- * and playwright-core's Chromium. No paid API calls; nothing is posted anywhere.
+ * and playwright-core's Chromium. Nothing is posted anywhere.
+ *
+ * CLIP-VOICES (owner 2026-12-20: every clip has dialogue, and no shaking): each film is checked for camera shake
+ * (`shake.py`, LONGFORM-1's limits measured from the picture) and a shaky one is not kept (the next run films it again);
+ * then the animals in it speak (`voice.mjs`: lines by Gemini from the moment's facts, ElevenLabs eleven_v4 within the
+ * clips' daily allowance, else Google Chirp 3 HD), mixed over the place and its calls (`sound.mjs`). The lines' word
+ * timings go beside the clip in the bucket (`<stem>.words.json`, `<stem>.vtt`) for the apps' captions. Paid calls: one
+ * Gemini call (a few hundred tokens) and the voice per clip, in ~/AnimalDex-work/clip-voices/ledger.jsonl.
  */
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -55,6 +62,8 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
+import {momentScene, voiceClip} from "./voice.mjs";
+import {cameraShake} from "./camera-shake.mjs";
 import {holdFriendsForSocial} from "./social-hold.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -210,6 +219,16 @@ async function youngOf(id) {
 }
 
 
+/** CLIP-VOICES: the camera shake of a film (`shake.py`); null when it could not be measured (never blocks a clip). */
+async function shakeOf(file) {
+    try {
+        return JSON.parse(await run(process.env.ARK_CLIPS_PYTHON || "python3", [path.join(root, "scripts/ark-moment-clips/shake.py"), file]));
+    } catch (error) {
+        log(`  shake: not measured (${error instanceof Error ? error.message.slice(0, 160) : error})`);
+        return null;
+    }
+}
+
 /**
  * A filmed clip checked (size, codec, frame, length) and, unless --dry, uploaded and set on its event's rows. `posterBytes`:
  * the poster's JPEG from the filming (undefined: `posterFile` is already written). Null when it was off the brief.
@@ -240,7 +259,33 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     }
     const silent = file.replace(/\.mp4$/, "-silent.mp4");
     await run("mv", [file, silent]);
-    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, together: about.together ? {warnAt: about.together.warnAt, call: about.together.call, after: about.together.after} : null, seed: soundLead.id, log});
+    // CLIP-VOICES: no shaking camera. LONGFORM-1's check on the camera itself where the filming reported it
+    // (`camera-shake.mjs`); else measured from the picture (`shake.py`: a death's replay or memorial film). The picture's
+    // measure is logged either way (animals and leaves moving at the picture's edges can read as motion there).
+    const shake = await shakeOf(silent);
+    about.shake = shake;
+    if (about.camera) {
+        log(`  camera: ${Math.round(about.camera.share * 100)}% of frames jerk (worst ${about.camera.worst}); picture ${shake ? `${Math.round(shake.jerk_share * 100)}%` : "n/a"}`);
+        if (about.camera.shaky) {
+            note(`camera shake (${Math.round(about.camera.share * 100)}% of frames jerk, LONGFORM-1's check)`);
+            return null;
+        }
+    } else if (shake?.shaky) {
+        note(`camera shake (${Math.round(shake.jerk_share * 100)}% of frames jerk in the picture: ${shake.zoom_jerks} zoom, ${shake.pan_jerks} pan)`);
+        return null;
+    }
+    // CLIP-VOICES: the animals speak (voice.mjs); a clip nobody could voice keeps its place and calls, and says so.
+    let speech = null;
+    try {
+        const seconds = Number(JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", silent])).format.duration);
+        const predator = about.death?.predatorSlug ? (await rest(`species_profiles?select=display_name&landing_page_slug=eq.${encodeURIComponent(about.death.predatorSlug)}&limit=1`).catch(() => []))[0]?.display_name ?? null : null;
+        const scene = await momentScene({rows: group.rows, about: {...about, death: about.death ? {...about.death, predator} : null}, seconds});
+        speech = await voiceClip({seconds, scene, out: path.join(out, `.voice-${name}`), log, clip: name});
+    } catch (error) {
+        log(`  voice: failed (${error instanceof Error ? error.message.slice(0, 200) : error})`);
+    }
+    if (!speech) log("  voice: NONE (this clip has no dialogue: listed for the re-voice backfill)");
+    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, together: about.together ? {warnAt: about.together.warnAt, call: about.together.call, after: about.together.after} : null, seed: soundLead.id, speech, log});
     bytes = statSync(file).size;
     if (posterBytes !== undefined) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], posterBytes ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
     const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
@@ -270,6 +315,11 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
         };
         const videoUrl = await upload(file, `${stem}.mp4`, "video/mp4");
         const posterUrl = await upload(posterFile, `${stem}.jpg`, "image/jpeg");
+        // CLIP-VOICES: the spoken lines' word timings beside the clip (same stem), for the apps' captions.
+        if (speech) {
+            await upload(speech.wordsFile, `${stem}.words.json`, "application/json").catch((error) => log(`  words not uploaded: ${error.message}`));
+            await upload(speech.vttFile, `${stem}.vtt`, "text/vtt").catch((error) => log(`  vtt not uploaded: ${error.message}`));
+        }
         const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
         entry.url = videoUrl;
         entry.posterUrl = posterUrl;
@@ -313,8 +363,14 @@ async function filmTogether(page, group, lead, name, note) {
         let clear = 0;
         let poster = null;
         const posterAt = Math.round((prepared.plan.warnAt + 1.2) * 30);
+        const cams = [];
+        const cuts = [];
+        let lastBeat = null;
         for (;;) {
             const frame = await page.evaluate(() => window.__clips.frame(0.9));
+            cams.push(frame.cam ?? null);
+            if (lastBeat !== null && frame.act !== lastBeat) cuts.push(cams.length - 1);
+            lastBeat = frame.act;
             const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
             if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
             if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -341,7 +397,7 @@ async function filmTogether(page, group, lead, name, note) {
         log(`  filmed ${frames} frames; each beat's lead in the picture ${JSON.stringify(beats)}; in the picture ${JSON.stringify(share)}; lead not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`}`);
         if (Object.values(beats).some((v) => v < 0.6) || (visible !== null && visible < 0.6)) return note(`the friends were not seen well enough (${JSON.stringify(beats)}, not hidden ${visible === null ? "n/a" : (visible * 100).toFixed(0)}%)`);
         const signalCall = (facts.signal ?? (facts.how === "lookout" ? "call" : null)) === "call";
-        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams, cuts), together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
     } catch (error) {
         note(error instanceof Error ? error.message.slice(0, 300) : String(error));
         await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
@@ -360,10 +416,23 @@ writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.a
 const made = [];
 const skipped = [];
 const started = Date.now();
+/**
+ * CLIP-VOICES (12-20): the browser gone (the run's watchdog, a crash) is the run's failure, not the moment's. The 14:16 UTC
+ * run's watchdog killed Chromium and every moment left in the run got a fail (two runs like that left 211 moments never
+ * filmed again). Now such a failure is not counted, and the run stops filming.
+ */
+let browserGone = false;
+const BROWSER_GONE = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
 const noteFor = (group) => (why) => {
     skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
+    if (BROWSER_GONE.test(String(why))) {
+        browserGone = true;
+        log(`  skipped (the browser is gone; not counted against the moment): ${why}`);
+        return null;
+    }
     ledger[group.key] = {fails: (ledger[group.key]?.fails ?? 0) + 1, last: new Date().toISOString(), why};
     log(`  skipped: ${why}`);
+    return null;
 };
 {
     let deaths = 0;
@@ -451,7 +520,7 @@ try {
     const night = darkNow > 0.5 && arg("night", "defer") !== "film" && !only.length;
     if (night) log(`the Ark is dark now (${darkNow}): only moments older than ${NIGHT_AGE_H} h are filmed this run`);
     for (const group of ordered) {
-        if (made.length >= max) break;
+        if (made.length >= max || browserGone) break;
         if (group.death) continue;
         // (A cooperation moment is filmed at its own time, its own light: never deferred to daylight.)
         if (night && !group.friends && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
@@ -489,8 +558,10 @@ try {
             let clear = 0;
             let poster = null;
             const acts = new Map();
+            const cams = [];
             for (;;) {
                 const frame = await page.evaluate(() => window.__clips.frame(0.9));
+                cams.push(frame.cam ?? null);
                 const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
                 if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
                 if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -519,10 +590,9 @@ try {
                 note(`the subject was not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
                 continue;
             }
-            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams), shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            // (finish() records a kept clip: its ledger entry cleared, the clip in `made`.)
             if (!entry) continue;
-            delete ledger[group.key];
-            made.push(entry);
         } catch (error) {
             note(error instanceof Error ? error.message.slice(0, 300) : String(error));
             await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);

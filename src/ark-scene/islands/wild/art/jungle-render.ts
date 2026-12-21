@@ -22,6 +22,7 @@ import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modu
 import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 import type {QualityTier} from "@/ark-scene/post";
 import {ARK_DAYLIGHT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS} from "@/ark-scene/near-fade";
 import {arkWildWorld} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 // (REPLAY-FAST: the real ground, the replay page's patch or none (`world-patch.ts`): a replay with jungle in its frame keeps
@@ -79,10 +80,15 @@ export function setJungleClearings(rounds: Array<{x: number; z: number; r: numbe
 
 export function plantMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0, side: DoubleSide});
-    material.customProgramCacheKey = () => "ark-jungle-plant-4";
+    material.customProgramCacheKey = () => "ark-jungle-plant-5";
+    // ARK-SLOW (12-21, the story films' "black blocks"): a plant's broad leaf beside a low camera filled the picture with
+    // flat green; the plants dissolve in the near fade as the leaf cards and the trees do (`near-fade.ts`).
+    material.userData.arkNearFade = true;
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uJungleTime = ARK_TIME;
         shader.uniforms.uDaylight = ARK_DAYLIGHT;
+        shader.uniforms.arkNearFade = ARK_NEAR_FADE;
+        shader.uniforms.arkNearCone = ARK_NEAR_CONE;
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", "#include <common>\nattribute float aBend;\nattribute float aStem;\nuniform float uJungleTime;\nvarying vec4 vBark;")
             // (LOOK 12-05: a stem's bark by where it stands in the world, and its height above its foot.)
@@ -119,7 +125,8 @@ export function plantMaterial(): MeshStandardMaterial {
                 }`
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", `#include <common>\nuniform float uDaylight;\nvarying vec4 vBark;\n${NOISE_GLSL}`)
+            .replace("#include <common>", `#include <common>\nuniform float uDaylight;\nvarying vec4 vBark;\n${NOISE_GLSL}${ARK_NEAR_FADE_PARS}`)
+            .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>${ARK_NEAR_FADE_CLIP}`)
             // LOOK (12-05, the coordinator: "flat brown with no bark"): on a stem (vBark.w, its height above its foot),
             // vertical fissures (noise stretched up the trunk), pale lichen patches, and a darker, damper foot.
             .replace(

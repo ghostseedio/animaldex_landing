@@ -8,6 +8,11 @@
  * nothing is worded here. The read is the Ark's one shared around-me read (`use-ark-around.ts`), so the card, the radar and the danger list
  * say the same thing, and nothing is drawn while the server sends no `survival` (an older server, someone else's animal, perils off).
  *
+ * IOS-PANEL (owner 2026-12-20: "99.5% to 99.6% ... doesn't encourage the user to do anything"; iOS `ArkSurvival.swift`): the headline is the chance of
+ * reaching old age, from the Ark's own record of animals taken by hunters (the server's `survival.old_age`, numbers only; the words are the apps' own,
+ * `oldAge*` match words): "Chance of reaching old age: around 35%", what keeping up Trials would make of it (a habit, never a one-tap gain), who
+ * can reach it right now with the risk as "1 in X", and the Trial button. A server without `old_age` still draws the next Ark day's lines.
+ *
  *   ArkSurvivalCard      the card: small title, a heart and the chance, the chance with a Trial in the accent, who can reach it (warm
  *                        while a hunter can), how a Trial helps, the button, how it is worked out in small print. Tinted green from 95%,
  *                        amber from 80%, else red.
@@ -19,10 +24,13 @@
  */
 
 import {useSyncExternalStore} from "react";
+import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import {arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
-import {arkSurvivalTone, type ArkSurvival, type ArkSurvivalTone} from "@/lib/ark-around-me";
+import {arkSurvivalTone, type ArkOldAge, type ArkSurvival, type ArkSurvivalTone} from "@/lib/ark-around-me";
 import {arkChatRequestsAccepted, emitArkChatRequest, watchArkChatRequests} from "@/lib/ark-focus";
+import {arkOldAgeHabit, arkOldAgeHeadline, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone} from "@/lib/ark-panel-lines";
+import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
 import {trackEvent} from "@/lib/analytics";
 
 const TINT: Record<ArkSurvivalTone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E"};
@@ -66,17 +74,61 @@ function TrialButton({label, onClick}: {label: string; onClick: () => void}) {
     );
 }
 
-export function ArkSurvivalCard({survival, onTrial}: {survival: ArkSurvival; /** Sends `survival.ask` as the person's own message in its chat; absent: no button. */ onTrial: ((ask: string) => void) | null}) {
-    const tone = arkSurvivalTone(survival.now);
+/** IOS-PANEL: the chance of reaching old age, what keeping up Trials makes of it, and who can reach it right now. */
+function OldAgeLines({old, words, locale, tint}: {old: ArkOldAge; words: MatchWords; locale: string; tint: string}) {
+    const reaching = old.reachNames.length > 0;
+    return (
+        <>
+            <h3 className={FOCUS_HEADING}>{words.oldAgeTitle}</h3>
+            <p className="flex items-baseline gap-2.5">
+                <span className="grid h-[22px] w-[22px] shrink-0 translate-y-1 place-items-center" style={{color: tint}}><Icon d={HEART} className="h-[18px] w-[18px]" fill /></span>
+                <span className="min-w-0 font-display text-[22px] font-extrabold leading-7 text-white" data-testid="ark-survival-now">{arkOldAgeHeadline(old.now, words, locale)}</span>
+            </p>
+            {arkOldAgeShowsHabit(old) ? (
+                <p className="flex items-start gap-2 text-[15px] font-semibold leading-5" style={{color: FOCUS_NEON}} data-testid="ark-survival-habit">
+                    <span className="mt-0.5 shrink-0"><Icon d={UP_RIGHT} className="h-4 w-4" /></span>
+                    <span className="min-w-0">{arkOldAgeHabit(old.habit, words, locale)}</span>
+                </p>
+            ) : null}
+            <p className="flex items-start gap-2 text-[13px] font-semibold leading-[18px]" style={reaching ? {color: WARM} : undefined} data-testid="ark-survival-reach" data-reaching={reaching ? "1" : "0"}>
+                <span className={`mt-px shrink-0 ${reaching ? "" : "text-white/60"}`}><Icon d={reaching ? PAW : SHIELD} className="h-3.5 w-3.5" fill={reaching} /></span>
+                <span className={`min-w-0 ${reaching ? "" : "text-white/65"}`}>{arkOldAgeRightNow(old.reachNames, old.riskOneIn, words, locale)}</span>
+            </p>
+        </>
+    );
+}
+
+export function ArkSurvivalCard({survival, onTrial, words = MATCH_WORDS_EN, locale = "en"}: {
+    survival: ArkSurvival;
+    /** Sends `survival.ask` as the person's own message in its chat; absent: no button. */
+    onTrial: ((ask: string) => void) | null;
+    /** IOS-PANEL: the apps' own words for the chance of reaching old age (English outside the app). */
+    words?: MatchWords;
+    locale?: string;
+}) {
+    const old = survival.oldAge ?? null;
+    const tone = old ? arkOldAgeTone(old.now) : arkSurvivalTone(survival.now);
     const tint = TINT[tone];
     return (
         <section
-            aria-label={survival.title}
+            aria-label={old ? words.oldAgeTitle : survival.title}
             className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
             style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
             data-testid="ark-survival"
             data-tone={tone}
+            data-view={old ? "old-age" : "next-day"}
         >
+            {old ? <OldAgeLines old={old} words={words} locale={locale} tint={tint} /> : <NextDayLines survival={survival} tint={tint} />}
+            {onTrial ? <TrialButton label={survival.button} onClick={() => onTrial(survival.ask)} /> : null}
+            {old ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{words.oldAgeHow}</p> : survival.how ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{survival.how}</p> : null}
+        </section>
+    );
+}
+
+/** An older server: the next Ark day's chance, with a Trial today, who can reach it and what a Trial cuts. */
+function NextDayLines({survival, tint}: {survival: ArkSurvival; tint: string}) {
+    return (
+        <>
             <h3 className={FOCUS_HEADING}>{survival.title}</h3>
             <p className="flex items-baseline gap-2.5">
                 <span className="grid h-[22px] w-[22px] shrink-0 translate-y-1 place-items-center" style={{color: tint}}><Icon d={HEART} className="h-[18px] w-[18px]" fill /></span>
@@ -95,9 +147,7 @@ export function ArkSurvivalCard({survival, onTrial}: {survival: ArkSurvival; /**
                 </p>
             ) : null}
             {survival.cutText ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-survival-cut">{survival.cutText}</p> : null}
-            {onTrial ? <TrialButton label={survival.button} onClick={() => onTrial(survival.ask)} /> : null}
-            {survival.how ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{survival.how}</p> : null}
-        </section>
+        </>
     );
 }
 
@@ -108,6 +158,7 @@ export function ArkSurvivalCard({survival, onTrial}: {survival: ArkSurvival; /**
 export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}: {captureId: string; locale: string; onTaken?: () => void; className?: string}) {
     const {read} = useArkAround(arkAroundCard(captureId), locale);
     const listening = useChatListening();
+    const words = useMatchWords();
     const survival = read?.survival ?? null;
     if (!survival) return null;
     const onTrial = listening
@@ -118,7 +169,7 @@ export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}:
         : null;
     return (
         <div className={className} data-testid="ark-survival-section">
-            <ArkSurvivalCard survival={survival} onTrial={onTrial} />
+            <ArkSurvivalCard survival={survival} onTrial={onTrial} words={words} locale={locale} />
         </div>
     );
 }
@@ -148,9 +199,12 @@ function sendWhenListening(captureId: string, text: string): void {
 export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId: string; locale: string; openChat?: (() => void) | null}) {
     const {read} = useArkAround(arkAroundCard(captureId), locale);
     const listening = useChatListening();
+    const words = useMatchWords();
     const survival = read?.survival ?? null;
     if (!survival) return null;
-    const tone = arkSurvivalTone(survival.now);
+    // (IOS-PANEL: the long view says it here too: the chance of reaching old age, never the next Ark day's 99.9%.)
+    const old = survival.oldAge ?? null;
+    const tone = old ? arkOldAgeTone(old.now) : arkSurvivalTone(survival.now);
     const onTrial = listening || openChat
         ? () => {
             track(survival, "card");
@@ -163,9 +217,9 @@ export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId
             <p className="flex min-w-0 items-center justify-between gap-3 text-[12.5px] font-semibold leading-tight text-ink-100">
                 <span className="flex min-w-0 items-center gap-1.5">
                     <span className="shrink-0" style={{color: TINT[tone]}}><Icon d={HEART} className="h-3.5 w-3.5" fill /></span>
-                    <span className="truncate">{survival.title}</span>
+                    <span className="truncate">{old ? words.oldAgeTitle : survival.title}</span>
                 </span>
-                <span className="shrink-0 font-extrabold text-white" data-testid="ark-card-survival-now">{survival.nowText}</span>
+                <span className="shrink-0 font-extrabold text-white" data-testid="ark-card-survival-now">{old ? arkOldAgeHeadline(old.now, words, locale) : survival.nowText}</span>
             </p>
             {onTrial ? <TrialButton label={survival.button} onClick={onTrial} /> : null}
         </div>
