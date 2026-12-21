@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {parseCaptureSettingLabel} from "@/lib/capture-setting-label";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -28,6 +29,12 @@ function str(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/** "wild" or "zoo" from the capture's latest analysis (iOS `parseSettingTag`); domestic, farm and unknown say nothing. */
+function settingOf(analysis: Row): "wild" | "zoo" | null {
+    const label = parseCaptureSettingLabel({zoo_or_wild: str(analysis.zoo_or_wild), human_context: str(analysis.human_context)});
+    return label === "Wild" ? "wild" : label === "Zoo" ? "zoo" : null;
+}
+
 export async function GET() {
     const supabase = createSupabaseServerClient();
     if (!supabase) return NextResponse.json({error: "Supabase is not configured."}, {status: 503});
@@ -42,7 +49,7 @@ export async function GET() {
     for (let offset = 0; offset < MAX_CARDS; offset += PAGE) {
         const {data, error} = await service
             .from("captures")
-            .select("id, title, created_at, captured_at, analysis_results!inner(species_profile_id, animal_name, completed_at, error_message)")
+            .select("id, title, created_at, captured_at, analysis_results!inner(species_profile_id, animal_name, completed_at, error_message, zoo_or_wild, human_context)")
             .eq("user_id", user.id)
             .eq("status", "ready")
             .is("merged_into_capture_id", null)
@@ -67,7 +74,9 @@ export async function GET() {
             species,
             animal: str(analysis.animal_name) ?? "",
             nickname: str(row.title)?.slice(0, 40).trim() ?? null,
-            capturedAt: str(row.captured_at) ?? str(row.created_at)
+            capturedAt: str(row.captured_at) ?? str(row.created_at),
+            // Where it was captured (the side menu's Wild / Zoo chip, iOS `settingTag`): only those two are said.
+            setting: settingOf(analysis)
         }];
     });
 
@@ -106,7 +115,8 @@ export async function GET() {
                 animal: card.animal,
                 nickname: card.nickname,
                 slug: slugOf.get(species) ?? null,
-                captured_at: card.capturedAt
+                captured_at: card.capturedAt,
+                setting: card.setting
             };
         }),
         available: true

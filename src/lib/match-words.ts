@@ -265,6 +265,40 @@ export const MATCH_WORDS_EN = {
     /** The chat's around block, said to a screen reader (iOS AssistantMarkdownView). */
     chatAroundDay: "Its day on the Ark",
     chatAroundWho: "Who lives around it on the Ark",
+    // ---- web-panel (2026-12-21): the iOS Ark focus panel's IOS-PANEL words, from the iOS strings ----
+    /** WEB-PANEL (iOS IOS-PANEL 4, 2026-12-21): a live brood's stage in the focus panel's brood row and "Its family", and the time to the next one. */
+    broodPregnant: "Pregnant",
+    broodPregnantDue: "Pregnant · due in about {time}",
+    broodCarryingEggs: "Carrying eggs",
+    broodCarryingEggsLaying: "Carrying eggs · laying in about {time}",
+    broodEggsInNest: "Eggs in the nest: {count}",
+    broodChicksInNest: "Chicks in the nest: {count}",
+    broodHatchingIn: "Hatching in about {time}",
+    broodOnTheirOwnIn: "On their own in about {time}",
+    /** WEB-PANEL (iOS IOS-PANEL 2): the survival card's headline, the chance of reaching old age from the Ark's own record (never 99.5% vs 99.6%). */
+    oldAgeTitle: "Chance of reaching old age",
+    oldAgeAround: "around {percent}",
+    oldAgeUnder: "under {percent}",
+    oldAgeOver: "over {percent}",
+    oldAgeHabit: "Keep doing Trials: {percent}",
+    oldAgeNowReachRisk: "Right now: {who} can reach it · risk 1 in {oneIn}",
+    oldAgeNowReach: "Right now: {who} can reach it",
+    oldAgeNobody: "Right now: no hunter can reach it",
+    oldAgeHow: "Worked out from the Ark's record of animals taken by hunters, this animal's practice and, for the Trials line, three Trials a week (the most that count). A guide, not a promise.",
+    /** WEB-PANEL (iOS IOS-PANEL 5): "Its rhythm" is its kind's 1-9 cycle against its last 24 hours, with how in sync it was. */
+    syncIn: "In sync {percent}",
+    syncLevelIn: "Level {level} · in sync {percent}",
+    syncKind: "Its kind's rhythm",
+    syncOff: "Off its rhythm",
+    syncCalm: "A calm day: nothing broke its rhythm.",
+    syncOffBecause: "Off its rhythm: {parts}",
+    syncEscapes: "Escapes: {count}",
+    syncAlarms: "Alarms: {count}",
+    syncWarned: "Warned by friends: {count}",
+    syncStrikes: "Strikes: {count}",
+    syncTrialHelps: "A Trial helps it stay out of trouble, escape better and catch food better.",
+    /** WEB-PANEL (iOS IOS-PANEL 1+3): the header's owner line ("Yours" is aroundYours): "By @ada". */
+    focusBy: "By {who}",
 };
 
 export type MatchWords = typeof MATCH_WORDS_EN;

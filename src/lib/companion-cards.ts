@@ -20,6 +20,8 @@ export type CompanionCard = {
     /** The species' icon-art slug. */
     slug: string | null;
     capturedAt: string | null;
+    /** Where it was captured, for the side menu's chip (owner 2026-12-21): only "wild" and "zoo" are said; absent: not known. */
+    setting?: "wild" | "zoo" | null;
 };
 
 function object(value: unknown): Record<string, unknown> | null {
@@ -46,9 +48,16 @@ export function decodeCompanionCards(raw: unknown): CompanionCard[] {
             animal: str(row.animal) ?? "",
             nickname: str(row.nickname),
             slug: str(row.slug),
-            capturedAt: str(row.captured_at)
+            capturedAt: str(row.captured_at),
+            setting: row.setting === "wild" || row.setting === "zoo" ? row.setting : null
         }];
     });
+}
+
+/** The Wild or Zoo chip of a row's card (iOS `ShellSideMenu.settingOf`: the capture the row names); null: none is said. */
+export function companionSettingOf(cards: CompanionCard[], captureId: string | null | undefined): "wild" | "zoo" | null {
+    const id = captureId?.trim().toLowerCase();
+    return (id ? cards.find((card) => card.captureId === id)?.setting : null) ?? null;
 }
 
 /** Your cards of one animal. */
