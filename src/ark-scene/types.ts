@@ -714,6 +714,22 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * the group (`group`'s animal, where drawn) and walks away; the group bunches facing it. Once per `key`. Scene only.
      */
     huntAbandoned?: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>) => void;
+    /**
+     * HOTSPOT-STAGING (`hotspots/`): the hotspots in use now (water at dawn and dusk, fruit and nectar trees in the morning,
+     * roosts before sleep, display grounds at dawn; `anyHour`: every one), each with who is drawn there now (ids, nearest
+     * first). A read model of the kinds' own data and the engine's homes: nothing moves.
+     */
+    hotspots?: (o?: {anyHour?: boolean}) => Promise<ArkHotspotNow[]>;
+    /**
+     * HOTSPOT-STAGING: the camera's pick at a hotspot: the pair whose real history (`/api/ark/pair-history`) makes the best
+     * moment (a fresh one first, one not shown yet), acted by the drawn animals for a few seconds (`hotspot-beats.ts`), the
+     * others at a waterhole drinking; then let go where they stand. Scene only. `camera` (default on): the view frames the
+     * two. Null: no hotspot with two there now (or reduced motion).
+     */
+    stageHotspot?: (o?: {anyHour?: boolean; spot?: string | null; camera?: boolean; shot?: import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null}) => Promise<ArkHotspotStaged | null>;
+    /** HOTSPOT-STAGING: the camera's pick only (the hotspot, the pair, the beat and the line), nothing staged: the director
+     *  goes there first and then stages it (`stageHotspot({shot})`). */
+    pickHotspot?: (o?: {anyHour?: boolean; spot?: string | null}) => Promise<import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null>;
     /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
     drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
@@ -1312,3 +1328,8 @@ export type ArkPhotoApi = {
     /** The photo, drawn once at up to `scale` times the screen's pixels and cut to `aspect` (width / height; null: as is). */
     capture: (options: {aspect: number | null; scale: number}) => HTMLCanvasElement;
 };
+
+/** HOTSPOT-STAGING: a hotspot in use, as `ArkSceneHandle.hotspots` lists it. */
+export type ArkHotspotNow = {id: string; type: "water" | "fruit" | "nectar" | "roost" | "lek"; x: number; z: number; members: number; near: string[]; inHours: boolean; inHoursIn: number};
+/** HOTSPOT-STAGING: what `ArkSceneHandle.stageHotspot` staged: the shot (`hotspots/scene-hotspots.ts`), when, who acts what, for how long (s). */
+export type ArkHotspotStaged = import("@/ark-scene/hotspots/scene-hotspots").HotspotShot & {atMs: number; staged: Array<{id: string; beat: import("@/ark-scene/hotspot-beats").HotspotBeatKind}>; seconds: number};
