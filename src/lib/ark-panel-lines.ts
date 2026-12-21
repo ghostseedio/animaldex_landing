@@ -4,13 +4,15 @@
  *   old age    "Chance of reaching old age: around 35%", "Keep doing Trials: around 41%", "Right now: Saltwater Crocodile can reach it · risk 1 in 167"
  *              (iOS `ArkSurvivalCopy`; the server sends numbers in `survival.old_age`, the words are the apps' own, `oldAge*` match words)
  *   rhythm     "Level 16 · in sync 64%", "Off its rhythm: Escapes: 2 · Alarms: 3", and the chart's geometry (iOS `ArkFocusExtrasCopy.why`, `ArkFocusSyncChart`)
- *   broods     "Pregnant · due in about 3 hours", "Carrying eggs · laying in about 2 days", "Eggs in the nest: 4", "Chicks in the nest: 3", and
- *              "Hatching in about 3 hours" / "On their own in about 2 days" under them (iOS `ArkFocusBrood.stageHead` / `nextStep`)
+ *   broods     "Pregnant · due in about 3 hours", "Carrying eggs · laying in about 2 days", "Eggs in the nest: 4" / "Eggs: 4", "Chicks in the nest: 3" / "Young: 3", and
+ *              "Hatching in about 3 hours" / "On their own in about 2 days" under them (iOS `ArkFocusBrood.stageHead` / `nextStep` / `line`);
+ *              its family: "Eggs in the nest: 4 · Young: 2 · Grandchildren: 1 · Alive now: 2" (iOS `ArkFocusOriginSection.family`)
  *   owner      the header's "Yours" / "By @ada" (iOS `ArkFocusPanel.ownerLine`)
  */
 
-import {arkAroundBroodAsBrood, type ArkAroundBrood, type ArkOldAge, type ArkRhythmSync, type ArkSyncHard} from "@/lib/ark-around-me";
-import {arkBroodCardLine, arkBroodWords, fillBroodWords, type ArkBroodCardLine, type ArkBroodWords} from "@/lib/ark-broods";
+import type {ArkAroundBrood, ArkOldAge, ArkRhythmSync, ArkSyncHard} from "@/lib/ark-around-me";
+import type {ArkBroodCardLine} from "@/lib/ark-broods";
+import type {ArkLineage} from "@/lib/ark-thrive";
 import {arkCareSpan} from "@/lib/ark-care-gifts";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkBringerLabel, type ArkLife} from "@/lib/ark-life";
@@ -190,7 +192,12 @@ export function arkSyncGeometry(sync: Pick<ArkRhythmSync, "levels" | "ideal" | "
 
 // -- Eggs, pregnancy and broods ---------------------------------------------------------------------------------------------------
 
-export type ArkBroodStageWords = Pick<MatchWords, "broodPregnant" | "broodPregnantDue" | "broodCarryingEggs" | "broodCarryingEggsLaying" | "broodEggsInNest" | "broodChicksInNest" | "broodHatchingIn" | "broodOnTheirOwnIn">;
+export type ArkBroodStageWords = Pick<
+    MatchWords,
+    | "broodPregnant" | "broodPregnantDue" | "broodCarryingEggs" | "broodCarryingEggsLaying" | "broodEggsInNest" | "broodChicksInNest" | "broodHatchingIn" | "broodOnTheirOwnIn"
+    | "broodEggsAll" | "broodYoungAll" | "broodEggsLeft" | "broodYoungLeft" | "broodCarried"
+    | "broodTakenBy" | "broodDidNotSurvive" | "broodDidNotSettle" | "broodIndependent" | "broodNestFailed" | "broodFailed" | "broodParentLost"
+>;
 
 /** The Ark day now, worked on from the read's (an Ark day is 14/365 of a real day), so "laying in about 3 hours" counts down between reads. */
 export function arkAroundDayNow(read: {arkDay: number | null; asOf: number}, nowMs: number = Date.now()): number | null {
@@ -208,26 +215,14 @@ function unlaid(brood: Pick<ArkAroundBrood, "stage" | "outcome" | "laidArkDay">,
     return brood.stage === "egg" && brood.outcome === null && brood.laidArkDay !== null && arkDay !== null && brood.laidArkDay > arkDay;
 }
 
-/** What a live brood says when it is neither "nest" eggs nor chicks: the web card's own wording of the count ("9 eggs", "4 young"). */
-export type ArkBroodCountWords = {eggs: (count: number) => string; young: (count: number) => string};
-
-export function arkBroodCountWords(words: ArkBroodWords | null | undefined, locale: string): ArkBroodCountWords {
-    const w = arkBroodWords(words);
-    const n = (value: number) => value.toLocaleString(locale || "en");
-    return {
-        eggs: (count) => fillBroodWords(w.eggsAll, {start: n(count)}, {start: count}, locale),
-        young: (count) => fillBroodWords(w.youngAll, {start: n(count)}, {start: count}, locale)
-    };
-}
-
 /**
- * The stage it is in, as the owner reads it: "Pregnant · due in about T", "Carrying eggs · laying in about T", "Eggs in the nest: N",
- * "Chicks in the nest: N". `timed` adds the time to the next step (the brood row says it on its second line instead, `arkBroodNextStep`).
- * Null once it has ended.
+ * The stage it is in, as the owner reads it (iOS `ArkFocusBrood.stageHead`): "Pregnant · due in about T", "Carrying eggs · laying in about T",
+ * "Eggs in the nest: N" or "Eggs: N", "Chicks in the nest: N" or "Young: N". `timed` adds the time to the next step (the brood row says it on its
+ * second line instead, `arkBroodNextStep`). Null once it has ended.
  */
-export function arkBroodStageHead(brood: ArkAroundBrood, options: {arkDay: number | null; timed: boolean; words: ArkBroodStageWords; counts: ArkBroodCountWords; locale: string}): string | null {
+export function arkBroodStageHead(brood: ArkAroundBrood, options: {arkDay: number | null; timed: boolean; words: ArkBroodStageWords; locale: string}): string | null {
     if (brood.outcome !== null) return null;
-    const {arkDay, timed, words, counts, locale} = options;
+    const {arkDay, timed, words, locale} = options;
     const n = (value: number) => value.toLocaleString(locale || "en");
     if (brood.stage === "carried") {
         const time = timed ? spanUntil(brood.nextArkDay, arkDay, locale) : null;
@@ -237,8 +232,8 @@ export function arkBroodStageHead(brood: ArkAroundBrood, options: {arkDay: numbe
         const time = timed ? spanUntil(brood.laidArkDay, arkDay, locale) : null;
         return time ? say(words.broodCarryingEggsLaying, {time}) : words.broodCarryingEggs;
     }
-    if (brood.stage === "egg") return brood.care === "nest" ? say(words.broodEggsInNest, {count: n(brood.count)}) : counts.eggs(brood.count);
-    if (brood.stage === "young") return brood.taxonClass === "Aves" && brood.care === "nest" ? say(words.broodChicksInNest, {count: n(brood.count)}) : counts.young(brood.count);
+    if (brood.stage === "egg") return say(brood.care === "nest" ? words.broodEggsInNest : words.broodEggsAll, {count: n(brood.count)});
+    if (brood.stage === "young") return say(brood.taxonClass === "Aves" && brood.care === "nest" ? words.broodChicksInNest : words.broodYoungAll, {count: n(brood.count)});
     return null;
 }
 
@@ -250,26 +245,75 @@ export function arkBroodNextStep(brood: ArkAroundBrood, options: {arkDay: number
 }
 
 /**
- * One brood's two lines in the focus panel (iOS `ArkFocusBrood.line`): a live brood says its stage and the time to the next one; an ended one,
- * and the notes about what became of the others, are the card's own (`arkBroodCardLine`).
+ * One brood's two lines in the focus panel (iOS `ArkFocusBrood.line`): a live brood says its stage and the time to the next one; an ended one says how
+ * many it started with and how many are left ("Eggs: 9 · 7 left", "Young: 4"); then what the record says became of the others (who took them, how
+ * many did not survive or settle, a nest that failed), at most three notes, never a cause made up.
  */
-export function arkBroodPanelLine(
-    brood: ArkAroundBrood,
-    options: {arkDay: number | null; broodWords: ArkBroodWords | null | undefined; words: ArkBroodStageWords; locale: string; article: (name: string) => string}
-): ArkBroodCardLine {
-    const {arkDay, broodWords, words, locale, article} = options;
-    const staged = arkBroodStageHead(brood, {arkDay, timed: true, words, counts: arkBroodCountWords(broodWords, locale), locale});
+export function arkBroodPanelLine(brood: ArkAroundBrood, options: {arkDay: number | null; words: ArkBroodStageWords; locale: string}): ArkBroodCardLine {
+    const {arkDay, words, locale} = options;
+    const n = (value: number) => value.toLocaleString(locale || "en");
+    const independent = brood.outcome === "independent" ? brood.recruited ?? brood.count : null;
+    const left = independent ?? brood.count;
+    const staged = arkBroodStageHead(brood, {arkDay, timed: true, words, locale});
+    let head: string;
+    if (staged) head = staged;
+    else if (brood.stage === "carried") head = say(words.broodCarried, {count: n(brood.start)});
+    else if (brood.stage === "egg") head = left >= brood.start ? say(words.broodEggsAll, {count: n(brood.start)}) : say(words.broodEggsLeft, {start: n(brood.start), left: n(left)});
+    else head = left >= brood.stageCount ? say(words.broodYoungAll, {count: n(brood.stageCount)}) : say(words.broodYoungLeft, {start: n(brood.stageCount), left: n(left)});
+    const notes: string[] = [];
     const next = arkBroodNextStep(brood, {arkDay, words, locale});
-    return arkBroodCardLine(arkAroundBroodAsBrood(brood), broodWords, locale, article, arkDay, {head: staged, next});
+    if (next) notes.push(next);
+    if (brood.outcome === "failed" || brood.outcome === "eaten") notes.push((brood.losses[0]?.stage ?? brood.stage) === "egg" ? words.broodNestFailed : words.broodFailed);
+    else if (brood.outcome === "parent_lost") notes.push(words.broodParentLost);
+    const taken: Array<[string, number]> = [];
+    let died = 0;
+    let unsettled = 0;
+    for (const loss of brood.losses) {
+        if (loss.cause === "taken" && loss.hunter) {
+            const at = taken.findIndex(([hunter]) => hunter === loss.hunter);
+            if (at >= 0) taken[at][1] += loss.count;
+            else taken.push([loss.hunter, loss.count]);
+        } else if (loss.cause === "did_not_survive") died += loss.count;
+        else if (loss.cause === "unsettled") unsettled += loss.count;
+    }
+    for (const [hunter, count] of taken) notes.push(say(words.broodTakenBy, {hunter, count: n(count)}));
+    if (died > 0) notes.push(say(words.broodDidNotSurvive, {count: n(died)}));
+    if (unsettled > 0) notes.push(say(words.broodDidNotSettle, {count: n(unsettled)}));
+    if (independent !== null && independent > 0) notes.unshift(say(words.broodIndependent, {count: n(independent)}));
+    return {head, notes: notes.slice(0, 3)};
 }
 
-/** "Eggs in the nest: 4 · Young: 2": its live broods first (eggs, chicks, a pregnancy), without the time to the next step. */
-export function arkBroodFamilyParts(broods: ArkAroundBrood[], options: {arkDay: number | null; broodWords: ArkBroodWords | null | undefined; words: ArkBroodStageWords; locale: string}): string[] {
-    const counts = arkBroodCountWords(options.broodWords, options.locale);
+/** "Eggs in the nest: 4 · Pregnant": its live broods first (eggs, chicks, a pregnancy), without the time to the next step. */
+export function arkBroodFamilyParts(broods: ArkAroundBrood[], options: {arkDay: number | null; words: ArkBroodStageWords; locale: string}): string[] {
     return broods.flatMap((brood) => {
-        const head = arkBroodStageHead(brood, {arkDay: options.arkDay, timed: false, words: options.words, counts, locale: options.locale});
+        const head = arkBroodStageHead(brood, {arkDay: options.arkDay, timed: false, words: options.words, locale: options.locale});
         return head ? [head] : [];
     });
+}
+
+export type ArkFamilyWords = ArkBroodStageWords & Pick<MatchWords, "familyGrand" | "familyLater" | "familyLiving" | "familyNoYoung">;
+
+/**
+ * "Its family" (iOS `ArkFocusOriginSection.family`): its live broods first, then the young that are animals already, each its own piece, one line:
+ * "Eggs in the nest: 4 · Young: 2 · Grandchildren: 1 · Alive now: 2". Null: no lineage read and no brood, so no row; "No young yet" only when
+ * there is truly nothing.
+ */
+export function arkFamilyLine(
+    broods: ArkAroundBrood[],
+    lineage: Pick<ArkLineage, "young" | "grandchildren" | "later" | "living"> | null | undefined,
+    options: {arkDay: number | null; words: ArkFamilyWords; locale: string}
+): string | null {
+    const {words, locale} = options;
+    const n = (value: number) => value.toLocaleString(locale || "en");
+    const parts = arkBroodFamilyParts(broods, options);
+    if (lineage) {
+        if (lineage.young > 0) parts.push(say(words.broodYoungAll, {count: n(lineage.young)}));
+        if (lineage.grandchildren > 0) parts.push(say(words.familyGrand, {count: n(lineage.grandchildren)}));
+        if (lineage.later > 0) parts.push(say(words.familyLater, {count: n(lineage.later)}));
+        if (lineage.living > 0) parts.push(say(words.familyLiving, {count: n(lineage.living)}));
+    }
+    if (parts.length === 0) return lineage ? words.familyNoYoung : null;
+    return parts.join(" \u00b7 ");
 }
 
 // -- The header's owner line --------------------------------------------------------------------------------------------------------

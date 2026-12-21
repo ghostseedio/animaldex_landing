@@ -2,7 +2,7 @@
 
 import {arkIsHuman} from "@/lib/ark-human";
 import {ARK_KEPT_OFF, arkKeptLines, isArkLeftKind, readArkKeptFlags, type ArkKeptFlags} from "@/lib/ark-kept";
-import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import React, {Suspense, lazy, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
@@ -15,7 +15,7 @@ import {ArkBringerNames, ArkBroughtByFounder, ArkFounderLink, ArkFounderStoryBlo
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {ARK_GUIDE_DANGER, arkGuideLabel, arkGuideWords} from "@/lib/ark-guide-words";
 import {useArkGuideDanger} from "@/lib/ark-guide";
-import {arkLineageHasAny, arkLineageLine, arkThriveWords} from "@/lib/ark-thrive";
+import {arkLineageHasAny, arkThriveWords} from "@/lib/ark-thrive";
 import {ARK_ACTIVITY_ENGLISH, ARK_CARD_ENGLISH, arkRecordNoteFromLife, arkStatusSignature, arkStatusText, type ArkAnimalStatus, type ArkRecordNote} from "@/lib/ark-animal-status";
 import {arkHumanDays} from "@/lib/ark-human-time";
 import {arkIndexNumber, decodeArkSpeciesCard, type ArkSpeciesCard} from "@/lib/ark-species-card";
@@ -61,11 +61,16 @@ const ArkCardPower = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card
 /** The capture's setting chip, or "Born on the Ark" (owner 12-04): lazy, as the photo block is. */
 const ArkCardSetting = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-setting"));
 
-/** Its day (lane ark-its-day): loaded only when opened. */
-const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day"));
+/**
+ * Its day (lane ark-its-day), loaded only when opened. PARITY-GAPS: for a kind with a rhythm cycle it is the focus panel's own "Its rhythm" block
+ * (the server's read, iOS's merged "Its rhythm / Its day"); the scene's bands stay for a kind with none.
+ */
+const ArkCardRhythm = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-rhythm"));
+/** "Its family" in the life story: the focus panel's own family line (live broods, then the lineage's pieces), in iOS's words. */
+const ArkCardFamily = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-family"));
 /** Care from visitors (GIFTS-CARE, decision 387): what was given and what the reader could give; lazy, nothing while the server's switch is off. */
 const ArkCardCare = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-care"));
-// BROODS: a parent's brood line ("9 eggs · 7 left"), from the engine's brood read; nothing while its switch is off.
+// BROODS: a parent's brood, the focus panel's own section (PARITY-GAPS: "Eggs in the nest: 4", "Eggs: 9 · 7 left"), from the any-animal read; nothing with no brood.
 const ArkCardBrood = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-brood"));
 /** Gather its neighbours (lane gather-srv, behind `ark_gatherings`): the owner's own, under More. */
 const ArkGatheringEntry = lazy(() => import("@/components/ark/ark-gathering-entry"));
@@ -325,8 +330,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const {headingRef, onKeyDown} = useCardFocus(animal.id, focusOnOpen, onClose);
     // A species with no Ark model (A13): the stand-in figure, said so, and no Talk page to send to.
     const placeholder = animal.placeholder === true || isArkPlaceholderSlug(animal.model_slug);
-    // BROODS: "a Grey Heron" in the reader's words, for who took a brood's eggs or young.
-    const broodArticle = useCallback((name: string) => withArticle(name, words), [words]);
     const facts = lifeFacts(animal, life, arkDay, locale, words.formerVoyager, named);
     // An ancestor's photo only on an animal born on the Ark, its own only on one that arrived; never one unlabelled.
     const shownPhoto = arkPhotoShownOn(photo, facts.born);
@@ -593,7 +596,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         ) : null}
                         {placeholder ? null : <Suspense fallback={null}><ArkCardCare animalId={animal.id} words={words.care} locale={locale} /></Suspense>}
                         {/* BROODS (docs/ark/broods.md 7): its clutch or litter as the record has it: how many, how many left, who took them. */}
-                        {placeholder ? null : <Suspense fallback={null}><ArkCardBrood animalId={animal.id} words={words.broods} locale={locale} article={broodArticle} /></Suspense>}
+                        {placeholder ? null : <Suspense fallback={null}><ArkCardBrood animalId={animal.id} locale={locale} /></Suspense>}
                         {/* Life so far: its newest recorded moment; the whole list opens in its life story. */}
                         {lifeSoFarProps && !storyOpen ? <Suspense fallback={null}><ArkLifeSoFar part="line" {...lifeSoFarProps} onOpen={onStory} /></Suspense> : null}
                         {lives && animal.mine ? <ArkLivesRow entry={lives.entry} words={lives.words} locale={locale} cost={lives.cost} onRestored={lives.onRestored} heartsInHeader /> : null}
@@ -622,7 +625,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
 
                 {dayShown ? (
                     <Suspense fallback={<p className="mt-2 h-24 text-[11.5px] italic text-ink-400 md:pl-[3.75rem]">{words.card.dayWorking}</p>}>
-                        <ArkItsDay id={animal.id} scene={scene} words={words} locale={locale} onClose={() => setDayOpen(null)} />
+                        <ArkCardRhythm animalId={animal.id} isMine={animal.mine} scene={scene} words={words} locale={locale} onClose={() => setDayOpen(null)} />
                     </Suspense>
                 ) : null}
                 {storyOpen ? <ArkLifeStory animal={animal} life={life} state={state} facts={facts} words={words} locale={locale} rest={restWords} lifeSoFar={lifeSoFarProps ? <Suspense fallback={null}><ArkLifeSoFar part="list" {...lifeSoFarProps} /></Suspense> : null} /> : null}
@@ -650,7 +653,7 @@ function ArkLifeStory({animal, life, state, facts, words, locale, rest = null, l
         };
     }, [keptPlace]);
     const kept = arkKeptLines(animal, keptFlags, facts.born);
-    const rows: Array<[string, React.ReactNode]> = [];
+    const rows: Array<[string, React.ReactNode] | React.ReactElement> = [];
     if (facts.generation !== null) rows.push([w.generation, facts.generation > 0 ? fillArkWords(w.generationBorn, {n: facts.generation}) : w.generationArrived]);
     // (An arrival's days aboard are not its age: the life block says that, from its lifespan.)
     if (facts.ageDays !== null && facts.born) rows.push([w.age, ageText(facts.ageDays, words, locale)]);
@@ -676,9 +679,10 @@ function ArkLifeStory({animal, life, state, facts, words, locale, rest = null, l
         const detail = last ? ` · ${fillArkWords(w.lastMeal, {prey: withArticle(last.prey, words)})}${last.phrase ? ` (${fillArkWords(w.dietSays, {phrase: last.phrase})})` : ""}` : "";
         rows.push([w.meals, `${life.meals.toLocaleString(locale)}${detail}`]);
     }
-    // Its family line by generation when the server counts it (captures + thrive), else the young it raised.
-    if (life?.lineage) rows.push([w.lineage, arkLineageLine(life.lineage, w, locale)]);
-    else if (life) rows.push([w.young, life.young_raised > 0 ? life.young_raised.toLocaleString(locale) : w.noYoung]);
+    // Its family, as the focus panel says it (PARITY-GAPS): its live broods, then the lineage's pieces ("Young: 2 · Grandchildren: 1 · Alive now: 2"), one line.
+    // A server that does not count the lineage says the young it raised.
+    if (life) rows.push(<ArkCardFamily key="family" animalId={animal.id} life={life} locale={locale} />);
+    if (life && !life.lineage) rows.push([w.young, life.young_raised > 0 ? life.young_raised.toLocaleString(locale) : w.noYoung]);
     if (life && life.milestones.count > 0) rows.push([w.milestones, fillArkWords(w.milestonesValue, {count: life.milestones.count.toLocaleString(locale)})]);
     // Its line, further back than its parents (the third generation on).
     if (facts.born && (facts.generation ?? 0) >= 2 && life?.ancestor_brought_by) {
@@ -694,12 +698,16 @@ function ArkLifeStory({animal, life, state, facts, words, locale, rest = null, l
             <ArkStoryLine state={state} born={facts.born} hatched={facts.hatched} story={facts.story} capture={facts.source === "capture"} founder={facts.founder} words={words} />
             {lifeSoFar}
             <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2 xl:grid-cols-4" data-testid={arkLineageHasAny(facts.lineage) ? "ark-card-lineage" : undefined}>
-                {rows.map(([label, value]) => (
-                    <div key={label} className="flex min-w-0 gap-2 border-b border-line-300/60 pb-1.5">
-                        <dt className="w-[6.5rem] shrink-0 text-ink-400">{label}</dt>
-                        <dd className="min-w-0 font-semibold text-ink-100">{value}</dd>
-                    </div>
-                ))}
+                {rows.map((row) => {
+                    if (!Array.isArray(row)) return <Suspense key={row.key} fallback={null}>{row}</Suspense>;
+                    const [label, value] = row;
+                    return (
+                        <div key={label} className="flex min-w-0 gap-2 border-b border-line-300/60 pb-1.5">
+                            <dt className="w-[6.5rem] shrink-0 text-ink-400">{label}</dt>
+                            <dd className="min-w-0 font-semibold text-ink-100">{value}</dd>
+                        </div>
+                    );
+                })}
             </dl>
         </div>
     );

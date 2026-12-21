@@ -30,6 +30,7 @@ import {formatScenarioFamilyLabel, normalizeScenarioFamily} from "@/lib/matchup-
 import {logDevPerfEvent, timeDevAsync, timeDevStep} from "@/lib/dev-request-timing";
 import {devCacheTtlMs, withServerMemoryCache} from "@/lib/server-memory-cache";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
+import {fillPosterIndexedCounts, rememberPosterIndexedCounts} from "@/data/poster-indexed-counts";
 import {animalLevel} from "@/lib/animal-level";
 import {
     DISCOVER_ACTIVITY_MIN_NOVELTY,
@@ -1941,7 +1942,12 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
         buildSpeciesHrefResolver()
     ]);
 
-    const captures = feedRows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
+    const mappedCaptures = feedRows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
+    // DISCOVER-INDEXED (as iOS): the poster's Indexed count rides only in `discover_feed_items_v2`. Note the counts it carried (the ranking strip under a post reuses
+    // them); a page that came from the v1 feed has none, so one batched read fills it. A v2 page is not read again: a poster without a stats row is null there by design.
+    let captures = mappedCaptures;
+    if (rankedFromFeedItems) rememberPosterIndexedCounts(mappedCaptures);
+    else captures = await fillPosterIndexedCounts(mappedCaptures);
     const alignments = ((alignmentResult.data ?? []) as unknown as QueryRow[]).map(mapAlignmentRow);
     const fusions = ((fusionResult.data ?? []) as unknown as QueryRow[]).map(mapFusionRow);
     // 3.2 Debates replace battles: an old battle post is no longer in the feed
@@ -2234,7 +2240,9 @@ export async function getDiscoverRankingSiblings(options: {
     }
 
     const hasMore = (data as unknown as QueryRow[]).length > limit;
-    const page = deduped.slice(0, limit);
+    // DISCOVER-INDEXED (PARITY-GAPS, as iOS): these are `discover_feed_v1` rows, which do not carry the poster's Indexed count, so each collector's header
+    // ("@user · N indexed") had none. One batched `public_user_profile_stats_v1` read fills the page, cached per poster for 15 minutes.
+    const page = await fillPosterIndexedCounts(deduped.slice(0, limit));
 
     // Pin the seed capture to the front on the first page so horizontal swipe starts on the focused post.
     if (offset === 0) {

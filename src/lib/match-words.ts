@@ -310,6 +310,23 @@ export const MATCH_WORDS_EN = {
     syncTrialHelps: "A Trial helps it stay out of trouble, escape better and catch food better.",
     /** WEB-PANEL (iOS IOS-PANEL 1+3): the header's owner line ("Yours" is aroundYours): "By @ada". */
     focusBy: "By {who}",
+    /** PARITY-GAPS (iOS ArkFocusExtrasCopy): a brood's counts and "Its family" said as iOS says them: "Eggs: 9", "Young: 4", "Taken by Grey Heron: 2", "Grandchildren: 3". */
+    broodEggsAll: "Eggs: {count}",
+    broodYoungAll: "Young: {count}",
+    broodEggsLeft: "Eggs: {start} \u00b7 {left} left",
+    broodYoungLeft: "Young: {start} \u00b7 {left} left",
+    broodCarried: "Carrying young: {count}",
+    broodTakenBy: "Taken by {hunter}: {count}",
+    broodDidNotSurvive: "Did not survive: {count}",
+    broodDidNotSettle: "Did not settle: {count}",
+    broodIndependent: "Now on their own: {count}",
+    broodNestFailed: "The nest failed",
+    broodFailed: "The brood did not survive",
+    broodParentLost: "Lost with its parent",
+    familyGrand: "Grandchildren: {count}",
+    familyLater: "Later generations: {count}",
+    familyLiving: "Alive now: {count}",
+    familyNoYoung: "No young yet",
 };
 
 export type MatchWords = typeof MATCH_WORDS_EN;

@@ -46,7 +46,7 @@ import ArkFocusPeril from "@/components/ark/ark-focus-peril";
 import {ArkFocusPostSection} from "@/components/ask-animaldex/animal-post-entry";
 import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusRarityNote} from "@/components/ark/ark-focus-extras";
-import {ArkFocusLiveRhythm, ArkFocusSyncChart, ArkFocusSyncSummary} from "@/components/ark/ark-focus-live-rhythm";
+import {ArkFocusLiveRhythm, ArkFocusSyncSection} from "@/components/ark/ark-focus-live-rhythm";
 import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
 import {arkAroundDayNow} from "@/lib/ark-panel-lines";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
@@ -444,14 +444,7 @@ function Rhythm({rhythm, live, speciesProfileId, band, words, locale, captureId}
     // day (in / slightly / out of rhythm, its tempo, "kept well by Trials") and the notes under it said, so those are for kinds with no cycle yet.
     const sync = live?.sync ?? null;
     if (live && sync) {
-        return (
-            <Section title={words.focusRhythm} testId="ark-focus-rhythm">
-                <div className="flex flex-col gap-2.5" data-sync="1">
-                    <ArkFocusSyncSummary sync={sync} level={level} isMine={captureId !== null} words={words} locale={locale} />
-                    <ArkFocusSyncChart rhythm={live} sync={sync} words={words} locale={locale} />
-                </div>
-            </Section>
-        );
+        return <ArkFocusSyncSection live={live} sync={sync} level={level} isMine={captureId !== null} words={words} locale={locale} />;
     }
     const day = rhythm ? arkFocusRhythmDayFor(rhythm, band) : null;
     const {showsKept, trialBringsBack} = rhythm ? arkFocusRhythmKept(rhythm, band) : {showsKept: false, trialBringsBack: false};
@@ -601,7 +594,7 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
             case "care":
                 return <FocusCare key={section} animalId={subject.animalId} bundle={bundle} locale={locale} />;
             case "brood":
-                return <FocusBroodSection key={section} broods={read?.broods ?? []} arkDay={read ? arkAroundDayNow(read) : null} bundle={bundle} locale={locale} words={words} />;
+                return <FocusBroodSection key={section} broods={read?.broods ?? []} arkDay={read ? arkAroundDayNow(read) : null} locale={locale} words={words} />;
             case "lifeSoFar":
                 return UUID.test(subject.animalId) ? (
                     <div key={section} data-testid="ark-focus-life-so-far">

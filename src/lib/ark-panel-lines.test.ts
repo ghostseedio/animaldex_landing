@@ -9,7 +9,7 @@ import {ArkSurvivalCard} from "@/components/ark/ark-survival-card";
 import {decodeArkAroundMe, decodeArkOldAge, decodeArkSurvival, decodeRhythmSync, type ArkAroundBrood, type ArkRhythmSync} from "@/lib/ark-around-me";
 import {ARK_FOCUS_SECTIONS, arkFocusSubtitle} from "@/lib/ark-focus";
 import {
-    arkAroundDayNow, arkBroodFamilyParts, arkBroodNextStep, arkBroodPanelLine, arkBroodStageHead, arkBroodCountWords, arkFocusOwnerLine, arkFocusOwnerWho, arkOldAgeHabit,
+    arkAroundDayNow, arkBroodFamilyParts, arkBroodNextStep, arkBroodPanelLine, arkBroodStageHead, arkFamilyLine, arkFocusOwnerLine, arkFocusOwnerWho, arkOldAgeHabit,
     arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone, arkSyncGeometry, arkSyncHardLine, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough,
     arkSyncTone, arkSyncWhy
 } from "@/lib/ark-panel-lines";
@@ -242,11 +242,47 @@ test("RHYTHM-HONEST: the words exist in all 45 languages with their placeholders
     }
 });
 
+test("PARITY-GAPS: iOS's brood counts and family pieces exist in all 45 languages with their placeholders, from the iOS catalog", () => {
+    const keys = [
+        "broodEggsAll", "broodYoungAll", "broodEggsLeft", "broodYoungLeft", "broodCarried", "broodTakenBy", "broodDidNotSurvive", "broodDidNotSettle", "broodIndependent",
+        "broodNestFailed", "broodFailed", "broodParentLost", "familyGrand", "familyLater", "familyLiving", "familyNoYoung"
+    ] as const;
+    const files = ["en", "id", ...readdirSync(path.join(process.cwd(), "src/data/locales/ark")).map((name) => name.replace(/\.json$/, ""))];
+    assert.equal(files.length, 45);
+    for (const lang of files) {
+        const file = lang === "en" || lang === "id" ? `src/data/locales/${lang}.json` : `src/data/locales/ark/${lang}.json`;
+        const match = (JSON.parse(read(file)) as {companions: {ark: {match: Record<string, string>}}}).companions.ark.match;
+        for (const key of keys) {
+            assert.ok(typeof match[key] === "string" && match[key].length > 0, `${lang}.${key}`);
+            assert.deepEqual((match[key].match(/\{\w+\}/g) ?? []).sort(), (W[key].match(/\{\w+\}/g) ?? []).sort(), `${lang}.${key} placeholders`);
+        }
+    }
+    // German says it as iOS does ("Eier: 9"), not the web card's old plural.
+    const de = (JSON.parse(read("src/data/locales/ark/de.json")) as {companions: {ark: {match: Record<string, string>}}}).companions.ark.match;
+    assert.equal(de.broodEggsAll, "Eier: {count}");
+    assert.equal(de.familyGrand, "Enkel: {count}");
+});
+
+test("PARITY-GAPS: the Ark page's card draws the panel's own brood, family and rhythm, not its older lines", () => {
+    const card = read("src/app/[locale]/(composited)/ark/ark-animal-card.tsx");
+    assert.match(card, /<ArkCardBrood animalId=\{animal\.id\} locale=\{locale\} \/>/);
+    assert.match(card, /<ArkCardRhythm animalId=\{animal\.id\}/);
+    assert.match(card, /<ArkCardFamily key="family"/);
+    assert.doesNotMatch(card, /arkLineageLine/);
+    assert.match(read("src/app/[locale]/(composited)/ark/ark-card-brood.tsx"), /<FocusBroodSection broods=\{read\.broods\} arkDay=\{arkAroundDayNow\(read\)\}/);
+    assert.match(read("src/app/[locale]/(composited)/ark/ark-card-family.tsx"), /arkFamilyLine\(read\?\.broods \?\? \[\], life\?\.lineage \?\? null/);
+    const rhythm = read("src/app/[locale]/(composited)/ark/ark-card-rhythm.tsx");
+    assert.match(rhythm, /<ArkFocusSyncSection live=\{live\} sync=\{sync\}/);
+    assert.match(rhythm, /if \(!live \|\| !sync\) return <ArkItsDay/);
+});
+
 test("'Its day' is the rhythm chart's now for a kind with a cycle: it is not drawn twice, and the kind's sample-day lines go with it", () => {
     const sections = read("src/components/ark/ark-focus-sections.tsx");
     assert.match(sections, /case "day":[\s\S]*?read\?\.rhythm\?\.sync \? null : <ArkAroundPanel/);
     const rhythm = sections.slice(sections.indexOf("function Rhythm("), sections.indexOf("// -- Guide (GUIDE-MERGE)"));
-    assert.match(rhythm, /if \(live && sync\) \{[\s\S]*?<ArkFocusSyncSummary[\s\S]*?<ArkFocusSyncChart[\s\S]*?\n    \}/);
+    assert.match(rhythm, /if \(live && sync\) \{\n        return <ArkFocusSyncSection live=\{live\} sync=\{sync\}/);
+    // The same block is the web card's "Its day" where the server has the cycle (PARITY-GAPS), and holds the summary and the chart.
+    assert.match(read("src/components/ark/ark-focus-live-rhythm.tsx"), /export function ArkFocusSyncSection[\s\S]*?<ArkFocusSyncSummary[\s\S]*?<ArkFocusSyncChart/);
     // The tempo, the kept-well bars, "a Trial brings it back" and the note come after that return: only for kinds with no cycle.
     assert.ok(rhythm.indexOf("tempoWords") > rhythm.indexOf("if (live && sync)"));
 });
@@ -257,8 +293,7 @@ const brood = (over: Partial<ArkAroundBrood> = {}): ArkAroundBrood => ({
     id: "b0", stage: "egg", outcome: null, start: 4, count: 4, stageCount: 4, recruited: null, laidArkDay: 100, nextArkDay: 101, care: "nest", taxonClass: "Aves", losses: [], ...over
 });
 const AT = 100.5;
-const counts = arkBroodCountWords(null, "en");
-const head = (b: ArkAroundBrood, timed: boolean, arkDay: number | null = AT) => arkBroodStageHead(b, {arkDay, timed, words: W, counts, locale: "en"});
+const head = (b: ArkAroundBrood, timed: boolean, arkDay: number | null = AT) => arkBroodStageHead(b, {arkDay, timed, words: W, locale: "en"});
 // 3 hours is 3 / 24 of a real day; an Ark day is 14/365 of one.
 const hours = (n: number) => (n * 3_600_000) / ARK_DAY_MS;
 
@@ -270,11 +305,12 @@ test("a live brood says its stage, with the time to the next step when asked", (
     assert.equal(head(brood({laidArkDay: AT + hours(48)}), false), "Carrying eggs");
     assert.equal(head(brood({count: 4}), true), "Eggs in the nest: 4");
     assert.equal(head(brood({stage: "young", count: 3}), true), "Chicks in the nest: 3");
-    // Not a nest, or not a bird: the card's own words for the count.
-    assert.equal(head(brood({care: "follow", count: 9}), true), "9 eggs");
-    assert.equal(head(brood({stage: "young", taxonClass: "Mammalia", count: 2}), true), "2 young");
-    assert.equal(head(brood({stage: "young", care: "follow", count: 2}), true), "2 young");
-    assert.equal(head(brood({stage: "young", taxonClass: null, count: 2}), true), "2 young", "an older server: young");
+    // Not a nest, or not a bird: iOS's count words ("Eggs: 9", "Young: 2"), never the web card's older "9 eggs" / "2 young" (PARITY-GAPS).
+    assert.equal(head(brood({care: "follow", count: 9}), true), "Eggs: 9");
+    assert.equal(head(brood({stage: "young", taxonClass: "Mammalia", count: 2}), true), "Young: 2");
+    assert.equal(head(brood({stage: "young", care: "follow", count: 2}), true), "Young: 2");
+    assert.equal(head(brood({stage: "young", taxonClass: null, count: 2}), true), "Young: 2", "an older server: young");
+    assert.equal(head(brood({care: null, count: 1}), true), "Eggs: 1", "one egg is still 'Eggs: 1', as iOS says it");
     assert.equal(head(brood({outcome: "independent"}), true), null, "once it has ended there is no stage to say");
 });
 
@@ -291,21 +327,53 @@ test("under a live brood: hatching, or when they are on their own; nothing for e
 test("the panel's brood row: the stage leads, the next step opens the notes, then what became of the others; an ended brood is the card's own line", () => {
     const line = arkBroodPanelLine(
         brood({nextArkDay: AT + hours(5), losses: [{cause: "taken", count: 2, stage: "egg", arkDay: 100.2, hunter: "Grey Heron"}]}),
-        {arkDay: AT, broodWords: null, words: W, locale: "en", article: (name) => `a ${name}`}
+        {arkDay: AT, words: W, locale: "en"}
     );
     assert.equal(line.head, "Eggs in the nest: 4");
-    assert.deepEqual(line.notes, ["Hatching in about 5 hours", "2 taken by a Grey Heron"]);
-    const ended = arkBroodPanelLine(brood({outcome: "independent", stage: "young", count: 0, recruited: 3, stageCount: 4, start: 4}), {arkDay: AT, broodWords: null, words: W, locale: "en", article: (name) => name});
-    assert.equal(ended.head, "4 young \u00b7 3 left");
-    assert.deepEqual(ended.notes, ["3 now on their own"]);
+    assert.deepEqual(line.notes, ["Hatching in about 5 hours", "Taken by Grey Heron: 2"]);
+    const ended = arkBroodPanelLine(brood({outcome: "independent", stage: "young", count: 0, recruited: 3, stageCount: 4, start: 4}), {arkDay: AT, words: W, locale: "en"});
+    assert.equal(ended.head, "Young: 4 \u00b7 3 left");
+    assert.deepEqual(ended.notes, ["Now on their own: 3"]);
+});
+
+test("an ended brood says what it was and what became of it in iOS's words (ArkFocusBrood.line)", () => {
+    const options = {arkDay: AT, words: W, locale: "en"};
+    assert.equal(arkBroodPanelLine(brood({stage: "carried", outcome: "closed", start: 3, count: 3}), options).head, "Carrying young: 3");
+    const nest = arkBroodPanelLine(brood({outcome: "failed", count: 0, start: 9, stageCount: 9, losses: [{cause: "taken", count: 9, stage: "egg", arkDay: 100.1, hunter: "Red Fox"}]}), options);
+    assert.equal(nest.head, "Eggs: 9 \u00b7 0 left");
+    assert.deepEqual(nest.notes, ["The nest failed", "Taken by Red Fox: 9"]);
+    const young = arkBroodPanelLine(brood({stage: "young", outcome: "failed", count: 0, start: 4, stageCount: 4, losses: [{cause: "did_not_survive", count: 1, stage: "young", arkDay: 100.1, hunter: null}, {cause: "unsettled", count: 2, stage: "young", arkDay: 100.2, hunter: null}]}), options);
+    assert.equal(young.head, "Young: 4 \u00b7 0 left");
+    assert.deepEqual(young.notes, ["The brood did not survive", "Did not survive: 1", "Did not settle: 2"]);
+    assert.deepEqual(arkBroodPanelLine(brood({outcome: "parent_lost"}), options).notes, ["Lost with its parent"]);
+    // The same hunter's takes are one note; at most three notes, the first the ones now on their own.
+    const many = arkBroodPanelLine(brood({stage: "young", outcome: "independent", count: 0, recruited: 2, start: 5, stageCount: 5, losses: [
+        {cause: "taken", count: 1, stage: "young", arkDay: 100.1, hunter: "Red Fox"}, {cause: "taken", count: 1, stage: "young", arkDay: 100.2, hunter: "Red Fox"},
+        {cause: "taken", count: 1, stage: "young", arkDay: 100.3, hunter: "Grey Heron"}, {cause: "did_not_survive", count: 1, stage: "young", arkDay: 100.4, hunter: null}
+    ]}), options);
+    assert.deepEqual(many.notes, ["Now on their own: 2", "Taken by Red Fox: 2", "Taken by Grey Heron: 1"]);
+    assert.equal(arkBroodPanelLine(brood({stage: "young", outcome: "independent", count: 0, recruited: 5, start: 5, stageCount: 5}), options).head, "Young: 5");
 });
 
 test("'Its family' says the live broods first, without the time; the Ark day now is worked on from the read's", () => {
-    const parts = arkBroodFamilyParts([brood({count: 4}), brood({stage: "carried", nextArkDay: AT + hours(3)}), brood({outcome: "failed"})], {arkDay: AT, broodWords: null, words: W, locale: "en"});
+    const parts = arkBroodFamilyParts([brood({count: 4}), brood({stage: "carried", nextArkDay: AT + hours(3)}), brood({outcome: "failed"})], {arkDay: AT, words: W, locale: "en"});
     assert.deepEqual(parts, ["Eggs in the nest: 4", "Pregnant"]);
     assert.equal(arkAroundDayNow({arkDay: null, asOf: 0}, 10), null);
     assert.equal(arkAroundDayNow({arkDay: 100, asOf: 1_000}, 1_000 + ARK_DAY_MS * 2), 102);
     assert.equal(arkAroundDayNow({arkDay: 100, asOf: 5_000}, 1_000), 100, "never backwards");
+});
+
+test("'Its family' is one line of separate pieces, as iOS says them: the live broods, then Young, Grandchildren, Later generations, Alive now", () => {
+    const options = {arkDay: AT, words: W, locale: "en"};
+    assert.equal(arkFamilyLine([brood({count: 4})], {young: 2, grandchildren: 1, later: 3, living: 2}, options), "Eggs in the nest: 4 \u00b7 Young: 2 \u00b7 Grandchildren: 1 \u00b7 Later generations: 3 \u00b7 Alive now: 2");
+    assert.equal(arkFamilyLine([], {young: 1, grandchildren: 0, later: 0, living: 0}, options), "Young: 1");
+    assert.equal(arkFamilyLine([brood({care: "follow", count: 9})], null, options), "Eggs: 9", "no lineage read: the broods alone");
+    assert.equal(arkFamilyLine([], {young: 0, grandchildren: 0, later: 0, living: 0}, options), "No young yet");
+    assert.equal(arkFamilyLine([], null, options), null, "no lineage read and no brood: no row");
+    assert.equal(arkFamilyLine([brood({outcome: "failed"})], {young: 0, grandchildren: 0, later: 0, living: 0}, options), "No young yet", "an ended brood is not the family");
+    const origin = read("src/components/ark/ark-focus-extras.tsx");
+    assert.match(origin, /const family = arkFamilyLine\(broods, life\.lineage, \{arkDay, words, locale\}\)/);
+    assert.doesNotMatch(origin, /arkLineageLine/);
 });
 
 test("the brood read's care and kind class are decoded; an older server has neither", () => {

@@ -20,8 +20,7 @@ import {ArkFounderStoryBlock} from "@/components/ark/ark-founder-bits";
 import {arkAroundSay, type ArkAroundBrood} from "@/lib/ark-around-me";
 import {arkHeartsWords, decodeArkOwnerHearts, arkWithHearts, type ArkOwnerHearts} from "@/lib/ark-hearts";
 import {arkBringerLabel, type ArkLife, type ArkStepSkill} from "@/lib/ark-life";
-import {arkBroodFamilyParts, arkBroodPanelLine} from "@/lib/ark-panel-lines";
-import {arkLineageHasAny, arkLineageLine} from "@/lib/ark-thrive";
+import {arkBroodPanelLine, arkFamilyLine} from "@/lib/ark-panel-lines";
 import {arkPhotoShownOn} from "@/lib/ark-photo-label";
 import {decodeArkCapturePhoto, type ArkCapturePhoto} from "@/lib/ark-capture-photo";
 import {ARK_STAT_GAIN_STATS, arkGrewTotal, arkGrewWords, decodeArkStatGains} from "@/lib/ark-stat-gains";
@@ -130,22 +129,18 @@ export function FocusPractise({name, stepSkill, slug, bundle, onOpen}: {name: st
 // -- Its brood ----------------------------------------------------------------------------------------------------------------
 
 /**
- * Its clutch or litter as a parent: the any-animal read's broods, in the card's own words. IOS-PANEL: a live one says its stage and the time to the
- * next ("Pregnant · due in about 3 hours", "Eggs in the nest: 4" over "Hatching in about 2 days"); one that ended, what became of the others.
+ * Its clutch or litter as a parent: the any-animal read's broods, in iOS's words (PARITY-GAPS). A live one says its stage and the time to the
+ * next ("Pregnant · due in about 3 hours", "Eggs in the nest: 4" / "Eggs: 4" over "Hatching in about 2 days"); one that ended, how many it had and
+ * what became of the others ("Eggs: 9 · 7 left", "Taken by Grey Heron: 2").
  * `arkDay`: the Ark day now (`arkAroundDayNow`), so "laying in about 3 hours" counts down between reads.
  */
-export function FocusBroodSection({broods, arkDay, bundle, locale, words}: {broods: ArkAroundBrood[]; arkDay: number | null; bundle: ArkWords | null; locale: string; words: MatchWords}) {
+export function FocusBroodSection({broods, arkDay, locale, words}: {broods: ArkAroundBrood[]; arkDay: number | null; locale: string; words: MatchWords}) {
     if (broods.length === 0) return null;
-    const article = (name: string): string => {
-        if (!bundle?.replay) return name;
-        const an = /^[aeiou]/i.test(name) && !/^(uni|eu|one|use|usu|ura)/i.test(name);
-        return (an ? bundle.replay.an : bundle.replay.a).replace("{animal}", name);
-    };
     return (
         <FocusSection title={words.focusBroodTitle} testId="ark-focus-brood">
             <div className="flex flex-col gap-2.5">
                 {broods.map((brood) => {
-                    const line = arkBroodPanelLine(brood, {arkDay, broodWords: bundle?.broods, words, locale, article});
+                    const line = arkBroodPanelLine(brood, {arkDay, words, locale});
                     return (
                         <FocusRow key={brood.id} icon={brood.stage === "egg" ? "egg" : "family"} text={line.head} detail={line.notes.length ? line.notes.join(" \u00b7 ") : null} tint={brood.outcome === null ? "#F3A6C8" : "rgba(255,255,255,0.65)"} />
                     );
@@ -232,13 +227,9 @@ export function FocusOriginSection({animalId, species, life, bundle, locale, wor
         by = who ? arkAroundSay(words.focusBroughtBy, {who}) : null;
     }
     const ancestor = born && life.generation >= 2 ? named(life.founders.ancestor, life.ancestor_brought_by, former) : "";
-    // "Eggs in the nest: 4 · 2 young · 2 alive now": its live broods first (eggs, chicks, a pregnancy), then the young that are animals already.
-    // Nothing when there is no lineage read and no brood; "None yet" only when there is truly nothing.
-    const lineageWords = bundle?.life ?? null;
-    const lineage = life.lineage && lineageWords ? life.lineage : null;
-    const familyParts = arkBroodFamilyParts(broods, {arkDay, broodWords: bundle?.broods, words, locale});
-    if (lineage && lineageWords && arkLineageHasAny(lineage)) familyParts.push(arkLineageLine(lineage, lineageWords, locale));
-    const family = familyParts.length > 0 ? familyParts.join(" \u00b7 ") : lineage && lineageWords ? arkLineageLine(lineage, lineageWords, locale) : null;
+    // "Eggs in the nest: 4 · Young: 2 · Alive now: 2" (iOS): its live broods first (eggs, chicks, a pregnancy), then the young that are animals already.
+    // Nothing when there is no lineage read and no brood; "No young yet" only when there is truly nothing.
+    const family = arkFamilyLine(broods, life.lineage, {arkDay, words, locale});
     return (
         <FocusSection title={words.focusOriginTitle} testId="ark-focus-origin">
             <div className="flex flex-col gap-3">
