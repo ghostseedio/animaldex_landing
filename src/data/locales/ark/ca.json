@@ -2447,11 +2447,19 @@
                     "card": "Moment {n} de {total}",
                     "next": "Següent",
                     "previous": "Enrere",
-                    "close": "Tanca"
+                    "close": "Tanca",
+                    "talkTo": "Parla amb {name}",
+                    "away": "Mentre no hi eres"
                 },
                 "peril": {
                     "timeLeft": "Queden {time} per ajudar",
-                    "deciding": "Ara està decidint"
+                    "deciding": "Ara està decidint",
+                    "stillClose": "Encara a prop · des de fa {time}",
+                    "huntingNearby": "Caçant a prop · des de fa {time}",
+                    "rightNow": "Ara mateix",
+                    "ended": "Ha acabat {ago}",
+                    "endedNow": "Ha acabat ara mateix",
+                    "over": "Aquest perill ja ha passat"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Ara mateix: a l'abast de {who}",
                 "oldAgeNobody": "Ara mateix: cap caçador hi pot arribar",
                 "oldAgeHow": "Calculat a partir del registre de l'Ark d'animals capturats pels caçadors, de la pràctica d'aquest animal i, per a la línia de Proves, de tres Proves a la setmana (el màxim que compta). Una guia, no una promesa.",
+                "oldAgeBorrowed": "Viu de temps manllevat",
+                "oldAgeUnknown": "Encara no consta la durada de la seva vida",
+                "oldAgeHowKind": "Calculat a partir del registre de l'Ark d'animals de la seva espècie capturats pels caçadors. Una guia, no una promesa.",
                 "syncIn": "En sintonia {percent}",
                 "syncLevelIn": "Nivell {level} · en sintonia {percent}",
                 "syncKind": "El ritme de la seva espècie",

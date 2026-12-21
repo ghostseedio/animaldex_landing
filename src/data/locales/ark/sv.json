@@ -2447,11 +2447,19 @@
                     "card": "Ögonblick {n} av {total}",
                     "next": "Nästa",
                     "previous": "Tillbaka",
-                    "close": "Stäng"
+                    "close": "Stäng",
+                    "talkTo": "Prata med {name}",
+                    "away": "Medan du var borta"
                 },
                 "peril": {
                     "timeLeft": "{time} kvar att hjälpa",
-                    "deciding": "Den bestämmer sig nu"
+                    "deciding": "Den bestämmer sig nu",
+                    "stillClose": "Fortfarande nära · i {time}",
+                    "huntingNearby": "Jagar i närheten · i {time}",
+                    "rightNow": "Just nu",
+                    "ended": "Slutade {ago}",
+                    "endedNow": "Slutade nyss",
+                    "over": "Den faran är över"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Just nu: {who} kan nå det",
                 "oldAgeNobody": "Just nu: ingen jägare kan nå det",
                 "oldAgeHow": "Uträknat från Arkens register över djur som tagits av jägare, det här djurets träning och, för raden med Prövningar, tre Prövningar i veckan (fler räknas inte). En vägledning, inget löfte.",
+                "oldAgeBorrowed": "Lever på lånad tid",
+                "oldAgeUnknown": "Livslängden är inte registrerad ännu",
+                "oldAgeHowKind": "Uträknat från Arkens register över djur av samma art som tagits av jägare. En vägledning, inget löfte.",
                 "syncIn": "I takt {percent}",
                 "syncLevelIn": "Nivå {level} · i takt {percent}",
                 "syncKind": "Artens rytm",

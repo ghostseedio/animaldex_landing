@@ -2447,11 +2447,19 @@
                     "card": "Chwila {n} z {total}",
                     "next": "Dalej",
                     "previous": "Wstecz",
-                    "close": "Zamknij"
+                    "close": "Zamknij",
+                    "talkTo": "Porozmawiaj: {name}",
+                    "away": "Gdy Cię nie było"
                 },
                 "peril": {
                     "timeLeft": "Zostało {time}, by pomóc",
-                    "deciding": "Właśnie decyduje"
+                    "deciding": "Właśnie decyduje",
+                    "stillClose": "Wciąż blisko · od {time}",
+                    "huntingNearby": "Poluje w pobliżu · od {time}",
+                    "rightNow": "Właśnie teraz",
+                    "ended": "Zakończyło się {ago}",
+                    "endedNow": "Właśnie się skończyło",
+                    "over": "To niebezpieczeństwo minęło"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Teraz w zasięgu: {who}",
                 "oldAgeNobody": "Teraz żaden drapieżnik nie może do niego dotrzeć",
                 "oldAgeHow": "Obliczone na podstawie zapisów Ark o zwierzętach schwytanych przez drapieżniki i ćwiczeń tego zwierzęcia; w wierszu Próby liczą się też najwyżej trzy Próby tygodniowo. Wskazówka, nie obietnica.",
+                "oldAgeBorrowed": "Żyje na pożyczonym czasie",
+                "oldAgeUnknown": "Długość życia jeszcze nie zapisana",
+                "oldAgeHowKind": "Obliczone na podstawie zapisów Ark o zwierzętach jego gatunku schwytanych przez drapieżniki. Wskazówka, nie obietnica.",
                 "syncIn": "W rytmie {percent}",
                 "syncLevelIn": "Poziom {level} · w rytmie {percent}",
                 "syncKind": "Rytm jego gatunku",

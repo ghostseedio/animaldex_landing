@@ -2447,11 +2447,19 @@
                     "card": "第{n}個瞬間，共{total}個",
                     "next": "下一個",
                     "previous": "返回",
-                    "close": "關閉"
+                    "close": "關閉",
+                    "talkTo": "與{name}對話",
+                    "away": "你不在的時候"
                 },
                 "peril": {
                     "timeLeft": "還剩 {time} 可以幫忙",
-                    "deciding": "牠正在做決定"
+                    "deciding": "牠正在做決定",
+                    "stillClose": "仍在附近 · 已 {time}",
+                    "huntingNearby": "附近正在獵捕 · 已 {time}",
+                    "rightNow": "此刻",
+                    "ended": "已結束 {ago}",
+                    "endedNow": "剛剛結束",
+                    "over": "那個危險已經過去了"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "現在：{who}能夠接近牠",
                 "oldAgeNobody": "現在：沒有獵食者能接近牠",
                 "oldAgeHow": "根據 Ark 中被獵食者捕走的動物紀錄和這隻動物的練習計算得出，試煉那一行最多只算每週三次試煉。這只是參考，不是保證。",
+                "oldAgeBorrowed": "活在借來的時間裡",
+                "oldAgeUnknown": "壽命尚無紀錄",
+                "oldAgeHowKind": "根據 Ark 中同類動物被獵食者捕走的紀錄計算得出。這只是參考，不是保證。",
                 "syncIn": "節奏同步 {percent}",
                 "syncLevelIn": "等級 {level} · 節奏同步 {percent}",
                 "syncKind": "牠這個物種的節奏",

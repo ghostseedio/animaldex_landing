@@ -2447,11 +2447,19 @@
                     "card": "Okamžik {n} z {total}",
                     "next": "Další",
                     "previous": "Zpět",
-                    "close": "Zavřít"
+                    "close": "Zavřít",
+                    "talkTo": "Mluvit: {name}",
+                    "away": "Během tvé nepřítomnosti"
                 },
                 "peril": {
                     "timeLeft": "Zbývá {time} na pomoc",
-                    "deciding": "Právě se rozhoduje"
+                    "deciding": "Právě se rozhoduje",
+                    "stillClose": "Stále blízko · již {time}",
+                    "huntingNearby": "Loví poblíž · již {time}",
+                    "rightNow": "Právě teď",
+                    "ended": "Skončilo {ago}",
+                    "endedNow": "Právě skončilo",
+                    "over": "To nebezpečí je pryč"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Právě teď v dosahu: {who}",
                 "oldAgeNobody": "Právě teď na něj žádný lovec nedosáhne",
                 "oldAgeHow": "Spočítáno ze záznamů Arku o zvířatech ulovených lovci a z tréninku tohoto zvířete; u řádku Zkoušky se navíc počítají nejvýš tři Zkoušky týdně. Je to vodítko, ne slib.",
+                "oldAgeBorrowed": "Žije na vypůjčený čas",
+                "oldAgeUnknown": "Délka života zatím není zaznamenána",
+                "oldAgeHowKind": "Spočítáno ze záznamů Arku o zvířatech jeho druhu ulovených lovci. Je to vodítko, ne slib.",
                 "syncIn": "V rytmu {percent}",
                 "syncLevelIn": "Úroveň {level} · v rytmu {percent}",
                 "syncKind": "Rytmus jeho druhu",

@@ -2447,11 +2447,19 @@
                     "card": "Wakati {n} kati ya {total}",
                     "next": "Inayofuata",
                     "previous": "Rudi",
-                    "close": "Funga"
+                    "close": "Funga",
+                    "talkTo": "Ongea na {name}",
+                    "away": "Ulipokuwa mbali"
                 },
                 "peril": {
                     "timeLeft": "Zimebaki {time} kusaidia",
-                    "deciding": "Inaamua sasa"
+                    "deciding": "Inaamua sasa",
+                    "stillClose": "Bado karibu · kwa {time}",
+                    "huntingNearby": "Anawinda karibu · kwa {time}",
+                    "rightNow": "Sasa hivi",
+                    "ended": "Ilimalizika {ago}",
+                    "endedNow": "Imeisha sasa hivi",
+                    "over": "Hatari hiyo imeisha"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Kwa sasa: anaweza kufikiwa na {who}",
                 "oldAgeNobody": "Kwa sasa: hakuna mwindaji anayeweza kumfikia",
                 "oldAgeHow": "Imekokotolewa kutoka rekodi ya Ark ya wanyama waliochukuliwa na wawindaji, mazoezi ya mnyama huyu na, kwa mstari wa Majaribio, Majaribio matatu kwa wiki (kiwango cha juu kinachohesabiwa). Mwongozo tu, si ahadi.",
+                "oldAgeBorrowed": "Anaishi kwa muda wa kuazima",
+                "oldAgeUnknown": "Muda wa kuishi bado haujarekodiwa",
+                "oldAgeHowKind": "Imekokotolewa kutoka rekodi ya Ark ya wanyama wa aina yake waliochukuliwa na wawindaji. Mwongozo tu, si ahadi.",
                 "syncIn": "Inaendana na mdundo {percent}",
                 "syncLevelIn": "Kiwango {level} · inaendana na mdundo {percent}",
                 "syncKind": "Mdundo wa aina yake",

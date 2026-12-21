@@ -3735,11 +3735,19 @@
           "card": "Momen {n} dari {total}",
           "next": "Berikutnya",
           "previous": "Kembali",
-          "close": "Tutup"
+          "close": "Tutup",
+          "talkTo": "Bicara dengan {name}",
+          "away": "Selama kamu pergi"
         },
         "peril": {
           "timeLeft": "{time} lagi untuk membantu",
-          "deciding": "Ia sedang memutuskan sekarang"
+          "deciding": "Ia sedang memutuskan sekarang",
+          "stillClose": "Masih dekat · selama {time}",
+          "huntingNearby": "Berburu di sekitar · selama {time}",
+          "rightNow": "Saat ini",
+          "ended": "Berakhir {ago}",
+          "endedNow": "Baru saja berakhir",
+          "over": "Bahaya itu sudah berlalu"
         }
       },
       "match": {
@@ -3996,6 +4004,9 @@
         "oldAgeNowReach": "Saat ini: {who} bisa menjangkaunya",
         "oldAgeNobody": "Saat ini: tidak ada pemburu yang bisa menjangkaunya",
         "oldAgeHow": "Dihitung dari catatan Ark tentang hewan yang diambil pemburu, latihan hewan ini, dan, untuk baris Uji Coba, tiga Uji Coba seminggu (paling banyak yang dihitung). Hanya panduan, bukan janji.",
+        "oldAgeBorrowed": "Hidup di waktu pinjaman",
+        "oldAgeUnknown": "Rentang usia belum tercatat",
+        "oldAgeHowKind": "Dihitung dari catatan Ark tentang hewan sejenisnya yang diambil pemburu. Hanya panduan, bukan janji.",
         "syncIn": "Selaras {percent}",
         "syncLevelIn": "Level {level} · selaras {percent}",
         "syncKind": "Ritme jenisnya",

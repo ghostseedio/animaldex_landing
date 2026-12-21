@@ -2447,11 +2447,19 @@
                     "card": "Moment {n} von {total}",
                     "next": "Weiter",
                     "previous": "Zurück",
-                    "close": "Schließen"
+                    "close": "Schließen",
+                    "talkTo": "Sprich mit {name}",
+                    "away": "Während du weg warst"
                 },
                 "peril": {
                     "timeLeft": "Noch {time}, um zu helfen",
-                    "deciding": "Es entscheidet sich jetzt"
+                    "deciding": "Es entscheidet sich jetzt",
+                    "stillClose": "Immer noch nah · seit {time}",
+                    "huntingNearby": "Jagt in der Nähe · seit {time}",
+                    "rightNow": "Gerade jetzt",
+                    "ended": "Beendet {ago}",
+                    "endedNow": "Gerade beendet",
+                    "over": "Diese Gefahr ist vorbei"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Gerade jetzt in Reichweite von {who}",
                 "oldAgeNobody": "Gerade jetzt kann kein Jäger es erreichen",
                 "oldAgeHow": "Berechnet aus der Aufzeichnung der Ark über Tiere, die von Jägern erbeutet wurden, dem Training dieses Tieres und, für die Zeile mit den Prüfungen, drei Prüfungen pro Woche (mehr zählen nicht). Ein Richtwert, kein Versprechen.",
+                "oldAgeBorrowed": "Lebt auf geliehener Zeit",
+                "oldAgeUnknown": "Lebensspanne noch nicht erfasst",
+                "oldAgeHowKind": "Berechnet aus der Aufzeichnung der Ark über Tiere seiner Art, die von Jägern erbeutet wurden. Ein Richtwert, kein Versprechen.",
                 "syncIn": "Im Rhythmus {percent}",
                 "syncLevelIn": "Level {level} · im Rhythmus {percent}",
                 "syncKind": "Der Rhythmus seiner Art",

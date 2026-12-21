@@ -2447,11 +2447,19 @@
                     "card": "{total}개 중 {n}번째 순간",
                     "next": "다음",
                     "previous": "뒤로",
-                    "close": "닫기"
+                    "close": "닫기",
+                    "talkTo": "{name}에게 말 걸기",
+                    "away": "자리를 비운 사이에"
                 },
                 "peril": {
                     "timeLeft": "도울 시간 {time} 남음",
-                    "deciding": "지금 결정하는 중이에요"
+                    "deciding": "지금 결정하는 중이에요",
+                    "stillClose": "아직 가까이 있어요 · {time}째",
+                    "huntingNearby": "근처에서 사냥 중 · {time}째",
+                    "rightNow": "지금 바로",
+                    "ended": "{ago} 종료",
+                    "endedNow": "방금 끝났어요",
+                    "over": "그 위험은 이미 지나갔어요"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "지금 접근할 수 있는 포식자: {who}",
                 "oldAgeNobody": "지금: 접근할 수 있는 포식자가 없어요",
                 "oldAgeHow": "Ark가 기록한 포식자에게 잡힌 동물 수와 이 동물의 연습으로 계산했고, 트라이얼 줄은 일주일에 세 번의 트라이얼까지만 세요. 길잡이일 뿐, 약속은 아니에요.",
+                "oldAgeBorrowed": "빌린 시간을 살고 있어요",
+                "oldAgeUnknown": "수명이 아직 기록되지 않았어요",
+                "oldAgeHowKind": "Ark가 기록한, 같은 종류의 동물이 포식자에게 잡힌 수로 계산했어요. 길잡이일 뿐, 약속은 아니에요.",
                 "syncIn": "리듬 일치도 {percent}",
                 "syncLevelIn": "레벨 {level} · 리듬 일치도 {percent}",
                 "syncKind": "이 종의 리듬",

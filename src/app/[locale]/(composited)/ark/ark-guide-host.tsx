@@ -266,17 +266,19 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     }, [pending, liteShown, controlling, practiceSteering, snapshot, start]);
 
     // The peril card's "Guide {name}" (`?guide=1`): its animal is in danger, and guided at once once the room offers control.
+    // PREDATOR-LIVE: from a quiet warning (`&calm=1`) it is guided the same way, but not as an escape (no danger colour, no red ring).
     const guideDone = useRef(false);
+    const guideCalm = useMemo(() => guideAsked && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("calm") === "1", [guideAsked]);
     useEffect(() => {
-        if (guideAsked && focusOn) setArkGuideDanger(focusOn, true);
-    }, [guideAsked, focusOn]);
+        if (guideAsked && focusOn && !guideCalm) setArkGuideDanger(focusOn, true);
+    }, [guideAsked, focusOn, guideCalm]);
     useEffect(() => {
         const animal = guideAsked && !guideDone.current && controlOffered ? snapshot?.animals.find((a) => a.mine && a.id === focusOn) : null;
         if (!animal) return;
         guideDone.current = true;
-        escapeRef.current = true;
+        escapeRef.current = !guideCalm;
         void startControl(animal);
-    }, [guideAsked, focusOn, controlOffered, snapshot, startControl]);
+    }, [guideAsked, focusOn, guideCalm, controlOffered, snapshot, startControl]);
 
     // The page's way in.
     api.current = {

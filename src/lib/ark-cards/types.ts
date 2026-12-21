@@ -39,6 +39,19 @@ export type ArkPeril = {
     supported: boolean;
     /** caught | close_call | passed | moved | gone, once it is over. */
     outcome: string | null;
+    /** PERIL-CARD-LIVE: when the peril opened (ms since epoch), or null (an older server, a hazard). */
+    startedAt: number | null;
+    /** When its window ends by itself (ms), on a live card only; once past, the card is no longer live whatever its state says. */
+    untilAt: number | null;
+    /** When it ended (ms), on a passed card only. */
+    endedAt: number | null;
+    /**
+     * PREDATOR-LIVE: `urgent` (the hunter's chance of coming is 25% or more; pushed, a red card) or `quiet` (a calm "a predator is hunting nearby, it
+     * may not come"; never pushed). Absent from the server (an older one, a flood, food, drought or fire card) reads as `urgent`.
+     */
+    urgency: "urgent" | "quiet";
+    /** PREDATOR-LIVE: the hunter's chance of coming, as a whole percent 0-100, or null when the server sends none. The server's own lines say it in words. */
+    attempt: number | null;
 };
 
 /** The animal a card is about: its name and its species icon art (never AI art). */

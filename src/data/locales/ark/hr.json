@@ -2447,11 +2447,19 @@
                     "card": "Trenutak {n} od {total}",
                     "next": "Dalje",
                     "previous": "Natrag",
-                    "close": "Zatvori"
+                    "close": "Zatvori",
+                    "talkTo": "Razgovaraj: {name}",
+                    "away": "Dok te nije bilo"
                 },
                 "peril": {
                     "timeLeft": "Još {time} za pomoć",
-                    "deciding": "Sada odlučuje"
+                    "deciding": "Sada odlučuje",
+                    "stillClose": "Još uvijek blizu · već {time}",
+                    "huntingNearby": "Lovi u blizini · već {time}",
+                    "rightNow": "Upravo sada",
+                    "ended": "Završilo {ago}",
+                    "endedNow": "Upravo završilo",
+                    "over": "Ta je opasnost prošla"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Trenutno u dosegu: {who}",
                 "oldAgeNobody": "Trenutno mu nijedan lovac ne može prići",
                 "oldAgeHow": "Izračunato iz Arkovih zapisa o životinjama koje su uhvatili lovci i vježbanja ove životinje; u retku Kušnje računaju se najviše tri Kušnje tjedno. Vodič, a ne obećanje.",
+                "oldAgeBorrowed": "Živi na posuđeno vrijeme",
+                "oldAgeUnknown": "Životni vijek još nije zabilježen",
+                "oldAgeHowKind": "Izračunato iz Arkovih zapisa o životinjama njegove vrste koje su uhvatili lovci. Vodič, a ne obećanje.",
                 "syncIn": "U ritmu {percent}",
                 "syncLevelIn": "Razina {level} · u ritmu {percent}",
                 "syncKind": "Ritam njegove vrste",

@@ -10,7 +10,7 @@
  * Loaded lazily from `animal-chat-blocks.tsx`, so none of it is in the Ark page's static bundle.
  */
 
-import React, {useContext, useEffect, useMemo, useState} from "react";
+import React, {useCallback, useContext, useEffect, useMemo, useState} from "react";
 import {setArkGuideDanger} from "@/lib/ark-guide";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
@@ -24,19 +24,21 @@ import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {browserCardRpc, createOrderReader, setOrderNotify, type OrderRead} from "@/lib/ark-cards/reads";
 import {dismissArkCard, isArkCardDismissed} from "@/lib/ark-cards/dismissals";
-import {supportPeril} from "@/lib/ark-cards/peril";
-import type {ArkCard, ArkCardAction} from "@/lib/ark-cards/types";
+import {decodeArkCard} from "@/lib/ark-cards/decode";
+import {guardPerilTap, perilIsQuiet, readPerilCards, requestPerilRefresh, supportPeril} from "@/lib/ark-cards/peril";
+import type {ArkCard, ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
 
 /**
  * An Ark address for a card's button: `open_animal` its animal; ARK-PERIL's `open_ark` with `guide` ("Guide it live") the Ark on the
  * person's own animal, steering it (`?focus=<its id>&guide=1`: ark-view starts control once the room offers it), or the Ark itself
- * when the chat does not know the animal's id.
+ * when the chat does not know the animal's id. `quiet`: the card is a calm warning (PREDATOR-LIVE), so the Ark does not paint it as an escape.
  */
-export function arkCardHref(action: ArkCardAction, ownAnimalId: string | null | undefined): string | null {
+export function arkCardHref(action: ArkCardAction, ownAnimalId: string | null | undefined, quiet = false): string | null {
     if (action.type === "open_animal") return action.animalId ? `/ark?focus=${encodeURIComponent(action.animalId)}` : null;
     if (action.type === "open_ark" && action.guide) {
         const id = action.animalId ?? ownAnimalId ?? null;
-        return id ? `/ark?focus=${encodeURIComponent(id.toLowerCase())}&guide=1` : "/ark";
+        // (PREDATOR-LIVE: from a quiet warning `&calm=1`, so the Ark steers it without the danger colour or the escape's red ring.)
+        return id ? `/ark?focus=${encodeURIComponent(id.toLowerCase())}&guide=1${quiet ? "&calm=1" : ""}` : "/ark";
     }
     if (action.type === "open_ark") {
         // "Watch live" on an open order, and the Ark on its animal (iOS: Ark Lite opens on it).
@@ -65,11 +67,36 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
     const [newer, setNewer] = useState<ArkCard | null>(null);
     const [supporting, setSupporting] = useState(false);
     // GUIDE-MERGE: a live peril's warning marks its animal in danger, so its "Guide {name}" on the Ark is the danger colour too.
+    // PREDATOR-LIVE: only an urgent one; a quiet warning (a hunter nearby that may not come) leaves the button ordinary.
     useEffect(() => {
         if (card.variant !== "warning") return;
         const id = card.actions.find((action) => action.type === "open_ark" && action.guide)?.animalId ?? null;
-        if (id) setArkGuideDanger(id, card.state === "live");
+        if (id) setArkGuideDanger(id, card.state === "live" && !perilIsQuiet(card));
     }, [card]);
+
+    // PERIL-CARD-LIVE: a tap on a danger asks the server whether it is still on first (an ended danger sends nothing: the card says "That danger
+    // is over"), and the copy it brings back replaces this one in place; this card's own window running out asks the thread to read again.
+    const guardCapture = card.variant === "warning" ? card.animal?.captureId ?? context?.captureId ?? null : null;
+    const perilGuard = useMemo(() => {
+        if (!guardCapture) return null;
+        return async (story: ArkStoryCard): Promise<boolean> => {
+            const verdict = await guardPerilTap({
+                card: story,
+                now: Date.now(),
+                reread: async () => {
+                    const rpc = await browserCardRpc();
+                    if (!rpc) return null;
+                    const answer = await readPerilCards(rpc, guardCapture, locale);
+                    return answer.failed ? null : answer.cards;
+                }
+            });
+            const fresh = verdict.raw ? decodeArkCard(verdict.raw) : null;
+            if (fresh && fresh.variant === "warning" && fresh.id === story.id) setNewer(fresh);
+            if (!verdict.go || verdict.reason === "passed") requestPerilRefresh();
+            return verdict.go;
+        };
+    }, [guardCapture, locale]);
+    const onPerilStale = useCallback(() => requestPerilRefresh(), []);
 
     const read = useMemo<OrderRead | null>(() => {
         if (context?.readOrder !== undefined) return context.readOrder;
@@ -138,7 +165,9 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
                             dismissArkCard(typeof window === "undefined" ? null : window.localStorage, shown.id);
                             setLetDecide(true);
                         },
-                        arkHref: (action) => arkCardHref(action, context.arkAnimalId),
+                        arkHref: (action) => arkCardHref(action, context.arkAnimalId, perilIsQuiet(shown)),
+                        perilGuard,
+                        onStale: onPerilStale,
                         // (Only in the owner's own chat: the button needs their card, and one tap at a time.)
                         onSupport: send && !supporting ? (action) => {
                             const capture = shown.animal?.captureId ?? context.captureId ?? null;

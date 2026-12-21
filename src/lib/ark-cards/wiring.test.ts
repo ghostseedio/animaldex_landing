@@ -170,7 +170,7 @@ test("the client's own card words exist in all 45 locales, with the English's pl
     const files = ["en.json", "id.json", ...readdirSync(path.join(LOCALE_DIR, "ark")).map((name) => `ark/${name}`)];
     assert.equal(files.length, 45);
     const english = flat(ARK_CARD_WORDS_EN);
-    assert.equal(Object.keys(english).length, 33);
+    assert.equal(Object.keys(english).length, 41);
     for (const file of files) {
         const cards = JSON.parse(readFileSync(path.join(LOCALE_DIR, file), "utf8")).companions?.ark?.cards;
         assert.ok(cards, `${file} has companions.ark.cards`);

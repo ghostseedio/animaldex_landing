@@ -2447,11 +2447,19 @@
                     "card": "Detik {n} daripada {total}",
                     "next": "Seterusnya",
                     "previous": "Kembali",
-                    "close": "Tutup"
+                    "close": "Tutup",
+                    "talkTo": "Bercakap dengan {name}",
+                    "away": "Semasa anda tiada"
                 },
                 "peril": {
                     "timeLeft": "Tinggal {time} untuk membantu",
-                    "deciding": "Ia sedang membuat keputusan"
+                    "deciding": "Ia sedang membuat keputusan",
+                    "stillClose": "Masih dekat · selama {time}",
+                    "huntingNearby": "Memburu berdekatan · selama {time}",
+                    "rightNow": "Sekarang",
+                    "ended": "Tamat {ago}",
+                    "endedNow": "Baru sahaja tamat",
+                    "over": "Bahaya itu sudah berlalu"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Sekarang: {who} boleh mencapainya",
                 "oldAgeNobody": "Sekarang: tiada pemburu yang boleh mencapainya",
                 "oldAgeHow": "Dikira daripada rekod Ark tentang haiwan yang ditangkap pemburu, latihan haiwan ini dan, untuk baris Percubaan, tiga Percubaan seminggu (paling banyak yang dikira). Panduan sahaja, bukan janji.",
+                "oldAgeBorrowed": "Hidup dengan masa pinjaman",
+                "oldAgeUnknown": "Jangka hayat belum direkodkan",
+                "oldAgeHowKind": "Dikira daripada rekod Ark tentang haiwan sejenisnya yang ditangkap pemburu. Panduan sahaja, bukan janji.",
                 "syncIn": "Selaras {percent}",
                 "syncLevelIn": "Tahap {level} · selaras {percent}",
                 "syncKind": "Rentak jenisnya",

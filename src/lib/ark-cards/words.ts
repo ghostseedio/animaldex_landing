@@ -58,12 +58,26 @@ export const ARK_CARD_WORDS_EN = {
         card: "Moment {n} of {total}",
         next: "Next",
         previous: "Back",
-        close: "Close"
+        close: "Close",
+        /** STACK-FIX: a card's own button in the drawer's stack, and the drawer's row and dialog name. */
+        talkTo: "Talk to {name}",
+        away: "While you were away"
     },
-    /** ARK-PERIL: the countdown on a live danger warning ("42 min left to help"; `{time}` is the reader's own minutes), then "It's deciding now". */
+    /**
+     * ARK-PERIL: the countdown on a live danger warning ("42 min left to help"; `{time}` is the reader's own minutes), then "It's deciding now".
+     * PERIL-CARD-LIVE: the status line under its title and the notice for a tap on a danger that has ended: `{time}` is how long it has been close
+     * and `{ago}` how long ago it ended, both in the reader's own units ("1 hr 5 min", "12 min. ago").
+     */
     peril: {
         timeLeft: "{time} left to help",
-        deciding: "It's deciding now"
+        deciding: "It's deciding now",
+        stillClose: "Still close · for {time}",
+        /** PREDATOR-LIVE: the same line for a quiet warning (the hunter may not come). */
+        huntingNearby: "Hunting nearby · for {time}",
+        rightNow: "Right now",
+        ended: "Ended {ago}",
+        endedNow: "Ended just now",
+        over: "That danger is over"
     }
 };
 

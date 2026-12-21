@@ -2447,11 +2447,19 @@
                     "card": "Hetki {n} / {total}",
                     "next": "Seuraava",
                     "previous": "Takaisin",
-                    "close": "Sulje"
+                    "close": "Sulje",
+                    "talkTo": "Puhu: {name}",
+                    "away": "Sillä aikaa kun olit poissa"
                 },
                 "peril": {
                     "timeLeft": "{time} aikaa auttaa",
-                    "deciding": "Se päättää nyt"
+                    "deciding": "Se päättää nyt",
+                    "stillClose": "Yhä lähellä · {time} ajan",
+                    "huntingNearby": "Metsästää lähistöllä · {time} ajan",
+                    "rightNow": "Juuri nyt",
+                    "ended": "Päättyi {ago}",
+                    "endedNow": "Päättyi juuri",
+                    "over": "Se vaara on ohi"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Juuri nyt siihen pääsee käsiksi: {who}",
                 "oldAgeNobody": "Juuri nyt mikään saalistaja ei pääse siihen käsiksi",
                 "oldAgeHow": "Laskettu Arkin tiedoista saalistajien ottamista eläimistä ja tämän eläimen harjoittelusta; Koettelemukset-rivillä lasketaan lisäksi enintään kolme Koettelemusta viikossa. Suuntaa antava arvio, ei lupaus.",
+                "oldAgeBorrowed": "Elää lainatulla ajalla",
+                "oldAgeUnknown": "Elinikää ei ole vielä kirjattu",
+                "oldAgeHowKind": "Laskettu Arkin tiedoista saalistajien ottamista saman lajin eläimistä. Suuntaa antava arvio, ei lupaus.",
                 "syncIn": "Rytmissä {percent}",
                 "syncLevelIn": "Taso {level} · rytmissä {percent}",
                 "syncKind": "Lajinsa rytmi",

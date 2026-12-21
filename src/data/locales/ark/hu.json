@@ -2447,11 +2447,19 @@
                     "card": "{n}. pillanat / {total}",
                     "next": "Tovább",
                     "previous": "Vissza",
-                    "close": "Bezárás"
+                    "close": "Bezárás",
+                    "talkTo": "Beszélj vele: {name}",
+                    "away": "Amíg távol voltál"
                 },
                 "peril": {
                     "timeLeft": "Még {time} van segíteni",
-                    "deciding": "Most dönt"
+                    "deciding": "Most dönt",
+                    "stillClose": "Még mindig közel · {time} óta",
+                    "huntingNearby": "A közelben vadászik · {time} óta",
+                    "rightNow": "Éppen most",
+                    "ended": "Véget ért {ago}",
+                    "endedNow": "Épp most ért véget",
+                    "over": "Az a veszély elmúlt"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Éppen most elérhető közelben van: {who}",
                 "oldAgeNobody": "Éppen most egyetlen vadász sem érheti el",
                 "oldAgeHow": "Az Ark vadászok által elvitt állatokról szóló feljegyzéseiből és ennek az állatnak a gyakorlásából számolva, a Próbák soránál pedig heti három Próba alapján (többet nem veszünk figyelembe). Iránymutatás, nem ígéret.",
+                "oldAgeBorrowed": "Kölcsönidőn él",
+                "oldAgeUnknown": "Az élettartam még nincs rögzítve",
+                "oldAgeHowKind": "Az Ark vadászok által elvitt, ugyanilyen fajú állatokról szóló feljegyzéseiből számolva. Iránymutatás, nem ígéret.",
                 "syncIn": "Ritmusban {percent}",
                 "syncLevelIn": "{level}. szint · ritmusban {percent}",
                 "syncKind": "A faja ritmusa",

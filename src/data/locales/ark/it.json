@@ -2447,11 +2447,19 @@
                     "card": "Momento {n} di {total}",
                     "next": "Avanti",
                     "previous": "Indietro",
-                    "close": "Chiudi"
+                    "close": "Chiudi",
+                    "talkTo": "Parla con {name}",
+                    "away": "Mentre eri via"
                 },
                 "peril": {
                     "timeLeft": "Restano {time} per aiutare",
-                    "deciding": "Sta decidendo ora"
+                    "deciding": "Sta decidendo ora",
+                    "stillClose": "Ancora vicino · da {time}",
+                    "huntingNearby": "Caccia qui vicino · da {time}",
+                    "rightNow": "In questo momento",
+                    "ended": "Finito {ago}",
+                    "endedNow": "Appena finito",
+                    "over": "Quel pericolo è passato"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Adesso: a portata di {who}",
                 "oldAgeNobody": "Adesso: nessun cacciatore può raggiungerlo",
                 "oldAgeHow": "Calcolato in base al registro dell'Ark sugli animali presi dai cacciatori, all'allenamento di questo animale e, per la riga delle Prove, a tre Prove a settimana (il massimo che conta). Una guida, non una promessa.",
+                "oldAgeBorrowed": "Vive di tempo preso in prestito",
+                "oldAgeUnknown": "Durata della vita non ancora registrata",
+                "oldAgeHowKind": "Calcolato in base al registro dell'Ark sugli animali della sua specie presi dai cacciatori. Una guida, non una promessa.",
                 "syncIn": "In sintonia {percent}",
                 "syncLevelIn": "Livello {level} · in sintonia {percent}",
                 "syncKind": "Il ritmo della sua specie",

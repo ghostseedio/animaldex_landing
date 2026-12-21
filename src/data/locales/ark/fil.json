@@ -2447,11 +2447,19 @@
                     "card": "Sandali {n} sa {total}",
                     "next": "Susunod",
                     "previous": "Bumalik",
-                    "close": "Isara"
+                    "close": "Isara",
+                    "talkTo": "Kausapin ang {name}",
+                    "away": "Habang wala ka"
                 },
                 "peril": {
                     "timeLeft": "{time} na lang para tumulong",
-                    "deciding": "Nagpapasya na ito ngayon"
+                    "deciding": "Nagpapasya na ito ngayon",
+                    "stillClose": "Malapit pa rin · sa loob ng {time}",
+                    "huntingNearby": "Nangangaso sa malapit · sa loob ng {time}",
+                    "rightNow": "Ngayon mismo",
+                    "ended": "Natapos {ago}",
+                    "endedNow": "Katatapos lang",
+                    "over": "Tapos na ang panganib na iyon"
                 }
             },
             "match": {
@@ -2708,6 +2716,9 @@
                 "oldAgeNowReach": "Ngayon: maaari itong maabot ng {who}",
                 "oldAgeNobody": "Ngayon: walang maninila na makakaabot dito",
                 "oldAgeHow": "Kinalkula mula sa tala ng Ark ng mga hayop na nahuli ng mga maninila, sa pagsasanay ng hayop na ito, at, para sa linya ng mga Pagsubok, tatlong Pagsubok bawat linggo (iyon na ang pinakamarami na binibilang). Gabay lang ito, hindi pangako.",
+                "oldAgeBorrowed": "Nabubuhay sa hiram na panahon",
+                "oldAgeUnknown": "Wala pang tala ang haba ng buhay",
+                "oldAgeHowKind": "Kinalkula mula sa tala ng Ark ng mga hayop na kauri nito na nahuli ng mga maninila. Gabay lang ito, hindi pangako.",
                 "syncIn": "Kasabay ng ritmo {percent}",
                 "syncLevelIn": "Antas {level} · kasabay ng ritmo {percent}",
                 "syncKind": "Ritmo ng uri nito",
