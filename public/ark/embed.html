@@ -500,6 +500,11 @@
  *                                                                words of its own); id = the animal the person is with (the chat's), else the
  *                                                                one selected or followed; hold = a chat is open (the idle Watch stays off).
  *                                                                Send it when the chat opens, switches animal or closes (id null, hold false).
+ *                                                                REFOCUS (2026-12-21): the chip is the chat's animal's alone, while the chat is open, even when the
+ *                                                                director (Watch) holds the camera elsewhere or the animal is not in the scene yet (the other island's
+ *                                                                before the town has joined). Optional: name and icon (its name and icon url, shown while the scene has
+ *                                                                none), where (what it is doing in the app's words, "Asleep": said instead of an arrow while it is asleep
+ *                                                                out of sight). A chat opening on an animal flies the camera to it unless it is in sight.
  *   {type: "ark:talk-word", word, text?}                         the reply heard aloud: the word being said (-1 between) of text (its
  *                                                                spoken words, one space apart; sent with the first word of a reply)
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
@@ -1038,7 +1043,7 @@ window.AnimalDexArkStart = function () {
     for (var held in runtimeHeld) scene.receive(runtimeHeld[held]);
     runtimeHeld = {};
     if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
-    if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
+    if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     if (hunting && scene.setHunting) scene.setHunting(hunting);
     // Realistic kills: the meals under way (the read's, with the event log's records) and the marker chip, in the page.
     if (hunting && Ark.arkSyncMeals) Ark.arkSyncMeals(scene, hunting, {snapshot: snapshot});
@@ -1358,8 +1363,8 @@ window.AnimalDexArkStart = function () {
     }
     // REFOCUS (2026-12-20): the "Back to {name}" chip's animal and words, and the idle Watch held while a chat is open; kept until the scene is up.
     else if (message.type === "ark:refocus") {
-      refocusHeld = {id: typeof message.id === "string" && message.id ? message.id : null, label: typeof message.label === "string" && message.label ? message.label : null, hold: message.hold === true};
-      if (scene && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
+      refocusHeld = {id: typeof message.id === "string" && message.id ? message.id : null, label: typeof message.label === "string" && message.label ? message.label : null, hold: message.hold === true, name: typeof message.name === "string" && message.name ? message.name : null, icon: typeof message.icon === "string" && message.icon ? message.icon : null, where: typeof message.where === "string" && message.where ? message.where : null};
+      if (scene && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     }
     else if (scene && message.type === "ark:said" && scene.said) scene.said(String(message.text || ""));
     else if (scene && message.type === "ark:talk-word" && scene.talkWord) scene.talkWord(Number(message.word), typeof message.text === "string" ? message.text : null);
