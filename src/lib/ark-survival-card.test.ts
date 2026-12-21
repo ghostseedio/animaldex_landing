@@ -5,8 +5,8 @@ import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {ArkAroundRadar} from "@/components/ark/ark-around-radar";
-import {ArkSurvivalCard} from "@/components/ark/ark-survival-card";
-import {decodeArkSurvival, type ArkAroundDot, type ArkSurvival} from "@/lib/ark-around-me";
+import {ArkOldAgeCard, ArkSurvivalCard} from "@/components/ark/ark-survival-card";
+import {decodeArkAroundMe, decodeArkSurvival, type ArkAroundDot, type ArkSurvival} from "@/lib/ark-around-me";
 import {ARK_FOCUS_SECTIONS, emitArkChatRequest, onArkChatRequest} from "@/lib/ark-focus";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
 
@@ -30,28 +30,61 @@ function survival(over: Partial<ArkSurvival> = {}): ArkSurvival {
     return {...base, ...over};
 }
 
-test("the card says the chance, what a Trial adds, who can reach it, how a Trial helps, the button and the small print, all in the server's words", () => {
-    const html = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival(), onTrial: () => undefined}));
-    for (const line of ["Chance of surviving the next Ark day", "About 99.9%", "About 99.4% with a Trial today", "Saltwater Crocodile, American Crocodile can reach it", "A Trial today makes it about 29% harder for a hunter to catch it.", "Do a Trial \u00b7 29% safer", "How it is worked out."]) {
+const OLD_AGE = {state: "chance" as const, now: 0.2071, habit: 0.7601, riskOneIn: 167, trialOneIn: 238, reachNames: ["Saltwater Crocodile", "American Crocodile"]};
+
+test("the card says the chance of reaching old age, the Trials habit, who can reach it, the button and the small print; never the next Ark day's lines (SURVIVAL-ALL)", () => {
+    const html = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({oldAge: OLD_AGE}), onTrial: () => undefined}));
+    for (const line of ["Chance of reaching old age", "Around 21%", "Keep doing Trials: around 76%", "Right now: Saltwater Crocodile and American Crocodile can reach it \u00b7 risk 1 in 167", "Do a Trial \u00b7 29% safer", "A guide, not a promise."]) {
         assert.ok(html.includes(line), line);
     }
+    assert.doesNotMatch(html, /About 99|next Ark day|ark-survival-with-trial|ark-survival-cut/);
     assert.match(html, /data-testid="ark-survival-trial"/);
     assert.match(html, /data-testid="ark-survival-reach" data-reaching="1"/);
-    // Title first, then the chance, the chance with a Trial, who can reach it, the button, the small print.
-    const order = ["ark-survival-now", "ark-survival-with-trial", "ark-survival-reach", "ark-survival-cut", "ark-survival-trial", "ark-survival-how"].map((id) => html.indexOf(`data-testid="${id}"`));
+    const order = ["ark-survival-now", "ark-survival-habit", "ark-survival-reach", "ark-survival-trial", "ark-survival-how"].map((id) => html.indexOf(`data-testid="${id}"`));
     assert.deepEqual([...order].sort((a, b) => a - b), order);
-    assert.ok(html.indexOf("Chance of surviving the next Ark day") < order[0]);
 });
 
-test("the card is tinted by its chance, and draws only the lines the server sent", () => {
-    assert.match(renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({now: 0.97}), onTrial: null})), /data-tone="good"/);
-    assert.match(renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({now: 0.85}), onTrial: null})), /data-tone="caution"/);
-    assert.match(renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({now: 0.4}), onTrial: null})), /data-tone="bad"/);
-    const bare = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({withTrialText: null, reachText: "No hunter can reach it today", reaching: 0, cutText: null, how: null}), onTrial: null}));
-    assert.doesNotMatch(bare, /ark-survival-with-trial|ark-survival-cut|ark-survival-how/);
+test("the card is tinted by its chance of reaching old age; past its longest age it says so in amber, with no lifespan on record in quiet", () => {
+    const tone = (oldAge: ArkSurvival["oldAge"]) => renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({oldAge}), onTrial: null}));
+    assert.match(tone({...OLD_AGE, now: 0.7}), /data-tone="good"/);
+    assert.match(tone({...OLD_AGE, now: 0.45}), /data-tone="caution"/);
+    assert.match(tone({...OLD_AGE, now: 0.1}), /data-tone="bad"/);
+    const borrowed = tone({state: "borrowed", now: null, habit: null, riskOneIn: 80, trialOneIn: null, reachNames: ["Hawk"]});
+    assert.match(borrowed, /Living on borrowed time/);
+    assert.match(borrowed, /data-tone="caution"/);
+    assert.match(borrowed, /Right now: Hawk can reach it \u00b7 risk 1 in 80/);
+    assert.doesNotMatch(borrowed, /ark-survival-habit|ark-survival-how|%/, "no number, no habit, no small print about a number");
+    const unknown = tone({state: "unknown", now: null, habit: null, riskOneIn: null, trialOneIn: null, reachNames: []});
+    assert.match(unknown, /Lifespan not on record yet/);
+    assert.match(unknown, /data-tone="quiet"/);
+    const bare = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({oldAge: {...OLD_AGE, habit: 0.2075, reachNames: []}}), onTrial: null}));
+    assert.doesNotMatch(bare, /ark-survival-habit/);
     assert.match(bare, /data-reaching="0"/);
-    assert.match(bare, /No hunter can reach it today/);
+    assert.match(bare, /Right now: no hunter can reach it/);
     assert.doesNotMatch(bare, /ark-survival-trial/, "no chat to send to: no button that cannot work");
+});
+
+test("with no old_age (the Ark's record unread) its owner's card is only the Trial button: never the next Ark day's number", () => {
+    const html = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: survival({oldAge: null}), onTrial: () => undefined}));
+    assert.match(html, /data-view="trial-only"/);
+    assert.match(html, /data-testid="ark-survival-trial"/);
+    assert.doesNotMatch(html, /About 99|next Ark day|ark-survival-now|ark-survival-reach/);
+});
+
+test("someone else's animal: the same card with numbers only: no Trial button, no habit, no risk, its own small print (SURVIVAL-ALL)", () => {
+    const decoded = decodeArkAroundMe({ok: true, survival: {old_age: {now: 0.35, remaining_ark_days: 900, hazard_per_ark_day: 0.0003, reach_names: ["Hawk"], reaching: 1}}});
+    assert.equal(decoded?.survival, null, "no Trial card for an animal that is not the person's own");
+    const old = decoded?.oldAge;
+    assert.ok(old);
+    assert.deepEqual([old.state, old.now, old.habit, old.riskOneIn], ["chance", 0.35, null, null]);
+    const html = renderToStaticMarkup(createElement(ArkOldAgeCard, {old}));
+    for (const line of ["Chance of reaching old age", "Around 35%", "Right now: Hawk can reach it", "record of animals of its kind taken by hunters. A guide, not a promise."]) assert.ok(html.includes(line), line);
+    assert.doesNotMatch(html, /ark-survival-trial|ark-survival-habit|Keep doing Trials|risk 1 in|practice/);
+    const past = decodeArkAroundMe({ok: true, survival: {old_age: {borrowed: true, reach_names: [], reaching: 0}}})?.oldAge;
+    assert.equal(past?.state, "borrowed");
+    assert.match(renderToStaticMarkup(createElement(ArkOldAgeCard, {old: past!})), /Living on borrowed time/);
+    assert.equal(decodeArkAroundMe({ok: true, survival: {old_age: {unknown: true}}})?.oldAge?.state, "unknown");
+    assert.equal(decodeArkAroundMe({ok: true})?.oldAge, undefined, "an older server, or a kept animal: nothing");
 });
 
 test("'Do a Trial' hands the server's own words to its chat as a message to send, and only the chat of that card takes it", () => {
@@ -87,7 +120,7 @@ test("a hunter past the view is drawn on the rim with its distance; one in view 
 test("the focus panel puts the card first, and the drawer's Right now puts it above the needs", () => {
     assert.equal(ARK_FOCUS_SECTIONS[0], "survival");
     const sections = read("components/ark/ark-focus-sections.tsx");
-    assert.match(sections, /case "survival":\s*[^\n]*\n\s*return own \? <ArkSurvivalSection/, "its own animal only");
+    assert.match(sections, /return own \? <ArkSurvivalSection[^\n]*: <ArkOldAgeSection/, "its own animal's Trial card; any other animal's numbers only (SURVIVAL-ALL)");
     // "No hunters" is said only when the server's list is empty; the old list stays for an older server.
     assert.match(sections, /arkAroundDangerRows\(read\.dangers, read\.around\.dots\)/);
     assert.match(sections, /reaches=\{hunter\.canReach\}/);

@@ -11,7 +11,12 @@
  * IOS-PANEL (owner 2026-12-20: "99.5% to 99.6% ... doesn't encourage the user to do anything"; iOS `ArkSurvival.swift`): the headline is the chance of
  * reaching old age, from the Ark's own record of animals taken by hunters (the server's `survival.old_age`, numbers only; the words are the apps' own,
  * `oldAge*` match words): "Chance of reaching old age: around 35%", what keeping up Trials would make of it (a habit, never a one-tap gain), who
- * can reach it right now with the risk as "1 in X", and the Trial button. A server without `old_age` still draws the next Ark day's lines.
+ * can reach it right now with the risk as "1 in X", and the Trial button.
+ *
+ * SURVIVAL-ALL (owner 2026-12-21: a wild Long-spined Sea Urchin, not his, said "Chance of surviving the next Ark day: About 99.9%"): every animal aboard
+ * has the old-age line, in one of three states (`survival.old_age`): the chance, "Living on borrowed time" (past its kind's longest age) or "Lifespan not
+ * on record yet". Someone else's animal gets numbers only: no Trial button, no habit, no risk (their practice is theirs). The next Ark day's lines are gone:
+ * with no `old_age` (the Ark's record could not be read) its owner's card is only the Trial button, someone else's animal has no card.
  *
  *   ArkSurvivalCard      the card: small title, a heart and the chance, the chance with a Trial in the accent, who can reach it (warm
  *                        while a hunter can), how a Trial helps, the button, how it is worked out in small print. Tinted green from 95%,
@@ -26,14 +31,15 @@
 import {useSyncExternalStore} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
-import {arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
-import {arkSurvivalTone, type ArkOldAge, type ArkSurvival, type ArkSurvivalTone} from "@/lib/ark-around-me";
+import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
+import {type ArkOldAge, type ArkSurvival} from "@/lib/ark-around-me";
 import {arkChatRequestsAccepted, emitArkChatRequest, watchArkChatRequests} from "@/lib/ark-focus";
-import {arkOldAgeHabit, arkOldAgeHeadline, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone} from "@/lib/ark-panel-lines";
+import {arkOldAgeHabit, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone} from "@/lib/ark-panel-lines";
 import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
 import {trackEvent} from "@/lib/analytics";
 
-const TINT: Record<ArkSurvivalTone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E"};
+type Tone = "good" | "caution" | "bad" | "quiet";
+const TINT: Record<Tone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E", quiet: "rgba(255,255,255,0.6)"};
 const WARM = "#FFB454";
 
 /** True while a chat is listening for requests (a button that needs it is drawn only then). */
@@ -82,9 +88,9 @@ function OldAgeLines({old, words, locale, tint}: {old: ArkOldAge; words: MatchWo
             <h3 className={FOCUS_HEADING}>{words.oldAgeTitle}</h3>
             <p className="flex items-baseline gap-2.5">
                 <span className="grid h-[22px] w-[22px] shrink-0 translate-y-1 place-items-center" style={{color: tint}}><Icon d={HEART} className="h-[18px] w-[18px]" fill /></span>
-                <span className="min-w-0 font-display text-[22px] font-extrabold leading-7 text-white" data-testid="ark-survival-now">{arkOldAgeHeadline(old.now, words, locale)}</span>
+                <span className="min-w-0 font-display text-[22px] font-extrabold leading-7 text-white" data-testid="ark-survival-now">{arkOldAgeStateHeadline(old, words, locale)}</span>
             </p>
-            {arkOldAgeShowsHabit(old) ? (
+            {arkOldAgeShowsHabit(old) && old.habit !== null ? (
                 <p className="flex items-start gap-2 text-[15px] font-semibold leading-5" style={{color: FOCUS_NEON}} data-testid="ark-survival-habit">
                     <span className="mt-0.5 shrink-0"><Icon d={UP_RIGHT} className="h-4 w-4" /></span>
                     <span className="min-w-0">{arkOldAgeHabit(old.habit, words, locale)}</span>
@@ -107,47 +113,40 @@ export function ArkSurvivalCard({survival, onTrial, words = MATCH_WORDS_EN, loca
     locale?: string;
 }) {
     const old = survival.oldAge ?? null;
-    const tone = old ? arkOldAgeTone(old.now) : arkSurvivalTone(survival.now);
+    const tone: Tone = old ? arkOldAgeStateTone(old) : "good";
     const tint = TINT[tone];
     return (
         <section
-            aria-label={old ? words.oldAgeTitle : survival.title}
+            aria-label={words.oldAgeTitle}
             className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
             style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
             data-testid="ark-survival"
             data-tone={tone}
-            data-view={old ? "old-age" : "next-day"}
+            data-view={old ? "old-age" : "trial-only"}
         >
-            {old ? <OldAgeLines old={old} words={words} locale={locale} tint={tint} /> : <NextDayLines survival={survival} tint={tint} />}
+            {old ? <OldAgeLines old={old} words={words} locale={locale} tint={tint} /> : null}
             {onTrial ? <TrialButton label={survival.button} onClick={() => onTrial(survival.ask)} /> : null}
-            {old ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{words.oldAgeHow}</p> : survival.how ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{survival.how}</p> : null}
+            {old?.state === "chance" ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{words.oldAgeHow}</p> : null}
         </section>
     );
 }
 
-/** An older server: the next Ark day's chance, with a Trial today, who can reach it and what a Trial cuts. */
-function NextDayLines({survival, tint}: {survival: ArkSurvival; tint: string}) {
+/** SURVIVAL-ALL: someone else's animal: the same card with numbers only, no Trial button (their practice is theirs). */
+export function ArkOldAgeCard({old, words = MATCH_WORDS_EN, locale = "en"}: {old: ArkOldAge; words?: MatchWords; locale?: string}) {
+    const tone = arkOldAgeStateTone(old);
+    const tint = TINT[tone];
     return (
-        <>
-            <h3 className={FOCUS_HEADING}>{survival.title}</h3>
-            <p className="flex items-baseline gap-2.5">
-                <span className="grid h-[22px] w-[22px] shrink-0 translate-y-1 place-items-center" style={{color: tint}}><Icon d={HEART} className="h-[18px] w-[18px]" fill /></span>
-                <span className="min-w-0 font-display text-[22px] font-extrabold leading-7 text-white" data-testid="ark-survival-now">{survival.nowText}</span>
-            </p>
-            {survival.withTrialText ? (
-                <p className="flex items-start gap-2 text-[15px] font-semibold leading-5" style={{color: FOCUS_NEON}} data-testid="ark-survival-with-trial">
-                    <span className="mt-0.5 shrink-0"><Icon d={UP_RIGHT} className="h-4 w-4" /></span>
-                    <span className="min-w-0">{survival.withTrialText}</span>
-                </p>
-            ) : null}
-            {survival.reachText ? (
-                <p className="flex items-start gap-2 text-[13px] font-semibold leading-[18px]" style={survival.reaching > 0 ? {color: WARM} : undefined} data-testid="ark-survival-reach" data-reaching={survival.reaching > 0 ? "1" : "0"}>
-                    <span className={`mt-px shrink-0 ${survival.reaching > 0 ? "" : "text-white/60"}`}><Icon d={survival.reaching > 0 ? PAW : SHIELD} className="h-3.5 w-3.5" fill={survival.reaching > 0} /></span>
-                    <span className={`min-w-0 ${survival.reaching > 0 ? "" : "text-white/65"}`}>{survival.reachText}</span>
-                </p>
-            ) : null}
-            {survival.cutText ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-survival-cut">{survival.cutText}</p> : null}
-        </>
+        <section
+            aria-label={words.oldAgeTitle}
+            className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
+            style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
+            data-testid="ark-survival"
+            data-tone={tone}
+            data-view="old-age"
+        >
+            <OldAgeLines old={old} words={words} locale={locale} tint={tint} />
+            {old.state === "chance" ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{words.oldAgeHowKind}</p> : null}
+        </section>
     );
 }
 
@@ -174,6 +173,22 @@ export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}:
     );
 }
 
+/**
+ * SURVIVAL-ALL: any other animal aboard (the focus panel's first section for someone else's animal): its chance of reaching old age, numbers only,
+ * from the Ark's shared around-me read of that animal. Nothing while the server sends none (a kept animal, an older server).
+ */
+export function ArkOldAgeSection({animalId, locale, className = ""}: {animalId: string; locale: string; className?: string}) {
+    const {read} = useArkAround(arkAroundAnimal(animalId), locale);
+    const words = useMatchWords();
+    const old = read?.oldAge ?? null;
+    if (!old) return null;
+    return (
+        <div className={className} data-testid="ark-old-age-section">
+            <ArkOldAgeCard old={old} words={words} locale={locale} />
+        </div>
+    );
+}
+
 let sending = false;
 
 /** Hands a request to the chat, and while its chat is only just opening asks again for a few seconds (once at a time). */
@@ -193,8 +208,8 @@ function sendWhenListening(captureId: string, text: string): void {
 
 /**
  * The Ark animal card's one line for its own animal: the title and the chance, with the same button under it. With a chat listening the
- * button sends; with none it opens the animal's chat (`openChat`, the page's own way) and sends once the chat is there. Draws nothing while
- * the server sends no `survival`.
+ * button sends; with none it opens the animal's chat (`openChat`, the page's own way) and sends once the chat is there. With no `old_age`
+ * (the Ark's record could not be read) only the button is drawn; nothing while the server sends no `survival`.
  */
 export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId: string; locale: string; openChat?: (() => void) | null}) {
     const {read} = useArkAround(arkAroundCard(captureId), locale);
@@ -204,7 +219,7 @@ export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId
     if (!survival) return null;
     // (IOS-PANEL: the long view says it here too: the chance of reaching old age, never the next Ark day's 99.9%.)
     const old = survival.oldAge ?? null;
-    const tone = old ? arkOldAgeTone(old.now) : arkSurvivalTone(survival.now);
+    const tone: Tone = old ? arkOldAgeStateTone(old) : "good";
     const onTrial = listening || openChat
         ? () => {
             track(survival, "card");
@@ -214,14 +229,35 @@ export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId
         : null;
     return (
         <div className="mt-2 space-y-1.5" data-testid="ark-card-survival" data-tone={tone}>
-            <p className="flex min-w-0 items-center justify-between gap-3 text-[12.5px] font-semibold leading-tight text-ink-100">
-                <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0" style={{color: TINT[tone]}}><Icon d={HEART} className="h-3.5 w-3.5" fill /></span>
-                    <span className="truncate">{old ? words.oldAgeTitle : survival.title}</span>
-                </span>
-                <span className="shrink-0 font-extrabold text-white" data-testid="ark-card-survival-now">{old ? arkOldAgeHeadline(old.now, words, locale) : survival.nowText}</span>
-            </p>
+            {old ? <OldAgeNoteLine old={old} words={words} locale={locale} tone={tone} /> : null}
             {onTrial ? <TrialButton label={survival.button} onClick={onTrial} /> : null}
+        </div>
+    );
+}
+
+/** The Ark card's one line: "Chance of reaching old age  Around 35%" (or its other two states). */
+function OldAgeNoteLine({old, words, locale, tone}: {old: ArkOldAge; words: MatchWords; locale: string; tone: Tone}) {
+    return (
+        <p className="flex min-w-0 items-center justify-between gap-3 text-[12.5px] font-semibold leading-tight text-ink-100">
+            <span className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0" style={{color: TINT[tone]}}><Icon d={HEART} className="h-3.5 w-3.5" fill /></span>
+                <span className="truncate">{words.oldAgeTitle}</span>
+            </span>
+            <span className="shrink-0 font-extrabold text-white" data-testid="ark-card-survival-now">{arkOldAgeStateHeadline(old, words, locale)}</span>
+        </p>
+    );
+}
+
+/** SURVIVAL-ALL: the same one line on the Ark animal card of someone else's animal (numbers only, no button). Nothing while the server sends none. */
+export function ArkOldAgeNote({animalId, locale}: {animalId: string; locale: string}) {
+    const {read} = useArkAround(arkAroundAnimal(animalId), locale);
+    const words = useMatchWords();
+    const old = read?.oldAge ?? null;
+    if (!old) return null;
+    const tone = arkOldAgeStateTone(old);
+    return (
+        <div className="mt-2" data-testid="ark-card-old-age" data-tone={tone}>
+            <OldAgeNoteLine old={old} words={words} locale={locale} tone={tone} />
         </div>
     );
 }

@@ -285,6 +285,10 @@ export const MATCH_WORDS_EN = {
     oldAgeNowReach: "Right now: {who} can reach it",
     oldAgeNobody: "Right now: no hunter can reach it",
     oldAgeHow: "Worked out from the Ark's record of animals taken by hunters, this animal's practice and, for the Trials line, three Trials a week (the most that count). A guide, not a promise.",
+    /** SURVIVAL-ALL (owner 2026-12-21; iOS survival_all_strings.json): the card's other two states, and the small print for someone else's animal. */
+    oldAgeBorrowed: "Living on borrowed time",
+    oldAgeUnknown: "Lifespan not on record yet",
+    oldAgeHowKind: "Worked out from the Ark's record of animals of its kind taken by hunters. A guide, not a promise.",
     /** WEB-PANEL (iOS IOS-PANEL 5): "Its rhythm" is its kind's 1-9 cycle against its last 24 hours, with how in sync it was. */
     syncIn: "In sync {percent}",
     syncLevelIn: "Level {level} · in sync {percent}",
