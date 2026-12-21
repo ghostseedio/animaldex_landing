@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Livenä · {names} kokoontuvat juttelemaan",
             "and": "ja"
+        },
+        "tv": {
+            "watch": "Katso Ark TV",
+            "subtitle": "Oikeita Ark-tarinoita elokuvana.",
+            "whoIsThis": "Kuka tämä on?",
+            "openCard": "Avaa kortti",
+            "captureOne": "Kuvaa yksi",
+            "captions": "Tekstitys",
+            "off": "Ark TV ei ole nyt käynnissä.",
+            "failed": "Ark TV:tä ei voitu ladata. Tarkista yhteytesi ja yritä uudelleen.",
+            "scene": "Tämän kohtauksen eläimet",
+            "nobody": "Tässä osassa ei ole vielä nimettyjä eläimiä."
         }
     },
     "talkPage": {

@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Canlı · {names} konuşmak için toplanıyor",
             "and": "ve"
+        },
+        "tv": {
+            "watch": "Ark TV izle",
+            "subtitle": "Ark'tan gerçek hikâyeler, film olarak.",
+            "whoIsThis": "Bu kim?",
+            "openCard": "Kartı aç",
+            "captureOne": "Birini yakala",
+            "captions": "Altyazı",
+            "off": "Ark TV şu anda yayında değil.",
+            "failed": "Ark TV yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+            "scene": "Bu sahnedeki hayvanlar",
+            "nobody": "Bu bölümde henüz adı geçen yok."
         }
     },
     "talkPage": {

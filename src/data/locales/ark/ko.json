@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "생중계 · 이야기하려고 모이는 중: {names}",
             "and": "및"
+        },
+        "tv": {
+            "watch": "Ark TV 보기",
+            "subtitle": "Ark의 실제 이야기를 영화처럼.",
+            "whoIsThis": "누구일까?",
+            "openCard": "카드 열기",
+            "captureOne": "하나 캡처하기",
+            "captions": "자막",
+            "off": "Ark TV가 지금은 방송 중이 아닙니다.",
+            "failed": "Ark TV를 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.",
+            "scene": "이 장면의 동물들",
+            "nobody": "이 부분에는 아직 이름이 표시된 동물이 없어요."
         }
     },
     "talkPage": {

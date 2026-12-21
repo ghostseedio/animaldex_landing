@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "שידור חי · {names} מתאספים לשוחח",
             "and": "וגם"
+        },
+        "tv": {
+            "watch": "צפו ב-Ark TV",
+            "subtitle": "סיפורים אמיתיים מה-Ark, כסרט.",
+            "whoIsThis": "מי זה?",
+            "openCard": "פתח כרטיס",
+            "captureOne": "צלמו אחד",
+            "captions": "כתוביות",
+            "off": "Ark TV לא משדר כרגע.",
+            "failed": "לא ניתן לטעון את Ark TV. בדקו את החיבור ונסו שוב.",
+            "scene": "החיות בסצנה הזו",
+            "nobody": "עדיין לא צוין אף אחד בקטע הזה."
         }
     },
     "talkPage": {

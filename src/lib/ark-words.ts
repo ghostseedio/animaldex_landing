@@ -455,6 +455,8 @@ export type ArkWords = {
     lifeSoFar?: Partial<ArkLifeSoFarWords>;
     /** GATHER-LIVE: the live log's line for a gathering ("Live · {names} are gathering to talk") and its "and". */
     gatheringLive?: Partial<{logLine: string; and: string}>;
+    /** ARK-TV-APP: Ark TV's words (`lib/ark-tv.ts` ARK_TV_WORDS_EN): the "Watch Ark TV" entries and the player, English key by key where a bundle lacks one. */
+    tv?: Partial<import("@/lib/ark-tv").ArkTvWords>;
     metaTitle: string;
     metaDescription: string;
     eyebrow: string;

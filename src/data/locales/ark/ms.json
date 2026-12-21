@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Langsung · {names} sedang berkumpul untuk berbual",
             "and": "dan"
+        },
+        "tv": {
+            "watch": "Tonton Ark TV",
+            "subtitle": "Kisah sebenar Ark, dalam bentuk filem.",
+            "whoIsThis": "Siapa ini?",
+            "openCard": "Buka kad",
+            "captureOne": "Tangkap satu",
+            "captions": "Sari kata",
+            "off": "Ark TV tidak disiarkan sekarang.",
+            "failed": "Ark TV tidak dapat dimuatkan. Semak sambungan anda dan cuba lagi.",
+            "scene": "Haiwan dalam babak ini",
+            "nobody": "Belum ada sesiapa yang dinamakan dalam bahagian ini."
         }
     },
     "talkPage": {

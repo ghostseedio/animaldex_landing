@@ -5,6 +5,9 @@ import Link from "@/app/[locale]/_components/link";
 import type {ArkMoreMenu, ArkWorldToolsProps} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import type {ArkWords} from "@/lib/ark-words";
 import {toggleArkTalkBubbles, useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
+import {ArkTvIcon} from "@/components/ark-tv/ark-tv-entry";
+import {useArkTvConfig} from "@/components/ark-tv/use-ark-tv-config";
+import {ARK_TV_PATH, arkTvWordsOf} from "@/lib/ark-tv";
 
 /**
  * The toolbar's "More" panel's rows (the owner's UI clean-up, 12-05; `ark-world-tools.tsx` MoreMenu): View, Watch and
@@ -87,6 +90,19 @@ type Props = {
     icons: {lite: React.ReactNode; lines: React.ReactNode; camera: React.ReactNode};
 };
 
+/** ARK-TV-APP: "Watch Ark TV", a row under Watch, drawn only once the server says Ark TV is on for this reader (asked when the panel opens). */
+function ArkTvRow({words, close}: {words: ArkWords; close: () => void}) {
+    const {state, config} = useArkTvConfig();
+    if (state !== "ready" || !config) return null;
+    const label = arkTvWordsOf(words.tv).watch;
+    return (
+        <Link href={ARK_TV_PATH} data-testid="ark-more-tv" onClick={close} className={ROW}>
+            <span className="flex w-5 shrink-0 justify-center"><ArkTvIcon className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Link>
+    );
+}
+
 export default function ArkMorePanel({more, lite, lines, photo, words, pick, close, icons}: Props) {
     const t = more.words;
     // SPEECH-BUBBLES: the setting, from the chat's store (the page's own chunk sets it: `ark-speech-host.tsx`).
@@ -102,6 +118,7 @@ export default function ArkMorePanel({more, lite, lines, photo, words, pick, clo
             <Group title={t.watch}>
                 {more.watch ? <MenuRow icon={<EyeIcon on={more.watch.on} />} label={more.watch.label} onPick={pick(more.watch.onToggle)} testId="ark-more-watch" /> : null}
                 {more.clip ? <MenuRow icon={<ClipIcon />} label={more.clip.label} onPick={pick(more.clip.onStart)} testId="ark-more-clip" /> : null}
+                <ArkTvRow words={words} close={close} />
                 {more.footer}
             </Group>
             <div className="border-t border-white/[0.08] py-1">

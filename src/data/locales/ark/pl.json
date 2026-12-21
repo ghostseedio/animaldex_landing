@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Na żywo · {names} zbierają się, żeby porozmawiać",
             "and": "i"
+        },
+        "tv": {
+            "watch": "Oglądaj Ark TV",
+            "subtitle": "Prawdziwe historie z Arki jako film.",
+            "whoIsThis": "Kto to?",
+            "openCard": "Otwórz kartę",
+            "captureOne": "Zrób zdjęcie jednemu",
+            "captions": "Napisy",
+            "off": "Ark TV nie nadaje w tej chwili.",
+            "failed": "Nie udało się wczytać Ark TV. Sprawdź połączenie i spróbuj ponownie.",
+            "scene": "Zwierzęta w tej scenie",
+            "nobody": "W tej części nikt nie został jeszcze wymieniony."
         }
     },
     "talkPage": {

@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Moja kwa moja · {names} wanakusanyika kuzungumza",
             "and": "na"
+        },
+        "tv": {
+            "watch": "Tazama Ark TV",
+            "subtitle": "Hadithi za kweli za Ark, kama filamu.",
+            "whoIsThis": "Huyu ni nani?",
+            "openCard": "Fungua kadi",
+            "captureOne": "Nasa mmoja",
+            "captions": "Manukuu",
+            "off": "Ark TV haipo hewani sasa hivi.",
+            "failed": "Imeshindwa kupakia Ark TV. Angalia muunganisho wako kisha ujaribu tena.",
+            "scene": "Wanyama katika tukio hili",
+            "nobody": "Bado hakuna aliyetajwa katika sehemu hii."
         }
     },
     "talkPage": {

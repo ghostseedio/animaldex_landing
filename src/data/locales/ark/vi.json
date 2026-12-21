@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Trực tiếp · {names} đang tụ họp để trò chuyện",
             "and": "và"
+        },
+        "tv": {
+            "watch": "Xem Ark TV",
+            "subtitle": "Những câu chuyện có thật của Ark, dưới dạng phim.",
+            "whoIsThis": "Đây là ai?",
+            "openCard": "Mở thẻ",
+            "captureOne": "Chụp một con",
+            "captions": "Phụ đề",
+            "off": "Ark TV hiện chưa phát.",
+            "failed": "Không tải được Ark TV. Hãy kiểm tra kết nối và thử lại.",
+            "scene": "Các con vật trong cảnh này",
+            "nobody": "Phần này chưa nêu tên con vật nào."
         }
     },
     "talkPage": {

@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Live · {names} samlas för att prata",
             "and": "och"
+        },
+        "tv": {
+            "watch": "Titta på Ark TV",
+            "subtitle": "Riktiga Ark-berättelser som film.",
+            "whoIsThis": "Vem är det?",
+            "openCard": "Öppna kortet",
+            "captureOne": "Fånga en",
+            "captions": "Undertexter",
+            "off": "Ark TV sänder inte just nu.",
+            "failed": "Det gick inte att ladda Ark TV. Kontrollera anslutningen och försök igen.",
+            "scene": "Djuren i den här scenen",
+            "nobody": "Ingen är namngiven i den här delen än."
         }
     },
     "talkPage": {

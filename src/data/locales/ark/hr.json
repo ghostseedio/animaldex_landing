@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Uživo · {names} se okupljaju da razgovaraju",
             "and": "i"
+        },
+        "tv": {
+            "watch": "Gledaj Ark TV",
+            "subtitle": "Prave priče s Arka, kao film.",
+            "whoIsThis": "Tko je ovo?",
+            "openCard": "Otvori karticu",
+            "captureOne": "Uhvati jednog",
+            "captions": "Titlovi",
+            "off": "Ark TV trenutačno ne emitira.",
+            "failed": "Ark TV se nije mogao učitati. Provjeri vezu i pokušaj ponovno.",
+            "scene": "Životinje u ovoj sceni",
+            "nobody": "U ovom dijelu još nitko nije imenovan."
         }
     },
     "talkPage": {
