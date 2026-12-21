@@ -3,8 +3,10 @@
  * focus (itself, or by hand) and the animal is no longer in view."
  *
  * A small chip over the view, "Back to {name}" with the animal's icon and an arrow turned toward it, shown only while the
- * animal the viewer is with (the chat's animal, else the one selected or followed) is out of the picture, behind the
- * camera, or too far off to see (a few pixels tall). One tap flies the camera back, as a tap on the animal does.
+ * animal the viewer is with (the animal of the chat that is open; else the one being steered) is out of the picture, behind
+ * the camera, or too far off to see (a few pixels tall). One tap flies the camera back, as a tap on the animal does.
+ * No chat open: no chip (owner 2026-12-21: it lingered on the last animal selected or followed). The reader choosing another
+ * animal while a chat is open puts it away too (`lib/ark-refocus.ts`).
  *
  * Never permanent: it waits for the animal to have been away a moment (a flight toward it, the opening, a drag that comes
  * back are not "away"), and goes as soon as it is back in sight. Drawn as a page element over the canvas (no GPU work),
@@ -12,15 +14,25 @@
  * checks a few times a second; between checks nothing is touched.
  */
 
-export type RefocusTarget = {id: string; name: string; icon: string | null};
-/** Where the animal is against the view: in sight, tiny, and which way (radians on the screen, 0 right, +π/2 down). */
-export type RefocusView = {inView: boolean; far: boolean; angle: number};
+import {refocusFace, type RefocusBusy} from "@/lib/ark-refocus";
+
+export type RefocusTarget = {id: string; name: string; icon: string | null; /** In the scene now (false: not yet, the other island's before the town has joined). */ placed?: boolean};
+/**
+ * Where the animal is against the view: in sight, tiny, and which way (radians on the screen, 0 right, +π/2 down).
+ * `hiddenAsleep`: placed but not drawn and asleep (a den, a burrow, a building): nothing to see where it is.
+ */
+export type RefocusView = {inView: boolean; far: boolean; angle: number; hiddenAsleep?: boolean};
 export type RefocusHooks = {
     /** The animal to bring the camera back to, or null (none). */
     target: () => RefocusTarget | null;
     view: (id: string) => RefocusView | null;
-    /** The camera is busy (a flight, the opening, a replay, the director's cuts): nothing is offered. */
-    busy: () => boolean;
+    /**
+     * The camera is busy (`lib/ark-refocus.ts`): "hide" (the opening, a replay, a flight or the director's cuts with no chat
+     * open) offers nothing; "keep" (those, with a chat open) leaves the chip as it is; null looks at where the animal is.
+     */
+    busy: () => RefocusBusy;
+    /** What the animal is doing, in the page's words ("Asleep"), for a chip that says where it is instead of pointing. */
+    where: () => string | null;
     /** How far the page's controls reach down over the top of the view (CSS px). */
     top: () => number;
     go: (id: string) => void;
@@ -132,8 +144,14 @@ export class RefocusChip {
         this.button.setAttribute("aria-hidden", "true");
     }
 
-    private show(target: RefocusTarget) {
-        const text = (this.template ?? "").replace("{name}", target.name);
+    private faceOf(target: RefocusTarget, view: RefocusView) {
+        return refocusFace({template: this.template ?? "", name: target.name, where: this.hooks.where(), hiddenAsleep: view.hiddenAsleep === true, placed: target.placed !== false});
+    }
+
+    private show(target: RefocusTarget, view: RefocusView) {
+        const face = this.faceOf(target, view);
+        const text = face.text;
+        this.arrow.style.display = face.arrow ? "" : "none";
         if (text !== this.shownText) {
             this.text.textContent = text;
             this.button.setAttribute("aria-label", text);
@@ -159,16 +177,24 @@ export class RefocusChip {
         if (now - this.lastCheck < EVERY) return;
         this.lastCheck = now;
         const target = this.template ? this.hooks.target() : null;
-        if (!target || this.hooks.busy()) {
+        if (!target) {
             this.hide();
             return;
         }
+        const busy = this.hooks.busy();
+        if (busy === "hide") {
+            this.hide();
+            return;
+        }
+        // (With a chat open a flight or the director's cut only holds the chip as it is: no "away" clock runs, none is reset.)
+        if (busy === "keep") return;
         const view = this.hooks.view(target.id);
         if (!view) {
             this.hide();
             return;
         }
-        if (this.on && this.shownId !== target.id) this.show(target);
+        // (Shown already: its words follow the animal, what it is doing and whether it is placed.)
+        if (this.on && (this.shownId !== target.id || this.shownText !== this.faceOf(target, view).text)) this.show(target, view);
         if (view.inView && !view.far) {
             this.awaySince = NaN;
             if (!this.on) return;
@@ -181,7 +207,7 @@ export class RefocusChip {
         if (!this.on && now - this.awaySince < AWAY_AFTER) return;
         const top = Math.max(0, Math.round(this.hooks.top())) + 10;
         this.button.style.top = `${top}px`;
-        this.show(target);
+        this.show(target, view);
         // (Turned toward it, in steps of a few degrees so the arrow does not tremble with the camera.)
         const degrees = Math.round((view.angle * 180) / Math.PI / 5) * 5;
         if (degrees !== this.angleShown) {

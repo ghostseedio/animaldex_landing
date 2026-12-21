@@ -79,7 +79,7 @@ export default function ArkGrowth({scene, subject, locale, fixture, glass, track
             <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} ask={clipAsk} />
             {offer ? <ArkProOffer reason={offer} locale={locale} onClose={() => setOffer(null)} /> : null}
             {/* SPEECH-BUBBLES (owner 2026-12-19): the setting's words for the chat and the scene, and Talk nearby. */}
-            <ArkSpeechHost scene={scene} words={words?.bubbles} talk={words?.simple?.talk ?? "Talk"} asleepWords={words?.activity?.sleeping && words?.card?.wakes ? {asleep: words.activity.sleeping, wakes: words.card.wakes} : null} />
+            <ArkSpeechHost scene={scene} words={words?.bubbles} talk={words?.simple?.talk ?? "Talk"} activity={words?.activity ?? null} asleepWords={words?.activity?.sleeping && words?.card?.wakes ? {asleep: words.activity.sleeping, wakes: words.card.wakes} : null} />
         </>
     );
 }

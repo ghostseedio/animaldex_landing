@@ -2987,7 +2987,35 @@
     "goodMorning": "Good morning, {name}",
     "goodAfternoon": "Good afternoon, {name}",
     "goodEvening": "Good evening, {name}",
-    "sayHey": "Say 'hey' to {name}"
+    "sayHey": "Say 'hey' to {name}",
+    "usage": {
+      "title": "Usage",
+      "today": "Today",
+      "messages": "Messages",
+      "spoken": "Spoken replies",
+      "left": "{remaining} of {limit} left",
+      "chipMessages": "{remaining} of {limit} messages left today",
+      "resets": "Resets in {time}",
+      "timeHours": "{hours} h {minutes} min",
+      "timeMinutes": "{minutes} min",
+      "credits": "Credits",
+      "creditsOne": "{count} Credit",
+      "creditsMany": "{count} Credits",
+      "history": "Credit history",
+      "getCredits": "Get Credits",
+      "lowMessages": "Running low on messages today.",
+      "lowCredits": "Running low on Credits.",
+      "outCredits": "Out of Credits.",
+      "usedUp": "Used up for today.",
+      "unavailable": "Couldn’t load usage.",
+      "noHistory": "No Credit history yet",
+      "explain": "Messages come back every day. Credits keep you talking when they run out.",
+      "signedOut": "Sign in to see your Credits and get more messages a day.",
+      "pro": "Pro",
+      "close": "Close",
+      "cost": "This costs {cost}.",
+      "oneMessage": "1 message"
+    }
   },
   "wildProfile": {
     "eyebrow": "Identity",
@@ -6181,6 +6209,8 @@
       "escapeLivesOne": "1 heart in the Ark",
       "escapeLivesOther": "{n} hearts in the Ark",
       "escapeLivesNone": "No hearts left in the Ark",
+      "lastUsed": "Last life used: its next death on the Ark is final",
+      "escapeLastUsed": "Last heart used: its next catch or hungry spell on the Ark is final",
       "escapeNote": "Each heart lets your animal survive one attack or one hungry spell in the Ark. Hearts can't hold back old age.",
       "escapeNoteOld": "Each heart lets your animal survive one attack or one hungry spell in the Ark. A heart also brings it back from old age as a young adult.",
       "recoveringWounded": "Lying up, wounded · returns {when}",
@@ -7041,8 +7071,8 @@
         "wounded": "Hurt, but you got away"
       },
       "matingCue": {
-        "minutes": "Lasts minutes",
-        "hours": "Lasts hours"
+        "minutes": "Mating · in real life this lasts minutes",
+        "hours": "Mating · in real life this lasts hours"
       },
       "panel": {
         "tag": "Practice",
@@ -10384,7 +10414,9 @@
     "another": "another {kind}",
     "wild": "a wild {kind}",
     "anotherWild": "another wild {kind}",
-    "possessive": "{owner}’s {kind}"
+    "possessive": "{owner}’s {kind}",
+    "liveRow": "Overheard · {pair} · a recent conversation",
+    "notVoiced": "Not voiced · Hear it"
   },
   "arkGathering": {
     "gather": "Gather nearby animals",

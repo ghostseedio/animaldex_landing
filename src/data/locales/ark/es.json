@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 corazón en el Ark",
             "escapeLivesOther": "{n} corazones en el Ark",
             "escapeLivesNone": "No quedan corazones en el Ark",
+            "lastUsed": "Última vida usada: su próxima muerte en el Ark será definitiva",
+            "escapeLastUsed": "Último corazón usado: la próxima captura o época de hambre en el Ark será definitiva",
             "escapeNote": "Cada corazón deja que tu animal sobreviva a un ataque o a un periodo de hambre en el Ark. Los corazones no pueden frenar la vejez.",
             "escapeNoteOld": "Cada corazón deja que tu animal sobreviva a un ataque o a un periodo de hambre en el Ark. Un corazón también lo devuelve de la vejez como adulto joven.",
             "recoveringWounded": "Herido y escondido · vuelve {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Herido, pero has escapado"
             },
             "matingCue": {
-                "minutes": "Dura minutos",
-                "hours": "Dura horas"
+                "minutes": "Apareamiento · en la vida real dura minutos",
+                "hours": "Apareamiento · en la vida real dura horas"
             },
             "panel": {
                 "tag": "Práctica",
@@ -2899,6 +2901,8 @@
         "another": "otro {kind}",
         "wild": "un {kind} salvaje",
         "anotherWild": "otro {kind} salvaje",
-        "possessive": "{kind} de {owner}"
+        "possessive": "{kind} de {owner}",
+        "liveRow": "Oído al pasar · {pair} · una conversación reciente",
+        "notVoiced": "Sin voz · Escuchar"
     }
 }

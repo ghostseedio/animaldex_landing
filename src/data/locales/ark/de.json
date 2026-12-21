@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 Herz in der Ark",
             "escapeLivesOther": "{n} Herzen in der Ark",
             "escapeLivesNone": "Keine Herzen mehr in der Ark",
+            "lastUsed": "Letztes Leben verbraucht: Sein nächster Tod in der Ark ist endgültig",
+            "escapeLastUsed": "Letztes Herz verbraucht: Der nächste Fang oder Hunger in der Ark ist endgültig",
             "escapeNote": "Jedes Herz lässt dein Tier einen Angriff oder eine Hungerphase in der Ark überstehen. Herzen können das Alter nicht aufhalten.",
             "escapeNoteOld": "Jedes Herz lässt dein Tier einen Angriff oder eine Hungerphase in der Ark überstehen. Ein Herz bringt es auch aus dem Alter als junges erwachsenes Tier zurück.",
             "recoveringWounded": "Verletzt, im Versteck · kommt {when} zurück",
@@ -1744,8 +1746,8 @@
                 "wounded": "Verletzt, aber entkommen"
             },
             "matingCue": {
-                "minutes": "Dauert Minuten",
-                "hours": "Dauert Stunden"
+                "minutes": "Paarung · im echten Leben dauert das Minuten",
+                "hours": "Paarung · im echten Leben dauert das Stunden"
             },
             "panel": {
                 "tag": "Üben",
@@ -2899,6 +2901,8 @@
         "another": "ein anderer {kind}",
         "wild": "ein wilder {kind}",
         "anotherWild": "ein anderer wilder {kind}",
-        "possessive": "{kind} von {owner}"
+        "possessive": "{kind} von {owner}",
+        "liveRow": "Belauscht · {pair} · ein aktuelles Gespräch",
+        "notVoiced": "Ohne Stimme · Anhören"
     }
 }

@@ -23,6 +23,8 @@
  * Nothing here decides anything about the Ark: it says what the server wrote and what the shared layers draw.
  */
 
+import {overheardItem, overheardText} from "@/ark-scene/live/overheard-lines";
+import {onOverheardRow} from "@/lib/ark/overheard-log-bus";
 import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
 import {huntAbandonedActs, huntAbandonedGate, huntAbandonedItems, huntAbandonedText} from "@/ark-scene/live/hunt-abandoned-lines";
 import {readArkOrdersFlag} from "@/ark-scene/orders-flag";
@@ -270,6 +272,7 @@ export class ArkLive {
     private showMe: string;
     private locale: string;
     private disposed = false;
+    private offOverheard: (() => void) | null = null;
     /** V1 (`seen/`): the casts, the watch and the marks; loaded the first time there is something for them. */
     private seen: ArkSeen | null = null;
     private seenLoading: Promise<ArkSeen | null> | null = null;
@@ -299,7 +302,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? journeyText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => overheardText(line) ?? this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? journeyText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -322,6 +325,13 @@ export class ArkLive {
         });
         this.view.lineOf = (id) => this.log.lines.find((line) => line.id === id) ?? null;
         this.timer = setInterval(() => this.tick(), 500);
+        // OVERHEARD-LOG: an ambient conversation begins over two animals (the speech layer): one row for it, the same text for anyone shown it.
+        this.offOverheard = onOverheardRow((row) => {
+            const key = `overheard:${row.id}`;
+            if (this.disposed || this.said.has(key)) return;
+            this.remember(key);
+            this.push([overheardItem(row)]);
+        });
     }
 
     private labels() {
@@ -1357,6 +1367,8 @@ export class ArkLive {
         this.timer = null;
         this.seen?.dispose();
         this.seen = null;
+        this.offOverheard?.();
+        this.offOverheard = null;
         this.view.dispose();
     }
 }

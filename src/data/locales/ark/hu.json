@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 szív az Arkban",
             "escapeLivesOther": "{n} szív az Arkban",
             "escapeLivesNone": "Nincs több szív az Arkban",
+            "lastUsed": "Az utolsó élet elhasználva: a következő halála az Arkban végleges",
+            "escapeLastUsed": "Az utolsó szív elhasználva: a következő elfogás vagy éhezés az Arkban végleges",
             "escapeNote": "Minden szívvel az állatod túlél egy támadást vagy egy éhes időszakot az Arkban. A szívek nem tarthatják vissza az öregséget.",
             "escapeNoteOld": "Minden szívvel az állatod túlél egy támadást vagy egy éhes időszakot az Arkban. Egy szív az öregségből is visszahozza fiatal felnőttként.",
             "recoveringWounded": "Sebesülten rejtőzik · {when} tér vissza",
@@ -1744,8 +1746,8 @@
                 "wounded": "Megsebesültél, de megmenekültél"
             },
             "matingCue": {
-                "minutes": "Percekig tart",
-                "hours": "Órákig tart"
+                "minutes": "Párzás · a valóságban percekig tart",
+                "hours": "Párzás · a valóságban órákig tart"
             },
             "panel": {
                 "tag": "Gyakorlás",
@@ -2899,6 +2901,8 @@
         "another": "egy másik {kind}",
         "wild": "egy vad {kind}",
         "anotherWild": "egy másik vad {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Elcsípett szavak · {pair} · egy friss beszélgetés",
+        "notVoiced": "Hang nélkül · Meghallgatás"
     }
 }

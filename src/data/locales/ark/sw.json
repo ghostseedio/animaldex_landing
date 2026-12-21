@@ -884,6 +884,8 @@
             "escapeLivesOne": "Moyo 1 ndani ya Ark",
             "escapeLivesOther": "Mioyo {n} ndani ya Ark",
             "escapeLivesNone": "Hakuna mioyo iliyobaki ndani ya Ark",
+            "lastUsed": "Maisha ya mwisho yametumika: kifo chake kijacho ndani ya Ark kitakuwa cha mwisho",
+            "escapeLastUsed": "Moyo wa mwisho umetumika: kukamatwa au njaa ijayo ndani ya Ark kutakuwa kwa mwisho",
             "escapeNote": "Kila moyo humwezesha mnyama wako kunusurika shambulio moja au kipindi kimoja cha njaa ndani ya Ark. Mioyo haiwezi kuzuia uzee.",
             "escapeNoteOld": "Kila moyo humwezesha mnyama wako kunusurika shambulio moja au kipindi kimoja cha njaa ndani ya Ark. Moyo pia humrudisha kutoka uzeeni akiwa mtu mzima kijana.",
             "recoveringWounded": "Imejificha, imejeruhiwa · inarudi {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Umejeruhiwa, lakini umetoroka"
             },
             "matingCue": {
-                "minutes": "Huchukua dakika",
-                "hours": "Huchukua saa"
+                "minutes": "Kujamiiana · katika maisha halisi hudumu dakika kadhaa",
+                "hours": "Kujamiiana · katika maisha halisi hudumu saa kadhaa"
             },
             "panel": {
                 "tag": "Mazoezi",
@@ -2899,6 +2901,8 @@
         "another": "{kind} mwingine",
         "wild": "{kind} wa porini",
         "anotherWild": "{kind} mwingine wa porini",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Yaliyosikika · {pair} · mazungumzo ya hivi karibuni",
+        "notVoiced": "Hakuna sauti · Sikiliza"
     }
 }

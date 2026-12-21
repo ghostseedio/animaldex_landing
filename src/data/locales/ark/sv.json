@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 hjärta i Ark",
             "escapeLivesOther": "{n} hjärtan i Ark",
             "escapeLivesNone": "Inga hjärtan kvar i Ark",
+            "lastUsed": "Sista livet använt: dess nästa död i Ark är slutgiltig",
+            "escapeLastUsed": "Sista hjärtat använt: nästa fångst eller svältperiod i Ark är slutgiltig",
             "escapeNote": "Varje hjärta låter ditt djur överleva ett angrepp eller en svältperiod i Ark. Hjärtan kan inte hålla ålderdomen borta.",
             "escapeNoteOld": "Varje hjärta låter ditt djur överleva ett angrepp eller en svältperiod i Ark. Ett hjärta för det också tillbaka från ålderdom som ung vuxen.",
             "recoveringWounded": "Ligger lågt med ett sår · tillbaka {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Skadad, men du kom undan"
             },
             "matingCue": {
-                "minutes": "Varar i minuter",
-                "hours": "Varar i timmar"
+                "minutes": "Parning · i verkligheten varar det i minuter",
+                "hours": "Parning · i verkligheten varar det i timmar"
             },
             "panel": {
                 "tag": "Övning",
@@ -2899,6 +2901,8 @@
         "another": "en annan {kind}",
         "wild": "en vild {kind}",
         "anotherWild": "en annan vild {kind}",
-        "possessive": "{owner}s {kind}"
+        "possessive": "{owner}s {kind}",
+        "liveRow": "Uppsnappat · {pair} · ett nyligt samtal",
+        "notVoiced": "Utan röst · Lyssna"
     }
 }

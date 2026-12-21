@@ -884,6 +884,8 @@
             "escapeLivesOne": "Ark'ta 1 kalp",
             "escapeLivesOther": "Ark'ta {n} kalp",
             "escapeLivesNone": "Ark'ta hiç kalp kalmadı",
+            "lastUsed": "Son can kullanıldı: Ark'taki bir sonraki ölümü kalıcı olacak",
+            "escapeLastUsed": "Son kalp kullanıldı: Ark'taki bir sonraki yakalanma ya da açlık dönemi kalıcı olacak",
             "escapeNote": "Her kalp, hayvanın Ark'ta bir saldırıdan ya da bir aç kalma döneminden sağ çıkmasını sağlar. Kalpler yaşlılığı durduramaz.",
             "escapeNoteOld": "Her kalp, hayvanın Ark'ta bir saldırıdan ya da bir aç kalma döneminden sağ çıkmasını sağlar. Kalp ayrıca onu yaşlılıktan genç bir yetişkin olarak geri getirir.",
             "recoveringWounded": "Yaralı, saklanıp dinleniyor · {when} dönüyor",
@@ -1744,8 +1746,8 @@
                 "wounded": "Yaralandın ama kaçtın"
             },
             "matingCue": {
-                "minutes": "Dakikalarca sürer",
-                "hours": "Saatlerce sürer"
+                "minutes": "Çiftleşme · gerçek hayatta dakikalar sürer",
+                "hours": "Çiftleşme · gerçek hayatta saatler sürer"
             },
             "panel": {
                 "tag": "Alıştırma",
@@ -2899,6 +2901,8 @@
         "another": "başka bir {kind}",
         "wild": "vahşi bir {kind}",
         "anotherWild": "başka bir vahşi {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Kulak misafiri · {pair} · yakın zamanda geçen bir konuşma",
+        "notVoiced": "Sesli değil · Dinle"
     }
 }

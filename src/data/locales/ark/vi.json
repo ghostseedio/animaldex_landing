@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 trái tim trên Ark",
             "escapeLivesOther": "{n} trái tim trên Ark",
             "escapeLivesNone": "Không còn trái tim nào trên Ark",
+            "lastUsed": "Đã dùng mạng cuối cùng: lần chết tiếp theo trên Ark sẽ là vĩnh viễn",
+            "escapeLastUsed": "Đã dùng trái tim cuối cùng: lần bị bắt hoặc đói tiếp theo trên Ark sẽ là vĩnh viễn",
             "escapeNote": "Mỗi trái tim giúp con vật của bạn sống sót qua một lần bị tấn công hoặc một đợt đói trên Ark. Trái tim không thể ngăn tuổi già.",
             "escapeNoteOld": "Mỗi trái tim giúp con vật của bạn sống sót qua một lần bị tấn công hoặc một đợt đói trên Ark. Trái tim còn đưa nó trở lại từ tuổi già thành một con trưởng thành trẻ.",
             "recoveringWounded": "Bị thương, ẩn mình nghỉ ngơi · trở lại {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Bị thương, nhưng bạn đã thoát"
             },
             "matingCue": {
-                "minutes": "Kéo dài vài phút",
-                "hours": "Kéo dài hàng giờ"
+                "minutes": "Giao phối · ngoài đời thật kéo dài vài phút",
+                "hours": "Giao phối · ngoài đời thật kéo dài hàng giờ"
             },
             "panel": {
                 "tag": "Luyện tập",
@@ -2899,6 +2901,8 @@
         "another": "một {kind} khác",
         "wild": "một {kind} hoang dã",
         "anotherWild": "một {kind} hoang dã khác",
-        "possessive": "{kind} của {owner}"
+        "possessive": "{kind} của {owner}",
+        "liveRow": "Nghe lỏm được · {pair} · một cuộc trò chuyện gần đây",
+        "notVoiced": "Chưa có giọng · Nghe"
     }
 }

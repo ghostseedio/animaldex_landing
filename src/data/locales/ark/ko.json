@@ -884,6 +884,8 @@
             "escapeLivesOne": "Ark에 하트 1개",
             "escapeLivesOther": "Ark에 하트 {n}개",
             "escapeLivesNone": "Ark에 남은 하트가 없어요",
+            "lastUsed": "마지막 생명을 썼어요: Ark에서 다음 죽음은 되돌릴 수 없어요",
+            "escapeLastUsed": "마지막 하트를 썼어요: Ark에서 다음 포획이나 굶주림은 되돌릴 수 없어요",
             "escapeNote": "하트 하나로 내 동물은 Ark에서 공격 한 번이나 굶주림 한 번을 견뎌낼 수 있어요. 하트로는 노화를 막을 수 없어요.",
             "escapeNoteOld": "하트 하나로 내 동물은 Ark에서 공격 한 번이나 굶주림 한 번을 견뎌낼 수 있어요. 하트는 노화에서도 어린 성체로 돌아오게 해 줘요.",
             "recoveringWounded": "다쳐서 숨어 있는 중 · {when} 돌아와요",
@@ -1744,8 +1746,8 @@
                 "wounded": "다쳤지만 도망쳤어요"
             },
             "matingCue": {
-                "minutes": "몇 분 동안 이어짐",
-                "hours": "몇 시간 동안 이어짐"
+                "minutes": "짝짓기 · 실제로는 몇 분 걸려요",
+                "hours": "짝짓기 · 실제로는 몇 시간 걸려요"
             },
             "panel": {
                 "tag": "연습",
@@ -2899,6 +2901,8 @@
         "another": "다른 {kind}",
         "wild": "야생 {kind}",
         "anotherWild": "다른 야생 {kind}",
-        "possessive": "{owner}의 {kind}"
+        "possessive": "{owner}의 {kind}",
+        "liveRow": "엿들은 이야기 · {pair} · 최근 대화",
+        "notVoiced": "음성 없음 · 듣기"
     }
 }

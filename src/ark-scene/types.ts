@@ -445,6 +445,8 @@ export type ArkSceneOptions = ArkRuntimeOptions & {
     reactive?: boolean;
     /** The camera stopped following (a drag, or the animal left). */
     onFollowEnd?: () => void;
+    /** REFOCUS: the chip's tap on an animal the scene does not hold yet (the archipelago picks it, waiting for the town to join). */
+    onRefocusMissing?: (id: string) => void;
     /** WATCH (`lib/ark-watch.ts`): the camera director started or stopped (`on`), and the kind of each shot it cuts to. */
     onWatch?: (on: boolean, kind: import("@/lib/ark-watch").ArkWatchKind | null) => void;
     /** WATCH: start the director by itself after `ARK_WATCH_IDLE` s untouched with nothing selected (/ark's page only). */
@@ -613,6 +615,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     said?: (text: string) => void;
     /** SPEECH-BUBBLES: the voice reached word `word` (-1 between words) of `text` (the reply's spoken words, one space apart). */
     talkWord?: (word: number, text?: string | null) => void;
+    /**
+     * VOICE-WAIT (owner 2026-12-21): the chat's reply is going to be heard (`on`), or no longer is. Its bubble waits for the
+     * voice's first word instead of starting on the silent clock and restarting when the voice arrives (`speech-line-clock.ts`).
+     */
+    voiceWait?: (on: boolean) => void;
     /** SPEECH-BUBBLES: a line of a conversation the page plays (a gathering, an overheard conversation), over its speaker. */
     speechLine?: (line: import("@/ark-scene/speech-scene").SpeechLine) => void;
     /** SPEECH-BUBBLES: that conversation is over or closed. */
@@ -626,11 +633,21 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setSpeechFoot?: (pixels: number) => void;
     /**
      * REFOCUS (owner 2026-12-20; `refocus-chip.ts`): the "Back to {name}" chip over the view while the animal the viewer is
-     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: the one steered,
-     * followed or selected; absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
+     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: no chat is open, and the
+     * chip is only for the animal being steered (never the last one selected or followed); absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
      * offered (the apps' embed shows none), null takes them away.
      */
-    setRefocus?: (state: {id?: string | null; label?: string | null}) => void;
+    setRefocus?: (state: {
+        id?: string | null;
+        label?: string | null;
+        /** The chat's animal's name and icon, for the chip while the scene does not have it (the other island's before the town has joined). */
+        name?: string | null;
+        icon?: string | null;
+        /** What it is doing, in the page's words ("Asleep"): said instead of an arrow when it is asleep out of sight. */
+        where?: string | null;
+        /** A chat opening on a new animal flies the camera to it unless it is in sight; false: stay where the camera is. */
+        fly?: boolean;
+    }) => void;
     /** REFOCUS: the camera flies back to this animal, as a tap on it does. False when it is not in the scene. */
     refocus?: (id: string) => boolean;
     /** REFOCUS: while a chat is open the idle Watch does not start (and one it started stops). */

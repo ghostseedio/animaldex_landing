@@ -20,6 +20,8 @@
 import {SpeechBubbles, type SpeechAnchor} from "@/ark-scene/speech-bubbles";
 import {arkDialogueNames, arkDialogueWords, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue, type ArkDialogueLine} from "@/lib/ark-dialogue";
 import {OverheardVoice, type VoiceClip} from "@/lib/ark/overheard-voice";
+import {emitOverheardRow} from "@/lib/ark/overheard-log-bus";
+import {arkOverheardAffordance, arkOverheardLogWords, arkOverheardRow, type ArkOverheardLogWords} from "@/lib/ark-overheard-log";
 import {SPEECH_COLOURS, speechSilentLineSeconds, speechWords} from "@/lib/ark/speech-chunks";
 
 export type SpeechSceneHooks = {
@@ -37,6 +39,8 @@ export type SpeechSceneHooks = {
     soundOn?: () => boolean;
     /** SCENE-VOICE: the Ark's calls and ambience sit under a spoken conversation (true) or come back (false). */
     soundUnder?: (under: boolean) => void;
+    /** OVERHEARD-LOG: the chip under a silent bubble ("Not voiced · Hear it") goes to that animal, whose card carries the strip. */
+    openAnimal?: (id: string) => void;
 };
 
 export type SpeechLine = {
@@ -71,6 +75,9 @@ type Acting = {
     /** SCENE-VOICE: the conversation's voice (null: it is read, no clips or no sound hook). */
     voice: OverheardVoice | null;
     hearing: Hearing | null;
+    /** OVERHEARD-LOG: the words of its row and of the chip under a silent bubble, and whether the server has a voice for it at all. */
+    words: ArkOverheardLogWords;
+    playable: boolean;
 };
 
 /** After a page's player (a gathering, "Hear it") last spoke or was pressed, the ambient conversation waits this long (s). */
@@ -79,7 +86,7 @@ const PAGE_SPEAKS_HOLD = 3;
 const PAGE_LINE_OVER_HOLD = 1.2;
 
 /** What the scene uses of the bubbles (the tests pass a recorder). */
-export type SpeechBubblesLike = Pick<SpeechBubbles, "start" | "has" | "feed" | "setText" | "voice" | "end" | "dropAll" | "said" | "step" | "setReducedMotion" | "setFoot" | "dispose">;
+export type SpeechBubblesLike = Pick<SpeechBubbles, "start" | "has" | "feed" | "setText" | "voice" | "awaitVoice" | "voiceAwaited" | "end" | "dropAll" | "said" | "step" | "setReducedMotion" | "setFoot" | "dispose">;
 
 export type SpeechSceneOptions = {
     dialogues: boolean;
@@ -97,6 +104,8 @@ export class SpeechScene {
     private chatOut = false;
     private chatId: string | null = null;
     private chatActive = false;
+    /** VOICE-WAIT: the chat's reply is going to be spoken (its voice is on and a clip is, or is about to be, asked for). */
+    private chatVoiced = false;
     private reducedMotion: boolean;
     // The newest conversation of the animal looked at.
     private looking: {id: string; since: number} | null = null;
@@ -146,7 +155,7 @@ export class SpeechScene {
         if (active && animalId) {
             this.stopActing();
             if (!this.chatActive || animalId !== this.chatId || !this.bubbles.has(CHAT)) {
-                this.bubbles.start(CHAT, {id: animalId, colour: SPEECH_COLOURS[0]}, now);
+                this.bubbles.start(CHAT, {id: animalId, colour: SPEECH_COLOURS[0]}, now, {awaitVoice: this.chatVoiced});
             }
             this.chatId = animalId;
             this.chatActive = true;
@@ -156,9 +165,23 @@ export class SpeechScene {
         this.bubbles.end(CHAT, now);
     }
 
+    /**
+     * VOICE-WAIT (owner 2026-12-21: "the dialogue starts straight away before the voice starts, then it resets"): the chat's
+     * reply is going to be heard (`on`), or no longer is (its voice failed, the allowance is used up, none will be asked for).
+     * A voiced reply's bubble waits ("…") until the voice's first word and follows the voice from word one; only a voice that
+     * never starts (a few seconds after the text is complete) lets the line be read on the silent clock, once.
+     */
+    chatVoiceWait(on: boolean) {
+        const now = this.now();
+        this.chatVoiced = on;
+        if (!this.chatId || !this.bubbles.has(CHAT)) return;
+        if (on) this.bubbles.awaitVoice(CHAT, now);
+        else this.bubbles.voiceAwaited(CHAT, false, now);
+    }
+
     chatText(chunk: string) {
         if (!this.chatId || !chunk) return;
-        if (!this.bubbles.has(CHAT)) this.bubbles.start(CHAT, {id: this.chatId, colour: SPEECH_COLOURS[0]}, this.now());
+        if (!this.bubbles.has(CHAT)) this.bubbles.start(CHAT, {id: this.chatId, colour: SPEECH_COLOURS[0]}, this.now(), {awaitVoice: this.chatVoiced});
         this.bubbles.feed(CHAT, chunk, this.now());
     }
 
@@ -257,6 +280,7 @@ export class SpeechScene {
             const both = ["a", "b"].every((side) => ids[side] && this.hooks.near(ids[side]));
             if (!both || !Object.values(ids).includes(id) || this.looking?.id !== id || !this.enabled || this.chatActive || this.now() < this.pageUntil) return;
             const words = arkDialogueWords(list.words, null);
+            const logWords = arkOverheardLogWords(words);
             const names = arkDialogueNames(dialogue.speakers, words, false);
             this.acted.add(dialogue.id);
             this.acting = {
@@ -266,8 +290,13 @@ export class SpeechScene {
                 index: 0,
                 nextAt: this.now(),
                 voice: this.voiceOf(dialogue),
-                hearing: null
+                hearing: null,
+                words: logWords,
+                playable: OverheardVoice.playable(dialogue)
             };
+            // OVERHEARD-LOG (owner 2026-12-21): it was playing with nothing to say so: one row in the live log, for everyone shown it.
+            const row = arkOverheardRow(dialogue, ids, logWords, Boolean(this.acting.voice));
+            if (row) emitOverheardRow(row);
         } catch {
             // Nothing to act.
         }
@@ -318,7 +347,10 @@ export class SpeechScene {
 
     /** A line read, not heard (no voice for it): at a reading pace, the whole line held after its last word. */
     private read(acting: Acting, line: {key: string; speakerId: string; colour: number; label: string | null; text: string}, now: number) {
-        this.bubbles.start(line.key, {id: line.speakerId, colour: SPEECH_COLOURS[line.colour], label: line.label}, now);
+        // OVERHEARD-LOG: read, never heard: say so, and let it be asked for ("Hear it"), so silent bubbles do not look broken.
+        const label = arkOverheardAffordance(acting.playable, false, acting.words);
+        const open = () => this.hooks.openAnimal?.(line.speakerId);
+        this.bubbles.start(line.key, {id: line.speakerId, colour: SPEECH_COLOURS[line.colour], label: line.label}, now, label && this.hooks.openAnimal ? {unvoiced: {label, onTap: open}} : {});
         this.bubbles.setText(line.key, line.text, now);
         this.bubbles.end(line.key, now);
         this.jaw({id: line.speakerId, text: line.text});

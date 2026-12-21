@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 cœur dans l'Ark",
             "escapeLivesOther": "{n} cœurs dans l'Ark",
             "escapeLivesNone": "Plus aucun cœur dans l'Ark",
+            "lastUsed": "Dernière vie utilisée : sa prochaine mort dans l'Ark sera définitive",
+            "escapeLastUsed": "Dernier cœur utilisé : la prochaine capture ou période de faim dans l'Ark sera définitive",
             "escapeNote": "Chaque cœur permet à ton animal de survivre à une attaque ou à une période de faim dans l'Ark. Les cœurs ne retiennent pas la vieillesse.",
             "escapeNoteOld": "Chaque cœur permet à ton animal de survivre à une attaque ou à une période de faim dans l'Ark. Un cœur le fait aussi revenir de la vieillesse en jeune adulte.",
             "recoveringWounded": "Blessé, se terre · revient {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Blessé, mais tu t'es échappé"
             },
             "matingCue": {
-                "minutes": "Dure des minutes",
-                "hours": "Dure des heures"
+                "minutes": "Accouplement · dans la vraie vie, cela dure des minutes",
+                "hours": "Accouplement · dans la vraie vie, cela dure des heures"
             },
             "panel": {
                 "tag": "Exercice",
@@ -2899,6 +2901,8 @@
         "another": "un autre {kind}",
         "wild": "un {kind} sauvage",
         "anotherWild": "un autre {kind} sauvage",
-        "possessive": "{kind} de {owner}"
+        "possessive": "{kind} de {owner}",
+        "liveRow": "Entendu au passage · {pair} · une conversation récente",
+        "notVoiced": "Sans voix · Écouter"
     }
 }

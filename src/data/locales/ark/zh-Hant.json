@@ -884,6 +884,8 @@
             "escapeLivesOne": "在 Ark 中有 1 顆心",
             "escapeLivesOther": "在 Ark 中有 {n} 顆心",
             "escapeLivesNone": "在 Ark 中已沒有心",
+            "lastUsed": "最後一條命已用掉：牠下次在 Ark 中死亡將是最終的",
+            "escapeLastUsed": "最後一顆心已用掉：牠下次在 Ark 中被捕或挨餓將是最終的",
             "escapeNote": "每顆心能讓你的動物在 Ark 中熬過一次攻擊或一段飢餓期。心無法阻止衰老。",
             "escapeNoteOld": "每顆心能讓你的動物在 Ark 中熬過一次攻擊或一段飢餓期。心還能讓牠從衰老中以年輕的成年個體回來。",
             "recoveringWounded": "受傷，躲起來養傷 · {when}回來",
@@ -1744,8 +1746,8 @@
                 "wounded": "受了傷，但你逃脫了"
             },
             "matingCue": {
-                "minutes": "持續數分鐘",
-                "hours": "持續數小時"
+                "minutes": "交配 · 現實中會持續數分鐘",
+                "hours": "交配 · 現實中會持續數小時"
             },
             "panel": {
                 "tag": "練習",
@@ -2899,6 +2901,8 @@
         "another": "另一隻{kind}",
         "wild": "一隻野生{kind}",
         "anotherWild": "另一隻野生{kind}",
-        "possessive": "{owner}的{kind}"
+        "possessive": "{owner}的{kind}",
+        "liveRow": "偷聽到的 · {pair} · 最近的一段對話",
+        "notVoiced": "暫無配音 · 聽聽看"
     }
 }

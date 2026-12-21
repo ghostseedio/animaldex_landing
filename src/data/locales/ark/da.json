@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 hjerte i Ark",
             "escapeLivesOther": "{n} hjerter i Ark",
             "escapeLivesNone": "Ingen hjerter tilbage i Ark",
+            "lastUsed": "Sidste liv brugt: dets næste død i Ark er endelig",
+            "escapeLastUsed": "Sidste hjerte brugt: næste fangst eller sultperiode i Ark er endelig",
             "escapeNote": "Hvert hjerte lader dit dyr overleve ét angreb eller én sultperiode i Ark. Hjerter kan ikke holde alderdom tilbage.",
             "escapeNoteOld": "Hvert hjerte lader dit dyr overleve ét angreb eller én sultperiode i Ark. Et hjerte bringer det også tilbage fra alderdom som ung voksen.",
             "recoveringWounded": "Ligger lavt, såret · vender tilbage {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Såret, men du slap væk"
             },
             "matingCue": {
-                "minutes": "Varer minutter",
-                "hours": "Varer timer"
+                "minutes": "Parring · i virkeligheden varer det minutter",
+                "hours": "Parring · i virkeligheden varer det timer"
             },
             "panel": {
                 "tag": "Øvelse",
@@ -2899,6 +2901,8 @@
         "another": "en anden {kind}",
         "wild": "en vild {kind}",
         "anotherWild": "en anden vild {kind}",
-        "possessive": "{owner}s {kind}"
+        "possessive": "{owner}s {kind}",
+        "liveRow": "Opsnappet · {pair} · en nylig samtale",
+        "notVoiced": "Uden stemme · Lyt"
     }
 }

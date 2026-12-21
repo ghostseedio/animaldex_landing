@@ -884,6 +884,8 @@
             "escapeLivesOne": "Arkのハート 1つ",
             "escapeLivesOther": "Arkのハート {n}つ",
             "escapeLivesNone": "Arkのハートは残っていません",
+            "lastUsed": "最後の命を使いました。Arkでの次の死は確定です",
+            "escapeLastUsed": "最後のハートを使いました。Arkでの次の捕食や飢えは確定です",
             "escapeNote": "ハート1つで、あなたの動物はArkで襲撃1回か飢えの時期1回を乗り切れます。ハートでは寿命を止められません。",
             "escapeNoteOld": "ハート1つで、あなたの動物はArkで襲撃1回か飢えの時期1回を乗り切れます。ハートがあれば、寿命を迎えても若い成体として戻ってきます。",
             "recoveringWounded": "ケガをして身を潜めています · {when}戻ります",
@@ -1744,8 +1746,8 @@
                 "wounded": "傷を負ったが、逃げ切った"
             },
             "matingCue": {
-                "minutes": "数分続く",
-                "hours": "数時間続く"
+                "minutes": "交尾 · 実際には数分続きます",
+                "hours": "交尾 · 実際には数時間続きます"
             },
             "panel": {
                 "tag": "練習",
@@ -2899,6 +2901,8 @@
         "another": "別の{kind}",
         "wild": "野生の{kind}",
         "anotherWild": "別の野生の{kind}",
-        "possessive": "{owner}の{kind}"
+        "possessive": "{owner}の{kind}",
+        "liveRow": "聞こえてきた会話 · {pair} · 最近の会話",
+        "notVoiced": "音声なし · 聞く"
     }
 }
