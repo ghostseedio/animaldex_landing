@@ -38,9 +38,10 @@ test("variety: what to avoid today, and every gap leaves a choice", () => {
 });
 
 test("every ending type has its closing beat, and the beats exist", () => {
+    const closing = ENDING_BEATS as Record<string, string[]>;
     for (const e of ENDINGS) {
-        assert.ok(ENDING_BEATS[e]?.length, e);
-        for (const b of ENDING_BEATS[e]) assert.ok(FILM_BEATS.includes(b), b);
+        assert.ok(closing[e]?.length, e);
+        for (const b of closing[e]) assert.ok(FILM_BEATS.includes(b), b);
     }
     for (const g of GENRES) assert.ok(WRITER_SYSTEM.includes(g), g);
     assert.ok(WRITER_SYSTEM.includes("But It's"));
