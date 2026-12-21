@@ -91,20 +91,6 @@ export function arkGuideAnimalOf(captureId: string | null | undefined): string |
     return captureId ? captures.get(lower(captureId)) ?? null : null;
 }
 
-/**
- * What the guided animal is doing now, in the scene's own words ("Heading to the water…"), or null (none guided, or not known).
- * Voice mode shows it live under its status while an order or a move is acted.
- */
-export function arkGuideDoingLine(): string | null {
-    if (!now) return null;
-    try {
-        const line = doing?.() ?? null;
-        return typeof line === "string" && line.trim() ? line.trim().slice(0, 120) : null;
-    } catch {
-        return null;
-    }
-}
-
 /** What a message of this card's chat carries while its animal is guided (the chat server's `guided`), else nothing. */
 export function arkGuidedWire(captureId: string | null | undefined): {guided?: {mode: ArkGuideMode; doing?: string}} {
     const animal = arkGuideAnimalOf(captureId);
