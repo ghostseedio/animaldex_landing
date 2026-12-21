@@ -40,13 +40,15 @@ export default function ArkSpeechHost({scene, words, talk, activity}: {
     const bubbles = useArkTalkBubbles();
     const on = bubbles?.on ?? true;
 
-    // REFOCUS: the scene's chip comes back to the chat's animal (else the one selected or followed), in the page's words;
+    // REFOCUS: the scene's chip comes back to the chat's animal (only while its chat is open), in the page's words;
     // while a chat is open the idle Watch stays off. (The scene may come up after this: asked again until it is there.)
     // (Whatever layout the chat is drawn in, the side drawer, the focus panel's chat or the bar: it is the one store's target.)
     const chat = useArkTalkTarget();
-    const chatAnimal = chat?.animalId ?? null;
-    const chatName = chat?.name ?? null;
-    const chatSlug = chat?.modelSlug ?? null;
+    const chatOpen = chat !== null;
+    // (A chat with its KIND, a herd's or "talk to its kind instead", is not with an animal: no chip, the idle Watch still stays off.)
+    const chatAnimal = chat && !chat.kindOnly ? chat.animalId : null;
+    const chatName = chat && !chat.kindOnly ? chat.name : null;
+    const chatSlug = chat && !chat.kindOnly ? chat.modelSlug : null;
     const backLabel = words?.back ?? "Back to {name}";
     useEffect(() => {
         const apply = () => {
@@ -55,7 +57,7 @@ export default function ArkSpeechHost({scene, words, talk, activity}: {
             // (Its name and icon go with it: the scene may not have the animal yet, the other island's before the town has joined,
             // and the chip is still about it, never about another animal. The chat opening flies the camera to it unless it is in sight.)
             handle.setRefocus({id: chatAnimal, label: backLabel, name: chatName, icon: chatSlug ? arkIconUrl(chatSlug) : null});
-            handle.holdWatch?.(chatAnimal !== null);
+            handle.holdWatch?.(chatOpen);
             return true;
         };
         if (apply()) return;
@@ -63,7 +65,7 @@ export default function ArkSpeechHost({scene, words, talk, activity}: {
             if (apply()) window.clearInterval(timer);
         }, 1000);
         return () => window.clearInterval(timer);
-    }, [chatAnimal, chatName, chatSlug, backLabel, scene]);
+    }, [chatAnimal, chatOpen, chatName, chatSlug, backLabel, scene]);
     useEffect(() => () => {
         const handle = scene();
         handle?.holdWatch?.(false);

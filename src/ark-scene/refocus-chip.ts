@@ -3,8 +3,10 @@
  * focus (itself, or by hand) and the animal is no longer in view."
  *
  * A small chip over the view, "Back to {name}" with the animal's icon and an arrow turned toward it, shown only while the
- * animal the viewer is with (the chat's animal, else the one selected or followed) is out of the picture, behind the
- * camera, or too far off to see (a few pixels tall). One tap flies the camera back, as a tap on the animal does.
+ * animal the viewer is with (the animal of the chat that is open; else the one being steered) is out of the picture, behind
+ * the camera, or too far off to see (a few pixels tall). One tap flies the camera back, as a tap on the animal does.
+ * No chat open: no chip (owner 2026-12-21: it lingered on the last animal selected or followed). The reader choosing another
+ * animal while a chat is open puts it away too (`lib/ark-refocus.ts`).
  *
  * Never permanent: it waits for the animal to have been away a moment (a flight toward it, the opening, a drag that comes
  * back are not "away"), and goes as soon as it is back in sight. Drawn as a page element over the canvas (no GPU work),
