@@ -10,7 +10,9 @@
 
 import {drawBeeHomes} from "@/ark-scene/bee-homes-draw";
 import {townBeeHomes} from "@/ark-scene/islands/town/bee-homes";
-import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
+import {BackSide, Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
+import {FarSwitch} from "@/ark-scene/far-switch";
+
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, TOWN_SURFACES, townHeight, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
@@ -46,6 +48,10 @@ import {buildingProxy, triangleProxy} from "@/ark-scene/islands/town/render/soli
 import {loadTownTextures} from "@/ark-scene/islands/town/render/textures";
 import {setZooPools} from "@/ark-scene/islands/town/render/penguin-pool";
 import {gpuPort} from "@/ark-scene/gpu/ports";
+
+/** ARK-SLOW 12-21: the far ground past this many metres from every ground tile, the full one again nearer than the second. */
+export const TOWN_GROUND_FAR = 650;
+export const TOWN_GROUND_NEAR = 620;
 
 export type TownTier = "high" | "medium" | "low";
 
@@ -195,10 +201,12 @@ function groundRegion(c0: number, c1: number, r0: number, r1: number): GroundGri
 }
 
 /** One chunk's ground tile: the grid's vertices inside the chunk (shared edges), indexed, with normals from the whole grid. */
-export function groundTile(grid: GroundGrid, key: number): BufferGeometry | null {
-    const per = TOWN_GRID.segments;
-    const col0 = (key % TOWN_GRID.columns) * per;
-    const row0 = Math.floor(key / TOWN_GRID.columns) * per;
+export function groundTile(grid: GroundGrid, key: number, stride = 1): BufferGeometry | null {
+    // (ARK-SLOW 12-21: `stride` 2 is the far ground, every other vertex of the same grid, a quarter of the triangles;
+    // each kept vertex has the very height, normal, colour and surfaces it has in the full tile.)
+    const per = TOWN_GRID.segments / stride;
+    const col0 = (key % TOWN_GRID.columns) * TOWN_GRID.segments;
+    const row0 = Math.floor(key / TOWN_GRID.columns) * TOWN_GRID.segments;
     const n = per + 1;
     const step = (TOWN_HALF * 2) / TOWN_SEGMENTS;
     const positions = new Float32Array(n * n * 3);
@@ -214,8 +222,8 @@ export function groundTile(grid: GroundGrid, key: number): BufferGeometry | null
     let highest = -Infinity;
     for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-            const row = row0 + r;
-            const column = col0 + c;
+            const row = row0 + r * stride;
+            const column = col0 + c * stride;
             const i = at(row, column);
             const j = r * n + c;
             const h = grid.heights[i];
@@ -509,6 +517,17 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // (The join's reveal leaves it to the town: its batches are let in one at a time, `setRevealed`.)
     batchRoot.userData.townChunks = true;
     root.add(batchRoot);
+    // ARK-SLOW 12-21 (the owner: "the town drawn in less detail from across the strait", `far-switch.ts`): the ground in two
+    // sets of batches, the full grid near and every other vertex far (a quarter of the triangles; ~0.37 M fewer), the far
+    // set drawn while the camera is more than TOWN_GROUND_FAR m from every ground tile, the near one again within
+    // TOWN_GROUND_NEAR m. Each set's batches stream and join as the ground's did.
+    const groundNear = new Group();
+    groundNear.name = "town:ground-near";
+    const groundFar = new Group();
+    groundFar.name = "town:ground-far";
+    groundFar.visible = false;
+    batchRoot.add(groundNear, groundFar);
+    const groundBox = new Box3();
     const batches: Array<{batch: TownBatch; band: number; order: number}> = [];
     const bandParts = new TownBandParts();
     /** Each chunk's lit windows: where its panes (or its glass) are in their batch's `aLit`, and its windows. */
@@ -536,8 +555,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         let maxY = 0;
         if (tile) {
             bandParts.add("ground", key, tile);
+            const farTile = groundTile(grid, key, 2);
+            if (farTile) bandParts.add("groundFar", key, farTile);
             has = true;
             tile.computeBoundingBox();
+            if (tile.boundingBox!.max.y > -2) groundBox.union(tile.boundingBox!);
             minY = Math.min(minY, tile.boundingBox!.min.y);
             maxY = Math.max(maxY, tile.boundingBox!.max.y);
             if (tile.boundingBox!.max.y > 0.2) content[key] = 1;
@@ -619,10 +641,31 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
                     });
                 }
                 batches.push({batch, band, order});
-                batchRoot.add(batch.mesh);
+                (layer.name === "ground" ? groundNear : batchRoot).add(batch.mesh);
                 yield;
             }
+            // (ARK-SLOW 12-21: the far ground's batches with the ground's, let in at the ground's step.)
+            if (layer.name === "ground") {
+                const far = bandParts.take("groundFar");
+                for (const parts of far.length ? underVertices(far, 65_536) : []) {
+                    const batch = new TownBatch(parts, layer.material, "ground-far", {castShadow: layer.castShadow, receiveShadow: layer.receiveShadow, release: layer.release});
+                    batch.mesh.userData.band = band;
+                    batch.chainBeforeRender(askTextures);
+                    batches.push({batch, band, order});
+                    groundFar.add(batch.mesh);
+                    yield;
+                }
+            }
         }
+    }
+    if (!groundBox.isEmpty()) {
+        const farSwitch = new FarSwitch(groundBox, TOWN_GROUND_FAR, TOWN_GROUND_NEAR, (far) => {
+            groundNear.visible = !far;
+            groundFar.visible = far;
+        }, "town:ground-far-switch");
+        batchRoot.add(farSwitch);
+        batchRoot.children.splice(batchRoot.children.indexOf(farSwitch), 1);
+        batchRoot.children.unshift(farSwitch);
     }
 
     let drawn: ((chunk: number) => boolean) | null = null;
