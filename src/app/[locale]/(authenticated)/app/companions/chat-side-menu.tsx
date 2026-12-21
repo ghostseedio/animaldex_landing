@@ -113,6 +113,7 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
             onSelect={() => onPick(entry.row.speciesProfileId)}
             isCurrent={entry.row.speciesProfileId === currentId}
             lifeCaptureId={lifeCaptureIdFor(entry)}
+            setting={entry.setting ?? null}
             compact
         />
     );

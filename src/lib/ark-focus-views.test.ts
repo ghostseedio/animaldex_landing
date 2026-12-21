@@ -57,11 +57,13 @@ test("the last of its kind and a lone founder say so, and say what it means; any
 test("its brood, from the any-animal read, in the card's own words: how many it started with and how many are left, and who took them", () => {
     const html = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: read.arkDay, bundle: null, locale: "en", words}));
     assert.match(html, /Its brood/);
-    assert.match(html, /9 eggs · 7 left/);
+    // IOS-PANEL: a live brood says its stage with what is there now ("7 eggs": not a nest, so the card's own count words), then what became of the others.
+    assert.match(html, /7 eggs/);
     assert.match(html, /2 taken by Red Fox/);
-    // A clutch whose laying day is still ahead is "Expecting eggs".
+    // A clutch whose laying day is still ahead is "Carrying eggs", with the time to the laying (3 Ark days at 14/365 of a real day each is about 3 hours).
     const expecting = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: 410, bundle: null, locale: "en", words}));
-    assert.match(expecting, /Expecting eggs/);
+    assert.match(expecting, /Carrying eggs \u00b7 laying in about 3 hours/);
+    assert.doesNotMatch(expecting, /Expecting eggs/);
     assert.equal(renderToStaticMarkup(createElement(FocusBroodSection, {broods: [], arkDay: 1, bundle: null, locale: "en", words})), "");
 });
 

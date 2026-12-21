@@ -46,13 +46,17 @@ import ArkFocusPeril from "@/components/ark/ark-focus-peril";
 import {ArkFocusPostSection} from "@/components/ask-animaldex/animal-post-entry";
 import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusRarityNote} from "@/components/ark/ark-focus-extras";
-import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
+import {ArkFocusLiveRhythm, ArkFocusSyncChart, ArkFocusSyncSummary} from "@/components/ark/ark-focus-live-rhythm";
 import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
+import {arkAroundDayNow} from "@/lib/ark-panel-lines";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
 import {arkAroundArtSlug, arkAroundClock, arkAroundDangerRows, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
+import {useCardXp} from "@/components/card-level/use-card-level";
 import {arkIsReleased} from "@/lib/ark-capture-place";
+import {levelProgress} from "@/lib/card-level";
+import {readCardLevel} from "@/lib/card-level-client";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {
     arkChatRequestsAccepted, arkFocusBand, arkFocusCondition, arkFocusEffect, arkFocusHunt, arkFocusOpenOrders, arkFocusRhythmDayFor, arkFocusRhythmKept, ARK_FOCUS_SECTIONS, decodeArkFocusRhythm,
@@ -424,8 +428,31 @@ function Bars({line, ghost, tint}: {line: number[]; ghost: number[] | null; tint
     );
 }
 
-function Rhythm({rhythm, live, speciesProfileId, band, words, locale}: {rhythm: ArkFocusRhythm | null; live: ArkLiveRhythm | null; speciesProfileId: string | null; band: ArkFocusBand | null; words: MatchWords; locale: string}) {
+/** Its card's level, for its own animal (the level chip's own number: the page's XP for the card, `levelProgress`); null for anyone else's. */
+function useOwnLevel(captureId: string | null): number | null {
+    const xp = useCardXp(captureId);
+    useEffect(() => {
+        if (captureId) void readCardLevel(captureId);
+    }, [captureId]);
+    return captureId && xp !== null ? levelProgress(xp).level : null;
+}
+
+function Rhythm({rhythm, live, speciesProfileId, band, words, locale, captureId}: {rhythm: ArkFocusRhythm | null; live: ArkLiveRhythm | null; speciesProfileId: string | null; band: ArkFocusBand | null; words: MatchWords; locale: string; captureId: string | null}) {
+    const level = useOwnLevel(captureId);
     if (!rhythm && !live) return null;
+    // IOS-PANEL: a kind with a rhythm cycle: its kind's 1-9 cycle against its last 24 hours and how in sync it was, which says all that the kind's sample
+    // day (in / slightly / out of rhythm, its tempo, "kept well by Trials") and the notes under it said, so those are for kinds with no cycle yet.
+    const sync = live?.sync ?? null;
+    if (live && sync) {
+        return (
+            <Section title={words.focusRhythm} testId="ark-focus-rhythm">
+                <div className="flex flex-col gap-2.5" data-sync="1">
+                    <ArkFocusSyncSummary sync={sync} level={level} isMine={captureId !== null} words={words} locale={locale} />
+                    <ArkFocusSyncChart rhythm={live} sync={sync} words={words} locale={locale} />
+                </div>
+            </Section>
+        );
+    }
     const day = rhythm ? arkFocusRhythmDayFor(rhythm, band) : null;
     const {showsKept, trialBringsBack} = rhythm ? arkFocusRhythmKept(rhythm, band) : {showsKept: false, trialBringsBack: false};
     const tint = day ? RHYTHM_TONE[day.state] : NEON;
@@ -567,13 +594,14 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
             case "lesson":
                 return <Lesson key={section} subject={subject} band={band} lesson={reads?.lesson ?? null} life={life} stepSkill={stepSkill} bundle={bundle} locale={locale} words={words} onLearn={own ? onLearn : null} />;
             case "rhythm":
-                return <Rhythm key={section} rhythm={reads?.rhythm ?? null} live={read?.rhythm ?? null} speciesProfileId={subject.speciesProfileId} band={band} words={words} locale={locale} />;
+                return <Rhythm key={section} rhythm={reads?.rhythm ?? null} live={read?.rhythm ?? null} speciesProfileId={subject.speciesProfileId} band={band} words={words} locale={locale} captureId={subject.captureId} />;
             case "day":
-                return <ArkAroundPanel key={section} subject={around} focus="day" compact={false} />;
+                // IOS-PANEL: "Its day" is the rhythm chart's now (its day, half hour by half hour, against its kind's) for a kind with a cycle: not drawn twice.
+                return read?.rhythm?.sync ? null : <ArkAroundPanel key={section} subject={around} focus="day" compact={false} />;
             case "care":
                 return <FocusCare key={section} animalId={subject.animalId} bundle={bundle} locale={locale} />;
             case "brood":
-                return <FocusBroodSection key={section} broods={read?.broods ?? []} arkDay={read?.arkDay ?? null} bundle={bundle} locale={locale} words={words} />;
+                return <FocusBroodSection key={section} broods={read?.broods ?? []} arkDay={read ? arkAroundDayNow(read) : null} bundle={bundle} locale={locale} words={words} />;
             case "lifeSoFar":
                 return UUID.test(subject.animalId) ? (
                     <div key={section} data-testid="ark-focus-life-so-far">
@@ -581,7 +609,7 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
                     </div>
                 ) : null;
             case "origin":
-                return <FocusOriginSection key={section} animalId={subject.animalId} species={subject.kind || subject.name} life={life} bundle={bundle} locale={locale} words={words} />;
+                return <FocusOriginSection key={section} animalId={subject.animalId} species={subject.kind || subject.name} life={life} bundle={bundle} locale={locale} words={words} broods={read?.broods ?? []} arkDay={read ? arkAroundDayNow(read) : null} />;
             case "overheard":
                 return <FocusOverheard key={section} animalId={subject.animalId} locale={locale} />;
             case "life":
