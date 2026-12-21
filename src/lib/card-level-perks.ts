@@ -11,7 +11,7 @@
 import {MAX_ANIMAL_LEVEL} from "@/lib/animal-level";
 
 export type CardLevelPerkValues = {
-    /** Trials of practice it counts as in the Ark (one per 20 levels). */
+    /** Trials of practice it counts as in the Ark (whole Trials; one per 10 levels, counted continuously by the engine: LEVEL-PERKS-V2). */
     practiceTrials: number;
     /** Its order range, % farther (5 per 10 levels). */
     reachPct: number;
@@ -27,7 +27,7 @@ const clampLevel = (level: number) => Math.min(MAX_ANIMAL_LEVEL, Math.max(1, Mat
 /** A level's perks. Same numbers as the server's level-perks.ts and the apps' table. */
 export function cardLevelPerkValues(level: number): CardLevelPerkValues {
     const l = clampLevel(level);
-    return {practiceTrials: Math.floor(l / 20), reachPct: 5 * Math.floor(l / 10), filmsPerDay: 3 + Math.floor(l / 20), photosPerDay: 10 + 2 * Math.floor(l / 10)};
+    return {practiceTrials: Math.floor(l / 10), reachPct: 5 * Math.floor(l / 10), filmsPerDay: 3 + Math.floor(l / 20), photosPerDay: 10 + 2 * Math.floor(l / 10)};
 }
 
 export function perkValue(perk: CardLevelPerk, values: CardLevelPerkValues): number {

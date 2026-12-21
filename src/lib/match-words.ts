@@ -230,7 +230,7 @@ export const MATCH_WORDS_EN = {
     // [area: card]
     levelGives: "What each level gives",
     perkArkTitle: "Better in the Ark",
-    perkArkDetail: "One more Trial of practice every 20 levels: it hunts, escapes and finds food a little better.",
+    perkArkDetail: "Every level adds practice, one Trial's worth per 10 levels: it hunts, escapes and finds food a little better.",
     perkReachTitle: "Longer order range",
     perkReachDetail: "It can go 5% farther for your orders every 10 levels.",
     perkFilmsTitle: "Films a day",

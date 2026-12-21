@@ -13,13 +13,13 @@ import {
 
 test("the perk table gives what the apps' table gives", () => {
     assert.deepEqual(cardLevelPerkValues(1), {practiceTrials: 0, reachPct: 0, filmsPerDay: 3, photosPerDay: 10});
-    assert.deepEqual(cardLevelPerkValues(20), {practiceTrials: 1, reachPct: 10, filmsPerDay: 4, photosPerDay: 14});
-    assert.deepEqual(cardLevelPerkValues(100), {practiceTrials: 5, reachPct: 50, filmsPerDay: 8, photosPerDay: 30});
+    assert.deepEqual(cardLevelPerkValues(20), {practiceTrials: 2, reachPct: 10, filmsPerDay: 4, photosPerDay: 14});
+    assert.deepEqual(cardLevelPerkValues(100), {practiceTrials: 10, reachPct: 50, filmsPerDay: 8, photosPerDay: 30});
     assert.deepEqual(cardLevelPerkValues(500), cardLevelPerkValues(100), "capped at the top level");
 });
 
 test("the next step is the first level where the perk grows", () => {
-    assert.deepEqual(nextPerkStep("practice_trials", 1), {level: 20, value: 1});
+    assert.deepEqual(nextPerkStep("practice_trials", 1), {level: 10, value: 1});
     assert.deepEqual(nextPerkStep("reach_pct", 12), {level: 20, value: 10});
     assert.deepEqual(nextPerkStep("films_per_day", 25), {level: 40, value: 5});
     assert.equal(nextPerkStep("photos_per_day", 100), null);
