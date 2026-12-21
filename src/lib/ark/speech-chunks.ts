@@ -140,6 +140,76 @@ export function speechWordSeconds(word: string): number {
     return Math.min(syllables, 8) * 0.13 + pause;
 }
 
+// MARK: Silent lines (owner 2026-12-21: "these dialogues are going too fast to read")
+
+/**
+ * A line with no voice to follow (voices are off, so overheard conversations are silent; a reply with its chat hidden and
+ * no speech) is read, not heard: its words come at a reading pace, never past this many a second.
+ */
+export const SPEECH_SILENT_WORDS_PER_SECOND = 2.5;
+/** A piece, however short, stays up at least this long (s), counted from its first word. */
+export const SPEECH_SILENT_PHRASE_SECONDS = 1.2;
+/** The whole line stays up this long (s) after its last word before the next line (or the line's end). */
+export const SPEECH_SILENT_LINE_HOLD = 2.5;
+
+/** How long a word takes in a silent line (s): the jaw's own time, but never under 1 / 2.5 s, so no more than 2.5 words a second. */
+export function speechSilentWordSeconds(word: string): number {
+    return Math.max(1 / SPEECH_SILENT_WORDS_PER_SECOND, speechWordSeconds(word));
+}
+
+/**
+ * When each word of a silent line is said (s on the line's own clock), the words from `prior.starts.length` on added after
+ * what is already timed (a streaming line keeps the times it has; a new word begins no earlier than `begin`). Each piece
+ * is up at least `SPEECH_SILENT_PHRASE_SECONDS` from its first word to the next piece's first. `starts[i]` / `ends[i]` are
+ * the word's own time to be said; the piece's hold is the wait before the next piece's first start.
+ */
+export function speechSilentTimeline(
+    words: readonly string[],
+    chunks: readonly SpeechChunk[],
+    begin = 0,
+    prior: {starts: readonly number[]; ends: readonly number[]} = {starts: [], ends: []}
+): {starts: number[]; ends: number[]} {
+    const starts = [...prior.starts];
+    const ends = [...prior.ends];
+    let at = Math.max(begin, ends[ends.length - 1] ?? begin);
+    for (let index = starts.length; index < words.length; index += 1) {
+        const chunkIndex = speechChunkAt(chunks, index);
+        const chunk = chunks[chunkIndex];
+        if (chunk && chunk.from === index && chunkIndex > 0) {
+            // (The piece before stays up for its phrase time, from its own first word.)
+            const before = chunks[chunkIndex - 1];
+            const firstOfBefore = starts[before.from];
+            if (firstOfBefore !== undefined) at = Math.max(at, firstOfBefore + SPEECH_SILENT_PHRASE_SECONDS);
+        }
+        starts.push(at);
+        at += speechSilentWordSeconds(words[index]);
+        ends.push(at);
+    }
+    return {starts, ends};
+}
+
+/** From a silent line's first word to its last word said (s), as `speechSilentTimeline` times it; 0 with no words. */
+export function speechSilentDuration(raw: string): number {
+    const words = speechWords(raw);
+    if (!words.length) return 0;
+    const {ends} = speechSilentTimeline(words, speechChunks(words));
+    return ends[ends.length - 1] ?? 0;
+}
+
+/** From a silent line's first word to when the next line may start (s): its words said, then the whole line held. */
+export function speechSilentLineSeconds(raw: string): number {
+    const words = speechWords(raw);
+    if (!words.length) return 0;
+    const chunks = speechChunks(words);
+    const last = chunks[chunks.length - 1];
+    return speechSilentDuration(raw) + speechSilentFinalHold(last ? last.to - last.from : words.length);
+}
+
+/** How long a silent line is up after its last word is said (s): at least the line hold, longer for a long last piece. */
+export function speechSilentFinalHold(lastPieceWords: number): number {
+    return Math.max(SPEECH_SILENT_LINE_HOLD, speechChunkHold(lastPieceWords));
+}
+
 /** The speakers' colours: the films' caption colours, in order (the chat's animal first). */
 export const SPEECH_COLOURS = ["#ffd666", "#8cdcff", "#c8ffaa", "#ff8060"] as const;
 /** The reader's own bubble: the Ark's lime. */

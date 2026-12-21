@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {SPEECH_CHUNK_CHARS, SPEECH_CHUNK_WORDS, speechChunkAt, speechChunkHold, speechChunks, speechText, speechWords, speechWordSeconds} from "@/lib/ark/speech-chunks";
+import {
+    SPEECH_CHUNK_CHARS, SPEECH_CHUNK_WORDS, SPEECH_SILENT_LINE_HOLD, SPEECH_SILENT_PHRASE_SECONDS, SPEECH_SILENT_WORDS_PER_SECOND,
+    speechChunkAt, speechChunkHold, speechChunks, speechSilentDuration, speechSilentLineSeconds, speechSilentTimeline, speechSilentWordSeconds,
+    speechText, speechWords, speechWordSeconds
+} from "@/lib/ark/speech-chunks";
 
 const pieces = (text: string) => {
     const words = speechWords(text);
@@ -71,4 +75,54 @@ test("a piece is held long enough to read", () => {
     assert.equal(speechChunkHold(1), 1);
     assert.ok(speechChunkHold(6) > speechChunkHold(3));
     assert.ok(speechChunkHold(40) <= 2.6);
+});
+
+// -- Silent lines (owner 2026-12-21: "these dialogues are going too fast to read") ---------------------------------------------------
+
+const SAMPLE = "Whenever you whistle, I answer from the tall grass. Then we both go quiet and listen to the river, until the evening comes.";
+
+test("a silent word takes at least 0.4 s, so never more than 2.5 words a second, and longer words take longer", () => {
+    assert.equal(SPEECH_SILENT_WORDS_PER_SECOND, 2.5);
+    for (const word of ["I", "go", "cat", "night.", "whistle,", "caterpillar", "夜里挖洞"]) assert.ok(speechSilentWordSeconds(word) >= 0.4 - 1e-9, word);
+    assert.ok(speechSilentWordSeconds("extraordinarily") > speechSilentWordSeconds("go"));
+});
+
+test("a silent line is said at 2.5 words a second at most, from its first word to its last", () => {
+    const words = speechWords(SAMPLE);
+    const {starts, ends} = speechSilentTimeline(words, speechChunks(words));
+    assert.equal(starts.length, words.length);
+    assert.equal(starts[0], 0);
+    for (let i = 1; i < words.length; i += 1) assert.ok(starts[i] >= ends[i - 1] - 1e-9, "a word starts after the one before is said");
+    assert.ok(words.length / ends[ends.length - 1] <= SPEECH_SILENT_WORDS_PER_SECOND + 1e-9, `${words.length} words in ${ends[ends.length - 1]} s`);
+});
+
+test("every piece stays up at least 1.2 s from its first word, however short", () => {
+    for (const text of [SAMPLE, "Hi. Yes. No. Okay. Fine.", "Oh, I love sweet grass at dawn, when it is still wet with dew."]) {
+        const words = speechWords(text);
+        const chunks = speechChunks(words);
+        const {starts} = speechSilentTimeline(words, chunks);
+        for (let i = 1; i < chunks.length; i += 1) {
+            assert.ok(starts[chunks[i].from] - starts[chunks[i - 1].from] >= SPEECH_SILENT_PHRASE_SECONDS - 1e-9, `${text}: piece ${i}`);
+        }
+    }
+    // A one-word piece is the worst case.
+    const words = speechWords("Hi. Yes. No.");
+    const {starts} = speechSilentTimeline(words, speechChunks(words));
+    assert.deepEqual(starts.map((start) => Math.round(start * 100) / 100), [0, 1.2, 2.4]);
+});
+
+test("the whole line is held at least 2.5 s after its last word before the next line", () => {
+    const words = speechWords(SAMPLE);
+    assert.ok(speechSilentLineSeconds(SAMPLE) >= speechSilentDuration(SAMPLE) + SPEECH_SILENT_LINE_HOLD - 1e-9);
+    assert.equal(speechSilentLineSeconds(""), 0);
+    assert.ok(words.length > 0);
+});
+
+test("a streaming line keeps the times it has and the words that come later start no earlier than now", () => {
+    const first = speechWords("Whenever you whistle, I answer");
+    const timed = speechSilentTimeline(first, speechChunks(first), 0);
+    const all = speechWords("Whenever you whistle, I answer from the tall grass. Then we listen.");
+    const grown = speechSilentTimeline(all, speechChunks(all), 30, timed);
+    assert.deepEqual(grown.starts.slice(0, first.length), timed.starts);
+    assert.ok(grown.starts[first.length] >= 30, "the text came late: its words begin from now");
 });
