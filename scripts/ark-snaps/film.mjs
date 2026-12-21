@@ -212,10 +212,17 @@ export async function filmLive(page, item, ctx) {
         if (!dry) {
             const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|clip|${Date.now()}`).digest("hex").slice(0, 8)}`;
             // (CLIP-VOICES: the lines' word timings beside the film, same stem, for the apps' captions.)
-            const files = [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"], ...(speech ? [[speech.wordsFile, `${stem}.words.json`, "application/json"], [speech.vttFile, `${stem}.vtt`, "text/vtt"]] : [])];
-            for (const [local, objectName, type] of files) {
+            const upload = async (local, objectName, type) => {
                 const response = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
                 if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
+            };
+            await upload(file, `${stem}.mp4`, "video/mp4");
+            await upload(posterFile, `${stem}.jpg`, "image/jpeg");
+            // (CLIP-CAPTIONS-UI: the caption files never cost the film. A bucket that does not take them yet, or a failed upload, leaves a film
+            // without captions, like every older film; the film itself is recorded either way, as record.mjs does for its clips.)
+            if (speech) {
+                await upload(speech.wordsFile, `${stem}.words.json`, "application/json").catch((error) => log(`  words not uploaded: ${error.message}`));
+                await upload(speech.vttFile, `${stem}.vtt`, "text/vtt").catch((error) => log(`  vtt not uploaded: ${error.message}`));
             }
             const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: FILM_WIDTH, p_height: FILM_HEIGHT, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds});
             entry.id = recorded?.id ?? null;
