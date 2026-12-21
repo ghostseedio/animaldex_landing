@@ -46,27 +46,50 @@ export type RefocusPicked = RefocusAnimal & {
 };
 
 export type RefocusTargetFacts = {
-    /** The animal of the chat that is open, or null (none). */
+    /** The animal of the chat that is open (a chat about one animal, not its kind), or null (none, or a kind's chat). */
     chatId: string | null;
+    /** The reader picked another animal on purpose since the chat opened (or switched): the chip is off until the chat is another's. */
+    dismissed: boolean;
     /** The chat's animal as the scene has it, or null when it has none. */
     chat: RefocusAnimal | null;
     /** What the page said of it (its name and icon), for when the scene has none. */
     hint: RefocusAnimal | null;
-    /** The animal steered, followed or selected, as the scene has it. */
-    fallback: RefocusAnimal | null;
+    /** The animal the reader is steering now, as the scene has it. */
+    steered: RefocusAnimal | null;
 };
 
 /**
- * The animal the chip is for. With a chat open: that animal, in the scene or not; never a stand-in. Without one: the one
- * steered, followed or selected.
+ * The animal the chip is for. With a chat open: that animal, in the scene or not; never a stand-in, and none once the
+ * reader has chosen another animal themselves. Without a chat: only the animal being steered. Never the one that was last
+ * selected or followed (owner 2026-12-21: "it's always showing 'back to american cockroach'" over a Mandarin Duck).
  */
 export function refocusTarget(facts: RefocusTargetFacts): RefocusPicked | null {
     if (facts.chatId) {
+        if (facts.dismissed) return null;
         if (facts.chat) return {...facts.chat, placed: true};
         if (facts.hint && facts.hint.id === facts.chatId) return {...facts.hint, placed: false};
         return null;
     }
-    return facts.fallback ? {...facts.fallback, placed: true} : null;
+    return facts.steered ? {...facts.steered, placed: true} : null;
+}
+
+/** Which chat the chip follows, and whether the reader has walked away from its animal on purpose. */
+export type RefocusChat = {id: string | null; dismissed: boolean};
+
+/** The page tells the scene the chat's animal (null: closed, or a kind's chat): a chat that is another's starts fresh. */
+export function refocusChatSet(state: RefocusChat, id: string | null): RefocusChat {
+    return id === state.id ? state : {id, dismissed: false};
+}
+
+/**
+ * An animal was picked (a tap on it, the list, a card): `deliberate` is the reader's own choice, not the director's cut, a
+ * watched "Now" line, a replay or the steering. Choosing another animal than the chat's puts the chip away; choosing the chat's
+ * again brings it back.
+ */
+export function refocusPicked(state: RefocusChat, pickedId: string | null, deliberate: boolean): RefocusChat {
+    if (!state.id || !pickedId || !deliberate) return state;
+    const dismissed = pickedId !== state.id;
+    return dismissed === state.dismissed ? state : {...state, dismissed};
 }
 
 export type RefocusFaceFacts = {

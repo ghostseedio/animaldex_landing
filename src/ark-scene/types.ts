@@ -633,8 +633,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setSpeechFoot?: (pixels: number) => void;
     /**
      * REFOCUS (owner 2026-12-20; `refocus-chip.ts`): the "Back to {name}" chip over the view while the animal the viewer is
-     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: the one steered,
-     * followed or selected; absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
+     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: no chat is open, and the
+     * chip is only for the animal being steered (never the last one selected or followed); absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
      * offered (the apps' embed shows none), null takes them away.
      */
     setRefocus?: (state: {

@@ -491,7 +491,7 @@ import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
 import {SpeechScene} from "@/ark-scene/speech-scene";
 import {RefocusChip, type RefocusView} from "@/ark-scene/refocus-chip";
-import {refocusBusy, refocusTarget} from "@/lib/ark-refocus";
+import {refocusBusy, refocusChatSet, refocusPicked, refocusTarget, type RefocusChat} from "@/lib/ark-refocus";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
 import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
@@ -12951,12 +12951,17 @@ const walkOf = (slug: string): number => {
         const distanceNow = Math.max(Math.min(away, room), MICRO_MIN_DISTANCE);
         return {target, distance: distanceNow, polar, small: small || distanceNow < 1, under: true};
     };
+    /** REFOCUS: the chat the chip follows (the page's say), and whether the reader has since chosen another animal on purpose. */
+    let refocusChat: RefocusChat = {id: null, dismissed: false};
+    /** REFOCUS: told of every selection (set below, where the camera's state is in reach). */
+    let refocusPicks: ((id: string | null) => void) | null = null;
     const select = (id: string | null, flyTo: boolean, close = false) => {
         // BROODS: a tap on a brood's stand-in chooses the parent attending it (the brood's line is on its card).
         if (id && broods && id.startsWith("brood:")) {
             const parent = broods.layer.parentFor(id);
             id = parent && aboard.has(parent) ? parent : null;
         }
+        refocusPicks?.(id);
         heldHuman = null;
         humanTrack = null;
         if (id !== null) pendingHuman = null;
@@ -13938,8 +13943,7 @@ const walkOf = (slug: string): number => {
         return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
     };
 
-    /** The page's say of the animal it is with (the chat's), else the one steered, followed or selected. */
-    let refocusId: string | null = null;
+    /** (The chat's animal, in `refocusChat`: the page's say, else none.) */
     /** What the page said of the chat's animal (its name and icon), for the chip while the scene does not have it yet. */
     let refocusHint: {id: string; name: string; icon: string | null} | null = null;
     /** What the chat's animal is doing, in the page's words, for a chip that says where it is instead of pointing. */
@@ -13958,7 +13962,7 @@ const walkOf = (slug: string): number => {
         // (Where it is now, drawn or not: out of the picture and far off it is not drawn at all.)
         const at = findEntry(id) ? locateAt(id) : null;
         // (The chat's animal not in the scene yet, the other island's before the town has joined: out of sight, nowhere to point.)
-        if (!at) return id === refocusId ? {inView: false, far: true, angle: Math.PI / 2} : null;
+        if (!at) return id === refocusChat.id ? {inView: false, far: true, angle: Math.PI / 2} : null;
         // In the camera's frame: x to its right, y up, z toward the viewer (behind it when positive).
         refocusP.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse);
         const behind = refocusP.z >= 0;
@@ -13989,6 +13993,13 @@ const walkOf = (slug: string): number => {
         follow(id);
         return true;
     };
+    // (A selection the reader made themselves of another animal puts the chip away; not the director's cuts, a watched "Now" line, a
+    // replay or the steering's. Armed with the first frame: selections during the scene's own start are nobody's choice.)
+    let refocusArmed = false;
+    refocusPicks = (id) => {
+        if (!refocusArmed) return;
+        refocusChat = refocusPicked(refocusChat, id, !watchOn && !seenOn && !replay && !puppet && !options.recording && !directing);
+    };
     /** A chat opening on an animal the camera is not on: it flies there (never over a steered animal's own camera, a replay or a film). */
     const refocusOnOpen = (id: string) => {
         if (puppet || replay || options.recording || opening) return;
@@ -14002,14 +14013,16 @@ const walkOf = (slug: string): number => {
             // (The chat's animal, in the scene or not; a herd's or a kind's chat has none, then the one steered, followed or selected.)
             const animalOf = (entry: ReturnType<typeof findEntry>) => (entry ? {id: entry.animal.id, name: entry.animal.name, icon: entry.animal.model_slug ? options.iconUrl(entry.animal.model_slug) : null} : null);
             return refocusTarget({
-                chatId: refocusId,
-                chat: animalOf(findEntry(refocusId)),
+                chatId: refocusChat.id,
+                dismissed: refocusChat.dismissed,
+                chat: animalOf(findEntry(refocusChat.id)),
                 hint: refocusHint,
-                fallback: animalOf(findEntry(puppet?.id ?? followId ?? selectedId))
+                // (Only the animal being steered, never the one last selected or followed: that one lingered after its chat closed.)
+                steered: animalOf(findEntry(puppet?.id ?? null))
             });
         },
         view: refocusViewOf,
-        busy: () => refocusBusy({chat: refocusId !== null, flight: Boolean(flight), arriving: Boolean(arriving), opening, replay: Boolean(replay), recording: Boolean(options.recording), directing: watchOn || seenOn}),
+        busy: () => refocusBusy({chat: refocusChat.id !== null && !refocusChat.dismissed, flight: Boolean(flight), arriving: Boolean(arriving), opening, replay: Boolean(replay), recording: Boolean(options.recording), directing: watchOn || seenOn}),
         where: () => refocusWhere,
         top: coveredAtTop,
         // (An animal the scene does not have yet is the page's to pick: the archipelago holds a town animal's pick until the town has joined.)
@@ -17775,6 +17788,7 @@ const walkOf = (slug: string): number => {
             placeVisitorLabel();
             placeBadges();
             speech.step(width, height);
+            refocusArmed = true;
             refocusChip.step(performance.now() / 1000);
         } catch (error) {
             frameErrors.note("labels", error);
@@ -18634,6 +18648,7 @@ const walkOf = (slug: string): number => {
         },
         follow: whenAnimals((id: string | null) => {
             stopWatch();
+            refocusChat = refocusPicked(refocusChat, id, true);
             follow(id);
         }),
         /**
@@ -19850,8 +19865,9 @@ const walkOf = (slug: string): number => {
         },
         setRefocus: (state) => {
             if (state.id !== undefined) {
-                const changed = state.id !== refocusId;
-                refocusId = state.id;
+                const changed = state.id !== refocusChat.id;
+                // (A chat that is another's starts fresh; closed, nothing is followed.)
+                refocusChat = refocusChatSet(refocusChat, state.id);
                 if (!state.id) {
                     refocusHint = null;
                     refocusWhere = null;
@@ -19859,7 +19875,7 @@ const walkOf = (slug: string): number => {
                 // (A chat opening on an animal: the camera goes to it unless it is in sight already.)
                 if (changed && state.id && state.fly !== false) refocusOnOpen(state.id);
             }
-            if (state.name !== undefined && refocusId) refocusHint = state.name ? {id: refocusId, name: state.name, icon: state.icon ?? null} : null;
+            if (state.name !== undefined && refocusChat.id) refocusHint = state.name ? {id: refocusChat.id, name: state.name, icon: state.icon ?? null} : null;
             if (state.where !== undefined) refocusWhere = state.where;
             if (state.label !== undefined) refocusChip.setLabel(state.label);
         },
