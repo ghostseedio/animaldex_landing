@@ -60,7 +60,6 @@ import {
     Color,
     DynamicDrawUsage,
     Fog,
-    FogExp2,
     Frustum,
     InstancedBufferAttribute,
     InstancedMesh,
@@ -410,6 +409,7 @@ import {firstTownJoin, nextTownJoin} from "@/ark-scene/runtime/town-join";
 import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
+import {makeUnderFog, underFogShared} from "@/ark-scene/under-fog";
 import {arkOutside} from "@/ark-scene/live-budget";
 import {HuntingLayer, loadPositionsAtlas} from "@/ark-scene/hunting";
 import {arkSpeciesKey} from "@/lib/ark-population";
@@ -2271,7 +2271,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         fillShare: (at) => TIER_SETTINGS[at].fill,
         renderTarget: () => (post as unknown as {composer?: {readBuffer?: WebGLRenderTarget} | null}).composer?.readBuffer ?? null,
         // PERF 12-05: the underwater haze's programs made ahead (`runtime/index.ts` warmFogs): a dive draws with them at once.
-        variantFogs: () => [underFog],
+        variantFogs: () => (underFogShared(underFog) ? [] : [underFog]),
         variantFogSoon: () => {
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             return controls.target.y < sea - 0.2 || (camera.position.y - sea < 3 && heightAt(camera.position.x, camera.position.z) < sea);
@@ -11984,7 +11984,8 @@ const walkOf = (slug: string): number => {
     let cutawayWanted: boolean | null = null;
     let cutawayAt: {target: Vector3; azimuth: number} | null = null;
     // Under water the view is absorbed exponentially (graphics pass): blue-green, half gone by about 12 m.
-    const underFog = new FogExp2(new Color("#2b6f78"), 0.058);
+    // (ARK-SLOW 12-21: one program with the air's fog, `under-fog.ts`: no second program for every material under the water.)
+    const underFog = makeUnderFog(new Color("#2b6f78"), 0.058);
     // 3.3 batch (E): the water's colour and haze by the camera's depth, and the marine snow (built on the first dive).
     const underLook: UnderwaterLook = {r: 0, g: 0, b: 0, density: 0.058};
     let seaLook: SeaLookView | null = null;
