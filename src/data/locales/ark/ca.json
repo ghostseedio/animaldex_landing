@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 cor a l'Ark",
             "escapeLivesOther": "{n} cors a l'Ark",
             "escapeLivesNone": "No queden cors a l'Ark",
+            "lastUsed": "Última vida gastada: la seva propera mort a l'Ark serà definitiva",
+            "escapeLastUsed": "Últim cor gastat: la propera captura o època de fam a l'Ark serà definitiva",
             "escapeNote": "Cada cor deixa que el teu animal sobrevisqui a un atac o a un període de fam a l'Ark. Els cors no poden frenar la vellesa.",
             "escapeNoteOld": "Cada cor deixa que el teu animal sobrevisqui a un atac o a un període de fam a l'Ark. Un cor també el fa tornar de la vellesa com a jove adult.",
             "recoveringWounded": "Ferit i amagat · torna {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Ferit, però t'has escapat"
             },
             "matingCue": {
-                "minutes": "Dura minuts",
-                "hours": "Dura hores"
+                "minutes": "Aparellament · a la vida real dura minuts",
+                "hours": "Aparellament · a la vida real dura hores"
             },
             "panel": {
                 "tag": "Pràctica",

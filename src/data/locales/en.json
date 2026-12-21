@@ -6179,6 +6179,8 @@
       "escapeLivesOne": "1 heart in the Ark",
       "escapeLivesOther": "{n} hearts in the Ark",
       "escapeLivesNone": "No hearts left in the Ark",
+      "lastUsed": "Last life used: its next death on the Ark is final",
+      "escapeLastUsed": "Last heart used: its next catch or hungry spell on the Ark is final",
       "escapeNote": "Each heart lets your animal survive one attack or one hungry spell in the Ark. Hearts can't hold back old age.",
       "escapeNoteOld": "Each heart lets your animal survive one attack or one hungry spell in the Ark. A heart also brings it back from old age as a young adult.",
       "recoveringWounded": "Lying up, wounded · returns {when}",
@@ -7039,8 +7041,8 @@
         "wounded": "Hurt, but you got away"
       },
       "matingCue": {
-        "minutes": "Lasts minutes",
-        "hours": "Lasts hours"
+        "minutes": "Mating · in real life this lasts minutes",
+        "hours": "Mating · in real life this lasts hours"
       },
       "panel": {
         "tag": "Practice",

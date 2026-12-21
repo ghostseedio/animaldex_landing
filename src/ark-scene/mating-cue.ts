@@ -2,13 +2,14 @@
  * MATING ACTS STAGE 2, item 1 (coordinator 70, 12-06, from ANIMATIONS' queue): the visible time cue of a long act. A
  * family's act lasts minutes or hours in life (`mating-acts.ts` FAMILIES[f].real, real seconds, each with its source);
  * the scene shows it compressed to at most `SHOWN_MOST` seconds (`shownSeconds`), and then says so: a small tag by the
- * pair while the act that took is shown, "Lasts hours" or "Lasts minutes" (the script's `cue`, null when the act is
- * shown at its real length). In the reader's language (`ark.steer.matingCue`, 45 languages; English key by key where
+ * pair while the act that took is shown, "Mating · in real life this lasts hours" or "… minutes" (the script's `cue`, null when
+ * the act is shown at its real length; owner 2026-12-21: "Lasts hours" alone did not say what lasts, so the label names the act
+ * and says it is life that takes that long). In the reader's language (`ark.steer.matingCue`, 45 languages; English key by key where
  * absent). Square, as the Ark's other containers; hidden from screen readers (the live log's line says the mating).
  */
 import type {MatingPlan} from "@/ark-scene/mating-acts";
 
-export const MATING_CUE_ENGLISH = {minutes: "Lasts minutes", hours: "Lasts hours"} as const;
+export const MATING_CUE_ENGLISH = {minutes: "Mating · in real life this lasts minutes", hours: "Mating · in real life this lasts hours"} as const;
 export type MatingCueWords = Partial<Record<keyof typeof MATING_CUE_ENGLISH, string>>;
 
 /** Seconds the tag stays up on either side of the act that took (it comes up as he mounts, goes as they part). */
