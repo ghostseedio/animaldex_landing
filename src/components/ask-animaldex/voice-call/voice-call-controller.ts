@@ -416,7 +416,9 @@ export class VoiceCallController {
         this.set({said: askReplyWordsOf(reply).join(" ")});
         // A picture with the answer: over the call as it arrives (it is in the chat with the reply too).
         const media = firstSnapSpecInReply(reply);
-        this.set({...(media ? {media} : {}), finished: {reply, done: this.turnDone}});
+        if (media) this.set({media});
+        // VOICE-PARITY: every card the turn brought (its step, a Trials offer, the Ark's cards, every picture) goes into the screen's strip.
+        this.set({finished: {reply, done: this.turnDone}});
         if (this.turnHeard) {
             // The rest of the voice is queued; it plays out unless interrupted.
             await this.voice.finishStream();

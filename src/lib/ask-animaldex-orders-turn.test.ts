@@ -596,9 +596,11 @@ test("orders are only in the owner's own card thread, never on a hello, a call, 
 test("the stream route wires Orders: the gate, the quick read, the order question, the router, the length, the snap and the timing line", async () => {
     const {readFileSync} = await import("node:fs");
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
-    // Only the owner's own card thread, signed in, never a hello, a call, a report, a Trial or an emergency.
+    // Only the owner's own card thread, signed in, never a hello, a report, a Trial or an emergency; a call only when its words alone
+    // read as an order on a page that draws cards beside the call (VOICE-PARITY), never while practice-guiding.
     assert.ok(route.includes("service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&"));
-    assert.ok(route.includes("!isGreeting && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
+    assert.ok(route.includes("!isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
+    assert.ok(route.includes('const callSaysOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice" &&'));
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
     // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
