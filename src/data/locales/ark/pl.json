@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 serce w Ark",
             "escapeLivesOther": "Serca w Ark: {n}",
             "escapeLivesNone": "Brak serc w Ark",
+            "lastUsed": "Ostatnie życie wykorzystane: jego następna śmierć w Ark będzie ostateczna",
+            "escapeLastUsed": "Ostatnie serce wykorzystane: następne schwytanie lub głód w Ark będzie ostateczne",
             "escapeNote": "Każde serce pozwala twojemu zwierzęciu przeżyć jeden atak albo jeden okres głodu w Ark. Serca nie powstrzymają starości.",
             "escapeNoteOld": "Każde serce pozwala twojemu zwierzęciu przeżyć jeden atak albo jeden okres głodu w Ark. Serce przywraca je też ze starości jako młode dorosłe zwierzę.",
             "recoveringWounded": "Leczy rany w ukryciu · wraca {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Ranny, ale uciekłeś"
             },
             "matingCue": {
-                "minutes": "Trwa minuty",
-                "hours": "Trwa godziny"
+                "minutes": "Godowanie · w prawdziwym życiu trwa minutami",
+                "hours": "Godowanie · w prawdziwym życiu trwa godzinami"
             },
             "panel": {
                 "tag": "Ćwiczenia",

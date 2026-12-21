@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 hati di Ark",
             "escapeLivesOther": "{n} hati di Ark",
             "escapeLivesNone": "Tiada hati lagi di Ark",
+            "lastUsed": "Nyawa terakhir telah digunakan: kematian seterusnya di Ark adalah muktamad",
+            "escapeLastUsed": "Hati terakhir telah digunakan: tangkapan atau kebuluran seterusnya di Ark adalah muktamad",
             "escapeNote": "Setiap hati membolehkan haiwan anda terselamat daripada satu serangan atau satu tempoh kelaparan di Ark. Hati tidak dapat menahan usia tua.",
             "escapeNoteOld": "Setiap hati membolehkan haiwan anda terselamat daripada satu serangan atau satu tempoh kelaparan di Ark. Satu hati juga mengembalikannya daripada usia tua sebagai dewasa muda.",
             "recoveringWounded": "Cedera, berehat bersembunyi · kembali {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Cedera, tetapi anda terlepas"
             },
             "matingCue": {
-                "minutes": "Berlangsung beberapa minit",
-                "hours": "Berlangsung berjam-jam"
+                "minutes": "Mengawan · dalam kehidupan sebenar ia berlangsung beberapa minit",
+                "hours": "Mengawan · dalam kehidupan sebenar ia berlangsung berjam-jam"
             },
             "panel": {
                 "tag": "Latihan",

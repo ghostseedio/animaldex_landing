@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 hart in de Ark",
             "escapeLivesOther": "{n} harten in de Ark",
             "escapeLivesNone": "Geen harten meer in de Ark",
+            "lastUsed": "Laatste leven gebruikt: zijn volgende dood in de Ark is definitief",
+            "escapeLastUsed": "Laatste hart gebruikt: de volgende vangst of hongerperiode in de Ark is definitief",
             "escapeNote": "Elk hart laat je dier één aanval of één hongerperiode in de Ark overleven. Harten houden de ouderdom niet tegen.",
             "escapeNoteOld": "Elk hart laat je dier één aanval of één hongerperiode in de Ark overleven. Een hart brengt het ook terug van ouderdom als jong volwassene.",
             "recoveringWounded": "Gewond, ligt schuil · komt {when} terug",
@@ -1744,8 +1746,8 @@
                 "wounded": "Gewond, maar je bent ontsnapt"
             },
             "matingCue": {
-                "minutes": "Duurt minuten",
-                "hours": "Duurt uren"
+                "minutes": "Paring · in het echte leven duurt dit minuten",
+                "hours": "Paring · in het echte leven duurt dit uren"
             },
             "panel": {
                 "tag": "Oefenen",

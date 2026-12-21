@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 srdce v Arku",
             "escapeLivesOther": "Srdce v Arku: {n}",
             "escapeLivesNone": "V Arku už nezbývá žádné srdce",
+            "lastUsed": "Poslední život využit: jeho příští smrt v Arku bude konečná",
+            "escapeLastUsed": "Poslední srdce využito: příští ulovení nebo hladové období v Arku bude konečné",
             "escapeNote": "Každé srdce dovolí tvému zvířeti v Arku přežít jeden útok nebo jedno období hladu. Srdce nezadrží stáří.",
             "escapeNoteOld": "Každé srdce dovolí tvému zvířeti v Arku přežít jeden útok nebo jedno období hladu. Srdce také vrátí zvíře ze stáří do mladé dospělosti.",
             "recoveringWounded": "Ukrývá se po zranění · vrátí se {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Zraněný, ale utekl jsi"
             },
             "matingCue": {
-                "minutes": "Trvá minuty",
-                "hours": "Trvá hodiny"
+                "minutes": "Páření · v reálném životě trvá minuty",
+                "hours": "Páření · v reálném životě trvá hodiny"
             },
             "panel": {
                 "tag": "Cvičení",
