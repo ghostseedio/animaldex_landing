@@ -58,7 +58,10 @@ export const ARK_CARD_WORDS_EN = {
         card: "Moment {n} of {total}",
         next: "Next",
         previous: "Back",
-        close: "Close"
+        close: "Close",
+        /** STACK-FIX: a card's own button in the drawer's stack, and the drawer's row and dialog name. */
+        talkTo: "Talk to {name}",
+        away: "While you were away"
     },
     /**
      * ARK-PERIL: the countdown on a live danger warning ("42 min left to help"; `{time}` is the reader's own minutes), then "It's deciding now".

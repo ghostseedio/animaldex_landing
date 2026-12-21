@@ -2410,7 +2410,9 @@
                     "card": "Momento {n} di {total}",
                     "next": "Avanti",
                     "previous": "Indietro",
-                    "close": "Chiudi"
+                    "close": "Chiudi",
+                    "talkTo": "Parla con {name}",
+                    "away": "Mentre eri via"
                 },
                 "peril": {
                     "timeLeft": "Restano {time} per aiutare",
