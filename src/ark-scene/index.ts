@@ -19595,6 +19595,7 @@ const walkOf = (slug: string): number => {
             heard: liveliness.audio.heardNow
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
+        setSoundUnderSpeech: (under) => liveliness.audio.setUnderSpeech(under),
         soundStream: () => liveliness.audio.captureStream(),
         uiSound: (name) => liveliness.audio.ui(name), // UI CLICK SOUNDS
         canvas: () => canvas,

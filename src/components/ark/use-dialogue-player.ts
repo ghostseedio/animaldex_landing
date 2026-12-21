@@ -137,5 +137,12 @@ export function useDialoguePlayer(dialogue: ArkDialogue | null) {
         arkTalkNow().stage?.scene()?.endSpeechLines?.(id || "gathering");
     }, [id]);
 
+    // DIALOGUE-VOICES (owner 2026-12-21: "keep the animal sounds"): the Ark's calls and ambience go on, lowered, under each spoken line.
+    const playing = status === "playing";
+    useEffect(() => {
+        arkTalkNow().stage?.scene()?.setSoundUnderSpeech?.(playing);
+        return () => arkTalkNow().stage?.scene()?.setSoundUnderSpeech?.(false);
+    }, [playing]);
+
     return {status, line, word, play, pause};
 }
