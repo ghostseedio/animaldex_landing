@@ -34,7 +34,8 @@ import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-in
 import {buildAquariumHall, hallRocks, hallWaterMaterial, underwaterMaterial, type HallRock} from "@/ark-scene/islands/town/render/aquarium-hall";
 import {triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {patchBuildingSurfaces, SURFACE} from "@/ark-scene/islands/town/render/buildings";
-import {leafLods, leafMaterial} from "@/ark-scene/islands/town/render/nature";
+import {batchLeafFars, disposeLeafLod, leafLods, leafMaterial} from "@/ark-scene/islands/town/render/nature";
+import type {TownBatch} from "@/ark-scene/islands/town/render/batches";
 
 type RGB = [number, number, number];
 
@@ -565,11 +566,15 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     }
     delete parts.inside.leaves;
     let leafLevels: LOD[] = [];
+    let leafFars: TownBatch | null = null;
     if (leaves.near.triangles) {
         const material = leafMaterial(true);
         materials.push(material);
         leafLevels = leafLods(leaves.near, leaves.far, material, HALL_LEAF_NEAR, "zoo-houses:leaves");
         for (const lod of leafLevels) group.add(lod);
+        // (ARK-SLOW-3: their far cards in one draw, `batchLeafFars`; the far switch below hides it with the insides.)
+        leafFars = batchLeafFars(leafLevels, material, "zoo-houses:leaves");
+        if (leafFars) group.add(leafFars.mesh);
     }
     if (parts.ground.triangles) {
         const geometry = parts.ground.toGeometry();
@@ -616,7 +621,8 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         dispose: () => {
             boulders?.dispose();
             plinthProxy?.geometry.dispose();
-            for (const lod of leafLevels) for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
+            for (const lod of leafLevels) disposeLeafLod(lod);
+            leafFars?.dispose();
             for (const mesh of meshes) {
                 mesh.geometry.dispose();
                 // (p2 (aqua): the hall's instanced boulders free their instance buffers too.)
