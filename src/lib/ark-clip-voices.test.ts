@@ -94,3 +94,13 @@ test("record.mjs voices every moment clip, gates shaky films, and publishes the 
     assert.match(voice, /CLIP_VOICES_EL_DAY \?\? "400"/);
     assert.match(voice, /texttospeech\.googleapis\.com/);
 });
+
+test("the caption uploads never fail a clip (revoice.mjs, like record.mjs), and backfill-captions.mjs puts the missed ones up", () => {
+    const revoice = read("scripts/ark-moment-clips/revoice.mjs");
+    assert.match(revoice, /await put\(readFileSync\(speech\.wordsFile\), `\$\{stem\}\.words\.json`, "application\/json"\)\.catch\(/);
+    assert.match(revoice, /await put\(readFileSync\(speech\.vttFile\), `\$\{stem\}\.vtt`, "text\/vtt"\)\.catch\(/);
+    const backfill = read("scripts/ark-moment-clips/backfill-captions.mjs");
+    assert.match(backfill, /"x-upsert": "false"/);
+    assert.match(backfill, /application\/json/);
+    assert.match(backfill, /text\/vtt/);
+});

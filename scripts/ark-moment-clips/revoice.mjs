@@ -184,8 +184,10 @@ for (const [videoUrl, group] of groups) {
             return `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
         };
         const newUrl = await put(bytes, `${stem}.mp4`, "video/mp4");
-        await put(readFileSync(speech.wordsFile), `${stem}.words.json`, "application/json");
-        await put(readFileSync(speech.vttFile), `${stem}.vtt`, "text/vtt");
+        // The captions are a bonus beside the clip: a failed upload is logged (backfill-captions.mjs puts them later), never fatal
+        // (it used to throw here after the mp4 was up, leaving an orphan file and the row unpointed: the 12-21 bucket mime 415).
+        await put(readFileSync(speech.wordsFile), `${stem}.words.json`, "application/json").catch((error) => log(`  words not uploaded: ${error.message}`));
+        await put(readFileSync(speech.vttFile), `${stem}.vtt`, "text/vtt").catch((error) => log(`  vtt not uploaded: ${error.message}`));
         const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: group.map((r) => r.id), p_video_url: newUrl, p_poster_url: lead.poster_url, p_video_seconds: Number(lead.video_seconds)})});
         ledger[videoUrl] = {at: new Date().toISOString(), url: newUrl, rows: changed, ids: group.map((r) => r.id), provider: speech.provider, characters: speech.characters, lines: sample.lines, shake: shake.jerk_share, sound: {habitat: sound.habitat, calls: sound.calls.length}};
         writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
