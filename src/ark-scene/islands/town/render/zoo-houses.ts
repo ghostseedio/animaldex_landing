@@ -16,6 +16,12 @@
 
 import {Group, Mesh, type BufferAttribute, type LOD, type BufferGeometry, type InstancedMesh, type Material} from "three";
 import {hashText, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
+import {boxOf, FarSwitch} from "@/ark-scene/far-switch";
+
+/** ARK-SLOW 12-21: the halls' insides left out past this many metres from every hall, and back nearer than the second. */
+export const ZOO_INSIDE_HIDE = 320;
+export const ZOO_INSIDE_SHOW = 300;
+const INSIDE_PARTS = ["zoo-houses:inside", "zoo-houses:rocks", "zoo-houses:hall-rocks", "zoo-houses:hall-pebbles", "zoo-houses:leaves"];
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {aquariumTanks, zooHouseFloors, zooHouseFrame, ZOO_HOUSE_PORCH, ZOO_HOUSE_TYPES, ZOO_HOUSE_WALL, type Tank} from "@/ark-scene/islands/town/tanks";
@@ -588,6 +594,20 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     // returned below, held the parts through a closure's context: 22 MB of the JS heap on v2, 33 MB on v3, the desert
     // plants' fluted stems the most of it, WORLD-WILD's heap measure.)
     for (const geo of [shellGeo, plinths, under, hallWater, leaves.near, leaves.far, ...Object.values(parts)]) geo.release();
+    // ARK-SLOW 12-21 (the owner: "zoo-house interiors hidden from far away", `far-switch.ts`): the halls' heavy insides (the
+    // inside's surfaces, the boulders, the broad leaves: ~0.18 M triangles) left out while the camera is more than
+    // ZOO_INSIDE_HIDE m from every hall, back within ZOO_INSIDE_SHOW m. The shells, glass, water, floors and glow stay.
+    const insides = group.children.filter((o) => INSIDE_PARTS.some((prefix) => o.name.startsWith(prefix)));
+    if (insides.length) {
+        const shell = group.children.filter((o) => o.name === "zoo-houses:shell" || o.name === "zoo-houses:inside");
+        const farSwitch = new FarSwitch(boxOf(shell.length ? shell : insides), ZOO_INSIDE_HIDE, ZOO_INSIDE_SHOW, (far) => {
+            for (const o of insides) o.visible = !far;
+        }, "zoo-houses:far-switch");
+        group.add(farSwitch);
+        // (First among its siblings: its update runs before they are drawn, in the same frame.)
+        group.children.splice(group.children.indexOf(farSwitch), 1);
+        group.children.unshift(farSwitch);
+    }
     return {
         group,
         floors: zooHouseFloors(houses),
