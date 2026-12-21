@@ -1,5 +1,5 @@
 import type {RecordClock} from "@/ark-scene/record-clock";
-import type {ArkCameraView, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
+import type {ArkCameraView, ArkHotspotStaged, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkDirection, ArkMarks} from "@/lib/ark-clips/shots";
 import {MOMENT_SECONDS} from "@/ark-scene/moments";
 import type {ArkReplayShot, ArkReplayShotReport} from "@/ark-scene/replay/shot";
@@ -38,6 +38,13 @@ export type ArkDirector = {
     replayReport: () => ArkReplayShotReport | null;
     /** GROWTH v4: the wild play bouts and contests the scene's schedule draws in a window (`ArkSceneHandle.pairBouts`). */
     bouts: (from: number, to: number) => ReturnType<NonNullable<ArkSceneHandle["pairBouts"]>> | null;
+    /**
+     * HOTSPOT-STAGING: go to the hotspot whose pair makes the best moment now (a fresh one first, one not filmed yet; the
+     * scene's `stageHotspot`), stage its beat, and frame the two from the next frame until the beat ends (its `seconds`):
+     * the act's marks are the beat's. Its `label` and `caption` are the clip's words (the pair's real history). Null: no
+     * hotspot with two there (`anyHour`: any hotspot, in its hours or not).
+     */
+    hotspot: (o?: {anyHour?: boolean; spot?: string | null}) => Promise<ArkHotspotStaged | null>;
 };
 
 type Point = {x: number; y: number; z: number};
@@ -77,6 +84,22 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
     let anchorYaw = 0;
     /** A replay shot under way (`replay/shot.ts`). */
     let shot: ArkReplayShot | null = null;
+    /** HOTSPOT-STAGING: a staged hotspot pair the camera frames, from when (s), and the side it films them from. */
+    let hot: {staged: ArkHotspotStaged; from: number; azimuth: number} | null = null;
+    /** The hotspot pair's view: the point between the two, back far enough for both and the place round them, drifting. */
+    const hotView = (t: number): ArkCameraView | null => {
+        if (!hot) return null;
+        const a = handle.locate(hot.staged.a);
+        const b = handle.locate(hot.staged.b);
+        if (!a || !b) return null;
+        const apart = Math.hypot(b.x - a.x, b.z - a.z);
+        const size = Math.max(a.length, b.length);
+        const since = t - hot.from;
+        const push = ease(clamp01(since / 3));
+        const distance = Math.max(6, apart * 1.5 + size * 3.2) * lerp(1.35, 1, push);
+        const ground = Math.min(a.ground, b.ground);
+        return {target: {x: (a.x + b.x) / 2, y: ground + Math.max(a.height, b.height) * 0.45, z: (a.z + b.z) / 2}, distance, polar: 1.17, azimuth: hot.azimuth + 0.025 * since};
+    };
 
     const subjectPoint = (): Point | null => {
         if (!direction?.subject) return null;
@@ -215,6 +238,7 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             Object.assign(marks, {start: 0, act: next.lead, actEnd: next.lead, end: 0, total: 0});
             shot?.end();
             shot = null;
+            hot = null;
             handle.filmFocus?.(null);
             home = handle.homeView();
             if (next.replay) {
@@ -313,7 +337,7 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
                 // GROWTH moments v2: the lens focused on the shot's subject (the view's target), a shallow depth of field.
                 if (replayView && d.focus) handle.filmFocus?.({distance: replayView.distance, aperture: d.focus});
             } else if (!playing) {
-                const view = viewAt(d, t, Number.isFinite(length) ? length : plannedTotal(d));
+                const view = (hot && t <= hot.from + hot.staged.seconds + d.linger ? hotView(t) : null) ?? viewAt(d, t, Number.isFinite(length) ? length : plannedTotal(d));
                 if (view) handle.setView(view);
             }
             if (!shot && (d.hours.from !== d.hours.to || index === 0)) handle.setHours(hoursAt(d, t, Number.isFinite(length) ? length : plannedTotal(d)));
@@ -340,6 +364,33 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
         bouts: (from, to) => {
             clock.tick(0);
             return handle.pairBouts?.(from, to) ?? null;
+        },
+        hotspot: async (o = {}) => {
+            const shot = (await handle.pickHotspot?.(o)) ?? null;
+            if (!shot) return null;
+            // (The camera goes there first, without time passing, until both are drawn (at most a few seconds): out of the
+            // picture they are only where their day has them.)
+            const until = Date.now() + 8000;
+            while (Date.now() < until) {
+                const a0 = handle.locate(shot.a);
+                const b0 = handle.locate(shot.b);
+                if (!a0 || !b0) return null;
+                handle.setView({target: {x: (a0.x + b0.x) / 2, y: Math.min(a0.ground, b0.ground) + 0.5, z: (a0.z + b0.z) / 2}, distance: Math.max(8, Math.hypot(b0.x - a0.x, b0.z - a0.z) * 1.5 + 6), polar: 1.1, azimuth: Math.atan2(b0.x - a0.x, b0.z - a0.z) + Math.PI / 2});
+                clock.tick(0);
+                if (a0.shown && b0.shown) break;
+                await new Promise((resolve) => setTimeout(resolve, 60));
+            }
+            const staged = (await handle.stageHotspot?.({shot, camera: false})) ?? null;
+            if (!staged) return null;
+            const from = index / DIRECTOR_FPS;
+            // (From the side of the pair's line, so both are seen whole: a quarter turn from the line between them.)
+            const a = handle.locate(staged.a);
+            const b = handle.locate(staged.b);
+            const line = a && b ? Math.atan2(b.x - a.x, b.z - a.z) : anchor.azimuth;
+            hot = {staged, from, azimuth: line + Math.PI / 2};
+            marks.act = from;
+            marks.actEnd = from + staged.seconds;
+            return staged;
         },
         marks: () => ({...marks, total: marks.total || index / DIRECTOR_FPS, end: marks.end || Math.max(index / DIRECTOR_FPS - (direction?.end ?? 0), 0)})
     };

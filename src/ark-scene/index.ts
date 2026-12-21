@@ -519,7 +519,7 @@ import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-
 import {releaseFlight} from "@/ark-scene/positions/release-flight";
 import {planRunning} from "@/ark-scene/plan-hold";
 import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
-import {detectionRange, homeOf, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
+import {detectionRange, homeOf, mediumAt, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -2381,6 +2381,64 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const abandonKeys = new Set<string>();
     /** Orders (lane orders-polish): where an alarm's danger is (the world frame), by the animal whose head turns to it, until when (world ms). */
     const threatLooks = new Map<string, {x: number; z: number; until: number}>();
+    /**
+     * HOTSPOT-STAGING (`hotspots/`, `hotspot-beats.ts`): the hotspot helper (loaded on its first use), its atlas, the pairs
+     * the camera has shown (so the next pick prefers another), and the beats being played (by animal id, till when: world ms).
+     */
+    let sceneHotspots: import("@/ark-scene/hotspots/scene-hotspots").SceneHotspots | null = null;
+    let hotspotAtlas: Atlas | null = null;
+    const hotspotShown = new Set<string>();
+    const hotspotUntil = new Map<string, number>();
+    /** HOTSPOT-STAGING: the helper, made on its first use (the atlas and its module are loaded then, not with the scene). */
+    const hotspotHelper = async () => {
+        if (disposed) return null;
+        if (!hotspotAtlas) hotspotAtlas = await loadPositionsAtlas().catch(() => null);
+        if (!hotspotAtlas || disposed) return null;
+        if (!sceneHotspots) {
+            const {createSceneHotspots} = await import("@/ark-scene/hotspots/scene-hotspots");
+            sceneHotspots = createSceneHotspots({
+                atlas: () => hotspotAtlas,
+                animals: () => current.animals,
+                profile: (slug) => behaviourProfile(slug),
+                // (Where the scene draws it now; one being acted or steered is not free to be picked.)
+                // (Where the scene has it now, drawn or not (`locate`: its drawn middle, else where its day on the shared clock
+                // has it). A pair shot is of animals the camera can show together on the ground: not one up a tree or in the air
+                // (its middle well over the ground), nor one too small to make out at a hotspot's distance (under 15 cm).)
+                drawn: (id) => {
+                    const e = findEntry(id);
+                    if (!e || e.steered || remotes.has(id) || puppet?.id === id || e.length < 0.15) return null;
+                    const at = locateAt(id);
+                    if (!at) return null;
+                    const up = at.y - heightAt(at.x, at.z) > Math.max(0.6, e.length * 1.2);
+                    return {id, x: at.x, z: at.z, awake: e.awake && !e.state.asleep, wet: Boolean(inWater(e)) || (at.under ?? 0) > 0, aloft: e.air > 0.05 || e.state.airborne || up, island: e.animal.island ?? "wild"};
+                },
+                hour: () => hoursNow(),
+                nowMs: () => worldMs(),
+                eats: (a, b) => eats(a.model_slug, b.model_slug),
+                canRest: (id) => {
+                    const e = findEntry(id);
+                    return Boolean(e && !e.state.airborne && !inWater(e));
+                },
+                // (24 m: `hotspot-beats.ts` STAGE_MAX_APART_M; dry all the way between them, as the scene draws the water.)
+                fit: (a, b) => {
+                    const p = locateAt(a);
+                    const q = locateAt(b);
+                    if (!p || !q) return 0;
+                    const d = Math.hypot(q.x - p.x, q.z - p.z);
+                    if (d > 24) return 0;
+                    const sampler = worldSamplerReady() ? worldSampler() : null;
+                    for (let s = 0; s <= d; s += 0.5) if (sampler?.isWater(p.x + ((q.x - p.x) * s) / Math.max(d, 1e-6), p.z + ((q.z - p.z) * s) / Math.max(d, 1e-6))) return 1;
+                    // (Within the two walks: each at its own pace for 6 s, `hotspot-beats.ts` walkReach.)
+                    const la = findEntry(a)?.length ?? 1;
+                    const lb = findEntry(b)?.length ?? 1;
+                    const reach = (l: number) => Math.min(12, walkPace(l) * 6);
+                    return d - (la + lb) * 0.6 <= reach(la) + reach(lb) ? 2 : 1;
+                },
+                fetchHistory: (ids) => fetch(`/api/ark/pair-history?ids=${ids.map((id) => encodeURIComponent(id)).join(",")}`).then((response) => (response.ok ? response.json() : null))
+            });
+        }
+        return sceneHotspots;
+    };
     /**
      * MATING ACTS STAGE 2 (item 3): a steered animal's Court answered yes, played as its kind's own mating act
      * (`steered-mating.ts`), by the steered one's id: its drawn body is the act's while it lasts (`puppetFor`), its partner's
@@ -12731,10 +12789,11 @@ const walkOf = (slug: string): number => {
     // between the two and far enough back for both (`pair-frame.ts`); once it is over, the first of them alone, as any
     // line's tap. A touch on the view ends it.
     // 3.3 fix (breeding taps): `kin`, a newborn and its mother, framed together while they are near, mating or not.
-    let pairFramed: {a: string; b: string; kin?: boolean} | null = null;
+    let pairFramed: {a: string; b: string; kin?: boolean; staged?: boolean} | null = null;
     const pairPoint = new Vector3();
     const pairAim = (id: string) => {
-        if (!pairFramed || pairFramed.a !== id || selectedId !== id || (!pairFramed.kin && liveMatings.partnerOf(id) !== pairFramed.b)) return null;
+        // (HOTSPOT-STAGING: a pair staged at a hotspot is framed together while it acts, as kin are.)
+        if (!pairFramed || pairFramed.a !== id || selectedId !== id || (!pairFramed.kin && !(pairFramed.staged && (hotspotUntil.get(id) ?? 0) > worldMs()) && liveMatings.partnerOf(id) !== pairFramed.b)) return null;
         const a = findEntry(id);
         const b = findEntry(pairFramed.b);
         if (!a?.middle || !b?.middle) return null;
@@ -18822,6 +18881,114 @@ const walkOf = (slug: string): number => {
                 }, Math.max(0, BUNCH_S - age0) * 1000);
             }
             return true;
+        },
+        // HOTSPOT-STAGING (`hotspots/`): the hotspots in use now and who is drawn at each.
+        hotspots: async (o?: {anyHour?: boolean}) => {
+            const hs = await hotspotHelper();
+            return hs ? hs.now(o).map(({spot, near, inHours, inHoursIn}) => ({id: spot.id, type: spot.type, x: spot.x, z: spot.z, members: spot.members.length, near, inHours, inHoursIn})) : [];
+        },
+        pickHotspot: async (o: {anyHour?: boolean; spot?: string | null} = {}) => {
+            if (disposed) return null;
+            const hs = await hotspotHelper();
+            return hs ? hs.pick({anyHour: o.anyHour, spot: o.spot ?? null, shown: hotspotShown}) : null;
+        },
+        stageHotspot: async (o: {anyHour?: boolean; spot?: string | null; camera?: boolean; shot?: import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null} = {}) => {
+            // (HOTSPOT-STAGING: the camera's pick at a hotspot (the pair whose real history makes the best moment, a fresh one
+            // first), acted by the drawn animals for a few seconds (`hotspot-beats.ts`: a greeting face to face, resting side
+            // by side, a stand-off; the others there drink), then let go where they stand. Scene only: the engine's animals
+            // are where they were; this page draws them so for a moment. `camera` (default on): the view frames the two.)
+            if (disposed || reducedMotion) return null;
+            const hs = await hotspotHelper();
+            if (!hs) return null;
+            const shot = o.shot ?? (await hs.pick({anyHour: o.anyHour, spot: o.spot ?? null, shown: hotspotShown}));
+            if (!shot || disposed) return null;
+            const beats = await import("@/ark-scene/hotspot-beats");
+            // (Out of the picture they are not drawn: the camera goes to them first (a page's own view), and the beat starts
+            // once both are drawn (a few seconds at most). The director goes there itself, `director.ts` hotspot.)
+            if (o.camera !== false && (!findEntry(shot.a)?.middle || !findEntry(shot.b)?.middle)) {
+                pairFramed = {a: shot.a, b: shot.b, staged: true};
+                arrive(shot.a, false);
+                const until = performance.now() + 6000;
+                while (!disposed && performance.now() < until && (!findEntry(shot.a)?.middle || !findEntry(shot.b)?.middle)) await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const body = (id: string) => {
+                const e = findEntry(id);
+                return e?.middle && !e.steered && !remotes.has(id) && puppet?.id !== id ? {id, x: e.middle.x, z: e.middle.z, yaw: e.yawNow ?? e.place.yaw, length: e.length} : null;
+            };
+            const A = body(shot.a);
+            const B = body(shot.b);
+            const entryA = findEntry(shot.a);
+            const entryB = findEntry(shot.b);
+            if (!A || !B || !entryA || !entryB) return null;
+            const atMs = worldMs();
+            const key = `hotspot|${shot.spot.id}|${shot.a}|${shot.b}|${Math.floor(atMs / 60_000)}`;
+            const water = shot.spot.type === "water" ? {x: shot.spot.x, z: shot.spot.z} : null;
+            const eatsEither = eats(entryA.animal.model_slug, entryB.animal.model_slug) || eats(entryB.animal.model_slug, entryA.animal.model_slug);
+            // (Walks and places on dry land only: the ground the scene draws (its own water test, the river's and the lake's
+            // surface included) and the engine's (the atlas's medium).)
+            const atlasNow = hotspotAtlas;
+            const sampler = worldSamplerReady() ? worldSampler() : null;
+            const wet = (x: number, z: number) => (sampler ? sampler.isWater(x, z) : heightAt(x, z) < -0.05) || (atlasNow ? mediumAt(atlasNow, "wild", x, z) !== 0 : false);
+            const land = (x: number, z: number) => !wet(x, z);
+            const members = [...(beats.pairPlan(shot.beat, A, B, key, {eats: eatsEither, water, land, still: !shot.walk}) ?? [])];
+            // (At a waterhole the others there drink: graze stands in, head down at the edge in front of them.)
+            if (water)
+                for (const id of shot.near) {
+                    if (id === shot.a || id === shot.b || members.length >= 6) continue;
+                    const m = body(id);
+                    // (Its edge: the last dry ground on its way straight to the water, as the scene draws the water.)
+                    let edge: {x: number; z: number} | null = null;
+                    if (m && land(m.x, m.z)) {
+                        const d = Math.hypot(water.x - m.x, water.z - m.z);
+                        for (let s = 0.25; s < Math.min(d, beats.DRINK_REACH_M + 1); s += 0.25) {
+                            const x = m.x + ((water.x - m.x) * s) / d;
+                            const z = m.z + ((water.z - m.z) * s) / d;
+                            if (!land(x, z)) break;
+                            edge = {x, z};
+                        }
+                        if (edge && Math.hypot(edge.x - m.x, edge.z - m.z) >= beats.DRINK_REACH_M) edge = null;
+                    }
+                    const drink = m && edge ? beats.drinkPlan(m, edge, water, key, 0, land) : null;
+                    if (drink) members.push(drink);
+                }
+            if (!members.length) return null;
+            const until = new Map<string, {end: number; act: ArkPuppet}>();
+            for (const m of members) {
+                const t = () => (worldMs() - atMs) / 1000;
+                // (Its feet as drawn when the beat began (a wader stands in the shallows, a bird on a bank's lip): kept where it
+                // does not walk, eased onto the ground under it as it walks; never a pop.)
+                const e = findEntry(m.id);
+                const lift = e?.middle ? e.middle.y - e.drawnHeight * 0.5 - heightAt(m.from.x, m.from.z) : 0;
+                const act: ArkPuppet = {
+                    id: m.id,
+                    live: true,
+                    at: () => {
+                        const now = t();
+                        const p = beats.hotspotPose(m, now);
+                        const walked = m.moveS > 0 ? Math.min(Math.max((now - m.startS - m.delayS) / m.moveS, 0), 1) : 0;
+                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z) + lift * (1 - walked), moving: p.moving, head: p.head ?? null};
+                    },
+                    clips: () => beats.hotspotClips(m, t())
+                };
+                until.set(m.id, {end: atMs + beats.HOTSPOT_BEAT_S[m.beat] * 1000, act});
+                hotspotUntil.set(m.id, atMs + beats.HOTSPOT_BEAT_S[m.beat] * 1000);
+                sceneHandle.setRemotePuppet(m.id, act);
+            }
+            // (Let go by the shared clock, not the wall's: a recording runs its world at its own pace.)
+            const release = setInterval(() => {
+                for (const [id, {end, act}] of until) {
+                    if (!disposed && worldMs() < end) continue;
+                    until.delete(id);
+                    if (!disposed && remotes.get(id) === act) sceneHandle.setRemotePuppet(id, null);
+                }
+                if (!until.size) clearInterval(release);
+            }, 250);
+            hotspotShown.add(shot.a < shot.b ? `${shot.a}|${shot.b}` : `${shot.b}|${shot.a}`);
+            if (o.camera !== false) {
+                pairFramed = {a: shot.a, b: shot.b, staged: true};
+                arrive(shot.a, false);
+            }
+            return {...shot, atMs, staged: members.map((m) => ({id: m.id, beat: m.beat})), seconds: Math.max(...members.map((m) => beats.HOTSPOT_BEAT_S[m.beat]))};
         },
         huntAbandoned: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>): void => {
             // (Orders: the engine's hunt_abandoned. The hunter coasts to a stop, looks at the group, turns away and walks
