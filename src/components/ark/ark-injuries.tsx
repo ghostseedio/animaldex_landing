@@ -15,8 +15,9 @@
 import {useState} from "react";
 import {FocusGlyph, FocusSection} from "@/components/ark/ark-focus-parts";
 import {loadArkAround, useArkAround} from "@/components/ark/use-ark-around";
-import {arkInjuryCanSupport, arkInjuryTone, decodeArkInjurySupport, type ArkAroundSubject, type ArkInjuries, type ArkInjury} from "@/lib/ark-around-me";
+import {arkInjuryCanSupport, arkInjuryTone, type ArkAroundSubject, type ArkInjuries, type ArkInjury, type ArkInjuryCare} from "@/lib/ark-around-me";
 import {browserCardRpc} from "@/lib/ark-cards/reads";
+import {lookAfterInjury} from "@/lib/ark-injury-care";
 
 const TONE = {healing: "#FFB454", lasting: "#FF6B5E"} as const;
 const NEON = "#A7F432";
@@ -78,30 +79,36 @@ export function ArkRightNowInjuries({captureId, locale}: {captureId: string; loc
  */
 export function ArkFocusInjuries({subject, captureId, locale}: {subject: ArkAroundSubject; captureId: string | null; locale: string}) {
     const {read} = useArkAround(subject, locale);
-    const [state, setState] = useState<{key: string; status: "sending" | "done" | "failed"} | null>(null);
+    const [state, setState] = useState<{key: string; status: "sending" | "done" | "failed"; result?: ArkInjuryCare} | null>(null);
     const injuries = read?.injuries ?? null;
     if (!injuries || !injuries.title || (!injuries.open.length && !injuries.lifeLine)) return null;
     const key = `${subject.kind}:${subject.id}`;
     const status = state?.key === key ? state.status : null;
+    const result = state?.key === key && status === "done" ? state.result ?? null : null;
     const done = injuries.support?.done === true || status === "done";
     const offer = Boolean(captureId) && arkInjuryCanSupport(injuries) && status !== "done";
     const lookAfter = async () => {
         if (!captureId || status === "sending") return;
         setState({key, status: "sending"});
-        let ok = false;
+        let answer: ArkInjuryCare | null = null;
         try {
             const rpc = await browserCardRpc();
-            if (rpc) {
-                const {data, error} = await rpc("ark_injury_support_v1", {p_capture: captureId.toLowerCase()});
-                ok = !error && decodeArkInjurySupport(data).ok;
-            }
+            answer = await lookAfterInjury(captureId, {
+                care: (id) => fetch("/api/ark/injury-care", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({capture_id: id}), cache: "no-store"}),
+                plain: async (id) => (rpc ? rpc("ark_injury_support_v1", {p_capture: id}) : {data: null, error: new Error("no client")})
+            });
         } catch {
-            ok = false;
+            answer = null;
         }
-        setState({key, status: ok ? "done" : "failed"});
+        setState(answer?.ok ? {key, status: "done", result: answer} : {key, status: "failed"});
         // The read again (its care day shows as done; a refusal hides the button).
         void loadArkAround(subject, locale, true);
     };
+    // What it did: "Heals in about 9 hours → about 5 hours" (this tap), else "Now heals in about 5 hours"; "It's lying down to rest"; the counts.
+    const support = injuries.support;
+    const effectLine = result?.effect ?? result?.healsNow ?? support?.healsNow ?? null;
+    const counts = captureId ? [result?.careLine ?? support?.careLine, result?.restLine ?? support?.restLine].filter((line): line is string => Boolean(line)) : [];
+    const note = captureId ? [support?.note, support?.trialNote].filter(Boolean).join(" ") : "";
     return (
         <FocusSection title={injuries.title} testId="ark-focus-injuries">
             <div className="flex flex-col gap-3">
@@ -121,29 +128,49 @@ export function ArkFocusInjuries({subject, captureId, locale}: {subject: ArkArou
                         <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">{injuries.lifeLine}</p>
                     </div>
                 ) : null}
-                {captureId && done && injuries.support?.doneText ? (
-                    <div className="flex items-start gap-3" role="status" data-testid="ark-focus-injury-done">
-                        <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center" style={{color: NEON}}><FocusGlyph name="check" /></span>
-                        <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">{injuries.support.doneText}</p>
+                {captureId && done && support?.doneText ? (
+                    <div className="flex flex-col gap-2">
+                        <div className="flex items-start gap-3" role="status" data-testid="ark-focus-injury-done">
+                            <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center" style={{color: NEON}}><FocusGlyph name="check" /></span>
+                            <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">{support.doneText}</p>
+                        </div>
+                        {effectLine ? <CareEffect icon="hourglass" text={effectLine} testId="ark-focus-injury-effect" /> : null}
+                        {result?.restingText ? <CareEffect icon="moon" text={result.restingText} testId="ark-focus-injury-resting" /> : null}
                     </div>
-                ) : offer && injuries.support?.button ? (
-                    <button
-                        type="button"
-                        onClick={() => void lookAfter()}
-                        disabled={status === "sending"}
-                        aria-busy={status === "sending"}
-                        className="inline-flex min-h-11 items-center gap-2 text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 disabled:opacity-60"
-                        style={{color: NEON}}
-                        data-testid="ark-focus-injury-support"
-                    >
-                        <PlasterIcon className="h-4 w-4" />
-                        {injuries.support.button}
-                    </button>
+                ) : offer && support?.button ? (
+                    <div className="flex flex-col items-start gap-1">
+                        <button
+                            type="button"
+                            onClick={() => void lookAfter()}
+                            disabled={status === "sending"}
+                            aria-busy={status === "sending"}
+                            className="inline-flex min-h-11 items-center gap-2 text-[15px] font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 disabled:opacity-60"
+                            style={{color: NEON}}
+                            data-testid="ark-focus-injury-support"
+                        >
+                            <PlasterIcon className="h-4 w-4" />
+                            {support.button}
+                        </button>
+                        {/* Before the tap: what one more care day does, from the engine's own care rule. */}
+                        {support.effect ? <CareEffect icon="hourglass" text={support.effect} testId="ark-focus-injury-care-effect" /> : null}
+                    </div>
                 ) : null}
-                {/* (The server's note stays under it after the care is done, as on iOS.) */}
-                {captureId && injuries.support?.note ? <p className="text-[12.5px] leading-[18px] text-white/55">{injuries.support.note}</p> : null}
+                {/* "Cared for 1 of 2 days · Rested 0 of 3 times". */}
+                {counts.length ? <p className="text-[12.5px] font-semibold leading-[18px] text-white/65" data-testid="ark-focus-injury-counts">{counts.join(" \u00b7 ")}</p> : null}
+                {/* (The server's note stays under it after the care is done, as on iOS; a Trial that counted adds its line.) */}
+                {note ? <p className="text-[12.5px] leading-[18px] text-white/55">{note}</p> : null}
             </div>
         </FocusSection>
+    );
+}
+
+/** One line of what a care day did: "Heals in about 9 hours → about 5 hours", "It's lying down to rest" (iOS `careEffectLine`). */
+function CareEffect({icon, text, testId}: {icon: "hourglass" | "moon"; text: string; testId: string}) {
+    return (
+        <div className="flex items-start gap-3" data-testid={testId}>
+            <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center text-white/60"><FocusGlyph name={icon} /></span>
+            <p className="min-w-0 text-[15px] font-semibold leading-5 text-white">{text}</p>
+        </div>
     );
 }
 

@@ -12,7 +12,8 @@
 import {useEffect, useState} from "react";
 import {arkDayEventWord} from "@/components/ark/ark-day-track";
 import {FocusGlyph, FocusRow} from "@/components/ark/ark-focus-parts";
-import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm} from "@/lib/ark-around-me";
+import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm, type ArkRhythmSync} from "@/lib/ark-around-me";
+import {arkSyncGeometry, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
 import type {MatchWords} from "@/lib/match-words";
 
 const LIVE = "#7CC4FF";
@@ -20,6 +21,10 @@ const SD = "#A7F432";
 const SLEEP = "#7C8CFF";
 const W = 300;
 const H = 96;
+/** IOS-PANEL: the warning colour of the half hours that broke its rhythm, and the sync chart's height. */
+const WARNING = "#FF8A5C";
+const SYNC_H = 120;
+const SYNC_TONE = {none: "rgba(255,255,255,0.65)", good: "#A7F432", caution: "#FFD36B", bad: "#FF6B5E"} as const;
 
 const waveforms = new Map<string, Promise<string | null>>();
 
@@ -110,6 +115,89 @@ export function ArkFocusLiveRhythm({rhythm, speciesProfileId, words, locale}: {r
                     ))}
                 </div>
             ) : null}
+        </div>
+    );
+}
+
+/**
+ * IOS-PANEL (iOS `ArkFocusSyncSummary`): "Level 16 · in sync 64%", why ("Off its rhythm: Alarms: 3 · Escapes: 2") and how to improve it (a Trial: its
+ * owner's own animal only). RHYTHM-HONEST: with too little recorded there is no percent ("Not enough recorded yet to tell how in sync it was", the Level
+ * still said, and anything that did break its rhythm named); asleep all day (lying up, or its season): nothing to score.
+ */
+export function ArkFocusSyncSummary({sync, level, isMine, words, locale}: {sync: ArkRhythmSync; level: number | null; isMine: boolean; words: MatchWords; locale: string}) {
+    const tone = arkSyncTone(sync.score);
+    const tint = SYNC_TONE[tone];
+    const notEnough = arkSyncNotEnough(sync);
+    const why = sync.score !== null || notEnough ? arkSyncWhy(sync, words, locale) : null;
+    const tip = isMine && sync.off.length > 0 ? <p className="text-[13px] font-semibold leading-[18px]" style={{color: SD}} data-testid="ark-focus-in-sync-tip">{words.syncTrialHelps}</p> : null;
+    return (
+        <div className="flex flex-col gap-1.5" data-testid="ark-focus-in-sync" data-tone={tone}>
+            {sync.score !== null ? (
+                <>
+                    <p className="flex items-center gap-2 text-[15px] font-extrabold leading-5" style={{color: tint}}>
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tone === "bad" ? "M12 4l9 16H3zM12 10v4M12 17v.5" : tone === "good" ? "M2 12h4l3-7 4 14 3-7h6" : "M2 12h5l2-4 3 8 2-4h8"} /></svg>
+                        <span data-testid="ark-focus-in-sync-score">{arkSyncHeadline(sync.score, level, words, locale)}</span>
+                    </p>
+                    {why ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-focus-in-sync-why">{why}</p> : null}
+                    {tip}
+                </>
+            ) : notEnough ? (
+                <>
+                    {level !== null ? (
+                        <p className="flex items-center gap-2 text-[15px] font-extrabold leading-5 text-white">
+                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-white/65" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12h5l2-4 3 8 2-4h8" /></svg>
+                            <span data-testid="ark-focus-in-sync-level">{arkSyncLevelOnly(level, words, locale)}</span>
+                        </p>
+                    ) : null}
+                    <p className="text-[13px] font-semibold leading-[18px] text-white/65" data-testid="ark-focus-in-sync-not-enough">{words.syncNotEnough}</p>
+                    {why ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-focus-in-sync-why">{why}</p> : null}
+                    {tip}
+                </>
+            ) : (
+                <p className="text-[13px] font-semibold leading-[18px] text-white/65" data-testid="ark-focus-in-sync-asleep">{words.focusAsleepAllDay}</p>
+            )}
+        </div>
+    );
+}
+
+/**
+ * IOS-PANEL (iOS `ArkFocusSyncChart`): its kind's cycle (dashed) and its own last 24 hours (solid) on the 1-9 scale, as steps; the half hours that
+ * broke its rhythm in the warning colour, a dot at the top of each act; its sleep as a night-blue column; "now" at the right.
+ */
+export function ArkFocusSyncChart({rhythm, sync, words, locale}: {rhythm: ArkLiveRhythm; sync: ArkRhythmSync; words: MatchWords; locale: string}) {
+    const geometry = arkSyncGeometry(sync, rhythm.asleep, W, SYNC_H);
+    if (!geometry) return null;
+    const summary = [
+        words.focusLiveTitle, words.syncKind, sync.score !== null ? arkSyncHeadline(sync.score, null, words, locale) : arkSyncNotEnough(sync) ? words.syncNotEnough : null, arkSyncWhy(sync, words, locale)
+    ].filter(Boolean).join(". ");
+    return (
+        <div role="img" aria-label={summary} data-testid="ark-focus-sync-chart">
+            <div className="relative w-full bg-white/[0.03]" style={{height: SYNC_H}}>
+                <svg viewBox={`0 0 ${W} ${SYNC_H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+                    {geometry.sleep.map((column, index) => <rect key={index} x={column.x} y={0} width={column.width} height={SYNC_H} fill={SLEEP} fillOpacity={column.opacity} />)}
+                    {geometry.scale.map((line) => <line key={line.level} x1={geometry.left} x2={W} y1={line.y} y2={line.y} stroke="#fff" strokeOpacity={line.strong ? 0.1 : 0.05} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+                    <path d={geometry.ideal} fill="none" stroke={SD} strokeOpacity={0.9} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" data-testid="ark-focus-sync-ideal" />
+                    <path d={geometry.levels} fill="none" stroke={LIVE} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-testid="ark-focus-sync-levels" />
+                    {geometry.off.map((piece) => <line key={piece.index} x1={piece.x1} x2={piece.x2} y1={piece.y} y2={piece.y} stroke={WARNING} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" data-testid="ark-focus-sync-off" />)}
+                    <line x1={geometry.nowX} x2={geometry.nowX} y1={0} y2={SYNC_H} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                </svg>
+                {[1, 9].map((level) => {
+                    const line = geometry.scale.find((item) => item.level === level);
+                    return line ? <span key={level} aria-hidden="true" className="absolute -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold leading-none text-white/45" style={{left: `${(5 / W) * 100}%`, top: `${(line.y / SYNC_H) * 100}%`}}>{level}</span> : null;
+                })}
+                {geometry.off.map((piece) => (
+                    <span key={piece.index} aria-hidden="true" className="absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{left: `${(piece.cx / W) * 100}%`, top: `${(piece.y / SYNC_H) * 100}%`, backgroundColor: WARNING}} />
+                ))}
+            </div>
+            <div className="mt-1.5 flex items-center gap-2.5 text-[11.5px] leading-4 text-white/45">
+                <span>{words.focusDayAgo}</span>
+                <span className="ms-auto">{words.dayNow}</span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] leading-4 text-white/65">
+                <Legend color={SD} dashed text={words.syncKind} />
+                <Legend color={LIVE} dashed={false} text={words.focusLiveTitle} />
+                {sync.off.length > 0 ? <Legend color={WARNING} dashed={false} text={words.syncOff} /> : null}
+            </div>
         </div>
     );
 }

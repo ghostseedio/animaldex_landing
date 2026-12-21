@@ -132,10 +132,10 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
             {/* Room for the floating foot plus the phone's bottom inset, so the last row and View all scroll clear of the face and Capture (the owner's phone, 2026-11-07). */}
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
                 {entries.length > 0 ? <p className="px-4 pb-1 pt-4 text-[15px] text-white/60">{companionWords.list.recents ?? "Recents"}</p> : null}
-                {recents.map(({row, line, time}) => (
+                {recents.map(({row, line, time, setting}) => (
                     <div key={row.speciesProfileId}>
                         {row.speciesProfileId === ordered.firstGone ? <h3 className="px-4 pb-1 pt-4 text-[15px] font-normal text-white/60" data-testid="side-menu-gone-header">{companionWords.ark.lives.goneShort}</h3> : null}
-                        <CompanionRow row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
+                        <CompanionRow row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} setting={setting ?? null} compact />
                     </div>
                 ))}
                 {hasMore ? (
@@ -175,8 +175,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                                 <span className="min-w-0 flex-1 truncate">{place.label}</span>
                             </Link>
                         )) : null}
-                        {found.map(({row, line, time}) => (
-                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
+                        {found.map(({row, line, time, setting}) => (
+                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} setting={setting ?? null} compact />
                         ))}
                         {needle && found.length === 0 && !places.some((place) => place.label.toLowerCase().includes(needle)) ? (
                             <p className="px-4 pt-4 text-[15px] text-white/60">{companionWords.list.nothingMatches ?? "Nothing matches"}</p>

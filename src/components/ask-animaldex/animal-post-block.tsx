@@ -12,6 +12,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {arkLiteHref} from "@/lib/ark-capture-lives";
+import {arkMessageAge} from "@/lib/ark-snap";
 import {fillWords} from "@/lib/companion-bond";
 import type {ArkPostWords} from "@/lib/ark-animal-post-words";
 import {
@@ -58,9 +59,19 @@ const ARK_ICON = (
  * "From the Ark" and the friend (its icon and who it belongs to), over a carried message. Asking the server for the friend is brief;
  * until it answers (or without an answer) the label shows alone, as an Ark story's does.
  */
-export function AnimalPostLabel({messageId, fromArk, words}: {messageId: string | null; fromArk: string; words: ArkPostWords}) {
+export function AnimalPostLabel({messageId, fromArk, words, createdAt = null, locale = "en", moment = null}: {
+    messageId: string | null;
+    fromArk: string;
+    words: ArkPostWords;
+    /** When the message came (ISO): "· 2 hours ago" after the friend (iOS `ArkAnimalPostLabel`, owner 2026-12-21). */
+    createdAt?: string | null;
+    locale?: string;
+    /** The reader's "a moment ago" (under 45 s). */
+    moment?: string | null;
+}) {
     const meta = useAnimalPostMeta(messageId);
     const friend = meta?.friend ?? null;
+    const age = arkMessageAge(createdAt, locale, Date.now(), moment);
     return (
         <div className="mb-1 flex flex-wrap items-center gap-1.5 pl-9" data-testid="animal-post-label" data-kind="ark_post">
             <Link
@@ -76,6 +87,7 @@ export function AnimalPostLabel({messageId, fromArk, words}: {messageId: string 
                     <span className="min-w-0 truncate">{animalPostFriendLabel(friend, words)}</span>
                 </span>
             ) : null}
+            {age ? <span className="text-[0.72rem] font-semibold text-white/55" data-testid="animal-post-age">{`· ${age}`}</span> : null}
         </div>
     );
 }

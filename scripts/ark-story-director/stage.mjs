@@ -33,6 +33,7 @@
  * Run through heavy.sh.
  */
 import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {openStage} from "./stage-page.mjs";
@@ -45,8 +46,11 @@ const flag = (name) => process.argv.includes(`--${name}`);
 const FPS = 30;
 // (LONGFORM-1: --aspect 16:9 films a widescreen 1920x1080 picture (YouTube long-form); 9:16, the default, the vertical one)
 const ASPECT = arg("aspect", "9:16");
-const W = ASPECT === "16:9" ? 1920 : 1080;
-const H = ASPECT === "16:9" ? 1080 : 1920;
+// (LONGFORM-2, the owner's "faster way": --preview films at a third of the size (640x360 or 360x640) for the preview pass;
+// every check runs the same, on the smaller picture)
+const SCALE = flag("preview") ? 1 / 3 : 1;
+const W = Math.round((ASPECT === "16:9" ? 1920 : 1080) * SCALE);
+const H = Math.round((ASPECT === "16:9" ? 1080 : 1920) * SCALE);
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 
 const rd = path.resolve(arg("render", ""));
@@ -150,7 +154,8 @@ async function mark(m, set = SETS[0]) {
     const r = set.rot ?? 0;
     const x = set.centre.x + Math.cos(r) * spec.u + Math.sin(r) * spec.v;
     const z = set.centre.z - Math.sin(r) * spec.u + Math.cos(r) * spec.v;
-    const p = {x, z, g: await ground(x, z), h: spec.h ?? 0};
+    // (LONGFORM-1: the water's surface there, if any: a swim or a float rides it, v3's river and lake stand above the sea)
+    const p = {x, z, g: await ground(x, z), h: spec.h ?? 0, w: await T(([a, b]) => window.__tales.water?.(a, b) ?? null, [x, z])};
     markCache.set(key, p);
     return p;
 }
@@ -248,7 +253,10 @@ function poseAt(key, t) {
             return {x, z, y, act: null, yaw: heldYaw[key], moving: !landed, aloft: !landed, doing: landed ? "watch" : "fly", beat: landed ? "pause" : "fly", air: landed ? undefined : {stage, speed: Math.hypot(s.to.x - s.from.x, s.to.z - s.from.z) / dur, from: y0, to: y1, u, seconds: dur}, over};
         }
         const moving = u < 1;
-        if (s.do === "swim") return {x, z, act: moving ? directedAct(key, "swim") : null, lift: 0, yaw: heldYaw[key], moving, aloft: false, doing: "swim", beat: moving ? "swim" : "pause", over, expect: moving && t - s.t > 0.6 ? ["paddle", "swim"] : null};
+        if (s.do === "swim") {
+            const wa = s.from.w ?? s.from.g, wb = s.to.w ?? s.to.g;
+            return {x, z, y: wa + (wb - wa) * e, act: moving ? directedAct(key, "swim") : null, yaw: heldYaw[key], moving, aloft: false, doing: "swim", beat: moving ? "swim" : "pause", over, expect: moving && t - s.t > 0.6 ? ["paddle", "swim"] : null};
+        }
         if (s.do === "limp" && moving) over.pitchAdd = -0.16 * Math.max(0, Math.sin(2 * Math.PI * strides * u));
         return {x, z, act: null, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
     }
@@ -288,7 +296,7 @@ function poseAt(key, t) {
     }
     if (s.do === "perch") return {...base, doing: "perch", beat: "pause", over};
     // (LONGFORM-1: afloat on its mark, treading water: the paddle in place)
-    if (s.do === "float") return {...base, lift: 0, act: directedAct(key, "swim"), doing: "swim", beat: "pause", over};
+    if (s.do === "float") return {...base, ...(s.here.w !== null && s.here.w !== undefined ? {y: s.here.w} : {lift: 0}), act: directedAct(key, "swim"), doing: "swim", beat: "pause", over};
     if (s.do === "crouch") return {...base, doing: "watch", beat: "pause", over, crouch: true};
     return {...base, doing: "watch", beat: "pause", over};
 }
@@ -314,6 +322,40 @@ const vfov = (fovDeg * Math.PI) / 180;
 const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (W / H));
 const fit = (width, height) => Math.max(width / 2 / Math.tan(hfov / 2), height / 2 / Math.tan(vfov / 2));
 const shots = direction.shots.map((s, i) => ({...s, i}));
+// ------------------------------------------------------------------ the shot cache (LONGFORM-2, the owner's "faster way")
+// Each shot's inputs hashed: the shot itself, plus everything that can change what it shows (the rest of the direction, the
+// script's lines and their timing, the size, quality and the stage's code). With --reuse, a film already in <out> keeps
+// every shot whose hash is unchanged and that passed its checks last time; only the changed, failed or --shots ones are
+// filmed again. The world still runs through every frame (each shot plays exactly what the film around it plays), but
+// frames are only captured and checked for the shots being re-filmed.
+const codeHash = createHash("sha1").update(readFileSync(new URL(import.meta.url))).update(readFileSync(new URL("./stage-page.mjs", import.meta.url))).digest("hex").slice(0, 12);
+const sceneHash = createHash("sha1").update(JSON.stringify({d: {...direction, shots: undefined}, lines: plan.beats, cut: cut.beats.map((b) => b.lines), W, H, q: arg("quality", "high"), fps: FPS, code: codeHash})).digest("hex");
+const shotHash = (s) => createHash("sha1").update(sceneHash).update(JSON.stringify({...s, i: undefined})).digest("hex").slice(0, 16);
+const hashes = Object.fromEntries(shots.map((s) => [s.i, shotHash(s)]));
+const cacheFile = path.join(out, "shot-cache.json");
+let initRedo = null;
+let cachedReport = null;
+if (flag("reuse") && existsSync(cacheFile) && existsSync(path.join(out, "stage-qc.json"))) {
+    const old = JSON.parse(readFileSync(cacheFile, "utf8"));
+    const oldQc = JSON.parse(readFileSync(path.join(out, "stage-qc.json"), "utf8"));
+    const okOld = Object.fromEntries((oldQc.shots ?? []).map((r) => [r.i, r]));
+    const framesThere = (() => { try { return existsSync(path.join(out, "frames", `${String(Math.max(0, Math.round(Math.min(body, until) * FPS) - 1)).padStart(5, "0")}.jpg`)); } catch { return false; } })();
+    if (old.nFrames === Math.round(Math.min(body, until) * FPS) && framesThere) {
+        const forced = new Set(String(arg("shots", "")).split(",").filter(Boolean).map(Number));
+        initRedo = new Set(shots.filter((s) => forced.has(s.i) || old.hashes?.[s.i] !== hashes[s.i] || !okOld[s.i]?.ok).map((s) => s.i));
+        cachedReport = shots.map((s) => (initRedo.has(s.i) ? null : okOld[s.i])).filter(Boolean);
+        // (the kept shots' per-frame rows, for the name tags' screens.json)
+        const keep = [];
+        for (let p = 1; p <= 9; p++) {
+            const f = path.join(out, `qc-pass${p}.jsonl`);
+            if (existsSync(f)) for (const r of readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) if (r.captured && !initRedo.has(r.shot)) keep[r.f] = r;
+        }
+        if (existsSync(path.join(out, "qc-cache.jsonl"))) for (const r of readFileSync(path.join(out, "qc-cache.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) if (!initRedo.has(r.shot) && !keep[r.f]) keep[r.f] = r;
+        writeFileSync(path.join(out, "qc-cache.jsonl"), keep.filter(Boolean).map((r) => JSON.stringify(r)).join("\n") + "\n");
+        for (let p = 1; p <= 9; p++) rmSync(path.join(out, `qc-pass${p}.jsonl`), {force: true});
+        log(`shot cache: ${shots.length - initRedo.size} of ${shots.length} shots kept; filming ${[...initRedo].join(", ") || "none"}`);
+    } else log("shot cache: the old film does not match (length or frames): filming everything");
+}
 const shotAt = (t) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
 /** An actor as drawn: its middle, head, size, heading. */
 function figure(id) {
@@ -456,9 +498,9 @@ async function settle(attempt = 1) {
 
 const fixes = Object.fromEntries(shots.map((s) => [s.i, {}]));
 const passes = Number(arg("passes", "2"));
-let report = null;
+let report = cachedReport;
 for (let pass = 1; pass <= passes; pass++) {
-    const redo = report ? new Set(report.filter((r) => !r.ok).map((r) => r.i)) : null;
+    const redo = pass === 1 && initRedo ? initRedo : report ? new Set(report.filter((r) => !r.ok).map((r) => r.i)) : null;
     if (redo && !redo.size) break;
     log(`pass ${pass}${redo ? `: re-shooting ${[...redo].join(", ")}` : ""}`);
     const frames = path.join(out, "frames");
@@ -629,6 +671,7 @@ for (let pass = 1; pass <= passes; pass++) {
     // (a shot not re-shot this pass keeps its last check: its frames are the last pass's)
     const last = report ? Object.fromEntries(report.map((r) => [r.i, r])) : {};
     report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => (redo && !redo.has(s.i) && last[s.i] ? last[s.i] : checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames"))));
+    writeFileSync(cacheFile, JSON.stringify({nFrames, code: codeHash, hashes}, null, 1));
     for (const r of report) {
         log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
         if (!r.ok && (!redo || redo.has(r.i))) {
@@ -701,6 +744,7 @@ await close();
 
 // ------------------------------------------------------------------ the picture, the screens
 const qcRows = [];
+if (existsSync(path.join(out, "qc-cache.jsonl"))) for (const r of readFileSync(path.join(out, "qc-cache.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x))) qcRows[r.f] = r;
 for (let p = 1; p <= passes; p++) {
     const file = path.join(out, `qc-pass${p}.jsonl`);
     if (!existsSync(file)) continue;
@@ -720,6 +764,14 @@ function lumaOf(file) {
     for (const b of r.stdout) s += b;
     return s / r.stdout.length;
 }
+/** The share of a frame's pixels that are pure black (a GPU failure, never a real night: the darkest scene keeps some light). */
+function blackShare(file) {
+    const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=192:108,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 24});
+    if (r.status !== 0) return null;
+    let n = 0;
+    for (const b of r.stdout) if (b < 4) n++;
+    return n / r.stdout.length;
+}
 function checkShot(s, rows, frameDir) {
     const problems = [];
     const stats = {};
@@ -731,7 +783,13 @@ function checkShot(s, rows, frameDir) {
     for (const l of spoken) {
         const during = rows.filter((r) => r.t >= Math.max(l.t0, s.t0) && r.t < Math.min(l.t1, s.t1));
         if (during.length < 0.8 * FPS && during.length < (l.t1 - l.t0) * FPS * 0.8) continue;
-        const c = during.map((r) => r.cast[l.speaker]);
+        // (LONGFORM-2: a line whose speaker is not in the cast (a renamed key) fails its shot, not the whole film: ch8's
+        // preview threw here after 17 minutes of filming)
+        const c = during.map((r) => r.cast[l.speaker]).filter(Boolean);
+        if (!c.length) {
+            problems.push(`speaker ${l.speaker} not in the cast for line ${l.k}`);
+            continue;
+        }
         const jaws = c.map((x) => x.jaw);
         const mean = jaws.reduce((a, b) => a + b, 0) / jaws.length;
         const sd = Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / jaws.length);
@@ -818,7 +876,8 @@ function checkShot(s, rows, frameDir) {
             for (const key of castKeys) {
                 const A = a.cast[key].at, Bp = b.cast[key].at, Cp = c.cast[key].at;
                 const vis = c.cast[key].head && Math.abs(c.cast[key].head[0]) < 1 && Math.abs(c.cast[key].head[1]) < 1;
-                if (!A || !Bp || !Cp || !vis || c.cast[key].doing === "fly" || b.cast[key].doing === "fly") continue;
+                // (in flight or afloat: a bird's flap and the water's bob are not jitter)
+                if (!A || !Bp || !Cp || !vis || ["fly", "swim"].includes(c.cast[key].doing) || ["fly", "swim"].includes(b.cast[key].doing)) continue;
                 const j = Math.hypot(Cp.x - 2 * Bp.x + A.x, Cp.y - 2 * Bp.y + A.y, Cp.z - 2 * Bp.z + A.z) / Math.max(Bp.length ?? 0.3, 0.1);
                 subj[key] = (subj[key] ?? 0) + (j > 0.06 ? 1 : 0);
             }
@@ -834,5 +893,12 @@ function checkShot(s, rows, frameDir) {
     const luma = lum.length ? lum.reduce((a, b) => a + b, 0) / lum.length : null;
     stats.luma = luma === null ? null : +luma.toFixed(1);
     if (luma !== null && luma < (direction.lumaFloor ?? 62)) problems.push(`too dark (luma ${luma.toFixed(0)})`);
+    // (LONGFORM-2: black blocks. Under GPU pressure (several high-quality v3 stages at once) whole rectangles of a frame came
+    // back pure black (12 of 41 sampled frames in a chapter). Every fifth captured frame is checked: more than 2% of its
+    // pixels pure black in a frame fails the shot, so the shot cache films it again)
+    const black = caps.filter((_, i) => i % 5 === 0).map((r) => blackShare(path.join(frameDir, `${String(r.f).padStart(5, "0")}.jpg`))).filter((x) => x !== null);
+    const worst = black.length ? Math.max(...black) : 0;
+    stats.black = +worst.toFixed(3);
+    if (worst > 0.02) problems.push(`black blocks (${(worst * 100).toFixed(0)}% of a frame)`);
     return {i: s.i, kind: s.kind, on: s.on, t0: s.t0, t1: s.t1, ok: !problems.length, problems, stats};
 }

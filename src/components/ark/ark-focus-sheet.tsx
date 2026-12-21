@@ -15,8 +15,11 @@ import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {ArkFocusSections, useArkChatListening, useFocusLife, type ArkFocusSubject} from "@/components/ark/ark-focus-sections";
 import {useArkActivityNow} from "@/components/ark/ark-right-now";
+import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
+import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {arkAroundArtSlug, arkAroundSay} from "@/lib/ark-around-me";
 import {arkFocusBand, arkFocusSubtitle, arkFocusTap, emitArkChatRequest, type ArkFocusDetent} from "@/lib/ark-focus";
+import {arkFocusOwnerLine} from "@/lib/ark-panel-lines";
 
 const HEIGHT: Record<Exclude<ArkFocusDetent, "hidden">, string> = {peek: "", half: "h-[56%]", full: "h-[calc(100%-6px)]"};
 
@@ -75,12 +78,17 @@ export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, cycle = 
     }, [detent]);
     const life = useFocusLife(subject.animalId);
     const activity = useArkActivityNow(subject.captureId, locale);
+    const bundle = useArkBundle(locale);
+    // IOS-PANEL: paging with the chevrons keeps the owner line and the activity word for any animal: someone else's has no card read, so its
+    // word is the around read's "now" (the day track's), the same read the sections below draw from (kept 30 s, asked once).
+    const {read: aroundRead} = useArkAround(subject.captureId ? arkAroundCard(subject.captureId) : arkAroundAnimal(subject.animalId), locale);
     const band = arkFocusBand(life?.thrive);
     const listening = useArkChatListening();
     const subtitle = arkFocusSubtitle({
+        owner: arkFocusOwnerLine(subject.captureId !== null, life, words, bundle?.formerVoyager),
         name: subject.name,
         kind: subject.kind,
-        activity: activity?.word ?? null,
+        activity: activity?.word ?? aroundRead?.day?.nowWord ?? null,
         band: band === "prime" ? words.focusPrime : band === "good" ? words.focusGood : null
     });
 

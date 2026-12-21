@@ -53,9 +53,13 @@ export function arkFocusTap(detent: ArkFocusDetent): ArkFocusDetent {
     return arkFocusStep(detent, detent === "peek");
 }
 
-/** The line under its name: its kind (when it has its own name), what it is doing now and its condition, as far as known. */
-export function arkFocusSubtitle(parts: {name: string; kind: string; activity?: string | null; band?: string | null}): string {
+/**
+ * The line under its name: whose it is ("Yours", or "By @ada" for someone else's animal), its kind (when it has its own name), what it is doing now
+ * and its condition, as far as known. IOS-PANEL: the same for any animal paged to with the chevrons (someone else's too).
+ */
+export function arkFocusSubtitle(parts: {owner?: string | null; name: string; kind: string; activity?: string | null; band?: string | null}): string {
     const out: string[] = [];
+    if (parts.owner) out.push(parts.owner);
     if (parts.kind && parts.kind.toLowerCase() !== parts.name.toLowerCase()) out.push(parts.kind);
     if (parts.activity) out.push(parts.activity);
     if (parts.band) out.push(parts.band);

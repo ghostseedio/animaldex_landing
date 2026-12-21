@@ -268,6 +268,28 @@ export function arkSnapAge(takenAt: string | null | undefined, locale: string, n
     return format.format(-Math.round(seconds / 86400), "day");
 }
 
+/**
+ * When a message in the animal's chat came, the way the app says it after "From the Ark" (iOS `Date.relativeTimestamp`, owner 2026-12-21:
+ * "FROM THE ARK · 2 hours ago"): "a moment ago" under 45 s, then the browser's own relative words in the long style, in whole minutes, hours,
+ * days, then weeks, months and years once it is that old. Null without a readable time. `moment`: the reader's "a moment ago".
+ */
+export function arkMessageAge(createdAt: string | null | undefined, locale: string, now: number = Date.now(), moment?: string | null): string | null {
+    if (!createdAt) return null;
+    const at = Date.parse(createdAt);
+    if (!Number.isFinite(at)) return null;
+    const days = Math.max(0, now - at) / 86_400_000;
+    if (days < 7) return arkSnapAge(createdAt, locale, now, moment);
+    let format: Intl.RelativeTimeFormat;
+    try {
+        format = new Intl.RelativeTimeFormat(locale || "en", {numeric: "auto", style: "long"});
+    } catch {
+        format = new Intl.RelativeTimeFormat("en", {numeric: "auto", style: "long"});
+    }
+    if (days < 30) return format.format(-Math.round(days / 7), "week");
+    if (days < 365) return format.format(-Math.round(days / 30), "month");
+    return format.format(-Math.round(days / 365), "year");
+}
+
 /** "On the Ark · 40 minutes ago": the caption template (`{age}`) filled; null without an age (no caption, never a made-up one). */
 export function arkSnapCaption(template: string | null | undefined, age: string | null): string | null {
     if (!age) return null;
