@@ -783,7 +783,13 @@ function checkShot(s, rows, frameDir) {
     for (const l of spoken) {
         const during = rows.filter((r) => r.t >= Math.max(l.t0, s.t0) && r.t < Math.min(l.t1, s.t1));
         if (during.length < 0.8 * FPS && during.length < (l.t1 - l.t0) * FPS * 0.8) continue;
-        const c = during.map((r) => r.cast[l.speaker]);
+        // (LONGFORM-2: a line whose speaker is not in the cast (a renamed key) fails its shot, not the whole film: ch8's
+        // preview threw here after 17 minutes of filming)
+        const c = during.map((r) => r.cast[l.speaker]).filter(Boolean);
+        if (!c.length) {
+            problems.push(`speaker ${l.speaker} not in the cast for line ${l.k}`);
+            continue;
+        }
         const jaws = c.map((x) => x.jaw);
         const mean = jaws.reduce((a, b) => a + b, 0) / jaws.length;
         const sd = Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / jaws.length);
