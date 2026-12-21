@@ -161,7 +161,7 @@ export default function ArkMomentPost({
     // Owner 12-11: the clip has real sound; it follows the feed's one sound setting, as every other feed video.
     const soundOn = useFeedVideoSoundEnabled();
     const [failed, setFailed] = useState(false);
-    /** The clip has held the screen once: only then are its caption files read. */
+    /** The clip has come into view once: only then are its caption files read. */
     const [watched, setWatched] = useState(false);
     /** The top row's place for the captions' "CC" button. */
     const [captionSlot, setCaptionSlot] = useState<HTMLElement | null>(null);
@@ -194,10 +194,10 @@ export default function ArkMomentPost({
         if (!node || !element || typeof IntersectionObserver === "undefined") return undefined;
         const observer = new IntersectionObserver((entries) => {
             const entry = entries[entries.length - 1];
-            if (entry?.isIntersecting && entry.intersectionRatio >= 0.6) {
-                setWatched(true);
-                void element.play().catch(() => undefined);
-            } else element.pause();
+            // (Its caption files are read as soon as it starts to scroll into view, so the first words are not missed.)
+            if (entry?.isIntersecting) setWatched(true);
+            if (entry?.isIntersecting && entry.intersectionRatio >= 0.6) void element.play().catch(() => undefined);
+            else element.pause();
         }, {threshold: [0, 0.6]});
         observer.observe(node);
         return () => {
