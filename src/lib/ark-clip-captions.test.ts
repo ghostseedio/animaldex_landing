@@ -23,7 +23,7 @@ const SAMPLE = {lines: [{"speaker": {"role": "helper", "name": "Glossy Ibis"}, "
 /** `caption_chunks` of compose.py on each line of SAMPLE (rounded to 3 decimals). */
 const GOLDEN: {t0: number; t1: number; words: string[]}[][] = [[{"t0": 0.41, "t1": 0.856, "words": ["Hide,"]}, {"t0": 0.816, "t1": 1.4, "words": ["moorhen,"]}, {"t0": 1.36, "t1": 2.424, "words": ["that", "big", "python", "is"]}, {"t0": 2.384, "t1": 3.235, "words": ["creeping", "toward"]}, {"t0": 3.195, "t1": 4.07, "words": ["the", "reeds!"]}], [{"t0": 4.653, "t1": 5.504, "words": ["Your", "warning", "scared", "him"]}, {"t0": 5.464, "t1": 5.766, "words": ["away,"]}, {"t0": 5.726, "t1": 6.411, "words": ["my", "friend."]}], [{"t0": 6.88, "t1": 8.02, "words": ["We", "are", "always", "safer"]}, {"t0": 7.98, "t1": 8.785, "words": ["together."]}]];
 
-test("the sidecar files sit beside the clip, only in the ark-moment-clips bucket", () => {
+test("the sidecar files sit beside the clip, only in the Ark clips' buckets (moment clips and chat snaps)", () => {
     assert.deepEqual(arkClipCaptionUrls(`${BASE}/2026-12-21/ce5ca43d-1a2b3c.mp4`), {
         words: `${BASE}/2026-12-21/ce5ca43d-1a2b3c.words.json`,
         vtt: `${BASE}/2026-12-21/ce5ca43d-1a2b3c.vtt`
@@ -31,6 +31,8 @@ test("the sidecar files sit beside the clip, only in the ark-moment-clips bucket
     // A query or a fragment (a poster-frame hint) does not change the stem.
     assert.equal(arkClipCaptionUrls(`${BASE}/d/x-1.mp4#t=0.5`)?.words, `${BASE}/d/x-1.words.json`);
     assert.equal(arkClipCaptionUrls(`${BASE}/d/x-1.mp4?v=2`)?.vtt, `${BASE}/d/x-1.vtt`);
+    // A chat snap's film is in its own bucket and has its files the same way.
+    assert.equal(arkClipCaptionUrls("https://abc.supabase.co/storage/v1/object/public/ark-snaps/2026-12-21/a-1.mp4")?.words, "https://abc.supabase.co/storage/v1/object/public/ark-snaps/2026-12-21/a-1.words.json");
     // Other buckets, other files, no URL: no captions and no request.
     assert.equal(arkClipCaptionUrls("https://abc.supabase.co/storage/v1/object/public/story-videos/a.mp4"), null);
     assert.equal(arkClipCaptionUrls(`${BASE}/d/x-1.jpg`), null);
