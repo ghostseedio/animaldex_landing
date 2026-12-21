@@ -9,7 +9,9 @@ import {
     usageChipText,
     usageCost,
     usageLevel,
-    usageWarning
+    usageRingLabel,
+    usageWarning,
+    usedFraction
 } from "./usage";
 
 test("the warning line is a fifth of the day, never under three", () => {
@@ -86,4 +88,15 @@ test("the reset reads hours and minutes, and nothing once past", () => {
     assert.equal(resetIn("2026-12-21T18:00:00Z", now), null);
     assert.equal(resetIn(null, now), null);
     assert.equal(resetIn("soon", now), null);
+});
+
+test("the ring fills as the day is used and speaks messages first", () => {
+    assert.equal(usedFraction(30, 30), 0);
+    assert.equal(usedFraction(15, 30), 0.5);
+    assert.equal(usedFraction(0, 30), 1);
+    assert.equal(usedFraction(5, 0), 1);
+    assert.equal(usageRingLabel({credits: "12 Credits", messages: "18 of 30 messages left today"}), "18 of 30 messages left today · 12 Credits");
+    assert.equal(usageRingLabel({credits: null, messages: "18 of 30 messages left today"}), "18 of 30 messages left today");
+    assert.equal(usageRingLabel({credits: "1 Credit", messages: null}), "1 Credit");
+    assert.equal(usageRingLabel({credits: null, messages: null}), null);
 });

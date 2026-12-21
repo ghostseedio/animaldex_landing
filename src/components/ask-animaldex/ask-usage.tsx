@@ -1,19 +1,24 @@
 "use client";
 
 /**
- * USAGE-CLARITY: the one line under the chat's message bar that says what is left, "12 Credits · 18 of 30 messages left today".
- * It warms to amber before the day's messages or the Credits run out; a tap opens the usage panel: today's messages and spoken
- * replies with when they come back, the Credit balance, the last few charges and refunds, and (for a signed-in reader past
- * thirteen) the way to get more. Everything is read from `GET /api/ask/usage`; nothing here changes what anything costs.
+ * USAGE-CLARITY (owner 2026-12-22: "a circle progress kinda icon ... in the top right of the text input field but only when it's
+ * focused"): a small ring in the corner of the message field, drawn only while the field is focused. It fills with the messages
+ * used today out of the day's allowance, goes amber before the end, and a tap opens the usage panel: today's messages and spoken
+ * replies with when they come back, the Credit balance, the last few charges and refunds, and (for a signed-in reader past thirteen)
+ * the way to get more. Everything is read from `GET /api/ask/usage`; nothing here changes what anything costs.
+ *
+ * This file is loaded lazily (the chat's first JS has no room for it) and finds its field itself: it sits in the field's row, reads
+ * where the textarea ends, and keeps the typed words clear of the corner while the ring is there.
  */
 
 import Link from "next/link";
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {
     fractionLeft,
     resetIn,
-    usageChipText,
     usageLevel,
+    usageRingLabel,
+    usedFraction,
     usageWarning,
     messagesLevel,
     usageCost,
@@ -56,12 +61,6 @@ export type AskUsageLabels = {
     cost: string;
     /** "1 message" */
     oneMessage: string;
-};
-
-const TONE: Record<UsageLevel, string> = {
-    calm: "border-white/10 text-ink-400",
-    low: "border-amber-300/50 text-amber-300",
-    out: "border-orange-400/50 text-orange-400"
 };
 
 const WARNING_KEY: Record<UsageWarningKind, keyof AskUsageLabels> = {
@@ -110,58 +109,93 @@ export function useAskUsage(enabled: boolean, movedKey: string) {
     return {usage, failed, reload};
 }
 
-export default function AskUsageChip({
+const RING_BOX = 28;
+const RING_R = 7.5;
+const RING_C = 2 * Math.PI * RING_R;
+const RING_STROKE: Record<UsageLevel, string> = {calm: "text-primary-400", low: "text-amber-300", out: "text-orange-400"};
+
+export default function AskUsageRing({
     labels,
     signedIn,
     quota,
-    payingLine,
+    focused,
     getCreditsHref
 }: {
     labels: AskUsageLabels;
     signedIn: boolean;
     /** The thread's own count, newer than anything fetched here. */
     quota: {remaining: number | null; limit: number | null; isPro?: boolean; creditBalance?: number | null; paying?: boolean};
-    /** Said instead of the usual line while a message is being paid for with Credits. */
-    payingLine: string | null;
+    /** Whether the message field has the focus: the ring is drawn only then. */
+    focused: boolean;
     getCreditsHref: string;
 }) {
     const [open, setOpen] = useState(false);
+    const [place, setPlace] = useState<{left: number; top: number} | null>(null);
+    const anchor = useRef<HTMLSpanElement>(null);
     const moved = `${quota.remaining ?? ""}:${quota.creditBalance ?? ""}:${quota.paying ? 1 : 0}`;
-    const {usage, failed, reload} = useAskUsage(signedIn, moved);
+    const {usage, failed, reload} = useAskUsage(signedIn && (focused || open), moved);
 
     const live: UsageChat | null = quota.remaining !== null && quota.limit !== null
         ? {remaining: quota.remaining, limit: quota.limit, isPro: quota.isPro === true, resetsAt: usage?.chat?.resetsAt ?? null}
         : usage?.chat ?? null;
     const credits = signedIn ? usage?.credits ?? quota.creditBalance ?? null : null;
+    const visible = focused && live !== null && live.limit > 0;
+
+    // The ring stands where the textarea ends, on its first line; the typed words keep clear of it.
+    useLayoutEffect(() => {
+        if (!visible) {
+            setPlace(null);
+            return;
+        }
+        const form = anchor.current?.parentElement;
+        const field = form?.querySelector("textarea");
+        if (!form || !field) return;
+        if (getComputedStyle(form).position === "static") form.style.position = "relative";
+        const before = field.style.paddingRight;
+        field.style.paddingRight = `${RING_BOX}px`;
+        const measure = () => setPlace({left: field.offsetLeft + field.offsetWidth - RING_BOX, top: field.offsetTop + 4});
+        measure();
+        const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+        observer?.observe(field);
+        observer?.observe(form);
+        return () => {
+            observer?.disconnect();
+            field.style.paddingRight = before;
+        };
+    }, [visible]);
+
     const level = usageLevel(credits, live);
-    const text = payingLine
-        ?? usageChipText({
-            credits: credits !== null ? creditsText(labels, credits) : null,
-            messages: live && live.limit > 0
-                ? fill(labels.chipMessages, {remaining: Math.max(live.remaining, 0), limit: live.limit})
-                : null
-        })
-        ?? labels.title;
+    const label = usageRingLabel({
+        credits: credits !== null ? creditsText(labels, credits) : null,
+        messages: live && live.limit > 0 ? fill(labels.chipMessages, {remaining: Math.max(live.remaining, 0), limit: live.limit}) : null
+    }) ?? labels.title;
+    const used = live ? usedFraction(live.remaining, live.limit) : 0;
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => {
-                    setOpen(true);
-                    if (signedIn) void reload();
-                }}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] leading-4 transition-colors hover:bg-white/[0.08] bg-white/[0.04] ${TONE[level]}`}
-                aria-haspopup="dialog"
-                aria-label={`${text} · ${labels.title}`}
-                data-testid="ask-usage-chip"
-                data-level={level}
-            >
-                <span>{text}</span>
-                <svg aria-hidden="true" viewBox="0 0 12 12" className="h-2.5 w-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2.5 7.5 6 4l3.5 3.5" />
-                </svg>
-            </button>
+            <span ref={anchor} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-0 w-0" />
+            {visible && place ? (
+                <button
+                    type="button"
+                    // Keeps the field focused through the press: a blur would take the ring away before the tap lands.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                        setOpen(true);
+                        if (signedIn) void reload();
+                    }}
+                    style={{left: place.left, top: place.top, width: RING_BOX, height: RING_BOX}}
+                    className={`absolute z-10 grid place-items-center rounded-full transition-colors hover:bg-white/10 ${RING_STROKE[level]}`}
+                    aria-haspopup="dialog"
+                    aria-label={label}
+                    data-testid="ask-usage-ring"
+                    data-level={level}
+                >
+                    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-[18px] w-[18px] -rotate-90" fill="none" strokeWidth="2.5">
+                        <circle cx="10" cy="10" r={RING_R} stroke="currentColor" strokeOpacity="0.18" />
+                        <circle cx="10" cy="10" r={RING_R} stroke="currentColor" strokeLinecap="round" strokeDasharray={RING_C} strokeDashoffset={RING_C * (1 - used)} />
+                    </svg>
+                </button>
+            ) : null}
             {open ? (
                 <AskUsagePanel
                     labels={labels}

@@ -258,7 +258,7 @@ import {publishAskIntentAck} from "@/lib/ask-animaldex/intent-ack-publish";
 import {AskLitPlainText} from "@/components/ask-animaldex/ask-messenger";
 import {askReplyWords} from "@/lib/ask-animaldex/spoken-words";
 import {AskChatOptions, AskChatSpeaker, AskSettingsIcon, AskSoundCreditsPanel, AskVoiceIcon, buildAskChatMenu} from "@/components/ask-animaldex/ask-chat-audio";
-import AskUsageChip, {type AskUsageLabels} from "@/components/ask-animaldex/ask-usage";
+import type {AskUsageLabels} from "@/components/ask-animaldex/ask-usage";
 import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
@@ -307,6 +307,8 @@ import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 const LIVE_HISTORY_INTERVAL_MS = 4000;
 
 const DebateSetup = dynamic(() => import("@/components/debates/debate-sheet"));
+// USAGE-CLARITY: the ring in the message field's corner (and the usage panel): loaded apart, the first JS has no room for it.
+const AskUsageRing = dynamic(() => import("@/components/ask-animaldex/ask-usage"), {ssr: false});
 const DebateThread = dynamic(() => import("@/components/debates/debate-thread"));
 const DebateQuietSection = dynamic(() => import("@/components/debates/debate-thread").then((module) => module.DebateQuietSection));
 const BondPanel = dynamic(() => import("@/components/companions/bond-panel"));
@@ -2099,11 +2101,7 @@ function AskConversation({
             : labels.creditsFooter)
             .replace("{cost}", String(quota.creditCost ?? quota.creditOverflow?.cost ?? 1))
             .replace("{balance}", String(quota.creditBalance ?? quota.creditOverflow?.balance ?? "…"))
-        : quota.remaining !== null && quota.limit !== null
-            ? labels.remaining
-                .replace("{remaining}", String(quota.remaining))
-                .replace("{limit}", String(quota.limit))
-            : null;
+        : null;
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
     const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
@@ -4764,6 +4762,9 @@ function AskConversation({
                                     onFocus={() => setComposerFocused(true)}
                                     onBlur={() => setComposerFocused(false)}
                                 />
+                                {context?.signedIn || quota.remaining !== null ? (
+                                    <AskUsageRing labels={labels.usage} signedIn={context?.signedIn === true} quota={quota} focused={composerFocused} getCreditsHref={CREDITS_HREF} />
+                                ) : null}
                                 {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
                                     <AskVoiceCallButton
@@ -4844,22 +4845,12 @@ function AskConversation({
                             </>}
                         </>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">
-                        {/* USAGE-CLARITY: one line, always there under the message bar: Credits and what is left today
-                            ("12 Credits · 18 of 30 messages left today"), amber before either runs out; a tap opens the usage
-                            panel. It replaces the count that showed only for the last few of a free budget. */}
-                        {context?.signedIn || quota.remaining !== null ? (
-                            <AskUsageChip
-                                labels={labels.usage}
-                                signedIn={context?.signedIn === true}
-                                quota={quota}
-                                payingLine={quota.paying ? remainingCopy : null}
-                                getCreditsHref={CREDITS_HREF}
-                            />
-                        ) : null}
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">
+                        {/* While paying with Credits, what each message costs. What is left today is the ring in the field's corner. */}
+                        {quota.paying && remainingCopy ? <span>{remainingCopy}</span> : null}
                         {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
                         <span className="min-w-0">{labels.disclaimer}</span>
-                    </div>
+                    </p>
                     </div>
                 </div>
                 {reportSheet && openStep ? (

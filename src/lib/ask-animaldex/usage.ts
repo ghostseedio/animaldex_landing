@@ -78,6 +78,17 @@ export function usageChipText(parts: {credits: string | null; messages: string |
     return list.length ? list.join(" · ") : null;
 }
 
+/** The ring's spoken label, messages first: "18 of 30 messages left today · 12 Credits"; either half alone; null when neither is known. */
+export function usageRingLabel(parts: {credits: string | null; messages: string | null}): string | null {
+    const list = [parts.messages, parts.credits].filter((part): part is string => Boolean(part));
+    return list.length ? list.join(" · ") : null;
+}
+
+/** 0..1 of the day's allowance already used, for the ring: it fills as the day goes. */
+export function usedFraction(remaining: number, limit: number): number {
+    return 1 - fractionLeft(remaining, limit);
+}
+
 /**
  * A button that spends says what it spends before it is pressed: today's messages while there are any, else the Credits that
  * carry on. `creditCost` is the server's price for one message past the day; null says nothing of Credits.
