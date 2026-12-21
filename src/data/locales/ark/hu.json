@@ -2838,7 +2838,7 @@
         "liveStart": "Összehívás · legfeljebb {n} kredit",
         "liveStartOne": "Összehívás · legfeljebb 1 kredit",
         "liveStartFree": "Összehívás",
-        "liveCost": "Egy kredit minden megérkező állat után, az indulásukkor vonjuk le. Ha egyik nem tud eljönni, a kreditje visszajár; ha senki nem jön, minden visszajár.",
+        "liveCost": "1 kredit minden eljövő állatért (legfeljebb 3) · visszajár, ha nem jön el",
         "liveLabel": "Élőben az Arkon · bárki nézheti",
         "onTheirWay": "Úton vannak · mind együtt nagyjából {n} perc múlva",
         "almostThere": "Mindjárt ott vannak…",

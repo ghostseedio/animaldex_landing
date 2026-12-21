@@ -2838,7 +2838,7 @@
         "liveStart": "Kumpulkan · sehingga {n} Kredit",
         "liveStartOne": "Kumpulkan · sehingga 1 Kredit",
         "liveStartFree": "Kumpulkan",
-        "liveCost": "Satu Kredit untuk setiap haiwan yang datang, ditolak apabila mereka bertolak. Jika ada yang tidak dapat datang, Kreditnya dikembalikan; jika tiada yang datang, semuanya dikembalikan.",
+        "liveCost": "1 Kredit bagi setiap haiwan yang datang (hingga 3) · dipulangkan jika tidak datang",
         "liveLabel": "Siaran langsung di Ark · sesiapa sahaja boleh menonton",
         "onTheirWay": "Dalam perjalanan · semua tiba bersama dalam kira-kira {n} minit",
         "almostThere": "Hampir sampai…",

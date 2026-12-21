@@ -10454,7 +10454,7 @@
     "liveStart": "Kumpulkan · hingga {n} Kredit",
     "liveStartOne": "Kumpulkan · hingga 1 Kredit",
     "liveStartFree": "Kumpulkan",
-    "liveCost": "Satu Kredit untuk setiap satwa yang datang, dipotong saat mereka berangkat. Kalau ada yang tidak bisa datang, Kreditnya dikembalikan; kalau tidak ada yang datang, semuanya kembali.",
+    "liveCost": "1 Kredit untuk tiap satwa yang datang (maks. 3) · dikembalikan jika tidak datang",
     "liveLabel": "Langsung di Ark · siapa pun bisa menonton",
     "onTheirWay": "Dalam perjalanan · semua tiba bersama sekitar {n} menit lagi",
     "almostThere": "Hampir sampai…",

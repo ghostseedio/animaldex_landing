@@ -2838,7 +2838,7 @@
         "liveStart": "Réunir · jusqu’à {n} crédits",
         "liveStartOne": "Réunir · jusqu’à 1 crédit",
         "liveStartFree": "Réunir",
-        "liveCost": "Un crédit par animal qui vient, prélevé quand il se met en route. Si l’un ne peut pas venir, son crédit est rendu ; si personne ne vient, tout est rendu.",
+        "liveCost": "1 crédit par animal qui vient (jusqu’à 3) · remboursé s’il ne vient pas",
         "liveLabel": "En direct sur l’Ark · tout le monde peut regarder",
         "onTheirWay": "En route · tous ensemble dans environ {n} min",
         "almostThere": "Presque arrivés…",

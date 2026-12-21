@@ -2838,7 +2838,7 @@
         "liveStart": "Kokoa · enintään {n} krediittiä",
         "liveStartOne": "Kokoa · enintään 1 krediitti",
         "liveStartFree": "Kokoa",
-        "liveCost": "Yksi krediitti jokaisesta eläimestä, joka tulee, veloitetaan, kun se lähtee matkaan. Jos jokin ei pääse tulemaan, sen krediitti palautuu; jos kukaan ei tule, kaikki palautuu.",
+        "liveCost": "1 krediitti jokaisesta tulevasta eläimestä (enintään 3) · palautetaan, jos se ei tule",
         "liveLabel": "Livenä Arkissa · kuka tahansa voi katsoa",
         "onTheirWay": "Matkalla · kaikki yhdessä noin {n} min kuluttua",
         "almostThere": "Melkein perillä…",

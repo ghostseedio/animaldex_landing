@@ -2838,7 +2838,7 @@
         "liveStart": "Raduna · fino a {n} crediti",
         "liveStartOne": "Raduna · fino a 1 credito",
         "liveStartFree": "Raduna",
-        "liveCost": "Un credito per ogni animale che viene, preso quando si mette in cammino. Se uno non può venire, il suo credito torna indietro; se non viene nessuno, torna tutto.",
+        "liveCost": "1 credito per ogni animale che viene (fino a 3) · rimborsato se non viene",
         "liveLabel": "In diretta sull’Ark · chiunque può guardare",
         "onTheirWay": "In arrivo · tutti insieme tra circa {n} min",
         "almostThere": "Quasi arrivati…",

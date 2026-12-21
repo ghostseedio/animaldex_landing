@@ -2838,7 +2838,7 @@
         "liveStart": "召集 · 最多 {n} 积分",
         "liveStartOne": "召集 · 最多 1 积分",
         "liveStartFree": "召集",
-        "liveCost": "每只来的动物收 1 积分，在它们出发时扣除。如果有动物来不了，它的积分会退回；如果没有动物来，全部退回。",
+        "liveCost": "每来一只动物扣1积分（最多3只）· 没来就退还",
         "liveLabel": "Ark 直播中 · 谁都可以观看",
         "onTheirWay": "在路上 · 大约 {n} 分钟后全部到齐",
         "almostThere": "快到了…",

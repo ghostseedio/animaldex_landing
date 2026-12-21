@@ -2838,7 +2838,7 @@
         "liveStart": "Reunir · até {n} créditos",
         "liveStartOne": "Reunir · até 1 crédito",
         "liveStartFree": "Reunir",
-        "liveCost": "Um crédito por cada animal que vem, cobrado quando ele sai de casa. Se algum não puder vir, o crédito dele volta; se ninguém vier, tudo volta.",
+        "liveCost": "1 crédito por cada animal que vier (até 3) · devolvido se não vier",
         "liveLabel": "Ao vivo na Ark · qualquer pessoa pode assistir",
         "onTheirWay": "A caminho · todos juntos em cerca de {n} min",
         "almostThere": "Quase lá…",

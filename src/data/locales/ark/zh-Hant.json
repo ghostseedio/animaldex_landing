@@ -2838,7 +2838,7 @@
         "liveStart": "召集 · 最多 {n} 點數",
         "liveStartOne": "召集 · 最多 1 點數",
         "liveStartFree": "召集",
-        "liveCost": "每隻前來的動物收 1 點數，在牠們出發時扣除。如果有動物來不了，牠的點數會退回；如果沒有動物來，全部退回。",
+        "liveCost": "每來一隻動物扣1點數（最多3隻）· 沒來就退還",
         "liveLabel": "Ark 直播中 · 任何人都可以觀看",
         "onTheirWay": "在路上 · 大約 {n} 分鐘後全部到齊",
         "almostThere": "快到了…",

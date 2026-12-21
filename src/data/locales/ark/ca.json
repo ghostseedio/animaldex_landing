@@ -2838,7 +2838,7 @@
         "liveStart": "Reuneix · fins a {n} crèdits",
         "liveStartOne": "Reuneix · fins a 1 crèdit",
         "liveStartFree": "Reuneix",
-        "liveCost": "Un crèdit per cada animal que ve, que es cobra quan es posa en camí. Si un no pot venir, el seu crèdit torna; si no ve ningú, torna tot.",
+        "liveCost": "1 crèdit per cada animal que vingui (fins a 3) · es retorna si no ve",
         "liveLabel": "En directe a l’Ark · tothom pot mirar",
         "onTheirWay": "De camí · tots junts d’aquí a uns {n} min",
         "almostThere": "Gairebé hi són…",

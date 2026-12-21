@@ -2838,7 +2838,7 @@
         "liveStart": "Verzamelen · tot {n} credits",
         "liveStartOne": "Verzamelen · tot 1 credit",
         "liveStartFree": "Verzamelen",
-        "liveCost": "Eén credit voor elk dier dat komt, afgeschreven als het op pad gaat. Als er een niet kan komen, komt zijn credit terug; als niemand komt, komt alles terug.",
+        "liveCost": "1 credit per dier dat komt (tot 3) · terug als het niet komt",
         "liveLabel": "Live op de Ark · iedereen kan kijken",
         "onTheirWay": "Onderweg · allemaal samen over ongeveer {n} min",
         "almostThere": "Bijna daar…",

@@ -2838,7 +2838,7 @@
         "liveStart": "Svolat · až {n} kreditů",
         "liveStartOne": "Svolat · až 1 kredit",
         "liveStartFree": "Svolat",
-        "liveCost": "Jeden kredit za každé zvíře, které přijde; strhne se, když vyrazí na cestu. Pokud některé nemůže přijít, jeho kredit se vrátí; pokud nepřijde nikdo, vrátí se všechno.",
+        "liveCost": "1 kredit za každé zvíře, které přijde (až 3) · vrátí se, když nepřijde",
         "liveLabel": "Živě na Arku · dívat se může kdokoli",
         "onTheirWay": "Na cestě · všechna dorazí společně přibližně za {n} min",
         "almostThere": "Skoro tam…",

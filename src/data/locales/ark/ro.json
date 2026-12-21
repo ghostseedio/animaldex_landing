@@ -2838,7 +2838,7 @@
         "liveStart": "Adună · până la {n} credite",
         "liveStartOne": "Adună · până la 1 credit",
         "liveStartFree": "Adună",
-        "liveCost": "Un credit pentru fiecare animal care vine, luat când pornește la drum. Dacă unul nu poate veni, creditul lui se întoarce; dacă nu vine nimeni, se întoarce tot.",
+        "liveCost": "1 credit pentru fiecare animal care vine (până la 3) · returnat dacă nu vine",
         "liveLabel": "În direct pe Ark · oricine poate privi",
         "onTheirWay": "În drum · toate împreună în aproximativ {n} min",
         "almostThere": "Aproape acolo…",

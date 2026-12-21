@@ -2838,7 +2838,7 @@
         "liveStart": "Samle · opptil {n} kreditter",
         "liveStartOne": "Samle · opptil 1 kreditt",
         "liveStartFree": "Samle",
-        "liveCost": "Én kreditt for hvert dyr som kommer, trukket når det legger i vei. Hvis ett ikke kan komme, kommer kreditten tilbake; hvis ingen kommer, kommer alt tilbake.",
+        "liveCost": "1 kreditt for hvert dyr som kommer (opptil 3) · refunderes hvis det ikke kommer",
         "liveLabel": "Direkte på Ark · alle kan se på",
         "onTheirWay": "På vei · alle sammen om cirka {n} min",
         "almostThere": "Nesten framme…",

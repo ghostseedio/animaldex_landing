@@ -2838,7 +2838,7 @@
         "liveStart": "Versammeln · bis zu {n} Credits",
         "liveStartOne": "Versammeln · bis zu 1 Credit",
         "liveStartFree": "Versammeln",
-        "liveCost": "Ein Credit für jedes Tier, das kommt, abgebucht, wenn es sich auf den Weg macht. Wenn eins nicht kommen kann, kommt sein Credit zurück; wenn niemand kommt, kommt alles zurück.",
+        "liveCost": "1 Credit für jedes Tier, das kommt (bis zu 3) · zurück, wenn es nicht kommt",
         "liveLabel": "Live auf der Ark · jeder kann zuschauen",
         "onTheirWay": "Unterwegs · alle zusammen in etwa {n} Min.",
         "almostThere": "Gleich da…",

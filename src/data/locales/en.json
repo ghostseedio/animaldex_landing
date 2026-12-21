@@ -10452,7 +10452,7 @@
     "liveStart": "Gather · up to {n} Credits",
     "liveStartOne": "Gather · up to 1 Credit",
     "liveStartFree": "Gather",
-    "liveCost": "One Credit for each animal that comes, taken when they set off. If one can't make it, its Credit comes back; if nobody comes, it's all back.",
+    "liveCost": "1 Credit for each animal that comes (up to 3) · refunded if they don't",
     "liveLabel": "Live on the Ark · anyone can watch",
     "onTheirWay": "On their way · all together in about {n} min",
     "almostThere": "Almost there…",

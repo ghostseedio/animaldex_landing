@@ -2838,7 +2838,7 @@
         "liveStart": "Topla · en fazla {n} kredi",
         "liveStartOne": "Topla · en fazla 1 kredi",
         "liveStartFree": "Topla",
-        "liveCost": "Gelen her hayvan için bir kredi, yola çıktığında düşer. Biri gelemezse kredisi geri döner; kimse gelmezse hepsi geri döner.",
+        "liveCost": "Gelen her hayvan için 1 Kredi (en fazla 3) · gelmezse iade edilir",
         "liveLabel": "Ark'ta canlı · herkes izleyebilir",
         "onTheirWay": "Yolda · hepsi birlikte yaklaşık {n} dk içinde",
         "almostThere": "Neredeyse geldiler…",

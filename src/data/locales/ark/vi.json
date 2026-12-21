@@ -2838,7 +2838,7 @@
         "liveStart": "Tập hợp · tối đa {n} Credit",
         "liveStartOne": "Tập hợp · tối đa 1 Credit",
         "liveStartFree": "Tập hợp",
-        "liveCost": "Mỗi con vật đến tốn một Credit, trừ khi chúng lên đường. Nếu có con không đến được, Credit của nó được hoàn lại; nếu không con nào đến, tất cả được hoàn lại.",
+        "liveCost": "1 tín dụng cho mỗi con vật đến (tối đa 3) · hoàn lại nếu không đến",
         "liveLabel": "Trực tiếp trên Ark · ai cũng có thể xem",
         "onTheirWay": "Đang trên đường · cả nhóm sẽ đến cùng lúc sau khoảng {n} phút",
         "almostThere": "Sắp đến rồi…",

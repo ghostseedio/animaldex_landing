@@ -2838,7 +2838,7 @@
         "liveStart": "Tipunin · hanggang {n} Credits",
         "liveStartOne": "Tipunin · hanggang 1 Credit",
         "liveStartFree": "Tipunin",
-        "liveCost": "Isang Credit sa bawat hayop na darating, kinukuha kapag umalis na sila. Kung hindi makarating ang isa, babalik ang Credit nito; kung walang dumating, babalik lahat.",
+        "liveCost": "1 Credit sa bawat hayop na darating (hanggang 3) · ibabalik kung hindi ito darating",
         "liveLabel": "Live sa Ark · puwedeng manood ang kahit sino",
         "onTheirWay": "Papunta na sila · sabay-sabay na darating sa loob ng mga {n} min",
         "almostThere": "Malapit na…",

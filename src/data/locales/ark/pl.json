@@ -2838,7 +2838,7 @@
         "liveStart": "Zbierz · do {n} kredytów",
         "liveStartOne": "Zbierz · do 1 kredytu",
         "liveStartFree": "Zbierz",
-        "liveCost": "Jeden kredyt za każde zwierzę, które przyjdzie; pobierany, gdy wyruszy w drogę. Jeśli któreś nie da rady przyjść, jego kredyt wraca; jeśli nikt nie przyjdzie, wraca wszystko.",
+        "liveCost": "1 kredyt za każde zwierzę, które przyjdzie (do 3) · zwrot, jeśli nie przyjdzie",
         "liveLabel": "Na żywo na Ark · każdy może oglądać",
         "onTheirWay": "W drodze · wszystkie dotrą razem za około {n} min",
         "almostThere": "Już prawie…",
