@@ -11,12 +11,16 @@
  * bar, a small "ARK · 2h ago" label, the sound button of a clip and, once the clip has its public page, a share button.
  * There is no "Not now" on the post. Marked seen once, the first time at least half of it is on screen.
  *
+ * CLIP-CAPTIONS-UI: a voiced clip has captions drawn over it (lazy, `clip-captions.tsx`), above the post's own words; their
+ * "CC" button sits in the top row beside the sound button, and only for a clip that has caption files.
+ *
  * R11: what the card says and its buttons stay inside the HUD-safe area (`--app-hud-top` / `--app-tabbar-h`,
  * app-shell-chrome.tsx).
  */
 
 import {setFeedVideoSoundEnabled, useFeedVideoSoundEnabled} from "@/lib/feed-video-sound";
 import {useEffect, useRef, useState, type CSSProperties} from "react";
+import ClipCaptions from "@/components/ark-moments/clip-captions-lazy";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
@@ -157,6 +161,10 @@ export default function ArkMomentPost({
     // Owner 12-11: the clip has real sound; it follows the feed's one sound setting, as every other feed video.
     const soundOn = useFeedVideoSoundEnabled();
     const [failed, setFailed] = useState(false);
+    /** The clip has held the screen once: only then are its caption files read. */
+    const [watched, setWatched] = useState(false);
+    /** The top row's place for the captions' "CC" button. */
+    const [captionSlot, setCaptionSlot] = useState<HTMLElement | null>(null);
     /** The icon: the exact `animals/<slug>.webp` first (as chat avatars), then the artwork resolver's relatives, then the Ark mark. */
     const [iconStage, setIconStage] = useState<"exact" | "resolved" | "none">("exact");
     const caption = arkMomentCaption(moment, words, locale);
@@ -186,8 +194,10 @@ export default function ArkMomentPost({
         if (!node || !element || typeof IntersectionObserver === "undefined") return undefined;
         const observer = new IntersectionObserver((entries) => {
             const entry = entries[entries.length - 1];
-            if (entry?.isIntersecting && entry.intersectionRatio >= 0.6) void element.play().catch(() => undefined);
-            else element.pause();
+            if (entry?.isIntersecting && entry.intersectionRatio >= 0.6) {
+                setWatched(true);
+                void element.play().catch(() => undefined);
+            } else element.pause();
         }, {threshold: [0, 0.6]});
         observer.observe(node);
         return () => {
@@ -245,9 +255,11 @@ export default function ArkMomentPost({
             )}
             {/* Clear, clear, then 88% black: the words read over any media. */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0),rgba(0,0,0,0)_50%,rgba(0,0,0,0.88))]" />
+            {hasClip && video ? <ClipCaptions videoUrl={video.url} locale={locale} videoRef={videoRef} position="feed" active={watched} buttonSlot={captionSlot} /> : null}
             <div className="pointer-events-none absolute inset-0 flex flex-col pb-[calc(var(--app-tabbar-h,0px)+1rem)] pt-[calc(var(--app-hud-top,0px)+0.5rem)]">
                 <div className="pointer-events-auto flex shrink-0 items-center gap-2 px-4 py-1 [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.6))]">
                     <ArkLabel words={words} ago={ago} />
+                    <span ref={setCaptionSlot} className="contents" />
                     {hasClip ? (
                         <button
                             type="button"
