@@ -41,7 +41,7 @@ export default function ArkSpeechHost({scene, words, talk}: {
         open: words?.open ?? "Open chat",
         placeholder: words?.placeholder ?? "Say something to {name}…",
         send: words?.send ?? "Send",
-        voice: words?.voice ?? "Talk to {name} by voice",
+        voice: words?.voice ?? "Call {name}",
         closeBar: words?.closeBar ?? "Close",
         move: words?.move ?? "Move",
         call: words?.call

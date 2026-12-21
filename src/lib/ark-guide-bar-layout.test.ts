@@ -18,13 +18,13 @@ const log = readFileSync("src/ark-scene/live/log-view.ts", "utf8");
 
 test("the log's foot is the screen's clear plus the bar's published height, and above an open card too", () => {
     assert.match(arkLogBottom(false), /var\(--ark-guide-h, 0px\)/);
-    assert.match(arkLogBottom(true), /var\(--ark-card-h, 0px\) \+ var\(--ark-guide-h, 0px\)/);
+    assert.match(arkLogBottom(true), /var\(--ark-card-h, 0px\) \+ var\(--ark-talk-bar-h, 0px\) \+ var\(--ark-guide-h, 0px\)/);
     // Unset (no bar: the apps' embed has none), the variable adds nothing.
-    assert.match(arkLogBottom(false), /^calc\(calc\(12px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--ark-inset-bottom, 0px\)\) \+ var\(--ark-guide-h, 0px\)\)$/);
+    assert.match(arkLogBottom(false), /^calc\(calc\(12px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--ark-inset-bottom, 0px\)\) \+ var\(--ark-talk-bar-h, 0px\) \+ var\(--ark-guide-h, 0px\)\)$/);
 });
 
 test("the bar stands on the same clear (safe area, the embed's inset, an open card) as the log, so the two meet only through the height", () => {
-    assert.equal(ARK_GUIDE_BAR_BOTTOM, "calc(12px + env(safe-area-inset-bottom, 0px) + var(--ark-inset-bottom, 0px) + var(--ark-card-h, 0px))");
+    assert.equal(ARK_GUIDE_BAR_BOTTOM, "calc(12px + env(safe-area-inset-bottom, 0px) + var(--ark-inset-bottom, 0px) + var(--ark-card-h, 0px) + var(--ark-talk-bar-h, 0px))");
     assert.match(bar, /style=\{\{bottom: ARK_GUIDE_BAR_BOTTOM\}\}/);
     assert.doesNotMatch(bar, /absolute bottom-3 /, "no fixed bottom-3 over the log's corner");
 });

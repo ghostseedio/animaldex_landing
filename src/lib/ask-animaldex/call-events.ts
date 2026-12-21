@@ -153,10 +153,20 @@ export const CALL_TALKING_OVER_WORDS = 2;
  * A breath between sentences is shorter than this; the end of a turn longer.
  * The recognizer puts a full stop at a thinking pause too, so even after one
  * it waits a moment (owner, 2026-10-28: it cut in while they were thinking).
+ *
+ * WEB-ARK-VOICE (owner 2026-12-21: "try get animals to respond as fast as possible so it feels live"): the waits that stand
+ * between the end of their speech and the animal's first sound, shortened; a turn sent too early is not lost (they carry
+ * on before the animal has said anything: its reply is dropped and the rest joins what was said, `carriesOn`). From the
+ * last word the recognizer heard to the turn being sent: a finished sentence 1300 -> 750 ms, a question 1300 -> 450, a
+ * sentence the recognizer itself settled (Chrome, which does not punctuate) 1300 -> 500, one left open 2400 -> 1700.
  */
-export const CALL_END_OF_TURN_SILENCE_MS = 1300;
+export const CALL_END_OF_TURN_SILENCE_MS = 750;
+/** A question mark: the turn is theirs to end, and nothing more is coming after "…?". */
+export const CALL_QUESTION_SILENCE_MS = 450;
+/** The recognizer settled what it heard after its own silence (it does not punctuate): that wait counts, so only a little more. */
+export const CALL_SETTLED_SILENCE_MS = 500;
 /** A pause where the sentence isn't finished yet: they are thinking. */
-export const CALL_MID_SENTENCE_SILENCE_MS = 2400;
+export const CALL_MID_SENTENCE_SILENCE_MS = 1700;
 /** Louder than this, they are still talking (a word the recognizer hasn't caught up with). */
 export const CALL_STILL_TALKING_DECIBELS = -38;
 export const CALL_NOTHING_SAID_TIMEOUT_MS = 15_000;
@@ -172,8 +182,9 @@ export const CALL_NOTHING_SAID_TIMEOUT_MS = 15_000;
 export function callPauseAfter(heard: string, options: {settled?: boolean; punctuates?: boolean} = {}): number {
     const text = heard.trim();
     if (!text) return CALL_END_OF_TURN_SILENCE_MS;
-    if (/[.?!…]$/.test(text)) return CALL_END_OF_TURN_SILENCE_MS;
-    if (options.settled && !options.punctuates) return CALL_END_OF_TURN_SILENCE_MS;
+    if (/[?？]$/.test(text)) return CALL_QUESTION_SILENCE_MS;
+    if (/[.!…。！]$/.test(text)) return CALL_END_OF_TURN_SILENCE_MS;
+    if (options.settled && !options.punctuates) return CALL_SETTLED_SILENCE_MS;
     return CALL_MID_SENTENCE_SILENCE_MS;
 }
 

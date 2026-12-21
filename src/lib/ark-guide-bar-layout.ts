@@ -9,6 +9,12 @@
  */
 
 export const ARK_GUIDE_HEIGHT_VAR = "--ark-guide-h";
+/**
+ * WEB-ARK-VOICE: the hidden chat's bar (`components/ark/ark-talk-bar.tsx`) stands at the foot of the window too, centred, and the
+ * reader can move it. While it is in the lower part of the view it publishes its height from the window's foot here (on the
+ * document), and the guide bar and the live log stand on it as well: the three never overlap, at any width.
+ */
+export const ARK_TALK_BAR_HEIGHT_VAR = "--ark-talk-bar-h";
 export const ARK_GUIDE_SIDE_VAR = "--ark-guide-side";
 /** What the bar leaves free on its far side (the act buttons and the touch stick stand there). */
 export const ARK_GUIDE_SIDE = "11rem";
@@ -20,7 +26,7 @@ export const ARK_GUIDE_LOG_GAP = 8;
 export const ARK_GUIDE_MIN_STACK_ROOM = 36;
 
 /** The bar's foot: clear of the screen's foot (the safe area, the embed's `--ark-inset-bottom`) and of an open card. */
-export const ARK_GUIDE_BAR_BOTTOM = "calc(12px + env(safe-area-inset-bottom, 0px) + var(--ark-inset-bottom, 0px) + var(--ark-card-h, 0px))";
+export const ARK_GUIDE_BAR_BOTTOM = "calc(12px + env(safe-area-inset-bottom, 0px) + var(--ark-inset-bottom, 0px) + var(--ark-card-h, 0px) + var(--ark-talk-bar-h, 0px))";
 
 /**
  * The log's foot: the same clear of the screen's foot, the bar's own height under it, and (a card covers the foot) the card.
@@ -28,7 +34,8 @@ export const ARK_GUIDE_BAR_BOTTOM = "calc(12px + env(safe-area-inset-bottom, 0px
  */
 export function arkLogBottom(covered: boolean): string {
     const clear = "calc(12px + env(safe-area-inset-bottom, 0px) + var(--ark-inset-bottom, 0px))";
-    return covered ? `calc(${clear} + var(--ark-card-h, 0px) + var(${ARK_GUIDE_HEIGHT_VAR}, 0px))` : `calc(${clear} + var(${ARK_GUIDE_HEIGHT_VAR}, 0px))`;
+    const talk = `var(${ARK_TALK_BAR_HEIGHT_VAR}, 0px)`;
+    return covered ? `calc(${clear} + var(--ark-card-h, 0px) + ${talk} + var(${ARK_GUIDE_HEIGHT_VAR}, 0px))` : `calc(${clear} + ${talk} + var(${ARK_GUIDE_HEIGHT_VAR}, 0px))`;
 }
 
 /** The world's `--ark-guide-h` as a number of px (0 where unset). */
