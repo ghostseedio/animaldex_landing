@@ -53,7 +53,10 @@ const WORK = process.env.AUTO_STORY_WORK ?? "/Users/lennybeadle/AnimalDex-work/a
 const SQ = "/Users/lennybeadle/AnimalDex-work/social-queue";
 const HEAVY = "/Users/lennybeadle/AnimalDex-work/heavy.sh";
 const ELEVEN = "/Users/lennybeadle/AnimalDex-work/.secrets/elevenlabs.env";
-const CLAUDE = process.env.AUTO_STORY_CLAUDE ?? "/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin/claude";
+// The CLI moved to ~/.local/bin on 2026-12-21 (native install); the old nvm path stays as a fallback.
+const CLAUDE = process.env.AUTO_STORY_CLAUDE
+    ?? ["/Users/lennybeadle/.local/bin/claude", "/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin/claude"].find((p) => existsSync(p))
+    ?? "claude";
 const MODEL = process.env.AUTO_STORY_MODEL ?? "claude-opus-5-5";
 const RESERVE = Number(process.env.AUTO_STORY_TTS_RESERVE ?? 8000);
 const OWNER = process.env.AUTO_STORY_ALERT_USER ?? "138bd2bc-af58-4e51-ac92-3df6161d53db"; // (the owner's main account: ark_talk_testers "owner main account", the existing alerts' target)
