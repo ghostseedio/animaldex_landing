@@ -12,6 +12,7 @@
  */
 
 import Link from "next/link";
+import {createPortal} from "react-dom";
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {
     fractionLeft,
@@ -196,7 +197,8 @@ export default function AskUsageRing({
                     </svg>
                 </button>
             ) : null}
-            {open ? (
+            {/* On the page itself: the field's own blur makes it the box a fixed panel would be measured against. */}
+            {open ? createPortal(
                 <AskUsagePanel
                     labels={labels}
                     signedIn={signedIn}
@@ -206,7 +208,8 @@ export default function AskUsageRing({
                     credits={credits}
                     getCreditsHref={getCreditsHref}
                     onClose={() => setOpen(false)}
-                />
+                />,
+                document.body
             ) : null}
         </>
     );
