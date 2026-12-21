@@ -105,7 +105,8 @@ const NO_CURSOR: Cursor = {chunk: -1, word: -1, said: 0};
 export type ClipCaptionsProps = {
     /** The clip's address: it decides where the caption files are. */
     videoUrl: string;
-    locale: string;
+    /** The reader's language (the toggle's words); the page's own language when not given. */
+    locale?: string;
     /** The video to follow; else the first `<video>` in this component's parent. */
     videoRef?: RefObject<HTMLVideoElement | null>;
     /** "feed": a full-bleed Discover post (words on a scrim below, so the captions sit higher); "film": the films' place. */
@@ -114,11 +115,13 @@ export type ClipCaptionsProps = {
     active?: boolean;
     /** Where the CC button goes: its own corner of the video (default), or an element the host offers (a header row). */
     buttonSlot?: HTMLElement | null | "corner";
+    /** The host's own look for the CC button (its row's glass buttons); dimmed while captions are off. */
+    buttonClassName?: string;
 };
 
 const OUTLINE: CSSProperties = {WebkitTextStroke: "0.2em #000", paintOrder: "stroke fill", textShadow: "0 0.06em 0.12em rgba(0,0,0,0.55)"};
 
-export default function ClipCaptionsOverlay({videoUrl, locale, videoRef, position = "film", active = true, buttonSlot = "corner"}: ClipCaptionsProps) {
+export default function ClipCaptionsOverlay({videoUrl, locale, videoRef, position = "film", active = true, buttonSlot = "corner", buttonClassName}: ClipCaptionsProps) {
     const rootRef = useRef<HTMLDivElement | null>(null);
     const [video, setVideo] = useState<HTMLVideoElement | null>(null);
     const [loaded, setLoaded] = useState<{url: string; captions: ClipCaptions | null} | null>(null);
@@ -149,7 +152,7 @@ export default function ClipCaptionsOverlay({videoUrl, locale, videoRef, positio
         if (!captions) return undefined;
         let current = true;
         void import("@/lib/ark-clip-caption-words").then((module) => {
-            if (current) setWords(module.arkClipCaptionWordsFor(locale));
+            if (current) setWords(module.arkClipCaptionWordsFor(locale ?? document.documentElement.lang));
         });
         return () => {
             current = false;
@@ -260,9 +263,13 @@ export default function ClipCaptionsOverlay({videoUrl, locale, videoRef, positio
             onClick={() => setEnabled(!enabled)}
             aria-pressed={enabled}
             aria-label={enabled ? words.captionsOff : words.captionsOn}
-            className={`pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black leading-none tracking-tight ring-1 backdrop-blur-md transition-colors ${
-                enabled ? "bg-white/90 text-black ring-white/30" : "bg-white/[0.16] text-white ring-white/[0.18]"
-            }`}
+            className={
+                buttonClassName
+                    ? `pointer-events-auto text-[12px] font-black leading-none ${enabled ? "" : "opacity-60"} ${buttonClassName}`
+                    : `pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black leading-none tracking-tight ring-1 backdrop-blur-md transition-colors ${
+                        enabled ? "bg-white/90 text-black ring-white/30" : "bg-white/[0.16] text-white ring-white/[0.18]"
+                    }`
+            }
             data-testid="clip-captions-toggle"
         >
             CC

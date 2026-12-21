@@ -10,11 +10,13 @@
  */
 
 export const ARK_CLIP_BUCKET = "ark-moment-clips";
+/** The chat's clip cards are Ark snaps' films (`scripts/ark-snaps/film.mjs`), voiced the same way and kept in their own bucket. */
+export const ARK_SNAP_BUCKET = "ark-snaps";
 
-/** `https://<host>/storage/v1/object/public/ark-moment-clips/<stem>.mp4` (a query or fragment is dropped first). */
-const CLIP_URL = new RegExp(`^(https://[^/?#\\s]+/storage/v1/object/public/${ARK_CLIP_BUCKET}/[^?#\\s]+)\\.mp4$`, "i");
+/** `https://<host>/storage/v1/object/public/<ark-moment-clips|ark-snaps>/<stem>.mp4` (a query or fragment is dropped first). */
+const CLIP_URL = new RegExp(`^(https://[^/?#\\s]+/storage/v1/object/public/(?:${ARK_CLIP_BUCKET}|${ARK_SNAP_BUCKET})/[^?#\\s]+)\\.mp4$`, "i");
 
-/** The clip's caption files, or null when this is not a clip of the bucket (a story film, a lesson video, a snap, a file). */
+/** The clip's caption files, or null when this is not a voiced Ark clip's address (a story film, a lesson video, a file). */
 export function arkClipCaptionUrls(videoUrl: string | null | undefined): {words: string; vtt: string} | null {
     if (typeof videoUrl !== "string") return null;
     const match = CLIP_URL.exec(videoUrl.split("#")[0].split("?")[0].trim());

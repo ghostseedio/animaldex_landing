@@ -27,6 +27,7 @@ import {
 } from "@/lib/ark-snap-view";
 import type {ArkSnap} from "@/lib/ark-snap";
 import {ArkSnapCaptionLine} from "@/components/ask-animaldex/ark-snap-frame";
+import ClipCaptions from "@/components/ark-moments/clip-captions-lazy";
 
 /** What the viewer says: the reader's words (`snap*` match words). */
 export type ArkSnapViewerWords = {close: string; share: string; soundOn: string; tapForSound: string};
@@ -284,6 +285,8 @@ export function ArkSnapClipViewer({snap, caption, label, words, soundAllowed = t
     const [pull, setPull] = useState(0);
     const startY = useRef<number | null>(null);
     const silent = muted || !soundAllowed;
+    /** CLIP-CAPTIONS-UI: the top bar's place for the captions' "CC" button (only a film with caption files shows one). */
+    const [captionSlot, setCaptionSlot] = useState<HTMLElement | null>(null);
 
     // Sound starts on (opening it is the ask to watch); a browser that holds sound back plays it silent, and the speaker says so.
     useEffect(() => {
@@ -348,6 +351,7 @@ export function ArkSnapClipViewer({snap, caption, label, words, soundAllowed = t
                         className="absolute inset-0 h-full w-full bg-black object-contain"
                         data-testid="chat-snap-clip-viewer-video"
                     />
+                    {snap.videoUrl ? <ClipCaptions videoUrl={snap.videoUrl} videoRef={videoRef} buttonSlot={captionSlot} buttonClassName={GLASS} /> : null}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                         src={poster}
@@ -362,6 +366,7 @@ export function ArkSnapClipViewer({snap, caption, label, words, soundAllowed = t
                     <XIcon />
                 </button>
                 <span className="flex-1" />
+                <span ref={setCaptionSlot} className="contents" />
                 {soundAllowed ? (
                     <button
                         type="button"
