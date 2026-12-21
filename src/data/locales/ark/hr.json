@@ -2682,7 +2682,17 @@
                 "syncWarned": "Upozorili prijatelji: {count}",
                 "syncStrikes": "Uspješni napadi: {count}",
                 "syncTrialHelps": "Kušnja mu pomaže da izbjegne nevolje, bolje pobjegne i bolje uhvati hranu.",
-                "focusBy": "Autor: {who}"
+                "focusBy": "Autor: {who}",
+                "syncNotEnough": "Još nije zabilježeno dovoljno da bi se moglo reći koliko je bilo u skladu sa svojim ritmom",
+                "syncLevelOnly": "Razina {level}",
+                "syncFightWith": "Potukao se s {name}",
+                "syncFight": "Potukao se",
+                "syncHurt": "Ozlijeđen je",
+                "syncHuntedBy": "Progonio ga je {name}",
+                "syncHunted": "Bio je progonjen",
+                "syncFlood": "Morao se premjestiti zbog poplave",
+                "syncHunger": "Morao se premjestiti da nađe hranu",
+                "syncLostContest": "Izgubio je nadmetanje"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

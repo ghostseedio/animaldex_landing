@@ -2682,7 +2682,17 @@
                 "syncWarned": "Ystävät varoittivat: {count}",
                 "syncStrikes": "Onnistuneita iskuja: {count}",
                 "syncTrialHelps": "Koettelemus auttaa sitä pysymään pois pulasta, pakenemaan paremmin ja saamaan ruokaa paremmin.",
-                "focusBy": "Tekijä: {who}"
+                "focusBy": "Tekijä: {who}",
+                "syncNotEnough": "Tietoa ei ole vielä tallennettu tarpeeksi sen kertomiseen, kuinka hyvin se pysyi rytmissään",
+                "syncLevelOnly": "Taso {level}",
+                "syncFightWith": "Joutui tappeluun, vastapuolena {name}",
+                "syncFight": "Joutui tappeluun",
+                "syncHurt": "Loukkaantui",
+                "syncHuntedBy": "Sitä jahtasi {name}",
+                "syncHunted": "Sitä jahdattiin",
+                "syncFlood": "Joutui siirtymään tulvan vuoksi",
+                "syncHunger": "Joutui siirtymään ruoan perässä",
+                "syncLostContest": "Hävisi kilpailun"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

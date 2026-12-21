@@ -2682,7 +2682,17 @@
                 "syncWarned": "મિત્રોએ ચેતવણી આપી: {count}",
                 "syncStrikes": "સફળ હુમલા: {count}",
                 "syncTrialHelps": "એક ટ્રાયલ તેને મુશ્કેલીથી દૂર રહેવામાં, વધુ સારી રીતે ભાગવામાં અને વધુ સારી રીતે ખોરાક પકડવામાં મદદ કરે છે.",
-                "focusBy": "{who} દ્વારા"
+                "focusBy": "{who} દ્વારા",
+                "syncNotEnough": "તે પોતાની લય સાથે કેટલો તાલમેલમાં હતો તે કહેવા માટે હજી પૂરતું નોંધાયું નથી",
+                "syncLevelOnly": "લેવલ {level}",
+                "syncFightWith": "{name} સાથે લડાઈ થઈ",
+                "syncFight": "લડાઈ થઈ",
+                "syncHurt": "ઘાયલ થયું",
+                "syncHuntedBy": "{name} એ તેનો પીછો કર્યો",
+                "syncHunted": "તેનો પીછો થયો",
+                "syncFlood": "પૂરને કારણે સ્થળાંતર કરવું પડ્યું",
+                "syncHunger": "ખોરાક શોધવા સ્થળાંતર કરવું પડ્યું",
+                "syncLostContest": "હરીફાઈ હારી ગયું"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

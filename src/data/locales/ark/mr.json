@@ -2682,7 +2682,17 @@
                 "syncWarned": "मित्रांनी सावध केले: {count}",
                 "syncStrikes": "यशस्वी हल्ले: {count}",
                 "syncTrialHelps": "एक ट्रायल त्याला संकटापासून दूर राहायला, चांगले निसटायला आणि चांगले अन्न पकडायला मदत करते.",
-                "focusBy": "{who} यांचे"
+                "focusBy": "{who} यांचे",
+                "syncNotEnough": "ते आपल्या लयीशी किती जुळले होते हे सांगण्याइतके अजून नोंदवलेले नाही",
+                "syncLevelOnly": "लेव्हल {level}",
+                "syncFightWith": "{name} सोबत भांडण झाले",
+                "syncFight": "भांडण झाले",
+                "syncHurt": "जखमी झाले",
+                "syncHuntedBy": "{name} ने त्याचा पाठलाग केला",
+                "syncHunted": "त्याचा पाठलाग झाला",
+                "syncFlood": "पुरामुळे जागा बदलावी लागली",
+                "syncHunger": "अन्न शोधण्यासाठी जागा बदलावी लागली",
+                "syncLostContest": "एक स्पर्धा हरले"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

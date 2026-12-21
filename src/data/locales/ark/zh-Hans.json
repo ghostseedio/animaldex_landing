@@ -2682,7 +2682,17 @@
                 "syncWarned": "朋友示警：{count}",
                 "syncStrikes": "捕猎成功：{count}",
                 "syncTrialHelps": "试炼能帮它远离麻烦、更好地逃脱、更好地捕到食物。",
-                "focusBy": "作者：{who}"
+                "focusBy": "作者：{who}",
+                "syncNotEnough": "目前记录还不够，无法判断它与节奏有多同步",
+                "syncLevelOnly": "等级 {level}",
+                "syncFightWith": "与{name}打了一架",
+                "syncFight": "打了一架",
+                "syncHurt": "受了伤",
+                "syncHuntedBy": "被{name}追捕",
+                "syncHunted": "被追捕",
+                "syncFlood": "因洪水不得不迁移",
+                "syncHunger": "为了找食物不得不迁移",
+                "syncLostContest": "输掉了一场较量"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",

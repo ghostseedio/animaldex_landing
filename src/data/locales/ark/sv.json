@@ -2682,7 +2682,17 @@
                 "syncWarned": "Varnad av vänner: {count}",
                 "syncStrikes": "Lyckade anfall: {count}",
                 "syncTrialHelps": "En Prövning hjälper den att hålla sig borta från trubbel, fly bättre och fånga mat bättre.",
-                "focusBy": "Av {who}"
+                "focusBy": "Av {who}",
+                "syncNotEnough": "Det är inte registrerat tillräckligt än för att säga hur väl det följde sin rytm",
+                "syncLevelOnly": "Nivå {level}",
+                "syncFightWith": "Hamnade i slagsmål med {name}",
+                "syncFight": "Hamnade i slagsmål",
+                "syncHurt": "Blev skadat",
+                "syncHuntedBy": "Jagades av {name}",
+                "syncHunted": "Blev jagat",
+                "syncFlood": "Fick flytta på grund av en översvämning",
+                "syncHunger": "Fick flytta för att hitta mat",
+                "syncLostContest": "Förlorade en tävling"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

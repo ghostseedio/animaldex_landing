@@ -2682,7 +2682,17 @@
                 "syncWarned": "Avisado pelos amigos: {count}",
                 "syncStrikes": "Ataques certeiros: {count}",
                 "syncTrialHelps": "Uma Prova ajuda o animal a ficar longe de encrenca, a fugir melhor e a pegar comida melhor.",
-                "focusBy": "Por {who}"
+                "focusBy": "Por {who}",
+                "syncNotEnough": "Ainda não há registro suficiente para dizer o quanto seguiu o seu ritmo",
+                "syncLevelOnly": "Nível {level}",
+                "syncFightWith": "Brigou com {name}",
+                "syncFight": "Entrou numa briga",
+                "syncHurt": "Ficou ferido",
+                "syncHuntedBy": "Foi perseguido por {name}",
+                "syncHunted": "Foi perseguido",
+                "syncFlood": "Teve de se mover por causa de uma enchente",
+                "syncHunger": "Teve de se mover para encontrar comida",
+                "syncLostContest": "Perdeu uma disputa"
             },
             "post": {
                 "friendOf": "{kind} de {owner}",

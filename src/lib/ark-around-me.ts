@@ -168,7 +168,23 @@ export type ArkInjury = {
 };
 
 /** "Look after it" (the reader's own card only). */
-export type ArkInjurySupport = {can: boolean; done: boolean; button: string | null; doneText: string | null; note: string | null};
+export type ArkInjurySupport = {
+    can: boolean;
+    done: boolean;
+    button: string | null;
+    doneText: string | null;
+    note: string | null;
+    /** CHAT-ARK-MEMORY phase 2 (the effect of a care day, from the engine's own care rule): "Heals in about 9 hours → about 5 hours" before the tap. */
+    effect: string | null;
+    /** "Now heals in about 5 hours" once today's care is done. */
+    healsNow: string | null;
+    /** "Cared for 1 of 2 days". */
+    careLine: string | null;
+    /** "Rested 0 of 3 times". */
+    restLine: string | null;
+    /** A done Trial that counted as a day's care. */
+    trialNote: string | null;
+};
 
 /** INJURIES (`ark-around-me`'s `injuries`): its open injuries, the ones healed lately, the life they took and "Look after it". */
 export type ArkInjuries = {
@@ -215,8 +231,18 @@ export type ArkRhythmSync = {
     alarms: number;
     warned: number;
     awakeSlots: number;
+    /** The share of its awake half hours that were not off its rhythm; null when there is nothing to judge (see `reason`). */
     score: number | null;
+    /** RHYTHM-HONEST: its hard moments (a fight, an injury, a peril, a contest lost), by what and who it was with, most often first. */
+    hard: ArkSyncHard[];
+    /** Awake half hours with a recorded act in them: what the score is judged on. */
+    recordedSlots: number;
+    /** Why there is no score: "asleep" (all day) or "not_enough" (too little recorded to say; the engine records acts, not behaviour). null: scored. */
+    reason: "asleep" | "not_enough" | null;
 };
+
+/** One hard moment: fight, hurt, hunted, flood, hunger or lost_contest; `name` is the other animal's kind (the server's name for it) when known. */
+export type ArkSyncHard = {what: string; count: number; name: string | null};
 
 /** Practise its Power: the owner's practice on this animal, only for the reader's own animal while the server's `step_skill` is on. */
 export type ArkAroundStepSkill = {xp: number; hunts: boolean; hunted: boolean};
@@ -293,7 +319,7 @@ export type ArkSurvival = {
     reachText: string | null;
     /** "A Trial today makes it about 29% harder for a hunter to catch it." / "Today's Trial already counts...". */
     cutText: string | null;
-    /** "Do a Trial \u00b7 29% safer" / "Do a Trial \u00b7 +6%" / "Do a Trial". */
+    /** "Do a Trial · 29% safer" / "Do a Trial · +6%" / "Do a Trial". */
     button: string;
     /** How it is worked out (small print). */
     how: string | null;
@@ -564,7 +590,18 @@ export function decodeArkInjuries(raw: unknown): ArkInjuries | null {
         now: {pace: share01(now?.pace), vision: share01(now?.vision), hunt: share01(now?.hunt), fear: share01(now?.fear)},
         lifeLine: text(o.life_line, 200),
         support: support
-            ? {can: support.can === true, done: support.done === true, button: text(support.button, 60), doneText: text(support.done_text, 160), note: text(support.note, 200)}
+            ? {
+                can: support.can === true,
+                done: support.done === true,
+                button: text(support.button, 60),
+                doneText: text(support.done_text, 160),
+                note: text(support.note, 200),
+                effect: text(support.effect, 120),
+                healsNow: text(support.heals_now, 120),
+                careLine: text(support.care_line, 80),
+                restLine: text(support.rest_line, 80),
+                trialNote: text(support.trial_note, 200)
+            }
             : null
     };
 }
@@ -609,7 +646,14 @@ export function decodeRhythmSync(raw: unknown, slots: number): ArkRhythmSync | n
         alarms: count("alarm"),
         warned: count("warn"),
         awakeSlots: Math.max(0, whole(o.awake_slots) ?? 0),
-        score: score === null ? null : clamp(score, 0, 1)
+        score: score === null ? null : clamp(score, 0, 1),
+        hard: (Array.isArray(o.hard) ? o.hard : []).flatMap((row): ArkSyncHard[] => {
+            const h = obj(row);
+            const what = h ? text(h.what, 20) : null;
+            return h && what ? [{what, count: Math.max(1, whole(h.count) ?? 1), name: text(h.name, 60)}] : [];
+        }),
+        recordedSlots: Math.max(0, whole(o.recorded_slots) ?? 0),
+        reason: o.reason === "asleep" || o.reason === "not_enough" ? o.reason : null
     };
 }
 
@@ -921,6 +965,43 @@ export function decodeArkInjurySupport(raw: unknown): {ok: boolean; code: string
     const o = obj(raw);
     if (!o) return {ok: false, code: null};
     return o.ok === true ? {ok: true, code: null} : {ok: false, code: text(o.code, 40)};
+}
+
+/**
+ * CHAT-ARK-MEMORY phase 2: `ark-injury-care`'s answer (iOS `ArkInjuryCareWire`): `{ok: true, new, effect, heals_now, care_line, rest_line, resting_text}`,
+ * or `{ok: false, code}` (age, not_yours, nothing_to_heal, not_signed_in). Each of the words is optional (an older server sends none).
+ */
+export type ArkInjuryCare = {
+    ok: boolean;
+    code: string | null;
+    isNew: boolean;
+    /** This tap's effect ("Heals in about 9 hours → about 5 hours"). */
+    effect: string | null;
+    /** "Now heals in about 5 hours". */
+    healsNow: string | null;
+    careLine: string | null;
+    restLine: string | null;
+    /** "It's lying down to rest": null when no rest order went, or it said no. */
+    restingText: string | null;
+};
+
+export function decodeArkInjuryCare(raw: unknown): ArkInjuryCare | null {
+    const o = obj(raw);
+    if (!o) return null;
+    if (o.ok !== true) {
+        const code = text(o.code, 40);
+        return code ? {ok: false, code, isNew: false, effect: null, healsNow: null, careLine: null, restLine: null, restingText: null} : null;
+    }
+    return {
+        ok: true,
+        code: null,
+        isNew: o.new === true,
+        effect: text(o.effect, 120),
+        healsNow: text(o.heals_now, 120),
+        careLine: text(o.care_line, 80),
+        restLine: text(o.rest_line, 80),
+        restingText: text(o.resting_text, 80)
+    };
 }
 
 /** Old, or nearly: the bar and the line turn amber. */

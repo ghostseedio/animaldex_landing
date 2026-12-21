@@ -2682,7 +2682,17 @@
                 "syncWarned": "Được bạn bè cảnh báo: {count}",
                 "syncStrikes": "Lần săn thành công: {count}",
                 "syncTrialHelps": "Một Thử nghiệm giúp nó tránh rắc rối, trốn thoát tốt hơn và bắt mồi tốt hơn.",
-                "focusBy": "Bởi {who}"
+                "focusBy": "Bởi {who}",
+                "syncNotEnough": "Chưa ghi nhận đủ để nói nó đồng điệu với nhịp của mình đến đâu",
+                "syncLevelOnly": "Cấp {level}",
+                "syncFightWith": "Đánh nhau với {name}",
+                "syncFight": "Đã đánh nhau",
+                "syncHurt": "Bị thương",
+                "syncHuntedBy": "Bị {name} săn đuổi",
+                "syncHunted": "Bị săn đuổi",
+                "syncFlood": "Phải di chuyển vì lũ",
+                "syncHunger": "Phải di chuyển để tìm thức ăn",
+                "syncLostContest": "Thua một cuộc tranh giành"
             },
             "post": {
                 "friendOf": "{kind} của {owner}",

@@ -2682,7 +2682,17 @@
                 "syncWarned": "دوستوں نے خبردار کیا: {count}",
                 "syncStrikes": "کامیاب حملے: {count}",
                 "syncTrialHelps": "ایک آزمائش اسے مصیبت سے دور رہنے، بہتر طریقے سے بچ نکلنے اور بہتر طریقے سے کھانا پکڑنے میں مدد دیتی ہے۔",
-                "focusBy": "از {who}"
+                "focusBy": "از {who}",
+                "syncNotEnough": "ابھی اتنا ریکارڈ نہیں ہوا کہ بتایا جا سکے یہ اپنی لے کے ساتھ کتنا ہم آہنگ تھا",
+                "syncLevelOnly": "لیول {level}",
+                "syncFightWith": "{name} کے ساتھ لڑائی ہو گئی",
+                "syncFight": "لڑائی ہو گئی",
+                "syncHurt": "زخمی ہو گیا",
+                "syncHuntedBy": "{name} نے اس کا پیچھا کیا",
+                "syncHunted": "اس کا پیچھا کیا گیا",
+                "syncFlood": "سیلاب کی وجہ سے جگہ بدلنی پڑی",
+                "syncHunger": "کھانا ڈھونڈنے کے لیے جگہ بدلنی پڑی",
+                "syncLostContest": "ایک مقابلہ ہار گیا"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2682,7 +2682,17 @@
                 "syncWarned": "Varováno přáteli: {count}",
                 "syncStrikes": "Úspěšné útoky: {count}",
                 "syncTrialHelps": "Zkouška mu pomáhá vyhnout se potížím, lépe utíkat a lépe získávat potravu.",
-                "focusBy": "Od: {who}"
+                "focusBy": "Od: {who}",
+                "syncNotEnough": "Zatím není zaznamenáno dost na to, aby šlo říct, jak moc to bylo v souladu s rytmem",
+                "syncLevelOnly": "Úroveň {level}",
+                "syncFightWith": "Dostalo se do rvačky s {name}",
+                "syncFight": "Dostalo se do rvačky",
+                "syncHurt": "Bylo zraněno",
+                "syncHuntedBy": "Pronásledoval to {name}",
+                "syncHunted": "Bylo pronásledováno",
+                "syncFlood": "Muselo se přesunout kvůli záplavě",
+                "syncHunger": "Muselo se přesunout za potravou",
+                "syncLostContest": "Prohrálo souboj"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2682,7 +2682,17 @@
                 "syncWarned": "Varovali priatelia: {count}",
                 "syncStrikes": "Úspešné útoky: {count}",
                 "syncTrialHelps": "Skúška mu pomáha vyhnúť sa problémom, lepšie utekať a lepšie získavať potravu.",
-                "focusBy": "Autor: {who}"
+                "focusBy": "Autor: {who}",
+                "syncNotEnough": "Zatiaľ nie je zaznamenané dosť na to, aby sa dalo povedať, ako veľmi bolo v súlade so svojím rytmom",
+                "syncLevelOnly": "Úroveň {level}",
+                "syncFightWith": "Dostalo sa do bitky s {name}",
+                "syncFight": "Dostalo sa do bitky",
+                "syncHurt": "Bolo zranené",
+                "syncHuntedBy": "Prenasledoval ho {name}",
+                "syncHunted": "Bolo prenasledované",
+                "syncFlood": "Muselo sa presunúť pre povodeň",
+                "syncHunger": "Muselo sa presunúť za potravou",
+                "syncLostContest": "Prehralo súboj"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

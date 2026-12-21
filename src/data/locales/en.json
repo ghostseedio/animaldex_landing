@@ -3975,7 +3975,17 @@
         "syncWarned": "Warned by friends: {count}",
         "syncStrikes": "Strikes: {count}",
         "syncTrialHelps": "A Trial helps it stay out of trouble, escape better and catch food better.",
-        "focusBy": "By {who}"
+        "focusBy": "By {who}",
+        "syncNotEnough": "Not enough recorded yet to tell how in sync it was",
+        "syncLevelOnly": "Level {level}",
+        "syncFightWith": "Got into a fight with the {name}",
+        "syncFight": "Got into a fight",
+        "syncHurt": "Was injured",
+        "syncHuntedBy": "Was hunted by the {name}",
+        "syncHunted": "Was hunted",
+        "syncFlood": "Had to move for a flood",
+        "syncHunger": "Had to move to find food",
+        "syncLostContest": "Lost a contest"
       },
       "post": {
         "friendOf": "{owner}'s {kind}",

@@ -2682,7 +2682,17 @@
                 "syncWarned": "仲間からの警告：{count}",
                 "syncStrikes": "狩りの成功：{count}",
                 "syncTrialHelps": "トライアルは、トラブルを避けたり、うまく逃げたり、上手に食べ物を捕まえたりする助けになります。",
-                "focusBy": "作者：{who}"
+                "focusBy": "作者：{who}",
+                "syncNotEnough": "リズムにどれだけ合っていたかを言えるほどの記録がまだありません",
+                "syncLevelOnly": "レベル{level}",
+                "syncFightWith": "{name}とケンカになった",
+                "syncFight": "ケンカになった",
+                "syncHurt": "ケガをした",
+                "syncHuntedBy": "{name}に追われた",
+                "syncHunted": "追われた",
+                "syncFlood": "洪水のため移動を余儀なくされた",
+                "syncHunger": "食べ物を探して移動せざるを得なかった",
+                "syncLostContest": "競い合いに負けた"
             },
             "post": {
                 "friendOf": "{owner}の{kind}",

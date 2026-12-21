@@ -2682,7 +2682,17 @@
                 "syncWarned": "Binalaan ng mga kaibigan: {count}",
                 "syncStrikes": "Matagumpay na atake: {count}",
                 "syncTrialHelps": "Tinutulungan ito ng isang Pagsubok na iwasan ang gulo, makatakas nang mas mahusay, at makahuli ng pagkain nang mas mahusay.",
-                "focusBy": "Ni {who}"
+                "focusBy": "Ni {who}",
+                "syncNotEnough": "Hindi pa sapat ang naitala para masabi kung gaano ito kasabay sa ritmo nito",
+                "syncLevelOnly": "Level {level}",
+                "syncFightWith": "Nakipag-away sa {name}",
+                "syncFight": "Nakipag-away",
+                "syncHurt": "Nasugatan",
+                "syncHuntedBy": "Hinabol ng {name}",
+                "syncHunted": "Hinabol",
+                "syncFlood": "Kinailangang lumipat dahil sa baha",
+                "syncHunger": "Kinailangang lumipat para maghanap ng pagkain",
+                "syncLostContest": "Natalo sa isang paligsahan"
             },
             "post": {
                 "friendOf": "{kind} ni {owner}",

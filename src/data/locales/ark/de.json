@@ -2682,7 +2682,17 @@
                 "syncWarned": "Von Freunden gewarnt: {count}",
                 "syncStrikes": "Jagderfolge: {count}",
                 "syncTrialHelps": "Eine Prüfung hilft ihm, Ärger zu vermeiden, besser zu fliehen und besser Beute zu fangen.",
-                "focusBy": "Von {who}"
+                "focusBy": "Von {who}",
+                "syncNotEnough": "Noch nicht genug aufgezeichnet, um zu sagen, wie im Takt es war",
+                "syncLevelOnly": "Level {level}",
+                "syncFightWith": "Geriet in eine Rauferei mit {name}",
+                "syncFight": "Geriet in eine Rauferei",
+                "syncHurt": "Wurde verletzt",
+                "syncHuntedBy": "Wurde von {name} gejagt",
+                "syncHunted": "Wurde gejagt",
+                "syncFlood": "Musste wegen einer Überschwemmung umziehen",
+                "syncHunger": "Musste umziehen, um Futter zu finden",
+                "syncLostContest": "Hat einen Rivalenkampf verloren"
             },
             "post": {
                 "friendOf": "{kind} von {owner}",

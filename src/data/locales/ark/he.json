@@ -2682,7 +2682,17 @@
                 "syncWarned": "הוזהר על ידי חברים: {count}",
                 "syncStrikes": "התקפות מוצלחות: {count}",
                 "syncTrialHelps": "ניסיון עוזר לו להתרחק מצרות, לברוח טוב יותר ולתפוס אוכל טוב יותר.",
-                "focusBy": "מאת {who}"
+                "focusBy": "מאת {who}",
+                "syncNotEnough": "עדיין לא נרשם מספיק כדי לדעת עד כמה הוא היה בסנכרון עם הקצב שלו",
+                "syncLevelOnly": "רמה {level}",
+                "syncFightWith": "הסתבך בקרב עם {name}",
+                "syncFight": "הסתבך בקרב",
+                "syncHurt": "נפצע",
+                "syncHuntedBy": "נרדף על ידי {name}",
+                "syncHunted": "נרדף",
+                "syncFlood": "נאלץ לעבור מקום בגלל שיטפון",
+                "syncHunger": "נאלץ לעבור מקום כדי למצוא מזון",
+                "syncLostContest": "הפסיד בתחרות"
             },
             "post": {
                 "friendOf": "{kind} של {owner}",

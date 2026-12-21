@@ -2682,7 +2682,17 @@
                 "syncWarned": "Avertizat de prieteni: {count}",
                 "syncStrikes": "Atacuri reușite: {count}",
                 "syncTrialHelps": "O Probă îl ajută să evite necazurile, să scape mai bine și să prindă mai bine hrana.",
-                "focusBy": "De {who}"
+                "focusBy": "De {who}",
+                "syncNotEnough": "Nu s-a înregistrat încă destul pentru a spune cât de în ritm a fost",
+                "syncLevelOnly": "Nivel {level}",
+                "syncFightWith": "S-a luat la bătaie cu {name}",
+                "syncFight": "S-a luat la bătaie",
+                "syncHurt": "A fost rănit",
+                "syncHuntedBy": "A fost urmărit de {name}",
+                "syncHunted": "A fost urmărit",
+                "syncFlood": "A trebuit să se mute din cauza unei inundații",
+                "syncHunger": "A trebuit să se mute ca să găsească hrană",
+                "syncLostContest": "A pierdut o dispută"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

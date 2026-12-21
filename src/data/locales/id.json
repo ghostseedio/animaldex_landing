@@ -3977,7 +3977,17 @@
         "syncWarned": "Diperingatkan teman: {count}",
         "syncStrikes": "Serangan berhasil: {count}",
         "syncTrialHelps": "Satu Uji Coba membantunya menghindari masalah, kabur dengan lebih baik, dan menangkap makanan dengan lebih baik.",
-        "focusBy": "Oleh {who}"
+        "focusBy": "Oleh {who}",
+        "syncNotEnough": "Belum cukup tercatat untuk mengatakan seberapa selaras dengan iramanya",
+        "syncLevelOnly": "Level {level}",
+        "syncFightWith": "Berkelahi dengan {name}",
+        "syncFight": "Berkelahi",
+        "syncHurt": "Terluka",
+        "syncHuntedBy": "Diburu oleh {name}",
+        "syncHunted": "Diburu",
+        "syncFlood": "Harus pindah karena banjir",
+        "syncHunger": "Harus pindah untuk mencari makanan",
+        "syncLostContest": "Kalah dalam sebuah persaingan"
       },
       "post": {
         "friendOf": "{kind} milik {owner}",

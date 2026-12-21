@@ -2682,7 +2682,17 @@
                 "syncWarned": "حذّره أصدقاؤه: {count}",
                 "syncStrikes": "الانقضاضات الناجحة: {count}",
                 "syncTrialHelps": "التجربة تساعده على تجنّب المتاعب، وعلى الهروب بشكل أفضل، وعلى اصطياد الطعام بشكل أفضل.",
-                "focusBy": "بقلم {who}"
+                "focusBy": "بقلم {who}",
+                "syncNotEnough": "لم يُسجَّل ما يكفي بعد لمعرفة مدى انسجامه مع إيقاعه",
+                "syncLevelOnly": "المستوى {level}",
+                "syncFightWith": "دخل في عراك مع {name}",
+                "syncFight": "دخل في عراك",
+                "syncHurt": "أُصيب",
+                "syncHuntedBy": "تعرّض للمطاردة من {name}",
+                "syncHunted": "تعرّض للمطاردة",
+                "syncFlood": "اضطر إلى الانتقال بسبب فيضان",
+                "syncHunger": "اضطر إلى الانتقال بحثًا عن الطعام",
+                "syncLostContest": "خسر مواجهة"
             },
             "post": {
                 "friendOf": "{kind} الخاص بـ{owner}",

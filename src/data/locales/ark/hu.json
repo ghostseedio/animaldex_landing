@@ -2682,7 +2682,17 @@
                 "syncWarned": "Barátok figyelmeztették: {count}",
                 "syncStrikes": "Sikeres támadások: {count}",
                 "syncTrialHelps": "Egy Próba segít neki elkerülni a bajt, jobban elmenekülni és jobban élelmet szerezni.",
-                "focusBy": "Szerző: {who}"
+                "focusBy": "Szerző: {who}",
+                "syncNotEnough": "Még nincs elég feljegyzés ahhoz, hogy megmondjuk, mennyire volt összhangban a ritmusával",
+                "syncLevelOnly": "Szint {level}",
+                "syncFightWith": "Verekedésbe keveredett vele: {name}",
+                "syncFight": "Verekedésbe keveredett",
+                "syncHurt": "Megsérült",
+                "syncHuntedBy": "Üldözte: {name}",
+                "syncHunted": "Üldözték",
+                "syncFlood": "Árvíz miatt el kellett költöznie",
+                "syncHunger": "Élelem keresése miatt el kellett költöznie",
+                "syncLostContest": "Elvesztett egy versengést"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

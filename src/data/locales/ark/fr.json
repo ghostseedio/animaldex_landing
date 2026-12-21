@@ -2682,7 +2682,17 @@
                 "syncWarned": "Prévenu par ses amis : {count}",
                 "syncStrikes": "Attaques réussies : {count}",
                 "syncTrialHelps": "Une Épreuve l’aide à éviter les ennuis, à mieux s’échapper et à mieux attraper sa nourriture.",
-                "focusBy": "Par {who}"
+                "focusBy": "Par {who}",
+                "syncNotEnough": "Pas encore assez d'enregistré pour dire à quel point il était en phase",
+                "syncLevelOnly": "Niveau {level}",
+                "syncFightWith": "Bagarre avec {name}",
+                "syncFight": "Une bagarre",
+                "syncHurt": "Blessure subie",
+                "syncHuntedBy": "Traqué par {name}",
+                "syncHunted": "Traqué",
+                "syncFlood": "A dû se déplacer à cause d'une inondation",
+                "syncHunger": "A dû se déplacer pour trouver de la nourriture",
+                "syncLostContest": "A perdu un affrontement"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

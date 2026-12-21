@@ -2682,7 +2682,17 @@
                 "syncWarned": "Gewaarschuwd door vrienden: {count}",
                 "syncStrikes": "Geslaagde aanvallen: {count}",
                 "syncTrialHelps": "Een Proef helpt het om uit de problemen te blijven, beter te ontsnappen en beter voedsel te vangen.",
-                "focusBy": "Door {who}"
+                "focusBy": "Door {who}",
+                "syncNotEnough": "Er is nog niet genoeg vastgelegd om te zeggen hoe goed het in zijn ritme zat",
+                "syncLevelOnly": "Level {level}",
+                "syncFightWith": "Raakte in gevecht met {name}",
+                "syncFight": "Raakte in gevecht",
+                "syncHurt": "Raakte gewond",
+                "syncHuntedBy": "Werd achternagezeten door {name}",
+                "syncHunted": "Werd achternagezeten",
+                "syncFlood": "Moest verhuizen vanwege een overstroming",
+                "syncHunger": "Moest verhuizen om voedsel te vinden",
+                "syncLostContest": "Verloor een krachtmeting"
             },
             "post": {
                 "friendOf": "{kind} van {owner}",

@@ -2682,7 +2682,17 @@
                 "syncWarned": "친구의 경고: {count}",
                 "syncStrikes": "사냥 성공: {count}",
                 "syncTrialHelps": "트라이얼은 위험을 피하고, 더 잘 도망치고, 먹이를 더 잘 잡도록 도와줘요.",
-                "focusBy": "작성자: {who}"
+                "focusBy": "작성자: {who}",
+                "syncNotEnough": "아직 기록이 충분하지 않아 리듬에 얼마나 맞았는지 알 수 없음",
+                "syncLevelOnly": "레벨 {level}",
+                "syncFightWith": "{name}와(과) 싸움",
+                "syncFight": "싸움이 벌어짐",
+                "syncHurt": "부상을 입음",
+                "syncHuntedBy": "{name}에게 쫓김",
+                "syncHunted": "쫓김",
+                "syncFlood": "홍수 때문에 이동해야 했음",
+                "syncHunger": "먹이를 찾아 이동해야 했음",
+                "syncLostContest": "경쟁에서 패함"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

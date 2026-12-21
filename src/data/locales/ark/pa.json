@@ -2682,7 +2682,17 @@
                 "syncWarned": "ਦੋਸਤਾਂ ਨੇ ਚੇਤਾਵਨੀ ਦਿੱਤੀ: {count}",
                 "syncStrikes": "ਸਫ਼ਲ ਹਮਲੇ: {count}",
                 "syncTrialHelps": "ਇੱਕ ਟ੍ਰਾਇਲ ਇਸ ਨੂੰ ਮੁਸੀਬਤ ਤੋਂ ਦੂਰ ਰਹਿਣ, ਬਿਹਤਰ ਬਚ ਨਿਕਲਣ ਅਤੇ ਬਿਹਤਰ ਖਾਣਾ ਫੜਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।",
-                "focusBy": "{who} ਵੱਲੋਂ"
+                "focusBy": "{who} ਵੱਲੋਂ",
+                "syncNotEnough": "ਇਹ ਆਪਣੀ ਲੈਅ ਨਾਲ ਕਿੰਨਾ ਮੇਲ ਖਾਂਦਾ ਸੀ, ਇਹ ਦੱਸਣ ਲਈ ਅਜੇ ਕਾਫ਼ੀ ਦਰਜ ਨਹੀਂ ਹੋਇਆ",
+                "syncLevelOnly": "ਪੱਧਰ {level}",
+                "syncFightWith": "{name} ਨਾਲ ਲੜਾਈ ਹੋਈ",
+                "syncFight": "ਲੜਾਈ ਹੋਈ",
+                "syncHurt": "ਜ਼ਖ਼ਮੀ ਹੋਇਆ",
+                "syncHuntedBy": "{name} ਨੇ ਇਸ ਦਾ ਪਿੱਛਾ ਕੀਤਾ",
+                "syncHunted": "ਇਸ ਦਾ ਪਿੱਛਾ ਕੀਤਾ ਗਿਆ",
+                "syncFlood": "ਹੜ੍ਹ ਕਾਰਨ ਥਾਂ ਬਦਲਣੀ ਪਈ",
+                "syncHunger": "ਭੋਜਨ ਲੱਭਣ ਲਈ ਥਾਂ ਬਦਲਣੀ ਪਈ",
+                "syncLostContest": "ਇੱਕ ਮੁਕਾਬਲਾ ਹਾਰ ਗਿਆ"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

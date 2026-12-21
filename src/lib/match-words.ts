@@ -296,6 +296,17 @@ export const MATCH_WORDS_EN = {
     syncAlarms: "Alarms: {count}",
     syncWarned: "Warned by friends: {count}",
     syncStrikes: "Strikes: {count}",
+    /** RHYTHM-HONEST (iOS ArkFocusExtrasCopy): no percent without a record to judge it on, and the hard moments said as they were. */
+    syncNotEnough: "Not enough recorded yet to tell how in sync it was",
+    syncLevelOnly: "Level {level}",
+    syncFightWith: "Got into a fight with the {name}",
+    syncFight: "Got into a fight",
+    syncHurt: "Was injured",
+    syncHuntedBy: "Was hunted by the {name}",
+    syncHunted: "Was hunted",
+    syncFlood: "Had to move for a flood",
+    syncHunger: "Had to move to find food",
+    syncLostContest: "Lost a contest",
     syncTrialHelps: "A Trial helps it stay out of trouble, escape better and catch food better.",
     /** WEB-PANEL (iOS IOS-PANEL 1+3): the header's owner line ("Yours" is aroundYours): "By @ada". */
     focusBy: "By {who}",

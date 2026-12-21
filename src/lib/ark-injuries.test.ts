@@ -6,8 +6,9 @@ import {ArkAroundRadar, arkAroundDotSpoken} from "@/components/ark/ark-around-ra
 import {ArkInjuryChips} from "@/components/ark/ark-injuries";
 import {ArkLifetimeBar} from "@/components/ark/ark-lifetime-bar";
 import {
-    arkInjuryCanSupport, arkInjuryTone, arkLifeSegments, decodeArkAroundMe, decodeArkInjuries, decodeArkInjurySupport, type ArkAround, type ArkAroundDot
+    arkInjuryCanSupport, arkInjuryTone, arkLifeSegments, decodeArkAroundMe, decodeArkInjuries, decodeArkInjuryCare, decodeArkInjurySupport, type ArkAround, type ArkAroundDot
 } from "@/lib/ark-around-me";
+import {lookAfterInjury} from "@/lib/ark-injury-care";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
 
 // INJURIES on the web (lane INJURIES, 2026-12-19): `ark-around-me`'s new optional keys (docs/ark/injuries.md) decoded and drawn.
@@ -47,7 +48,10 @@ test("decodes the injuries block: open ones with their chips and lines, the heal
     assert.deepEqual(read.healed, ["tail"]);
     assert.deepEqual(read.now, {pace: 0.3, vision: 0.4, hunt: 0.02, fear: 1});
     assert.equal(read.lifeLine, "Its injuries took about 2.4 real days off its life.");
-    assert.deepEqual(read.support, {can: true, done: false, button: "Look after it", doneText: "You looked after it today.", note: "Rest and care help it heal sooner."});
+    assert.deepEqual(read.support, {
+        can: true, done: false, button: "Look after it", doneText: "You looked after it today.", note: "Rest and care help it heal sooner.",
+        effect: null, healsNow: null, careLine: null, restLine: null, trialNote: null
+    });
     assert.equal(arkInjuryTone(read.open[0]), "healing");
     assert.equal(arkInjuryTone(read.open[1]), "lasting");
 });
@@ -152,4 +156,68 @@ test("match-3: the radar's hurt word may come alone (the focused animal itself i
     const dot: ArkAroundDot = {id: "a1", speciesProfileId: null, kindName: "Bank Vole", name: null, captureId: null, isOwn: false, relation: "prey", tie: null, distanceM: 19, bearingDeg: 90, withinReach: true, isFar: false, count: 1, hurt: true};
     const html = renderToStaticMarkup(createElement(ArkAroundRadar, {around: {viewM: 120, reachM: 60, discM: 8, dots: [dot]}, words, locale: "en", hurtWord: read.radarWord ?? null}));
     assert.match(html, /data-testid="ark-around-hurt"[^>]*><circle[^>]*fill="#E0533F"/);
+});
+
+// CHAT-ARK-MEMORY phase 2 on the web (iOS ArkInjurySupport / ArkInjuryCareWire): "Look after it" is a real act with a visible effect.
+
+test("the support block reads the care effect, the counts and a Trial that counted (each optional: an older server sends none)", () => {
+    const care = {
+        ...injuries,
+        support: {
+            can: true, done: false, button: "Look after it", done_text: "You looked after it today.", note: "Rest and care help it heal sooner.",
+            effect: "Heals in about 9 hours \u2192 about 5 hours", heals_now: "Now heals in about 5 hours", care_line: "Cared for 1 of 2 days", rest_line: "Rested 0 of 3 times",
+            trial_note: "A Trial you did today counted as care."
+        }
+    };
+    const support = decodeArkInjuries(care)?.support;
+    assert.equal(support?.effect, "Heals in about 9 hours \u2192 about 5 hours");
+    assert.equal(support?.healsNow, "Now heals in about 5 hours");
+    assert.equal(support?.careLine, "Cared for 1 of 2 days");
+    assert.equal(support?.restLine, "Rested 0 of 3 times");
+    assert.equal(support?.trialNote, "A Trial you did today counted as care.");
+    assert.equal(arkInjuryCanSupport(decodeArkInjuries(care)), true);
+});
+
+test("ark-injury-care's answer: the effect, the heal time now, the counts and 'lying down to rest'; a refusal keeps its code; junk is none", () => {
+    assert.deepEqual(
+        decodeArkInjuryCare({ok: true, new: true, effect: "Heals in about 9 hours \u2192 about 5 hours", heals_now: "Now heals in about 5 hours", care_line: "Cared for 1 of 2 days", rest_line: "Rested 1 of 3 times", resting: true, resting_text: "It's lying down to rest", thanked: true}),
+        {ok: true, code: null, isNew: true, effect: "Heals in about 9 hours \u2192 about 5 hours", healsNow: "Now heals in about 5 hours", careLine: "Cared for 1 of 2 days", restLine: "Rested 1 of 3 times", restingText: "It's lying down to rest"}
+    );
+    assert.deepEqual(decodeArkInjuryCare({ok: true}), {ok: true, code: null, isNew: false, effect: null, healsNow: null, careLine: null, restLine: null, restingText: null});
+    assert.equal(decodeArkInjuryCare({ok: false, code: "nothing_to_heal"})?.code, "nothing_to_heal");
+    assert.equal(decodeArkInjuryCare({ok: false}), null);
+    assert.equal(decodeArkInjuryCare("junk"), null);
+    assert.equal(decodeArkInjuryCare(null), null);
+});
+
+const reply = (body: unknown, ok = true) => Promise.resolve({ok, json: () => Promise.resolve(body)});
+
+test("Look after it calls the care function first, shows its answer, and falls back to ark_injury_support_v1 on any error", async () => {
+    const calls: string[] = [];
+    const plain = (data: unknown, error: unknown = null) => (id: string) => { calls.push(`plain ${id}`); return Promise.resolve({data, error}); };
+    // The function answers: no fallback.
+    const full = await lookAfterInjury("ABC-1", {
+        care: (id) => { calls.push(`care ${id}`); return reply({ok: true, new: true, effect: "Heals in about 9 hours \u2192 about 5 hours", resting_text: "It's lying down to rest"}); },
+        plain: plain({ok: true})
+    });
+    assert.equal(full?.ok, true);
+    assert.equal(full?.effect, "Heals in about 9 hours \u2192 about 5 hours");
+    assert.equal(full?.restingText, "It's lying down to rest");
+    assert.deepEqual(calls, ["care abc-1"]);
+    // A refusal with a code is the answer: not retried on the plain path.
+    calls.length = 0;
+    const refused = await lookAfterInjury("abc", {care: () => reply({ok: false, code: "nothing_to_heal"}), plain: plain({ok: true})});
+    assert.deepEqual([refused?.ok, refused?.code], [false, "nothing_to_heal"]);
+    assert.deepEqual(calls, []);
+    // A server without the function (502 / 404), a thrown fetch, an unreadable body: the plain care day.
+    for (const care of [() => reply({ok: false, unavailable: true}, false), () => Promise.reject(new Error("offline")), () => reply("junk"), () => reply(null)]) {
+        calls.length = 0;
+        const fell = await lookAfterInjury("abc", {care, plain: plain({ok: true, new: true})});
+        assert.deepEqual([fell?.ok, fell?.effect, fell?.restingText], [true, null, null]);
+        assert.deepEqual(calls, ["plain abc"]);
+    }
+    // Both fail: nothing to show (the button says it could not).
+    assert.equal(await lookAfterInjury("abc", {care: () => Promise.reject(new Error("x")), plain: plain(null, new Error("rpc"))}), null);
+    assert.equal(await lookAfterInjury("abc", {care: () => Promise.reject(new Error("x")), plain: () => Promise.reject(new Error("rpc"))}), null);
+    assert.equal((await lookAfterInjury("abc", {care: () => Promise.reject(new Error("x")), plain: plain({ok: false, code: "not_yours"})}))?.ok, false);
 });

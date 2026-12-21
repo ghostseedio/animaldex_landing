@@ -9,7 +9,7 @@
  *   owner      the header's "Yours" / "By @ada" (iOS `ArkFocusPanel.ownerLine`)
  */
 
-import {arkAroundBroodAsBrood, type ArkAroundBrood, type ArkOldAge, type ArkRhythmSync} from "@/lib/ark-around-me";
+import {arkAroundBroodAsBrood, type ArkAroundBrood, type ArkOldAge, type ArkRhythmSync, type ArkSyncHard} from "@/lib/ark-around-me";
 import {arkBroodCardLine, arkBroodWords, fillBroodWords, type ArkBroodCardLine, type ArkBroodWords} from "@/lib/ark-broods";
 import {arkCareSpan} from "@/lib/ark-care-gifts";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -79,7 +79,11 @@ export function arkOldAgeShowsHabit(old: Pick<ArkOldAge, "now" | "habit">): bool
 
 // -- In sync with its kind's rhythm -----------------------------------------------------------------------------------------------
 
-export type ArkSyncWords = Pick<MatchWords, "syncIn" | "syncLevelIn" | "syncCalm" | "syncOffBecause" | "syncEscapes" | "syncAlarms" | "syncWarned" | "syncStrikes">;
+export type ArkSyncWords = Pick<
+    MatchWords,
+    | "syncIn" | "syncLevelIn" | "syncCalm" | "syncOffBecause" | "syncEscapes" | "syncAlarms" | "syncWarned" | "syncStrikes"
+    | "syncNotEnough" | "syncLevelOnly" | "syncFightWith" | "syncFight" | "syncHurt" | "syncHuntedBy" | "syncHunted" | "syncFlood" | "syncHunger" | "syncLostContest"
+>;
 
 /** "In sync 64%", or with its card's level "Level 16 · in sync 64%". */
 export function arkSyncHeadline(score: number, level: number | null, words: ArkSyncWords, locale: string): string {
@@ -87,16 +91,48 @@ export function arkSyncHeadline(score: number, level: number | null, words: ArkS
     return level === null ? say(words.syncIn, {percent}) : say(words.syncLevelIn, {level: level.toLocaleString(locale || "en"), percent});
 }
 
-/** "Off its rhythm: Escapes: 2 · Alarms: 3 · Warned by friends: 4 · Strikes: 1": what the day held, the interruptions first; a calm day says so. */
-export function arkSyncWhy(sync: Pick<ArkRhythmSync, "off" | "escapes" | "alarms" | "warned" | "strikes">, words: ArkSyncWords, locale: string): string {
-    if (sync.off.length === 0) return words.syncCalm;
+/** RHYTHM-HONEST: too little recorded for a percent (the Level is still said, with the words for it); never "in sync 100%". */
+export function arkSyncNotEnough(sync: Pick<ArkRhythmSync, "score" | "reason">): boolean {
+    return sync.score === null && sync.reason === "not_enough";
+}
+
+/** "Level 11": its card's level when there is no percent to put it beside. */
+export function arkSyncLevelOnly(level: number, words: ArkSyncWords, locale: string): string {
+    return say(words.syncLevelOnly, {level: level.toLocaleString(locale || "en")});
+}
+
+/** One hard moment as a sentence ("Got into a fight with the Russian Tortoise"), repeated ones with " ×2"; null for a word this build does not know. */
+export function arkSyncHardLine(hard: Pick<ArkSyncHard, "what" | "count" | "name">, words: ArkSyncWords, locale: string): string | null {
+    const named = (withName: string, without: string) => (hard.name ? say(withName, {name: hard.name}) : without);
+    let line: string;
+    switch (hard.what) {
+        case "fight": line = named(words.syncFightWith, words.syncFight); break;
+        case "hurt": line = words.syncHurt; break;
+        case "hunted": line = named(words.syncHuntedBy, words.syncHunted); break;
+        case "flood": line = words.syncFlood; break;
+        case "hunger": line = words.syncHunger; break;
+        case "lost_contest": line = words.syncLostContest; break;
+        default: return null;
+    }
+    return hard.count > 1 ? `${line} \u00d7${hard.count.toLocaleString(locale || "en")}` : line;
+}
+
+/**
+ * "Off its rhythm: Got into a fight with the Russian Tortoise · Was injured · Escapes: 2 · Alarms: 3": what the day held, the hard moments and
+ * interruptions first. A calm day is said only when there was record enough to say so (a score) and nothing broke the rhythm; with too little
+ * recorded and nothing off there is no line at all (RHYTHM-HONEST), and never "A calm day" over a fight.
+ */
+export function arkSyncWhy(
+    sync: Pick<ArkRhythmSync, "off" | "escapes" | "alarms" | "warned" | "strikes" | "hard" | "score">, words: ArkSyncWords, locale: string
+): string | null {
+    if (sync.off.length === 0) return sync.score !== null ? words.syncCalm : null;
     const n = (value: number) => value.toLocaleString(locale || "en");
-    const parts: string[] = [];
+    const parts: string[] = sync.hard.flatMap((hard) => arkSyncHardLine(hard, words, locale) ?? []);
     if (sync.escapes > 0) parts.push(say(words.syncEscapes, {count: n(sync.escapes)}));
     if (sync.alarms > 0) parts.push(say(words.syncAlarms, {count: n(sync.alarms)}));
     if (sync.warned > 0) parts.push(say(words.syncWarned, {count: n(sync.warned)}));
     if (sync.strikes > 0) parts.push(say(words.syncStrikes, {count: n(sync.strikes)}));
-    return say(words.syncOffBecause, {parts: parts.join(" \u00b7 ")});
+    return parts.length ? say(words.syncOffBecause, {parts: parts.join(" \u00b7 ")}) : null;
 }
 
 /** The headline's colour: neon from 90% in sync, amber from 70%, else red (iOS `ArkFocusSyncSummary.tint`). */

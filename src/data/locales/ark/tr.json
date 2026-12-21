@@ -2682,7 +2682,17 @@
                 "syncWarned": "Arkadaşları uyardı: {count}",
                 "syncStrikes": "Başarılı saldırılar: {count}",
                 "syncTrialHelps": "Bir Deneme, belaya bulaşmamasına, daha iyi kaçmasına ve yiyeceği daha iyi yakalamasına yardımcı olur.",
-                "focusBy": "Yazan: {who}"
+                "focusBy": "Yazan: {who}",
+                "syncNotEnough": "Ritmine ne kadar uyduğunu söyleyecek kadar kayıt henüz yok",
+                "syncLevelOnly": "Seviye {level}",
+                "syncFightWith": "{name} ile kavgaya tutuştu",
+                "syncFight": "Kavgaya tutuştu",
+                "syncHurt": "Yaralandı",
+                "syncHuntedBy": "{name} tarafından kovalandı",
+                "syncHunted": "Kovalandı",
+                "syncFlood": "Sel yüzünden yer değiştirmek zorunda kaldı",
+                "syncHunger": "Yiyecek bulmak için yer değiştirmek zorunda kaldı",
+                "syncLostContest": "Bir mücadeleyi kaybetti"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

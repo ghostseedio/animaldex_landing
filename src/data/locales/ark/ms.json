@@ -2682,7 +2682,17 @@
                 "syncWarned": "Diberi amaran oleh kawan: {count}",
                 "syncStrikes": "Serangan berjaya: {count}",
                 "syncTrialHelps": "Satu Percubaan membantunya mengelak masalah, melarikan diri dengan lebih baik dan menangkap makanan dengan lebih baik.",
-                "focusBy": "Oleh {who}"
+                "focusBy": "Oleh {who}",
+                "syncNotEnough": "Belum cukup direkodkan untuk menyatakan sejauh mana ia seiring dengan iramanya",
+                "syncLevelOnly": "Tahap {level}",
+                "syncFightWith": "Bergaduh dengan {name}",
+                "syncFight": "Bergaduh",
+                "syncHurt": "Cedera",
+                "syncHuntedBy": "Dikejar oleh {name}",
+                "syncHunted": "Dikejar",
+                "syncFlood": "Terpaksa berpindah kerana banjir",
+                "syncHunger": "Terpaksa berpindah untuk mencari makanan",
+                "syncLostContest": "Kalah dalam sesuatu pertandingan"
             },
             "post": {
                 "friendOf": "{kind} milik {owner}",

@@ -13,7 +13,7 @@ import {useEffect, useState} from "react";
 import {arkDayEventWord} from "@/components/ark/ark-day-track";
 import {FocusGlyph, FocusRow} from "@/components/ark/ark-focus-parts";
 import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm, type ArkRhythmSync} from "@/lib/ark-around-me";
-import {arkSyncGeometry, arkSyncHeadline, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
+import {arkSyncGeometry, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
 import type {MatchWords} from "@/lib/match-words";
 
 const LIVE = "#7CC4FF";
@@ -121,11 +121,15 @@ export function ArkFocusLiveRhythm({rhythm, speciesProfileId, words, locale}: {r
 
 /**
  * IOS-PANEL (iOS `ArkFocusSyncSummary`): "Level 16 · in sync 64%", why ("Off its rhythm: Alarms: 3 · Escapes: 2") and how to improve it (a Trial: its
- * owner's own animal only). Asleep all day (lying up, or its season): nothing to score.
+ * owner's own animal only). RHYTHM-HONEST: with too little recorded there is no percent ("Not enough recorded yet to tell how in sync it was", the Level
+ * still said, and anything that did break its rhythm named); asleep all day (lying up, or its season): nothing to score.
  */
 export function ArkFocusSyncSummary({sync, level, isMine, words, locale}: {sync: ArkRhythmSync; level: number | null; isMine: boolean; words: MatchWords; locale: string}) {
     const tone = arkSyncTone(sync.score);
     const tint = SYNC_TONE[tone];
+    const notEnough = arkSyncNotEnough(sync);
+    const why = sync.score !== null || notEnough ? arkSyncWhy(sync, words, locale) : null;
+    const tip = isMine && sync.off.length > 0 ? <p className="text-[13px] font-semibold leading-[18px]" style={{color: SD}} data-testid="ark-focus-in-sync-tip">{words.syncTrialHelps}</p> : null;
     return (
         <div className="flex flex-col gap-1.5" data-testid="ark-focus-in-sync" data-tone={tone}>
             {sync.score !== null ? (
@@ -134,8 +138,20 @@ export function ArkFocusSyncSummary({sync, level, isMine, words, locale}: {sync:
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tone === "bad" ? "M12 4l9 16H3zM12 10v4M12 17v.5" : tone === "good" ? "M2 12h4l3-7 4 14 3-7h6" : "M2 12h5l2-4 3 8 2-4h8"} /></svg>
                         <span data-testid="ark-focus-in-sync-score">{arkSyncHeadline(sync.score, level, words, locale)}</span>
                     </p>
-                    <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-focus-in-sync-why">{arkSyncWhy(sync, words, locale)}</p>
-                    {isMine && sync.off.length > 0 ? <p className="text-[13px] font-semibold leading-[18px]" style={{color: SD}} data-testid="ark-focus-in-sync-tip">{words.syncTrialHelps}</p> : null}
+                    {why ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-focus-in-sync-why">{why}</p> : null}
+                    {tip}
+                </>
+            ) : notEnough ? (
+                <>
+                    {level !== null ? (
+                        <p className="flex items-center gap-2 text-[15px] font-extrabold leading-5 text-white">
+                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-white/65" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12h5l2-4 3 8 2-4h8" /></svg>
+                            <span data-testid="ark-focus-in-sync-level">{arkSyncLevelOnly(level, words, locale)}</span>
+                        </p>
+                    ) : null}
+                    <p className="text-[13px] font-semibold leading-[18px] text-white/65" data-testid="ark-focus-in-sync-not-enough">{words.syncNotEnough}</p>
+                    {why ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-focus-in-sync-why">{why}</p> : null}
+                    {tip}
                 </>
             ) : (
                 <p className="text-[13px] font-semibold leading-[18px] text-white/65" data-testid="ark-focus-in-sync-asleep">{words.focusAsleepAllDay}</p>
@@ -151,7 +167,9 @@ export function ArkFocusSyncSummary({sync, level, isMine, words, locale}: {sync:
 export function ArkFocusSyncChart({rhythm, sync, words, locale}: {rhythm: ArkLiveRhythm; sync: ArkRhythmSync; words: MatchWords; locale: string}) {
     const geometry = arkSyncGeometry(sync, rhythm.asleep, W, SYNC_H);
     if (!geometry) return null;
-    const summary = [words.focusLiveTitle, words.syncKind, sync.score !== null ? arkSyncHeadline(sync.score, null, words, locale) : null, arkSyncWhy(sync, words, locale)].filter(Boolean).join(". ");
+    const summary = [
+        words.focusLiveTitle, words.syncKind, sync.score !== null ? arkSyncHeadline(sync.score, null, words, locale) : arkSyncNotEnough(sync) ? words.syncNotEnough : null, arkSyncWhy(sync, words, locale)
+    ].filter(Boolean).join(". ");
     return (
         <div role="img" aria-label={summary} data-testid="ark-focus-sync-chart">
             <div className="relative w-full bg-white/[0.03]" style={{height: SYNC_H}}>

@@ -2682,7 +2682,17 @@
                 "syncWarned": "Varslet av venner: {count}",
                 "syncStrikes": "Vellykkede angrep: {count}",
                 "syncTrialHelps": "En Prøve hjelper dyret med å holde seg unna trøbbel, rømme bedre og fange mat bedre.",
-                "focusBy": "Av {who}"
+                "focusBy": "Av {who}",
+                "syncNotEnough": "Det er ikke registrert nok ennå til å si hvor godt det fulgte rytmen sin",
+                "syncLevelOnly": "Nivå {level}",
+                "syncFightWith": "Havnet i slåsskamp med {name}",
+                "syncFight": "Havnet i slåsskamp",
+                "syncHurt": "Ble skadet",
+                "syncHuntedBy": "Ble jaget av {name}",
+                "syncHunted": "Ble jaget",
+                "syncFlood": "Måtte flytte seg på grunn av en flom",
+                "syncHunger": "Måtte flytte seg for å finne mat",
+                "syncLostContest": "Tapte en kamp"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

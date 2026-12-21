@@ -2682,7 +2682,17 @@
                 "syncWarned": "Avisat pels amics: {count}",
                 "syncStrikes": "Atacs reeixits: {count}",
                 "syncTrialHelps": "Una Prova l'ajuda a evitar problemes, a fugir millor i a aconseguir millor el menjar.",
-                "focusBy": "Per {who}"
+                "focusBy": "Per {who}",
+                "syncNotEnough": "Encara no hi ha prou registrat per saber fins a quin punt seguia el seu ritme",
+                "syncLevelOnly": "Nivell {level}",
+                "syncFightWith": "Es va barallar amb {name}",
+                "syncFight": "Es va barallar",
+                "syncHurt": "Es va ferir",
+                "syncHuntedBy": "Va ser perseguit per {name}",
+                "syncHunted": "Va ser perseguit",
+                "syncFlood": "Va haver de moure's per una inundació",
+                "syncHunger": "Va haver de moure's per trobar menjar",
+                "syncLostContest": "Va perdre un enfrontament"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

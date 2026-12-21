@@ -2682,7 +2682,17 @@
                 "syncWarned": "เพื่อนเตือน: {count}",
                 "syncStrikes": "ล่าสำเร็จ: {count}",
                 "syncTrialHelps": "การทดสอบช่วยให้มันอยู่ห่างจากปัญหา หนีได้ดีขึ้น และจับอาหารได้ดีขึ้น",
-                "focusBy": "โดย {who}"
+                "focusBy": "โดย {who}",
+                "syncNotEnough": "ยังบันทึกไม่มากพอที่จะบอกได้ว่ามันเข้ากับจังหวะของมันแค่ไหน",
+                "syncLevelOnly": "เลเวล {level}",
+                "syncFightWith": "ต่อสู้กับ {name}",
+                "syncFight": "ต่อสู้กัน",
+                "syncHurt": "ได้รับบาดเจ็บ",
+                "syncHuntedBy": "ถูก {name} ไล่ล่า",
+                "syncHunted": "ถูกไล่ล่า",
+                "syncFlood": "ต้องย้ายที่เพราะน้ำท่วม",
+                "syncHunger": "ต้องย้ายที่เพื่อหาอาหาร",
+                "syncLostContest": "แพ้การแข่งขัน"
             },
             "post": {
                 "friendOf": "{kind}ของ{owner}",

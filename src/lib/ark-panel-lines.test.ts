@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import React, {createElement} from "react";
@@ -10,7 +10,8 @@ import {decodeArkAroundMe, decodeArkOldAge, decodeArkSurvival, decodeRhythmSync,
 import {ARK_FOCUS_SECTIONS, arkFocusSubtitle} from "@/lib/ark-focus";
 import {
     arkAroundDayNow, arkBroodFamilyParts, arkBroodNextStep, arkBroodPanelLine, arkBroodStageHead, arkBroodCountWords, arkFocusOwnerLine, arkFocusOwnerWho, arkOldAgeHabit,
-    arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone, arkSyncGeometry, arkSyncHeadline, arkSyncTone, arkSyncWhy
+    arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone, arkSyncGeometry, arkSyncHardLine, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough,
+    arkSyncTone, arkSyncWhy
 } from "@/lib/ark-panel-lines";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
@@ -161,6 +162,84 @@ test("the summary says level and share in sync, why, and the Trial tip for its o
     const asleep = renderToStaticMarkup(createElement(ArkFocusSyncSummary, {sync: decodeRhythmSync(syncRaw({score: null}), 48) as ArkRhythmSync, level: 3, isMine: true, words: W, locale: "en"}));
     assert.ok(asleep.includes(W.focusAsleepAllDay));
     assert.doesNotMatch(asleep, /ark-focus-in-sync-score/);
+});
+
+// -- RHYTHM-HONEST (iOS ArkRhythmSyncTests: tooLittleRecordedHasNoPercentAndNoCalmDay, fightsInjuriesAndPerilsAreOffItsRhythmAndNamed) ------------------
+
+test("RHYTHM-HONEST: too little recorded has no percent and no calm-day line; asleep all day is its own reason; an older server reads as before", () => {
+    const none = decodeRhythmSync(syncRaw({score: null, reason: "not_enough", recorded_slots: 0}), 48) as ArkRhythmSync;
+    assert.equal(none.score, null);
+    assert.equal(none.reason, "not_enough");
+    assert.equal(none.recordedSlots, 0);
+    assert.equal(arkSyncNotEnough(none), true);
+    assert.equal(arkSyncWhy(none, W, "en"), null, "no record at all: no calm-day line either");
+    const asleep = decodeRhythmSync(syncRaw({score: null, reason: "asleep"}), 48) as ArkRhythmSync;
+    assert.deepEqual([asleep.reason, arkSyncNotEnough(asleep)], ["asleep", false]);
+    assert.equal(decodeRhythmSync(syncRaw({score: null}), 48)?.reason, null, "an older server sends no reason");
+    assert.equal(decodeRhythmSync(syncRaw({score: null, reason: "nonsense"}), 48)?.reason, null);
+    assert.equal(arkSyncLevelOnly(11, W, "en"), "Level 11");
+    // The summary: the Level without a percent, the words for it, nothing that says in sync.
+    const html = renderToStaticMarkup(createElement(ArkFocusSyncSummary, {sync: none, level: 11, isMine: true, words: W, locale: "en"}));
+    assert.ok(html.includes("Level 11"));
+    assert.ok(html.includes(W.syncNotEnough));
+    assert.doesNotMatch(html, /in sync \d|A calm day|ark-focus-in-sync-score|ark-focus-in-sync-tip|ark-focus-in-sync-why/);
+    // Not the owner's own animal, no level: only the words.
+    const other = renderToStaticMarkup(createElement(ArkFocusSyncSummary, {sync: none, level: null, isMine: false, words: W, locale: "en"}));
+    assert.ok(other.includes(W.syncNotEnough));
+    assert.doesNotMatch(other, /ark-focus-in-sync-level/);
+});
+
+test("RHYTHM-HONEST: the owner's iguana: a fight with a Russian Tortoise and an injury are off its rhythm, named, and never 'a calm day'", () => {
+    const hard = [
+        {what: "fight", count: 1, species_profile_id: "7c55f6e4-375a-4852-b2ca-fbb5ba50ee9c", name: "Russian Tortoise"},
+        {what: "hurt", count: 1},
+        {what: "hunted", count: 2, name: "Red Fox"},
+        {what: "flood", count: 1},
+        {what: "hunger", count: 1},
+        {what: "lost_contest", count: 1},
+        {what: "mystery", count: 1},
+        {count: 3},
+        "junk"
+    ];
+    const day = decodeRhythmSync(syncRaw({off: [3], score: null, reason: "not_enough", recorded_slots: 1, hard}), 48) as ArkRhythmSync;
+    assert.equal(day.hard.length, 7);
+    assert.deepEqual(day.hard[0], {what: "fight", count: 1, name: "Russian Tortoise"});
+    assert.equal(day.hard[1].name, null);
+    assert.equal(day.hard[2].count, 2);
+    const line = arkSyncWhy(day, W, "en") as string;
+    assert.ok(line.startsWith("Off its rhythm: Got into a fight with the Russian Tortoise \u00b7 Was injured \u00b7 Was hunted by the Red Fox \u00d72"));
+    for (const part of [W.syncFlood, W.syncHunger, W.syncLostContest]) assert.ok(line.includes(part), part);
+    assert.ok(!line.includes(W.syncCalm));
+    // Unnamed: the plain words; a word this build does not know is left out.
+    assert.equal(arkSyncHardLine({what: "fight", count: 1, name: null}, W, "en"), W.syncFight);
+    assert.equal(arkSyncHardLine({what: "hunted", count: 1, name: null}, W, "en"), W.syncHunted);
+    assert.equal(arkSyncHardLine({what: "mystery", count: 1, name: null}, W, "en"), null);
+    const odd = decodeRhythmSync(syncRaw({off: [3], score: null, reason: "not_enough", hard: [{what: "mystery", count: 1}]}), 48) as ArkRhythmSync;
+    assert.equal(arkSyncWhy(odd, W, "en"), null, "an off day with nothing sayable has no line, never a calm day");
+    // With record enough the same fight is in the score and its why line; a calm day is said only then.
+    const scored = decodeRhythmSync(syncRaw({off: [3], score: 0.96, hard: [hard[0]]}), 48) as ArkRhythmSync;
+    assert.equal(arkSyncWhy(scored, W, "en"), "Off its rhythm: Got into a fight with the Russian Tortoise");
+    // The summary says it, with the Level and without a percent; the Trial tip is its owner's.
+    const html = renderToStaticMarkup(createElement(ArkFocusSyncSummary, {sync: day, level: 11, isMine: true, words: W, locale: "en"}));
+    assert.ok(html.includes("Level 11") && html.includes(W.syncNotEnough) && html.includes("Got into a fight with the Russian Tortoise"));
+    assert.ok(html.includes(W.syncTrialHelps));
+    assert.doesNotMatch(html, /A calm day|ark-focus-in-sync-score/);
+    const theirs = renderToStaticMarkup(createElement(ArkFocusSyncSummary, {sync: day, level: null, isMine: false, words: W, locale: "en"}));
+    assert.doesNotMatch(theirs, /ark-focus-in-sync-tip/);
+});
+
+test("RHYTHM-HONEST: the words exist in all 45 languages with their placeholders", () => {
+    const keys = ["syncNotEnough", "syncLevelOnly", "syncFightWith", "syncFight", "syncHurt", "syncHuntedBy", "syncHunted", "syncFlood", "syncHunger", "syncLostContest"] as const;
+    const files = ["en", "id", ...readdirSync(path.join(process.cwd(), "src/data/locales/ark")).map((name) => name.replace(/\.json$/, ""))];
+    assert.equal(files.length, 45);
+    for (const lang of files) {
+        const file = lang === "en" || lang === "id" ? `src/data/locales/${lang}.json` : `src/data/locales/ark/${lang}.json`;
+        const match = (JSON.parse(read(file)) as {companions: {ark: {match: Record<string, string>}}}).companions.ark.match;
+        for (const key of keys) {
+            assert.ok(typeof match[key] === "string" && match[key].length > 0, `${lang}.${key}`);
+            assert.deepEqual((match[key].match(/\{\w+\}/g) ?? []).sort(), (W[key].match(/\{\w+\}/g) ?? []).sort(), `${lang}.${key} placeholders`);
+        }
+    }
 });
 
 test("'Its day' is the rhythm chart's now for a kind with a cycle: it is not drawn twice, and the kind's sample-day lines go with it", () => {

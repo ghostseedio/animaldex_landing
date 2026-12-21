@@ -2682,7 +2682,17 @@
                 "syncWarned": "هشدار از دوستان: {count}",
                 "syncStrikes": "شکارهای موفق: {count}",
                 "syncTrialHelps": "یک آزمون به او کمک می‌کند از دردسر دور بماند، بهتر فرار کند و بهتر غذا شکار کند.",
-                "focusBy": "از {who}"
+                "focusBy": "از {who}",
+                "syncNotEnough": "هنوز به‌اندازهٔ کافی ثبت نشده تا بتوان گفت چقدر با ریتمش هماهنگ بوده",
+                "syncLevelOnly": "سطح {level}",
+                "syncFightWith": "با {name} درگیر شد",
+                "syncFight": "درگیر شد",
+                "syncHurt": "زخمی شد",
+                "syncHuntedBy": "{name} دنبالش کرد",
+                "syncHunted": "تعقیب شد",
+                "syncFlood": "به‌خاطر سیل مجبور شد جابه‌جا شود",
+                "syncHunger": "برای پیدا کردن غذا مجبور شد جابه‌جا شود",
+                "syncLostContest": "در یک رقابت شکست خورد"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

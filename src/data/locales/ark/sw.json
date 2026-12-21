@@ -2682,7 +2682,17 @@
                 "syncWarned": "Alionywa na marafiki: {count}",
                 "syncStrikes": "Mashambulizi yaliyofaulu: {count}",
                 "syncTrialHelps": "Jaribio humsaidia kuepuka matatizo, kutoroka vizuri zaidi na kukamata chakula vizuri zaidi.",
-                "focusBy": "Na {who}"
+                "focusBy": "Na {who}",
+                "syncNotEnough": "Bado hakuna rekodi za kutosha kusema ilikuwa sambamba kiasi gani na mdundo wake",
+                "syncLevelOnly": "Kiwango {level}",
+                "syncFightWith": "Alipigana na {name}",
+                "syncFight": "Alipigana",
+                "syncHurt": "Alijeruhiwa",
+                "syncHuntedBy": "Alifukuzwa na {name}",
+                "syncHunted": "Alifukuzwa",
+                "syncFlood": "Ililazimika kuhama kwa sababu ya mafuriko",
+                "syncHunger": "Ililazimika kuhama kutafuta chakula",
+                "syncLostContest": "Alishindwa katika ushindani"
             },
             "post": {
                 "friendOf": "{kind} wa {owner}",

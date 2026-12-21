@@ -2682,7 +2682,17 @@
                 "syncWarned": "Ostrzeżony przez przyjaciół: {count}",
                 "syncStrikes": "Udane ataki: {count}",
                 "syncTrialHelps": "Próba pomaga mu unikać kłopotów, lepiej uciekać i lepiej zdobywać pożywienie.",
-                "focusBy": "Autor: {who}"
+                "focusBy": "Autor: {who}",
+                "syncNotEnough": "Zapisano jeszcze za mało, by powiedzieć, jak bardzo trzymało się swojego rytmu",
+                "syncLevelOnly": "Poziom {level}",
+                "syncFightWith": "Wdało się w bójkę z {name}",
+                "syncFight": "Wdało się w bójkę",
+                "syncHurt": "Zostało ranne",
+                "syncHuntedBy": "Ścigał je {name}",
+                "syncHunted": "Było ścigane",
+                "syncFlood": "Musiało się przenieść z powodu powodzi",
+                "syncHunger": "Musiało się przenieść, by znaleźć jedzenie",
+                "syncLostContest": "Przegrało rywalizację"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",
