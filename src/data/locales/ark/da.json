@@ -2416,7 +2416,12 @@
                 },
                 "peril": {
                     "timeLeft": "{time} tilbage til at hjælpe",
-                    "deciding": "Den beslutter sig nu"
+                    "deciding": "Den beslutter sig nu",
+                    "stillClose": "Stadig tæt på · i {time}",
+                    "rightNow": "Lige nu",
+                    "ended": "Sluttede {ago}",
+                    "endedNow": "Sluttede lige nu",
+                    "over": "Den fare er overstået"
                 }
             },
             "match": {

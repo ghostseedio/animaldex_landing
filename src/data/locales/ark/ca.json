@@ -2416,7 +2416,12 @@
                 },
                 "peril": {
                     "timeLeft": "Queden {time} per ajudar",
-                    "deciding": "Ara està decidint"
+                    "deciding": "Ara està decidint",
+                    "stillClose": "Encara a prop · des de fa {time}",
+                    "rightNow": "Ara mateix",
+                    "ended": "Ha acabat {ago}",
+                    "endedNow": "Ha acabat ara mateix",
+                    "over": "Aquest perill ja ha passat"
                 }
             },
             "match": {

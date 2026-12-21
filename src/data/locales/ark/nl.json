@@ -2416,7 +2416,12 @@
                 },
                 "peril": {
                     "timeLeft": "Nog {time} om te helpen",
-                    "deciding": "Het beslist nu"
+                    "deciding": "Het beslist nu",
+                    "stillClose": "Nog steeds dichtbij · al {time}",
+                    "rightNow": "Op dit moment",
+                    "ended": "Afgelopen {ago}",
+                    "endedNow": "Zojuist afgelopen",
+                    "over": "Dat gevaar is voorbij"
                 }
             },
             "match": {
