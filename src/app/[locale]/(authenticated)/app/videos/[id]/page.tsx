@@ -41,6 +41,7 @@ export default async function AppVideoPage({params}: {params: {locale: string; i
             kindLabel={content.kindLabel}
             lines={content.lines}
             powerLine={content.powerLine}
+            locale={params.locale}
             top={(
                 <Link href={row.captureId ? `/app/capture/${encodeURIComponent(row.captureId)}` : "/app"} className="inline-flex min-h-9 items-center gap-1.5 self-start text-sm font-bold text-white/70 hover:text-white">
                     <span aria-hidden="true">←</span> {words.videoPage.back}
