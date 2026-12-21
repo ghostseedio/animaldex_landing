@@ -43,6 +43,8 @@ import {
 } from "@/lib/ark-gathering";
 import {askCreditOverflow} from "@/lib/ask-animaldex/overflow";
 import {getLocalePath} from "@/lib/site";
+import {AskUsageCost} from "@/components/ask-animaldex/ask-usage";
+import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 export type ArkGatheringTarget = {animalId?: string | null; captureId?: string | null};
 
 /** The few words needed before the route's own arrive. */
@@ -86,6 +88,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
     onClose: () => void;
 }) {
     const pathname = usePathname();
+    // USAGE-CLARITY: what the start costs, in the chat's own words.
+    const usageLabels = useAskDrawerLabels()?.usage ?? null;
     const [words, setWords] = useState<ArkGatheringWords>(() => arkGatheringWords(BEFORE_WORDS, null));
     const [open, setOpen] = useState<ArkGatheringOpen | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -489,6 +493,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                             <>
                                 <button type="button" onClick={() => start()} className={button} data-ark-gathering-start="">{kind === "ask" ? words.startAsk : words.startGather}</button>
                                 <p className="text-center text-[12px] text-ink-400 [text-wrap:balance]">{words.cost.replace("{n}", String(view.linesMax))}</p>
+                                {usageLabels ? <AskUsageCost labels={usageLabels} /> : null}
                             </>
                         ) : view.at === "notice" ? (
                             <>
