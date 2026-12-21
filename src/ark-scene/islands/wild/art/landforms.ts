@@ -309,7 +309,7 @@ onWildLayout(() => {
 });
 
 /** Smooth normals that keep the meshes' per-triangle colours: each corner takes the mean of the faces at its point. */
-function smoothNormals(geometry: BufferGeometry): void {
+export function smoothNormals(geometry: BufferGeometry): void {
     const pos = geometry.getAttribute("position");
     const index = geometry.getIndex();
     const tri = index ? index.count / 3 : pos.count / 3;
@@ -332,11 +332,35 @@ function smoothNormals(geometry: BufferGeometry): void {
             (sum.get(k) ?? sum.set(k, new Vector3()).get(k)!).add(n);
         }
     }
+    // (ARK-SLOW 12-21, the story films' "black blocks": where the faces at a point cancel out (a thin leaf drawn as two
+    // coincident sheets back to back: the traveller's palm's fans) their sum is the zero vector, normalize left it zero,
+    // and the GPU's normalize of it is NaN: a NaN pixel beside the lens that the bloom spread into black rectangles. Such
+    // a corner takes its own face's normal instead, and a corner of a degenerate face points up.)
+    const own = new Float32Array(pos.count * 3);
+    for (let t = 0; t < tri; t++) {
+        const v0 = corner(t, 0);
+        a.fromBufferAttribute(pos, v0);
+        b.fromBufferAttribute(pos, corner(t, 1)).sub(a);
+        c.fromBufferAttribute(pos, corner(t, 2)).sub(a);
+        const n = b.cross(c);
+        const l = n.length();
+        for (const v of [v0, corner(t, 1), corner(t, 2)]) {
+            if (own[v * 3] !== 0 || own[v * 3 + 1] !== 0 || own[v * 3 + 2] !== 0 || l < 1e-12) continue;
+            own[v * 3] = n.x / l;
+            own[v * 3 + 1] = n.y / l;
+            own[v * 3 + 2] = n.z / l;
+        }
+    }
     const out = new Float32Array(pos.count * 3);
     for (let v = 0; v < pos.count; v++) {
         const n = sum.get(key(v));
         if (!n) continue;
-        a.copy(n).normalize();
+        if (n.lengthSq() < 1e-16) {
+            const ox = own[v * 3], oy = own[v * 3 + 1], oz = own[v * 3 + 2];
+            // (Into the scratch vector: the sum is shared by every corner at the point.)
+            if (ox === 0 && oy === 0 && oz === 0) a.set(0, 1, 0);
+            else a.set(ox, oy, oz);
+        } else a.copy(n).normalize();
         out[v * 3] = a.x;
         out[v * 3 + 1] = a.y;
         out[v * 3 + 2] = a.z;
@@ -533,7 +557,7 @@ function landformMaterial(paint: Paint, made: number, luma: number, notch = 0): 
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", "#include <common>\nattribute vec4 aFoot;\nuniform float uMade, uNotch;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;\nvarying float vWorldY;")
-            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\nvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;\nvWorldY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;\n/* (The wave-cut notch at the sea's level, on the stacks.) */\ntransformed.xz *= 1.0 - uNotch * 0.26 * smoothstep(-0.8, 0.2, vWorldY) * (1.0 - smoothstep(0.9, 2.4, vWorldY));");
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\nvec3 arkUpN = mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal;\nvUp = dot(arkUpN, arkUpN) > 1e-12 ? normalize(arkUpN).y : 1.0;\nvWorldY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;\n/* (The wave-cut notch at the sea's level, on the stacks.) */\ntransformed.xz *= 1.0 - uNotch * 0.26 * smoothstep(-0.8, 0.2, vWorldY) * (1.0 - smoothstep(0.9, 2.4, vWorldY));");
         shader.fragmentShader = shader.fragmentShader
             .replace(
                 "#include <common>",
