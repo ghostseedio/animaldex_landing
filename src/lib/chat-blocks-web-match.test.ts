@@ -85,7 +85,11 @@ test("the call keeps the photo: the controller reads it out of the answer, the s
     assert.match(controller, /const media = firstSnapSpecInReply\(reply\);\n\s+if \(media\) this\.set\(\{media\}\);/);
     assert.match(controller, /dismissMedia\(\) \{\n\s+if \(this\.state\.media\) this\.set\(\{media: null\}\);/);
     const screen = read("src/components/ask-animaldex/voice-call/voice-call-screen.tsx");
-    assert.match(screen, /<CallSnapMedia spec=\{state\.media\} context=\{snapContext\} closeLabel=\{closeLabel\} onClose=\{\(\) => controller\?\.dismissMedia\(\)\} \/>/);
+    // VOICE-PARITY (owner 2026-12-22, "return photos and videos etc like normal chat"): every picture of the reply is drawn in the
+    // strip of cards beside the call (voice-call-cards.tsx), each with its own close; the top-right card is no longer drawn there.
+    assert.match(screen, /<VoiceCallCards\n\s+finished=\{state\.finished\}/);
+    const cards = read("src/components/ask-animaldex/voice-call/voice-call-cards.tsx");
+    assert.match(cards, /<AnimalChatSnapBlock spec=\{card\.spec\} compactWidth=\{168\} soundAllowed=\{false\} \/>/);
     const media = read("src/components/ask-animaldex/voice-call/call-snap-media.tsx");
     assert.match(media, /compactWidth=\{CALL_SNAP_WIDTH\} soundAllowed=\{false\}/);
     assert.equal(media.includes("CALL_SNAP_WIDTH = 168"), true);
