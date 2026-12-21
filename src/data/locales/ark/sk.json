@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Naživo · {names} sa schádzajú, aby sa porozprávali",
             "and": "a"
+        },
+        "tv": {
+            "watch": "Pozrieť Ark TV",
+            "subtitle": "Skutočné príbehy z Arku ako film.",
+            "whoIsThis": "Kto je to?",
+            "openCard": "Otvoriť kartu",
+            "captureOne": "Zachytiť jedno",
+            "captions": "Titulky",
+            "off": "Ark TV momentálne nevysiela.",
+            "failed": "Ark TV sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.",
+            "scene": "Zvieratá v tejto scéne",
+            "nobody": "V tejto časti zatiaľ nie je nikto menovaný."
         }
     },
     "talkPage": {

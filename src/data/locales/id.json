@@ -7255,6 +7255,18 @@
     "gatheringLive": {
       "logLine": "Langsung · {names} sedang berkumpul untuk mengobrol",
       "and": "dan"
+    },
+    "tv": {
+      "watch": "Tonton Ark TV",
+      "subtitle": "Kisah nyata dari Ark, seperti film.",
+      "whoIsThis": "Siapa ini?",
+      "openCard": "Buka kartu",
+      "captureOne": "Tangkap satu",
+      "captions": "Teks",
+      "off": "Ark TV sedang tidak tayang.",
+      "failed": "Ark TV tidak dapat dimuat. Periksa koneksimu dan coba lagi.",
+      "scene": "Hewan dalam adegan ini",
+      "nobody": "Belum ada yang disebutkan di bagian ini."
     }
   },
   "seo": {

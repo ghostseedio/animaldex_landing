@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Live · {names} samles for at snakke",
             "and": "og"
+        },
+        "tv": {
+            "watch": "Se Ark TV",
+            "subtitle": "Rigtige Ark-historier som film.",
+            "whoIsThis": "Hvem er det?",
+            "openCard": "Åbn kort",
+            "captureOne": "Fang en",
+            "captions": "Undertekster",
+            "off": "Ark TV er ikke i gang lige nu.",
+            "failed": "Ark TV kunne ikke indlæses. Tjek din forbindelse, og prøv igen.",
+            "scene": "Dyr i denne scene",
+            "nobody": "Ingen er nævnt i denne del endnu."
         }
     },
     "talkPage": {

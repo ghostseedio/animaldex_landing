@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "直播 · {names}正聚在一起聊天",
             "and": "和"
+        },
+        "tv": {
+            "watch": "观看 Ark TV",
+            "subtitle": "Ark 的真实故事，像电影一样。",
+            "whoIsThis": "这是谁？",
+            "openCard": "打开卡片",
+            "captureOne": "捕捉一只",
+            "captions": "字幕",
+            "off": "Ark TV 目前没有播出。",
+            "failed": "无法加载 Ark TV。请检查网络连接后重试。",
+            "scene": "这一幕里的动物",
+            "nobody": "这一段还没有标出名字。"
         }
     },
     "talkPage": {

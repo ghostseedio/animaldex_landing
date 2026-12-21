@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Élőben · {names} összegyűlnek beszélgetni",
             "and": "és"
+        },
+        "tv": {
+            "watch": "Ark TV megnézése",
+            "subtitle": "Valódi Ark-történetek, filmként.",
+            "whoIsThis": "Ki ez?",
+            "openCard": "Kártya megnyitása",
+            "captureOne": "Kapj el egyet",
+            "captions": "Feliratok",
+            "off": "Az Ark TV most nem fut.",
+            "failed": "Az Ark TV nem tölthető be. Ellenőrizd a kapcsolatot, és próbáld újra.",
+            "scene": "Állatok ebben a jelenetben",
+            "nobody": "Ebben a részben még nincs megnevezve senki."
         }
     },
     "talkPage": {

@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "En directe · {names} es reuneixen per parlar",
             "and": "i"
+        },
+        "tv": {
+            "watch": "Mira Ark TV",
+            "subtitle": "Històries reals de l'Ark, en forma de pel·lícula.",
+            "whoIsThis": "Qui és?",
+            "openCard": "Obre la carta",
+            "captureOne": "Captura'n un",
+            "captions": "Subtítols",
+            "off": "Ark TV no està en antena ara mateix.",
+            "failed": "No s'ha pogut carregar Ark TV. Comprova la connexió i torna-ho a provar.",
+            "scene": "Animals d'aquesta escena",
+            "nobody": "Encara no hi ha ningú amb nom en aquesta part."
         }
     },
     "talkPage": {

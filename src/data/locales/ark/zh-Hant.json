@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "直播 · {names}正聚在一起聊天",
             "and": "與"
+        },
+        "tv": {
+            "watch": "觀看 Ark TV",
+            "subtitle": "Ark 的真實故事，像電影一樣。",
+            "whoIsThis": "這是誰？",
+            "openCard": "開啟卡片",
+            "captureOne": "捕捉一隻",
+            "captions": "字幕",
+            "off": "Ark TV 目前沒有播出。",
+            "failed": "無法載入 Ark TV。請檢查網路連線後再試一次。",
+            "scene": "這一幕裡的動物",
+            "nobody": "這一段還沒有標出名字。"
         }
     },
     "talkPage": {

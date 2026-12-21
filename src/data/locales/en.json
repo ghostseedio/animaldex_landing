@@ -7253,6 +7253,18 @@
     "gatheringLive": {
       "logLine": "Live · {names} are gathering to talk",
       "and": "and"
+    },
+    "tv": {
+      "watch": "Watch Ark TV",
+      "subtitle": "Real Ark stories, as a film.",
+      "whoIsThis": "Who's this?",
+      "openCard": "Open card",
+      "captureOne": "Capture one",
+      "captions": "Captions",
+      "off": "Ark TV isn't on right now.",
+      "failed": "Couldn't load Ark TV. Check your connection and try again.",
+      "scene": "Animals in this scene",
+      "nobody": "Nobody is named in this part yet."
     }
   },
   "seo": {

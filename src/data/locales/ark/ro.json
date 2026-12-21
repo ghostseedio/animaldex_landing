@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "În direct · {names} se adună să vorbească",
             "and": "și"
+        },
+        "tv": {
+            "watch": "Urmărește Ark TV",
+            "subtitle": "Povești adevărate de pe Ark, ca un film.",
+            "whoIsThis": "Cine este?",
+            "openCard": "Deschide cartea",
+            "captureOne": "Capturează unul",
+            "captions": "Subtitrări",
+            "off": "Ark TV nu este în emisie acum.",
+            "failed": "Ark TV nu s-a putut încărca. Verifică conexiunea și încearcă din nou.",
+            "scene": "Animalele din această scenă",
+            "nobody": "În această parte nu este numit încă nimeni."
         }
     },
     "talkPage": {

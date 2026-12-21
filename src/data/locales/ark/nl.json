@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Live · {names} komen samen om te praten",
             "and": "en"
+        },
+        "tv": {
+            "watch": "Bekijk Ark TV",
+            "subtitle": "Echte verhalen van de Ark, als film.",
+            "whoIsThis": "Wie is dit?",
+            "openCard": "Kaart openen",
+            "captureOne": "Leg er een vast",
+            "captions": "Ondertitels",
+            "off": "Ark TV is nu niet in de lucht.",
+            "failed": "Ark TV kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+            "scene": "Dieren in deze scène",
+            "nobody": "In dit deel wordt nog niemand genoemd."
         }
     },
     "talkPage": {

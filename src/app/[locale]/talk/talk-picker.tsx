@@ -34,10 +34,12 @@ import {talkSearch, type TalkAnimal, type TalkDisagreePair, type TalkWords} from
 import {useTalkShell} from "@/app/[locale]/talk/talk-shell";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
+import ArkTvEntry from "@/components/ark-tv/ark-tv-entry";
 import TalkFrontDoorBand from "@/components/talk-front-door/talk-front-door-band";
 import {useFrontDoorOwnAnimals} from "@/components/talk-front-door/use-front-door-animals";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {featuredFrontDoorAnimal, type TalkFrontDoorWords} from "@/lib/talk-front-door";
+import type {ArkTvWords} from "@/lib/ark-tv";
 
 type Catalog = {
     animals: TalkAnimal[];
@@ -95,12 +97,14 @@ function TalkFrontDoor({words, featured}: {words: TalkFrontDoorWords; featured: 
     );
 }
 
-export default function TalkPicker({words, initial, frontDoor = null}: {
+export default function TalkPicker({words, initial, frontDoor = null, arkTvWords = null}: {
     words: TalkWords;
     /** The first rows, from the server; empty when the catalog could not be read then. */
     initial: {popular: TalkAnimal[]; disagree: TalkDisagreePair[]};
     /** The Talk front door: its switch as the page was drawn, and its words. */
     frontDoor?: {enabled: boolean; words: TalkFrontDoorWords} | null;
+    /** ARK-TV-APP: the "Watch Ark TV" link's words; the link itself shows only once the server says Ark TV is on for this reader. */
+    arkTvWords?: Pick<ArkTvWords, "watch" | "subtitle"> | null;
 }) {
     const {openSidebar, locale} = useTalkShell();
     const frontDoorOn = useAppFeatureFlag("talk_front_door", frontDoor?.enabled ?? false) && frontDoor !== null;
@@ -225,6 +229,7 @@ export default function TalkPicker({words, initial, frontDoor = null}: {
                         </section>
                     ) : (
                         <>
+                            {arkTvWords ? <ArkTvEntry words={arkTvWords} className="mt-4" /> : null}
                             <section className="pt-4" aria-busy={firstRowsLoading}>
                                 <SectionLabel>{words.popular}</SectionLabel>
                                 {popular.length > 0

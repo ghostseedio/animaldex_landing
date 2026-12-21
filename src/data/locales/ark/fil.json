@@ -1917,6 +1917,18 @@
         "gatheringLive": {
             "logLine": "Live · nagtitipon ang {names} para mag-usap",
             "and": "at"
+        },
+        "tv": {
+            "watch": "Panoorin ang Ark TV",
+            "subtitle": "Mga totoong kuwento ng Ark, bilang pelikula.",
+            "whoIsThis": "Sino ito?",
+            "openCard": "Buksan ang card",
+            "captureOne": "Kumuha ng isa",
+            "captions": "Mga caption",
+            "off": "Hindi naka-on ang Ark TV ngayon.",
+            "failed": "Hindi ma-load ang Ark TV. Tingnan ang iyong koneksyon at subukan muli.",
+            "scene": "Mga hayop sa eksenang ito",
+            "nobody": "Wala pang nakapangalan sa bahaging ito."
         }
     },
     "talkPage": {
