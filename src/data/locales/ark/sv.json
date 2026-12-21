@@ -2424,6 +2424,7 @@
                     "timeLeft": "{time} kvar att hjälpa",
                     "deciding": "Den bestämmer sig nu",
                     "stillClose": "Fortfarande nära · i {time}",
+                    "huntingNearby": "Jagar i närheten · i {time}",
                     "rightNow": "Just nu",
                     "ended": "Slutade {ago}",
                     "endedNow": "Slutade nyss",

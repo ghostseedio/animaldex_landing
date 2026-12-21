@@ -2424,6 +2424,7 @@
                     "timeLeft": "সাহায্য করতে আর {time} বাকি",
                     "deciding": "এখন সে সিদ্ধান্ত নিচ্ছে",
                     "stillClose": "এখনও কাছে · {time} ধরে",
+                    "huntingNearby": "কাছেই শিকার করছে · {time} ধরে",
                     "rightNow": "এই মুহূর্তে",
                     "ended": "শেষ হয়েছে {ago}",
                     "endedNow": "এইমাত্র শেষ হয়েছে",

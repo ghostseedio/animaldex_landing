@@ -2424,6 +2424,7 @@
                     "timeLeft": "Yardım etmek için {time} kaldı",
                     "deciding": "Şimdi karar veriyor",
                     "stillClose": "Hâlâ yakında · {time} boyunca",
+                    "huntingNearby": "Yakında avlanıyor · {time} boyunca",
                     "rightNow": "Şu anda",
                     "ended": "Sona erdi {ago}",
                     "endedNow": "Az önce sona erdi",

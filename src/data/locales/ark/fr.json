@@ -2424,6 +2424,7 @@
                     "timeLeft": "Plus que {time} pour aider",
                     "deciding": "Il décide maintenant",
                     "stillClose": "Toujours proche · depuis {time}",
+                    "huntingNearby": "Chasse tout près · depuis {time}",
                     "rightNow": "En ce moment",
                     "ended": "Terminé {ago}",
                     "endedNow": "Vient de se terminer",

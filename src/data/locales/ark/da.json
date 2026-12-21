@@ -2424,6 +2424,7 @@
                     "timeLeft": "{time} tilbage til at hjælpe",
                     "deciding": "Den beslutter sig nu",
                     "stillClose": "Stadig tæt på · i {time}",
+                    "huntingNearby": "Jager i nærheden · i {time}",
                     "rightNow": "Lige nu",
                     "ended": "Sluttede {ago}",
                     "endedNow": "Sluttede lige nu",

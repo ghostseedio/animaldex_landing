@@ -2424,6 +2424,7 @@
                     "timeLeft": "还剩 {time} 可以帮忙",
                     "deciding": "它正在做决定",
                     "stillClose": "仍在附近 · 已 {time}",
+                    "huntingNearby": "附近正在捕猎 · 已 {time}",
                     "rightNow": "此刻",
                     "ended": "已结束 {ago}",
                     "endedNow": "刚刚结束",

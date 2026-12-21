@@ -2424,6 +2424,7 @@
                     "timeLeft": "Залишилося {time}, щоб допомогти",
                     "deciding": "Зараз вирішує",
                     "stillClose": "Досі поруч · вже {time}",
+                    "huntingNearby": "Полює поблизу · вже {time}",
                     "rightNow": "Просто зараз",
                     "ended": "Закінчилося {ago}",
                     "endedNow": "Щойно закінчилося",

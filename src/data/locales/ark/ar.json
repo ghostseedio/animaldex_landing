@@ -2424,6 +2424,7 @@
                     "timeLeft": "بقي {time} للمساعدة",
                     "deciding": "إنه يقرّر الآن",
                     "stillClose": "لا يزال قريبًا · منذ {time}",
+                    "huntingNearby": "يصطاد في الجوار · منذ {time}",
                     "rightNow": "الآن",
                     "ended": "انتهى {ago}",
                     "endedNow": "انتهى للتو",

@@ -3741,6 +3741,7 @@
           "timeLeft": "{time} lagi untuk membantu",
           "deciding": "Ia sedang memutuskan sekarang",
           "stillClose": "Masih dekat · selama {time}",
+          "huntingNearby": "Berburu di sekitar · selama {time}",
           "rightNow": "Saat ini",
           "ended": "Berakhir {ago}",
           "endedNow": "Baru saja berakhir",

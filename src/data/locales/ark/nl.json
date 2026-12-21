@@ -2424,6 +2424,7 @@
                     "timeLeft": "Nog {time} om te helpen",
                     "deciding": "Het beslist nu",
                     "stillClose": "Nog steeds dichtbij · al {time}",
+                    "huntingNearby": "Jaagt in de buurt · al {time}",
                     "rightNow": "Op dit moment",
                     "ended": "Afgelopen {ago}",
                     "endedNow": "Zojuist afgelopen",
