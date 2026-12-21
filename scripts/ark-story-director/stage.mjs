@@ -108,6 +108,9 @@ lines.forEach((l, n) => {
 // ------------------------------------------------------------------ the stage
 const castKeys = direction.cast.map((c) => c.key);
 const stage = {ownGroups: true, zone: direction.zone ?? cut.zone, hours: direction.light?.[0]?.hours ?? 8, date: direction.date ?? 1781107200, centre: direction.centre,
+    // (LONGFORM-1: every set's ground kept clear of shrubs, 6 m round its centre; a set marked `clearRocks: <m>` also clear of
+    // rocks and logs that far round it (the ridge: its boulders stood among the marks and filled the lens))
+    clearings: (direction.sets?.length ? direction.sets : [{centre: direction.centre}]).filter((x) => x.centre).map((x) => ({x: x.centre.x, z: x.centre.z, r: 6, ...(x.clearRocks ? {rocks: x.clearRocks} : {})})),
     cast: direction.cast.map((c) => ({slug: c.slug, name: c.name ?? c.key, mark: c.mark, lift: c.lift, ...(typeof c.ageDays === "number" ? {ageDays: c.ageDays} : {})}))};
 const {page, close} = await openStage(stage, {quality: arg("quality", "high"), width: W, height: H, log});
 const T = (fn, ...a) => page.evaluate(fn, ...a);
@@ -214,6 +217,8 @@ function headingOf(key, seg, fallback) {
     return Math.atan2(p.x - seg.here.x, p.z - seg.here.z);
 }
 const heldYaw = {};
+/** The world time each actor's held facing was last turned (for its turning rate). */
+const lastTurnT = {};
 /**
  * A directed act for the rig (the scene's recipe act: its state picks the clip, `RECIPE_CLIPS`): a dig, an eat (a sit-up
  * nibble from the paws, eat_hold), or none (null: the schedule's own acts never leak into a directed beat).
@@ -256,7 +261,13 @@ function poseAt(key, t) {
         if (s.do === "limp" && moving) over.pitchAdd = -0.16 * Math.max(0, Math.sin(2 * Math.PI * strides * u));
         return {x, z, act: null, lift: s.to.h * e + s.from.h * (1 - e), yaw: heldYaw[key], moving, aloft: false, doing: moving ? "wander" : "watch", beat: moving ? (s.do === "run" ? "run" : "walk") : "pause", over};
     }
-    const yaw = headingOf(key, s, prevYaw);
+    // (LONGFORM-1: a held actor turns to a new facing at up to 3 rad/s, never in one frame)
+    const want = headingOf(key, s, prevYaw);
+    const dtTurn = Math.max(0, Math.min(t - (lastTurnT[key] ?? t), 0.25));
+    lastTurnT[key] = t;
+    const dYaw = angle(want - prevYaw);
+    const step = 3 * dtTurn;
+    const yaw = heldYaw[key] === undefined ? want : prevYaw + Math.max(-step, Math.min(step, dYaw));
     heldYaw[key] = yaw;
     const base = {x: s.here.x, z: s.here.z, lift: s.here.h, yaw, moving: false, aloft: false, act: null};
     const since = t - s.t;
@@ -367,6 +378,17 @@ function viewOf(shot, u, fix) {
         if (prevAz === undefined ? Math.abs(angle(az - sideAz)) > Math.PI / 2 : Math.abs(angle(az - prevAz)) > Math.PI / 2) az += Math.PI;
         twoSide.set(shot.i, az);
         az = onSide(az + az0 + (shot.diag ?? 0.45));
+        // (LONGFORM-1: and it turns at no more than 0.5 rad/s: when the pair stand close the line between them swings fast,
+        // and following it outright jerked the lens 0.45 rad in a frame)
+        {
+            const time = shot.t0 + u * (shot.t1 - shot.t0);
+            const was = twoAz.get(shot.i);
+            if (was && Math.abs(time - was.t) < 0.5) {
+                const step = 0.5 * Math.max(0, time - was.t);
+                az = was.az + Math.max(-step, Math.min(step, angle(az - was.az)));
+            }
+            twoAz.set(shot.i, {az, t: time});
+        }
         const sep = Math.hypot(c.mid.x - a.mid.x, c.mid.z - a.mid.z);
         const span = Math.abs(sep * Math.cos(az - line - Math.PI / 2)) + Math.max(a.S, c.S) * 1.2;
         const d = Math.max(fit(span * 1.08, Math.max(a.h, c.h) * 2.6), Math.max(a.S, c.S) * 1.5) * ds;
@@ -393,7 +415,44 @@ function viewOf(shot, u, fix) {
         const d = fit(b.S * k, b.S * k * 0.9) * ds;
         const polar = shot.polar ?? (shot.kind === "low" ? 1.78 : shot.kind === "close" ? 1.5 : 1.44);
         const t = shot.kind === "close" ? {x: b.head.x * 0.7 + b.mid.x * 0.3, y: b.head.y * 0.7 + b.mid.y * 0.3, z: b.head.z * 0.7 + b.mid.z * 0.3} : {x: b.mid.x * 0.6 + b.head.x * 0.4, y: b.mid.y * 0.6 + b.head.y * 0.4, z: b.mid.z * 0.6 + b.head.z * 0.4};
-        v = {target: t, distance: d * push, polar, azimuth: shot.az !== undefined && shot.absAz ? rot + shot.az : threeQ()};
+        // (LONGFORM-1: a single follows the actor's facing at no more than 0.5 rad/s; following it outright whipped the lens
+        // round when the actor turned to face someone new mid-shot (0.45 rad in one frame, then eased back: read as a shake))
+        let wantAz = shot.az !== undefined && shot.absAz ? rot + shot.az : threeQ();
+        const time = shot.t0 + u * (shot.t1 - shot.t0);
+        // (LONGFORM-1: no other cast member between the lens and the subject, or against the lens: one there was drawn as a
+        // pure black slab across a close-up (Pip's closes in chapter 8, Marlo 1.5 m away on the next mark). The angle swings
+        // until the line from the lens to the subject is clear, nearest first)
+        {
+            const others = castKeys.map((k) => idOf[k]).filter((id) => !on.includes(id)).map(figure).filter(Boolean);
+            const dist = d * push;
+            const inWay = (az) => {
+                const eye = {x: t.x + dist * Math.sin(polar) * Math.sin(az), y: t.y + dist * Math.cos(polar), z: t.z + dist * Math.sin(polar) * Math.cos(az)};
+                const sx = t.x - eye.x, sy = t.y - eye.y, sz = t.z - eye.z;
+                const len2 = sx * sx + sy * sy + sz * sz || 1;
+                return others.some((o) => {
+                    const k = Math.max(0, Math.min(1, ((o.mid.x - eye.x) * sx + (o.mid.y - eye.y) * sy + (o.mid.z - eye.z) * sz) / len2));
+                    if (k > 0.85) return false;
+                    const px = eye.x + sx * k - o.mid.x, py = eye.y + sy * k - o.mid.y, pz = eye.z + sz * k - o.mid.z;
+                    return Math.hypot(px, py, pz) < o.S * 0.6 + 0.25;
+                });
+            };
+            if (others.length && inWay(wantAz)) {
+                for (const k of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) {
+                    if (!inWay(wantAz + k)) {
+                        wantAz += k;
+                        break;
+                    }
+                }
+            }
+        }
+        const was = singleAz.get(shot.i);
+        let az = wantAz;
+        if (was && Math.abs(time - was.t) < 0.5) {
+            const step = 0.5 * Math.max(0, time - was.t);
+            az = was.az + Math.max(-step, Math.min(step, angle(wantAz - was.az)));
+        }
+        singleAz.set(shot.i, {az, t: time});
+        v = {target: t, distance: d * push, polar, azimuth: az};
     }
     if (fix.dpol) v.polar += fix.dpol;
     // (headroom: the aim lifted by a share of its size, so the head sits lower in the picture)
@@ -411,6 +470,10 @@ function viewOf(shot, u, fix) {
 let eased = null;
 /** Each two-shot's side (its pair line's normal) from the last frame, so it never flips mid-shot. */
 const twoSide = new Map();
+/** Each two-shot's last azimuth and its time (for its turning rate). */
+const twoAz = new Map();
+/** Each single's azimuth, fixed on its first frame. */
+const singleAz = new Map();
 /** The ground-clearance ceiling on the camera's polar (a smoothed one: see the frame loop). */
 let polarCap = null;
 function easeView(v, cutNow) {
@@ -427,11 +490,95 @@ const lightAt = (t) => [...(direction.light ?? [])].filter((l) => l.from <= t).p
 const weatherAt = (t) => [...(direction.weather ?? [])].filter((w) => w.from <= t).pop() ?? null;
 
 // ------------------------------------------------------------------ settle, then film
+/** The world run on (unfilmed) at film time t until every actor is drawn within half a metre (or half its length) of its pin. */
+async function untilOnMarks(t, view, most = 600) {
+    let off = Infinity;
+    let i = 0;
+    for (; i < most; i++) {
+        const mv = {};
+        for (const key of castKeys) {
+            const p = poseAt(key, worldOf(t));
+            if (p) mv[idOf[key]] = (({over, expect, crouch, ...m}) => m)(p);
+        }
+        await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 10, v, m, {}), [t, view, mv]);
+        if (i % 5 !== 4) continue;
+        const smp = await T(() => window.__tales.sample());
+        off = Math.max(...Object.values(smp).map((x) => (x.pin && x.at ? Math.hypot(x.at.x - x.pin.x, x.at.z - x.pin.z) / Math.max(0.5, (x.pin.length ?? 0.3) * 0.5) : 0)));
+        if (off <= 1) break;
+    }
+    log(`  on marks after ${((i + 1) / 10).toFixed(1)} s of world (worst ${off === Infinity ? "?" : off.toFixed(2)} of tolerance)`);
+    // (LONGFORM-1: the scene reports an actor on its pin while its drawn body is still on its way there: a long move on v3 is
+    // walked as a journey and can take half a minute. So each actor on the set is checked where it is DRAWN: the lens on its
+    // mark, its kind lit in the ID colour, its pixels near the middle; the world runs on until every one shows, up to a minute)
+    const onSet = castKeys.filter((key) => {
+        const p = poseAt(key, worldOf(t));
+        return p && Math.hypot(p.x - C.x, p.z - C.z) < 30;
+    });
+    for (let round = 0; round < 12; round++) {
+        const missing = [];
+        for (const key of onSet) {
+            const p = poseAt(key, worldOf(t));
+            const L = placed.cast[castKeys.indexOf(key)]?.length ?? 0.5;
+            const gy = await ground(p.x, p.z);
+            const look = {target: {x: p.x, y: (p.y ?? gy + (p.lift ?? 0)) + L * 0.25, z: p.z}, distance: Math.max(L * 3.5, 1.2), polar: 1.2, azimuth: sideAz};
+            const mv = {};
+            for (const k of castKeys) {
+                const q = poseAt(k, worldOf(t));
+                if (q) mv[idOf[k]] = (({over, expect, crouch, ...m}) => m)(q);
+            }
+            await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 30, v, m, {}), [t, look, mv]);
+            await T(([slug]) => window.__tales.hideKind(slug, true), [slugOf[key]]);
+            const b = await page.screenshot({type: "jpeg", quality: 85});
+            await T(([slug]) => window.__tales.hideKind(slug, false), [slugOf[key]]);
+            const px = await T(([x]) => window.__tales.idPixels(x), [b.toString("base64")]);
+            const near = (px.blobs ?? []).some((bl) => Math.abs(bl.mid[0]) < 0.45 && Math.abs(bl.mid[1]) < 0.45 && bl.share > 0.002);
+            if (!near) missing.push(key);
+        }
+        if (!missing.length) {
+            log(`  drawn on their marks${round ? ` after ${round * 5} s more of world` : ""}`);
+            return;
+        }
+        for (let i = 0; i < 50; i++) {
+            const mv = {};
+            for (const k of castKeys) {
+                const q = poseAt(k, worldOf(t));
+                if (q) mv[idOf[k]] = (({over, expect, crouch, ...m}) => m)(q);
+            }
+            await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 10, v, m, {}), [t, view, mv]);
+        }
+        if (round === 11) log(`  WARNING: ${missing.join(", ")} still not drawn on the mark after a minute of world`);
+    }
+}
+/** (LONGFORM-1: on the v3 island a cast member sent more than ~60 m is walked there as a journey and may never arrive (a
+ * cliff top, the far side of the river): so a far set switch walks the cast over in hops of at most 45 m, each set down at
+ * the next point on the line with their marks' layout and given 3 s of the world, which they reach every time) */
+async function hopTo(fromC, t, setName) {
+    const dist = Math.hypot(C.x - fromC.x, C.z - fromC.z);
+    const n = Math.ceil(dist / 45);
+    if (n < 2) return;
+    log(`  walking the cast ${dist.toFixed(0)} m to ${setName} in ${n} hops`);
+    for (let k = 1; k < n; k++) {
+        const P = {x: fromC.x + ((C.x - fromC.x) * k) / n, z: fromC.z + ((C.z - fromC.z) * k) / n};
+        await T(([c, r]) => window.__tales.place(c, r), [P, rot]);
+        const gP = await ground(P.x, P.z);
+        for (let i = 0; i < 30; i++) {
+            const mv = {};
+            for (const key of castKeys) {
+                const q = poseAt(key, worldOf(t));
+                if (!q) continue;
+                const {over, expect, crouch, ...m} = q;
+                mv[idOf[key]] = {...m, x: q.x - C.x + P.x, z: q.z - C.z + P.z, y: undefined, moving: false, doing: "watch", beat: "pause"};
+            }
+            await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 10, v, m, {}), [t, {target: {x: P.x, y: gP + 0.5, z: P.z}, distance: 6, polar: 1.3, azimuth: sideAz}, mv]);
+        }
+    }
+}
 /** The cast set down on its first marks and given a few seconds of the world to take them up (again before each pass). */
 async function settle(attempt = 1) {
     useSet(SETS[0]);
     await T(([c, r]) => window.__tales.place(c, r), [C, rot]);
     for (const k of Object.keys(heldYaw)) delete heldYaw[k];
+    for (const k of Object.keys(lastTurnT)) delete lastTurnT[k];
     const g0 = await ground(C.x, C.z);
     for (let i = 0; i < 90; i++) {
         const moves = {};
@@ -441,6 +588,9 @@ async function settle(attempt = 1) {
         }
         await T(([t, v, m]) => window.__tales.frameAt(t, 1 / 15, v, m, {}), [-6 + i / 15, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz}, moves]);
     }
+    // (LONGFORM-1: on the big v3 island a cast member far from its mark is not set there: it runs there, at 30-40 m/s, so
+    // the stage's world runs on until every actor is drawn on its mark (up to a minute of world time))
+    await untilOnMarks(0, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz});
     const settled = await T(() => window.__tales.sample());
     for (const [id, s] of Object.entries(settled)) lastAt[id] = s.pin;
     log("settled", JSON.stringify(Object.fromEntries(Object.entries(settled).map(([id, s]) => [keyOf[id], [s.at?.x, s.at?.z, s.clip]]))));
@@ -481,6 +631,8 @@ for (let pass = 1; pass <= passes; pass++) {
     await settle();
     eased = null;
     twoSide.clear();
+    twoAz.clear();
+    singleAz.clear();
     for (let f = 0; f < nFrames; f++) {
         const t = f / FPS;
         const shot = shotAt(t);
@@ -489,20 +641,16 @@ for (let pass = 1; pass <= passes; pass++) {
         const setNow = setAt(t);
         if (setNow.name !== curSet) {
             curSet = setNow.name;
+            const fromC = C;
             useSet(setNow);
             if (f > 0) {
+                await hopTo(fromC, t, setNow.name);
                 await T(([c, r]) => window.__tales.place(c, r), [C, rot]);
                 for (const k of Object.keys(heldYaw)) delete heldYaw[k];
+                for (const k of Object.keys(lastTurnT)) delete lastTurnT[k];
                 const g0 = await ground(C.x, C.z);
-                for (let i = 0; i < 45; i++) {
-                    const mv = {};
-                    for (const key of castKeys) {
-                        const p = poseAt(key, worldOf(t));
-                        if (p) mv[idOf[key]] = (({over, expect, crouch, ...m}) => m)(p);
-                    }
-                    await T(([tt, v, m]) => window.__tales.frameAt(tt, 1 / 30, v, m, {}), [t, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz}, mv]);
-                    for (const [id, x] of Object.entries(await T(() => window.__tales.sample()))) if (x.pin) lastAt[id] = x.pin;
-                }
+                await untilOnMarks(t, {target: {x: C.x, y: g0 + 0.5, z: C.z}, distance: 6, polar: 1.3, azimuth: sideAz});
+                for (const [id, x] of Object.entries(await T(() => window.__tales.sample()))) if (x.pin) lastAt[id] = x.pin;
             }
             eased = null;
             polarCap = null;
@@ -557,7 +705,9 @@ for (let pass = 1; pass <= passes; pass++) {
                 return eye.y >= (await ground(eye.x, eye.z)) + Math.min(0.06 + v.distance * 0.06, 0.4);
             };
             let need = view.polar;
-            for (let k = 0; k < 60 && !(await clearOf({...view, polar: need})); k++) need -= 0.01;
+            // (v3's banks and beaches rise behind the lens: searched up to near-overhead, not 0.6 rad, or the lens stayed in
+            // the slope and filmed the leaf litter)
+            for (let k = 0; k < 140 && need > 0.25 && !(await clearOf({...view, polar: need})); k++) need -= 0.01;
             polarCap = cutNow || polarCap === null || need < polarCap ? need : polarCap + (need - polarCap) * 0.04;
             if (view.polar > polarCap) view = {...view, polar: polarCap};
         }
@@ -682,6 +832,12 @@ for (let pass = 1; pass <= passes; pass++) {
                     fx.tdy = (fx.tdy ?? 0) + 0.2;
                 }
                 if (/dark/.test(p)) fx.gain = (fx.gain ?? 1) * 1.35;
+                // (LONGFORM-1: black blocks on v3 are the lens inside a shrub or against a plant's cards (unlit shards the
+                // near fade does not reach): the re-shoot swings the lens round and lifts it above the undergrowth)
+                if (/black blocks/.test(p)) {
+                    fx.daz = (fx.daz ?? 0) + 0.6;
+                    fx.dpol = (fx.dpol ?? 0) - 0.15;
+                }
             }
         }
     }
@@ -717,6 +873,15 @@ if (enc.status !== 0) throw new Error("encode failed");
 log(`film: ${path.join(out, "film.mp4")}`);
 
 // ------------------------------------------------------------------ the checks
+/** The share of a frame's pixels that are pure black (a GPU failure, never a real night: the darkest scene keeps some light).
+ * (LONGFORM-2's check, commit 5da5a1155) */
+function blackShare(file) {
+    const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=192:108,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 24});
+    if (r.status !== 0) return null;
+    let n = 0;
+    for (const b of r.stdout) if (b < 4) n++;
+    return n / r.stdout.length;
+}
 function lumaOf(file) {
     const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=54:96,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 24});
     if (r.status !== 0) return null;
@@ -839,5 +1004,11 @@ function checkShot(s, rows, frameDir) {
     const luma = lum.length ? lum.reduce((a, b) => a + b, 0) / lum.length : null;
     stats.luma = luma === null ? null : +luma.toFixed(1);
     if (luma !== null && luma < (direction.lumaFloor ?? 62)) problems.push(`too dark (luma ${luma.toFixed(0)})`);
+    // (LONGFORM-2: black blocks. Under GPU pressure (several high-quality v3 stages at once) whole rectangles of a frame came
+    // back pure black. Every fifth captured frame is checked: more than 2% of its pixels pure black fails the shot)
+    const black = caps.filter((_, i) => i % 5 === 0).map((r) => blackShare(path.join(frameDir, `${String(r.f).padStart(5, "0")}.jpg`))).filter((x) => x !== null);
+    const worstBlack = black.length ? Math.max(...black) : 0;
+    stats.black = +worstBlack.toFixed(3);
+    if (worstBlack > 0.02) problems.push(`black blocks (${(worstBlack * 100).toFixed(0)}% of a frame)`);
     return {i: s.i, kind: s.kind, on: s.on, t0: s.t0, t1: s.t1, ok: !problems.length, problems, stats};
 }

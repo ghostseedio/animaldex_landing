@@ -23,6 +23,10 @@ import {COTTAGE, microCorner, microDecor, MICRO_ZONES} from "@/ark-scene/micro-d
 import {sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {arkBodiesSpan} from "@/ark-scene/replay/fill";
 import {setGrassClearings} from "@/ark-scene/grass-clear";
+import {setJungleClearings} from "@/ark-scene/islands/wild/art/jungle-render";
+import {primeDecor, worldDecor} from "@/ark-scene/decor";
+import {primeWildScenery, wildScenery} from "@/ark-scene/islands/wild/scenery";
+import {arkWildWorld} from "@/ark-scene/world";
 import {freshLevelAt, freshWaterAt} from "@/ark-scene/water-level";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
@@ -31,7 +35,7 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
 export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"; /** LONGFORM-1: a young one, this many Ark days old at the stage's date (drawn at its age's scale, `ark-age.ts`: an otter pup). */ ageDays?: number};
-export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}; /** STAGED-SCENES: each in a slot of its own, so no cast member is laid out as another's follower (a group's birds flew off to keep with their "leader"). */ ownGroups?: boolean};
+export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}; /** STAGED-SCENES: each in a slot of its own, so no cast member is laid out as another's follower (a group's birds flew off to keep with their "leader"). */ ownGroups?: boolean; /** LONGFORM-1: the sets' grounds kept clear of shrubs (each a centre and a radius, m): on the v3 island a shrub stood among most sets' marks, hid the cast and, with the lens inside it, filled the picture with dark unlit shards. */ clearings?: Array<{x: number; z: number; r: number; /** Rocks and logs cleared too, this far round (m). */ rocks?: number}>};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 /** STAGED-SCENES: the director's blocking of a frame, by actor (its pinned pose's fields). */
 type Moves = Record<string, Partial<{x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string; beat: string; air: unknown; lift: number; act: unknown}>>;
@@ -82,6 +86,28 @@ async function main() {
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");
     let ready = false;
+    if (stage.clearings?.length) {
+        const cl = stage.clearings;
+        const inClearing = (it: {kind: string; x: number; z: number}) =>
+            ((it.kind === "shrub" || it.kind === "plant") && cl.some((c) => Math.hypot(it.x - c.x, it.z - c.z) < c.r)) ||
+            ((it.kind === "rock" || it.kind === "log") && cl.some((c) => c.rocks && Math.hypot(it.x - c.x, it.z - c.z) < c.rocks));
+        // (the wild island (v3) draws its scenery from its own list, the asset library's bushes; the decor list is built
+        // from it, so it is primed first; the old islands draw the decor list's shrubs)
+        let out = 0;
+        if (arkWildWorld()) {
+            const wild = wildScenery();
+            const keptWild = wild.filter((it) => !inClearing(it));
+            out += wild.length - keptWild.length;
+            primeWildScenery(keptWild);
+        }
+        const all = worldDecor();
+        const kept = all.filter((it) => !inClearing(it));
+        out += all.length - kept.length;
+        primeDecor({decor: kept});
+        console.log(`[tales] ${out} shrubs and plants left out of the sets' clearings`);
+        // (the jungle's ground plants (elephant ears, bananas) are planted per tile as the camera nears: kept 10 m clear)
+        setJungleClearings(cl.map((c) => ({x: c.x, z: c.z, r: Math.max(c.r, 10)})));
+    }
     const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, closeUpBase: params.get("closeup") === "0" ? null : undefined, animalLook: params.get("look") !== "0", iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
     // (the season's ground: snow lying in a winter scene, set by the stage)
     // (round 3b: the cloud pinned too, as canopy-entry does: left to the world clock's weather, the light changed between two

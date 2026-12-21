@@ -70,6 +70,13 @@ function hash(n: number): number {
 // MARK: - Materials
 
 /** The plants' material: vertex colours, glossy, two-sided, its leaves bending by `aBend`, shaded by the canopy. */
+/** LONGFORM-1 (film stages only, `tales-entry.ts`): rounds kept clear of the jungle's ground plants (a set's marks: an
+ * elephant ear beside the lens filled the picture). Empty everywhere else. */
+let jungleClearings: Array<{x: number; z: number; r: number}> = [];
+export function setJungleClearings(rounds: Array<{x: number; z: number; r: number}>): void {
+    jungleClearings = rounds;
+}
+
 export function plantMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0, side: DoubleSide});
     material.customProgramCacheKey = () => "ark-jungle-plant-4";
@@ -553,6 +560,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         }
     }
     const open = (x: number, z: number, r: number): boolean => {
+        for (const c of jungleClearings) if (Math.hypot(x - c.x, z - c.z) < c.r + r) return false;
         for (let i = Math.floor(x / 8) - 1; i <= Math.floor(x / 8) + 1; i++) for (let k = Math.floor(z / 8) - 1; k <= Math.floor(z / 8) + 1; k++) for (const [tx, tz, tr] of trunks.get(cellKey(i, k)) ?? []) if (Math.hypot(x - tx, z - tz) < tr + r + 0.25) return false;
         const s = sampleWildGround(x, z);
         if (s.height < 0.4 || s.fresh > 0.2 || s.riverHit.d < s.riverHit.width + 1.2) return false;
