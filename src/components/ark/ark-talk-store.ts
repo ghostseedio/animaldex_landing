@@ -33,6 +33,11 @@ export type ArkTalkTarget = {
     own?: boolean;
     /** With `own`: the species ids the card may carry (the animal's own and its kind's), to find the card among the reader's. */
     speciesProfileIds?: string[];
+    /**
+     * GATHER-LIVE (owner 2026-12-21: "the group chat ui should open up on the right like normal chat does"): the reader's own animal
+     * gathering the animals near it, in this panel (`ark-gathering-sheet.tsx` docked). `captureId`: its card, when that is what is known.
+     */
+    gathering?: {captureId?: string | null};
 };
 
 /**

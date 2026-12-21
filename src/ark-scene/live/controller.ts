@@ -37,7 +37,7 @@ import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import type {ArkSeen, ArkSeenWords} from "@/ark-scene/seen";
 import {steeredItems} from "@/ark-scene/live/steered-lines";
-import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
+import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveFocus, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
 import {HuntOutcomes, caughtText, withoutEndedHunts} from "@/ark-scene/live/hunt-outcome";
 import {crisisText, recordItems} from "@/ark-scene/live/crisis-lines"; // E4 (the crisis layer)
 import {dormancyItems, dormancyText} from "@/ark-scene/live/dormancy-lines";
@@ -1276,6 +1276,17 @@ export class ArkLive {
      * A line's tap: its animal when it is in the scene, else one of its kind (a herd's card for a herd), else its region.
      * A mating's: the pair, both framed while their mating is acted (the scene's `selectPair`), else the first alone.
      */
+    /**
+     * GATHER-LIVE (owner 2026-12-21: "a live big event in the logs and you can click on it and watch it"): a live gathering, said once
+     * in the page's words (`text`, already whole); its tap flies to the host, who stands in the circle while they talk.
+     */
+    liveGathering(item: {id: string; text: string; name: string; hostId: string; hostSpecies: string | null; zone: ArkLiveFocus["zone"]}) {
+        const key = `gathering:${item.id}`;
+        if (this.disposed || this.said.has(key)) return;
+        this.remember(key);
+        this.push([{id: key, kind: "doing", source: "seen", line: item.text, key, animal: item.name, other: null, count: 1, eggs: null, stay: 180_000, focus: {animalId: item.hostId, speciesId: item.hostSpecies, zone: item.zone}}]);
+    }
+
     focus(line: Pick<ArkLiveLine, "focus"> & Partial<Pick<ArkLiveLine, "id" | "kind">>, watched = false) {
         const scene = this.options.scene();
         if (!scene) return;

@@ -42,6 +42,8 @@ import {
     type ArkGatheringWords
 } from "@/lib/ark-gathering";
 import {askCreditOverflow} from "@/lib/ask-animaldex/overflow";
+import ArkGatheringLiveView from "@/components/ark/ark-gathering-live-view";
+import {arkLiveDeclineText, arkLiveWakeIn, decodeArkLiveStart, type ArkLiveGathering} from "@/lib/ark-gathering-live";
 import {getLocalePath} from "@/lib/site";
 import {AskUsageCost} from "@/components/ask-animaldex/ask-usage";
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
@@ -55,7 +57,9 @@ type View =
     | {at: "finding"}
     | {at: "found"; companions: ArkGatheringParticipant[]; linesMax: number}
     | {at: "notice"; text: string; retry: "find" | "start" | null; credits: boolean}
-    | {at: "talk"; live: boolean};
+    | {at: "talk"; live: boolean}
+    // GATHER-LIVE: a live gathering on the Ark, followed here (`ark-gathering-live-view.tsx`).
+    | {at: "live"; g: ArkLiveGathering};
 
 async function readJson(url: string, init?: RequestInit): Promise<{status: number; body: Record<string, unknown> | null}> {
     try {
@@ -79,13 +83,15 @@ function Face({one, size}: {one: ArkGatheringParticipant | undefined; size: 32 |
     );
 }
 
-export default function ArkGatheringSheet({target, name, locale, initialKind = "gather", onClose}: {
+export default function ArkGatheringSheet({target, name, locale, initialKind = "gather", onClose, docked = false}: {
     target: ArkGatheringTarget;
     /** The reader's animal, as the page names it. */
     name: string;
     locale: string;
     initialKind?: ArkGatheringKind;
     onClose: () => void;
+    /** GATHER-LIVE (owner: "the group chat ui should open up on the right like normal chat does"): drawn in the chat panel, not over the page. */
+    docked?: boolean;
 }) {
     const pathname = usePathname();
     // USAGE-CLARITY: what the start costs, in the chat's own words.
@@ -103,6 +109,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
     const [quote, setQuote] = useState<ArkGatheringQuote | null>(null);
     const [voicing, setVoicing] = useState(false);
     const [voiceRefusal, setVoiceRefusal] = useState<string | null>(null);
+    /** GATHER-LIVE: Credits per animal that comes, when live gatherings are on for this reader (null: the talk-only gathering). */
+    const [livePrice, setLivePrice] = useState<number | null>(null);
     const companions = useRef<string[]>([]);
     const requestId = useRef<string | null>(null);
     const voiceRequestId = useRef<string | null>(null);
@@ -152,6 +160,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
         captureId: target.captureId ?? undefined,
         question: kind === "ask" ? question.trim() : undefined,
         locale,
+        // (GATHER-LIVE: asked for; the server makes it live only while ark_gatherings_live lets this reader.)
+        live: kind === "gather",
         ...extra
     }), [kind, question, locale, target.animalId, target.captureId]);
 
@@ -180,6 +190,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
         }
         companions.current = found.companions.map((one) => one.animalId);
         requestId.current = null;
+        const price = (body?.live as {price_per_animal?: unknown} | undefined)?.price_per_animal;
+        setLivePrice(typeof price === "number" && price >= 0 ? price : null);
         setView({at: "found", companions: found.companions, linesMax: found.linesMax});
     }, [request, notice]);
 
@@ -223,6 +235,42 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
             setView({at: "notice", text: words.interrupted, retry: "start", credits: false});
         }
     }, [kind, question, request, notice, words]);
+
+    /** GATHER-LIVE: the animals are asked and those who agree set off; the answer is the order card, at once. */
+    const startLive = useCallback(async () => {
+        requestId.current ??= crypto.randomUUID();
+        setView({at: "finding"});
+        const {status: code, body} = await readJson("/api/ark/gathering", post(request("start", {animalIds: companions.current, requestId: requestId.current})));
+        const g = decodeArkLiveStart(body);
+        if (g) {
+            requestId.current = null;
+            setView({at: "live", g});
+            return;
+        }
+        const reason = typeof body?.reason === "string" ? body.reason : null;
+        if (reason === "nobody_agreed") {
+            requestId.current = null;
+            const declined = decodeArkLiveStart({live: true, gathering: {id: "00000000-0000-4000-8000-000000000000", declined: body?.declined}})?.declined ?? [];
+            const why = declined.map((d) => arkLiveDeclineText(d, words, Date.now())).filter(Boolean).join(" ");
+            setView({at: "notice", text: `${words.nobodyAgreed}${why ? ` ${why}` : ""}`, retry: "find", credits: false});
+            return;
+        }
+        if (reason === "host_cannot") {
+            requestId.current = null;
+            const detail = body?.reason_detail as {reason?: string; wakes_at?: number} | undefined;
+            const text = detail?.reason === "asleep" && typeof detail.wakes_at === "number"
+                ? words.hostAsleep.replace("{name}", name).replace("{wake}", arkLiveWakeIn(detail.wakes_at, Date.now(), words))
+                : words.hostCannot.replace("{name}", name);
+            setView({at: "notice", text, retry: null, credits: false});
+            return;
+        }
+        if (reason === "insufficient_credits") {
+            requestId.current = null;
+            setView({at: "notice", text: words.needCredits.replace("{n}", String(body?.credit_cost ?? "")), retry: null, credits: false});
+            return;
+        }
+        notice(body, code, "start");
+    }, [request, notice, words, name]);
 
     const show = useCallback(async (id: string) => {
         setView({at: "finding"});
@@ -334,27 +382,16 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
     const calledBy = (one: ArkGatheringParticipant | undefined) => one?.nickname ? `${one.nickname} · ${one.species}` : one?.species ?? "";
     const blocked = open && !open.canGather ? arkGatheringRefusal(open.reason, words) : null;
 
-    return createPortal(
-        // A portal's events still climb React's tree: they stop here, so what is underneath never acts on them.
-        <div
-            className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 sm:items-center"
-            onClick={(event) => {
-                event.stopPropagation();
-                onClose();
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-            onTouchStart={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-        >
+    const body = (
             <div
                 ref={panel}
                 role="dialog"
-                aria-modal="true"
+                aria-modal={docked ? undefined : true}
                 aria-label={title}
                 tabIndex={-1}
                 data-ark-gathering={open ? view.at : "loading"}
                 onClick={(event) => event.stopPropagation()}
-                className="flex max-h-[88dvh] w-full flex-col border-t border-white/10 bg-canvas-950 text-left text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:border"
+                className={docked ? "flex h-full min-h-0 w-full flex-col bg-canvas-950 text-left text-ink-100 outline-none" : "flex max-h-[88dvh] w-full flex-col border-t border-white/10 bg-canvas-950 text-left text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:border"}
             >
                 <header className="flex items-start gap-3 border-b border-white/10 px-4 py-3">
                     {view.at !== "start" && open ? (
@@ -374,7 +411,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     </button>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className={view.at === "live" ? "hidden" : "min-h-0 flex-1 overflow-y-auto"}>
                     {!open ? (
                         <div className="px-4 py-8 text-center text-sm text-ink-300">
                             {loadFailed ? (
@@ -458,7 +495,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                         </div>
                     ) : view.at === "notice" ? (
                         <p role="status" className="px-5 py-8 text-center text-[15px] leading-6 text-ink-100">{view.text}</p>
-                    ) : (
+                    ) : view.at === "live" ? null : (
                         <ol>
                             {gathering?.question ? <li className="border-b border-white/10 px-4 py-3 text-[14px] leading-6 text-ink-200">{gathering.question}</li> : null}
                             {gathering?.lines.map((one, index) => {
@@ -487,18 +524,30 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     )}
                 </div>
 
-                {open && view.at !== "start" && view.at !== "finding" ? (
+                {view.at === "live" ? <ArkGatheringLiveView initial={view.g} words={words} name={name} locale={locale} onAgain={back} /> : null}
+                {open && view.at !== "start" && view.at !== "finding" && view.at !== "live" ? (
                     <footer className="space-y-2 border-t border-white/10 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
                         {view.at === "found" ? (
                             <>
-                                <button type="button" onClick={() => start()} className={button} data-ark-gathering-start="">{kind === "ask" ? words.startAsk : words.startGather}</button>
-                                <p className="text-center text-[12px] text-ink-400 [text-wrap:balance]">{words.cost.replace("{n}", String(view.linesMax))}</p>
-                                {usageLabels ? <AskUsageCost labels={usageLabels} /> : null}
+                                {livePrice !== null && kind === "gather" ? (
+                                    <>
+                                        <button type="button" onClick={() => startLive()} className={button} data-ark-gathering-start="live">
+                                            {livePrice === 0 ? words.liveStartFree : livePrice * view.companions.length === 1 ? words.liveStartOne : words.liveStart.replace("{n}", String(livePrice * view.companions.length))}
+                                        </button>
+                                        <p className="text-center text-[12px] text-ink-400 [text-wrap:balance]">{words.liveCost}</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button type="button" onClick={() => start()} className={button} data-ark-gathering-start="">{kind === "ask" ? words.startAsk : words.startGather}</button>
+                                        <p className="text-center text-[12px] text-ink-400 [text-wrap:balance]">{words.cost.replace("{n}", String(view.linesMax))}</p>
+                                        {usageLabels ? <AskUsageCost labels={usageLabels} /> : null}
+                                    </>
+                                )}
                             </>
                         ) : view.at === "notice" ? (
                             <>
                                 {view.credits ? <button type="button" onClick={() => start(true)} className={button}>{words.useCredits}</button> : null}
-                                {view.retry ? <button type="button" onClick={view.retry === "start" ? () => start() : () => find()} className={view.credits ? quiet : button}>{words.tryAgain}</button> : null}
+                                {view.retry ? <button type="button" onClick={view.retry === "start" ? () => (livePrice !== null && kind === "gather" ? startLive() : start()) : () => find()} className={view.credits ? quiet : button}>{words.tryAgain}</button> : null}
                                 <button type="button" onClick={back} className={quiet}>{words.back}</button>
                             </>
                         ) : view.at === "talk" && view.live ? (
@@ -523,6 +572,21 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     </footer>
                 ) : null}
             </div>
+    );
+    if (docked) return body;
+    return createPortal(
+        // A portal's events still climb React's tree: they stop here, so what is underneath never acts on them.
+        <div
+            className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 sm:items-center"
+            onClick={(event) => {
+                event.stopPropagation();
+                onClose();
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+        >
+            {body}
         </div>,
         frame
     );

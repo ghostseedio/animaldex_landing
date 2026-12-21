@@ -22,6 +22,8 @@ export type ArkGatheringTurn =
         payWithCredits: boolean;
         /** Cloudflare's country, for the helplines in an emergency. */
         countryCode: string | null;
+        /** GATHER-LIVE: a live gathering on the Ark (the function decides whether this reader has them). */
+        live?: boolean;
     }
     | {action: "voice"; gatheringId: string; requestId: string};
 
@@ -42,6 +44,7 @@ export function arkGatheringRequestBody(turn: ArkGatheringTurn) {
             ...(turn.requestId ? {request_id: turn.requestId} : {}),
             ...(turn.countryCode ? {country_code: turn.countryCode} : {}),
             ...(turn.payWithCredits ? {pay_with_credits: true} : {}),
+            ...(turn.live ? {live: true} : {}),
             surface: "web" as const
         }
     };
