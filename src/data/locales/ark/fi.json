@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 sydän Arkissa",
             "escapeLivesOther": "{n} sydäntä Arkissa",
             "escapeLivesNone": "Arkissa ei ole enää sydämiä",
+            "lastUsed": "Viimeinen elämä käytetty: sen seuraava kuolema Arkissa on lopullinen",
+            "escapeLastUsed": "Viimeinen sydän käytetty: seuraava kiinniotto tai nälkäjakso Arkissa on lopullinen",
             "escapeNote": "Jokainen sydän antaa eläimesi selvitä yhdestä hyökkäyksestä tai yhdestä nälkäjaksosta Arkissa. Sydämet eivät pysäytä vanhuutta.",
             "escapeNoteOld": "Jokainen sydän antaa eläimesi selvitä yhdestä hyökkäyksestä tai yhdestä nälkäjaksosta Arkissa. Sydän myös tuo sen takaisin vanhuudesta nuorena aikuisena.",
             "recoveringWounded": "Loukkaantuneena piilossa · palaa {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Haavoittunut, mutta pääsit pakoon"
             },
             "matingCue": {
-                "minutes": "Kestää minuutteja",
-                "hours": "Kestää tunteja"
+                "minutes": "Parittelu · oikeassa elämässä kestää minuutteja",
+                "hours": "Parittelu · oikeassa elämässä kestää tunteja"
             },
             "panel": {
                 "tag": "Harjoitus",

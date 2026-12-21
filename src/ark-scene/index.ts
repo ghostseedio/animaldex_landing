@@ -4395,7 +4395,7 @@ const walkOf = (slug: string): number => {
     const tagPoint = new Vector3();
     /** Where an animal's tag starts: over its head, over the selection box when that is over it; null out of sight. */
     /**
-     * MATING ACTS STAGE 2 (item 1): a long act's time cue by the pair while the act that took is shown ("Lasts hours"),
+     * MATING ACTS STAGE 2 (item 1): a long act's time cue by the pair while the act that took is shown ("Mating · in real life this lasts hours"),
      * under the two, between them (`mating-cue.ts`; words `ark.steer.matingCue`).
      */
     let matingCueTags: MatingCueTags | null = null;
@@ -19840,6 +19840,7 @@ const walkOf = (slug: string): number => {
         setBubbles: (state) => speech.set(state),
         said: (text) => speech.said(text),
         talkWord: (word, text) => speech.chatWord(word, text ?? null),
+        voiceWait: (on) => speech.chatVoiceWait(on),
         speechLine: (line) => speech.line(line),
         endSpeechLines: (conversation) => speech.endLines(conversation),
         yieldSpeech: () => speech.yieldSpeech(),

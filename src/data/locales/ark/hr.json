@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 srce u Arku",
             "escapeLivesOther": "Srca u Arku: {n}",
             "escapeLivesNone": "U Arku nema više srca",
+            "lastUsed": "Posljednji život iskorišten: sljedeća smrt u Arku bit će konačna",
+            "escapeLastUsed": "Posljednje srce iskorišteno: sljedeći lov ili razdoblje gladi u Arku bit će konačni",
             "escapeNote": "Svako srce omogućuje tvojoj životinji da u Arku preživi jedan napad ili jedno razdoblje gladi. Srca ne mogu zaustaviti starost.",
             "escapeNoteOld": "Svako srce omogućuje tvojoj životinji da u Arku preživi jedan napad ili jedno razdoblje gladi. Srce je ujedno vraća iz starosti kao mladu odraslu životinju.",
             "recoveringWounded": "Skriva se zbog rane · vraća se {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Ranjen, ali pobjegao si"
             },
             "matingCue": {
-                "minutes": "Traje minutama",
-                "hours": "Traje satima"
+                "minutes": "Parenje · u stvarnom životu traje minutama",
+                "hours": "Parenje · u stvarnom životu traje satima"
             },
             "panel": {
                 "tag": "Vježba",

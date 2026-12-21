@@ -125,6 +125,8 @@ export class TownBatch {
     readonly chunks: number[] = [];
     readonly vertexStart: number[] = [];
     readonly triangles: number;
+    /** ARK-SLOW-3: each geometry's piece-size counts (a solid's, `far-pieces.ts`), or null: drawn short from across the strait. */
+    readonly farSizes: Array<ArrayLike<number> | null> = [];
     /** Let in to be drawn (the join lets the batches in one at a time); true once the town is whole. */
     enabled = true;
     private readonly instanceOf = new Map<number, number>();
@@ -172,6 +174,7 @@ export class TownBatch {
             if (!part.geometry.boundingSphere) part.geometry.computeBoundingSphere();
             if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
             const geometryId = this.mesh.addGeometry(part.geometry);
+            this.farSizes[geometryId] = (part.geometry.userData.farSizes as ArrayLike<number> | undefined) ?? null;
             const instance = this.mesh.addInstance(geometryId);
             this.instanceOf.set(part.chunk, instance);
             this.chunks.push(part.chunk);

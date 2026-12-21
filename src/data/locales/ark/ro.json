@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 inimă în Ark",
             "escapeLivesOther": "{n} inimi în Ark",
             "escapeLivesNone": "Nu mai sunt inimi în Ark",
+            "lastUsed": "Ultima viață a fost folosită: următoarea moarte în Ark va fi definitivă",
+            "escapeLastUsed": "Ultima inimă a fost folosită: următoarea capturare sau perioadă de foame în Ark va fi definitivă",
             "escapeNote": "Fiecare inimă îi permite animalului tău să supraviețuiască unui atac sau unei perioade de foame în Ark. Inimile nu pot opri bătrânețea.",
             "escapeNoteOld": "Fiecare inimă îi permite animalului tău să supraviețuiască unui atac sau unei perioade de foame în Ark. O inimă îl aduce înapoi și din bătrânețe, ca adult tânăr.",
             "recoveringWounded": "Se ascunde, cu o rană · revine {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Rănit, dar ai scăpat"
             },
             "matingCue": {
-                "minutes": "Durează minute",
-                "hours": "Durează ore"
+                "minutes": "Împerechere · în viața reală durează minute",
+                "hours": "Împerechere · în viața reală durează ore"
             },
             "panel": {
                 "tag": "Exercițiu",

@@ -884,6 +884,8 @@
             "escapeLivesOne": "1 puso sa Ark",
             "escapeLivesOther": "{n} puso sa Ark",
             "escapeLivesNone": "Wala nang puso sa Ark",
+            "lastUsed": "Nagamit na ang huling buhay: ang susunod nitong kamatayan sa Ark ay pinal na",
+            "escapeLastUsed": "Nagamit na ang huling puso: ang susunod na paghuli o gutom sa Ark ay pinal na",
             "escapeNote": "Bawat puso ay nagpapahintulot sa hayop mo na makaligtas sa isang atake o isang panahon ng gutom sa Ark. Hindi napipigilan ng mga puso ang katandaan.",
             "escapeNoteOld": "Bawat puso ay nagpapahintulot sa hayop mo na makaligtas sa isang atake o isang panahon ng gutom sa Ark. Ibinabalik din ito ng isang puso mula sa katandaan bilang batang adulto.",
             "recoveringWounded": "Nagtatago, sugatan · babalik {when}",
@@ -1744,8 +1746,8 @@
                 "wounded": "Sugatan, pero nakatakas ka"
             },
             "matingCue": {
-                "minutes": "Tumatagal nang ilang minuto",
-                "hours": "Tumatagal nang ilang oras"
+                "minutes": "Pagsasama · sa totoong buhay, tumatagal ito nang ilang minuto",
+                "hours": "Pagsasama · sa totoong buhay, tumatagal ito nang ilang oras"
             },
             "panel": {
                 "tag": "Praktis",
