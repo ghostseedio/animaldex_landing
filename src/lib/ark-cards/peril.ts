@@ -103,7 +103,16 @@ export function perilMinutesLeft(decideBy: number | null | undefined, now: numbe
 
 // MARK: - PERIL-CARD-LIVE: is this danger still on? (owner, 2026-12-21: "how do i know if this is still valid, it happened an hour ago")
 
-type PerilFace = {variant?: string; state?: string | null; peril?: {startedAt?: number | null; untilAt?: number | null; endedAt?: number | null} | null};
+type PerilFace = {variant?: string; state?: string | null; peril?: {startedAt?: number | null; untilAt?: number | null; endedAt?: number | null; urgency?: string | null} | null};
+
+/**
+ * PREDATOR-LIVE: a calm warning ("A predator is hunting nearby. It may not come (about 1 in 12)"): the hunter's chance of coming is under 25%, so
+ * the server words it quietly (tone neutral, never pushed) and this client draws nothing alarming for it. Absent `urgency` (an older server, a
+ * flood, food, drought or fire card) is urgent, as before.
+ */
+export function perilIsQuiet(card: PerilFace): boolean {
+    return card.variant === "warning" && card.peril?.urgency === "quiet";
+}
 
 /**
  * Whether a warning is live as far as this clock can tell: the server says live, and its own window (`until_at`) has not run out. A card
@@ -157,7 +166,9 @@ export function perilStatus(card: PerilFace, now: number, locale: string, words:
         const started = card.peril.startedAt;
         if (typeof started !== "number" || !perilEffectiveLive(card, now)) return null;
         const elapsed = Math.max(0, now - started);
-        return {kind: "live", text: elapsed < 60_000 ? w.rightNow : fillCardWords(w.stillClose, {time: formatPerilDuration(elapsed, locale)})};
+        // (A quiet one says what the hunter is doing, not that the danger is close: "Hunting nearby · for 1 hr".)
+        const close = perilIsQuiet(card) ? w.huntingNearby : w.stillClose;
+        return {kind: "live", text: elapsed < 60_000 ? w.rightNow : fillCardWords(close, {time: formatPerilDuration(elapsed, locale)})};
     }
     if (card.state === "passed") {
         const ended = card.peril.endedAt;

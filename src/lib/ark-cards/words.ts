@@ -72,6 +72,8 @@ export const ARK_CARD_WORDS_EN = {
         timeLeft: "{time} left to help",
         deciding: "It's deciding now",
         stillClose: "Still close · for {time}",
+        /** PREDATOR-LIVE: the same line for a quiet warning (the hunter may not come). */
+        huntingNearby: "Hunting nearby · for {time}",
         rightNow: "Right now",
         ended: "Ended {ago}",
         endedNow: "Ended just now",
