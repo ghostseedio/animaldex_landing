@@ -2416,7 +2416,9 @@
                     "card": "Moment {n} de {total}",
                     "next": "Següent",
                     "previous": "Enrere",
-                    "close": "Tanca"
+                    "close": "Tanca",
+                    "talkTo": "Parla amb {name}",
+                    "away": "Mentre no hi eres"
                 },
                 "peril": {
                     "timeLeft": "Queden {time} per ajudar",

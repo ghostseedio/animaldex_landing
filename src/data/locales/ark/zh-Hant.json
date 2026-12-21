@@ -2416,7 +2416,9 @@
                     "card": "第{n}個瞬間，共{total}個",
                     "next": "下一個",
                     "previous": "返回",
-                    "close": "關閉"
+                    "close": "關閉",
+                    "talkTo": "與{name}對話",
+                    "away": "你不在的時候"
                 },
                 "peril": {
                     "timeLeft": "還剩 {time} 可以幫忙",

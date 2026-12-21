@@ -2416,7 +2416,9 @@
                     "card": "पल {n}/{total}",
                     "next": "आगे",
                     "previous": "पीछे",
-                    "close": "बंद करें"
+                    "close": "बंद करें",
+                    "talkTo": "{name} से बात करें",
+                    "away": "जब आप दूर थे"
                 },
                 "peril": {
                     "timeLeft": "मदद के लिए {time} बचे हैं",

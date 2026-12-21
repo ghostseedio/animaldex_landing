@@ -2416,7 +2416,9 @@
                     "card": "क्षण {n}/{total}",
                     "next": "पुढे",
                     "previous": "मागे",
-                    "close": "बंद करा"
+                    "close": "बंद करा",
+                    "talkTo": "{name} शी बोला",
+                    "away": "तुम्ही दूर असताना"
                 },
                 "peril": {
                     "timeLeft": "मदत करायला {time} उरले",

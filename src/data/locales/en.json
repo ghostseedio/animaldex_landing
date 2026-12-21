@@ -3731,7 +3731,9 @@
           "card": "Moment {n} of {total}",
           "next": "Next",
           "previous": "Back",
-          "close": "Close"
+          "close": "Close",
+          "talkTo": "Talk to {name}",
+          "away": "While you were away"
         },
         "peril": {
           "timeLeft": "{time} left to help",

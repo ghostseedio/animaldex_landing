@@ -2416,7 +2416,9 @@
                     "card": "கணம் {n}/{total}",
                     "next": "அடுத்து",
                     "previous": "பின்",
-                    "close": "மூடு"
+                    "close": "மூடு",
+                    "talkTo": "{name} உடன் பேசு",
+                    "away": "நீங்கள் இல்லாதபோது"
                 },
                 "peril": {
                     "timeLeft": "உதவ இன்னும் {time}",

@@ -20,6 +20,10 @@ import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {CompanionRow} from "@/app/[locale]/(authenticated)/app/companions/companion-row";
 import type {CompanionsChatEntry} from "@/app/[locale]/(authenticated)/app/companions/companions-chat";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
+import {useArkReturnAway} from "@/components/ark/use-ark-cards";
+import {ArkReturnStackDialog, ArkWhileAwayRow} from "@/components/ark/ark-return-stack-dialog";
+import {talkTargetFor} from "@/lib/ark-cards/return-stack";
+import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {CHAT_LIST_LIMIT, splitChatList} from "@/lib/chat-list-order";
 import ChatSearchView from "@/app/[locale]/(authenticated)/app/companions/chat-search-view";
@@ -47,6 +51,11 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
     const searchViewRef = useRef<HTMLDivElement | null>(null);
     const searchToggleRef = useRef<HTMLButtonElement | null>(null);
     const [searchOpen, setSearchOpen] = useState(false);
+    // STACK-FIX: the return stack's items about all their animals, which no one animal's chat shows: a row at the top, a dialog on a tap.
+    const away = useArkReturnAway({locale, enabled: true});
+    const [awayStack, setAwayStack] = useState<ArkReturnStackCard | null>(null);
+    const openAway = useCallback(() => setAwayStack(away.card), [away.card]);
+    const closeAway = useCallback(() => setAwayStack(null), []);
 
     // Focus in on open, back to what opened it on close.
     useEffect(() => {
@@ -101,6 +110,7 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
     const lifeStatusOf = useCallback((entry: CompanionsChatEntry) => lifeStatus(lifeCaptureIdFor(entry)), [lifeStatus, lifeCaptureIdFor]);
     const {alive, gone} = useMemo(() => splitChatList(entries, lifeStatusOf), [entries, lifeStatusOf]);
 
+    const awayTarget = (item: Parameters<typeof talkTargetFor>[2]) => talkTargetFor(entries, (entry) => [entry.row.captureId, lifeCaptureIdFor(entry)], item);
     const rowFor = (entry: CompanionsChatEntry): ReactNode => (
         <CompanionRow
             key={entry.row.speciesProfileId}
@@ -176,6 +186,7 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                         if (dy >= PULL_SEARCH_PX && Math.abs(dx) < dy * 0.5) setSearchOpen(true);
                     }}
                 >
+                    <ArkWhileAwayRow card={away.card} words={words.ark.cards} onOpen={openAway} />
                     {alive.length > 0 ? (
                         <section aria-label={words.list.recents ?? "Recents"} data-testid="chat-menu-alive">
                             {heading(words.list.recents ?? "Recents", "chat-menu-recents")}
@@ -190,6 +201,20 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                     ) : null}
                 </div>
             </div>
+            {awayStack ? (
+                <ArkReturnStackDialog
+                    card={awayStack}
+                    words={words.ark.cards}
+                    locale={locale}
+                    canTalk={(item) => awayTarget(item) !== null}
+                    onTalk={(item) => {
+                        const entry = awayTarget(item);
+                        if (entry) onPick(entry.row.speciesProfileId);
+                    }}
+                    onSeen={() => away.seen(awayStack)}
+                    onClose={closeAway}
+                />
+            ) : null}
             {searchOpen ? (
                 <ChatSearchView recents={[...alive, ...gone]} all={entries} words={words} rowFor={rowFor} viewRef={searchViewRef} onBack={closeSearch} />
             ) : null}

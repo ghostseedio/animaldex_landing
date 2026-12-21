@@ -2416,7 +2416,9 @@
                     "card": "Ögonblick {n} av {total}",
                     "next": "Nästa",
                     "previous": "Tillbaka",
-                    "close": "Stäng"
+                    "close": "Stäng",
+                    "talkTo": "Prata med {name}",
+                    "away": "Medan du var borta"
                 },
                 "peril": {
                     "timeLeft": "{time} kvar att hjälpa",

@@ -2416,7 +2416,9 @@
                     "card": "Wakati {n} kati ya {total}",
                     "next": "Inayofuata",
                     "previous": "Rudi",
-                    "close": "Funga"
+                    "close": "Funga",
+                    "talkTo": "Ongea na {name}",
+                    "away": "Ulipokuwa mbali"
                 },
                 "peril": {
                     "timeLeft": "Zimebaki {time} kusaidia",

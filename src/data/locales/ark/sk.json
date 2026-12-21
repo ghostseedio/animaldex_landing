@@ -2416,7 +2416,9 @@
                     "card": "Okamih {n} z {total}",
                     "next": "Ďalej",
                     "previous": "Späť",
-                    "close": "Zavrieť"
+                    "close": "Zavrieť",
+                    "talkTo": "Porozprávať sa: {name}",
+                    "away": "Počas vašej neprítomnosti"
                 },
                 "peril": {
                     "timeLeft": "Zostáva {time} na pomoc",

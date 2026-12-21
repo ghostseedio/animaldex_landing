@@ -2416,7 +2416,9 @@
                     "card": "Øyeblikk {n} av {total}",
                     "next": "Neste",
                     "previous": "Tilbake",
-                    "close": "Lukk"
+                    "close": "Lukk",
+                    "talkTo": "Snakk med {name}",
+                    "away": "Mens du var borte"
                 },
                 "peril": {
                     "timeLeft": "{time} igjen til å hjelpe",

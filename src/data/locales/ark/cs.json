@@ -2416,7 +2416,9 @@
                     "card": "Okamžik {n} z {total}",
                     "next": "Další",
                     "previous": "Zpět",
-                    "close": "Zavřít"
+                    "close": "Zavřít",
+                    "talkTo": "Mluvit: {name}",
+                    "away": "Během tvé nepřítomnosti"
                 },
                 "peril": {
                     "timeLeft": "Zbývá {time} na pomoc",

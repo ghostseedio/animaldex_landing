@@ -2416,7 +2416,9 @@
                     "card": "Trenutak {n} od {total}",
                     "next": "Dalje",
                     "previous": "Natrag",
-                    "close": "Zatvori"
+                    "close": "Zatvori",
+                    "talkTo": "Razgovaraj: {name}",
+                    "away": "Dok te nije bilo"
                 },
                 "peril": {
                     "timeLeft": "Još {time} za pomoć",

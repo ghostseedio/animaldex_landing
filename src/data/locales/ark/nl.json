@@ -2416,7 +2416,9 @@
                     "card": "Moment {n} van {total}",
                     "next": "Volgende",
                     "previous": "Terug",
-                    "close": "Sluiten"
+                    "close": "Sluiten",
+                    "talkTo": "Praat met {name}",
+                    "away": "Terwijl je weg was"
                 },
                 "peril": {
                     "timeLeft": "Nog {time} om te helpen",

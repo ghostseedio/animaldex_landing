@@ -2416,7 +2416,9 @@
                     "card": "Detik {n} daripada {total}",
                     "next": "Seterusnya",
                     "previous": "Kembali",
-                    "close": "Tutup"
+                    "close": "Tutup",
+                    "talkTo": "Bercakap dengan {name}",
+                    "away": "Semasa anda tiada"
                 },
                 "peril": {
                     "timeLeft": "Tinggal {time} untuk membantu",

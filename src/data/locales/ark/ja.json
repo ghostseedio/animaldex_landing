@@ -2416,7 +2416,9 @@
                     "card": "{total}件中{n}件目",
                     "next": "次へ",
                     "previous": "戻る",
-                    "close": "閉じる"
+                    "close": "閉じる",
+                    "talkTo": "{name}と話す",
+                    "away": "留守のあいだに"
                 },
                 "peril": {
                     "timeLeft": "助けられるのはあと{time}",

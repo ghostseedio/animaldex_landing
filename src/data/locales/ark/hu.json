@@ -2416,7 +2416,9 @@
                     "card": "{n}. pillanat / {total}",
                     "next": "Tovább",
                     "previous": "Vissza",
-                    "close": "Bezárás"
+                    "close": "Bezárás",
+                    "talkTo": "Beszélj vele: {name}",
+                    "away": "Amíg távol voltál"
                 },
                 "peril": {
                     "timeLeft": "Még {time} van segíteni",

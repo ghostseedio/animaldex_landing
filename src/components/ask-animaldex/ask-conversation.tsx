@@ -1818,7 +1818,7 @@ function AskConversation({
     const arkNeeds = useArkNeeds({captureId: arkCardCaptureId, locale, enabled: Boolean(arkCardCaptureId), pushed: pushedNeeds});
     const arkCircle = useArkCircle({captureId: arkCardCaptureId, locale, open: showingBond && ownerChat});
     const [circleExpanded, setCircleExpanded] = useState(false);
-    const arkReturnStack = useArkReturnStack({locale, enabled: Boolean(arkCardCaptureId)});
+    const arkReturnStack = useArkReturnStack({locale, enabled: Boolean(arkCardCaptureId), captureId: arkCardCaptureId});
     const sendFromCard = useCallback((text: string) => submit(text, "chip"), [submit]);
     const focusComposer = useCallback(() => {
         setShowingBond(false);

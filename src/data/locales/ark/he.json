@@ -2416,7 +2416,9 @@
                     "card": "רגע {n} מתוך {total}",
                     "next": "הבא",
                     "previous": "חזרה",
-                    "close": "סגור"
+                    "close": "סגור",
+                    "talkTo": "דבר עם {name}",
+                    "away": "בזמן שלא היית כאן"
                 },
                 "peril": {
                     "timeLeft": "נותרו {time} כדי לעזור",

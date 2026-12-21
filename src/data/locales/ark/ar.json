@@ -2416,7 +2416,9 @@
                     "card": "اللحظة {n} من {total}",
                     "next": "التالي",
                     "previous": "رجوع",
-                    "close": "إغلاق"
+                    "close": "إغلاق",
+                    "talkTo": "تحدّث إلى {name}",
+                    "away": "بينما كنت غائبًا"
                 },
                 "peril": {
                     "timeLeft": "بقي {time} للمساعدة",

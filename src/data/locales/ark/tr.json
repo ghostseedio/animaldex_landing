@@ -2416,7 +2416,9 @@
                     "card": "An {n}/{total}",
                     "next": "İleri",
                     "previous": "Geri",
-                    "close": "Kapat"
+                    "close": "Kapat",
+                    "talkTo": "{name} ile konuş",
+                    "away": "Sen yokken"
                 },
                 "peril": {
                     "timeLeft": "Yardım etmek için {time} kaldı",

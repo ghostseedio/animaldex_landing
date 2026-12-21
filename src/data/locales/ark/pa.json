@@ -2416,7 +2416,9 @@
                     "card": "ਪਲ {n}/{total}",
                     "next": "ਅੱਗੇ",
                     "previous": "ਪਿੱਛੇ",
-                    "close": "ਬੰਦ ਕਰੋ"
+                    "close": "ਬੰਦ ਕਰੋ",
+                    "talkTo": "{name} ਨਾਲ ਗੱਲ ਕਰੋ",
+                    "away": "ਜਦੋਂ ਤੁਸੀਂ ਦੂਰ ਸੀ"
                 },
                 "peril": {
                     "timeLeft": "ਮਦਦ ਕਰਨ ਲਈ {time} ਬਾਕੀ",

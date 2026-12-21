@@ -2416,7 +2416,9 @@
                     "card": "{total}개 중 {n}번째 순간",
                     "next": "다음",
                     "previous": "뒤로",
-                    "close": "닫기"
+                    "close": "닫기",
+                    "talkTo": "{name}에게 말 걸기",
+                    "away": "자리를 비운 사이에"
                 },
                 "peril": {
                     "timeLeft": "도울 시간 {time} 남음",

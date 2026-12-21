@@ -3733,7 +3733,9 @@
           "card": "Momen {n} dari {total}",
           "next": "Berikutnya",
           "previous": "Kembali",
-          "close": "Tutup"
+          "close": "Tutup",
+          "talkTo": "Bicara dengan {name}",
+          "away": "Selama kamu pergi"
         },
         "peril": {
           "timeLeft": "{time} lagi untuk membantu",

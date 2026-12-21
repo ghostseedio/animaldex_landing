@@ -2416,7 +2416,9 @@
                     "card": "Momento {n} de {total}",
                     "next": "Siguiente",
                     "previous": "Atrás",
-                    "close": "Cerrar"
+                    "close": "Cerrar",
+                    "talkTo": "Habla con {name}",
+                    "away": "Mientras no estabas"
                 },
                 "peril": {
                     "timeLeft": "Quedan {time} para ayudar",

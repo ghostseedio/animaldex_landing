@@ -2416,7 +2416,9 @@
                     "card": "لحظهٔ {n} از {total}",
                     "next": "بعدی",
                     "previous": "بازگشت",
-                    "close": "بستن"
+                    "close": "بستن",
+                    "talkTo": "صحبت با {name}",
+                    "away": "وقتی نبودید"
                 },
                 "peril": {
                     "timeLeft": "{time} برای کمک باقی مانده",

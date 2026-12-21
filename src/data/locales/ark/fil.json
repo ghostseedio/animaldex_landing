@@ -2416,7 +2416,9 @@
                     "card": "Sandali {n} sa {total}",
                     "next": "Susunod",
                     "previous": "Bumalik",
-                    "close": "Isara"
+                    "close": "Isara",
+                    "talkTo": "Kausapin ang {name}",
+                    "away": "Habang wala ka"
                 },
                 "peril": {
                     "timeLeft": "{time} na lang para tumulong",

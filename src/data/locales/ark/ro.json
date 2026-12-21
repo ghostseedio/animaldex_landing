@@ -2416,7 +2416,9 @@
                     "card": "Moment {n} din {total}",
                     "next": "Următorul",
                     "previous": "Înapoi",
-                    "close": "Închide"
+                    "close": "Închide",
+                    "talkTo": "Vorbește cu {name}",
+                    "away": "Cât timp ai lipsit"
                 },
                 "peril": {
                     "timeLeft": "Mai sunt {time} ca să ajuți",

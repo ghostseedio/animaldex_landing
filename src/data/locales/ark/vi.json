@@ -2416,7 +2416,9 @@
                     "card": "Khoảnh khắc {n}/{total}",
                     "next": "Tiếp",
                     "previous": "Quay lại",
-                    "close": "Đóng"
+                    "close": "Đóng",
+                    "talkTo": "Trò chuyện với {name}",
+                    "away": "Trong lúc bạn vắng mặt"
                 },
                 "peril": {
                     "timeLeft": "Còn {time} để giúp",

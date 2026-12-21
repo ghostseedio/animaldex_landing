@@ -2416,7 +2416,9 @@
                     "card": "Hetki {n} / {total}",
                     "next": "Seuraava",
                     "previous": "Takaisin",
-                    "close": "Sulje"
+                    "close": "Sulje",
+                    "talkTo": "Puhu: {name}",
+                    "away": "Sillä aikaa kun olit poissa"
                 },
                 "peril": {
                     "timeLeft": "{time} aikaa auttaa",
