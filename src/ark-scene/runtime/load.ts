@@ -92,11 +92,15 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
     return new Promise((resolve) => {
         let settled = false;
         let poll: ReturnType<typeof setTimeout> | null = null;
+        let mark: GlMark | null = null;
+        let pending: Set<WarmProgram> | null = null;
         const finish = (how: "ready" | "timeout" | "failed") => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
             if (poll !== null) clearTimeout(poll);
+            mark?.dispose();
+            if (pending) forgetPending(pending);
             resolve(how);
         };
         const timer = setTimeout(() => finish("timeout"), timeoutMs);
@@ -121,27 +125,20 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
                 return;
             }
             // (Programs created now, compiling in the driver's own time where it can.)
+            const since = lastProgramId(renderer);
             const compiled = compileClipping(renderer as unknown as ClipCompileRenderer, scene, camera, lightsFrom);
             if (!(compiled instanceof Set)) {
                 finish("failed");
                 return;
             }
-            const pending = new Set<object>(compiled as Set<object>);
+            pending = warmedPrograms(renderer, compiled as Set<object>, since);
+            // (Nothing asked of the driver until it has worked through those compile calls: `glMark`.)
+            mark = pending.size ? glMark(renderer) : null;
             const check = () => {
                 poll = null;
                 if (settled) return;
-                pending.forEach((material) => {
-                    let ready = true;
-                    try {
-                        const program = gl.properties!.get(material)?.currentProgram;
-                        // (Disposed or replaced while it warmed: no program to wait for.)
-                        ready = !program || typeof program.isReady !== "function" || program.isReady();
-                    } catch {
-                        ready = true;
-                    }
-                    if (ready) pending.delete(material);
-                });
-                if (pending.size === 0) finish("ready");
+                if (mark && !mark.done()) poll = setTimeout(check, 10);
+                else if (settlePrograms(pending!)) finish("ready");
                 else poll = setTimeout(check, 10);
             };
             poll = setTimeout(check, 0);
@@ -149,6 +146,262 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
             finish("failed");
         }
     });
+}
+
+/**
+ * ARK-SLOW-3 (12-21): what a warm-up waits for is every program its compile made, not only each material's last one.
+ * A material drawn by two kinds of object (an instanced mesh and a plain one, a batched one) has a program for each, and
+ * `currentProgram` is only the last compiled: the other was never waited for, and the frame that first drew with it
+ * waited on the driver in three's first-use read (`getProgramInfoLog`) behind every compile queued before it (embed,
+ * live snapshot, a tier drop's 211 programs: one frame of 8.1 s, `ark-perf-2026-12-20/s3`).
+ */
+export type WarmProgram = {id?: number; usedTimes?: number; program?: unknown; isReady?: () => boolean; getUniforms?: () => unknown};
+type ProgramRenderer = {
+    info?: {programs?: ReadonlyArray<WarmProgram> | null};
+    properties?: {get: (material: object) => {currentProgram?: WarmProgram | null} | undefined};
+};
+
+/** The newest program the renderer has made so far (three numbers them in order), or -1. */
+export function lastProgramId(renderer: unknown): number {
+    const programs = (renderer as ProgramRenderer).info?.programs;
+    let last = -1;
+    if (programs) for (const program of programs) if (typeof program?.id === "number" && program.id > last) last = program.id;
+    return last;
+}
+
+/** The programs to wait for after a compile: every one made since `since`, and each compiled material's own. */
+export function warmedPrograms(renderer: unknown, materials: Iterable<object>, since: number): Set<WarmProgram> {
+    const out = new Set<WarmProgram>();
+    const r = renderer as ProgramRenderer;
+    const programs = r.info?.programs;
+    if (programs) for (const program of programs) if (program && typeof program.id === "number" && program.id > since) out.add(program);
+    for (const material of materials) {
+        try {
+            const program = r.properties?.get(material)?.currentProgram;
+            if (program) out.add(program);
+        } catch {
+            // (Disposed meanwhile: nothing to wait for.)
+        }
+    }
+    out.forEach((program) => {
+        if (settledPrograms.has(program)) out.delete(program);
+        else pendingPrograms.add(program);
+    });
+    return out;
+}
+
+/**
+ * The first-use read of a compiled program (three's `onFirstUse`: its link log, then every uniform and attribute, one
+ * call to the driver each, ~13 ms a program on the low phone profile) is done ahead, beside the frames, for programs
+ * whose compile is over: at most PRIME_BUDGET_MS of it begun in any PRIME_WINDOW_MS, so it never makes a long task.
+ * Otherwise the first frame drawn after a tier change (a hundred programs new to the view) did them all at once.
+ */
+const PRIME_WINDOW_MS = 32;
+const PRIME_BUDGET_MS = 6;
+let primeWindow = -1;
+let primeSpent = 0;
+const toPrime = new Set<WarmProgram>();
+let primeIdleAsked = false;
+
+/**
+ * What the warm-ups know of a program without asking the driver: "pending" (a warm-up waits for it), "ready" (one saw
+ * its compile over), or null (none has it). The shader hold reads this before asking `isReady` itself, which is a round
+ * trip to the GPU's process that waits behind every compile queued before it (109 ms in a close-up's first frame).
+ */
+const pendingPrograms = new WeakSet<WarmProgram>();
+const settledPrograms = new WeakSet<WarmProgram>();
+export function programState(program: object | null | undefined): "pending" | "ready" | null {
+    if (!program) return null;
+    if (settledPrograms.has(program as WarmProgram)) return "ready";
+    return pendingPrograms.has(program as WarmProgram) ? "pending" : null;
+}
+
+/** A warm-up that gave up (its limit): the programs it still waited for are no longer known as pending. */
+export function forgetPending(programs: Iterable<WarmProgram>) {
+    for (const program of programs) pendingPrograms.delete(program);
+}
+
+/** Programs whose first-use read is done (three caches it on the program). */
+const primedPrograms = new WeakSet<WarmProgram>();
+
+function primeOne(program: WarmProgram, now: () => number): boolean {
+    const window = Math.floor(now() / PRIME_WINDOW_MS);
+    if (window !== primeWindow) {
+        primeWindow = window;
+        primeSpent = 0;
+    }
+    if (primeSpent >= PRIME_BUDGET_MS) return false;
+    const started = now();
+    readProgram(program);
+    primeSpent += now() - started;
+    return true;
+}
+
+function readProgram(program: WarmProgram) {
+    try {
+        program.getUniforms?.();
+    } catch {
+        // (Lost context, a program let go: drawn as before.)
+    }
+    primedPrograms.add(program);
+    toPrime.delete(program);
+}
+
+/**
+ * The first-use reads of some programs whose compiles are over, while `budgetMs` lasts (always one at least): for a
+ * frame that is not drawn anyway (a tier change's warm-up). Returns whether all of them are read (or gone).
+ */
+export function primePrograms(programs: Iterable<WarmProgram>, budgetMs: number, now: () => number = () => performance.now()): boolean {
+    const started = now();
+    let all = true;
+    for (const program of programs) {
+        if (primedPrograms.has(program) || goneProgram(program) || typeof program.getUniforms !== "function") continue;
+        let ready = true;
+        try {
+            ready = typeof program.isReady !== "function" || program.isReady() === true;
+        } catch {
+            ready = false;
+        }
+        if (!ready || now() - started >= budgetMs) {
+            all = false;
+            if (!ready) continue;
+            break;
+        }
+        readProgram(program);
+    }
+    return all;
+}
+
+/** Whether a program is gone (let go by its last material: three's `destroy` leaves it no GL program). */
+function goneProgram(program: WarmProgram | null | undefined): boolean {
+    return !program || (typeof program.usedTimes === "number" && program.usedTimes <= 0) || ("program" in program && !program.program);
+}
+
+/** Programs ready but not read yet when their warm-up settled: read in idle moments, within the same budget. */
+function primeLater(program: WarmProgram) {
+    toPrime.add(program);
+    if (primeIdleAsked) return;
+    const ric = (globalThis as {requestIdleCallback?: (cb: () => void, o?: {timeout: number}) => number}).requestIdleCallback;
+    primeIdleAsked = true;
+    const run = () => {
+        primeIdleAsked = false;
+        for (const one of toPrime) {
+            if (goneProgram(one) || primedPrograms.has(one)) {
+                toPrime.delete(one);
+                continue;
+            }
+            if (!primeOne(one, () => performance.now())) break;
+        }
+        if (toPrime.size) primeLater(toPrime.values().next().value as WarmProgram);
+    };
+    if (ric) ric(run, {timeout: 500});
+    else setTimeout(run, PRIME_WINDOW_MS);
+}
+
+/**
+ * One look at the programs a warm-up waits for, never waiting on a compile: a program whose compile is over (or that is
+ * gone, or whose check throws) is no longer waited for, and its first-use read is done now if the budget allows, or in an
+ * idle moment later. Returns whether none is left to wait for.
+ */
+export function settlePrograms(pending: Set<WarmProgram>, now: () => number = () => performance.now()): boolean {
+    for (const program of pending) {
+        let ready = true;
+        try {
+            ready = goneProgram(program) || typeof program.isReady !== "function" || program.isReady() === true;
+        } catch {
+            ready = true;
+        }
+        // (In the order they were made, which is about the order they finish: the first still compiling ends the look,
+        // each check being a round trip to the GPU's process.)
+        if (!ready) break;
+        pending.delete(program);
+        settledPrograms.add(program);
+        if (goneProgram(program) || typeof program.getUniforms !== "function" || primedPrograms.has(program)) continue;
+        if (!primeOne(program, now)) primeLater(program);
+    }
+    return pending.size === 0;
+}
+
+/**
+ * ARK-SLOW-3: a mark in the GL stream after a warm-up's compile calls, read without waiting (a WebGL2 fence's status is
+ * only refreshed between tasks, never asked of the GPU's process on the spot). Every other question to the driver (a
+ * program's status, its log) is a round trip that waits until the GPU's process has worked through every call before
+ * it: asked straight after a slice of compiles, `COMPLETION_STATUS` alone waited 174 ms under a busy GPU. So a warm-up
+ * asks nothing until its mark is passed. `done()` is true at once where there are no fences (WebGL1, a fake).
+ */
+export type GlMark = {done: () => boolean; dispose: () => void};
+type FenceGl = {fenceSync?: (condition: number, flags: number) => unknown; getSyncParameter?: (sync: never, name: number) => unknown; deleteSync?: (sync: never) => void; flush?: () => void};
+const SYNC_GPU_COMMANDS_COMPLETE = 0x9117;
+const SYNC_STATUS = 0x9114;
+const SIGNALED = 0x9119;
+export function glMark(renderer: unknown): GlMark {
+    let gl: FenceGl | null = null;
+    try {
+        gl = ((renderer as {getContext?: () => FenceGl}).getContext?.() ?? null) as FenceGl | null;
+    } catch {
+        gl = null;
+    }
+    let sync: unknown = null;
+    try {
+        if (gl && typeof gl.fenceSync === "function" && typeof gl.getSyncParameter === "function") {
+            sync = gl.fenceSync(SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl.flush?.();
+        }
+    } catch {
+        sync = null;
+    }
+    let passed = !sync;
+    const dispose = () => {
+        if (sync && gl?.deleteSync) {
+            try {
+                gl.deleteSync(sync as never);
+            } catch {
+                // (A lost context: nothing to free.)
+            }
+        }
+        sync = null;
+    };
+    return {
+        done: () => {
+            if (passed) return true;
+            try {
+                passed = gl!.getSyncParameter!(sync as never, SYNC_STATUS) === SIGNALED;
+            } catch {
+                passed = true;
+            }
+            if (passed) dispose();
+            return passed;
+        },
+        dispose
+    };
+}
+
+/**
+ * The scene cut into parts for a warm-up spread over frames: a part with at most `most` drawable objects under it (or
+ * one with a material of its own) is compiled whole, a bigger one by its children. In the scene's own order.
+ */
+export function warmParts(root: Object3D, most = 24): Object3D[] {
+    const counts = new Map<Object3D, number>();
+    const count = (object: Object3D): number => {
+        const mesh = object as Mesh & {isPoints?: boolean; isLine?: boolean; isSprite?: boolean};
+        let n = (mesh.isMesh || mesh.isPoints || mesh.isLine || mesh.isSprite) && mesh.material ? 1 : 0;
+        for (const child of object.children) n += count(child);
+        counts.set(object, n);
+        return n;
+    };
+    count(root);
+    const out: Object3D[] = [];
+    const walk = (object: Object3D) => {
+        const n = counts.get(object) ?? 0;
+        if (n === 0) return;
+        if (n <= most || (object as Mesh).material || !object.children.length) {
+            out.push(object);
+            return;
+        }
+        for (const child of object.children) walk(child);
+    };
+    walk(root);
+    return out;
 }
 
 /**
