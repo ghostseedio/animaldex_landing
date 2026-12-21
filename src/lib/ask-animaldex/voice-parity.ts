@@ -1,4 +1,4 @@
-// VOICE-PARITY: verbatim port of the apps' supabase/functions/_shared/voice-parity.ts (AnimalDex 2136e4a93); keep the two the same.
+// VOICE-PARITY: verbatim port of the apps' supabase/functions/_shared/voice-parity.ts (AnimalDex main); keep the two the same.
 /// VOICE-PARITY (owner 2026-12-22): "can i complete trials and do training in voice to voice mode?" … "yes, and able to execute
 /// orders in voicemode too and it should be able to return photos and videos etc like normal chat".
 ///
@@ -38,7 +38,12 @@ export const ANIMAL_CALL_COMPANION_NOTE = [
   "offer your Trials, in spoken words. The call screen shows a small card beside you for a step you set, your Trials",
   "and your Warmup: you never read a card out, never describe it, and never mention a screen, a card or a button.",
   "A card block (your Trials or your Warmup) goes after what you say, before the line with the follow-up marker,",
-  "and is never spoken. At most one card in a reply.",
+  "and is never spoken. At most one card in a reply. Your Trials card, when a rule above lets you offer your Trials",
+  "(frequency LOW, MID or HIGH: the one you would suggest, as listed in owner_progress or available_content):",
+  "```animaldex-card",
+  '{"kind":"trial","title":"Your MID Trial: its title","body":"One sentence in your voice.","cta":"Open the Trial","frequency":"MID"}',
+  "```",
+  "On a call, say in a sentence what that Trial asks of them; if they take it, it becomes their step (its TRIAL line).",
 ];
 
 /// The Warmup on a call that can take it by voice (replaces ANIMAL_CALL_WARMUP_RULES there).
