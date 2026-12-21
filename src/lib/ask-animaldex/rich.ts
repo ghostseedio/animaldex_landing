@@ -41,6 +41,9 @@ import {ARK_AROUND_VISUAL} from "@/lib/ask-animaldex/ark-around-prompt";
  * the animal may offer one (the server's `done.next`). Never on a call; before
  * "rich", which stays last.
  */
+/** VOICE-PARITY: the `supported_visuals` entry that says this call's screen draws cards beside the call (the server's voice-parity.ts). */
+export const VOICE_CARDS_VISUAL = "voice_cards";
+
 export function askTurnVisuals(params: {
     ownerVisuals: readonly string[] | null;
     richColumns: number | null | undefined;
@@ -58,6 +61,11 @@ export function askTurnVisuals(params: {
     showcase?: boolean;
     /** AROUND-ME (2026-12-19): the chat draws the `animaldex-around` block (who is around the animal, its day). Typed chat only. */
     around?: boolean;
+    /**
+     * VOICE-PARITY (owner 2026-12-22): this call's screen draws steps, Trials, the Warmup and (with `arkCard`) the Ark's cards beside
+     * the call, so the server runs the loop on it as in the chat. A call only.
+     */
+    voiceCards?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -71,7 +79,8 @@ export function askTurnVisuals(params: {
     if (params.chatBlocks && params.snap && !visuals.includes(ASK_SNAP_VISUAL)) visuals.push(ASK_SNAP_VISUAL);
     if (params.intent && !params.call && !visuals.includes(BOND_INTENT_VISUAL)) visuals.push(BOND_INTENT_VISUAL);
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
-    if (params.arkCard && !params.call && !visuals.includes(ARK_CARD_VISUAL)) visuals.push(ARK_CARD_VISUAL);
+    if (params.arkCard && (!params.call || params.voiceCards) && !visuals.includes(ARK_CARD_VISUAL)) visuals.push(ARK_CARD_VISUAL);
+    if (params.call && params.voiceCards && !visuals.includes(VOICE_CARDS_VISUAL)) visuals.push(VOICE_CARDS_VISUAL);
     if (params.showcase && !params.call && !visuals.includes(SHOWCASE_VISUAL)) visuals.push(SHOWCASE_VISUAL);
     // CHAT-TUNE: a real order as the one next chip ("Hide in the reeds"), for a chat that draws both the chip and the showcase.
     if (params.showcase && params.nextChip && !params.call && !visuals.includes(ORDER_CHIP_VISUAL)) visuals.push(ORDER_CHIP_VISUAL);

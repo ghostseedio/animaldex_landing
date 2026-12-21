@@ -102,6 +102,17 @@ import {loadAskChatSettings, loadAskMemory, rememberAskTurn} from "@/lib/ask-ani
 import {type ChatMind, individualVoiceLines, loadChatMind, personMindLines} from "@/lib/ask-animaldex/chat-mind";
 import {askFastJSON} from "@/lib/ask-animaldex/ark-server";
 import {
+    parseVoiceQuiz,
+    parseWarmupVoice,
+    replySendsWarmup,
+    type VoiceQuiz,
+    voiceCardsOn,
+    voiceWarmupTurn,
+    type WarmupVoiceDone,
+    warmupFirstQuestionLines,
+    warmupStarted
+} from "@/lib/ask-animaldex/voice-parity";
+import {
     arkRevisionPromptLines,
     chatMessageRefFor,
     loadUnmentionedRevisions,
@@ -537,6 +548,10 @@ export async function POST(request: Request) {
     // A live voice call (`call-voice.ts`): a fast model, a short spoken reply,
     // and its voice streamed back in this stream with the words.
     const isCall = !isGreeting && body.call === true && speaksAsAnimal && askCallsOffered(viewer.signedIn);
+    // VOICE-PARITY (lib/ask-animaldex/voice-parity.ts, owner 2026-12-22): a call from a page that draws cards beside it ("voice_cards")
+    // runs the companion loop as typed chat does (steps, Trials, the Warmup by voice), gets the Ark's cards, and an order said on it
+    // goes through the orders path (the apps' VOICE-LIVE rule: only when its words alone read as an order, never while practising).
+    const callCards = isCall && voiceCardsOn(body.supported_visuals);
     if (isGreeting && !speaksAsAnimal) {
         // Only an animal speaks first; the site-wide assistant waits to be asked.
         return askJson({error: "greeting_unavailable"}, 400);
@@ -582,8 +597,11 @@ export async function POST(request: Request) {
         : Promise.resolve(false);
     // Orders (`ark-orders/`, behind ark_orders and its tester list): asked only in the owner's own card thread, never on a hello,
     // a report on a step, a call, a Trial or an emergency. Off for this account, nothing below differs from before.
+    // (VOICE-PARITY: a call turn only when its words alone read as an order, and never while practice-guiding.)
+    const callSaysOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice" &&
+        preParseOrder(question ?? "", {language: askLanguageName(body.locale), knownKind: isKindName}) !== null;
     const ordersGate: Promise<boolean> | null = service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&
-            !isGreeting && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
+            !isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
         ? ordersAllowed(service, viewer.userId)
         : null;
     ordersGate?.catch(() => undefined);
@@ -831,7 +849,7 @@ export async function POST(request: Request) {
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
     const arkReadsPending = ownerSpeciesIdPending.then((ownerSpeciesId) =>
-        ownerSpeciesId && viewer.userId && service && personalise && !aboutTrial && !isCall
+        ownerSpeciesId && viewer.userId && service && personalise && !aboutTrial && (!isCall || callSaysOrder)
             ? startArkChatReads(service, {
                 userId: viewer.userId,
                 speciesProfileId: ownerSpeciesId,
@@ -1085,6 +1103,45 @@ export async function POST(request: Request) {
             memorySpeciesProfileId: speciesId
         }
         : {...basePacket, species};
+    // VOICE-PARITY: the Warmup by voice (the apps' edge, voice-parity.ts). An answer (spoken, or a tapped choice) is matched to its
+    // question and the next one is read, or the whole set is graded by the same quiz call as the reader; a reply that may offer the
+    // Warmup knows its first question. The quiz is read as the reader (get_species_training: never the answers).
+    let warmupVoiceDone: WarmupVoiceDone | null = null;
+    let voiceQuiz: VoiceQuiz | null = null;
+    const voiceLines: string[] = [];
+    if (callCards && loop && ownerSpeciesId && viewer.client) {
+        const reader = viewer.client;
+        const warmupVoice = parseWarmupVoice(body.warmup_voice);
+        const mayOffer = settings.suggestSteps !== false && companionWarmup({
+            ownerProgress: owner?.progress ?? {},
+            daysTalked: 0,
+            offeredInConversation: conversationOffersWarmup(sentHistory)
+        }).may_offer;
+        if (warmupVoice || mayOffer) {
+            const read = await Promise.resolve(reader.rpc("get_species_training", {p_species_profile_id: ownerSpeciesId})).catch(() => null);
+            voiceQuiz = read && !read.error ? parseVoiceQuiz(read.data) : null;
+        }
+        if (warmupVoice && voiceQuiz) {
+            const step = await voiceWarmupTurn(voiceQuiz, warmupVoice, question ?? "", {
+                ask: (prompt) => askFastJSON({prompt, feature: "warmup_voice_match", timeoutMs: 2_500, maxTokens: 60}),
+                submit: async (answers) => {
+                    const graded = await reader.rpc("submit_species_training", {p_species_profile_id: ownerSpeciesId, p_answers: answers});
+                    if (graded.error) {
+                        console.warn("[ask] warmup_voice submit_species_training failed", graded.error.message);
+                        return null;
+                    }
+                    return graded.data && typeof graded.data === "object" ? graded.data as Record<string, unknown> : null;
+                }
+            });
+            voiceLines.push(...step.lines);
+            warmupVoiceDone = step.done;
+        } else if (warmupVoice) {
+            // Passed already, or no quiz now: the page closes its Warmup card.
+            warmupVoiceDone = {state: "stopped"};
+        } else if (voiceQuiz) {
+            voiceLines.push(...warmupFirstQuestionLines(voiceQuiz));
+        }
+    }
     const packet = {
         ...groundedPacket,
         ...(groundedPacket.scope === "species"
@@ -1130,7 +1187,7 @@ export async function POST(request: Request) {
                     secondOpinion,
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
-                }), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? [])]
+                }), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
             }
             : {})
     };
@@ -1189,7 +1246,7 @@ export async function POST(request: Request) {
         const settled = (companionResult?.companion ?? null) as Record<string, unknown> | null;
         const doneStep = settled?.trial_done as Record<string, unknown> | undefined;
         const openTrial = loop?.state?.open_trial ?? null;
-        if (openTrial && ownerSpeciesId && service && !isCall && !settled?.trial_set && !doneStep) {
+        if (openTrial && ownerSpeciesId && service && (!isCall || callCards) && !settled?.trial_set && !doneStep) {
             work.push(tagStepForSim(service, {userId, stepId: openTrial.id, animal: stepTagAnimal(), fresh: false}, {fastJSON: askFastJSON}));
         }
         // The problem the memory call checks for a hard turn: this animal's, as it
@@ -1351,7 +1408,8 @@ export async function POST(request: Request) {
         species: speaksAsAnimal ? packet.species : null,
         stats: companion?.stats ?? null,
         // On a call the loop is context only: no step rules, no hidden lines.
-        companionLoop: loop && !isCall ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
+        // VOICE-PARITY: a call that draws cards runs the loop too (its spoken rules: prompt.ts).
+        companionLoop: loop && (!isCall || callCards) ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
         call: isCall,
         rich,
         // The build draws the one "what's next" chip (`next.ts`): its rule and the hidden NEXT line.
@@ -1614,13 +1672,15 @@ export async function POST(request: Request) {
             ...personaFrame,
             ...bondFrame,
             // What the turn was, and the behaviour its take was built on (SPEC 3.3).
-            ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {})
+            ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {}),
+            // VOICE-PARITY: where the Warmup by voice stands after this answer (the next question, the grade, or stopped).
+            ...(warmupVoiceDone ? {warmup_voice: warmupVoiceDone} : {})
         };
 
     // Ark cards v1 (`ark-cards/turn.ts`, CONTRACT-CARDS §1.1): only a build that lists `ark_card`, only the owner's own turn (never a visitor,
     // a call or a hello). The database is asked ONCE, at `done`, for the cards the turn created: the order it wrote, the needs strip after an
     // order or an Ark question, the Circle link after an Ark question. `{}` without the capability: `done` is exactly what it was.
-    const arkCardsOn = arkCardsWanted({advertised, ownerTurn: speaksAsAnimal && ownsCapture && !isVisit, call: isCall, greeting: isGreeting, captureId: subject.captureId});
+    const arkCardsOn = arkCardsWanted({advertised, ownerTurn: speaksAsAnimal && ownsCapture && !isVisit, call: isCall && !callCards, greeting: isGreeting, captureId: subject.captureId});
     const arkCardsAsked = turnRead?.ark === true && !turnRead.safety;
     const arkTurnCards = async (): Promise<Record<string, unknown>> => {
         if (!arkCardsOn || !service || !viewer.userId || !subject.captureId || arkChat?.noted.self !== "self") return {};
@@ -1724,7 +1784,7 @@ export async function POST(request: Request) {
     // into it. Nothing is set or done on a call; a call that takes debates
     // only hands a yes to the chat.
     const ownerUserId = viewer.userId;
-    const onCompanion = loop && owner && ownerSpeciesId && ownerUserId && !isCall
+    const applyLoop = loop && owner && ownerSpeciesId && ownerUserId
         ? async (lines: CompanionLines, answer: string) => {
             const result = await applyCompanionLines({
                 service: owner.service,
@@ -1766,10 +1826,9 @@ export async function POST(request: Request) {
             }
             return result;
         }
-        // A public chat's step: drawn under the reply, with the app as the way to take it on.
-        : publicSteps
-        ? async (lines: CompanionLines) => (lines.trial ? {companion: {trial_preview: {step: lines.trial.step}}} : {})
-        : loop && owner && ownerSpeciesId && ownerUserId && callDebates
+        : null;
+    // A call's debate hand-over: on its own, or beside the loop on a call that runs it.
+    const callDebateHandOver = loop && owner && ownerSpeciesId && ownerUserId && callDebates
         ? async (lines: CompanionLines): Promise<Record<string, unknown>> => {
             // A call never runs a debate and never starts a public one: a yes is
             // handed to the chat, which opens its setup with this problem.
@@ -1788,6 +1847,20 @@ export async function POST(request: Request) {
             return {};
         }
         : null;
+    const onCompanion = applyLoop && !isCall
+        ? applyLoop
+        : applyLoop && callCards
+        ? async (lines: CompanionLines, answer: string): Promise<Record<string, unknown>> => {
+            // VOICE-PARITY: the loop exactly as in the chat, the debate hand-over a call may make, and the Warmup's first question
+            // when this reply sent its card.
+            const [result, handed] = await Promise.all([applyLoop(lines, answer), callDebateHandOver ? callDebateHandOver(lines) : Promise.resolve({})]);
+            const started = !warmupVoiceDone && voiceQuiz && replySendsWarmup(answer) ? warmupStarted(voiceQuiz) : null;
+            return {...result, ...handed, ...(started ? {warmup_voice: started} : {})};
+        }
+        // A public chat's step: drawn under the reply, with the app as the way to take it on.
+        : publicSteps
+        ? async (lines: CompanionLines) => (lines.trial ? {companion: {trial_preview: {step: lines.trial.step}}} : {})
+        : callDebateHandOver;
     // The shared rules first, then the animal's own block: each cached on its own.
     const streamingSystemBlocks = buildAskStreamingSystemBlocks(promptOptions);
     const sourceFor = (provider: AskProviderName, signal: AbortSignal = request.signal): AnswerDeltaSource | null => {

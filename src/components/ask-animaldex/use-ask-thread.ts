@@ -41,6 +41,7 @@ import {decodeAwareDone, type AwareDone} from "@/lib/ark-aware";
 import {awareRequestFields} from "@/components/ark/ark-aware-fields";
 import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
+import {voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
 import {
     isEmptyCompanionEvent,
@@ -643,8 +644,12 @@ export function useAskThread(params: {
                 around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                 arkCard: callbacks.current.ownerChat,
-                nextChip: callbacks.current.nextChip
+                nextChip: callbacks.current.nextChip,
+                // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
+                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark
             }),
+            // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
+            ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(Boolean(options.onCallEvent)) : {}),
             subject: {
                 scope: subject.scope,
                 slug: subject.slug,
@@ -754,6 +759,8 @@ export function useAskThread(params: {
                         options.onCallEvent ? null : decodeMentionChoices(event.mention_choices),
                         options.onCallEvent ? null : decodeAwareDone(event.aware)
                     );
+                    // VOICE-PARITY: the voice screen draws this turn's step, Trial, Warmup and Ark cards beside the call.
+                    if (options.onCallEvent) options.onCallEvent(event as Record<string, unknown>);
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
                         setQuota({

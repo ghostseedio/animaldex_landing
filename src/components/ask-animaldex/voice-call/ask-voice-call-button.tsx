@@ -18,6 +18,7 @@
 
 import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
+import type {CompanionWords} from "@/lib/companion-bond";
 import dynamic from "next/dynamic";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {primeCallAudio} from "@/components/ask-animaldex/voice-call/call-audio";
@@ -60,7 +61,8 @@ export default function AskVoiceCallButton({
     onTypeInstead = null,
     status = null,
     asText = null,
-    arkFocus = false
+    arkFocus = false,
+    cardWords = null
 }: {
     threadKey: string;
     animalName: string;
@@ -80,6 +82,8 @@ export default function AskVoiceCallButton({
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
     onCallChange?: (open: boolean) => void;
+    /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
+    cardWords?: CompanionWords | null;
     /** The chat's own picture context: a photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19). */
     snapContext?: AnimalChatBlockContextValue | null;
     /** "Close", for the cross on that picture. */
@@ -245,6 +249,7 @@ export default function AskVoiceCallButton({
                         focus={arkFocus}
                         status={status}
                         onTypeInstead={onTypeInstead}
+                        cardWords={cardWords}
                         onClose={() => setOpen(false)}
                     />,
                     // (In the Ark's full screen only what is inside its frame is drawn.)
