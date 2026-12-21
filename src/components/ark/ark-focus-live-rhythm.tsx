@@ -11,7 +11,7 @@
 
 import {useEffect, useState} from "react";
 import {arkDayEventWord} from "@/components/ark/ark-day-track";
-import {FocusGlyph, FocusRow} from "@/components/ark/ark-focus-parts";
+import {FocusGlyph, FocusRow, FocusSection} from "@/components/ark/ark-focus-parts";
 import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm, type ArkRhythmSync} from "@/lib/ark-around-me";
 import {arkSyncGeometry, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
 import type {MatchWords} from "@/lib/match-words";
@@ -199,6 +199,21 @@ export function ArkFocusSyncChart({rhythm, sync, words, locale}: {rhythm: ArkLiv
                 {sync.off.length > 0 ? <Legend color={WARNING} dashed={false} text={words.syncOff} /> : null}
             </div>
         </div>
+    );
+}
+
+/**
+ * "Its rhythm" for a kind with a cycle: the headline, why and the chart (iOS `ArkFocusLiveRhythm` with a sync). The focus panel's block, and the
+ * web card's "Its day" where the server has the cycle (PARITY-GAPS): one component, not two.
+ */
+export function ArkFocusSyncSection({live, sync, level, isMine, words, locale}: {live: ArkLiveRhythm; sync: ArkRhythmSync; level: number | null; isMine: boolean; words: MatchWords; locale: string}) {
+    return (
+        <FocusSection title={words.focusRhythm} testId="ark-focus-rhythm">
+            <div className="flex flex-col gap-2.5" data-sync="1">
+                <ArkFocusSyncSummary sync={sync} level={level} isMine={isMine} words={words} locale={locale} />
+                <ArkFocusSyncChart rhythm={live} sync={sync} words={words} locale={locale} />
+            </div>
+        </FocusSection>
     );
 }
 

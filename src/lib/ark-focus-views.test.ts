@@ -54,17 +54,18 @@ test("the last of its kind and a lone founder say so, and say what it means; any
     assert.equal(renderToStaticMarkup(createElement(FocusRarityNote, {lastOfKind: false, lone: false, words})), "");
 });
 
-test("its brood, from the any-animal read, in the card's own words: how many it started with and how many are left, and who took them", () => {
-    const html = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: read.arkDay, bundle: null, locale: "en", words}));
+test("its brood, from the any-animal read, in iOS's words: what is there now ('Eggs: 7', not a nest) and who took them ('Taken by Red Fox: 2')", () => {
+    const html = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: read.arkDay, locale: "en", words}));
     assert.match(html, /Its brood/);
-    // IOS-PANEL: a live brood says its stage with what is there now ("7 eggs": not a nest, so the card's own count words), then what became of the others.
-    assert.match(html, /7 eggs/);
-    assert.match(html, /2 taken by Red Fox/);
+    // IOS-PANEL: a live brood says its stage with what is there now ("Eggs: 7": not a nest, so iOS's count words, PARITY-GAPS), then what became of the others.
+    assert.match(html, /Eggs: 7/);
+    assert.doesNotMatch(html, /7 eggs/);
+    assert.match(html, /Taken by Red Fox: 2/);
     // A clutch whose laying day is still ahead is "Carrying eggs", with the time to the laying (3 Ark days at 14/365 of a real day each is about 3 hours).
-    const expecting = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: 410, bundle: null, locale: "en", words}));
+    const expecting = renderToStaticMarkup(createElement(FocusBroodSection, {broods: read.broods, arkDay: 410, locale: "en", words}));
     assert.match(expecting, /Carrying eggs \u00b7 laying in about 3 hours/);
     assert.doesNotMatch(expecting, /Expecting eggs/);
-    assert.equal(renderToStaticMarkup(createElement(FocusBroodSection, {broods: [], arkDay: 1, bundle: null, locale: "en", words})), "");
+    assert.equal(renderToStaticMarkup(createElement(FocusBroodSection, {broods: [], arkDay: 1, locale: "en", words})), "");
 });
 
 test("what its card earned on the Ark: the total, and which stats", () => {

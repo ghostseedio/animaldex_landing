@@ -1,34 +1,25 @@
 "use client";
 
-import {useMemo, useSyncExternalStore} from "react";
-import {ARK_BROODS_OFF, arkBroodCardLine, arkBroodsByParent, arkBroodsDayAt, type ArkBroodWords} from "@/lib/ark-broods";
-import {arkBroodsStore} from "@/lib/ark-broods-store";
+import {FocusBroodSection} from "@/components/ark/ark-focus-extras";
+import {arkAroundAnimal, useArkAround} from "@/components/ark/use-ark-around";
+import {useArkMatchWords} from "@/components/ark/use-ark-match-words";
+import {arkAroundDayNow} from "@/lib/ark-panel-lines";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * BROODS (AnimalDex docs/ark/broods.md 7): a parent's brood on its card, from the engine's brood read: how many eggs
- * or young it started with and how many are left ("9 eggs · 7 left"), then what the record says became of the others:
- * who took them, how many did not survive, a nest that failed. The count is the record's whole count, also where the
- * world draws fewer (a clutch of 1,200 is a mass of spawn there). Nothing while the server's switch is off, or for an
- * animal with no brood. Loaded with the card, never with the page.
+ * A parent's brood on its card (PARITY-GAPS, owner 2026-12-21: web = iOS): the focus panel's own brood section, from the any-animal read
+ * (`ark-around-me`), in iOS's words: a live brood says its stage and the time to the next one ("Eggs in the nest: 4" over "Hatching in about 2
+ * days", "Pregnant · due in about 3 hours", "Eggs: 9" where there is no nest); one that ended says what became of it. Nothing for an animal with no
+ * brood or while the read is not there. Loaded with the card, never with the page.
  */
-export default function ArkCardBrood({animalId, words, locale, article}: {animalId: string; words: ArkBroodWords | null | undefined; locale: string; article: (name: string) => string}) {
-    const read = useSyncExternalStore(arkBroodsStore.subscribe, arkBroodsStore.get, () => ARK_BROODS_OFF);
-    const lines = useMemo(() => {
-        if (!read.on) return [];
-        // (Its live brood, and one that ended in the last day; the newest two. A clutch whose laying day is still ahead is
-        // "Expecting eggs": LAYING-DELAY, the eggs inside the mother. The read comes again every two minutes.)
-        const day = arkBroodsDayAt(read, Date.now());
-        return (arkBroodsByParent(read).get(animalId) ?? []).slice(0, 2).map((brood) => ({id: brood.id, ended: brood.outcome !== null, ...arkBroodCardLine(brood, words, locale, article, day)}));
-    }, [read, animalId, words, locale, article]);
-    if (!lines.length) return null;
+export default function ArkCardBrood({animalId, locale}: {animalId: string; locale: string}) {
+    const words = useArkMatchWords(locale);
+    const {read} = useArkAround(UUID.test(animalId) ? arkAroundAnimal(animalId) : null, locale);
+    if (!read || read.broods.length === 0) return null;
     return (
-        <div data-testid="ark-card-brood" className="min-w-0 space-y-0.5">
-            {lines.map((line) => (
-                <p key={line.id} data-ended={line.ended ? "1" : undefined} className="min-w-0 text-[12px] leading-snug text-ink-200">
-                    <span className="font-bold tabular-nums text-ink-100">{line.head}</span>
-                    {line.notes.length ? <span className="text-ink-300"> · {line.notes.join(" · ")}</span> : null}
-                </p>
-            ))}
+        <div data-testid="ark-card-brood" className="min-w-0">
+            <FocusBroodSection broods={read.broods} arkDay={arkAroundDayNow(read)} locale={locale} words={words} />
         </div>
     );
 }

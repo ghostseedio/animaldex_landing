@@ -43,6 +43,7 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {keepingPosterIndexedCount} from "@/lib/poster-indexed-counts";
 
 /**
  * The posts' words (`appHome`). `DiscoverTimelineCard`, `MediaCarousel` and
@@ -1134,9 +1135,10 @@ function CaptureCard({
           if (siblings.length <= 1) return;
           const seed = activeItemRef.current;
           rememberEndorsement(seed);
+          // (The seed's poster, in the strip too: the post's own copy has the count the ranking copy may lack, as iOS `enrichDiscoverRankingItem`.)
           const seedFirst = [
             seed,
-            ...siblings.filter((sibling) => sibling.captureId !== seed.captureId)
+            ...siblings.filter((sibling) => sibling.captureId !== seed.captureId).map((sibling) => keepingPosterIndexedCount(sibling, seed))
           ];
           setRankedItems(mergeKnownEndorsementState(seedFirst, knownEndorsementsRef.current));
           setRankedHint(true);
@@ -1180,7 +1182,7 @@ function CaptureCard({
         for (const entry of nextItems) {
           if (seen.has(entry.captureId)) continue;
           seen.add(entry.captureId);
-          merged.push(entry);
+          merged.push(keepingPosterIndexedCount(entry, item));
         }
         return mergeKnownEndorsementState(merged, knownEndorsementsRef.current);
       });
