@@ -2870,6 +2870,8 @@
         "another": "egy másik {kind}",
         "wild": "egy vad {kind}",
         "anotherWild": "egy másik vad {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Elcsípett szavak · {pair} · egy friss beszélgetés",
+        "notVoiced": "Hang nélkül · Meghallgatás"
     }
 }

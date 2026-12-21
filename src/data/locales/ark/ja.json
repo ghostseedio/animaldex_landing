@@ -2870,6 +2870,8 @@
         "another": "別の{kind}",
         "wild": "野生の{kind}",
         "anotherWild": "別の野生の{kind}",
-        "possessive": "{owner}の{kind}"
+        "possessive": "{owner}の{kind}",
+        "liveRow": "聞こえてきた会話 · {pair} · 最近の会話",
+        "notVoiced": "音声なし · 聞く"
     }
 }

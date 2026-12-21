@@ -2870,6 +2870,8 @@
         "another": "మరో {kind}",
         "wild": "ఒక అడవి {kind}",
         "anotherWild": "మరో అడవి {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "చాటుగా విన్నది · {pair} · ఇటీవలి సంభాషణ",
+        "notVoiced": "స్వరం లేదు · వినండి"
     }
 }

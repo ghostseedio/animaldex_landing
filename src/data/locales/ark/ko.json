@@ -2870,6 +2870,8 @@
         "another": "다른 {kind}",
         "wild": "야생 {kind}",
         "anotherWild": "다른 야생 {kind}",
-        "possessive": "{owner}의 {kind}"
+        "possessive": "{owner}의 {kind}",
+        "liveRow": "엿들은 이야기 · {pair} · 최근 대화",
+        "notVoiced": "음성 없음 · 듣기"
     }
 }

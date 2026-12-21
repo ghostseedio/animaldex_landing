@@ -2870,6 +2870,8 @@
         "another": "en annan {kind}",
         "wild": "en vild {kind}",
         "anotherWild": "en annan vild {kind}",
-        "possessive": "{owner}s {kind}"
+        "possessive": "{owner}s {kind}",
+        "liveRow": "Uppsnappat · {pair} · ett nyligt samtal",
+        "notVoiced": "Utan röst · Lyssna"
     }
 }

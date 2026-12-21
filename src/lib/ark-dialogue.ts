@@ -253,7 +253,9 @@ export const ARK_DIALOGUE_WORD_KEYS = [
     "title", "heard", "and", "labelEvent", "labelOverheard", "lesson", "hearIt", "readIt", "play", "pause", "again", "close",
     "free", "cost", "costMany", "unlockNote", "making", "stillMaking", "signIn", "short", "failed", "budget", "age",
     "backupVoice", "loading", "loadFailed", "tryAgain", "more", "empty", "meet", "intro", "metaTitle", "metaDescription",
-    "yours", "yoursOther", "another", "wild", "anotherWild", "possessive"
+    "yours", "yoursOther", "another", "wild", "anotherWild", "possessive",
+    // OVERHEARD-LOG (owner 2026-12-21): the live log's row for a conversation playing over two animals, and the silent bubble's affordance.
+    "liveRow", "notVoiced"
 ] as const;
 
 export type ArkDialogueWords = Record<(typeof ARK_DIALOGUE_WORD_KEYS)[number], string>;

@@ -75,7 +75,9 @@ const DOT: Record<string, string> = {
     saved: "#8fd694",
     wildGone: "#8a8579",
     toCare: "#9cc4e4",
-    more: "#d8d2c2"
+    more: "#d8d2c2",
+    // OVERHEARD-LOG: two animals talking, in the speech bubbles' sky blue.
+    overheard: "#8cdcff"
 };
 
 const EYE = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>`;

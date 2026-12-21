@@ -2870,6 +2870,8 @@
         "another": "jiný {kind}",
         "wild": "divoký {kind}",
         "anotherWild": "jiný divoký {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Zaslechnuto · {pair} · nedávný rozhovor",
+        "notVoiced": "Bez hlasu · Poslechnout"
     }
 }

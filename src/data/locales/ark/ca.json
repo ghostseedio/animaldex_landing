@@ -2870,6 +2870,8 @@
         "another": "un altre {kind}",
         "wild": "un {kind} salvatge",
         "anotherWild": "un altre {kind} salvatge",
-        "possessive": "{kind} de {owner}"
+        "possessive": "{kind} de {owner}",
+        "liveRow": "Sentit de passada · {pair} · una conversa recent",
+        "notVoiced": "Sense veu · Escolta"
     }
 }

@@ -2870,6 +2870,8 @@
         "another": "ਇੱਕ ਹੋਰ {kind}",
         "wild": "ਇੱਕ ਜੰਗਲੀ {kind}",
         "anotherWild": "ਇੱਕ ਹੋਰ ਜੰਗਲੀ {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "ਚੋਰੀ-ਚੋਰੀ ਸੁਣਿਆ · {pair} · ਹਾਲੀਆ ਗੱਲਬਾਤ",
+        "notVoiced": "ਆਵਾਜ਼ ਨਹੀਂ · ਸੁਣੋ"
     }
 }

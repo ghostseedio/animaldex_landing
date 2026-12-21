@@ -2870,6 +2870,8 @@
         "another": "மற்றொரு {kind}",
         "wild": "ஒரு காட்டு {kind}",
         "anotherWild": "மற்றொரு காட்டு {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "ஒட்டுக் கேட்டது · {pair} · சமீபத்திய உரையாடல்",
+        "notVoiced": "குரல் இல்லை · கேட்டுப் பார்"
     }
 }

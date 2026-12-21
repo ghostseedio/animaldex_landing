@@ -2870,6 +2870,8 @@
         "another": "başka bir {kind}",
         "wild": "vahşi bir {kind}",
         "anotherWild": "başka bir vahşi {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Kulak misafiri · {pair} · yakın zamanda geçen bir konuşma",
+        "notVoiced": "Sesli değil · Dinle"
     }
 }

@@ -13908,7 +13908,14 @@ const walkOf = (slug: string): number => {
         },
         // SCENE-VOICE: a voiced overheard conversation is heard only with the page's sound on (its own tap), and the Ark's calls sit under it.
         soundOn: () => liveliness.audio.playing,
-        soundUnder: (under) => liveliness.audio.setUnderSpeech(under)
+        soundUnder: (under) => liveliness.audio.setUnderSpeech(under),
+        // OVERHEARD-LOG: the chip under a silent bubble opens that animal's card, whose strip says "Hear it" (as a tap on the animal does).
+        openAnimal: (id) => {
+            if (!findEntry(id)) return;
+            if (!directing) stopWatch();
+            pairFramed = null;
+            arrive(id, false);
+        }
     }, {dialogues: options.speechDialogues !== false, locale: options.speechLocale ?? (document.documentElement.lang || "en")});
     // MARK: Back to the animal (REFOCUS, owner 2026-12-20: `refocus-chip.ts`)
 

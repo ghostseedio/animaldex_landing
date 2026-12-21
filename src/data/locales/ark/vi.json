@@ -2870,6 +2870,8 @@
         "another": "một {kind} khác",
         "wild": "một {kind} hoang dã",
         "anotherWild": "một {kind} hoang dã khác",
-        "possessive": "{kind} của {owner}"
+        "possessive": "{kind} của {owner}",
+        "liveRow": "Nghe lỏm được · {pair} · một cuộc trò chuyện gần đây",
+        "notVoiced": "Chưa có giọng · Nghe"
     }
 }
