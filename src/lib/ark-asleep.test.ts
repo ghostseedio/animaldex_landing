@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import test, {afterEach} from "node:test";
+import test, {afterEach, beforeEach} from "node:test";
 import {arkAsleepLine} from "@/lib/ark-asleep";
 import {arkAsleepHours, arkTalkCard, arkTalkReason, arkTalkWords} from "@/lib/ark-talk";
-import {arkTalkNoticeNow, arkTalkNow, arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkAsleep, setArkTalkGate, setArkTalkNotice, setArkVoiceOffer} from "@/components/ark/ark-talk-store";
+import {arkTalkNow, arkTalkTargetOf, closeArkTalk, openArkTalk} from "@/components/ark/ark-talk-store";
+import {arkTalkNoticeNow, installArkTalkVoice, setArkTalkAsleep, setArkTalkGate, setArkTalkNotice, setArkVoiceOffer} from "@/components/ark/ark-talk-voice";
 import {animalCallArmed, disarmAnimalCall} from "@/lib/ark/animal-voice";
 
 // WEB-ARK-VOICE (owner 2026-12-21: "if animals are sleeping, they shouldn't allow talking"): Talk, the chat bar and voice mode show
@@ -13,7 +14,12 @@ const WORDS = {asleep: "Asleep", wakes: "Wakes about {time}"};
 const time = (at: number, locale: string) => `${locale}:${at}`;
 const read = (file: string) => readFileSync(file, "utf8");
 
+let uninstall: (() => void) | null = null;
+beforeEach(() => {
+    uninstall = installArkTalkVoice();
+});
 afterEach(() => {
+    uninstall?.();
     setArkTalkGate(null);
     setArkTalkNotice(null);
     setArkTalkAsleep(null);
@@ -77,6 +83,7 @@ test("the wiring: the bar and the open chat show the state in place of their inp
     const route = read("src/app/api/ark/animal-now/route.ts");
     assert.match(route, /wakes_in_minutes/);
     const host = read("src/components/ark/ark-speech-host.tsx");
+    assert.match(host, /installArkTalkVoice\(\)/);
     assert.match(host, /setArkTalkGate\(/);
     assert.match(host, /setArkTalkAsleep\(/);
     assert.match(host, /data-testid="ark-talk-notice"/);

@@ -139,7 +139,8 @@ test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the A
     assert.match(CHAT, /\.\.\.\(rootSwitcher && voicesOn \? \[\{\s+label: speech\.autoplay \? labels\.voiceOff : labels\.voiceOn/);
     assert.match(CHAT, /label: labels\.openOnCard,\s+icon: <CardIcon \/>/);
     // The call (voice to voice) and the mic stay in the composer for a signed-in owner.
-    assert.match(CHAT, /messenger && animalName && !arkTalk && askCallsOffered\(context\?\.signedIn === true\)[^?]*\? \(\s+[^]*?<AskVoiceCallButton/);
+    // (WEB-ARK-VOICE: a visitor's chat with another person's Ark animal has it too, where that chat's voices are on.)
+    assert.match(CHAT, /messenger && animalName && \(!arkTalk \|\| arkTalk\.voices\) && askCallsOffered\(context\?\.signedIn === true\)[^?]*\? \(\s+[^]*?<AskVoiceCallButton/);
     assert.match(CHAT, /messenger && dictation\.available && !debateEdit && !showStop \? \(\s+<DictationButton/);
 });
 test("the side menu lists their animals' chats only: Recents (ten), then Gone (ten); the options are the ⋯ popover", () => {

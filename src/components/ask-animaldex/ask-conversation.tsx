@@ -95,7 +95,7 @@ import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
 import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
-import {useArkTalkAsleep} from "@/components/ark/ark-talk-store";
+import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";

@@ -10,8 +10,6 @@
 
 import {useSyncExternalStore} from "react";
 import type {ArkSceneHandle} from "@/ark-scene/types";
-import {primeCallAudio, warmCallMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
-import {armAnimalCall, disarmAnimalCall} from "@/lib/ark/animal-voice";
 
 /** The Ark page under the chat: its 3D scene, where the talking animal's mouth moves (Ark Lite has none: it reads null). */
 export type ArkTalkStage = {scene: () => ArkSceneHandle | null};
@@ -74,86 +72,26 @@ export function setArkTalkStage(next: ArkTalkStage | null) {
 }
 
 /**
- * WEB-ARK-VOICE (owner 2026-12-21: "it should be default voice-voice mode when clicking talk"): where this browser and reader can
- * hold a call (a signed-in reader, the calls switch on, a microphone and a recognizer: set by the page's lazy speech host,
- * `ark-speech-host.tsx`), Talk opens VOICE MODE straight away. This is the click: the call's sound is made and resumed here and
- * the microphone asked for here (browsers allow both only inside a gesture), while the chat and the call screen load; the call
- * button, when it is mounted, takes the held ask and opens. Without it (or `voice: false`) Talk opens the text chat as before.
+ * WEB-ARK-VOICE (owner 2026-12-21: "it should be default voice-voice mode when clicking talk"; "if animals are sleeping, they
+ * shouldn't allow talking"): the page's lazy speech host installs ONE hook (`ark-talk-voice.ts`, which carries all of it, so the
+ * page's first JavaScript, capped, carries none) that sees every Talk: it refuses an animal that sleeps (and says so), or starts
+ * voice mode inside the click (the call's sound made and the microphone asked for: browsers allow both only inside a gesture).
+ * `null` target: the chat closed. It answers false to refuse the opening.
  */
-let voiceOffer: (() => boolean) | null = null;
+export type ArkTalkHook = (target: ArkTalkTarget | null, voice: boolean) => boolean;
+let talkHook: ArkTalkHook | null = null;
 
-export function setArkVoiceOffer(next: (() => boolean) | null) {
-    voiceOffer = next;
-}
-
-export function arkVoiceOffered(): boolean {
-    try {
-        return voiceOffer?.() === true;
-    } catch {
-        return false;
-    }
-}
-
-/**
- * WEB-ARK-VOICE (owner 2026-12-21: "if animals are sleeping, they shouldn't allow talking"): the page's speech host says, for an
- * animal, why it cannot be talked to now ("Asleep · Wakes about 06:30"), or null. Talk then does not open a chat (nor voice mode):
- * it says so (`useArkTalkNotice`). Talking to the animal's KIND (a herd, a species chat) is not talking to it: not asked.
- */
-let talkGate: ((target: ArkTalkTarget) => string | null) | null = null;
-let notice: string | null = null;
-let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-/** The open chat's animal is asleep now (the line, or null): the bar and the chat show it in place of their input. */
-let asleepLine: string | null = null;
-
-export function setArkTalkGate(next: ((target: ArkTalkTarget) => string | null) | null) {
-    talkGate = next;
-}
-
-export function setArkTalkNotice(line: string | null) {
-    if (noticeTimer) clearTimeout(noticeTimer);
-    noticeTimer = null;
-    notice = line;
-    emit();
-    if (line) {
-        noticeTimer = setTimeout(() => {
-            noticeTimer = null;
-            notice = null;
-            emit();
-        }, 5000);
-    }
-}
-
-export function setArkTalkAsleep(line: string | null) {
-    if (asleepLine === line) return;
-    asleepLine = line;
-    emit();
+export function setArkTalkHook(next: ArkTalkHook | null) {
+    talkHook = next;
 }
 
 export function openArkTalk(next: ArkTalkTarget, options: {voice?: boolean} = {}) {
-    if (!next.kindOnly && talkGate) {
-        let blocked: string | null = null;
-        try {
-            blocked = talkGate(next);
-        } catch {
-            blocked = null;
-        }
-        if (blocked) {
-            disarmAnimalCall();
-            setArkTalkNotice(blocked);
-            return;
-        }
-    }
-    if (options.voice !== false && next.modelSlug && arkVoiceOffered()) {
-        primeCallAudio();
-        warmCallMicrophone();
-        armAnimalCall();
-    } else disarmAnimalCall();
+    if (talkHook && !talkHook(next, options.voice !== false)) return;
     set(next);
 }
 
 export function closeArkTalk() {
-    disarmAnimalCall();
-    asleepLine = null;
+    talkHook?.(null, false);
     set(null);
 }
 
@@ -167,19 +105,6 @@ function subscribe(listener: () => void) {
 /** What the store holds now, for code outside React (the tests, the instrumented check). */
 export function arkTalkNow(): {target: ArkTalkTarget | null; stage: ArkTalkStage | null} {
     return {target, stage};
-}
-
-/** What the store says now (for code outside React: the tests, the instrumented check). */
-export function arkTalkNoticeNow(): string | null {
-    return notice;
-}
-
-export function useArkTalkNotice(): string | null {
-    return useSyncExternalStore(subscribe, () => notice, () => null);
-}
-
-export function useArkTalkAsleep(): string | null {
-    return useSyncExternalStore(subscribe, () => asleepLine, () => null);
 }
 
 export function useArkTalkTarget(): ArkTalkTarget | null {

@@ -12,7 +12,8 @@ import {useCallback, useEffect, useMemo, useRef} from "react";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
-import {arkTalkTargetOf, openArkTalk, setArkTalkAsleep, setArkTalkGate, setArkVoiceOffer, useArkTalkNotice, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {arkTalkTargetOf, openArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {installArkTalkVoice, setArkTalkAsleep, setArkTalkGate, setArkVoiceOffer, useArkTalkNotice} from "@/components/ark/ark-talk-voice";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
 import {arkAsleepLine, type ArkAsleepWords} from "@/lib/ark-asleep";
@@ -29,6 +30,7 @@ export default function ArkSpeechHost({scene, words, talk, asleepWords = null}: 
 }) {
     // WEB-ARK-VOICE (owner 2026-12-21): where this reader and browser can hold a call, Talk opens VOICE MODE (`openArkTalk`).
     const signedIn = Boolean(useHeaderAuth().session?.user);
+    useEffect(() => installArkTalkVoice(), []);
     useEffect(() => {
         setArkVoiceOffer(() => askCallsOffered(signedIn) && browserCanCall({serverHearing: signedIn}));
         return () => setArkVoiceOffer(null);

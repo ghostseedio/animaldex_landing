@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
-import test, {afterEach} from "node:test";
+import test, {afterEach, beforeEach} from "node:test";
 import {
     animalCallArmed,
     animalCallOffered,
@@ -13,7 +13,8 @@ import {
     requestAnimalCall,
     requestAnimalType
 } from "@/lib/ark/animal-voice";
-import {arkTalkTargetOf, closeArkTalk, openArkTalk, setArkVoiceOffer} from "@/components/ark/ark-talk-store";
+import {arkTalkTargetOf, closeArkTalk, openArkTalk} from "@/components/ark/ark-talk-store";
+import {installArkTalkVoice, setArkVoiceOffer} from "@/components/ark/ark-talk-voice";
 import {callCopy, callCopyWith} from "@/lib/ask-animaldex/call-copy";
 
 // WEB-ARK-VOICE (owner 2026-12-21): "it should be default voice-voice mode when clicking talk, hide the ui", the waveform on the
@@ -26,10 +27,15 @@ const conversation = read("src/components/ask-animaldex/ask-conversation.tsx");
 const bar = read("src/components/ark/ark-talk-bar.tsx");
 const host = read("src/components/ark/ark-speech-host.tsx");
 
+let uninstall: (() => void) | null = null;
+beforeEach(() => {
+    uninstall = installArkTalkVoice();
+});
 afterEach(() => {
     disarmAnimalCall();
     closeArkTalk();
     setArkVoiceOffer(null);
+    uninstall?.();
 });
 
 const FOX = {id: "fox-1", name: "Fox", model_slug: "red-fox"};

@@ -17,7 +17,8 @@
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {DictationButton} from "@/components/ask-animaldex/dictation-views";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
-import {closeArkTalk, useArkTalkAsleep, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
 import {setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 import {primeCallAudio, warmCallMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
