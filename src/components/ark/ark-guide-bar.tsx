@@ -12,15 +12,20 @@
  *   owner's own animal while the server's `step_skill` is on.
  * - A peril (escape): the bar is ringed in the danger colour and says so.
  * - A typed order of the guided animal: "Doing your order" while the Ark acts it, then guiding resumes ("Back to you").
+ * - The live log (the same corner) stands ON the bar, never under it (WEB-ARK-BAR, owner 2026-12-21: "this is blocking the logs"):
+ *   the bar measures itself and tells the world (`--ark-guide-h`, `--ark-guide-side`; `ark-scene/live/log-view.ts` reads them), at
+ *   every width; the bar itself keeps clear of the screen's foot (safe area, the embed's `--ark-inset-bottom`) and of an open card.
  *
  * Lazy: loaded only when guiding starts, never with the Ark page's first JavaScript.
  */
 
+import {useEffect, useRef} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkCardPractise from "@/app/[locale]/(composited)/ark/ark-card-practise";
 import type {ArkStepSkill} from "@/lib/ark-life";
 import type {ArkWords} from "@/lib/ark-words";
 import {ARK_GUIDE_DANGER, ARK_GUIDE_ENGLISH, arkGuideWords, type ArkGuideWords} from "@/lib/ark-guide-words";
+import {ARK_GUIDE_BAR_BOTTOM, ARK_GUIDE_BAR_EVENT, ARK_GUIDE_HEIGHT_VAR, ARK_GUIDE_LOG_GAP, ARK_GUIDE_SIDE, ARK_GUIDE_SIDE_VAR} from "@/lib/ark-guide-bar-layout";
 
 export type ArkGuideBarProps = {
     name: string;
@@ -50,8 +55,33 @@ export default function ArkGuideBar({name, mode, own, canLive, waiting, back, wo
     // (Someone else's animal, or live not offered now: practice is all there is, so the toggle is on and cannot be turned off.)
     const locked = practice && (!own || !canLive);
     const title = w.guiding.replace("{name}", () => name);
+    const root = useRef<HTMLDivElement | null>(null);
+    // The world is the bar's parent: its height (with a gap) and the width it leaves are published there for the live log.
+    useEffect(() => {
+        const node = root.current;
+        const world = node?.parentElement;
+        if (!node || !world) return;
+        const view = node.ownerDocument.defaultView;
+        const publish = () => {
+            const height = Math.ceil(node.getBoundingClientRect().height);
+            const next = `${height + ARK_GUIDE_LOG_GAP}px`;
+            if (world.style.getPropertyValue(ARK_GUIDE_HEIGHT_VAR) === next) return;
+            world.style.setProperty(ARK_GUIDE_HEIGHT_VAR, next);
+            view?.dispatchEvent(new Event(ARK_GUIDE_BAR_EVENT));
+        };
+        world.style.setProperty(ARK_GUIDE_SIDE_VAR, ARK_GUIDE_SIDE);
+        publish();
+        const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+        observer?.observe(node);
+        return () => {
+            observer?.disconnect();
+            world.style.removeProperty(ARK_GUIDE_HEIGHT_VAR);
+            world.style.removeProperty(ARK_GUIDE_SIDE_VAR);
+            view?.dispatchEvent(new Event(ARK_GUIDE_BAR_EVENT));
+        };
+    }, []);
     return (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-40 flex max-w-[min(30rem,calc(100%-11rem))] flex-col items-start gap-2" data-testid="ark-guide-bar" data-mode={mode} data-waiting={waiting ? "" : undefined}>
+        <div ref={root} style={{bottom: ARK_GUIDE_BAR_BOTTOM}} className="pointer-events-none absolute left-3 z-40 flex max-w-[min(30rem,calc(100%-11rem))] flex-col items-start gap-2" data-testid="ark-guide-bar" data-mode={mode} data-waiting={waiting ? "" : undefined}>
             {practice && own && stepSkill && !waiting ? (
                 <div className="pointer-events-auto w-[min(22rem,100%)] bg-black/70 text-white backdrop-blur-md" data-testid="ark-guide-practise">
                     <ArkCardPractise name={name} stepSkill={stepSkill} words={lifeWords} href={slug ? `/talk/${slug}` : null} link={Link} onOpen={onPractise} />

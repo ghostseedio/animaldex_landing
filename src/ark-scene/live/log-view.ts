@@ -22,6 +22,7 @@
  */
 
 import type {ArkLiveLine} from "@/lib/ark-live-log";
+import {ARK_GUIDE_BAR_EVENT, ARK_GUIDE_HEIGHT_VAR, ARK_GUIDE_MIN_STACK_ROOM, ARK_GUIDE_SIDE_VAR, arkGuideHeightOf, arkLogBottom} from "@/lib/ark-guide-bar-layout";
 import {arkLiveStackFit, arkLiveStackMax, arkLiveStackOpacity, arkLiveStackPick, arkLiveStackTagged} from "@/lib/ark-live-stack";
 
 const FONT = "var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif)";
@@ -118,6 +119,9 @@ export class ArkLiveLogView {
     private expanded = false;
     private collapsed: boolean;
     private covered = false;
+    /** The guide bar is up and the world is too short for the stack above it: only the chip is drawn (it still opens the lines). */
+    private squeezed = false;
+    private guideListener: (() => void) | null = null;
     private labels: ArkLiveLogLabels;
     private static serial = 0;
 
@@ -131,13 +135,13 @@ export class ArkLiveLogView {
         Object.assign(root.style, {
             position: "absolute",
             insetInlineStart: "12px",
-            bottom: ARK_BOTTOM_CLEAR,
+            bottom: arkLogBottom(false),
             zIndex: "2",
             display: "flex",
             flexDirection: "column",
             alignItems: "flex-start",
             gap: `${CHIP_GAP}px`,
-            maxWidth: "min(25rem, calc(100% - 80px))",
+            maxWidth: `min(25rem, calc(100% - var(${ARK_GUIDE_SIDE_VAR}, 80px)))`,
             pointerEvents: "none",
             font: `600 12.5px/1.3 ${FONT}`,
             transition: options.reducedMotion ? "none" : "opacity 250ms ease, bottom 250ms ease",
@@ -202,6 +206,16 @@ export class ArkLiveLogView {
         this.chipLabel = chipLabel;
         this.applyLabels();
         this.applyCollapsed(chevron);
+        // The guide bar came, went or changed size: after the log's own move (250 ms), measured where it stands now.
+        const onGuide = () => {
+            const timer = setTimeout(() => {
+                this.timers.delete(timer);
+                this.fit();
+            }, options.reducedMotion ? 0 : 300);
+            this.timers.add(timer);
+        };
+        this.guideListener = onGuide;
+        host.ownerDocument.defaultView?.addEventListener(ARK_GUIDE_BAR_EVENT, onGuide);
     }
 
     private chevron(): HTMLElement | null {
@@ -218,7 +232,7 @@ export class ArkLiveLogView {
     }
 
     private applyCollapsed(chevron = this.chevron()) {
-        this.list.style.display = this.collapsed || this.expanded ? "none" : "flex";
+        this.list.style.display = this.collapsed || this.expanded || this.squeezed ? "none" : "flex";
         this.past.style.display = this.expanded ? "flex" : "none";
         this.chip.setAttribute("aria-expanded", String(this.expanded));
         if (chevron) chevron.style.transform = this.expanded ? "rotate(0deg)" : "rotate(180deg)";
@@ -272,7 +286,7 @@ export class ArkLiveLogView {
     /** A card covers the foot of the world: the log moves up above it (by the host's `--ark-card-h`) until it closes. */
     setCovered(covered: boolean) {
         this.covered = covered;
-        this.root.style.bottom = covered ? `calc(${ARK_BOTTOM_CLEAR} + var(--ark-card-h, 0px))` : ARK_BOTTOM_CLEAR;
+        this.root.style.bottom = arkLogBottom(covered);
         // (Above a card the world left is short, a phone's most of all: the stack keeps only the lines that fit under the
         // controls at the top, the newest always; never a line cut in half. Measured where the log will stand.)
         if (covered) this.root.dataset.arkLiveCovered = "";
@@ -409,7 +423,6 @@ export class ArkLiveLogView {
     private fit() {
         if (this.collapsed || this.expanded || !this.root.isConnected) return;
         const live = Array.from(this.rows.values()).filter((row) => !row.leaving);
-        if (live.length < 2) return;
         const view = this.root.ownerDocument.defaultView;
         const inset = view ? Number.parseFloat(view.getComputedStyle(this.root.ownerDocument.documentElement).getPropertyValue("--ark-inset-top")) || 0 : 0;
         const box = this.root.getBoundingClientRect();
@@ -420,7 +433,17 @@ export class ArkLiveLogView {
             const panel = over.getBoundingClientRect();
             if (panel.height > 0 && panel.left < box.right && panel.right > box.left) top = Math.max(top, panel.bottom + 8);
         }
+        // (The root stands on its foot, so the chip's place does not depend on the stack: the room is the same shown or folded.)
         const room = this.chip.getBoundingClientRect().top - CHIP_GAP - top;
+        // WEB-ARK-BAR: with the guide bar up on a short world (a phone on its side, a small window) not even one line fits
+        // above it and under the controls: the chip alone stays (never a line over the bar or the controls).
+        const guided = (view ? arkGuideHeightOf(view.getComputedStyle(this.root).getPropertyValue(ARK_GUIDE_HEIGHT_VAR)) : 0) > 0;
+        const squeeze = guided && room < ARK_GUIDE_MIN_STACK_ROOM;
+        if (squeeze !== this.squeezed) {
+            this.squeezed = squeeze;
+            this.applyCollapsed();
+        }
+        if (live.length < 2) return;
         const heights = live.map((row) => row.el.offsetHeight).reverse();
         const n = arkLiveStackFit(heights, ROW_GAP, room);
         if (n >= live.length) return;
@@ -497,6 +520,8 @@ export class ArkLiveLogView {
     lineOf: ((id: string) => ArkLiveLine | null) | null = null;
 
     dispose() {
+        if (this.guideListener) this.host.ownerDocument.defaultView?.removeEventListener(ARK_GUIDE_BAR_EVENT, this.guideListener);
+        this.guideListener = null;
         this.timers.forEach((timer) => clearTimeout(timer));
         this.timers.clear();
         this.root.remove();
