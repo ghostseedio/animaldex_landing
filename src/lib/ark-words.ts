@@ -453,6 +453,8 @@ export type ArkWords = {
     guide?: Partial<import("@/lib/ark-guide-words").ArkGuideWords>;
     /** Life so far on the card (lane BIO, `lib/ark-life-so-far.ts`), English key by key where a locale lacks one. */
     lifeSoFar?: Partial<ArkLifeSoFarWords>;
+    /** GATHER-LIVE: the live log's line for a gathering ("Live · {names} are gathering to talk") and its "and". */
+    gatheringLive?: Partial<{logLine: string; and: string}>;
     metaTitle: string;
     metaDescription: string;
     eyebrow: string;

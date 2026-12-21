@@ -473,7 +473,24 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const herdAnimal = herd ? snapshot?.animals.find((animal) => arkLookKey(animal) === herd.key) ?? null : null;
     const herdSpeciesKey = herdAnimal ? arkSpeciesKey(herdAnimal) : null;
     // The live log over the world (owner, 2026-11-11): the Ark's record as it happens, and what is seen near the camera.
-    const {hostRef: liveHostRef, observe: observeLive} = useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, locale, fixture, feed: liveFeed, growFrom, covered: Boolean(selected || herd || recoveringOpen), reducedMotion});
+    const {hostRef: liveHostRef, observe: observeLive, sayGathering} = useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, locale, fixture, feed: liveFeed, growFrom, covered: Boolean(selected || herd || recoveringOpen), reducedMotion});
+    // GATHER-LIVE: live gatherings for everyone watching (log line, bubbles, voices; `ark-live-gatherings.ts`, loaded lazily).
+    const soundOnRef = useRef(soundOn);
+    soundOnRef.current = soundOn;
+    const gatheringWordsRef = useRef(words.gatheringLive);
+    gatheringWordsRef.current = words.gatheringLive;
+    useEffect(() => {
+        if (!ready || fixture) return;
+        let stop: (() => void) | null = null;
+        let gone = false;
+        void import("@/components/ark/ark-live-gatherings").then(({startArkPageGatherings}) => {
+            if (!gone) stop = startArkPageGatherings({scene: () => sceneRef.current, sound: () => soundOnRef.current, words: () => gatheringWordsRef.current, say: sayGathering});
+        });
+        return () => {
+            gone = true;
+            stop?.();
+        };
+    }, [ready, fixture, sayGathering]);
 
     useEffect(() => {
         try {

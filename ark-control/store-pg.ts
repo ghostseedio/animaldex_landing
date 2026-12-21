@@ -19,7 +19,8 @@
  */
 
 import postgres from "postgres";
-import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, OrderClaim, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {AutopilotClaim, Beat, BehaviourResult, EndReason, GatherReport, HeartbeatResult, OrderClaim, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import {readGatherClaims, type GatherClaim} from "@/ark-control/gathering-live";
 import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
 import {ORDER_DECISIONS, readOrderPlan} from "@/ark-control/order-plans";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
@@ -311,6 +312,24 @@ export class PgStore implements Store, ReplaySink {
     async orderClaim(island: IslandId, limit: number): Promise<OrderClaim[]> {
         const r = await this.one("ark_live_order_claim_v1", "select public.ark_live_order_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
         return readOrderClaims(r);
+    }
+
+    /** Live gatherings (lane GATHER-LIVE): claim this island's fresh gatherings (each once). A failed call throws. */
+    async gatheringClaim(island: IslandId, limit: number): Promise<GatherClaim[]> {
+        const r = await this.one("ark_live_gathering_claim_v1", "select public.ark_live_gathering_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(10, Math.floor(limit)))]);
+        return readGatherClaims(r);
+    }
+
+    /** Live gatherings: arrivals, members that could not come, the end (`ark_live_gathering_report_v1`). A failed call throws. */
+    async gatheringReport(gatheringId: string, report: GatherReport): Promise<void> {
+        await this.one("ark_live_gathering_report_v1", "select public.ark_live_gathering_report_v1($1::uuid, $2::jsonb) as r", [gatheringId, new Json(report)]);
+    }
+
+    /** Live gatherings: the circle's times of those being acted (`ark_live_gathering_state_v1`). A failed call throws. */
+    async gatheringState(ids: string[]): Promise<Array<{gatheringId: string; status: string | null; circleFrom: number | null; circleTo: number | null; waitS: number}>> {
+        const r = await this.one("ark_live_gathering_state_v1", "select public.ark_live_gathering_state_v1(array(select jsonb_array_elements_text($1::jsonb))::uuid[]) as r", [new Json(ids.slice(0, 20))]);
+        const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && Number.isFinite(Number(v)) ? Number(v) : null);
+        return (Array.isArray(r) ? r : []).flatMap((x) => (isObj(x) && typeof x.gathering_id === "string" ? [{gatheringId: x.gathering_id, status: str(x.status) ?? null, circleFrom: n(x.circle_from), circleTo: n(x.circle_to), waitS: n(x.wait_s) ?? 90}] : []));
     }
 
     /**

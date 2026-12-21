@@ -295,6 +295,7 @@ import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {useArkGatheringOn} from "@/components/ark/ark-gathering-access";
+import {arkTalkNow, openArkTalk} from "@/components/ark/ark-talk-store";
 import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 
 /**
@@ -4080,7 +4081,12 @@ function AskConversation({
         ...(gatheringsOffered ? [{
             label: arkGatheringButtons(locale).gather,
             icon: <ReferralIcon />,
-            onSelect: () => setGatheringKind("gather")
+            // GATHER-LIVE: in the Ark's chat panel the gathering takes the panel, like any chat; elsewhere its sheet.
+            onSelect: () => {
+                const ark = arkTalkNow().target;
+                if (ark && hostCaptureId) openArkTalk({animalId: ark.animalId, name: ark.name, modelSlug: ark.modelSlug, gathering: {captureId: hostCaptureId}});
+                else setGatheringKind("gather");
+            }
         }] : []),
         // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
         ...(askAnotherAnimal && page ? [{
