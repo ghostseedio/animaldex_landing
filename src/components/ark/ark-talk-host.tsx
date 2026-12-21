@@ -62,7 +62,8 @@ export default function ArkTalkHost() {
         const off = onAnimalVoice((event) => {
             const handle = scene();
             if (!handle || !voiceIsAbout(event, {slug, speciesProfileId: null})) return;
-            if (event.kind === "talking") handle.setTalking({slug, animalId: target.animalId, active: event.active});
+            if (event.kind === "voicewait") handle.voiceWait?.(event.on);
+            else if (event.kind === "talking") handle.setTalking({slug, animalId: target.animalId, active: event.active});
             else if (event.kind === "text") handle.talkText(event.chunk);
             else if (event.kind === "said") handle.said?.(event.text);
             else {

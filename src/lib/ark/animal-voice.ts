@@ -6,7 +6,10 @@
  * - `text`: more of its reply appeared on screen (what the reader sees, word by word);
  * - `spoken`: the voice reached its next word, when the reply is heard aloud (`word`: its index among `text`, the
  *   reply's shown words one space apart; -1 between words);
- * - `said`: the reader sent a message (typed or dictated): the Ark's speech bubbles show it while the chat is hidden.
+ * - `said`: the reader sent a message (typed or dictated): the Ark's speech bubbles show it while the chat is hidden;
+ * - `voicewait`: the reply being typed is going to be HEARD (the chat's voice is on and its clip is asked for, or about to be):
+ *   `on` until the voice plays, fails or is not asked for. The Ark's bubble waits for the voice's first word instead of
+ *   starting on the silent clock and restarting when the voice comes (owner 2026-12-21).
  *
  * Each names the animal (its species slug and canonical id) so a listener
  * beside another chat ignores it. In the browser only; nothing is sent anywhere.
@@ -18,7 +21,8 @@ export type AnimalVoiceEvent =
     | ({kind: "talking"; active: boolean} & AnimalVoiceSubject)
     | ({kind: "text"; chunk: string} & AnimalVoiceSubject)
     | ({kind: "spoken"; word?: number; text?: string} & AnimalVoiceSubject)
-    | ({kind: "said"; text: string} & AnimalVoiceSubject);
+    | ({kind: "said"; text: string} & AnimalVoiceSubject)
+    | ({kind: "voicewait"; on: boolean} & AnimalVoiceSubject);
 
 type Listener = (event: AnimalVoiceEvent) => void;
 

@@ -1487,6 +1487,15 @@ function AskConversation({
     // Tell anything beside the chat (the Ark panel) that it is talking, what appears, and each word heard.
     const voiceSubject = useMemo(() => ({slug: resolvedSubject.slug ?? null, speciesProfileId: context?.speciesProfileId ?? null}), [resolvedSubject.slug, context?.speciesProfileId]);
     const voiceTalking = messenger && (animalTalking || speech.isPlaying);
+    // VOICE-WAIT (owner 2026-12-21): the reply being typed will be heard (the voice is on and its clip is asked for, or about to
+    // be), so the Ark's bubble waits for the voice instead of starting on the silent clock and restarting when the voice comes.
+    // Declared before `talking`, so it is told before the bubble starts. Not on a call (the call's voice is the call's).
+    const voiceWaiting = messenger && voicesOn && !onCall && speech.autoplay && !speech.automaticPaused && !speech.isPlaying
+        && (animalTalking || speech.phase.kind === "loading");
+    useEffect(() => {
+        if (!messenger) return;
+        emitAnimalVoice({kind: "voicewait", on: voiceWaiting, ...voiceSubject});
+    }, [messenger, voiceWaiting, voiceSubject]);
     useEffect(() => {
         if (!messenger) return;
         emitAnimalVoice({kind: "talking", active: voiceTalking, ...voiceSubject});

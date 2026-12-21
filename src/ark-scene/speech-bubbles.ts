@@ -20,7 +20,8 @@
  *   a step behind a rock) keeps its bubble where it was rather than blinking it off and on.
  */
 
-import {SPEECH_YOU_COLOUR, speechChunkAt, speechChunkHold, speechChunks, speechSilentFinalHold, speechSilentTimeline, speechWords, type SpeechChunk} from "@/lib/ark/speech-chunks";
+import {SPEECH_YOU_COLOUR, speechWords, type SpeechChunk} from "@/lib/ark/speech-chunks";
+import {SpeechLineClock} from "@/lib/ark/speech-line-clock";
 
 /** Where a speaker's head is on the view (CSS px from its top left), and whether it is clamped in from off the edge. */
 export type SpeechAnchor = {x: number; y: number; edge: boolean};
@@ -88,21 +89,8 @@ class Line {
     private textEl: HTMLSpanElement | null = null;
     private lineEl: HTMLSpanElement | null = null;
     private shownKey = "";
-    private raw = "";
-    /** Whole words so far (the stream's last, unfinished word waits). */
-    private words: string[] = [];
-    private chunks: SpeechChunk[] = [];
-    /** When each word is said (s), with no voice to follow. */
-    private starts: number[] = [];
-    private ends: number[] = [];
-    private clockEnd = 0;
-    /** The voice: its words and the one being said (-1 between). */
-    private voiceWords: string[] | null = null;
-    private voiceText = "";
-    private voiceChunks: SpeechChunk[] = [];
-    private voiceWord = -1;
-    private voiceAt = 0;
-    private voiceSaying = false;
+    /** When each word is lit, and the voice or the wait it follows (`speech-line-clock.ts`). */
+    private readonly clock = new SpeechLineClock();
     private shownChunk = -1;
     /** What the words were last painted for ("chunk:word:saying"). */
     private paintedFor = "";
@@ -165,95 +153,47 @@ class Line {
 
     /** More of what it says, as it appears. */
     feed(chunk: string, now: number) {
-        this.raw += chunk;
-        this.update(now);
+        this.clock.feed(chunk, now);
     }
 
     /** All of what it says (a line read whole: a conversation's). */
     setText(text: string, now: number) {
-        this.raw = text;
-        this.update(now);
-    }
-
-    private update(now: number) {
-        // (A word is whole once something follows it, or the line is done.)
-        const ready = this.done ? this.raw : this.raw.replace(/\S+$/u, "");
-        const words = speechWords(ready);
-        if (words.length < this.words.length) {
-            // (Rewritten: the clock starts over from now.)
-            this.starts = [];
-            this.ends = [];
-            this.clockEnd = 0;
-        }
-        this.words = words;
-        this.chunks = speechChunks(words);
-        // No voice to follow: the words are read, so they come at a reading pace (at most 2.5 a second) and each piece stays up
-        // long enough to read, however far behind the text this runs (owner 2026-12-21).
-        const timed = speechSilentTimeline(words, this.chunks, Math.max(now, this.clockEnd), {starts: this.starts, ends: this.ends});
-        this.starts = timed.starts;
-        this.ends = timed.ends;
-        this.clockEnd = this.ends[this.ends.length - 1] ?? this.clockEnd;
+        this.clock.setText(text, now);
     }
 
     /** The voice reached word `word` of `text` (its spoken words, one space between). */
     voice(word: number, text: string | null, now: number) {
-        if (text !== null && text !== this.voiceText) {
-            const words = text.split(" ").filter(Boolean);
-            if (words.length) {
-                this.voiceWords = words;
-                this.voiceText = text;
-                this.voiceChunks = speechChunks(words);
-            }
-        }
-        if (!this.voiceWords) return;
-        // (Between two words the last one stays, no longer lit.)
-        this.voiceSaying = word >= 0;
-        if (word >= 0) this.voiceWord = Math.min(word, this.voiceWords.length - 1);
-        this.voiceAt = now;
+        this.clock.voice(word, text, now);
+    }
+
+    /** VOICE-WAIT: this reply will be spoken, so the bubble waits for the voice (`speech-line-clock.ts`). */
+    awaitVoice(now: number) {
+        this.clock.awaitVoice(now);
+    }
+
+    voiceAwaited(on: boolean, now: number) {
+        this.clock.voiceAwaited(on, now);
     }
 
     end(now: number) {
         if (this.done) return;
         this.done = true;
-        this.update(now);
-    }
-
-    /** When its last piece has been up long enough to read (s). */
-    private finishedAt(): number {
-        if (this.voiceWords) {
-            // (A voice that has not reached its last word may only be slow to fetch the next sentence: wait for it.)
-            const waiting = this.voiceWord < this.voiceWords.length - 1;
-            return this.voiceAt + (waiting ? 8 : speechChunkHold(4));
-        }
-        // (A silent line: the whole line stays up for the line hold, at least, after its last word.)
-        const last = this.chunks[this.chunks.length - 1];
-        return last ? (this.ends[this.ends.length - 1] ?? 0) + speechSilentFinalHold(last.to - last.from) : 0;
+        this.clock.end(now);
     }
 
     /** Whether it has something to show now; draws its words. */
     step(now: number): boolean {
         if (now >= this.goneAt) return false;
-        const voiced = this.voiceWords !== null;
-        const words = voiced ? this.voiceWords! : this.words;
-        if (!words.length) return false;
-        let current: number;
-        if (voiced) current = this.voiceWord;
-        else {
-            current = -1;
-            while (current + 1 < this.starts.length && this.starts[current + 1] <= now) current += 1;
-        }
-        if (current < 0 && !voiced) return false;
-        if (this.done && now > this.finishedAt()) return false;
-        const chunks = voiced ? this.voiceChunks : this.chunks;
-        const chunkIndex = speechChunkAt(chunks, Math.max(current, 0));
+        const view = this.clock.view(now);
+        if (!view) return false;
+        const {words, chunks, chunkIndex, current, saying} = view;
         const chunk = chunks[chunkIndex];
-        if (!chunk) return false;
-        // The last word said and its piece's hold over: the word stays lit only while it is being said.
-        const saying = voiced ? current >= 0 && this.voiceSaying : now < (this.ends[current] ?? 0);
         const key = words.slice(chunk.from, chunk.to).join(" ");
-        if (chunkIndex !== this.shownChunk || !this.lineEl) this.drawChunk(chunk, words, chunkIndex);
+        // (The dots and the words are different pieces: the dots crossfade into the first piece in the same box.)
+        const piece = view.waiting ? -2 : chunkIndex;
+        if (piece !== this.shownChunk || !this.lineEl) this.drawChunk(chunk, words, piece);
         else if (key !== this.shownKey) this.syncChunk(chunk, words);
-        const signature = `${chunkIndex}:${current}:${saying ? 1 : 0}`;
+        const signature = `${piece}:${current}:${saying ? 1 : 0}`;
         if (signature !== this.paintedFor) {
             this.paintedFor = signature;
             this.paint(chunk.from, current, saying);
@@ -349,7 +289,7 @@ class Line {
         this.shownChunk = chunkIndex;
         this.paintedFor = "";
         this.fit(line, !old);
-        if (fresh) this.announce(`${this.speaker.label ? `${this.speaker.label}: ` : ""}${this.shownKey}`);
+        if (fresh && chunkIndex >= 0) this.announce(`${this.speaker.label ? `${this.speaker.label}: ` : ""}${this.shownKey}`);
     }
 
     private refitLabel() {
@@ -412,10 +352,12 @@ export class SpeechBubbles {
     };
 
     /** A new line for `key` (any line it had goes); a line already up for another key fades as this one speaks. */
-    start(key: string, speaker: SpeechSpeaker, now: number): void {
+    start(key: string, speaker: SpeechSpeaker, now: number, options: {awaitVoice?: boolean} = {}): void {
         this.drop(key);
-        this.lines.set(key, new Line(key, speaker, this.layer, this.announce));
-        void now;
+        const line = new Line(key, speaker, this.layer, this.announce);
+        // VOICE-WAIT: a reply that will be spoken waits for its voice instead of starting on the silent clock.
+        if (options.awaitVoice) line.awaitVoice(now);
+        this.lines.set(key, line);
     }
 
     has(key: string): boolean {
@@ -433,6 +375,16 @@ export class SpeechBubbles {
 
     voice(key: string, word: number, text: string | null, now: number) {
         this.lines.get(key)?.voice(word, text, now);
+    }
+
+    /** VOICE-WAIT: this line's reply will be spoken (told after it began, before any word of it showed). */
+    awaitVoice(key: string, now: number) {
+        this.lines.get(key)?.awaitVoice(now);
+    }
+
+    /** VOICE-WAIT: the voice of this line is (still) awaited, or no longer (it failed, or none will be asked for). */
+    voiceAwaited(key: string, on: boolean, now: number) {
+        this.lines.get(key)?.voiceAwaited(on, now);
     }
 
     end(key: string, now: number) {

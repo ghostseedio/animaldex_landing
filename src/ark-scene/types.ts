@@ -613,6 +613,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     said?: (text: string) => void;
     /** SPEECH-BUBBLES: the voice reached word `word` (-1 between words) of `text` (the reply's spoken words, one space apart). */
     talkWord?: (word: number, text?: string | null) => void;
+    /**
+     * VOICE-WAIT (owner 2026-12-21): the chat's reply is going to be heard (`on`), or no longer is. Its bubble waits for the
+     * voice's first word instead of starting on the silent clock and restarting when the voice arrives (`speech-line-clock.ts`).
+     */
+    voiceWait?: (on: boolean) => void;
     /** SPEECH-BUBBLES: a line of a conversation the page plays (a gathering, an overheard conversation), over its speaker. */
     speechLine?: (line: import("@/ark-scene/speech-scene").SpeechLine) => void;
     /** SPEECH-BUBBLES: that conversation is over or closed. */
