@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /**
  * HOTSPOT-STAGING: GET ?ids=<animal id>,<animal id>,...: what these Ark animals (2 to 12, the ones the camera found at a
  * waterhole, a fruit tree, a roost or a display ground) really share, pair by pair: their ties both ways and the last 7
- * days' events between them (`ark_pair_history_v1`, AnimalDex 20270282100000). Public and the same for everyone: animal ids,
+ * days' events between them (`ark_pair_history_v1`, AnimalDex 20270282300000). Public and the same for everyone: animal ids,
  * kinds of event, counts and times, never a person. Passed on as the server wrote it; the scene decodes it
  * (`ark-scene/hotspots/drama.ts` decodePairHistory). `{ok: false, available: false}` until the function exists or while its
  * switch is off. The ids are sorted first, so viewers asking about the same animals share a cached answer.
