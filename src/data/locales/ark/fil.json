@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "{time} na lang para tumulong",
-                    "deciding": "Nagpapasya na ito ngayon"
+                    "deciding": "Nagpapasya na ito ngayon",
+                    "stillClose": "Malapit pa rin · sa loob ng {time}",
+                    "rightNow": "Ngayon mismo",
+                    "ended": "Natapos {ago}",
+                    "endedNow": "Katatapos lang",
+                    "over": "Tapos na ang panganib na iyon"
                 }
             },
             "match": {

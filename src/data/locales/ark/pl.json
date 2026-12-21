@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Zostało {time}, by pomóc",
-                    "deciding": "Właśnie decyduje"
+                    "deciding": "Właśnie decyduje",
+                    "stillClose": "Wciąż blisko · od {time}",
+                    "rightNow": "Właśnie teraz",
+                    "ended": "Zakończyło się {ago}",
+                    "endedNow": "Właśnie się skończyło",
+                    "over": "To niebezpieczeństwo minęło"
                 }
             },
             "match": {

@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Još {time} za pomoć",
-                    "deciding": "Sada odlučuje"
+                    "deciding": "Sada odlučuje",
+                    "stillClose": "Još uvijek blizu · već {time}",
+                    "rightNow": "Upravo sada",
+                    "ended": "Završilo {ago}",
+                    "endedNow": "Upravo završilo",
+                    "over": "Ta je opasnost prošla"
                 }
             },
             "match": {

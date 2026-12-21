@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "還剩 {time} 可以幫忙",
-                    "deciding": "牠正在做決定"
+                    "deciding": "牠正在做決定",
+                    "stillClose": "仍在附近 · 已 {time}",
+                    "rightNow": "此刻",
+                    "ended": "已結束 {ago}",
+                    "endedNow": "剛剛結束",
+                    "over": "那個危險已經過去了"
                 }
             },
             "match": {

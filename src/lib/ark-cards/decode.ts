@@ -443,8 +443,18 @@ export function decodePeril(raw: unknown): ArkPeril | null {
         k: int(raw.k),
         decideBy: Number.isFinite(decideBy) ? decideBy : null,
         supported: raw.supported === true,
-        outcome: str(raw.outcome, 24)
+        outcome: str(raw.outcome, 24),
+        startedAt: isoMs(raw.started_at),
+        untilAt: isoMs(raw.until_at),
+        endedAt: isoMs(raw.ended_at)
     };
+}
+
+/** PERIL-CARD-LIVE: an ISO time the server wrote ("2026-12-21T10:30:19Z") as ms since epoch; null when absent or not a time. */
+function isoMs(value: unknown): number | null {
+    if (typeof value !== "string" || value.length > 40) return null;
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : null;
 }
 
 function decodeStory(raw: Json, variant: ArkStoryCard["variant"]): ArkStoryCard | null {

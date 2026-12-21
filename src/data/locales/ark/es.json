@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Quedan {time} para ayudar",
-                    "deciding": "Está decidiendo ahora"
+                    "deciding": "Está decidiendo ahora",
+                    "stillClose": "Sigue cerca · desde hace {time}",
+                    "rightNow": "Ahora mismo",
+                    "ended": "Terminó {ago}",
+                    "endedNow": "Acaba de terminar",
+                    "over": "Ese peligro ya pasó"
                 }
             },
             "match": {

@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "נותרו {time} כדי לעזור",
-                    "deciding": "הוא מחליט עכשיו"
+                    "deciding": "הוא מחליט עכשיו",
+                    "stillClose": "עדיין קרוב · כבר {time}",
+                    "rightNow": "ממש עכשיו",
+                    "ended": "הסתיים {ago}",
+                    "endedNow": "הסתיים זה עתה",
+                    "over": "הסכנה ההיא חלפה"
                 }
             },
             "match": {

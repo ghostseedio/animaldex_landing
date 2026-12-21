@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "مدد کے لیے {time} باقی",
-                    "deciding": "اب یہ فیصلہ کر رہا ہے"
+                    "deciding": "اب یہ فیصلہ کر رہا ہے",
+                    "stillClose": "اب بھی قریب · {time} سے",
+                    "rightNow": "ابھی",
+                    "ended": "ختم ہوا {ago}",
+                    "endedNow": "ابھی ختم ہوا",
+                    "over": "وہ خطرہ ٹل چکا ہے"
                 }
             },
             "match": {

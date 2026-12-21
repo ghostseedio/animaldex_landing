@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Zbývá {time} na pomoc",
-                    "deciding": "Právě se rozhoduje"
+                    "deciding": "Právě se rozhoduje",
+                    "stillClose": "Stále blízko · již {time}",
+                    "rightNow": "Právě teď",
+                    "ended": "Skončilo {ago}",
+                    "endedNow": "Právě skončilo",
+                    "over": "To nebezpečí je pryč"
                 }
             },
             "match": {

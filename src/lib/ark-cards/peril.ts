@@ -9,6 +9,7 @@
 import {decodeArkCard} from "@/lib/ark-cards/decode";
 import type {CardRpc} from "@/lib/ark-cards/reads";
 import type {ArkCard, ArkStoryCard} from "@/lib/ark-cards/types";
+import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
 
 /** At most this many cards under one reply (as the order cards). */
 const MAX_CARDS_PER_MESSAGE = 4;
@@ -68,13 +69,16 @@ export function parsePerilCards(raw: unknown): {cards: unknown[]; nextMs: number
     return {cards, nextMs: poll};
 }
 
-/** The animal's peril cards of the last two days (`ark_peril_cards_v1`); none when off or on any failure. */
-export async function readPerilCards(rpc: CardRpc, captureId: string, locale: string): Promise<{cards: unknown[]; nextMs: number | null}> {
+/**
+ * The animal's peril cards of the last two days (`ark_peril_cards_v1`); none when off or on any failure. `failed` is true only for a read
+ * that did not get an answer (offline, an error): "off" and "not aboard" are answers, so a caller can tell "nothing to watch" from "try again".
+ */
+export async function readPerilCards(rpc: CardRpc, captureId: string, locale: string): Promise<{cards: unknown[]; nextMs: number | null; failed?: boolean}> {
     try {
         const {data, error} = await rpc("ark_peril_cards_v1", {p_capture: captureId.toLowerCase(), p_locale: locale});
-        return error ? {cards: [], nextMs: null} : parsePerilCards(data);
+        return error ? {cards: [], nextMs: null, failed: true} : parsePerilCards(data);
     } catch {
-        return {cards: [], nextMs: null};
+        return {cards: [], nextMs: null, failed: true};
     }
 }
 
@@ -95,4 +99,157 @@ export function perilMinutesLeft(decideBy: number | null | undefined, now: numbe
     if (decideBy === null || decideBy === undefined || !Number.isFinite(decideBy)) return null;
     const ms = decideBy - now;
     return ms > 0 ? Math.max(1, Math.ceil(ms / 60_000)) : null;
+}
+
+// MARK: - PERIL-CARD-LIVE: is this danger still on? (owner, 2026-12-21: "how do i know if this is still valid, it happened an hour ago")
+
+type PerilFace = {variant?: string; state?: string | null; peril?: {startedAt?: number | null; untilAt?: number | null; endedAt?: number | null} | null};
+
+/**
+ * Whether a warning is live as far as this clock can tell: the server says live, and its own window (`until_at`) has not run out. A card
+ * whose window ran out reads as over at once (no buttons), before the next read brings the server's passed copy. Without `until_at` (an
+ * older server, a hazard) only the server's word counts.
+ */
+export function perilEffectiveLive(card: PerilFace, now: number): boolean {
+    if (card.state !== "live") return false;
+    const until = card.peril?.untilAt;
+    return !(typeof until === "number" && now >= until);
+}
+
+/** A reader's own units for a span: "42 min", "1 hr", "1 hr 5 min" (Intl units, short); the bare numbers where a browser lacks them. */
+export function formatPerilDuration(ms: number, locale: string): string {
+    const minutes = Math.max(0, Math.floor(ms / 60_000));
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    const unit = (value: number, name: "hour" | "minute", fallback: string): string => {
+        try {
+            return new Intl.NumberFormat(locale, {style: "unit", unit: name, unitDisplay: "short"}).format(value);
+        } catch {
+            return `${value} ${fallback}`;
+        }
+    };
+    if (hours === 0) return unit(minutes, "minute", "min");
+    return rest === 0 ? unit(hours, "hour", "h") : `${unit(hours, "hour", "h")} ${unit(rest, "minute", "min")}`;
+}
+
+/** "12 min. ago" / "2 hr. ago" / "yesterday"-sized spans as days, in the reader's language (Intl.RelativeTimeFormat, short, always numeric). */
+export function formatPerilAgo(ms: number, locale: string): string {
+    const minutes = Math.max(1, Math.floor(ms / 60_000));
+    const [value, unit] = minutes < 60 ? [minutes, "minute"] as const : minutes < 24 * 60 ? [Math.floor(minutes / 60), "hour"] as const : [Math.floor(minutes / (24 * 60)), "day"] as const;
+    try {
+        return new Intl.RelativeTimeFormat(locale, {numeric: "always", style: "short"}).format(-value, unit);
+    } catch {
+        return `${value} ${unit === "minute" ? "min" : unit === "hour" ? "h" : "d"} ago`;
+    }
+}
+
+export type PerilStatus = {kind: "live" | "ended"; text: string};
+
+/**
+ * The line under a danger card's title: "Right now" or "Still close · for 1 hr" while it is on, "Ended just now" or "Ended 12 min. ago" once it
+ * is over. Null when the card says nothing about time (no `peril` block, no times from the server) and while the card's own window has run out
+ * but its passed copy has not yet come (nothing true to say).
+ */
+export function perilStatus(card: PerilFace, now: number, locale: string, words: ArkCardWords["peril"] = ARK_CARD_WORDS_EN.peril): PerilStatus | null {
+    if (card.variant !== "warning" || !card.peril) return null;
+    const w = {...ARK_CARD_WORDS_EN.peril, ...words};
+    if (card.state === "live") {
+        const started = card.peril.startedAt;
+        if (typeof started !== "number" || !perilEffectiveLive(card, now)) return null;
+        const elapsed = Math.max(0, now - started);
+        return {kind: "live", text: elapsed < 60_000 ? w.rightNow : fillCardWords(w.stillClose, {time: formatPerilDuration(elapsed, locale)})};
+    }
+    if (card.state === "passed") {
+        const ended = card.peril.endedAt;
+        if (typeof ended !== "number") return null;
+        const elapsed = Math.max(0, now - ended);
+        return {kind: "ended", text: elapsed < 60_000 ? w.endedNow : fillCardWords(w.ended, {ago: formatPerilAgo(elapsed, locale)})};
+    }
+    return null;
+}
+
+// MARK: - A tap on a danger that may have ended
+
+/** How long a tap waits for the re-read before it goes ahead as it always did (a slow or lost connection never blocks an order). */
+export const PERIL_REREAD_TIMEOUT_MS = 3_000;
+
+export type PerilTapVerdict = {
+    /** False: nothing is sent or opened; the card says "That danger is over". */
+    go: boolean;
+    /** Why: its own window ran out, the re-read says it passed, the re-read found it live, or no answer came (the tap goes ahead). */
+    reason: "window" | "passed" | "live" | "unverified";
+    /** The card as the re-read found it (raw), when it had it. */
+    raw: unknown | null;
+};
+
+/**
+ * The guard on a danger card's buttons ("Hide", "You've got this", "Guide it live"): an ended danger never sends an order. First this clock (the
+ * window ran out: no), then the server's own copy (`reread`: the animal's peril cards, null when it could not be read; waits at most 3 s). A copy
+ * that says passed stops the tap; one that says live, or no answer at all, lets it through.
+ */
+export async function guardPerilTap(args: {
+    card: PerilFace & {id?: string};
+    now: number;
+    reread: (() => Promise<readonly unknown[] | null>) | null;
+    timeoutMs?: number;
+}): Promise<PerilTapVerdict> {
+    if (!perilEffectiveLive(args.card, args.now)) return {go: false, reason: args.card.state === "live" ? "window" : "passed", raw: null};
+    if (!args.reread) return {go: true, reason: "unverified", raw: null};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const answer = await Promise.race([
+        args.reread().catch(() => null),
+        new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), args.timeoutMs ?? PERIL_REREAD_TIMEOUT_MS);
+        })
+    ]);
+    if (timer) clearTimeout(timer);
+    const raw = answer?.find((entry) => isRecord(entry) && entry.variant === "warning" && entry.id === args.card.id) ?? null;
+    if (!isRecord(raw)) return {go: true, reason: "unverified", raw: null};
+    return raw.state === "passed" ? {go: false, reason: "passed", raw} : {go: true, reason: "live", raw};
+}
+
+// MARK: - When to read again
+
+/** A card elsewhere in the page asks the thread's peril reader to read at once (the window ran out, a tap found it over). */
+export const PERIL_REFRESH_EVENT = "animaldex:peril-refresh";
+
+export function requestPerilRefresh(target: EventTarget | null = typeof window === "undefined" ? null : window): void {
+    target?.dispatchEvent(new Event(PERIL_REFRESH_EVENT));
+}
+
+/** How often a quiet chat (peril cards of the last two days, none live) is read again. */
+export const PERIL_QUIET_MS = 300_000;
+/** The pace while a danger is live when the server names none. */
+export const PERIL_LIVE_MS = 60_000;
+/** The pace after a read that could not get an answer. */
+export const PERIL_RETRY_MS = 60_000;
+/** Coming back to the page (visible, focus) reads at once, unless a read finished this recently (the two events fire together). */
+export const PERIL_RETURN_GAP_MS = 5_000;
+
+/** `until_at` of a raw live card, in ms, or null. */
+function rawUntilMs(raw: unknown): number | null {
+    if (!isRecord(raw) || raw.state !== "live" || !isRecord(raw.peril) || typeof raw.peril.until_at !== "string") return null;
+    const ms = Date.parse(raw.peril.until_at);
+    return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * The wait before the next read, from what the last one found; null = stop (no peril cards in the last two days: nothing to watch until the
+ * page is opened or comes back). A live danger: the server's pace (a minute by default), and sooner when its window ends before that (one
+ * second after it ends, never tighter than 5 s so a clock that disagrees with the server does not hammer it). A chat with only passed cards: 5 min.
+ */
+export function perilNextCheckDelay(cards: readonly unknown[], now: number, nextMs: number | null): number | null {
+    if (cards.length === 0) return null;
+    if (!perilCardsLive(cards)) return PERIL_QUIET_MS;
+    let delay = nextMs ?? PERIL_LIVE_MS;
+    for (const raw of cards) {
+        const until = rawUntilMs(raw);
+        if (until !== null) delay = Math.min(delay, Math.max(5_000, until + 1_000 - now));
+    }
+    return delay;
+}
+
+/** Whether coming back to the page should read now: not when a read finished a moment ago. */
+export function perilShouldReadOnReturn(lastReadAt: number | null, now: number): boolean {
+    return lastReadAt === null || now - lastReadAt >= PERIL_RETURN_GAP_MS;
 }

@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "도울 시간 {time} 남음",
-                    "deciding": "지금 결정하는 중이에요"
+                    "deciding": "지금 결정하는 중이에요",
+                    "stillClose": "아직 가까이 있어요 · {time}째",
+                    "rightNow": "지금 바로",
+                    "ended": "{ago} 종료",
+                    "endedNow": "방금 끝났어요",
+                    "over": "그 위험은 이미 지나갔어요"
                 }
             },
             "match": {

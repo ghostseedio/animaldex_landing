@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Còn {time} để giúp",
-                    "deciding": "Nó đang quyết định"
+                    "deciding": "Nó đang quyết định",
+                    "stillClose": "Vẫn còn gần · được {time}",
+                    "rightNow": "Ngay lúc này",
+                    "ended": "Đã kết thúc {ago}",
+                    "endedNow": "Vừa kết thúc",
+                    "over": "Mối nguy đó đã qua"
                 }
             },
             "match": {

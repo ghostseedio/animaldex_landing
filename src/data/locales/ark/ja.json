@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "助けられるのはあと{time}",
-                    "deciding": "いま決めているところ"
+                    "deciding": "いま決めているところ",
+                    "stillClose": "まだ近くにいます · {time} 経過",
+                    "rightNow": "いま",
+                    "ended": "終了 {ago}",
+                    "endedNow": "たった今終了",
+                    "over": "その危険はもう去りました"
                 }
             },
             "match": {

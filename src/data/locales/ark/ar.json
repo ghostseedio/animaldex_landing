@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "بقي {time} للمساعدة",
-                    "deciding": "إنه يقرّر الآن"
+                    "deciding": "إنه يقرّر الآن",
+                    "stillClose": "لا يزال قريبًا · منذ {time}",
+                    "rightNow": "الآن",
+                    "ended": "انتهى {ago}",
+                    "endedNow": "انتهى للتو",
+                    "over": "انتهى ذلك الخطر"
                 }
             },
             "match": {

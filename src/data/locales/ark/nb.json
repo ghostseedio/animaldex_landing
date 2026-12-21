@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "{time} igjen til å hjelpe",
-                    "deciding": "Den bestemmer seg nå"
+                    "deciding": "Den bestemmer seg nå",
+                    "stillClose": "Fortsatt nær · i {time}",
+                    "rightNow": "Akkurat nå",
+                    "ended": "Sluttet {ago}",
+                    "endedNow": "Akkurat sluttet",
+                    "over": "Den faren er over"
                 }
             },
             "match": {

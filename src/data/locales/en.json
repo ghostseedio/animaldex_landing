@@ -3735,7 +3735,12 @@
         },
         "peril": {
           "timeLeft": "{time} left to help",
-          "deciding": "It's deciding now"
+          "deciding": "It's deciding now",
+          "stillClose": "Still close · for {time}",
+          "rightNow": "Right now",
+          "ended": "Ended {ago}",
+          "endedNow": "Ended just now",
+          "over": "That danger is over"
         }
       },
       "match": {

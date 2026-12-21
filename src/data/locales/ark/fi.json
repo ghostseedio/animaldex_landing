@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "{time} aikaa auttaa",
-                    "deciding": "Se päättää nyt"
+                    "deciding": "Se päättää nyt",
+                    "stillClose": "Yhä lähellä · {time} ajan",
+                    "rightNow": "Juuri nyt",
+                    "ended": "Päättyi {ago}",
+                    "endedNow": "Päättyi juuri",
+                    "over": "Se vaara on ohi"
                 }
             },
             "match": {

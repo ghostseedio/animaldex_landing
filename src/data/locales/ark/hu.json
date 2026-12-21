@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Még {time} van segíteni",
-                    "deciding": "Most dönt"
+                    "deciding": "Most dönt",
+                    "stillClose": "Még mindig közel · {time} óta",
+                    "rightNow": "Éppen most",
+                    "ended": "Véget ért {ago}",
+                    "endedNow": "Épp most ért véget",
+                    "over": "Az a veszély elmúlt"
                 }
             },
             "match": {

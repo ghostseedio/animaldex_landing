@@ -2420,7 +2420,12 @@
                 },
                 "peril": {
                     "timeLeft": "Tinggal {time} untuk membantu",
-                    "deciding": "Ia sedang membuat keputusan"
+                    "deciding": "Ia sedang membuat keputusan",
+                    "stillClose": "Masih dekat · selama {time}",
+                    "rightNow": "Sekarang",
+                    "ended": "Tamat {ago}",
+                    "endedNow": "Baru sahaja tamat",
+                    "over": "Bahaya itu sudah berlalu"
                 }
             },
             "match": {
