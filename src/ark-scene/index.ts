@@ -19817,6 +19817,7 @@ const walkOf = (slug: string): number => {
         setBubbles: (state) => speech.set(state),
         said: (text) => speech.said(text),
         talkWord: (word, text) => speech.chatWord(word, text ?? null),
+        voiceWait: (on) => speech.chatVoiceWait(on),
         speechLine: (line) => speech.line(line),
         endSpeechLines: (conversation) => speech.endLines(conversation),
         yieldSpeech: () => speech.yieldSpeech(),

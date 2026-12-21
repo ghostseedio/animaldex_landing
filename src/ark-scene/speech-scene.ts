@@ -79,7 +79,7 @@ const PAGE_SPEAKS_HOLD = 3;
 const PAGE_LINE_OVER_HOLD = 1.2;
 
 /** What the scene uses of the bubbles (the tests pass a recorder). */
-export type SpeechBubblesLike = Pick<SpeechBubbles, "start" | "has" | "feed" | "setText" | "voice" | "end" | "dropAll" | "said" | "step" | "setReducedMotion" | "setFoot" | "dispose">;
+export type SpeechBubblesLike = Pick<SpeechBubbles, "start" | "has" | "feed" | "setText" | "voice" | "awaitVoice" | "voiceAwaited" | "end" | "dropAll" | "said" | "step" | "setReducedMotion" | "setFoot" | "dispose">;
 
 export type SpeechSceneOptions = {
     dialogues: boolean;
@@ -97,6 +97,8 @@ export class SpeechScene {
     private chatOut = false;
     private chatId: string | null = null;
     private chatActive = false;
+    /** VOICE-WAIT: the chat's reply is going to be spoken (its voice is on and a clip is, or is about to be, asked for). */
+    private chatVoiced = false;
     private reducedMotion: boolean;
     // The newest conversation of the animal looked at.
     private looking: {id: string; since: number} | null = null;
@@ -146,7 +148,7 @@ export class SpeechScene {
         if (active && animalId) {
             this.stopActing();
             if (!this.chatActive || animalId !== this.chatId || !this.bubbles.has(CHAT)) {
-                this.bubbles.start(CHAT, {id: animalId, colour: SPEECH_COLOURS[0]}, now);
+                this.bubbles.start(CHAT, {id: animalId, colour: SPEECH_COLOURS[0]}, now, {awaitVoice: this.chatVoiced});
             }
             this.chatId = animalId;
             this.chatActive = true;
@@ -156,9 +158,23 @@ export class SpeechScene {
         this.bubbles.end(CHAT, now);
     }
 
+    /**
+     * VOICE-WAIT (owner 2026-12-21: "the dialogue starts straight away before the voice starts, then it resets"): the chat's
+     * reply is going to be heard (`on`), or no longer is (its voice failed, the allowance is used up, none will be asked for).
+     * A voiced reply's bubble waits ("…") until the voice's first word and follows the voice from word one; only a voice that
+     * never starts (a few seconds after the text is complete) lets the line be read on the silent clock, once.
+     */
+    chatVoiceWait(on: boolean) {
+        const now = this.now();
+        this.chatVoiced = on;
+        if (!this.chatId || !this.bubbles.has(CHAT)) return;
+        if (on) this.bubbles.awaitVoice(CHAT, now);
+        else this.bubbles.voiceAwaited(CHAT, false, now);
+    }
+
     chatText(chunk: string) {
         if (!this.chatId || !chunk) return;
-        if (!this.bubbles.has(CHAT)) this.bubbles.start(CHAT, {id: this.chatId, colour: SPEECH_COLOURS[0]}, this.now());
+        if (!this.bubbles.has(CHAT)) this.bubbles.start(CHAT, {id: this.chatId, colour: SPEECH_COLOURS[0]}, this.now(), {awaitVoice: this.chatVoiced});
         this.bubbles.feed(CHAT, chunk, this.now());
     }
 
