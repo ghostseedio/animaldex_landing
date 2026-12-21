@@ -14,7 +14,7 @@
 
 import {SpeechBubbles, type SpeechAnchor} from "@/ark-scene/speech-bubbles";
 import {arkDialogueNames, arkDialogueWords, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue} from "@/lib/ark-dialogue";
-import {SPEECH_COLOURS, speechWords, speechWordSeconds} from "@/lib/ark/speech-chunks";
+import {SPEECH_COLOURS, speechSilentLineSeconds, speechWords} from "@/lib/ark/speech-chunks";
 
 export type SpeechSceneHooks = {
     /** The speaker's head on the view, or null (not drawn, behind the camera, off the view, behind the ground). */
@@ -227,9 +227,9 @@ export class SpeechScene {
         this.bubbles.setText(key, line.text, now);
         this.bubbles.end(key, now);
         this.jaw({id: speakerId, text: line.text});
-        const said = speechWords(line.text).reduce((total, word) => total + speechWordSeconds(word), 0);
+        // Silent (a text-only conversation: voices are off): read at a reading pace, the whole line held after its last word.
         acting.index += 1;
-        acting.nextAt = now + said + OVERHEARD_GAP;
+        acting.nextAt = now + speechSilentLineSeconds(line.text) + OVERHEARD_GAP;
     }
 
     // MARK: Each frame

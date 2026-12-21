@@ -20,7 +20,7 @@
  *   a step behind a rock) keeps its bubble where it was rather than blinking it off and on.
  */
 
-import {SPEECH_YOU_COLOUR, speechChunkAt, speechChunkHold, speechChunks, speechWords, speechWordSeconds, type SpeechChunk} from "@/lib/ark/speech-chunks";
+import {SPEECH_YOU_COLOUR, speechChunkAt, speechChunkHold, speechChunks, speechSilentFinalHold, speechSilentTimeline, speechWords, type SpeechChunk} from "@/lib/ark/speech-chunks";
 
 /** Where a speaker's head is on the view (CSS px from its top left), and whether it is clamped in from off the edge. */
 export type SpeechAnchor = {x: number; y: number; edge: boolean};
@@ -187,16 +187,12 @@ class Line {
         }
         this.words = words;
         this.chunks = speechChunks(words);
-        let at = Math.max(now, this.clockEnd);
-        for (let index = this.starts.length; index < words.length; index += 1) {
-            // Far behind the text: talk faster, as the jaw does.
-            const behind = at - now;
-            const pace = behind > 1.2 ? 0.6 : behind > 0.6 ? 0.8 : 1;
-            this.starts.push(at);
-            at += speechWordSeconds(words[index]) * pace;
-            this.ends.push(at);
-        }
-        this.clockEnd = at;
+        // No voice to follow: the words are read, so they come at a reading pace (at most 2.5 a second) and each piece stays up
+        // long enough to read, however far behind the text this runs (owner 2026-12-21).
+        const timed = speechSilentTimeline(words, this.chunks, Math.max(now, this.clockEnd), {starts: this.starts, ends: this.ends});
+        this.starts = timed.starts;
+        this.ends = timed.ends;
+        this.clockEnd = this.ends[this.ends.length - 1] ?? this.clockEnd;
     }
 
     /** The voice reached word `word` of `text` (its spoken words, one space between). */
@@ -229,8 +225,9 @@ class Line {
             const waiting = this.voiceWord < this.voiceWords.length - 1;
             return this.voiceAt + (waiting ? 8 : speechChunkHold(4));
         }
+        // (A silent line: the whole line stays up for the line hold, at least, after its last word.)
         const last = this.chunks[this.chunks.length - 1];
-        return last ? (this.ends[this.ends.length - 1] ?? 0) + speechChunkHold(last.to - last.from) : 0;
+        return last ? (this.ends[this.ends.length - 1] ?? 0) + speechSilentFinalHold(last.to - last.from) : 0;
     }
 
     /** Whether it has something to show now; draws its words. */
