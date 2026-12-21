@@ -2870,6 +2870,8 @@
         "another": "മറ്റൊരു {kind}",
         "wild": "ഒരു കാട്ടു {kind}",
         "anotherWild": "മറ്റൊരു കാട്ടു {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "ഒളിച്ചു കേട്ടത് · {pair} · സമീപകാല സംഭാഷണം",
+        "notVoiced": "ശബ്ദമില്ല · കേൾക്കൂ"
     }
 }

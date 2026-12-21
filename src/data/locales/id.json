@@ -10355,7 +10355,9 @@
     "another": "{kind} lain",
     "wild": "{kind} liar",
     "anotherWild": "{kind} liar lainnya",
-    "possessive": "{kind} milik {owner}"
+    "possessive": "{kind} milik {owner}",
+    "liveRow": "Terdengar · {pair} · percakapan baru-baru ini",
+    "notVoiced": "Tanpa suara · Dengarkan"
   },
   "arkGathering": {
     "gather": "Kumpulkan satwa terdekat",

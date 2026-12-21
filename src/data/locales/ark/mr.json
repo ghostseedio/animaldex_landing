@@ -2870,6 +2870,8 @@
         "another": "दुसरा {kind}",
         "wild": "एक वन्य {kind}",
         "anotherWild": "आणखी एक वन्य {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "चोरून ऐकले · {pair} · अलीकडील संभाषण",
+        "notVoiced": "आवाज नाही · ऐका"
     }
 }

@@ -2870,6 +2870,8 @@
         "another": "{kind} mwingine",
         "wild": "{kind} wa porini",
         "anotherWild": "{kind} mwingine wa porini",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Yaliyosikika · {pair} · mazungumzo ya hivi karibuni",
+        "notVoiced": "Hakuna sauti · Sikiliza"
     }
 }

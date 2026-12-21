@@ -2870,6 +2870,8 @@
         "another": "બીજો {kind}",
         "wild": "એક જંગલી {kind}",
         "anotherWild": "બીજો જંગલી {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "છુપાઈને સાંભળ્યું · {pair} · તાજેતરની વાતચીત",
+        "notVoiced": "અવાજ નથી · સાંભળો"
     }
 }

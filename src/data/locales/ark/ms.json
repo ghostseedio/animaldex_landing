@@ -2870,6 +2870,8 @@
         "another": "{kind} lain",
         "wild": "{kind} liar",
         "anotherWild": "{kind} liar yang lain",
-        "possessive": "{kind} milik {owner}"
+        "possessive": "{kind} milik {owner}",
+        "liveRow": "Terdengar · {pair} · perbualan terkini",
+        "notVoiced": "Tanpa suara · Dengar"
     }
 }

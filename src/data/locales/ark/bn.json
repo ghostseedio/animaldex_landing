@@ -2870,6 +2870,8 @@
         "another": "অন্য একটি {kind}",
         "wild": "একটি বন্য {kind}",
         "anotherWild": "আরেকটি বন্য {kind}",
-        "possessive": "{owner}-এর {kind}"
+        "possessive": "{owner}-এর {kind}",
+        "liveRow": "আড়াল থেকে শোনা · {pair} · একটি সাম্প্রতিক কথোপকথন",
+        "notVoiced": "কণ্ঠ নেই · শুনুন"
     }
 }

@@ -10353,7 +10353,9 @@
     "another": "another {kind}",
     "wild": "a wild {kind}",
     "anotherWild": "another wild {kind}",
-    "possessive": "{owner}’s {kind}"
+    "possessive": "{owner}’s {kind}",
+    "liveRow": "Overheard · {pair} · a recent conversation",
+    "notVoiced": "Not voiced · Hear it"
   },
   "arkGathering": {
     "gather": "Gather nearby animals",

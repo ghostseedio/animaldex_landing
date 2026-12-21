@@ -2870,6 +2870,8 @@
         "another": "isa pang {kind}",
         "wild": "isang ligaw na {kind}",
         "anotherWild": "isa pang ligaw na {kind}",
-        "possessive": "{kind} ni {owner}"
+        "possessive": "{kind} ni {owner}",
+        "liveRow": "Narinig · {pair} · isang kamakailang usapan",
+        "notVoiced": "Walang boses · Pakinggan"
     }
 }

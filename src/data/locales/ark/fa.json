@@ -2870,6 +2870,8 @@
         "another": "{kind} دیگری",
         "wild": "یک {kind} وحشی",
         "anotherWild": "یک {kind} وحشی دیگر",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "شنیده شد · {pair} · یک گفتگوی اخیر",
+        "notVoiced": "بدون صدا · بشنوید"
     }
 }

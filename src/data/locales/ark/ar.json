@@ -2870,6 +2870,8 @@
         "another": "{kind} آخر",
         "wild": "{kind} بري",
         "anotherWild": "{kind} بري آخر",
-        "possessive": "{kind} الخاص بـ {owner}"
+        "possessive": "{kind} الخاص بـ {owner}",
+        "liveRow": "سمعناه صدفة · {pair} · محادثة حديثة",
+        "notVoiced": "بلا صوت · استمع"
     }
 }

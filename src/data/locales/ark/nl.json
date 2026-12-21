@@ -2870,6 +2870,8 @@
         "another": "een andere {kind}",
         "wild": "een wilde {kind}",
         "anotherWild": "een andere wilde {kind}",
-        "possessive": "{kind} van {owner}"
+        "possessive": "{kind} van {owner}",
+        "liveRow": "Opgevangen · {pair} · een recent gesprek",
+        "notVoiced": "Zonder stem · Beluister"
     }
 }

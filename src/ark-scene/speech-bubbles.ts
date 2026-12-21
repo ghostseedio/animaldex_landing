@@ -51,6 +51,10 @@ const CSS = `
 .ark-sb-you{position:absolute;left:50%;bottom:var(--sb-foot,84px);width:max-content;max-width:min(300px,78vw);padding:9px 15px 10px;border-radius:18px 18px 6px 18px;background:${SPEECH_YOU_COLOUR};color:#0e140e;font:700 15px/1.32 var(--font-sans,ui-sans-serif,system-ui,sans-serif);box-shadow:0 10px 28px rgba(0,0,0,.35);text-wrap:balance;overflow-wrap:anywhere;transform:translate(-50%,28px);opacity:0;transition:transform 420ms cubic-bezier(.2,1.2,.4,1),opacity 300ms ease}
 .ark-sb-you[data-state="up"]{transform:translate(-50%,0);opacity:1}
 .ark-sb-you[data-state="gone"]{transform:translate(-50%,-46px);opacity:0;transition:transform 1100ms ease-in,opacity 900ms ease-in}
+.ark-sb-hint{position:absolute;left:50%;top:100%;margin-top:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,20,.84);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(255,255,255,.88);font:700 11px/1.2 var(--font-sans,ui-sans-serif,system-ui,sans-serif);white-space:nowrap;pointer-events:auto;cursor:pointer}
+.ark-sb[data-on="0"] .ark-sb-hint{pointer-events:none}
+.ark-sb-hint:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+.ark-sb-hint svg{width:12px;height:12px;flex:none}
 .ark-sb-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ark-sb-layer[data-still="1"] .ark-sb-card{transition:opacity 200ms ease;transform:none!important}
 .ark-sb-layer[data-still="1"] .ark-sb-stage{transition:none}
@@ -136,6 +140,38 @@ class Line {
         this.card.append(this.labelEl, this.stage, tail);
         this.el.append(this.card);
         layer.append(this.el);
+    }
+
+    private hint: HTMLButtonElement | null = null;
+
+    /**
+     * OVERHEARD-LOG (owner 2026-12-21: dialogue he could not hear looked broken): a line READ, never heard, says so with a small chip under
+     * its bubble, "Not voiced · Hear it", that opens the conversation's strip. A plain speaker-off glyph (no emoji).
+     */
+    setUnvoiced(hint: {label: string; onTap: () => void} | null) {
+        if (!hint) {
+            this.hint?.remove();
+            this.hint = null;
+            return;
+        }
+        if (this.hint) {
+            if (this.hint.textContent !== hint.label) this.hint.lastChild!.textContent = hint.label;
+            return;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ark-sb-hint";
+        button.dataset.testid = "ark-speech-unvoiced";
+        button.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h2.8L10 4.8v10.4L6.3 12H3.5z"/><path d="M13.5 7.5l4 5M17.5 7.5l-4 5"/></svg>';
+        button.append(document.createTextNode(hint.label));
+        // (A touch on the chip is the chip's, never the world's: no tap or orbit starts under it.)
+        for (const type of ["pointerdown", "pointerup", "touchstart", "mousedown", "wheel"]) button.addEventListener(type, (event) => event.stopPropagation(), {passive: true});
+        button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            hint.onTap();
+        });
+        this.el.append(button);
+        this.hint = button;
     }
 
     /** The widest its text may be (from the view's width); a change re-fits the piece on show. */
@@ -352,9 +388,10 @@ export class SpeechBubbles {
     };
 
     /** A new line for `key` (any line it had goes); a line already up for another key fades as this one speaks. */
-    start(key: string, speaker: SpeechSpeaker, now: number, options: {awaitVoice?: boolean} = {}): void {
+    start(key: string, speaker: SpeechSpeaker, now: number, options: {awaitVoice?: boolean; unvoiced?: {label: string; onTap: () => void}} = {}): void {
         this.drop(key);
         const line = new Line(key, speaker, this.layer, this.announce);
+        if (options.unvoiced) line.setUnvoiced(options.unvoiced);
         // VOICE-WAIT: a reply that will be spoken waits for its voice instead of starting on the silent clock.
         if (options.awaitVoice) line.awaitVoice(now);
         this.lines.set(key, line);

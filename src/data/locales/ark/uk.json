@@ -2870,6 +2870,8 @@
         "another": "інший {kind}",
         "wild": "дикий {kind}",
         "anotherWild": "інший дикий {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Підслухано · {pair} · недавня розмова",
+        "notVoiced": "Без голосу · Послухати"
     }
 }

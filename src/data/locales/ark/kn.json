@@ -2870,6 +2870,8 @@
         "another": "ಇನ್ನೊಂದು {kind}",
         "wild": "ಒಂದು ಕಾಡು {kind}",
         "anotherWild": "ಇನ್ನೊಂದು ಕಾಡು {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "ಕದ್ದು ಕೇಳಿದ್ದು · {pair} · ಇತ್ತೀಚಿನ ಸಂಭಾಷಣೆ",
+        "notVoiced": "ಧ್ವನಿ ಇಲ್ಲ · ಆಲಿಸಿ"
     }
 }

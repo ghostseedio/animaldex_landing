@@ -2870,6 +2870,8 @@
         "another": "drugi {kind}",
         "wild": "divlji {kind}",
         "anotherWild": "drugi divlji {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Načuto · {pair} · nedavni razgovor",
+        "notVoiced": "Bez glasa · Poslušaj"
     }
 }

@@ -2870,6 +2870,8 @@
         "another": "{kind} אחר",
         "wild": "{kind} פראי",
         "anotherWild": "{kind} פראי נוסף",
-        "possessive": "{kind} של {owner}"
+        "possessive": "{kind} של {owner}",
+        "liveRow": "שמענו במקרה · {pair} · שיחה אחרונה",
+        "notVoiced": "ללא קול · השמע"
     }
 }

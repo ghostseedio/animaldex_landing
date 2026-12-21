@@ -2870,6 +2870,8 @@
         "another": "toinen {kind}",
         "wild": "villi {kind}",
         "anotherWild": "toinen villi {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Sivusta kuultua · {pair} · hiljattainen keskustelu",
+        "notVoiced": "Ei ääntä · Kuuntele"
     }
 }

@@ -2870,6 +2870,8 @@
         "another": "alt {kind}",
         "wild": "un {kind} sălbatic",
         "anotherWild": "încă un {kind} sălbatic",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Auzit întâmplător · {pair} · o conversație recentă",
+        "notVoiced": "Fără voce · Ascultă"
     }
 }

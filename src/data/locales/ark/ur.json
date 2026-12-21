@@ -2870,6 +2870,8 @@
         "another": "ایک اور {kind}",
         "wild": "ایک جنگلی {kind}",
         "anotherWild": "ایک اور جنگلی {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "چپکے سے سنا · {pair} · حالیہ گفتگو",
+        "notVoiced": "آواز کے بغیر · سنیں"
     }
 }

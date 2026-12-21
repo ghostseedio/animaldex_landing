@@ -2870,6 +2870,8 @@
         "another": "inny {kind}",
         "wild": "dziki {kind}",
         "anotherWild": "inny dziki {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Podsłuchane · {pair} · niedawna rozmowa",
+        "notVoiced": "Bez głosu · Posłuchaj"
     }
 }

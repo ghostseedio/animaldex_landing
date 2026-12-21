@@ -2870,6 +2870,8 @@
         "another": "ένα άλλο {kind}",
         "wild": "ένα άγριο {kind}",
         "anotherWild": "ένα άλλο άγριο {kind}",
-        "possessive": "{kind} ({owner})"
+        "possessive": "{kind} ({owner})",
+        "liveRow": "Κρυφακούστηκε · {pair} · μια πρόσφατη συζήτηση",
+        "notVoiced": "Χωρίς φωνή · Άκουσέ το"
     }
 }

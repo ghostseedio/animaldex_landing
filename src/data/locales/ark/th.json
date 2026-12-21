@@ -2870,6 +2870,8 @@
         "another": "{kind} อีกตัว",
         "wild": "{kind} ป่า",
         "anotherWild": "{kind} ป่าอีกตัว",
-        "possessive": "{kind} ของ {owner}"
+        "possessive": "{kind} ของ {owner}",
+        "liveRow": "แอบได้ยิน · {pair} · บทสนทนาล่าสุด",
+        "notVoiced": "ไม่มีเสียง · ฟัง"
     }
 }

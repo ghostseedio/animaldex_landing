@@ -2870,6 +2870,8 @@
         "another": "另一隻{kind}",
         "wild": "一隻野生{kind}",
         "anotherWild": "另一隻野生{kind}",
-        "possessive": "{owner}的{kind}"
+        "possessive": "{owner}的{kind}",
+        "liveRow": "偷聽到的 · {pair} · 最近的一段對話",
+        "notVoiced": "暫無配音 · 聽聽看"
     }
 }

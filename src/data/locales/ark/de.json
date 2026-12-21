@@ -2870,6 +2870,8 @@
         "another": "ein anderer {kind}",
         "wild": "ein wilder {kind}",
         "anotherWild": "ein anderer wilder {kind}",
-        "possessive": "{kind} von {owner}"
+        "possessive": "{kind} von {owner}",
+        "liveRow": "Belauscht · {pair} · ein aktuelles Gespräch",
+        "notVoiced": "Ohne Stimme · Anhören"
     }
 }
