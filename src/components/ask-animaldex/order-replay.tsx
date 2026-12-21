@@ -27,8 +27,11 @@ import type {ArkBeat, ArkReplay, ArkStoryChips} from "@/lib/ark-cards/types";
 
 /** The player's page, on THIS site (the card's `viewer_url` is the public address of the same page). */
 export const ARK_REPLAY_PAGE = "/ark/replay.html";
-/** The page posts `replay:ready` itself (late, in words, after 10 s); this is only for a page that says nothing at all. */
-export const ARK_REPLAY_SILENCE_MS = 15_000;
+/**
+ * The page posts `replay:ready` itself (late, in words, 10 s after its answer arrives); this is only for a page that says
+ * nothing at all. (ORDER-CARD-FIX 12-21: 25 s, as the apps, so a slow answer plus the page's own 10 s is not cut short.)
+ */
+export const ARK_REPLAY_SILENCE_MS = 25_000;
 const FRAME_MAX_WIDTH = 360;
 
 /** The iframe's address: the page on this site with the card's view token and the reader's language; captions on by default. */
