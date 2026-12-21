@@ -617,6 +617,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     speechLine?: (line: import("@/ark-scene/speech-scene").SpeechLine) => void;
     /** SPEECH-BUBBLES: that conversation is over or closed. */
     endSpeechLines?: (conversation: string) => void;
+    /**
+     * SCENE-VOICE: a page's own player ("Hear it") is about to speak: the scene's automatic conversation (heard or read) stops
+     * at once and stays out of its way, so only one speaks at a time.
+     */
+    yieldSpeech?: () => void;
     /** SPEECH-BUBBLES: how far up from the view's foot the reader's own bubble sits (CSS px; over the page's composer). */
     setSpeechFoot?: (pixels: number) => void;
     /**

@@ -13905,7 +13905,10 @@ const walkOf = (slug: string): number => {
             talking.mouth.feed(`${who.text} `, performance.now() / 1000 - started / 1000);
             talkingByScene = true;
             return true;
-        }
+        },
+        // SCENE-VOICE: a voiced overheard conversation is heard only with the page's sound on (its own tap), and the Ark's calls sit under it.
+        soundOn: () => liveliness.audio.playing,
+        soundUnder: (under) => liveliness.audio.setUnderSpeech(under)
     }, {dialogues: options.speechDialogues !== false, locale: options.speechLocale ?? (document.documentElement.lang || "en")});
     // MARK: Back to the animal (REFOCUS, owner 2026-12-20: `refocus-chip.ts`)
 
@@ -19816,6 +19819,7 @@ const walkOf = (slug: string): number => {
         talkWord: (word, text) => speech.chatWord(word, text ?? null),
         speechLine: (line) => speech.line(line),
         endSpeechLines: (conversation) => speech.endLines(conversation),
+        yieldSpeech: () => speech.yieldSpeech(),
         setSpeechFoot: (pixels) => {
             refocusFoot = Math.max(0, pixels);
             speech.setFoot(pixels);

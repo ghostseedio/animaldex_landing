@@ -81,6 +81,8 @@ export function useDialoguePlayer(dialogue: ArkDialogue | null) {
         };
         audio.onerror = () => setStatus("paused");
         clip(index + 1);
+        // SCENE-VOICE: one speaker at a time: the scene's automatic conversation over the animals' heads gives way to this one.
+        arkTalkNow().stage?.scene()?.yieldSpeech?.();
         audio.play().then(() => follow(index, audio)).catch(() => setStatus("paused"));
     }, [clip, dialogue, follow, quiet]);
 
