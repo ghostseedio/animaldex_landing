@@ -1861,7 +1861,8 @@
             "hide": "Dölj chatten",
             "open": "Öppna chatten",
             "placeholder": "Säg något till {name} …",
-            "send": "Skicka"
+            "send": "Skicka",
+            "back": "Tillbaka till {name}"
         },
         "guide": {
             "button": "Led {name}",

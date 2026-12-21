@@ -1861,7 +1861,8 @@
             "hide": "Nascondi chat",
             "open": "Apri chat",
             "placeholder": "Di’ qualcosa a {name}…",
-            "send": "Invia"
+            "send": "Invia",
+            "back": "Torna a {name}"
         },
         "guide": {
             "button": "Guida {name}",

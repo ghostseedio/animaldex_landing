@@ -25,6 +25,7 @@ import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkStepSkill} from "@/lib/ark-life";
 import {arkIslandOf, arkTwoIslands} from "@/lib/ark-islands";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
+import {liveRefusalFallback} from "@/lib/ark-guide-refusal";
 import type {ArkWords} from "@/lib/ark-words";
 
 const ArkGuideBar = lazy(() => import("@/components/ark/ark-guide-bar"));
@@ -36,6 +37,8 @@ export const GUIDE_ORDER_WAIT_MS = 180_000;
 export type ArkGuideApi = {
     start: (animal: ArkAnimal, options?: {skill?: ArkStepSkill | null}) => void;
     ended: (note: Extract<ArkControlNote, {kind: "ended"}>) => boolean;
+    /** A live start refused: true when guiding went on in practice instead (the page then says nothing of its own). */
+    denied: (note: Extract<ArkControlNote, {kind: "denied"}>) => boolean;
 };
 
 export type ArkGuideHostProps = {
@@ -74,6 +77,19 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     const wordsRef = useRef(words);
     wordsRef.current = words;
 
+    /**
+     * A refused live start (the ticket's, or the room's `denied`): never a dead end. Where practice is offered, the owner's animal
+     * is guided in practice and the line says why (`liveRefusalFallback`). False: nothing done here, the plain refusal line is the
+     * caller's to say (`controlLine`).
+     */
+    const refusedLive = useCallback((animal: ArkAnimal | null, reason: string | null | undefined): boolean => {
+        const fallback = animal ? liveRefusalFallback(reason, {practiceOn, own: animal.mine === true, escape: escapeRef.current, name: animal.name}) : null;
+        if (!animal || !fallback) return false;
+        say(fallback.line, 9);
+        ask(animal.id);
+        return true;
+    }, [practiceOn, say, ask]);
+
     // Player control's start (moved here from the page, GUIDE-MERGE): a ticket for the animal's island, then the scene's session.
     const startControl = useCallback(async (animal: ArkAnimal) => {
         const config = liveConfig;
@@ -92,7 +108,7 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
                 .then((response) => response.json() as Promise<TicketAnswer>)
                 .catch((): TicketAnswer => ({ok: false, reason: "network"}));
             if (!answer.ok || !answer.ticket || (answer.island !== "wild" && answer.island !== "town")) {
-                say(controlLine("refused", answer.reason));
+                if (!refusedLive(animal, answer.reason)) say(controlLine("refused", answer.reason));
                 return;
             }
             const asking = await sceneRef.current?.startControl?.({
@@ -111,7 +127,7 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
         } finally {
             starting.current = false;
         }
-    }, [liveConfig, controlling, say, snapshot, sceneRef]);
+    }, [liveConfig, controlling, say, snapshot, sceneRef, refusedLive]);
 
     /** Guide this animal: live where its owner may steer it on the shared Ark, else a practice run where practice is offered. */
     const start = useCallback((animal: ArkAnimal, options: {escape?: boolean; skill?: ArkStepSkill | null} = {}) => {
@@ -250,6 +266,11 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     // The page's way in.
     api.current = {
         start: (animal, options) => start(animal, {skill: options?.skill ?? null}),
+        denied: (note) => {
+            const id = note.animalId.toLowerCase();
+            const animal = snapshot?.animals.find((a) => a.id.toLowerCase() === id) ?? null;
+            return animal ? refusedLive(animal, note.reason) : false;
+        },
         ended: (note) => {
             const next = switchRef.current;
             if (!next || note.reason !== "player" || next.animal.id.toLowerCase() !== note.animalId.toLowerCase()) return false;

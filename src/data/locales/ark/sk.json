@@ -1861,7 +1861,8 @@
             "hide": "Skryť chat",
             "open": "Otvoriť chat",
             "placeholder": "Povedz niečo: {name}…",
-            "send": "Odoslať"
+            "send": "Odoslať",
+            "back": "Späť na {name}"
         },
         "guide": {
             "button": "Viesť: {name}",

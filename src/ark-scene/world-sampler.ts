@@ -95,6 +95,12 @@ export type AttachPoint = {
 export interface ArkWorldSampler {
     /** Changes whenever the terrain or scenery does: anything built from the sampler is rebuilt. */
     readonly version: string;
+    /**
+     * The attach points' counts by tag as they stand in `version` (taken before v3's column filter drops the places under
+     * a butte's cliff): handed to the page with the places worker's points so the page's sampler gets the worker's very
+     * version (ARK-SLOW 12-20). Absent on other islands' samplers.
+     */
+    readonly attachCounts?: string;
     /** Part C: half the island's square (m) the walk grid covers; absent: the wild island's terrain (`TERRAIN_HALF`). */
     readonly half?: number;
     /** Part C: the middle of that square in the world frame (another island across the strait); absent: (0, 0). */
@@ -665,7 +671,10 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
             }
             return false;
         };
-        const counts = ATTACH_TAGS.map((tag) => points.get(tag)?.length ?? 0).join(".");
+        // (ARK-SLOW 12-20: primed, the worker's own counts. Its points come already through v3's column filter below, so
+        // counting them here gave a smaller count than the worker's version holds: every v3 page then threw the worker's
+        // points away and built the whole sampler again at once on the main thread, its walk grid's cells too.)
+        const counts = primed?.counts ?? ATTACH_TAGS.map((tag) => points.get(tag)?.length ?? 0).join(".");
         // (The plots are in the version: a new plot rebuilds the walk grid.)
         const plotKey = plots ? `:${plots.map((p) => `${p.id}@${p.x.toFixed(2)},${p.z.toFixed(2)},${p.rotation.toFixed(3)}`).join(";")}` : "";
         // A building keeps walkers ROCK_MARGIN off its walls (a turned plot's corner is up to half a cell's diagonal from
@@ -735,6 +744,7 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
         };
         return {
             colliders,
+            attachCounts: counts,
             // (The drawn rocks are in it too: a new rock set rebuilds the walk grid; and the colliders, any change of them.)
             version: `${v2 ? "v2:" : ""}scene:${items.length}:${scenery.length}:${counts}:rocks${rocks.length}${plotKey}:${colliders.version}${columns ? `:columns${columns.places.length}` : ""}`,
             // Part C (P4): on v2 the walk grid covers the bigger island's own square (`behaviour-nav.ts` extentOf), and
@@ -866,7 +876,7 @@ export function resetWorldSampler() {
  * mid phone's main thread before the first animal (the shade, the water's edges, the grass and ledge lattice, and their
  * ground's lookups). `key`: the world they are for; `version`: the sampler's they came from (checked when it is done).
  */
-export type ScheduleSamplerPoints = {key: string; version: string; points: Array<[AttachTag, AttachPoint[]]>};
+export type ScheduleSamplerPoints = {key: string; version: string; points: Array<[AttachTag, AttachPoint[]]>; counts?: string};
 
 /** The world the behaviour sampler's points belong to: the world and its wild layout, islands mode, the hamlet's plots. */
 export function scheduleSamplerKey(): string {
@@ -905,7 +915,7 @@ export function scheduleSamplerPoints(): ScheduleSamplerPoints {
         const list = sampler.attachPoints(tag);
         if (list.length) points.push([tag, list.slice()]);
     }
-    return {key: scheduleSamplerKey(), version: sampler.version, points};
+    return {key: scheduleSamplerKey(), version: sampler.version, points, ...(sampler.attachCounts !== undefined ? {counts: sampler.attachCounts} : {})};
 }
 
 // Islands mode flips (`no-hamlet.ts`): the behaviour world is the other world's, its plots back to the default (the

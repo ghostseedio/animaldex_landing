@@ -1861,7 +1861,8 @@
             "hide": "Piilota keskustelu",
             "open": "Avaa keskustelu",
             "placeholder": "Sano jotain: {name}…",
-            "send": "Lähetä"
+            "send": "Lähetä",
+            "back": "Takaisin: {name}"
         },
         "guide": {
             "button": "Ohjaa: {name}",

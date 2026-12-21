@@ -1861,7 +1861,8 @@
             "hide": "채팅 숨기기",
             "open": "채팅 열기",
             "placeholder": "{name}에게 말 걸기…",
-            "send": "보내기"
+            "send": "보내기",
+            "back": "{name}에게 돌아가기"
         },
         "guide": {
             "button": "{name} 안내하기",

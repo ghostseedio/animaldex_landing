@@ -21,6 +21,7 @@ import {spawn} from "node:child_process";
 import {copyFileSync, existsSync, readFileSync, statSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {addSound} from "../ark-moment-clips/sound.mjs";
+import {snapScene, voiceClip} from "../ark-moment-clips/voice.mjs";
 
 export const FILM_SECONDS = 6;
 export const FILM_WIDTH = 1080;
@@ -175,8 +176,15 @@ export async function filmLive(page, item, ctx) {
         const file = silent.replace(/-silent\.mp4$/, ".mp4");
         const soundT0 = Date.now();
         let sound = null;
+        // CLIP-VOICES (owner 12-20: every clip has dialogue): the animal says what it is doing (voice.mjs), over its sound.
+        let speech = null;
         try {
-            sound = await addSound({file: silent, out: file, kind: "snap", zone: about.zone ?? shot.zone, featured: pick.place ? null : about.species ?? null, other: null, death: null, seed: id, log});
+            if (about.species) speech = await voiceClip({seconds: FILM_SECONDS, scene: await snapScene({speciesId: about.species, act: about.act ?? null, zone: about.zone ?? shot.zone, dark: prepared.dark, young: pick.place ? 0 : shot.with.length, seconds: FILM_SECONDS}), out: silent.replace(/-silent\.mp4$/, "-voice"), log, clip: `snap:${id}`});
+        } catch (error) {
+            log(`  film: no voice (${error instanceof Error ? error.message.slice(0, 120) : error})`);
+        }
+        try {
+            sound = await addSound({file: silent, out: file, kind: "snap", zone: about.zone ?? shot.zone, featured: pick.place ? null : about.species ?? null, other: null, death: null, seed: id, speech, log});
         } catch (error) {
             // (No soundscape: the film goes silent rather than not at all.)
             log(`  film: no sound (${error instanceof Error ? error.message.slice(0, 120) : error})`);
@@ -203,7 +211,9 @@ export async function filmLive(page, item, ctx) {
         log(`  clip${pick.place ? ` (its ${pick.place})` : ""} ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s, in ${(entry.shoot_ms / 1000).toFixed(1)} s (prepare ${(prepMs / 1000).toFixed(1)}, film ${(recMs / 1000).toFixed(1)}); seen ${(check.share * 100).toFixed(0)}%; acts ${JSON.stringify(entry.acts)}; ${JSON.stringify(state)}`);
         if (!dry) {
             const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|clip|${Date.now()}`).digest("hex").slice(0, 8)}`;
-            for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
+            // (CLIP-VOICES: the lines' word timings beside the film, same stem, for the apps' captions.)
+            const files = [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"], ...(speech ? [[speech.wordsFile, `${stem}.words.json`, "application/json"], [speech.vttFile, `${stem}.vtt`, "text/vtt"]] : [])];
+            for (const [local, objectName, type] of files) {
                 const response = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
                 if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
             }

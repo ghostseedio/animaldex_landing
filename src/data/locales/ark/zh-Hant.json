@@ -1861,7 +1861,8 @@
             "hide": "隱藏聊天",
             "open": "開啟聊天",
             "placeholder": "對{name}說點什麼…",
-            "send": "傳送"
+            "send": "傳送",
+            "back": "回到{name}"
         },
         "guide": {
             "button": "引導{name}",

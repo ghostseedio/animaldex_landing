@@ -29,8 +29,9 @@ test("engine-client: HMAC v1 matches live-intents §2.2's vector", () => {
     assert.equal(signV1(VECTOR.key, "POST", VECTOR.path, VECTOR.ts, VECTOR.nonce, VECTOR.body), VECTOR.sig);
 });
 
-test("engine-client: a session check waits 4 s; an act waits to its notAfter plus 6 s, past the room's own give-up", () => {
-    assert.equal(CHECK_TIMEOUT_MS, 4_000);
+test("engine-client: a session check waits 14.5 s (past engine-live's 13 s cold-cache check); an act waits to its notAfter plus 6 s, past the room's own give-up", () => {
+    assert.equal(CHECK_TIMEOUT_MS, 14_500);
+    assert.ok(CHECK_TIMEOUT_MS > 13_000 && CHECK_TIMEOUT_MS < 15_000, "longer than engine-live's CHECK_DEADLINE_MS (13 s), inside its 15 s answer bound");
     assert.equal(ACT_ANSWER_GRACE_MS, 6_000);
     assert.ok(ENGINE_DEADLINE_MS + ACT_ANSWER_GRACE_MS > ACT_TIMEOUT_MS, "a put begun just before the deadline is still heard, and shown late");
     let now = 1_000_000;
@@ -195,6 +196,32 @@ test("engine-client: a session check must answer the animal's facts (decision 54
         fake.answer = () => ({body: {...base, ...FACTS, area: "zoo", enclosure: "big_cat-1", kind: PREY}});
         assert.deepEqual(await check(), {...base, ...FACTS, area: "zoo", enclosure: "big_cat-1", kind: PREY});
         assert.equal(engine.counters.badAnswer, 8);
+    } finally {
+        await fake.close();
+    }
+});
+
+test("engine-client: engine-live's own session-check answer (app 82e3b9fab, ARK-GUIDE 2026-12-20) is read: the facts reach the room", async () => {
+    // A verbatim engine-live wire body (scripts/ark/engine-runner/live.ts, with live-decider.ts checkFacts): until, the animal's
+    // facts, hunter, pvp, court, moves, senses. Before it, engine-live answered no facts and every start was "not its shape".
+    const KIND = "11111111-2222-4333-8444-555555555555";
+    const answers: Record<string, unknown> = {
+        wild: {ok: true, until: 1086.8, move: "walk", slug: "red-fox", zone: "woodland", area: null, enclosure: null, kind: KIND, hunter: {preyKinds: [PREY], dueFrom: 1085.2, townKind: null, searchM: 9.5}, pvp: false, court: false, moves: [], senses: {wind: true, trails: true, calls: true}},
+        town: {ok: true, until: 1086.8, move: "walk", slug: "domestic-cat", zone: "farm_garden", area: "house", enclosure: "cage-1", hunter: null, pvp: false, court: false, moves: [], senses: {wind: true, trails: false, calls: false}},
+        zoo: {ok: true, until: 1086.8, move: "fly", slug: "scarlet-macaw", zone: "rainforest", area: "zoo", enclosure: "aviaries-2", kind: KIND, hunter: null, pvp: false, court: false, moves: [], senses: {wind: false, trails: false, calls: false}}
+    };
+    const fake = new FakeEngineLive(KEY);
+    const url = await fake.listen();
+    const engine = new HttpEngine({url, keyBase64: KEY, log: () => undefined});
+    try {
+        for (const [island, answer] of Object.entries(answers)) {
+            fake.answer = () => ({body: answer});
+            const check = await engine.sessionCheck({requestId: "00000000-0000-4000-8000-000000000104", userId: USER, animalId: ANIMAL, island: island === "wild" ? "wild" : "town", minutes: 10});
+            assert.equal(check.ok, true, island);
+            const a = answer as Record<string, unknown>;
+            assert.ok(check.ok && check.slug === a.slug && check.move === a.move && check.zone === a.zone && check.area === a.area && check.enclosure === a.enclosure, island);
+        }
+        assert.equal(engine.counters.badAnswer, 0, "none of them is 'not its shape'");
     } finally {
         await fake.close();
     }

@@ -165,7 +165,7 @@ export function useAwareActive(): boolean {
             setOwn(false);
             return undefined;
         }
-        const read = () => setOwn(Boolean(stage.scene()?.practiceRoster?.().length));
+        const read = () => setOwn(Boolean(stage.scene()?.practiceRoster?.()?.length));
         read();
         const timer = window.setInterval(read, 4000);
         return () => window.clearInterval(timer);

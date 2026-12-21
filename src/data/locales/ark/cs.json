@@ -1861,7 +1861,8 @@
             "hide": "Skrýt chat",
             "open": "Otevřít chat",
             "placeholder": "Řekni něco: {name}…",
-            "send": "Odeslat"
+            "send": "Odeslat",
+            "back": "Zpět k {name}"
         },
         "guide": {
             "button": "Vést: {name}",

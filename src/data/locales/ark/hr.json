@@ -1861,7 +1861,8 @@
             "hide": "Sakrij chat",
             "open": "Otvori chat",
             "placeholder": "Reci nešto: {name}…",
-            "send": "Pošalji"
+            "send": "Pošalji",
+            "back": "Natrag: {name}"
         },
         "guide": {
             "button": "Vodi: {name}",
