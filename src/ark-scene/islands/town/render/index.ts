@@ -38,7 +38,7 @@ import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
 import {townLandmarks} from "@/ark-scene/islands/town/render/landmarks";
-import {foliageMaterial, leafLods, leafMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
+import {batchLeafFars, disposeLeafLod, foliageMaterial, leafLods, leafMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
 import {LEAF_NEAR} from "@/ark-scene/islands/town/render/zoo-leaves";
 import {primeTownTrees, townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townGroundMaterial, townPavingMaterial} from "@/ark-scene/islands/town/render/surfaces";
@@ -729,6 +729,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // LOOK (12-05): the habitats' broad leaves (`zoo-leaves.ts`), a level of detail a 24 m cell, each in its chunk.
     const zooLeafMaterial = leafMaterial(false);
     let zooLeaves: Array<{key: number; lod: LOD}> = [];
+    let zooLeafFars: TownBatch | null = null;
     let zooOpenNow: readonly string[] = options.zooOpen ?? launchEnclosures();
     let assetsMade = false;
     const buildZoo = (open: readonly string[]) => {
@@ -742,10 +743,12 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         zooRocks?.dispose();
         zooRocks = null;
         for (const {lod} of zooLeaves) {
-            for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
+            disposeLeafLod(lod);
             zooRoot.remove(lod);
         }
         zooLeaves = [];
+        zooLeafFars?.dispose();
+        zooLeafFars = null;
         // ZOO-PENGUINS: the penguin pools' cuts in the ground and their rocks' waterline (`render/penguin-pool.ts`).
         setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
@@ -779,6 +782,9 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             }
             // (Not `release`d: from the worker its arrays are typed, of a fixed length; the chunk is let go below.)
         });
+        // ARK-SLOW-3: the cells' far cards in one draw (`batchLeafFars`: each shown exactly as its level of detail says).
+        zooLeafFars = batchLeafFars(zooLeaves.map(({lod}) => lod), zooLeafMaterial, "zoo:leaves");
+        if (zooLeafFars) zooRoot.add(zooLeafFars.mesh);
         const rockRecords: number[] = [];
         zoo.chunks.forEach((c) => {
             if (c.solid.rocks) for (let i = 0; i < c.solid.rocks.length; i++) rockRecords.push(c.solid.rocks[i]);
