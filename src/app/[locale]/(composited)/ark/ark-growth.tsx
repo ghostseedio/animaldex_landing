@@ -56,12 +56,14 @@ type Props = {
     words?: ArkWords | null;
     /** /ark's More menu: a new number starts a clip (the button shows only while it films). */
     clipAsk?: number;
+    /** The reader is signed in (the page's own read): voice mode on Talk needs an account (the call's replies are the reader's own). */
+    signedIn?: boolean;
 };
 
 /** The clip button, and the one Pro offer showing (steering's daily limit from the scene's control notes, photo mode,
  * anyone's `openArkProOffer`)
  * after it in the Ark's stack: one line and a button, never a wall. */
-export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words, clipAsk}: Props) {
+export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words, clipAsk, signedIn = false}: Props) {
     const [offer, setOffer] = useState<ArkProOfferReason | null>(null);
     setArkProOfferWords(words?.proOffer);
     // The steering HUD and the steered cards in the reader's language (`ark.steer`, English key by key where absent).
@@ -79,7 +81,7 @@ export default function ArkGrowth({scene, subject, locale, fixture, glass, track
             <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} ask={clipAsk} />
             {offer ? <ArkProOffer reason={offer} locale={locale} onClose={() => setOffer(null)} /> : null}
             {/* SPEECH-BUBBLES (owner 2026-12-19): the setting's words for the chat and the scene, and Talk nearby. */}
-            <ArkSpeechHost scene={scene} words={words?.bubbles} talk={words?.simple?.talk ?? "Talk"} activity={words?.activity ?? null} asleepWords={words?.activity?.sleeping && words?.card?.wakes ? {asleep: words.activity.sleeping, wakes: words.card.wakes} : null} />
+            <ArkSpeechHost scene={scene} signedIn={signedIn} words={words?.bubbles} talk={words?.simple?.talk ?? "Talk"} activity={words?.activity ?? null} asleepWords={words?.activity?.sleeping && words?.card?.wakes ? {asleep: words.activity.sleeping, wakes: words.card.wakes} : null} />
         </>
     );
 }

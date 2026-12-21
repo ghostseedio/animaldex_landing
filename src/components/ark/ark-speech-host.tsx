@@ -13,19 +13,21 @@ import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 import type {ArkActivityWords} from "@/lib/ark-animal-status";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
-import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
 import {arkTalkTargetOf, openArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {installArkTalkVoice, setArkTalkAsleep, setArkTalkGate, setArkVoiceOffer, useArkTalkNotice} from "@/components/ark/ark-talk-voice";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
 import {arkAsleepLine, type ArkAsleepWords} from "@/lib/ark-asleep";
+import {disarmAnimalCall} from "@/lib/ark/animal-voice";
 import {arkIslandTime} from "@/lib/ark-animal-status";
 import {ARK_BUBBLES_KEY, setArkTalkBubbles, setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 
-export default function ArkSpeechHost({scene, words, talk, activity, asleepWords = null}: {
+export default function ArkSpeechHost({scene, words, talk, activity, asleepWords = null, signedIn = false}: {
     scene: () => ArkSceneHandle | null;
     /** "Asleep" and "Wakes about {time}" (`ark.activity.sleeping`, `ark.card.wakes`): what stands in place of Talk while the animal sleeps. */
     asleepWords?: ArkAsleepWords | null;
+    /** The reader is signed in (given by the page, which has read it: the lazy chunk adds no import of the header's provider). */
+    signedIn?: boolean;
     words: (Partial<ArkBubbleWords> & {back?: string}) | undefined;
     /** The Ark's "Talk" (`ark.simple.talk`). */
     talk: string;
@@ -33,7 +35,6 @@ export default function ArkSpeechHost({scene, words, talk, activity, asleepWords
     activity?: ArkActivityWords | null;
 }) {
     // WEB-ARK-VOICE (owner 2026-12-21): where this reader and browser can hold a call, Talk opens VOICE MODE (`openArkTalk`).
-    const signedIn = Boolean(useHeaderAuth().session?.user);
     useEffect(() => installArkTalkVoice(), []);
     useEffect(() => {
         setArkVoiceOffer(() => askCallsOffered(signedIn) && browserCanCall({serverHearing: signedIn}));
@@ -78,6 +79,8 @@ export default function ArkSpeechHost({scene, words, talk, activity, asleepWords
     useEffect(() => {
         if (!chat || chat.kindOnly) {
             setArkTalkAsleep(null);
+            // (The chat closed: a call held for its Talk is spent, it never opens by itself later.)
+            if (!chat) disarmAnimalCall();
             return;
         }
         const read = () => setArkTalkAsleep(arkAsleepLine(scene()?.animalStatus?.(chat.animalId) ?? null, asleepRef.current, localeOf(), arkIslandTime));

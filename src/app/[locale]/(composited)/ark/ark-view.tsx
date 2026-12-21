@@ -1686,7 +1686,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             {/* GROWTH: Share this moment (a vertical clip with the mark, free), and the Pro offer under it when one shows. */}
                             {ready && !replay ? (
                                 <Suspense fallback={null}>
-                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} words={words} clipAsk={clipAsk} />
+                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} words={words} clipAsk={clipAsk} signedIn={heartsSignedIn} />
                                 </Suspense>
                             ) : null}
 

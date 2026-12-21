@@ -74,18 +74,17 @@ test("Talk where voice mode is not offered (signed out, no microphone, no model,
     setArkVoiceOffer(() => true);
     openArkTalk(arkTalkTargetOf({id: "x", name: "No model", model_slug: null}));
     assert.equal(animalCallArmed(), false, "an animal with no talking model has no voice mode");
-    openArkTalk(arkTalkTargetOf(FOX), {voice: false});
+    openArkTalk(arkTalkTargetOf(FOX), false);
     assert.equal(animalCallArmed(), false);
 });
 
-test("closing the chat spends an ask that was held; an old one lapses", () => {
+test("an ask held from Talk lapses; the host spends it when the chat is gone", () => {
     armAnimalCall(1_000);
     assert.equal(animalCallArmed(1_000 + 14_000), true);
     assert.equal(animalCallArmed(1_000 + 16_000), false);
-    setArkVoiceOffer(() => true);
-    openArkTalk(arkTalkTargetOf(FOX));
-    closeArkTalk();
-    assert.equal(animalCallArmed(), false);
+    // (The store stays small: the Ark page's first JavaScript is capped to the byte. The speech host, which watches the chat's target,
+    // spends the held ask when the chat is gone.)
+    assert.match(host, /if \(!chat\) disarmAnimalCall\(\);/);
 });
 
 test("the bar's waveform asks the chat's call button; it shows only while one is mounted", () => {

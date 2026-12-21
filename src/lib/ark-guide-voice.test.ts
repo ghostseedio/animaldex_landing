@@ -42,7 +42,7 @@ test("an unknown or empty line says nothing; a long one is cut; a scene that is 
 
 test("the wiring: Guide puts the chat bar on that animal, a new order replaces the one being acted, the call sends orders the typed way", () => {
     const host = read("src/app/[locale]/(composited)/ark/ark-guide-host.tsx");
-    assert.match(host, /openArkTalk\(arkTalkTargetOf\(guided\), \{voice: false\}\);\s*setArkTalkCollapsed\(true\);/);
+    assert.match(host, /openArkTalk\(arkTalkTargetOf\(guided\), false\);\s*setArkTalkCollapsed\(true\);/);
     assert.match(host, /if \(arkTalkNow\(\)\.target\?\.animalId === guided\.id\) return;/);
     assert.match(host, /const replacing = Boolean\(wait\);/);
     assert.doesNotMatch(host, /!mode \|\| wait\) return false/, "an order while another waits is taken, not refused");

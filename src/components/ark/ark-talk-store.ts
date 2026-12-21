@@ -81,22 +81,17 @@ export function setArkTalkStage(next: ArkTalkStage | null) {
  * shouldn't allow talking"): the page's lazy speech host installs ONE hook (`ark-talk-voice.ts`, which carries all of it, so the
  * page's first JavaScript, capped, carries none) that sees every Talk: it refuses an animal that sleeps (and says so), or starts
  * voice mode inside the click (the call's sound made and the microphone asked for: browsers allow both only inside a gesture).
- * `null` target: the chat closed. It answers false to refuse the opening.
+ * It answers false to refuse the opening. (A chat closing is seen by the host, which watches the target.)
  */
-export type ArkTalkHook = (target: ArkTalkTarget | null, voice: boolean) => boolean;
-let talkHook: ArkTalkHook | null = null;
+export type ArkTalkHook = (target: ArkTalkTarget, voice: boolean) => boolean;
+/** (An object, not a setter: the page's first JavaScript is capped to the byte.) */
+export const arkTalkHook: {run: ArkTalkHook | null} = {run: null};
 
-export function setArkTalkHook(next: ArkTalkHook | null) {
-    talkHook = next;
-}
-
-export function openArkTalk(next: ArkTalkTarget, options: {voice?: boolean} = {}) {
-    if (talkHook && !talkHook(next, options.voice !== false)) return;
-    set(next);
+export function openArkTalk(next: ArkTalkTarget, voice = true) {
+    if (!arkTalkHook.run || arkTalkHook.run(next, voice)) set(next);
 }
 
 export function closeArkTalk() {
-    talkHook?.(null, false);
     set(null);
 }
 

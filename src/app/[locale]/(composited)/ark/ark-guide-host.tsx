@@ -164,7 +164,7 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     useEffect(() => {
         if (!guided || !mode) return;
         if (arkTalkNow().target?.animalId === guided.id) return;
-        openArkTalk(arkTalkTargetOf(guided), {voice: false});
+        openArkTalk(arkTalkTargetOf(guided), false);
         setArkTalkCollapsed(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [guided?.id, mode !== null]);

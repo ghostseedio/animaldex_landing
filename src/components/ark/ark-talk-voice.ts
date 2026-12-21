@@ -17,7 +17,7 @@
 
 import {useSyncExternalStore} from "react";
 import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
-import {setArkTalkHook} from "@/components/ark/ark-talk-store";
+import {arkTalkHook} from "@/components/ark/ark-talk-store";
 import {primeCallAudio, warmCallMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
 import {armAnimalCall, disarmAnimalCall} from "@/lib/ark/animal-voice";
 
@@ -91,12 +91,7 @@ export function useArkTalkAsleep(): string | null {
 
 /** The store's hook (see `ark-talk-store.ts`): installed by the lazy speech host, taken away with it. Returns what takes it away. */
 export function installArkTalkVoice(): () => void {
-    setArkTalkHook((target, voice) => {
-        if (!target) {
-            disarmAnimalCall();
-            setArkTalkAsleep(null);
-            return true;
-        }
+    arkTalkHook.run = (target, voice) => {
         if (!target.kindOnly && talkGate) {
             let blocked: string | null = null;
             try {
@@ -116,6 +111,8 @@ export function installArkTalkVoice(): () => void {
             armAnimalCall();
         } else disarmAnimalCall();
         return true;
-    });
-    return () => setArkTalkHook(null);
+    };
+    return () => {
+        arkTalkHook.run = null;
+    };
 }
