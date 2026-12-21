@@ -14,7 +14,7 @@
  * The animals' walk itself is the live room's (ark-control): every viewer already sees those poses.
  */
 
-import {arkLiveLineAt, arkLiveNow, decodeArkLiveGathering, decodeArkLiveList, type ArkLiveGathering} from "@/lib/ark-gathering-live";
+import {arkLiveLineAt, arkLiveNames, arkLiveNow, decodeArkLiveGathering, decodeArkLiveList, type ArkLiveGathering} from "@/lib/ark-gathering-live";
 
 export const LIST_MS = 10_000;
 export const TIMELINE_MS = 2_500;
@@ -222,6 +222,27 @@ export function startLiveGatherings(o: {scene: () => SceneLike | null; island: (
         }
         if (under) scene?.setSoundUnderSpeech?.(false);
     };
+}
+
+/** The Ark page's layer, its log line worded here (so the page's own first JavaScript carries none of this). */
+export function startArkPageGatherings(o: {
+    scene: () => SceneLike | null;
+    sound: () => boolean;
+    words: () => Partial<{logLine: string; and: string}> | undefined;
+    say: (line: {id: string; text: string; name: string; hostId: string; hostSpecies: string | null; zone: string | null}) => void;
+}): () => void {
+    return startLiveGatherings({
+        scene: o.scene,
+        island: () => null,
+        sound: o.sound,
+        say: (g) => {
+            const host = g.members.find((m) => m.host) ?? g.members[0];
+            if (!host) return;
+            const w = o.words();
+            const text = (w?.logLine ?? "Live · {names} are gathering to talk").replace("{names}", arkLiveNames(g, w?.and ?? "and"));
+            o.say({id: g.id, text, name: host.species, hostId: host.animalId, hostSpecies: host.speciesProfileId, zone: g.zone});
+        }
+    });
 }
 
 /** Read one gathering again by id (the drawer's follow-along), decoded. */

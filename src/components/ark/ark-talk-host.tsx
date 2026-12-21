@@ -7,12 +7,13 @@
  * site's chat surface, so the Ark's page never carries the chat's code.
  */
 
-import {useCallback, useEffect, useState} from "react";
+import {lazy, Suspense, useCallback, useEffect, useState} from "react";
 import {createPortal} from "react-dom";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import ArkTalkChat from "@/components/ark/ark-talk-chat";
-import ArkGatheringSheet from "@/components/ark/ark-gathering-sheet";
+// (GATHER-LIVE: loaded when a gathering opens, so the Ark page does not carry it.)
+const ArkGatheringSheet = lazy(() => import("@/components/ark/ark-gathering-sheet"));
 import ArkTalkPanel from "@/components/ark/ark-talk-panel";
 import ArkTalkBar from "@/components/ark/ark-talk-bar";
 import {closeArkTalk, useArkTalkStage, useArkTalkTarget} from "@/components/ark/ark-talk-store";
@@ -95,7 +96,9 @@ export default function ArkTalkHost() {
         <>
             <ArkTalkPanel label={target.name} presentation={presentation} collapsed={collapsed}>
                 {target.gathering ? (
-                    <ArkGatheringSheet key={`${target.animalId}:gathering`} target={target.gathering.captureId ? {captureId: target.gathering.captureId} : {animalId: target.animalId}} name={target.name} locale={locale} onClose={close} docked />
+                    <Suspense fallback={null}>
+                        <ArkGatheringSheet key={`${target.animalId}:gathering`} target={target.gathering.captureId ? {captureId: target.gathering.captureId} : {animalId: target.animalId}} name={target.name} locale={locale} onClose={close} docked />
+                    </Suspense>
                 ) : (
                     <ArkTalkChat key={`${target.animalId}:${target.kindOnly ? "kind" : target.own ? "own" : "self"}`} target={target} locale={locale} onClose={close} inPlace />
                 )}
