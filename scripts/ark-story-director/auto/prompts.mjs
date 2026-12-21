@@ -4,8 +4,11 @@
  * out here in full, because the job runs with no one to review the text before it posts: the quality gate checks what
  * can be measured, these briefs carry what cannot.
  */
+import {ENDINGS, GENRES, LEAD_GROUPS} from "./gate-rules.mjs";
 
-export const FILM_BEATS = ["cold open", "setup", "inciting incident", "rising tension", "misread", "betrayal", "turn", "climax", "resolution", "reflection"];
+export const FILM_BEATS = ["cold open", "setup", "inciting incident", "rising tension", "misread", "betrayal", "turn", "climax", "resolution", "reflection", "reveal", "cliffhanger", "punchline"];
+/** DAILY-STORY-SAFE: the last beat each ending type closes on. */
+export const ENDING_BEATS = {triumph: ["resolution", "reflection"], bittersweet: ["reflection"], twist: ["reveal"], open: ["cliffhanger"], comic: ["punchline"]};
 export const CUES = ["playful", "sneaky", "uneasy", "dread", "low", "silence", "awe", "warm", "tender"];
 export const CAMERAS = ["wide", "two", "single", "close", "low", "from_side"];
 export const SFX = ["seeds", "heartbeat", "splash", "wind", "wingbeats", "hiss", "alarm_call"];
@@ -16,26 +19,42 @@ export const STAGE_ACTS = ["stand", "graze", "dig", "nibble", "scan", "freeze", 
 export const ACT_STATES = {call: ["call"], display: ["train_fan", "display"], groom: ["groom"], bask: ["bask", "lie"], rest: ["lie", "bask", "rest_one_leg", "sleep"], scratch: ["scratch", "graze"], strike: ["strike"], dust_bathe: ["dust_bathe"], wallow: ["wallow"], roll: ["roll"], stretch: ["stretch"], tail_wave: ["tail_wave"], rear: ["rear", "fight"], play_bow: ["play_bow", "display"], upend: ["dabble", "upend"], shake: ["shake_off"], climb: ["climb"]};
 export const SHOT_KINDS = ["wide", "medium", "close", "low", "two", "ots", "track"];
 
-export const WRITER_SYSTEM = `You write AnimalDex's daily Ark story clip: a 40-60 second vertical film (YouTube Shorts, TikTok, Instagram Reels) in which real animals of the AnimalDex Ark act out the plot of a well-known human film. It posts automatically with no human review, so every rule below is binding.
+export const WRITER_SYSTEM = `You write AnimalDex's daily Ark story clip: a vertical film in which real animals of the AnimalDex Ark act out the plot of a well-known human film, as an unofficial animal homage. It is cut two ways from the same render: the FULL film (61-75 seconds, for TikTok) and a SHORT cut of 30-45 seconds (YouTube Shorts and Instagram Reels) made by leaving whole beats out. It posts automatically with no human review, so every rule below is binding.
 
 THE OWNER'S FORMULA (film first, never events first):
-1. Pick a strong, widely known film (any era, any genre that can be told kindly) whose plot has a clear want, a fear, a low point, a twist and a turn. It must not be on the USED FILMS list. Consider three candidates against the animals on offer and keep the one whose arc the real animals fit best.
+1. Pick a strong, widely known film (any era; older films, fables, myths and public-domain stories such as Robin Hood or Moby-Dick are welcome) whose plot has a clear want, a fear, a low point, a twist and a turn, in one of TODAY'S ALLOWED GENRES. It must not be on the USED FILMS list. Consider three candidates against the animals on offer and keep the one whose arc the real animals fit best.
 2. Strip the film to its core conflict in one sentence.
-3. Swap in realistic animals in ONE biome with natural props only (seeds, leaves, logs, water, burrows, branches; nothing man-made). Cast only the real Ark individuals listed in the pool, and give each role to an animal whose REAL listed behaviour fits it (a thief role to an animal that really raids caches or steals, a feared neighbour to a real predator of the others, and so on).
+3. Swap in realistic animals in ONE biome with natural props only (seeds, leaves, logs, water, burrows, branches; nothing man-made). Cast only the real Ark individuals listed in the pool, and give each role to an animal whose REAL listed behaviour fits it (a thief role to an animal that really raids caches or steals, a feared neighbour to a real predator of the others, and so on). If a REPERTORY is given, prefer casting its recurring animals when one fits a role, and call it by its stage name.
 4. Compress it to one plain line: "So basically ... , the end."
-5. Keep the film's arcs and its twist. Only then write the beats.
+5. Keep the film's arcs, but NOT its words: never quote a line of the film (not even a famous line reworded a little), never use its character names, never mention its music or songs. List the film's main character names and its best-known lines in "filmCanon" so the checks can keep them out.
+
+VARIETY (YouTube refuses templated stories with the same outcome; no two clips in a row may share a shape):
+- "genre": one of TODAY'S ALLOWED GENRES (comedy, thriller, heist, romance, adventure, mystery minus the recent ones); the dialogue, music cues and pacing must feel like that genre.
+- "ending": one of TODAY'S ALLOWED ENDINGS, and the last beat is written to it:
+  triumph: the lead wins; the last beat is "resolution" or "reflection".
+  bittersweet: the lead gets what matters but loses something; the last beat is "reflection".
+  twist: a last reveal turns what we saw upside down; the last beat is "reveal".
+  open: the story stops on a question or a new threat still coming (a cliffhanger); the last beat is "cliffhanger".
+  comic: the last beat is a "punchline": a joke that lands, often from the foe or an ally.
+  Not every clip ends with someone learning a lesson: only a "reflection" close is philosophical.
+- "leadGroup": the lead's animal group (mammal, bird, reptile, amphibian, fish, invertebrate), not one of the recent ones.
+- The biome ("zone") must be one of the biomes offered (recent ones are left out of the pool already).
+
+THE TITLE: exactly "<Film title>: But It's <the animals>" in title case, e.g. "Finding Nemo: But It's Otters", "Jaws: But It's a Heron and an Alligator", "Home Alone: But It's a Chipmunk". Never the film's name alone and never "<Film> (in the woods)". At most 90 characters.
 
 THE CLIP:
-- 6 to 9 beats in the film's own order, each one held shot of 3-6 seconds (movie pacing: an establishing moment first, cuts on meaning, silence before the turn; no fast cuts). Beat names come from: ${FILM_BEATS.join(", ")}.
-- ONE dominant feeling for the clip and an emotion map: every beat has a "feel" (where the viewer is) and a music "cue" from: ${CUES.join(", ")}. Make viewers care in the first 5 seconds: the hero's want AND fear are clear in beat 1. Earn a low point before the turn.
+- 8 to 11 beats in the film's own order, each one held shot of 4-7 seconds (movie pacing: an establishing moment first, cuts on meaning, silence before the turn; no fast cuts). At most two beats without words (a held look, the turn's silence). Beat names come from: ${FILM_BEATS.join(", ")}.
+- ONE dominant feeling for the clip and an emotion map: every beat has a "feel" (where the viewer is) and a music "cue" from: ${CUES.join(", ")}. Make viewers care in the first 3 seconds: the hero's want AND fear are clear in beat 1. Earn a low point before the turn.
 - The hook text (on screen for the first 2 seconds) is 3-8 plain words that set up the want.
-- Two or three SPEAKING characters (lead, foe and/or ally), at most one silent extra. They share the frame, so cast kinds of a SIMILAR BODY SIZE: no cast member more than about three times longer than another (a chipmunk, a robin and a buzzard work; a pheasant beside a squirrel does not: the small one is lost in the grass). One speaker at a time; a five-year-old must be able to follow who wants what.
-- DIALOGUE for ElevenLabs eleven_v4: natural speech, plain short lines (most under 10 words, none over 14), fillers and little sounds where a person would make them ("uh", "hm", "ha", "okay", "wait-"), smirks and small giggles, quick back-and-forth, an interruption now and then (a line cut off with "-" answered at pause -0.1 to 0.1), varied pauses (pause = seconds of silence before the line: 0.1 a quick comeback, 0.5 normal, 0.8-1.2 a held beat). One voice direction tag per line at most, from: ${DIRECTIONS.join(", ")}. 10 to 16 lines in total, 350-750 characters of spoken text in total. Original words only: never quote the film and never use its character names.
-- The second-to-last beat resolves the plot; the LAST beat is "reflection": the lead alone, one or two quiet sentences, grounded in this story and its lesson, never preachy (the philosophical close). The end card then shows the motto "Every animal has a lesson.", the lesson owner's species and stored lesson name, and a lessonLine (max 14 words) that echoes the close.
-- Total length: aim for 46-56 seconds including a 3.3 second end card (roughly 2.6 spoken words a second plus the pauses and a breath per beat).
+- Two or three SPEAKING characters (lead, foe and/or ally), at most one silent extra. They share the frame, so cast kinds of a SIMILAR BODY SIZE: no cast member more than about three times longer than another (a chipmunk, a robin and a buzzard work; a pheasant beside a squirrel does not: the small one is lost in the grass). One speaker at a time; anyone must be able to follow who wants what at a glance.
+- The audience is general (teens and adults watching a nature drama or film night), not small children: witty, grown-up dialogue, never baby talk or a classroom moral.
+- DIALOGUE for ElevenLabs eleven_v4: natural speech, plain short lines (most under 10 words, none over 14), fillers and little sounds where a person would make them ("uh", "hm", "ha", "okay", "wait-"), smirks and small giggles, quick back-and-forth, an interruption now and then (a line cut off with "-" answered at pause -0.1 to 0.1), varied pauses (pause = seconds of silence before the line: 0.1 a quick comeback, 0.5 normal, 0.8-1.2 a held beat). One voice direction tag per line at most, from: ${DIRECTIONS.join(", ")}. 12 to 20 lines in total, 450-850 characters of spoken text in total. Original words only.
+- The last beat closes the story the way "ending" says (1-3 lines; a "reflection" is the lead alone, one or two quiet sentences). The end card then shows the motto "Every animal has a lesson.", the lesson owner's species and stored lesson name, a lessonLine (max 14 words) that fits that lesson and this story, and "Talk to this <animal> in AnimalDex".
+- Total length of the FULL film: aim for 64-72 seconds including a 4 second end card (roughly 2.6 spoken words a second plus the pauses and a breath per beat).
+- THE SHORT CUT: mark each beat "inShort": true or false. The beats marked true, played in order, must still tell the story in 30-45 seconds with the end card: always the first beat, the turn, the beat that resolves it and the last beat; drop set-up and rising-tension beats first. Each beat must make sense right after the kept beat before it.
 - turnBeat = the index of the beat where everything changes (the climax or the turn); it gets slow motion and silence before it.
 - Honest: a caption sentence tells what the cast REALLY does in the Ark ("in the AnimalDex Ark this chipmunk really caches seeds, these birds really raid its stashes and the buzzard really hunts them"); every claim in it must be backed by the listed real events of those individuals.
-- Family-friendly: no blood, no wounds, no death or kill shown or described, no catching or eating another animal on screen; danger and chases are fine, everyone in the clip ends alive. No usernames, no @handles, no app features, no brand names.
+- Family-friendly: no blood, no wounds, no death or kill shown or described, no catching or eating another animal on screen; danger and chases are fine, everyone in the clip ends alive. No usernames, no @handles, no app features, no brand names in the dialogue.
 
 WHAT THE SET CAN SHOW (the film is staged in the habitat with the real 3D animals; anything else cannot be filmed):
 - each animal stands, grazes (head down), digs, nibbles (sits up and eats from its paws, small mammals), scans or freezes and looks round, crouches low, looks up, perches;
@@ -47,17 +66,20 @@ It CANNOT show: contact between animals (no fights, bites, grabs, chases that to
 OUTPUT: one JSON object only (no prose around it):
 {
  "film": {"title": "", "year": 0, "why": "one sentence: the film's plot in plain words"},
+ "filmCanon": {"characterNames": ["the film's main character names"], "famousLines": ["its best-known lines, word for word"]},
  "alternatives": [{"title": "", "whyNot": ""}, {"title": "", "whyNot": ""}],
+ "genre": "${GENRES.join("|")}", "ending": "${ENDINGS.join("|")}", "leadGroup": "${LEAD_GROUPS.join("|")}",
  "coreConflict": "", "animalSwap": "", "feeling": "", "logline": "So basically ..., the end.",
- "title": "the clip's title, e.g. Home Alone (in the woods)", "hookText": "",
+ "title": "<Film title>: But It's <the animals>", "hookText": "",
  "zone": "one zone from the pool",
  "cast": [{"key": "c0", "slug": "species slug from the pool", "individual": "animal id from the pool", "role": "lead|foe|ally|extra", "speaks": true, "archetype": "${ARCHETYPES.join("|")}", "performance": "how the actor sounds and carries itself", "realEvents": [event ids from that individual's list that back its role]}],
- "beats": [{"filmBeat": "", "feel": "", "cue": "", "whatHappens": "", "camera": "${CAMERAS.join("|")}", "focus": "cast key", "with": "cast key or null", "marker": null, "slowmo": false, "sfx": [], "lines": [{"speaker": "cast key", "text": "", "direction": [], "pause": 0.5}]}],
+ "beats": [{"filmBeat": "", "feel": "", "cue": "", "whatHappens": "", "camera": "${CAMERAS.join("|")}", "focus": "cast key", "with": "cast key or null", "marker": null, "slowmo": false, "sfx": [], "inShort": true, "lines": [{"speaker": "cast key", "text": "", "direction": [], "pause": 0.5}]}],
  "turnBeat": 0, "music": {"before": "cue", "after": "cue"}, "endCue": "tender",
  "end": {"lessonOwner": "cast key whose stored lesson the end card shows (usually the lead)", "lessonLine": ""},
  "captionNote": "this chipmunk really caches seeds, these birds really raid its stashes and the buzzard really hunts them"
 }
 Keys are c0 (the lead), c1, c2 for speakers, x0 for a silent extra. sfx only from: ${SFX.join(", ")}. "marker" is null or a tiny on-screen fact in capitals (e.g. "CACHES RAIDED: 2") backed by the real events.`;
+
 
 export const DIRECTOR_SYSTEM = `You direct the staged scene of an AnimalDex story clip: you write the DIRECTION JSON that the stage renderer (stage.mjs) films. The cast stands together on a small set in its real habitat; you give each actor its marks and moves over time, where it looks, the light, slow motion, and the shot list. Times are FILM SECONDS on the scene plan you are given (each line's start "at" and length "seconds" are exact; the body ends at "body").
 

@@ -36,8 +36,8 @@ import {spawnSync} from "node:child_process";
 import {appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {judgeShotChecks, MAX_FRAMING_SHOTS} from "./gate-rules.mjs";
-import {ACT_STATES, ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
+import {canonProblems, ENDINGS, GENRES, homageTitleProblems, judgeShotChecks, LEAD_GROUPS, LONG_CUT, MAX_FRAMING_SHOTS, SHORT_CUT, shortCutPlan, VARIETY_GAPS, varietyAvoid, varietyProblems} from "./gate-rules.mjs";
+import {ACT_STATES, ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, ENDING_BEATS, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SD = path.resolve(here, "..");
@@ -66,6 +66,14 @@ const GRAPHIC = /\b(blood\w*|bleed\w*|gore|gory|guts|entrails|corpse|carcass|dea
 const MOTTO = "Every animal has a lesson.";
 const DISCLOSURE = "Inspired by real Ark behaviour · voices imagined";
 const HONEST = "Staged for the story; voices imagined.";
+// DAILY-STORY-SAFE (owner 2026-12-22): every caption carries the homage line; the end card closes on talking to the animal
+const HOMAGE = "An unofficial animal homage, not affiliated with the film. Inspired by real Ark behaviour; voices imagined.";
+const END_CARD_SECONDS = 4.0;
+// (the clips queued to post, oldest first: {day, film, genre, zone, ending, leadGroup, leadSpecies}; the variety rules read it)
+const VARIETY_FILE = path.join(WORK, "variety-history.json");
+// (optional: the recurring cast, a JSON list [{individual, stageName, slug, zone, persona}]; --repertory <file> or
+// AUTO_STORY_REPERTORY; off unless given)
+const REPERTORY_FILE = arg("repertory", process.env.AUTO_STORY_REPERTORY ?? null);
 
 const dry = flag("dry");
 const day = arg("day", new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Jakarta"}));
@@ -231,8 +239,10 @@ async function buildPool() {
         sp.individuals.push({id: a.id, sex: a.sex, condition: a.condition, counts, examples, score: evs.length});
     }
     const out = {};
+    const rep = repertory();
     for (const [z, spp] of Object.entries(zones)) {
-        const list = Object.values(spp).map((s) => ({...s, individuals: s.individuals.sort((a, b) => b.score - a.score).slice(0, 3).map(({score, ...i}) => i)}));
+        // (the three busiest individuals of a kind, and any repertory animal of it, under its stage name)
+        const list = Object.values(spp).map((s) => ({...s, individuals: s.individuals.sort((a, b) => b.score - a.score).filter((i, k) => k < 3 || rep.has(i.id)).map(({score, ...i}) => (rep.has(i.id) ? {...i, repertory: rep.get(i.id).stageName, persona: rep.get(i.id).persona ?? null} : i))}));
         out[z] = list.sort((a, b) => b.individuals.reduce((n, i) => n + Object.values(i.counts).reduce((x, y) => x + y, 0), 0) - a.individuals.reduce((n, i) => n + Object.values(i.counts).reduce((x, y) => x + y, 0), 0));
     }
     const bringers = Object.fromEntries(filmable.map((a) => [a.id, [...new Set([a.brought_by?.label, ...(a.bringers ?? []).map((b) => b.label)].filter(Boolean).map((l) => String(l).replace(/^@/, "")))]]));
@@ -241,6 +251,15 @@ async function buildPool() {
     log(`pool: ${Object.entries(out).map(([z, l]) => `${z} ${l.length}`).join(", ")} species; ${events.length} events`);
     return pool;
 }
+
+// ------------------------------------------------------------------ the recurring cast (optional) and the variety history
+function repertory() {
+    if (!REPERTORY_FILE) return new Map();
+    const list = readJSON(path.resolve(REPERTORY_FILE), []);
+    return new Map(list.filter((r) => r?.individual && r?.stageName).map((r) => [r.individual, r]));
+}
+const varietyHistory = () => readJSON(VARIETY_FILE, []);
+const varietyOf = (s) => ({genre: s.genre, zone: s.zone, ending: s.ending, leadGroup: s.leadGroup, leadSpecies: (s.cast ?? []).find((c) => c.key === "c0")?.slug ?? null});
 
 // ------------------------------------------------------------------ used films
 const usedFile = path.join(WORK, "used-films.json");
@@ -261,7 +280,7 @@ function usedFilms() {
 }
 
 // ------------------------------------------------------------------ 2. the writer
-function checkScript(s, pool, used) {
+function checkScript(s, pool, used, history = []) {
     const errs = [];
     const usedSet = new Set(used.map((u) => norm(u.film)));
     if (!s?.film?.title) errs.push("film.title missing");
@@ -287,10 +306,18 @@ function checkScript(s, pool, used) {
         if (!ev.length) errs.push(`${c.key}: realEvents must list at least one real event id of that individual`);
     }
     if (new Set(cast.map((c) => c.slug)).size !== cast.length) errs.push("one individual per species");
+    // (DAILY-STORY-SAFE: genre, ending and the lead's group rotate; the homage title; the film's own words kept out)
+    if (!GENRES.includes(s.genre)) errs.push(`genre "${s.genre}": one of ${GENRES.join(", ")}`);
+    if (!ENDINGS.includes(s.ending)) errs.push(`ending "${s.ending}": one of ${ENDINGS.join(", ")}`);
+    if (!LEAD_GROUPS.includes(s.leadGroup)) errs.push(`leadGroup "${s.leadGroup}": one of ${LEAD_GROUPS.join(", ")}`);
+    errs.push(...varietyProblems(varietyOf(s), history));
+    if (s?.film?.title) errs.push(...homageTitleProblems(s.title, s.film.title));
+    const castNames = cast.flatMap((c) => [c.slug, zone?.find((x) => x.slug === c.slug)?.name ?? ""]);
+    errs.push(...canonProblems([s.hookText, s.logline, s.captionNote, s.end?.lessonLine, ...(s.beats ?? []).flatMap((b) => [b.whatHappens, b.marker, ...(b.lines ?? []).map((l) => l.text)])].filter(Boolean), s.filmCanon, castNames));
     const masses = cast.map((c) => zone?.find((x) => x.slug === c.slug)?.massKg).filter((m) => m);
     if (masses.length && Math.max(...masses) / Math.min(...masses) > 400) errs.push("the cast's sizes are too far apart to share a frame (mass ratio over 400)");
     const beats = s.beats ?? [];
-    if (beats.length < 6 || beats.length > 9) errs.push(`6-9 beats (${beats.length})`);
+    if (beats.length < 8 || beats.length > 11) errs.push(`8-11 beats (${beats.length})`);
     let words = 0;
     let chars = 0;
     let nLines = 0;
@@ -314,14 +341,25 @@ function checkScript(s, pool, used) {
             if (typeof l.pause !== "number" || l.pause < -0.3 || l.pause > 1.6) errs.push(`beat ${i}: pause ${l.pause}`);
         }
     });
-    if (silent > 1) errs.push("at most one beat without words");
+    if (silent > 2) errs.push("at most two beats without words");
     const last = beats[beats.length - 1];
-    if (last && (last.filmBeat !== "reflection" || !(last.lines ?? []).length || last.lines.some((l) => l.speaker !== "c0") || last.lines.length > 2)) errs.push("the last beat must be the reflection: the lead alone, 1-2 quiet lines");
+    const closes = ENDING_BEATS[s.ending] ?? [];
+    if (last && closes.length && !closes.includes(last.filmBeat)) errs.push(`a "${s.ending}" ending closes on a ${closes.join(" or ")} beat (the last beat is "${last.filmBeat}")`);
+    if (last && (!(last.lines ?? []).length || last.lines.length > 3)) errs.push("the last beat has 1-3 lines");
+    if (last?.filmBeat === "reflection" && ((last.lines ?? []).some((l) => l.speaker !== "c0") || (last.lines ?? []).length > 2)) errs.push("a reflection is the lead alone, 1-2 quiet lines");
     if (!(s.turnBeat > 0 && s.turnBeat < beats.length - 1)) errs.push(`turnBeat ${s.turnBeat}`);
-    if (nLines < 9 || nLines > 17) errs.push(`10-16 lines (${nLines})`);
-    if (chars < 300 || chars > 820) errs.push(`350-750 characters of dialogue (${chars})`);
-    const est = words / 2.6 + nLines * 0.55 + beats.length * 0.9 + 3.0 + 3.3;
-    if (est < 42 || est > 60) errs.push(`estimated length ${est.toFixed(0)} s: aim for 46-56 s with the end card`);
+    if (nLines < 11 || nLines > 21) errs.push(`12-20 lines (${nLines})`);
+    if (chars < 400 || chars > 900) errs.push(`450-850 characters of dialogue (${chars})`);
+    // (the beat's estimated seconds: its words, a breath a line, a breath a beat; the opening's establishing shot)
+    const beatEst = beats.map((b, i) => (b.lines ?? []).reduce((n, l) => n + String(l.text ?? "").split(/\s+/).filter(Boolean).length / 2.6 + 0.55, 0) + 0.9 + (i === 0 ? 3.0 : 0));
+    const est = beatEst.reduce((a, b) => a + b, 0) + END_CARD_SECONDS;
+    if (est < LONG_CUT.min - 1 || est > LONG_CUT.max + 1) errs.push(`estimated length ${est.toFixed(0)} s: aim for 64-72 s with the end card (the full film is ${LONG_CUT.min}-${LONG_CUT.max} s)`);
+    // (the short cut: the beats marked inShort, always the opening, the turn, the resolving beat and the close)
+    if (beats.some((b) => typeof b.inShort !== "boolean")) errs.push("every beat needs inShort: true or false");
+    const must = [...new Set([0, s.turnBeat, beats.length - 2, beats.length - 1])].filter((i) => i >= 0 && i < beats.length);
+    for (const i of must) if (beats[i] && beats[i].inShort !== true) errs.push(`beat ${i} must be inShort (the opening, the turn, the resolving beat and the close always stay)`);
+    const shortEst = beats.reduce((n, b, i) => n + (b.inShort === true ? beatEst[i] : 0), 0) + END_CARD_SECONDS;
+    if (shortEst < SHORT_CUT.min - 2 || shortEst > SHORT_CUT.max + 1) errs.push(`the short cut (beats marked inShort) is about ${shortEst.toFixed(0)} s: mark beats so it is ${SHORT_CUT.min + 3}-${SHORT_CUT.max - 3} s with the end card`);
     if (!/^so basically\b/i.test(s.logline ?? "") || !/the end\.?$/i.test(String(s.logline ?? "").trim())) errs.push('logline must be "So basically ..., the end."');
     if (!s.hookText || s.hookText.split(/\s+/).length > 8) errs.push("hookText: 3-8 words");
     if (!keys.has(s.end?.lessonOwner)) errs.push("end.lessonOwner must be a cast key");
@@ -331,35 +369,46 @@ function checkScript(s, pool, used) {
     if (/@\w/.test(text)) errs.push("no @handles or usernames");
     const g = text.match(GRAPHIC);
     if (g) errs.push(`no graphic words ("${g[0]}"): no death, wounds or kills, everyone ends alive`);
-    return {errs, est, chars};
+    return {errs, est, chars, shortEst};
 }
 
 async function write(pool, fix = null) {
     const file = path.join(run, "script.json");
     if (existsSync(file) && !fix) return readJSON(file);
     const used = usedFilms();
+    const history = varietyHistory();
+    const avoid = varietyAvoid(history);
     const recentZones = used.filter((u) => u.zone).slice(-2).map((u) => u.zone);
     // (biomes the stage films well first: open ground and good light; the rainforest's canopy is dark and its plants crowd
     // the lens; the last biome used goes to the back)
     const FILMABLE = ["woodland", "grassland", "river_lake", "wetland", "desert", "seashore", "mountains", "rainforest"];
-    const zones = arg("zone", null) ? [arg("zone")] : Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4).sort((a, b) => (recentZones.slice(-1).includes(a) ? 1 : 0) - (recentZones.slice(-1).includes(b) ? 1 : 0) || FILMABLE.indexOf(a) - FILMABLE.indexOf(b)).slice(0, 2);
+    // (the biomes of the last VARIETY_GAPS.zone posted clips are left out while another biome can be filmed)
+    const candidates = Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4);
+    const fresh = candidates.filter((z) => !avoid.zone.includes(z));
+    const zones = arg("zone", null) ? [arg("zone")] : (fresh.length ? fresh : candidates).sort((a, b) => (recentZones.slice(-1).includes(a) ? 1 : 0) - (recentZones.slice(-1).includes(b) ? 1 : 0) || FILMABLE.indexOf(a) - FILMABLE.indexOf(b)).slice(0, 2);
     if (!zones.length) throw new Skipped("no land biome has four filmable kinds with real story events this week");
     const offer = Object.fromEntries(zones.map((z) => [z, pool.zones[z].slice(0, 26).map((s) => ({slug: s.slug, name: s.name, massKg: s.massKg, lesson: `${s.lesson.name}: ${s.lesson.motto ?? s.lesson.core ?? ""}`, individuals: s.individuals}))]));
     const example = readJSON(path.join(here, "examples", "home-alone-cut.json"));
+    const allowed = (all, recent) => all.filter((x) => !recent.includes(x));
+    const repNote = [...repertory().values()].length ? `REPERTORY (recurring Ark animals; in the pool they carry "repertory": their stage name): ${JSON.stringify([...repertory().values()].map((r) => ({stageName: r.stageName, individual: r.individual, slug: r.slug, persona: r.persona ?? null})))}\n` : "";
     const user = `USED FILMS (never pick these): ${JSON.stringify(used.map((u) => u.film))}
-${recentZones.length ? `Recent biomes (prefer another): ${recentZones.join(", ")}\n` : ""}
+TODAY'S ALLOWED GENRES: ${allowed(GENRES, avoid.genre).join(", ")}
+TODAY'S ALLOWED ENDINGS: ${allowed(ENDINGS, avoid.ending).join(", ")}
+LEAD ANIMAL GROUP: not ${avoid.leadGroup.join(" or ") || "(any)"}; LEAD SPECIES: not ${avoid.leadSpecies.join(", ") || "(any)"}
+THE LAST CLIPS (oldest first; today's must differ): ${JSON.stringify(history.slice(-Math.max(...Object.values(VARIETY_GAPS))).map((h) => ({film: h.film, genre: h.genre, zone: h.zone, ending: h.ending, leadGroup: h.leadGroup, leadSpecies: h.leadSpecies})))}
+${repNote}
 THE POOL: real wild Ark individuals by biome, with their real story events of the last six days (kind, when, whom with; ids are event ids):
 ${JSON.stringify(offer)}
 
-A WORKED EXAMPLE the owner approved (Home Alone, posted 2026-12-20; its format differs a little from yours: follow YOUR output format):
+A WORKED EXAMPLE the owner approved (Home Alone, posted 2026-12-20; its format, length, title and ending differ from yours: follow YOUR output format and today's rules):
 ${JSON.stringify({film: example.film, coreConflict: example.coreConflict, animalSwap: example.animalSwap, logline: example.logline, hookText: example.hookText, feeling: example.feeling, cast: example.cast.map((c) => ({key: c.key, name: c.name, role: c.role, performance: c.performance})), beats: example.beats.map((b) => ({filmBeat: b.filmBeat, feel: b.feel, cue: b.cue, whatHappens: b.whatHappens, camera: b.camera, focus: b.focus.key, with: b.with?.key ?? null, marker: b.marker, slowmo: b.slowmo, sfx: b.sfx, lines: b.lines})), turnBeat: example.turnBeat, end: example.end})}
 
 Write today's clip. Answer with the JSON object only.`;
     // (a fix from a later step, e.g. the cast's drawn sizes: the last script sent back with what to change)
     let script = fix ? model("writer-fix", WRITER_SYSTEM, `${user}\n\nYOUR LAST ANSWER:\n${JSON.stringify(fix.script)}\n\nIt cannot be filmed as cast; fix this and answer with the whole corrected JSON object only:\n- ${fix.errs.join("\n- ")}`) : model("writer", WRITER_SYSTEM, user);
     for (let round = 1; ; round++) {
-        const {errs, est, chars} = checkScript(script, pool, used);
-        log(`writer round ${round}: "${script?.film?.title}" in ${script?.zone}, est ${est.toFixed(1)} s, ${chars} chars${errs.length ? `; problems: ${errs.join(" | ")}` : ": ok"}`);
+        const {errs, est, chars, shortEst} = checkScript(script, pool, used, history);
+        log(`writer round ${round}: "${script?.film?.title}" (${script?.genre}, ${script?.ending}) in ${script?.zone}, est ${est.toFixed(1)} s (short ${shortEst.toFixed(1)} s), ${chars} chars${errs.length ? `; problems: ${errs.join(" | ")}` : ": ok"}`);
         if (!errs.length) break;
         if (round > 2) throw new Held(`the script failed its checks three times: ${errs.slice(0, 4).join("; ")}`);
         script = model("writer-fix", WRITER_SYSTEM, `${user}\n\nYOUR LAST ANSWER:\n${JSON.stringify(script)}\n\nIt failed these checks; fix every one and answer with the whole corrected JSON object only:\n- ${errs.join("\n- ")}`);
@@ -383,6 +432,13 @@ function cutOf(script, pool) {
         version: 2,
         mode: "film-first",
         film: {title: script.film.title, why: script.film.why, year: script.film.year},
+        filmCanon: script.filmCanon ?? null,
+        genre: script.genre,
+        ending: script.ending,
+        leadGroup: script.leadGroup,
+        variety: varietyOf(script),
+        endCardSeconds: END_CARD_SECONDS,
+        cta: `Talk to this ${ownerSp.name} in AnimalDex`,
         feeling: script.feeling,
         coreConflict: script.coreConflict,
         animalSwap: script.animalSwap,
@@ -398,7 +454,7 @@ function cutOf(script, pool) {
         cast: castOut.filter((c) => c.speaks || c.role === "extra").map(({speaks, ...c}) => c),
         beats: script.beats.map((b) => ({filmBeat: b.filmBeat, feel: b.feel, cue: b.cue, whatHappens: b.whatHappens, eventId: script.cast.find((c) => c.key === b.focus)?.realEvents?.[0] ?? null, fn: "staged",
             worldMs: leadEv, light: null, camera: b.camera, focus: {key: b.focus, animalId: ind(b.focus)}, with: b.with && b.with !== b.focus ? {key: b.with, animalId: ind(b.with)} : null,
-            marker: b.marker ?? null, slowmo: Boolean(b.slowmo), sfx: b.sfx ?? [], lines: b.lines.map((l) => ({speaker: l.speaker, text: l.text.trim(), direction: l.direction ?? [], pause: l.pause}))})),
+            marker: b.marker ?? null, slowmo: Boolean(b.slowmo), sfx: b.sfx ?? [], inShort: b.inShort === true, lines: b.lines.map((l) => ({speaker: l.speaker, text: l.text.trim(), direction: l.direction ?? [], pause: l.pause}))})),
         turnBeat: script.turnBeat,
         music: script.music,
         endCue: CUES.includes(script.endCue) ? script.endCue : "tender",
@@ -419,9 +475,9 @@ function prep(cut, {retime = false} = {}) {
 }
 
 function retimePauses(cut, plan) {
-    // (the length out of 40-60 s: the script's pauses moved once, no new voice)
+    // (the length out of the full cut's 61-75 s: the script's pauses moved once, no new voice)
     const total = plan.total;
-    const target = total > 59.5 ? 55 : 46;
+    const target = total > LONG_CUT.max - 0.5 ? 71 : 65;
     const pauses = cut.beats.flatMap((b) => b.lines.filter((l, i) => i > 0 || b !== cut.beats[0]));
     const delta = (target - total) / Math.max(pauses.length, 1);
     for (const l of pauses) l.pause = Math.round(Math.min(1.4, Math.max(0.1, (l.pause ?? 0.5) + delta)) * 100) / 100;
@@ -541,6 +597,42 @@ function film(directionFile, passes) {
     if (s.status !== 0) return {ok: false, reason: `the stage render failed (exit ${s.status})`};
     const c = sh("bash", [HEAVY, "python3", path.join(SD, "compose.py"), rd], {timeout: 3600_000});
     if (c.status !== 0 || !existsSync(path.join(rd, "story.mp4"))) return {ok: false, reason: `the edit failed (exit ${c.status})`};
+    const sc = shortCut();
+    if (!sc.ok) return {ok: false, reason: sc.reason};
+    return {ok: true};
+}
+
+// ------------------------------------------------------------------ 6b. the short cut (Shorts and Reels), from the same render
+// (owner 2026-12-22: TikTok pays from 60 s, so the full film goes there; YouTube Shorts and Instagram Reels get a 30-45 s cut
+// of the same edit: the beats the writer marked inShort, always the opening, the turn, the resolving beat and the close, then
+// the end card; a 60 ms fade at each join so the sound never clicks)
+function shortCut() {
+    const cut = readJSON(path.join(rd, "cut.json"));
+    const plan = readJSON(path.join(rd, "scene-plan.json"));
+    const story = path.join(rd, "story.mp4");
+    const out = path.join(rd, "story-short.mp4");
+    rmSync(out, {force: true});
+    const total = probeSeconds(story);
+    const endCard = cut.endCardSeconds ?? plan.endCard ?? END_CARD_SECONDS;
+    const body = total - endCard;
+    const n = cut.beats.length;
+    const sp = shortCutPlan(plan.beats, cut.beats.map((b) => b.inShort === true), [0, cut.turnBeat, n - 2, n - 1], endCard);
+    if (!sp.ok) return {ok: false, reason: `the short cut is ${sp.seconds} s with the beats it may keep (${SHORT_CUT.min}-${SHORT_CUT.max} needed)`};
+    const ranges = [...sp.ranges.map(([a, b]) => [a, Math.min(b, body)]).filter(([a, b]) => b - a > 0.2), [body, total]];
+    // (a kept beat that runs into the end card is merged with it)
+    const merged = [];
+    for (const r of ranges) {
+        const last = merged[merged.length - 1];
+        if (last && r[0] - last[1] < 0.05) last[1] = r[1];
+        else merged.push([...r]);
+    }
+    const parts = merged.map(([a, b], k) => `[0:v]trim=start=${a.toFixed(3)}:end=${b.toFixed(3)},setpts=PTS-STARTPTS[v${k}];[0:a]atrim=start=${a.toFixed(3)}:end=${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, b - a - 0.06).toFixed(3)}:d=0.06[a${k}]`);
+    const graph = `${parts.join(";")};${merged.map((_, k) => `[v${k}][a${k}]`).join("")}concat=n=${merged.length}:v=1:a=1[v][a]`;
+    const r = sh("bash", [HEAVY, "ffmpeg", "-y", "-v", "error", "-i", story, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "8M", "-bufsize", "16M", "-pix_fmt", "yuv420p", "-profile:v", "high",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out], {timeout: 3600_000});
+    if (r.status !== 0 || !existsSync(out)) return {ok: false, reason: `the short cut's edit failed (exit ${r.status})`};
+    writeJSON(path.join(rd, "short-cut.json"), {keep: sp.keep, ranges: merged, planned: sp.seconds, seconds: +probeSeconds(out).toFixed(2)});
+    log(`short cut: beats ${sp.keep.join(",")} + end card = ${probeSeconds(out).toFixed(1)} s (full ${total.toFixed(1)} s)`);
     return {ok: true};
 }
 
@@ -578,7 +670,16 @@ function gate(cut, caption) {
     else problems.push(...shotJudgement.failures);
     const story = path.join(rd, "story.mp4");
     const seconds = probeSeconds(story);
-    if (!(seconds >= 40 && seconds <= 60)) problems.push(`length ${seconds.toFixed(1)} s (40-60)`);
+    if (!(seconds >= LONG_CUT.min && seconds <= LONG_CUT.max)) problems.push(`length ${seconds.toFixed(1)} s (the full cut, for TikTok: ${LONG_CUT.min}-${LONG_CUT.max})`);
+    const shortFile = path.join(rd, "story-short.mp4");
+    const shortSeconds = existsSync(shortFile) ? probeSeconds(shortFile) : 0;
+    if (!(shortSeconds >= SHORT_CUT.min && shortSeconds <= SHORT_CUT.max)) problems.push(shortSeconds ? `short cut ${shortSeconds.toFixed(1)} s (Shorts and Reels: ${SHORT_CUT.min}-${SHORT_CUT.max})` : "no short cut");
+    // (DAILY-STORY-SAFE: the title's homage form, the film's own words kept out, and the variety against the posted clips)
+    if (cut.film?.title) problems.push(...homageTitleProblems(cut.title, cut.film.title));
+    if (cut.filmCanon) problems.push(...canonProblems([cut.hookText, cut.logline, cut.captionNote, cut.end?.lessonLine, ...cut.beats.flatMap((b) => [b.whatHappens, b.marker, ...b.lines.map((l) => l.text)])].filter(Boolean), cut.filmCanon, cut.cast.flatMap((c) => [c.slug, c.name])));
+    else problems.push("no filmCanon (the film's names and lines to keep out)");
+    if (cut.variety) problems.push(...varietyProblems(cut.variety, varietyHistory().filter((h) => h.slug !== caption.slug)));
+    else problems.push("no variety record (genre, biome, ending)");
     const plan = readJSON(path.join(rd, "scene-plan.json"));
     const lum = [];
     for (let i = 0; i < 10; i++) lum.push(lumaAt(story, (plan.body * (i + 0.5)) / 10));
@@ -616,9 +717,11 @@ function gate(cut, caption) {
     const g = allText.match(GRAPHIC);
     if (g) problems.push(`graphic word "${g[0]}"`);
     for (const [p, text] of Object.entries(caption.captions)) if (!text.includes("Inspired by real Ark behaviour") || !text.includes(HONEST)) problems.push(`${p} caption is missing the honest label`);
+    for (const [p, text] of Object.entries(caption.captions)) if (!text.includes(HOMAGE)) problems.push(`${p} caption is missing the homage line`);
+    if (caption.syntheticMedia !== true || caption.madeForKids !== false || caption.tiktok?.madeWithAi !== true) problems.push("labels: syntheticMedia true, madeForKids false and TikTok madeWithAi true are required");
     if (cut.end.motto !== MOTTO || !cut.end.lessonLine || !cut.end.species) problems.push("end card: motto, species or lesson line missing");
     if (!/voices imagined/.test(cut.disclosure)) problems.push("end card disclosure missing");
-    const result = {ok: !problems.length, problems, framingAccepted: shotJudgement?.accepted ?? [], framingLimit: MAX_FRAMING_SHOTS, seconds: +seconds.toFixed(2), luma: +mean.toFixed(1), unalignedLines: unaligned, shots: qc?.shots?.length ?? 0, at: new Date().toISOString()};
+    const result = {ok: !problems.length, problems, framingAccepted: shotJudgement?.accepted ?? [], framingLimit: MAX_FRAMING_SHOTS, seconds: +seconds.toFixed(2), shortSeconds: +shortSeconds.toFixed(2), luma: +mean.toFixed(1), unalignedLines: unaligned, shots: qc?.shots?.length ?? 0, at: new Date().toISOString()};
     return result;
 }
 
@@ -630,16 +733,26 @@ const tag = (s) => "#" + String(s).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).ma
 function captionOf(cut, slug, bringers) {
     const species = cut.cast.filter((c) => c.role !== "extra").map((c) => c.name);
     const tags = [...new Set(species.map(tag))].join(" ");
-    const body = `${cut.logline}\n\n${cut.end.species}: ${cut.end.lessonName}. ${cut.end.lessonLine}\n\nInspired by real Ark behaviour: in the AnimalDex Ark ${cut.captionNote.replace(/^in the animaldex ark\s*/i, "").replace(/\.$/, "")}. ${HONEST}\n${MOTTO}`;
+    const body = `${cut.logline}\n\n${cut.end.species}: ${cut.end.lessonName}. ${cut.end.lessonLine}\n\nInspired by real Ark behaviour: in the AnimalDex Ark ${cut.captionNote.replace(/^in the animaldex ark\s*/i, "").replace(/\.$/, "")}. ${HONEST}\n${HOMAGE}\n${MOTTO}`;
+    const cta = `Talk to this ${cut.end.species} in AnimalDex`;
+    const seconds = (f) => (existsSync(path.join(rd, f)) ? +probeSeconds(path.join(rd, f)).toFixed(1) : null);
+    // (two cuts of one render: the short one for YouTube Shorts and Instagram Reels, the full one for TikTok)
+    const short = {video: `${slug}_9x16.mp4`, uploadName: `${slug}-9x16.mp4`, durationSeconds: seconds("story-short.mp4")};
+    const full = {video: `${slug}_9x16_full.mp4`, uploadName: `${slug}-9x16-full.mp4`, durationSeconds: seconds("story.mp4")};
     return {
         slug, kind: "ark-story-director", format: `a story from real Ark events (${cut.film.title})`, film: cut.film.title, story: cut.title, logline: cut.logline, species: cut.end.species,
-        video: `${slug}_9x16.mp4`, poster: `${slug}_9x16_poster.jpg`, durationSeconds: Math.round(probeSeconds(path.join(rd, "story.mp4"))), uploadName: `${slug}-9x16.mp4`,
+        video: short.video, poster: `${slug}_9x16_poster.jpg`, durationSeconds: short.durationSeconds, uploadName: short.uploadName,
+        videos: {youtube: short, instagram: short, tiktok: full},
         rowTitle: `${cut.title} (Ark story)`, title: `${cut.title} #shorts`.slice(0, 100),
         captions: {
-            tiktok: `${body}\n\n${tags} #AnimalStory #AnimalDex`,
-            instagram: `${cut.title} 🐾\n\n${body}\n\nTalk to these animals in AnimalDex. Link in bio.\n\n${tags} #AnimalStory #AnimalDex #animals #nature`,
-            youtube: `${body}\n\nhttps://animaldex.app\n\n${tags} #AnimalStory #AnimalDex #shorts`,
+            tiktok: `${body}\n\n${cta} (link in bio).\n\n${tags} #AnimalStory #AnimalDex`,
+            instagram: `${cut.title} 🐾\n\n${body}\n\n${cta}. Link in bio.\n\n${tags} #AnimalStory #AnimalDex #animals #nature`,
+            youtube: `${body}\n\n${cta}: https://animaldex.app\n\n${tags} #AnimalStory #AnimalDex #shorts`,
         },
+        // (labels on every upload: YouTube's altered or synthetic content, TikTok's AI-generated, never made for kids; the
+        // audience is general, ~/AnimalDex-work/reports/audience-rationale.md)
+        syntheticMedia: true, madeForKids: false, audience: "general",
+        genre: cut.genre ?? null, ending: cut.ending ?? null, variety: cut.variety ?? null,
         tiktok: {privacyLevel: "PUBLIC_TO_EVERYONE", madeWithAi: true, allowComment: true, allowDuet: true, allowStitch: true, brandContent: false, brandOrganic: false},
         cutId: null, uploaded: null, end: cut.end, eventIds: cut.eventIds,
         approved: dry ? null : `automatic quality gate ${day} (owner 2026-12-20: story clips post automatically)`, heldFor: null, enqueuedAt: new Date().toISOString(),
@@ -662,7 +775,8 @@ function place(dirName, name, caption) {
     const tmp = path.join(SQ, dirName, `.${name}.tmp`);
     rmSync(tmp, {recursive: true, force: true});
     mkdirSync(tmp, {recursive: true});
-    copyFileSync(path.join(rd, "story.mp4"), path.join(tmp, caption.video));
+    copyFileSync(path.join(rd, existsSync(path.join(rd, "story-short.mp4")) ? "story-short.mp4" : "story.mp4"), path.join(tmp, caption.video));
+    if (caption.videos?.tiktok && caption.videos.tiktok.video !== caption.video) copyFileSync(path.join(rd, "story.mp4"), path.join(tmp, caption.videos.tiktok.video));
     copyFileSync(path.join(rd, "story.jpg"), path.join(tmp, caption.poster));
     const {_bringers, ...clean} = caption;
     writeJSON(path.join(tmp, "caption.json"), clean);
@@ -741,12 +855,12 @@ async function main() {
     const chars = cut.beats.reduce((n, b) => n + b.lines.reduce((m, l) => m + l.text.length + (l.direction?.[0] ? l.direction[0].length + 3 : 0), 0), 0);
     if (!existsSync(path.join(rd, "voice", "timeline.json")) && budget.left - chars < RESERVE) throw new Skipped(`ElevenLabs budget: ${budget.left} left, the take needs ${chars}, ${RESERVE} stay for the app`);
     let plan = prep(cut);
-    if (!(plan.total >= 40.5 && plan.total <= 59.5)) {
-        log(`length ${plan.total} s out of 40-60: retiming the pauses`);
+    if (!(plan.total >= LONG_CUT.min + 0.5 && plan.total <= LONG_CUT.max - 0.5)) {
+        log(`length ${plan.total} s out of ${LONG_CUT.min}-${LONG_CUT.max}: retiming the pauses`);
         cut = retimePauses(cut, plan);
         writeJSON(path.join(run, "cut.json"), cut);
         plan = prep(cut, {retime: true});
-        if (!(plan.total >= 40 && plan.total <= 60)) throw new Held(`the voiced scene is ${plan.total} s (40-60 needed) even with the pauses moved`);
+        if (!(plan.total >= LONG_CUT.min && plan.total <= LONG_CUT.max)) throw new Held(`the voiced scene is ${plan.total} s (${LONG_CUT.min}-${LONG_CUT.max} needed) even with the pauses moved`);
     }
     const tl = readJSON(path.join(rd, "voice", "timeline.json"));
     ledger({kind: "voice", model: tl.model, characters: tl.characters ?? chars});
@@ -793,6 +907,8 @@ async function main() {
     }
     const queued = place(dry ? "ark-story-dry" : "ark-story", dry ? `DRY-${slug}` : name, caption);
     writeJSON(path.join(queued, "gate.json"), verdict);
+    // (the variety history counts the clips that will post)
+    if (!dry) writeJSON(VARIETY_FILE, [...varietyHistory(), {day, film: cut.film.title, slug, ...cut.variety}]);
     await finish("queued", {slug, film: cut.film.title, zone: cut.zone, path: queued, seconds: verdict.seconds});
     log(`QUEUED ${queued}`);
 }

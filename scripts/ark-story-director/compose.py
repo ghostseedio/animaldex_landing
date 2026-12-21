@@ -690,6 +690,9 @@ def main(rd):
             y = wrapped_centred(d, end["lessonLine"], font(50), y, (240, 240, 240), 900, 5)
             # (owner 12-19: the disclosure on the end card, not the opening)
             centred(d, cut.get("disclosure", "").replace("·", "|"), small, int(H * 0.80), (225, 225, 225), 3)
+            if cut.get("cta"):
+                # (DAILY-STORY-SAFE, owner 2026-12-22: the clip closes on the one thing only the app does)
+                wrapped_centred(d, cut["cta"], font(46), int(H * 0.70), (255, 214, 102), 940, 5)
             centred(d, "AnimalDex", font(40), int(H * 0.86), (255, 255, 255), 3)
         img.save(f"{out_dir}/{i:05d}.jpg", quality=92)
     (poster or last).save(f"{rd}/story.jpg", quality=90)
