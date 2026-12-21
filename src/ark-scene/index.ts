@@ -178,7 +178,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -377,8 +377,8 @@ import {wildFrame, wildHomeView} from "@/ark-scene/islands/views";
 import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
 import {ARK_ISLANDS} from "@/ark-scene/islands"; // p2 (ocean)
 import {arkWorld} from "@/ark-scene/world"; // p2 (ocean)
-import {OCEAN_COLUMN, OCEAN_VIEW_MARGIN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
-import {SEA_FLIGHT_REACH, seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
+import {OCEAN_COLUMN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
+import {seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
 import {CRUISE_SHALLOW, surfaceCruiseAt} from "@/ark-scene/surface-cruise";
 import {ENTRY_RANGE, SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
@@ -11849,7 +11849,7 @@ const walkOf = (slug: string): number => {
         // SEA_FLIGHT_REACH beyond its place, past the open ocean's 200 m margin; the reach takes the larger.)
         // FOLLOW-REACH: a followed animal's own place is in reach too (`camera.ts` viewReachPull), within the world's edge.
         const origin = island?.origin ?? townWorldOrigin();
-        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWildWorld() ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
+        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: wildSeaMargin(arkWildWorld()), edge: worldEdge(arkWorld())}, followedPlace());
     };
     /** FOLLOW-REACH: where the followed animal is now (its drawn middle), or null when none is followed. */
     const followedPlace = (): {x: number; z: number} | null => {
@@ -11900,7 +11900,11 @@ const walkOf = (slug: string): number => {
             camera.position.z += capsule.dz;
         } else if (!island && reach > WORLD_RADIUS) {
             // (One island, v1: a disc round the centre; a followed animal's place is in reach too, as above.)
-            const pull = viewReachPull(target.x, target.z, {origin: {x: 0, z: 0}, r0: WORLD_RADIUS, r1: WORLD_RADIUS, margin: 0, edge: worldEdge(arkWorld())}, followedPlace());
+            // (ARK-SLOW 12-21, the v3 beach "not drawn" bug: the wild island alone (the story stage, the record view, the
+            // golden and test pages) had no sea margin, so the view's middle stopped at WORLD_RADIUS (270 m on v3) while the
+            // south beaches run out to ~280 m: a view asked for on the beach was pulled 4 m inland, the animal on its mark
+            // behind the camera. Out over the sea as the islands mode's wild end is: `singleIslandReach`.)
+            const pull = viewReachPull(target.x, target.z, singleIslandReach(WORLD_RADIUS, arkWildWorld(), worldEdge(arkWorld())), followedPlace());
             if (pull) {
                 target.x += pull.dx;
                 target.z += pull.dz;

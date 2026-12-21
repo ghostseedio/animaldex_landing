@@ -21,6 +21,8 @@ import {forestFill, worldDecor, type DecorItem, type DecorKind} from "@/ark-scen
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {canopyTree, COTTAGE} from "@/ark-scene/micro-decor";
 import {heightAt} from "@/ark-scene/world";
+import {OCEAN_VIEW_MARGIN} from "@/ark-scene/open-ocean";
+import {SEA_FLIGHT_REACH} from "@/ark-scene/sea-flight";
 
 /** The camera's own radius (m): how close its eye comes to a surface. */
 export const CAMERA_RADIUS = 0.35;
@@ -574,6 +576,23 @@ export function viewReachPull(x: number, z: number, reach: {origin: {x: number; 
     }
     if (px === x && pz === z) return null;
     return {dx: px - x, dz: pz - z};
+}
+
+/**
+ * How far out over the sea past the wild island the view's middle may go (m): the open ocean's margin, or a soaring
+ * seabird's reach past its place if that is more (p2 ocean, FOLLOW-REACH). None on v1 (the compact island in its own sea).
+ */
+export function wildSeaMargin(wild: boolean): number {
+    return wild ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0;
+}
+
+/**
+ * The view's reach with the wild island alone (no town: the story stage, the record view, the golden and test pages): a
+ * disc round the centre, out over the sea by the same margin as the islands mode's wild end (ARK-SLOW 12-21: with no
+ * margin the view's middle stopped at WORLD_RADIUS, 270 m on v3, short of the south beaches at ~280 m).
+ */
+export function singleIslandReach(worldRadius: number, wild: boolean, edge: number) {
+    return {origin: {x: 0, z: 0}, r0: worldRadius, r1: worldRadius, margin: wildSeaMargin(wild), edge};
 }
 
 /** How far the view's middle may be from a followed animal before the reach pulls it (m): the follow's own lead and lag. */
