@@ -172,7 +172,7 @@ export interface Store {
 }
 
 /** What the room tells the database of a gathering (`ark_live_gathering_report_v1`). */
-export type GatherReport = {arrived?: Record<string, number>; missing?: Array<{animal_id: string; why: string}>; all_arrived?: boolean; ended?: boolean};
+export type GatherReport = {placed?: Record<string, {from: [number, number]; slot: [number, number]}>; arrived?: Record<string, number>; missing?: Array<{animal_id: string; why: string}>; all_arrived?: boolean; ended?: boolean};
 
 export type {OrderClaim} from "@/ark-control/order-plans";
 
@@ -1425,20 +1425,23 @@ export class Room {
         const able = checks.filter((x): x is {m: GatherClaim["members"][number]; check: SessionCheck; a: Abilities} => "check" in x && !!x.check);
         const r = ringRadius(able.map((x) => x.a.D), able.length);
         const missing: Array<{animal_id: string; why: string}> = checks.filter((x) => !("check" in x)).map((x) => ({animal_id: x.m.animalId, why: (x as {why: string}).why}));
+        const placed: NonNullable<GatherReport["placed"]> = {};
+        const r2 = (v: number) => Math.round(v * 100) / 100;
         for (const x of able) {
-            const ok = await this.openGatherSession(c, x.m, x.check, x.a, r);
-            if (!ok) missing.push({animal_id: x.m.animalId, why: "cannot"});
+            const at = await this.openGatherSession(c, x.m, x.check, x.a, r);
+            if (!at) missing.push({animal_id: x.m.animalId, why: "cannot"});
+            else placed[x.m.animalId] = {from: [r2(at.from.x), r2(at.from.z)], slot: [r2(at.slot.x), r2(at.slot.z)]};
         }
         for (const one of missing) g.missing.add(one.animal_id);
         // Your animal could not come: nothing to gather round. Everyone already walking goes home.
         const host = c.members.find((m) => m.isYou);
         if ((host && g.missing.has(host.animalId)) || g.sessions.size < 2) g.word = {circleTo: null, off: true};
-        if (missing.length) this.gatherSend(c.gatheringId, {missing});
+        if (missing.length || Object.keys(placed).length) this.gatherSend(c.gatheringId, {placed, ...(missing.length ? {missing} : {})});
         if (g.sessions.size === 0) this.gatherEnd(g);
     }
 
     /** A gathering member's session: the engine's check passed; no lock, no ticket, no person's quota (`gathering-live.ts`). */
-    private async openGatherSession(c: GatherClaim, m: GatherClaim["members"][number], check: SessionCheck, a: Abilities, ringR: number): Promise<boolean> {
+    private async openGatherSession(c: GatherClaim, m: GatherClaim["members"][number], check: SessionCheck, a: Abilities, ringR: number): Promise<{from: {x: number; z: number}; slot: {x: number; z: number}} | null> {
         const facts = this.factsOf(m.animalId, check, {x: 0, z: 0});
         const home = (this.o.homeOf ?? defaultHomeOf)(facts, a);
         const kept = this.keptRest(m.animalId);
@@ -1452,7 +1455,7 @@ export class Room {
                 break;
             }
         }
-        if (!start) return false;
+        if (!start) return null;
         const want = slotPoint(c.meet, m.angle, ringR);
         const slot = ringSearch(want, 6, (x, z) => standable(a, facts, this.o.terrain.cell(x, z))) ?? want;
         start = {...start, yaw: facingGoal(start, slot)};
@@ -1510,7 +1513,7 @@ export class Room {
         this.gatherings.get(c.gatheringId)?.sessions.add(s.id);
         this.counters.starts++;
         this.refreshAreas();
-        return true;
+        return {from: {x: start.x, z: start.z}, slot};
     }
 
     /** A member reached its place: told once; when every member still in it has, the database is told all are there. */
