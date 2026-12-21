@@ -176,6 +176,12 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
     const {answer, failed, reload} = useArkTalk(target.animalId, locale);
     const voices = useAppFeatureFlag(ARK_TALK_VOICES_FLAG);
     const [refused, setRefused] = useState<ArkTalkReason | null>(null);
+    // A sleeper's wake time, from the chat function's refusal (`wakes_in_minutes`), for its card.
+    const [refusedHours, setRefusedHours] = useState<number | null>(null);
+    const onUnavailable = useCallback((reason: ArkTalkReason, hours?: number | null) => {
+        setRefused(reason);
+        setRefusedHours(hours ?? null);
+    }, []);
     const open = answer?.open ?? null;
     const words = answer?.words ?? null;
     const name = open?.name || target.name;
@@ -216,7 +222,7 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
             avatarUrl: getSpeciesImageRoute(slug),
             companionSpeciesProfileId: null
         },
-        arkTalk: {open, words, voices, onUnavailable: setRefused}
+        arkTalk: {open, words, voices, onUnavailable}
     } : null), [open, words, labels, talking, voices, slug, name, onClose]);
 
     // SPEECH-BUBBLES: opened hidden (Talk nearby) but it cannot talk here (a refusal, a failed read): the chat shows its card.
@@ -227,7 +233,7 @@ function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTal
 
     if (page && labels) return <AskConversation key={target.animalId} labels={labels} presentation="page" page={page} />;
 
-    const card = open && words && reason ? arkTalkCard(reason, words, {name, hasSpeciesChat: Boolean(open.modelSlug ?? target.modelSlug), backInHours: open.backInHours}) : null;
+    const card = open && words && reason ? arkTalkCard(reason, words, {name, hasSpeciesChat: Boolean(open.modelSlug ?? target.modelSlug), backInHours: refusedHours ?? open.backInHours}) : null;
     return (
         <div className="flex h-full min-h-0 w-full flex-col bg-canvas-950" data-testid="ark-talk-card">
             <header className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-4 py-3">

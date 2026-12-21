@@ -18,7 +18,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore}
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {askConversationHistory} from "@/lib/ask-animaldex/grounding";
 import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
-import {arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
+import {arkAsleepHours, arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
 import {splitStreamedReply, visibleAnswerSoFar} from "@/lib/ask-animaldex/prompt";
 import {askStoppedReplyText} from "@/lib/ask-animaldex/stopped-reply";
 import {
@@ -211,7 +211,7 @@ export class AskAnimalGoneError extends Error {
 
 /** An Ark animal that is not talking to this visitor, and why (`lib/ark-talk.ts`). */
 export class AskArkUnavailableError extends Error {
-    constructor(readonly reason: ArkTalkReason) {
+    constructor(readonly reason: ArkTalkReason, /** A sleeper: in about this many hours it wakes (the chat function's `wakes_in_minutes`). */ readonly backInHours: number | null = null) {
         super("ark_talk_unavailable");
     }
 }
@@ -345,7 +345,7 @@ export function useAskThread(params: {
      * under their message when it is worth trying again, else null: the turn
      * is taken back and the chat shows the card for the reason.
      */
-    onArkUnavailable?: (reason: ArkTalkReason) => string | null;
+    onArkUnavailable?: (reason: ArkTalkReason, backInHours?: number | null) => string | null;
     /**
      * Rich answers (docs/rich-chat/SPEC.md, section 1.1): how many monospace
      * characters fit across the reply column, once measured. Set, every
@@ -677,10 +677,12 @@ export function useAskThread(params: {
             });
 
             if (subject.ark && (response.status === 409 || response.status === 403 || response.status === 401)) {
-                const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown};
+                const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown; wakes_in_minutes?: unknown};
+                // WEB-ARK-VOICE: 409 `{error: "animal_asleep", reason: asleep|dormant|resting, wakes_in_minutes}`: no turn, no charge.
+                const asleep = response.status === 409 && payload.error === "animal_asleep";
                 throw new AskArkUnavailableError(response.status === 401
                     ? "sign_in_required"
-                    : arkTalkReason(response.status === 403 ? "age_restricted" : payload.reason));
+                    : asleep ? "asleep" : arkTalkReason(response.status === 403 ? "age_restricted" : payload.reason), asleep ? arkAsleepHours(payload.wakes_in_minutes) : null);
             }
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
@@ -839,7 +841,7 @@ export function useAskThread(params: {
                 // Not talking just now: what passes is said under their message, with its retry; anything
                 // else takes the turn back (never charged) and the chat shows the card for it.
                 cancelFlush();
-                const said = callbacks.current.onArkUnavailable?.(error.reason) ?? null;
+                const said = callbacks.current.onArkUnavailable?.(error.reason, error.backInHours) ?? null;
                 if (said) settle(said, [], true);
                 else replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
             } else if (controller.signal.aborted) {

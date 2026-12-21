@@ -95,6 +95,7 @@ import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
 import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
+import {useArkTalkAsleep} from "@/components/ark/ark-talk-store";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
@@ -543,7 +544,7 @@ export type AskArkTalk = {
     /** Replies can be heard (`ark_talk_voices`). */
     voices: boolean;
     /** It would not take a turn and will not on a retry: the card for why. */
-    onUnavailable: (reason: ArkTalkReason) => void;
+    onUnavailable: (reason: ArkTalkReason, backInHours?: number | null) => void;
 };
 
 /**
@@ -961,10 +962,10 @@ function AskConversation({
         // The context read names the species; an Ark animal stays the one they tapped.
         subject: subject.ark ? {...resolvedSubject, ark: subject.ark} : resolvedSubject,
         locale,
-        onArkUnavailable: (reason) => {
+        onArkUnavailable: (reason, backInHours) => {
             if (!arkTalk) return null;
             if (arkTalkPassing(reason)) return reason === "cooling_down" ? arkTalk.words.coolingDown : arkTalk.words.retry;
-            arkTalk.onUnavailable(reason);
+            arkTalk.onUnavailable(reason, backInHours);
             return null;
         },
         // A reply may draw one of the animal's Trial loops or a picture (the
@@ -1426,6 +1427,9 @@ function AskConversation({
     const [onCall, setOnCall] = useState(false);
     // WEB-ARK-VOICE: why the call handed over to the keyboard ("The microphone is off for this site…"), until they type or a while passes.
     const [typeNote, setTypeNote] = useState<string | null>(null);
+    // A chat with an Ark animal that falls asleep (the page's speech host reads the scene): its state in place of the message bar.
+    const arkAsleep = useArkTalkAsleep();
+    const asleepLine = arkTalk || page?.dockClose ? arkAsleep : null;
     useEffect(() => {
         if (!typeNote) return;
         const timer = window.setTimeout(() => setTypeNote(null), 12_000);
@@ -4595,6 +4599,11 @@ function AskConversation({
                                 <div className="border border-white/10 bg-white/[0.035] px-4 py-3 text-left" data-testid="ai-under-13">
                                     <p className="text-[15px] font-semibold leading-6 text-white">{labels.under13Title}</p>
                                     <p className="mt-0.5 text-[13px] leading-5 text-ink-300">{labels.under13Body}</p>
+                                </div>
+                            ) : asleepLine ? (
+                                // WEB-ARK-VOICE (owner 2026-12-21): a sleeping Ark animal takes no message and no call: its state stands where the bar was.
+                                <div className="border border-white/10 bg-white/[0.035] px-4 py-3 text-left" role="status" data-testid="ark-talk-asleep">
+                                    <p className="text-[15px] font-semibold leading-6 text-white">{asleepLine}</p>
                                 </div>
                             ) : <>
                             {typeNote ? (

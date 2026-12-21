@@ -94,7 +94,55 @@ export function arkVoiceOffered(): boolean {
     }
 }
 
+/**
+ * WEB-ARK-VOICE (owner 2026-12-21: "if animals are sleeping, they shouldn't allow talking"): the page's speech host says, for an
+ * animal, why it cannot be talked to now ("Asleep · Wakes about 06:30"), or null. Talk then does not open a chat (nor voice mode):
+ * it says so (`useArkTalkNotice`). Talking to the animal's KIND (a herd, a species chat) is not talking to it: not asked.
+ */
+let talkGate: ((target: ArkTalkTarget) => string | null) | null = null;
+let notice: string | null = null;
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+/** The open chat's animal is asleep now (the line, or null): the bar and the chat show it in place of their input. */
+let asleepLine: string | null = null;
+
+export function setArkTalkGate(next: ((target: ArkTalkTarget) => string | null) | null) {
+    talkGate = next;
+}
+
+export function setArkTalkNotice(line: string | null) {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = null;
+    notice = line;
+    emit();
+    if (line) {
+        noticeTimer = setTimeout(() => {
+            noticeTimer = null;
+            notice = null;
+            emit();
+        }, 5000);
+    }
+}
+
+export function setArkTalkAsleep(line: string | null) {
+    if (asleepLine === line) return;
+    asleepLine = line;
+    emit();
+}
+
 export function openArkTalk(next: ArkTalkTarget, options: {voice?: boolean} = {}) {
+    if (!next.kindOnly && talkGate) {
+        let blocked: string | null = null;
+        try {
+            blocked = talkGate(next);
+        } catch {
+            blocked = null;
+        }
+        if (blocked) {
+            disarmAnimalCall();
+            setArkTalkNotice(blocked);
+            return;
+        }
+    }
     if (options.voice !== false && next.modelSlug && arkVoiceOffered()) {
         primeCallAudio();
         warmCallMicrophone();
@@ -105,6 +153,7 @@ export function openArkTalk(next: ArkTalkTarget, options: {voice?: boolean} = {}
 
 export function closeArkTalk() {
     disarmAnimalCall();
+    asleepLine = null;
     set(null);
 }
 
@@ -118,6 +167,19 @@ function subscribe(listener: () => void) {
 /** What the store holds now, for code outside React (the tests, the instrumented check). */
 export function arkTalkNow(): {target: ArkTalkTarget | null; stage: ArkTalkStage | null} {
     return {target, stage};
+}
+
+/** What the store says now (for code outside React: the tests, the instrumented check). */
+export function arkTalkNoticeNow(): string | null {
+    return notice;
+}
+
+export function useArkTalkNotice(): string | null {
+    return useSyncExternalStore(subscribe, () => notice, () => null);
+}
+
+export function useArkTalkAsleep(): string | null {
+    return useSyncExternalStore(subscribe, () => asleepLine, () => null);
 }
 
 export function useArkTalkTarget(): ArkTalkTarget | null {

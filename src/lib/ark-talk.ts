@@ -21,16 +21,25 @@ export function arkTalkId(raw: unknown): string | null {
 export type ArkTalkReason =
     | "off" | "owner_off" | "blocked" | "restricted" | "resting" | "not_alive" | "not_found"
     | "budget" | "mine" | "sign_in_required" | "age_restricted"
-    | "not_here" | "not_now" | "cooling_down" | "retry";
+    | "not_here" | "not_now" | "cooling_down" | "retry"
+    // WEB-ARK-VOICE (owner 2026-12-21, "if animals are sleeping, they shouldn't allow talking"): the chat function's `animal_asleep` (asleep, dormant, lying up).
+    | "asleep";
 
 const REASONS: readonly string[] = [
     "off", "owner_off", "blocked", "restricted", "resting", "not_alive", "not_found",
-    "budget", "mine", "sign_in_required", "age_restricted", "not_here", "not_now", "cooling_down", "retry"
+    "budget", "mine", "sign_in_required", "age_restricted", "not_here", "not_now", "cooling_down", "retry", "asleep"
 ];
 
 /** A reason this build knows; one it does not know reads as "not talking". */
 export function arkTalkReason(raw: unknown): ArkTalkReason {
+    // (The chat function says why a sleeper cannot be talked to: asleep, dormant, resting: all of them "asleep" here.)
+    if (raw === "dormant") return "asleep";
     return typeof raw === "string" && REASONS.includes(raw) ? raw as ArkTalkReason : "off";
+}
+
+/** The chat function's `{error: "animal_asleep", wakes_in_minutes}` as the hours a card says ("wakes in about 3 hours"); null when not said. */
+export function arkAsleepHours(minutes: unknown): number | null {
+    return typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0 ? Math.max(1, Math.ceil(minutes / 60)) : null;
 }
 
 export type ArkTalkOpen = {
@@ -129,6 +138,9 @@ export type ArkTalkWords = {
     speciesInstead: string;
     resting: string;
     restingSoon: string;
+    /** WEB-ARK-VOICE: a sleeping animal takes no chat or call ("Asleep, wakes in about {hours} hours."). */
+    asleep: string;
+    asleepSoon: string;
     gone: string;
     budget: string;
     signIn: string;
@@ -150,7 +162,7 @@ export type ArkTalkWords = {
 
 const WORD_KEYS = [
     "talkTo", "back", "close", "loading", "loadFailed", "tryAgain", "voiceLabel", "days", "oneDay",
-    "unavailable", "speciesInstead", "resting", "restingSoon", "gone", "budget", "signIn", "signInAction", "age", "notNow",
+    "unavailable", "speciesInstead", "resting", "restingSoon", "asleep", "asleepSoon", "gone", "budget", "signIn", "signInAction", "age", "notNow",
     "coolingDown", "retry", "settingsTitle", "settingsAllow", "settingsAllowNote", "settingsDigest", "settingsDigestNote",
     "settingsChoose", "settingsNone", "settingsFailed"
 ] as const;
@@ -210,6 +222,12 @@ export function arkTalkCard(
         case "resting":
             return {
                 text: animal.backInHours ? words.resting.replace("{hours}", String(animal.backInHours)) : words.restingSoon,
+                action: species
+            };
+        case "asleep":
+            // (Words the site has in its two languages; the Ark's own 45 say it on the Ark's page, `ark-asleep.ts`.)
+            return {
+                text: animal.backInHours ? words.asleep.replace("{hours}", String(animal.backInHours)) : words.asleepSoon,
                 action: species
             };
         case "not_alive":

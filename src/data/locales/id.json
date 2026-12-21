@@ -2775,6 +2775,8 @@
       "speciesInstead": "Ngobrol dengan {name} saja",
       "resting": "Sedang istirahat di luar Ark, kembali sekitar {hours} jam lagi.",
       "restingSoon": "Sedang istirahat di luar Ark, nanti kembali.",
+      "asleep": "Sedang tidur, bangun sekitar {hours} jam lagi.",
+      "asleepSoon": "Sedang tidur, segera bangun.",
       "gone": "Hewan ini sudah meninggalkan Ark.",
       "budget": "Para hewan sedang istirahat. Kembali lagi besok.",
       "signIn": "Masuk untuk ngobrol dengan {name} ini.",

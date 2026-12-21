@@ -17,7 +17,7 @@
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {DictationButton} from "@/components/ask-animaldex/dictation-views";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
-import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {closeArkTalk, useArkTalkAsleep, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 import {primeCallAudio, warmCallMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
@@ -89,6 +89,8 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
     });
     // Voice mode's waveform: only where this chat can hold a call (its call button is mounted in the hidden chat).
     const voiceOffered = useSyncExternalStore(onAnimalCallOffered, animalCallOffered, () => false);
+    // A sleeping animal takes no message and no call (owner 2026-12-21): its state stands where the line was.
+    const asleep = useArkTalkAsleep();
 
     // Its face is lit while it answers (typing or heard).
     useEffect(() => onAnimalVoice((event) => {
@@ -308,21 +310,25 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
                     <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 2.5h5.5V8M9.5 2.5L3 9" /></svg>
                 </span>
             </button>
-            <input
-                ref={input}
-                value={text}
-                onChange={(event) => {
-                    setText(event.target.value);
-                    setRefused(false);
-                }}
-                enterKeyHint="send"
-                aria-label={fill(words.placeholder, name)}
-                placeholder={fill(words.placeholder, name)}
-                aria-invalid={refused || undefined}
-                className={`min-w-0 flex-1 bg-transparent px-2 text-[15px] text-white outline-none placeholder:text-ink-400 ${refused ? "text-ink-300" : ""}`}
-                data-testid="ark-talk-bar-input"
-            />
-            {dictation.available ? (
+            {asleep ? (
+                <p role="status" className="min-w-0 flex-1 truncate px-2 text-[14px] font-semibold text-ink-200" data-testid="ark-talk-bar-asleep">{asleep}</p>
+            ) : (
+                <input
+                    ref={input}
+                    value={text}
+                    onChange={(event) => {
+                        setText(event.target.value);
+                        setRefused(false);
+                    }}
+                    enterKeyHint="send"
+                    aria-label={fill(words.placeholder, name)}
+                    placeholder={fill(words.placeholder, name)}
+                    aria-invalid={refused || undefined}
+                    className={`min-w-0 flex-1 bg-transparent px-2 text-[15px] text-white outline-none placeholder:text-ink-400 ${refused ? "text-ink-300" : ""}`}
+                    data-testid="ark-talk-bar-input"
+                />
+            )}
+            {dictation.available && !asleep ? (
                 <DictationButton
                     active={dictation.phase === "starting" || dictation.phase === "listening"}
                     busy={dictation.phase === "transcribing"}
@@ -331,7 +337,7 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
                     onStop={() => void dictation.stop()}
                 />
             ) : null}
-            {voiceOffered ? (
+            {voiceOffered && !asleep ? (
                 // Voice mode, as the apps' composers have it: a live spoken conversation with the animal, in its own voice.
                 <button
                     type="button"
@@ -351,7 +357,7 @@ export default function ArkTalkBar({name, slug, locale, words, signedIn, onHeigh
             ) : null}
             <button
                 type="submit"
-                disabled={!text.trim()}
+                disabled={!text.trim() || Boolean(asleep)}
                 aria-label={words.send}
                 title={words.send}
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#c8fa63] text-[#0e140e] transition-[transform,opacity] hover:scale-105 active:scale-95 disabled:opacity-30 disabled:hover:scale-100"

@@ -8,17 +8,21 @@
  * (REFOCUS, owner 2026-12-20: it is told the chat's animal and its words, and a chat open holds the idle Watch).
  */
 
-import {useCallback, useEffect, useMemo} from "react";
+import {useCallback, useEffect, useMemo, useRef} from "react";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
-import {arkTalkTargetOf, openArkTalk, setArkVoiceOffer, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {arkTalkTargetOf, openArkTalk, setArkTalkAsleep, setArkTalkGate, setArkVoiceOffer, useArkTalkNotice, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
+import {arkAsleepLine, type ArkAsleepWords} from "@/lib/ark-asleep";
+import {arkIslandTime} from "@/lib/ark-animal-status";
 import {ARK_BUBBLES_KEY, setArkTalkBubbles, setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 
-export default function ArkSpeechHost({scene, words, talk}: {
+export default function ArkSpeechHost({scene, words, talk, asleepWords = null}: {
     scene: () => ArkSceneHandle | null;
+    /** "Asleep" and "Wakes about {time}" (`ark.activity.sleeping`, `ark.card.wakes`): what stands in place of Talk while the animal sleeps. */
+    asleepWords?: ArkAsleepWords | null;
     words: (Partial<ArkBubbleWords> & {back?: string}) | undefined;
     /** The Ark's "Talk" (`ark.simple.talk`). */
     talk: string;
@@ -29,6 +33,27 @@ export default function ArkSpeechHost({scene, words, talk}: {
         setArkVoiceOffer(() => askCallsOffered(signedIn) && browserCanCall({serverHearing: signedIn}));
         return () => setArkVoiceOffer(null);
     }, [signedIn]);
+    // WEB-ARK-VOICE (owner 2026-12-21: "if animals are sleeping, they shouldn't allow talking"): Talk on a sleeper says so ("Asleep ·
+    // Wakes about 06:30") instead of opening a chat, and a chat open on one that falls asleep shows it in place of its input.
+    const asleepRef = useRef<ArkAsleepWords | null>(asleepWords);
+    asleepRef.current = asleepWords;
+    const localeOf = () => (typeof document !== "undefined" && document.documentElement.lang) || "en";
+    useEffect(() => {
+        setArkTalkGate((target) => arkAsleepLine(scene()?.animalStatus?.(target.animalId) ?? null, asleepRef.current, localeOf(), arkIslandTime));
+        return () => setArkTalkGate(null);
+    }, [scene]);
+    const chatTarget = useArkTalkTarget();
+    useEffect(() => {
+        if (!chatTarget || chatTarget.kindOnly) {
+            setArkTalkAsleep(null);
+            return;
+        }
+        const read = () => setArkTalkAsleep(arkAsleepLine(scene()?.animalStatus?.(chatTarget.animalId) ?? null, asleepRef.current, localeOf(), arkIslandTime));
+        read();
+        const timer = window.setInterval(read, 2500);
+        return () => window.clearInterval(timer);
+    }, [chatTarget, scene]);
+    const notice = useArkTalkNotice();
     // Straight into the bubbles: its words over its head, the bar at the foot.
     const onTalk = useCallback((animal: ArkAnimal) => {
         openArkTalk(arkTalkTargetOf(animal));
@@ -103,6 +128,14 @@ export default function ArkSpeechHost({scene, words, talk}: {
         return () => window.clearInterval(timer);
     }, [on, scene]);
 
-    if (!on) return null;
-    return <ArkTalkNearby scene={scene} talk={talk} onTalk={onTalk} />;
+    return (
+        <>
+            {on ? <ArkTalkNearby scene={scene} talk={talk} onTalk={onTalk} /> : null}
+            {notice ? (
+                <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[63] flex justify-center px-3">
+                    <p role="status" className="rounded-full border border-white/12 bg-[rgba(10,14,20,0.92)] px-4 py-2 text-[13.5px] font-semibold text-ink-100 shadow-[0_10px_30px_rgba(0,0,0,0.4)]" data-testid="ark-talk-notice">{notice}</p>
+                </div>
+            ) : null}
+        </>
+    );
 }

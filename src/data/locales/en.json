@@ -2773,6 +2773,8 @@
       "speciesInstead": "Talk to a {name} instead",
       "resting": "Resting away from the Ark, back in about {hours} hours.",
       "restingSoon": "Resting away from the Ark, back later.",
+      "asleep": "Asleep, wakes in about {hours} hours.",
+      "asleepSoon": "Asleep, wakes soon.",
       "gone": "This animal has left the Ark.",
       "budget": "The animals are resting. Back tomorrow.",
       "signIn": "Sign in to talk to this {name}.",

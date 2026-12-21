@@ -42,7 +42,10 @@ export async function GET(request: Request) {
         const word = typeof body?.word === "string" ? body.word.trim().slice(0, 40) : "";
         const activity = typeof body?.activity === "string" ? body.activity.slice(0, 24) : "";
         if (body?.ok !== true || !word) return NextResponse.json({ok: false}, {headers: HEADERS});
-        return NextResponse.json({ok: true, activity, word}, {headers: HEADERS});
+        // WEB-ARK-VOICE: while it sleeps the function also says when it wakes (`wakes_at`, `wakes_in_minutes`); absent means awake (or an older function).
+        const wakesAt = typeof body?.wakes_at === "string" && !Number.isNaN(Date.parse(body.wakes_at)) ? body.wakes_at : null;
+        const wakesIn = typeof body?.wakes_in_minutes === "number" && Number.isFinite(body.wakes_in_minutes) && body.wakes_in_minutes > 0 ? Math.round(body.wakes_in_minutes) : null;
+        return NextResponse.json({ok: true, activity, word, ...(wakesAt ? {wakesAt} : {}), ...(wakesIn ? {wakesInMinutes: wakesIn} : {})}, {headers: HEADERS});
     } catch {
         return NextResponse.json({ok: false}, {headers: HEADERS});
     }
