@@ -69,7 +69,8 @@ test("a finished sentence ends the turn 0.75 s into the pause (it was 1.3 s: WEB
     const rest = feed(detector, QUIET, 2_700, 4_000);
     const [finish] = only(rest, "finish");
     assert.equal(finish.text, "I saw a fox by the river.");
-    assert.equal(finish.at, 2_200 + CALL_END_OF_TURN_SILENCE_MS);
+    // (On the first 20 ms frame at or past 0.75 s.)
+    assert.ok(finish.at >= 2_200 + CALL_END_OF_TURN_SILENCE_MS && finish.at < 2_200 + CALL_END_OF_TURN_SILENCE_MS + FRAME, `${finish.at}`);
 });
 
 test("a pause mid-sentence is thinking: it waits 1.7 s (it was 2.4 s)", () => {
@@ -96,7 +97,7 @@ test("carrying on after a pause is the same turn, transcribed whole again", () =
     detector.transcript(second.id, "So I think the fox lives here.");
     const [finish] = only(feed(detector, QUIET, 3_100, 5_000), "finish");
     assert.equal(finish.text, "So I think the fox lives here.");
-    assert.equal(finish.at, 2_600 + CALL_END_OF_TURN_SILENCE_MS);
+    assert.ok(finish.at >= 2_600 + CALL_END_OF_TURN_SILENCE_MS && finish.at < 2_600 + CALL_END_OF_TURN_SILENCE_MS + FRAME, `${finish.at}`);
 });
 
 test("a transcript that comes back after they went on does not end the turn", () => {
