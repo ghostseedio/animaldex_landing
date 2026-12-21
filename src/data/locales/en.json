@@ -3739,6 +3739,7 @@
           "timeLeft": "{time} left to help",
           "deciding": "It's deciding now",
           "stillClose": "Still close · for {time}",
+          "huntingNearby": "Hunting nearby · for {time}",
           "rightNow": "Right now",
           "ended": "Ended {ago}",
           "endedNow": "Ended just now",

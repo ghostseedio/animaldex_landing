@@ -2424,6 +2424,7 @@
                     "timeLeft": "נותרו {time} כדי לעזור",
                     "deciding": "הוא מחליט עכשיו",
                     "stillClose": "עדיין קרוב · כבר {time}",
+                    "huntingNearby": "ציד בקרבת מקום · כבר {time}",
                     "rightNow": "ממש עכשיו",
                     "ended": "הסתיים {ago}",
                     "endedNow": "הסתיים זה עתה",

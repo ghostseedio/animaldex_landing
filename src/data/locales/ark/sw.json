@@ -2424,6 +2424,7 @@
                     "timeLeft": "Zimebaki {time} kusaidia",
                     "deciding": "Inaamua sasa",
                     "stillClose": "Bado karibu · kwa {time}",
+                    "huntingNearby": "Anawinda karibu · kwa {time}",
                     "rightNow": "Sasa hivi",
                     "ended": "Ilimalizika {ago}",
                     "endedNow": "Imeisha sasa hivi",

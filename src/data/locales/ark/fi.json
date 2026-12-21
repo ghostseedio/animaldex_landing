@@ -2424,6 +2424,7 @@
                     "timeLeft": "{time} aikaa auttaa",
                     "deciding": "Se päättää nyt",
                     "stillClose": "Yhä lähellä · {time} ajan",
+                    "huntingNearby": "Metsästää lähistöllä · {time} ajan",
                     "rightNow": "Juuri nyt",
                     "ended": "Päättyi {ago}",
                     "endedNow": "Päättyi juuri",

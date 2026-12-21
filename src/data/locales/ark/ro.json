@@ -2424,6 +2424,7 @@
                     "timeLeft": "Mai sunt {time} ca să ajuți",
                     "deciding": "Acum decide",
                     "stillClose": "Încă aproape · de {time}",
+                    "huntingNearby": "Vânează în apropiere · de {time}",
                     "rightNow": "Chiar acum",
                     "ended": "S-a încheiat {ago}",
                     "endedNow": "Tocmai s-a încheiat",

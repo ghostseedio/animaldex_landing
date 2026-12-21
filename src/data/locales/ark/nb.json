@@ -2424,6 +2424,7 @@
                     "timeLeft": "{time} igjen til å hjelpe",
                     "deciding": "Den bestemmer seg nå",
                     "stillClose": "Fortsatt nær · i {time}",
+                    "huntingNearby": "Jakter i nærheten · i {time}",
                     "rightNow": "Akkurat nå",
                     "ended": "Sluttet {ago}",
                     "endedNow": "Akkurat sluttet",

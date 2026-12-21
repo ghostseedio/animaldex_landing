@@ -2424,6 +2424,7 @@
                     "timeLeft": "मदत करायला {time} उरले",
                     "deciding": "आता ते निर्णय घेत आहे",
                     "stillClose": "अजूनही जवळ · {time} पासून",
+                    "huntingNearby": "जवळपास शिकार करत आहे · {time} पासून",
                     "rightNow": "आत्ता",
                     "ended": "संपले {ago}",
                     "endedNow": "आत्ताच संपले",

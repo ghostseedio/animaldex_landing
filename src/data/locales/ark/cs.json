@@ -2424,6 +2424,7 @@
                     "timeLeft": "Zbývá {time} na pomoc",
                     "deciding": "Právě se rozhoduje",
                     "stillClose": "Stále blízko · již {time}",
+                    "huntingNearby": "Loví poblíž · již {time}",
                     "rightNow": "Právě teď",
                     "ended": "Skončilo {ago}",
                     "endedNow": "Právě skončilo",

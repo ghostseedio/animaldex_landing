@@ -2424,6 +2424,7 @@
                     "timeLeft": "ਮਦਦ ਕਰਨ ਲਈ {time} ਬਾਕੀ",
                     "deciding": "ਹੁਣ ਇਹ ਫ਼ੈਸਲਾ ਕਰ ਰਿਹਾ ਹੈ",
                     "stillClose": "ਹਾਲੇ ਵੀ ਨੇੜੇ · {time} ਤੋਂ",
+                    "huntingNearby": "ਨੇੜੇ ਸ਼ਿਕਾਰ ਕਰ ਰਿਹਾ ਹੈ · {time} ਤੋਂ",
                     "rightNow": "ਇਸ ਵੇਲੇ",
                     "ended": "ਖਤਮ ਹੋਇਆ {ago}",
                     "endedNow": "ਹੁਣੇ ਖਤਮ ਹੋਇਆ",

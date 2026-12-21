@@ -2424,6 +2424,7 @@
                     "timeLeft": "Tinggal {time} untuk membantu",
                     "deciding": "Ia sedang membuat keputusan",
                     "stillClose": "Masih dekat · selama {time}",
+                    "huntingNearby": "Memburu berdekatan · selama {time}",
                     "rightNow": "Sekarang",
                     "ended": "Tamat {ago}",
                     "endedNow": "Baru sahaja tamat",

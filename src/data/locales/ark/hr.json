@@ -2424,6 +2424,7 @@
                     "timeLeft": "Još {time} za pomoć",
                     "deciding": "Sada odlučuje",
                     "stillClose": "Još uvijek blizu · već {time}",
+                    "huntingNearby": "Lovi u blizini · već {time}",
                     "rightNow": "Upravo sada",
                     "ended": "Završilo {ago}",
                     "endedNow": "Upravo završilo",

@@ -2424,6 +2424,7 @@
                     "timeLeft": "Còn {time} để giúp",
                     "deciding": "Nó đang quyết định",
                     "stillClose": "Vẫn còn gần · được {time}",
+                    "huntingNearby": "Đang săn mồi gần đây · được {time}",
                     "rightNow": "Ngay lúc này",
                     "ended": "Đã kết thúc {ago}",
                     "endedNow": "Vừa kết thúc",
