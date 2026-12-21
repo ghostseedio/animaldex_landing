@@ -27,14 +27,14 @@ export const ARK_OVERHEARD_LOG_ENGLISH = {
 
 /** The words as the scene holds them: a word the read did not carry (a server that answered without words) is English. */
 export function arkOverheardLogWords(words: Partial<ArkOverheardLogWords> | null | undefined): ArkOverheardLogWords {
-    const has = (value: string | undefined): value is string => typeof value === "string" && value.trim().length > 0;
+    const pick = (value: string | undefined, fallback: string): string => (typeof value === "string" && value.trim().length > 0 ? value : fallback);
     return {
-        yours: has(words?.yours) ? words.yours : "Your {kind}",
-        yoursOther: has(words?.yoursOther) ? words.yoursOther : "Your other {kind}",
-        and: has(words?.and) ? words.and : "{a} and {b}",
-        liveRow: has(words?.liveRow) ? words.liveRow : ARK_OVERHEARD_LOG_ENGLISH.liveRow,
-        notVoiced: has(words?.notVoiced) ? words.notVoiced : ARK_OVERHEARD_LOG_ENGLISH.notVoiced,
-        hearIt: has(words?.hearIt) ? words.hearIt : "Hear it"
+        yours: pick(words?.yours, "Your {kind}"),
+        yoursOther: pick(words?.yoursOther, "Your other {kind}"),
+        and: pick(words?.and, "{a} and {b}"),
+        liveRow: pick(words?.liveRow, ARK_OVERHEARD_LOG_ENGLISH.liveRow),
+        notVoiced: pick(words?.notVoiced, ARK_OVERHEARD_LOG_ENGLISH.notVoiced),
+        hearIt: pick(words?.hearIt, "Hear it")
     };
 }
 
