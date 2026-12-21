@@ -16,7 +16,7 @@
  */
 
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
-import {arkTalkNow} from "@/components/ark/ark-talk-store";
+import {arkTalkNow, arkTalkTargetOf, openArkTalk} from "@/components/ark/ark-talk-store";
 import {arkTalkCollapsedNow, setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {arkGuideDanger, onArkGuideRequest, setArkGuide, setArkGuideDanger, setArkGuideWaiting, type ArkGuideMode, type ArkGuideRequest} from "@/lib/ark-guide";
 import {ARK_STEER_AWAY_EVENT} from "@/ark-scene/control/steer-chrome";
@@ -158,6 +158,17 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     }, [guided, mode, sceneRef]);
     useEffect(() => () => setArkGuide(null), []);
 
+    // GUIDE -> TALK (owner 2026-12-21: "when clicking 'guide' it should change to that animal for the talk"): pressing Guide puts the
+    // chat bar, and with it voice mode, on that animal (its own chat for its owner's: orders; its kind's visit otherwise). Not
+    // the full chat: the bar at the foot, the Ark whole. A chat already on this animal is left as it is.
+    useEffect(() => {
+        if (!guided || !mode) return;
+        if (arkTalkNow().target?.animalId === guided.id) return;
+        openArkTalk(arkTalkTargetOf(guided), {voice: false});
+        setArkTalkCollapsed(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [guided?.id, mode !== null]);
+
     // Seamless talk: the open chat steps aside while guiding (put back as it was when guiding stops).
     const collapsed = useRef(false);
     useEffect(() => {
@@ -227,10 +238,14 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
             return true;
         }
         if (request.kind === "order") {
-            if (!guided || guided.id.toLowerCase() !== request.animalId || !mode || wait) return false;
-            const next = {orderId: request.orderId, animal: guided, mode, until: Date.now() + GUIDE_ORDER_WAIT_MS};
+            if (!guided || guided.id.toLowerCase() !== request.animalId || !mode) return false;
+            // A new order replaces the one being acted (owner 2026-12-21: "interrupting with a new command replaces the current one"):
+            // already waiting, the same animal and way of guiding wait on the new order's card; nothing is stopped twice.
+            const next = {orderId: request.orderId, animal: wait?.animal ?? guided, mode: wait?.mode ?? mode, until: Date.now() + GUIDE_ORDER_WAIT_MS};
+            const replacing = Boolean(wait);
             setWait(next);
-            setArkGuideWaiting({orderId: next.orderId, animalId: guided.id, until: next.until});
+            setArkGuideWaiting({orderId: next.orderId, animalId: next.animal.id, until: next.until});
+            if (replacing) return true;
             switchRef.current = {to: "wait", animal: guided};
             if (controlling) sceneRef.current?.stopControl?.("player");
             else if (practiceSteering) stopPractice();

@@ -59,6 +59,7 @@ export default function AskVoiceCallButton({
     beforeOpen = null,
     onTypeInstead = null,
     status = null,
+    asText = null,
     arkFocus = false
 }: {
     threadKey: string;
@@ -94,6 +95,11 @@ export default function AskVoiceCallButton({
     onTypeInstead?: ((note: string | null) => void) | null;
     /** What the animal is doing now (a guided animal's "Heading to the water…"), read while the call is up. */
     status?: (() => string | null) | null;
+    /**
+     * Its person is guiding this animal: what they say is an ORDER, so it goes the way a typed one does (the server's orders path
+     * and the order card, the page acting it) and the answer is spoken as one clip, not a call's turn (a call turn takes no orders).
+     */
+    asText?: (() => boolean) | null;
     /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
     arkFocus?: boolean;
 }) {
@@ -105,6 +111,8 @@ export default function AskVoiceCallButton({
         onCallChangeRef.current?.(open);
     }, [open]);
     useEffect(() => () => onCallChangeRef.current?.(false), []);
+    const asTextRef = useRef(asText);
+    asTextRef.current = asText;
     const nameKey = names.filter(Boolean).join("|");
 
     useEffect(() => {
@@ -132,6 +140,8 @@ export default function AskVoiceCallButton({
         if (last && last.role === "user" && said.startsWith(last.text.trim())) {
             askSessionStore.replace(threadKey, thread.slice(0, -1));
         }
+        // (A guided animal: its person's words are an order: the typed path, whose reply is then spoken whole.)
+        if (asTextRef.current?.()) return send(said);
         return send(said, {onCallEvent: onEvent});
     }, [threadKey, send]);
 

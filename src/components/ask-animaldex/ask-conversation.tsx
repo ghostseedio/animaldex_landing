@@ -273,7 +273,7 @@ import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aw
 import {noteAwareOrder} from "@/components/ark/ark-aware-store";
 import type {AwareChip} from "@/lib/ark-aware";
 import {AwareCelebration} from "@/components/ask-animaldex/aware-sparkle";
-import {requestArkGuide} from "@/lib/ark-guide";
+import {arkGuideDoingLine, arkGuidedWire, requestArkGuide} from "@/lib/ark-guide";
 import {addCardXp} from "@/lib/card-level-client";
 import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
 import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
@@ -4770,6 +4770,10 @@ function AskConversation({
                                         beforeOpen={() => aiGate.request()}
                                         onTypeInstead={typeInstead}
                                         arkFocus={Boolean(arkTalk || page?.dockClose)}
+                                        // GUIDE (owner 2026-12-21: "voice control as well, giving orders and seeing them act on them live"): while this
+                                        // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
+                                        asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
+                                        status={() => (arkGuidedWire(resolvedSubject.captureId ?? null).guided ? arkGuideDoingLine() : null)}
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
                                         // explains its lesson with the AI notice in the sheet (as the chat's hero), or is the AI notice alone.
                                         snapContext={blockContextValue}
