@@ -9,16 +9,20 @@
  */
 
 import {useCallback, useEffect, useMemo} from "react";
+import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
+import type {ArkActivityWords} from "@/lib/ark-animal-status";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
 import {arkTalkTargetOf, openArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {ARK_BUBBLES_KEY, setArkTalkBubbles, setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 
-export default function ArkSpeechHost({scene, words, talk}: {
+export default function ArkSpeechHost({scene, words, talk, activity}: {
     scene: () => ArkSceneHandle | null;
     words: (Partial<ArkBubbleWords> & {back?: string}) | undefined;
     /** The Ark's "Talk" (`ark.simple.talk`). */
     talk: string;
+    /** The Ark's activity words (`ark.activity`): what the chat's animal is doing, said on the chip when it is asleep out of sight. */
+    activity?: ArkActivityWords | null;
 }) {
     // Straight into the bubbles: its words over its head, the bar at the foot.
     const onTalk = useCallback((animal: ArkAnimal) => {
@@ -38,13 +42,19 @@ export default function ArkSpeechHost({scene, words, talk}: {
 
     // REFOCUS: the scene's chip comes back to the chat's animal (else the one selected or followed), in the page's words;
     // while a chat is open the idle Watch stays off. (The scene may come up after this: asked again until it is there.)
-    const chatAnimal = useArkTalkTarget()?.animalId ?? null;
+    // (Whatever layout the chat is drawn in, the side drawer, the focus panel's chat or the bar: it is the one store's target.)
+    const chat = useArkTalkTarget();
+    const chatAnimal = chat?.animalId ?? null;
+    const chatName = chat?.name ?? null;
+    const chatSlug = chat?.modelSlug ?? null;
     const backLabel = words?.back ?? "Back to {name}";
     useEffect(() => {
         const apply = () => {
             const handle = scene();
             if (!handle?.setRefocus) return false;
-            handle.setRefocus({id: chatAnimal, label: backLabel});
+            // (Its name and icon go with it: the scene may not have the animal yet, the other island's before the town has joined,
+            // and the chip is still about it, never about another animal. The chat opening flies the camera to it unless it is in sight.)
+            handle.setRefocus({id: chatAnimal, label: backLabel, name: chatName, icon: chatSlug ? arkIconUrl(chatSlug) : null});
             handle.holdWatch?.(chatAnimal !== null);
             return true;
         };
@@ -53,12 +63,25 @@ export default function ArkSpeechHost({scene, words, talk}: {
             if (apply()) window.clearInterval(timer);
         }, 1000);
         return () => window.clearInterval(timer);
-    }, [chatAnimal, backLabel, scene]);
+    }, [chatAnimal, chatName, chatSlug, backLabel, scene]);
     useEffect(() => () => {
         const handle = scene();
         handle?.holdWatch?.(false);
         handle?.setRefocus?.({id: null, label: null});
     }, [scene]);
+    // What the chat's animal is doing, in these words, a couple of times a second at most: said on the chip when it is asleep out of sight.
+    useEffect(() => {
+        if (!chatAnimal || !activity) return undefined;
+        const read = () => {
+            const handle = scene();
+            const status = handle?.animalStatus?.(chatAnimal) ?? null;
+            const line = status ? status.line ?? (status.activity ? activity[status.activity] || null : null) : null;
+            handle?.setRefocus?.({where: line});
+        };
+        read();
+        const timer = window.setInterval(read, 2000);
+        return () => window.clearInterval(timer);
+    }, [chatAnimal, activity, scene]);
 
     useEffect(() => {
         let kept = true;
