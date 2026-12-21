@@ -864,6 +864,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
         heard: {listener: {x: number; y: number; z: number; rightX: number; rightZ: number}; animals: Array<{id: string; speciesProfileId: string; kindSpeciesProfileId?: string | null; x: number; y: number; z: number; mood: string; slug?: string | null; plan?: string | null; hours?: number; visible?: boolean}>; bed: number; tier: string} | null;
     };
     setSoundVolume: (volume: number) => void;
+    /** DIALOGUE-VOICES: a spoken conversation plays over the Ark: its calls and ambience sit under the voices. */
+    setSoundUnderSpeech?: (under: boolean) => void;
     /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
     soundStream?: () => MediaStream | null;
     /** UI CLICK SOUNDS (`ark-ui-sounds.ts`): a UI sound on the Ark's sound (false: off, or not made). Components use `uiSound`. */
