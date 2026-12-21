@@ -2416,11 +2416,18 @@
                     "card": "Detik {n} daripada {total}",
                     "next": "Seterusnya",
                     "previous": "Kembali",
-                    "close": "Tutup"
+                    "close": "Tutup",
+                    "talkTo": "Bercakap dengan {name}",
+                    "away": "Semasa anda tiada"
                 },
                 "peril": {
                     "timeLeft": "Tinggal {time} untuk membantu",
-                    "deciding": "Ia sedang membuat keputusan"
+                    "deciding": "Ia sedang membuat keputusan",
+                    "stillClose": "Masih dekat · selama {time}",
+                    "rightNow": "Sekarang",
+                    "ended": "Tamat {ago}",
+                    "endedNow": "Baru sahaja tamat",
+                    "over": "Bahaya itu sudah berlalu"
                 }
             },
             "match": {

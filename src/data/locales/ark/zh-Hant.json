@@ -2416,11 +2416,18 @@
                     "card": "第{n}個瞬間，共{total}個",
                     "next": "下一個",
                     "previous": "返回",
-                    "close": "關閉"
+                    "close": "關閉",
+                    "talkTo": "與{name}對話",
+                    "away": "你不在的時候"
                 },
                 "peril": {
                     "timeLeft": "還剩 {time} 可以幫忙",
-                    "deciding": "牠正在做決定"
+                    "deciding": "牠正在做決定",
+                    "stillClose": "仍在附近 · 已 {time}",
+                    "rightNow": "此刻",
+                    "ended": "已結束 {ago}",
+                    "endedNow": "剛剛結束",
+                    "over": "那個危險已經過去了"
                 }
             },
             "match": {

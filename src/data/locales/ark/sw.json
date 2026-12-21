@@ -2416,11 +2416,18 @@
                     "card": "Wakati {n} kati ya {total}",
                     "next": "Inayofuata",
                     "previous": "Rudi",
-                    "close": "Funga"
+                    "close": "Funga",
+                    "talkTo": "Ongea na {name}",
+                    "away": "Ulipokuwa mbali"
                 },
                 "peril": {
                     "timeLeft": "Zimebaki {time} kusaidia",
-                    "deciding": "Inaamua sasa"
+                    "deciding": "Inaamua sasa",
+                    "stillClose": "Bado karibu · kwa {time}",
+                    "rightNow": "Sasa hivi",
+                    "ended": "Ilimalizika {ago}",
+                    "endedNow": "Imeisha sasa hivi",
+                    "over": "Hatari hiyo imeisha"
                 }
             },
             "match": {

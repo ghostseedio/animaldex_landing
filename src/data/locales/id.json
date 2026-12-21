@@ -3733,11 +3733,18 @@
           "card": "Momen {n} dari {total}",
           "next": "Berikutnya",
           "previous": "Kembali",
-          "close": "Tutup"
+          "close": "Tutup",
+          "talkTo": "Bicara dengan {name}",
+          "away": "Selama kamu pergi"
         },
         "peril": {
           "timeLeft": "{time} lagi untuk membantu",
-          "deciding": "Ia sedang memutuskan sekarang"
+          "deciding": "Ia sedang memutuskan sekarang",
+          "stillClose": "Masih dekat · selama {time}",
+          "rightNow": "Saat ini",
+          "ended": "Berakhir {ago}",
+          "endedNow": "Baru saja berakhir",
+          "over": "Bahaya itu sudah berlalu"
         }
       },
       "match": {

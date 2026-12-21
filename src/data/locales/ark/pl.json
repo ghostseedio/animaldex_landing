@@ -2416,11 +2416,18 @@
                     "card": "Chwila {n} z {total}",
                     "next": "Dalej",
                     "previous": "Wstecz",
-                    "close": "Zamknij"
+                    "close": "Zamknij",
+                    "talkTo": "Porozmawiaj: {name}",
+                    "away": "Gdy Cię nie było"
                 },
                 "peril": {
                     "timeLeft": "Zostało {time}, by pomóc",
-                    "deciding": "Właśnie decyduje"
+                    "deciding": "Właśnie decyduje",
+                    "stillClose": "Wciąż blisko · od {time}",
+                    "rightNow": "Właśnie teraz",
+                    "ended": "Zakończyło się {ago}",
+                    "endedNow": "Właśnie się skończyło",
+                    "over": "To niebezpieczeństwo minęło"
                 }
             },
             "match": {

@@ -2416,11 +2416,18 @@
                     "card": "An {n}/{total}",
                     "next": "İleri",
                     "previous": "Geri",
-                    "close": "Kapat"
+                    "close": "Kapat",
+                    "talkTo": "{name} ile konuş",
+                    "away": "Sen yokken"
                 },
                 "peril": {
                     "timeLeft": "Yardım etmek için {time} kaldı",
-                    "deciding": "Şimdi karar veriyor"
+                    "deciding": "Şimdi karar veriyor",
+                    "stillClose": "Hâlâ yakında · {time} boyunca",
+                    "rightNow": "Şu anda",
+                    "ended": "Sona erdi {ago}",
+                    "endedNow": "Az önce sona erdi",
+                    "over": "O tehlike geçti"
                 }
             },
             "match": {

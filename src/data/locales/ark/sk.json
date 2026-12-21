@@ -2416,11 +2416,18 @@
                     "card": "Okamih {n} z {total}",
                     "next": "Ďalej",
                     "previous": "Späť",
-                    "close": "Zavrieť"
+                    "close": "Zavrieť",
+                    "talkTo": "Porozprávať sa: {name}",
+                    "away": "Počas vašej neprítomnosti"
                 },
                 "peril": {
                     "timeLeft": "Zostáva {time} na pomoc",
-                    "deciding": "Práve sa rozhoduje"
+                    "deciding": "Práve sa rozhoduje",
+                    "stillClose": "Stále blízko · už {time}",
+                    "rightNow": "Práve teraz",
+                    "ended": "Skončilo {ago}",
+                    "endedNow": "Práve skončilo",
+                    "over": "To nebezpečenstvo pominulo"
                 }
             },
             "match": {

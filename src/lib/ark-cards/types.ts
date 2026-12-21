@@ -39,6 +39,12 @@ export type ArkPeril = {
     supported: boolean;
     /** caught | close_call | passed | moved | gone, once it is over. */
     outcome: string | null;
+    /** PERIL-CARD-LIVE: when the peril opened (ms since epoch), or null (an older server, a hazard). */
+    startedAt: number | null;
+    /** When its window ends by itself (ms), on a live card only; once past, the card is no longer live whatever its state says. */
+    untilAt: number | null;
+    /** When it ended (ms), on a passed card only. */
+    endedAt: number | null;
 };
 
 /** The animal a card is about: its name and its species icon art (never AI art). */

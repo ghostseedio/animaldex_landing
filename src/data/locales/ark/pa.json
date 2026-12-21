@@ -2416,11 +2416,18 @@
                     "card": "ਪਲ {n}/{total}",
                     "next": "ਅੱਗੇ",
                     "previous": "ਪਿੱਛੇ",
-                    "close": "ਬੰਦ ਕਰੋ"
+                    "close": "ਬੰਦ ਕਰੋ",
+                    "talkTo": "{name} ਨਾਲ ਗੱਲ ਕਰੋ",
+                    "away": "ਜਦੋਂ ਤੁਸੀਂ ਦੂਰ ਸੀ"
                 },
                 "peril": {
                     "timeLeft": "ਮਦਦ ਕਰਨ ਲਈ {time} ਬਾਕੀ",
-                    "deciding": "ਹੁਣ ਇਹ ਫ਼ੈਸਲਾ ਕਰ ਰਿਹਾ ਹੈ"
+                    "deciding": "ਹੁਣ ਇਹ ਫ਼ੈਸਲਾ ਕਰ ਰਿਹਾ ਹੈ",
+                    "stillClose": "ਹਾਲੇ ਵੀ ਨੇੜੇ · {time} ਤੋਂ",
+                    "rightNow": "ਇਸ ਵੇਲੇ",
+                    "ended": "ਖਤਮ ਹੋਇਆ {ago}",
+                    "endedNow": "ਹੁਣੇ ਖਤਮ ਹੋਇਆ",
+                    "over": "ਉਹ ਖ਼ਤਰਾ ਟਲ ਗਿਆ ਹੈ"
                 }
             },
             "match": {

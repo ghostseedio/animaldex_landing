@@ -2416,11 +2416,18 @@
                     "card": "Hetki {n} / {total}",
                     "next": "Seuraava",
                     "previous": "Takaisin",
-                    "close": "Sulje"
+                    "close": "Sulje",
+                    "talkTo": "Puhu: {name}",
+                    "away": "Sillä aikaa kun olit poissa"
                 },
                 "peril": {
                     "timeLeft": "{time} aikaa auttaa",
-                    "deciding": "Se päättää nyt"
+                    "deciding": "Se päättää nyt",
+                    "stillClose": "Yhä lähellä · {time} ajan",
+                    "rightNow": "Juuri nyt",
+                    "ended": "Päättyi {ago}",
+                    "endedNow": "Päättyi juuri",
+                    "over": "Se vaara on ohi"
                 }
             },
             "match": {

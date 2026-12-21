@@ -2416,11 +2416,18 @@
                     "card": "Moment {n} din {total}",
                     "next": "Următorul",
                     "previous": "Înapoi",
-                    "close": "Închide"
+                    "close": "Închide",
+                    "talkTo": "Vorbește cu {name}",
+                    "away": "Cât timp ai lipsit"
                 },
                 "peril": {
                     "timeLeft": "Mai sunt {time} ca să ajuți",
-                    "deciding": "Acum decide"
+                    "deciding": "Acum decide",
+                    "stillClose": "Încă aproape · de {time}",
+                    "rightNow": "Chiar acum",
+                    "ended": "S-a încheiat {ago}",
+                    "endedNow": "Tocmai s-a încheiat",
+                    "over": "Pericolul acela a trecut"
                 }
             },
             "match": {

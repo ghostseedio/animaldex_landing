@@ -2416,11 +2416,18 @@
                     "card": "Ögonblick {n} av {total}",
                     "next": "Nästa",
                     "previous": "Tillbaka",
-                    "close": "Stäng"
+                    "close": "Stäng",
+                    "talkTo": "Prata med {name}",
+                    "away": "Medan du var borta"
                 },
                 "peril": {
                     "timeLeft": "{time} kvar att hjälpa",
-                    "deciding": "Den bestämmer sig nu"
+                    "deciding": "Den bestämmer sig nu",
+                    "stillClose": "Fortfarande nära · i {time}",
+                    "rightNow": "Just nu",
+                    "ended": "Slutade {ago}",
+                    "endedNow": "Slutade nyss",
+                    "over": "Den faran är över"
                 }
             },
             "match": {

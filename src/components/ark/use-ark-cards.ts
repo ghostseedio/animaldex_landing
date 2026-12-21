@@ -8,10 +8,11 @@
  * chat. The newest read wins (`seq` is the server's epoch seconds for these read-only cards). Chat chunk only.
  */
 
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {browserCardRpc, markReturnStackSeen, readCircle, readNeeds, readReturnStack, type CardRpc} from "@/lib/ark-cards/reads";
-import type {ArkCircleCard, ArkNeedsCard, ArkReturnStackCard} from "@/lib/ark-cards/types";
+import {readSeenIds, recordShown, RETURN_SEEN_EVENT, stackForAll, stackForChat} from "@/lib/ark-cards/return-stack";
+import type {ArkCircleCard, ArkNeedsCard, ArkReturnStackCard, ArkStackItem} from "@/lib/ark-cards/types";
 
 /** Never delay the chat: the return stack is waited for this long, then drawn nothing. */
 export const RETURN_STACK_WAIT_MS = 1_000;
@@ -183,16 +184,63 @@ export function useArkCircle({captureId, locale, open}: {captureId: string | nul
     return {card, load, saved, available: on && !hidden, reload: () => setTick((n) => n + 1)};
 }
 
-/** The return stack: asked once when the owner's chat opens; nothing to show (or a slow answer): nothing, the chat is never delayed. */
-export function useArkReturnStack({locale, enabled}: {locale: string; enabled: boolean}): {
+/** How long a read of the return stack is shared: the chat and the drawer both ask when the person opens things in quick succession. */
+const STACK_SHARE_MS = 30_000;
+let stackRead: {locale: string; at: number; promise: Promise<Awaited<ReturnType<typeof readReturnStack>>>} | null = null;
+
+/** One read of `ark_return_stack_v1` for the page, shared for 30 s; a read that did not work is not kept. */
+function readStackShared(locale: string): Promise<Awaited<ReturnType<typeof readReturnStack>>> {
+    if (stackRead && stackRead.locale === locale && Date.now() - stackRead.at < STACK_SHARE_MS) return stackRead.promise;
+    const promise = rpc().then(async (call): Promise<Awaited<ReturnType<typeof readReturnStack>>> => {
+        if (!call) return {state: "error"};
+        const answer = await readReturnStack(call, locale).catch((): Awaited<ReturnType<typeof readReturnStack>> => ({state: "error"}));
+        if (answer.state !== "ok" && stackRead?.promise === promise) stackRead = null;
+        return answer;
+    });
+    stackRead = {locale, at: Date.now(), promise};
+    return promise;
+}
+
+/** The ids of the items seen on this device, kept level with the other place that marks them (the chat and the drawer). */
+function useReturnSeenIds(): string[] {
+    const [ids, setIds] = useState<string[]>(() => (typeof window === "undefined" ? [] : readSeenIds(window.localStorage)));
+    useEffect(() => {
+        const sync = () => setIds(readSeenIds(window.localStorage));
+        sync();
+        window.addEventListener(RETURN_SEEN_EVENT, sync);
+        window.addEventListener("storage", sync);
+        return () => {
+            window.removeEventListener(RETURN_SEEN_EVENT, sync);
+            window.removeEventListener("storage", sync);
+        };
+    }, []);
+    return ids;
+}
+
+/** A stack was finished or dismissed: its items are seen on this device, and the server hears of it only when nothing of its card is left unseen. */
+function recordStackShown(server: ArkReturnStackCard | null, shown: readonly ArkStackItem[]): void {
+    const report = recordShown(server, shown, window.localStorage);
+    window.dispatchEvent(new Event(RETURN_SEEN_EVENT));
+    if (!report.tellServer) return;
+    stackRead = null;
+    void rpc().then((call) => (call ? markReturnStackSeen(call) : undefined));
+}
+
+/**
+ * The return stack in an animal's chat: asked once when the owner's chat opens; only THIS animal's items that were not seen on this device
+ * (`stackForChat`); nothing to show (or a slow answer): nothing, the chat is never delayed. The stack that opened is kept as it was while it
+ * is read (finishing it marks its items seen, which must not take its closing card away).
+ */
+export function useArkReturnStack({locale, enabled, captureId}: {locale: string; enabled: boolean; captureId: string | null}): {
     card: ArkReturnStackCard | null;
     seen: () => void;
     dismiss: () => void;
 } {
     const cardsOn = useAppFeatureFlag("ark_cards", false, enabled);
     const stackOn = useAppFeatureFlag("ark_return_stack", false, enabled);
-    const on = enabled && cardsOn && stackOn;
-    const [card, setCard] = useState<ArkReturnStackCard | null>(null);
+    const on = enabled && cardsOn && stackOn && Boolean(captureId);
+    const [server, setServer] = useState<ArkReturnStackCard | null>(null);
+    const [shown, setShown] = useState<ArkReturnStackCard | null>(null);
     const asked = useRef(false);
 
     useEffect(() => {
@@ -202,23 +250,54 @@ export function useArkReturnStack({locale, enabled}: {locale: string; enabled: b
         const slow = setTimeout(() => {
             cancelled = true;
         }, RETURN_STACK_WAIT_MS);
-        void rpc().then(async (call) => {
-            if (!call || cancelled) return;
-            const answer = await readReturnStack(call, locale).catch((): Awaited<ReturnType<typeof readReturnStack>> => ({state: "error"}));
+        void readStackShared(locale).then((answer) => {
             clearTimeout(slow);
             if (cancelled) return;
-            if (answer.state === "ok" && answer.card) setCard(answer.card);
+            if (answer.state === "ok" && answer.card) {
+                setServer(answer.card);
+                setShown(stackForChat(answer.card, captureId, readSeenIds(window.localStorage)));
+            }
         });
         return () => {
             cancelled = true;
             clearTimeout(slow);
             asked.current = false;
         };
-    }, [on, locale]);
+    }, [on, locale, captureId]);
 
     const seen = useCallback(() => {
-        void rpc().then((call) => (call ? markReturnStackSeen(call) : undefined));
-    }, []);
-    const dismiss = useCallback(() => setCard(null), []);
-    return {card: on ? card : null, seen, dismiss};
+        if (shown) recordStackShown(server, shown.items);
+    }, [server, shown]);
+    const dismiss = useCallback(() => setShown(null), []);
+    return {card: on ? shown : null, seen, dismiss};
+}
+
+/**
+ * The chat drawer's "While you were away": every animal's items not yet seen on this device, read when the drawer opens. Null while there are
+ * none (the row is not drawn). `seen` marks the stack the person was shown (all of it, when it is finished or dismissed).
+ */
+export function useArkReturnAway({locale, enabled}: {locale: string; enabled: boolean}): {
+    card: ArkReturnStackCard | null;
+    seen: (shown: ArkReturnStackCard) => void;
+} {
+    const cardsOn = useAppFeatureFlag("ark_cards", false, enabled);
+    const stackOn = useAppFeatureFlag("ark_return_stack", false, enabled);
+    const on = enabled && cardsOn && stackOn;
+    const [server, setServer] = useState<ArkReturnStackCard | null>(null);
+    const seenIds = useReturnSeenIds();
+
+    useEffect(() => {
+        if (!on) return undefined;
+        let cancelled = false;
+        void readStackShared(locale).then((answer) => {
+            if (!cancelled && answer.state === "ok") setServer(answer.card);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [on, locale]);
+
+    const card = useMemo(() => (on ? stackForAll(server, seenIds) : null), [on, server, seenIds]);
+    const seen = useCallback((shown: ArkReturnStackCard) => recordStackShown(server, shown.items), [server]);
+    return {card, seen};
 }

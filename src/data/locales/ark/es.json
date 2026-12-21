@@ -2416,11 +2416,18 @@
                     "card": "Momento {n} de {total}",
                     "next": "Siguiente",
                     "previous": "Atrás",
-                    "close": "Cerrar"
+                    "close": "Cerrar",
+                    "talkTo": "Habla con {name}",
+                    "away": "Mientras no estabas"
                 },
                 "peril": {
                     "timeLeft": "Quedan {time} para ayudar",
-                    "deciding": "Está decidiendo ahora"
+                    "deciding": "Está decidiendo ahora",
+                    "stillClose": "Sigue cerca · desde hace {time}",
+                    "rightNow": "Ahora mismo",
+                    "ended": "Terminó {ago}",
+                    "endedNow": "Acaba de terminar",
+                    "over": "Ese peligro ya pasó"
                 }
             },
             "match": {
