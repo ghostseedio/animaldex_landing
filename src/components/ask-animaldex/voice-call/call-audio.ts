@@ -19,40 +19,9 @@ import {StreamingTimeStretch} from "@/lib/ask-animaldex/call-time-stretch";
 import {loudness} from "@/lib/ask-animaldex/call-events";
 import {CALL_HEARING, CallDownsampler} from "@/lib/ask-animaldex/call-hearing";
 
-type AudioContextConstructor = typeof AudioContext;
+import {CALL_MICROPHONE_CONSTRAINTS, callAudioContext, primeCallAudio, takeWarmMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
 
-function audioContextConstructor(): AudioContextConstructor | null {
-    if (typeof window === "undefined") return null;
-    const w = window as unknown as {AudioContext?: AudioContextConstructor; webkitAudioContext?: AudioContextConstructor};
-    return w.AudioContext ?? w.webkitAudioContext ?? null;
-}
-
-let primed: AudioContext | null = null;
-
-/**
- * Made and resumed inside the click that opens the call: browsers only let
- * sound start from a gesture, and the call screen mounts a moment after it.
- */
-export function primeCallAudio(): AudioContext | null {
-    if (primed && primed.state !== "closed") {
-        void primed.resume().catch(() => undefined);
-        return primed;
-    }
-    const Context = audioContextConstructor();
-    if (!Context) return null;
-    try {
-        primed = new Context({latencyHint: "interactive"});
-        void primed.resume().catch(() => undefined);
-    } catch {
-        primed = null;
-    }
-    return primed;
-}
-
-/** The context the click made, or a new one. */
-export function callAudioContext(): AudioContext | null {
-    return primeCallAudio();
-}
+export {callAudioContext, primeCallAudio};
 
 const SILENT = -120;
 
@@ -121,9 +90,8 @@ export class CallMicrophone {
 
     async start(): Promise<void> {
         if (this.stream) return;
-        const stream = await navigator.mediaDevices.getUserMedia({
-            audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}
-        });
+        // (The one the Talk click already asked for, when there is one: no prompt and no device start-up in the first turn.)
+        const stream = (await takeWarmMicrophone()) ?? await navigator.mediaDevices.getUserMedia(CALL_MICROPHONE_CONSTRAINTS);
         this.stream = stream;
         const track = stream.getAudioTracks()[0];
         this.cancelsEcho = track?.getSettings?.().echoCancellation === true;

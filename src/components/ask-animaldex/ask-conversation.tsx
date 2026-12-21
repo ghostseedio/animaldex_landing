@@ -94,7 +94,7 @@ import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
-import {emitAnimalVoice, onAnimalSayRequest} from "@/lib/ark/animal-voice";
+import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
@@ -1424,6 +1424,19 @@ function AskConversation({
     // (not while the voice loads, so its opening call is not cut short).
     // On a call the animal's voice is the call's; the thread stays quiet.
     const [onCall, setOnCall] = useState(false);
+    // WEB-ARK-VOICE: why the call handed over to the keyboard ("The microphone is off for this site…"), until they type or a while passes.
+    const [typeNote, setTypeNote] = useState<string | null>(null);
+    useEffect(() => {
+        if (!typeNote) return;
+        const timer = window.setTimeout(() => setTypeNote(null), 12_000);
+        return () => window.clearTimeout(timer);
+    }, [typeNote]);
+    const typeInstead = useCallback((note: string | null) => {
+        // The hidden chat's bar (the chat out of sight) takes the cursor; else this open chat's own line does.
+        if (requestAnimalType(note)) return;
+        setTypeNote(note);
+        window.setTimeout(() => composerRef.current?.focus(), 60);
+    }, []);
     // Its sounds are fetched once the reader starts typing (so they are decoded
     // before a fast reply's first word), with the first message sent, or as the
     // hello starts typing; never as the chat opens (WEB-42).
@@ -4584,6 +4597,9 @@ function AskConversation({
                                     <p className="mt-0.5 text-[13px] leading-5 text-ink-300">{labels.under13Body}</p>
                                 </div>
                             ) : <>
+                            {typeNote ? (
+                                <p role="status" className="mb-1.5 px-1 text-[13px] leading-5 text-ink-300" data-testid="ask-type-note">{typeNote}</p>
+                            ) : null}
                             {orderHints && !reporting && !debateEdit && !onCall && !quota.reached && !animalTalking && !mentionChoicesId && orderHintsShown({
                                 hints: orderHints.read.hints,
                                 barIsEmpty: composer.trim() === "",
@@ -4721,7 +4737,7 @@ function AskConversation({
                                     onFocus={() => setComposerFocused(true)}
                                     onBlur={() => setComposerFocused(false)}
                                 />
-                                {messenger && animalName && !arkTalk && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
+                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
@@ -4739,6 +4755,12 @@ function AskConversation({
                                             sounds.stop();
                                         }}
                                         onCallChange={setOnCall}
+                                        // WEB-ARK-VOICE (owner 2026-12-21): on the Ark the call is VOICE MODE, opened by Talk (and the hidden chat's
+                                        // waveform): the age check and the AI consent come first (never under the call screen), and "Type instead"
+                                        // (or a microphone that is off) hands the cursor to the text line, with the reason.
+                                        beforeOpen={() => aiGate.request()}
+                                        onTypeInstead={typeInstead}
+                                        arkFocus={Boolean(arkTalk || page?.dockClose)}
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
                                         // explains its lesson with the AI notice in the sheet (as the chat's hero), or is the AI notice alone.
                                         snapContext={blockContextValue}

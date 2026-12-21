@@ -24,7 +24,9 @@ import {primeCallAudio} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
-import {callCopy} from "@/lib/ask-animaldex/call-copy";
+import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
+import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
+import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
     loadTalkingModelManifest,
@@ -33,7 +35,8 @@ import {
     type TalkingModelAsset
 } from "@/lib/talking-models/catalog";
 
-const VoiceCallScreen = dynamic(() => import("@/components/ask-animaldex/voice-call/voice-call-screen"), {ssr: false});
+const loadVoiceCallScreen = () => import("@/components/ask-animaldex/voice-call/voice-call-screen");
+const VoiceCallScreen = dynamic(loadVoiceCallScreen, {ssr: false});
 
 type Send = (question: string, options?: {onCallEvent?: (frame: Record<string, unknown>) => void}) => Promise<string | null>;
 
@@ -52,7 +55,11 @@ export default function AskVoiceCallButton({
     onCallChange,
     snapContext = null,
     closeLabel,
-    info = null
+    info = null,
+    beforeOpen = null,
+    onTypeInstead = null,
+    status = null,
+    arkFocus = false
 }: {
     threadKey: string;
     animalName: string;
@@ -78,6 +85,17 @@ export default function AskVoiceCallButton({
     closeLabel?: string;
     /** The small "i" by the animal's name on the call (its lesson's explanation, or the AI notice alone). */
     info?: ReactNode;
+    /**
+     * Asked before a call opens (the age check and the AI consent, which come before any message, SPEC 3.1: asked here rather than
+     * under the call screen on its first turn). False: no call; the chat stays as it is.
+     */
+    beforeOpen?: (() => Promise<boolean>) | null;
+    /** "Type instead" on the call (or the microphone off): the chat's line takes the cursor; `note` says why when it was not asked for. */
+    onTypeInstead?: ((note: string | null) => void) | null;
+    /** What the animal is doing now (a guided animal's "Heading to the water…"), read while the call is up. */
+    status?: (() => string | null) | null;
+    /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
+    arkFocus?: boolean;
 }) {
     const [asset, setAsset] = useState<TalkingModelAsset | null>(null);
     const [open, setOpen] = useState(false);
@@ -147,8 +165,43 @@ export default function AskVoiceCallButton({
         stop(replying?.text);
     }, [threadKey, stop]);
 
+    // The Ark's words for the call (45 languages) lie over the site's own two.
+    const arkCall = useArkTalkBubbles()?.words.call;
+    const copy = callCopyWith(locale, arkCall);
+
+    const openRef = useRef<() => Promise<boolean>>(async () => false);
+    openRef.current = async () => {
+        if (!asset || disabled || open) return false;
+        // Sound may only start from a gesture: the call's audio starts here (the Ark's Talk did it in its own click already).
+        primeCallAudio();
+        onOpen?.();
+        if (beforeOpen && !(await beforeOpen())) return false;
+        setOpen(true);
+        return true;
+    };
+    // The Ark's Talk and the hidden chat's waveform open it from outside (`requestAnimalCall`), once the chat has this button.
+    const ready = Boolean(asset);
+    useEffect(() => {
+        if (!ready) return;
+        return onAnimalCallRequest(() => {
+            if (disabledRef.current || openedRef.current) return false;
+            void openRef.current();
+            return true;
+        });
+    }, [ready]);
+    const disabledRef = useRef(disabled);
+    disabledRef.current = disabled;
+    const openedRef = useRef(open);
+    openedRef.current = open;
+    // Its code is fetched while the reader looks at the chat, so the click finds it ready (three.js and the model viewer are heavy).
+    useEffect(() => {
+        if (!ready) return;
+        const idle = (window as unknown as {requestIdleCallback?: (run: () => void) => number}).requestIdleCallback;
+        if (idle) idle(() => void loadVoiceCallScreen());
+        else void loadVoiceCallScreen();
+    }, [ready]);
+
     if (!asset) return null;
-    const copy = callCopy(locale);
     // "Call Luna": the call beside the mic (the mic only dictates, DECISIONS section 9).
     const label = copy.call.replace("{animal}", animalName);
 
@@ -156,12 +209,7 @@ export default function AskVoiceCallButton({
         <>
             <button
                 type="button"
-                onClick={() => {
-                    // Sound may only start from a gesture: the call's audio starts here.
-                    primeCallAudio();
-                    onOpen?.();
-                    setOpen(true);
-                }}
+                onClick={() => void openRef.current()}
                 disabled={disabled}
                 aria-label={label}
                 title={label}
@@ -183,9 +231,14 @@ export default function AskVoiceCallButton({
                         snapContext={snapContext}
                         closeLabel={closeLabel}
                         info={info}
+                        copy={copy}
+                        focus={arkFocus}
+                        status={status}
+                        onTypeInstead={onTypeInstead}
                         onClose={() => setOpen(false)}
                     />,
-                    document.body
+                    // (In the Ark's full screen only what is inside its frame is drawn.)
+                    document.fullscreenElement ?? document.body
                 )
                 : null}
         </>

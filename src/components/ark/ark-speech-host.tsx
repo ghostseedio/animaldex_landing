@@ -11,7 +11,10 @@
 import {useCallback, useEffect, useMemo} from "react";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
-import {arkTalkTargetOf, openArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
+import {arkTalkTargetOf, openArkTalk, setArkVoiceOffer, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
+import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
 import {ARK_BUBBLES_KEY, setArkTalkBubbles, setArkTalkCollapsed, useArkTalkBubbles, type ArkBubbleWords} from "@/components/ark/ark-talk-bubbles";
 
 export default function ArkSpeechHost({scene, words, talk}: {
@@ -20,6 +23,12 @@ export default function ArkSpeechHost({scene, words, talk}: {
     /** The Ark's "Talk" (`ark.simple.talk`). */
     talk: string;
 }) {
+    // WEB-ARK-VOICE (owner 2026-12-21): where this reader and browser can hold a call, Talk opens VOICE MODE (`openArkTalk`).
+    const signedIn = Boolean(useHeaderAuth().session?.user);
+    useEffect(() => {
+        setArkVoiceOffer(() => askCallsOffered(signedIn) && browserCanCall({serverHearing: signedIn}));
+        return () => setArkVoiceOffer(null);
+    }, [signedIn]);
     // Straight into the bubbles: its words over its head, the bar at the foot.
     const onTalk = useCallback((animal: ArkAnimal) => {
         openArkTalk(arkTalkTargetOf(animal));
@@ -31,7 +40,11 @@ export default function ArkSpeechHost({scene, words, talk}: {
         hide: words?.hide ?? "Hide chat",
         open: words?.open ?? "Open chat",
         placeholder: words?.placeholder ?? "Say something to {name}…",
-        send: words?.send ?? "Send"
+        send: words?.send ?? "Send",
+        voice: words?.voice ?? "Talk to {name} by voice",
+        closeBar: words?.closeBar ?? "Close",
+        move: words?.move ?? "Move",
+        call: words?.call
     }), [words]);
     const bubbles = useArkTalkBubbles();
     const on = bubbles?.on ?? true;

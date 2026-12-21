@@ -10,6 +10,8 @@
 
 import {useSyncExternalStore} from "react";
 import type {ArkSceneHandle} from "@/ark-scene/types";
+import {primeCallAudio, warmCallMicrophone} from "@/components/ask-animaldex/voice-call/call-context";
+import {armAnimalCall, disarmAnimalCall} from "@/lib/ark/animal-voice";
 
 /** The Ark page under the chat: its 3D scene, where the talking animal's mouth moves (Ark Lite has none: it reads null). */
 export type ArkTalkStage = {scene: () => ArkSceneHandle | null};
@@ -71,11 +73,38 @@ export function setArkTalkStage(next: ArkTalkStage | null) {
     emit();
 }
 
-export function openArkTalk(next: ArkTalkTarget) {
+/**
+ * WEB-ARK-VOICE (owner 2026-12-21: "it should be default voice-voice mode when clicking talk"): where this browser and reader can
+ * hold a call (a signed-in reader, the calls switch on, a microphone and a recognizer: set by the page's lazy speech host,
+ * `ark-speech-host.tsx`), Talk opens VOICE MODE straight away. This is the click: the call's sound is made and resumed here and
+ * the microphone asked for here (browsers allow both only inside a gesture), while the chat and the call screen load; the call
+ * button, when it is mounted, takes the held ask and opens. Without it (or `voice: false`) Talk opens the text chat as before.
+ */
+let voiceOffer: (() => boolean) | null = null;
+
+export function setArkVoiceOffer(next: (() => boolean) | null) {
+    voiceOffer = next;
+}
+
+export function arkVoiceOffered(): boolean {
+    try {
+        return voiceOffer?.() === true;
+    } catch {
+        return false;
+    }
+}
+
+export function openArkTalk(next: ArkTalkTarget, options: {voice?: boolean} = {}) {
+    if (options.voice !== false && next.modelSlug && arkVoiceOffered()) {
+        primeCallAudio();
+        warmCallMicrophone();
+        armAnimalCall();
+    } else disarmAnimalCall();
     set(next);
 }
 
 export function closeArkTalk() {
+    disarmAnimalCall();
     set(null);
 }
 

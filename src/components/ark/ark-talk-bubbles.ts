@@ -14,8 +14,23 @@
 import {useSyncExternalStore} from "react";
 import {arkTalkNow, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 
-/** `ark.bubbles` in the locale files. */
-export type ArkBubbleWords = {label: string; hint: string; hide: string; open: string; placeholder: string; send: string};
+/**
+ * `ark.bubbles` in the locale files. WEB-ARK-VOICE adds: `voice` (the bar's waveform, "Talk to {name} by voice"), `closeBar` and
+ * `move` (the bar's cross and its grip), and `call`, the voice call's own words in the reader's language (the apps' strings,
+ * `callCopyWith`).
+ */
+export type ArkBubbleWords = {
+    label: string;
+    hint: string;
+    hide: string;
+    open: string;
+    placeholder: string;
+    send: string;
+    voice?: string;
+    closeBar?: string;
+    move?: string;
+    call?: Partial<import("@/lib/ask-animaldex/call-copy").CallCopy>;
+};
 
 /** The setting, kept on this device. */
 export const ARK_BUBBLES_KEY = "animaldex:ark:speech-bubbles";

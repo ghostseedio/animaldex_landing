@@ -20,7 +20,7 @@ import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import {callClock, callSpokenIndex, type CallSpokenWord} from "@/lib/ask-animaldex/call-events";
-import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
+import {callCopy, callSpeechLanguage, type CallCopy} from "@/lib/ask-animaldex/call-copy";
 import {WaveMeter} from "@/lib/talking-models/model-math";
 import {talkingModelSceneUrl, type TalkingModelAsset} from "@/lib/talking-models/catalog";
 
@@ -62,6 +62,10 @@ export default function VoiceCallScreen({
     snapContext = null,
     closeLabel = "Close",
     info = null,
+    copy: copyIn = null,
+    focus = false,
+    status: statusLine = null,
+    onTypeInstead = null,
     onClose
 }: {
     animalName: string;
@@ -83,12 +87,25 @@ export default function VoiceCallScreen({
     closeLabel?: string;
     /** The small "i" by the animal's name (iOS `AnimalCallInfoButton`): its lesson's explanation, ending on the AI notice. */
     info?: ReactNode;
+    /** The call's words where the Ark's 45 languages have them (`callCopyWith`); the site's own two otherwise. */
+    copy?: CallCopy | null;
+    /**
+     * WEB-ARK-VOICE: voice mode as the Ark's Talk opens it: the animal, the live listening and speaking indicator, "Type
+     * instead" and the way out, nothing else (the captions are one tap away, not on).
+     */
+    focus?: boolean;
+    /** What the animal is doing now ("Heading to the water…"), under the status: a guided animal's live line. */
+    status?: (() => string | null) | null;
+    /** "Type instead": the call ends and the text bar takes over (`note` says why when it was not asked for: the microphone is off). */
+    onTypeInstead?: ((note: string | null) => void) | null;
     onClose: () => void;
 }) {
-    const copy = callCopy(locale);
+    const copy = copyIn ?? callCopy(locale);
+    const copyRef = useRef(copy);
+    copyRef.current = copy;
     const t = (text: string) => text.replace("{animal}", animalName);
     const [controller, setController] = useState<VoiceCallController | null>(null);
-    const [showsCaptions, setShowsCaptions] = useState(true);
+    const [showsCaptions, setShowsCaptions] = useState(!focus);
     const [scene, setScene] = useState<string | null>(null);
     const askRef = useRef(ask);
     askRef.current = ask;
@@ -105,7 +122,7 @@ export default function VoiceCallScreen({
             context,
             language: callSpeechLanguage(locale),
             hints: [animalName],
-            copy: callCopy(locale),
+            copy: copyRef.current,
             ask: (said, onEvent) => askRef.current(said, onEvent),
             cancelAsk: () => cancelRef.current(),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
@@ -127,6 +144,30 @@ export default function VoiceCallScreen({
         controller?.end();
         onClose();
     }, [controller, onClose]);
+
+    // "Type instead": the call ends (it holds the microphone and the sound) and the text bar takes over.
+    const typeInstead = useCallback((note: string | null) => {
+        controller?.end();
+        onClose();
+        onTypeInstead?.(note);
+    }, [controller, onClose, onTypeInstead]);
+    // The microphone is off for this site: the call cannot hear, so it hands over to the text bar, and says why (never a dead call).
+    const micOff = state.phase === "failed" && state.failure === copy.allowMicrophone;
+    useEffect(() => {
+        if (!micOff || !onTypeInstead) return;
+        const timer = window.setTimeout(() => typeInstead(t(copy.micOffTypeNote)), 1600);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [micOff, onTypeInstead]);
+    // The animal's live line (a guided animal: "Heading to the water…"), read a couple of times a second while it is on the call.
+    const [live, setLive] = useState<string | null>(null);
+    useEffect(() => {
+        if (!statusLine) return;
+        const read = () => setLive(statusLine());
+        read();
+        const timer = window.setInterval(read, 600);
+        return () => window.clearInterval(timer);
+    }, [statusLine]);
 
     useEffect(() => {
         let cancelled = false;
@@ -273,6 +314,18 @@ export default function VoiceCallScreen({
                     <p className="text-sm font-semibold transition-colors" style={{color: statusTint}} role="status" data-testid="animal-voice-call-status">
                         {status}
                     </p>
+                    {live ? <p className="max-w-[80%] truncate text-[13px] font-medium text-white/70" data-testid="animal-voice-call-live">{live}</p> : null}
+                    {onTypeInstead ? (
+                        <button
+                            type="button"
+                            onClick={() => typeInstead(null)}
+                            data-testid="animal-voice-call-type"
+                            className="mb-0.5 rounded-full border border-white/20 bg-white/[0.08] px-4 py-1.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                            style={state.phase === "voiceUsedUp" || state.phase === "failed" ? {borderColor: LIME, color: LIME} : undefined}
+                        >
+                            {copy.typeInstead}
+                        </button>
+                    ) : null}
                     <div className="flex w-full max-w-xl items-center">
                         <div className="flex flex-1 justify-center">
                             <RoundButton
