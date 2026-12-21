@@ -9856,7 +9856,9 @@ const walkOf = (slug: string): number => {
             marks.push(...molehillsOf(entry.animal.id, entry.animal.model_slug, {x: entry.place.x, y: entry.place.ground, z: entry.place.z}, epoch, heightAt, Math.min(Math.max(entry.trueLength / 0.15, 0.12), 1))); // (sig2-small: a mole cricket's mounds are its own size)
         }
         if (recipeNear.size > 300) recipeNear.clear();
-        recipeScene.droplets = !reducedMotion && !liteOn(); // p3 (shake): no shaken drops on the low tier
+        // (LONGFORM-1/2: and none in a recording: a swimmer climbing out beside the lens drew its drops as huge squares
+        // across a close or medium shot, the story films' rain-easing "black block")
+        recipeScene.droplets = !reducedMotion && !liteOn() && !options.recording; // p3 (shake): no shaken drops on the low tier
         recipeScene.update(actors, marks, nests, now, epoch, camera.position, flocks);
     };
 
