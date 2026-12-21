@@ -16,7 +16,7 @@ import {ArkIcon, type ArkIconName} from "@/components/ark/ark-card-icons";
 import {GettingReplay, KeyMoments} from "@/components/ask-animaldex/order-parts";
 import {markedMoments} from "@/lib/ark-cards/order-text";
 import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
-import {perilEffectiveLive, perilMinutesLeft, perilStatus} from "@/lib/ark-cards/peril";
+import {perilEffectiveLive, perilIsQuiet, perilMinutesLeft, perilStatus} from "@/lib/ark-cards/peril";
 import type {ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
 
 const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-replay"));
@@ -32,10 +32,12 @@ function PlainLink({href, className, children, ...rest}: {href: string; classNam
     return <a href={href} className={className} {...rest}>{children}</a>;
 }
 
-/** The shape that goes with the card's tone (a peril's: its danger, a flood's water, a lack of food's leaf). */
+/** The shape that goes with the card's tone (a peril's: its danger, a flood's water, a lack of food's leaf; a quiet warning's: an eye, watching). */
 export function storyIcon(card: Pick<ArkStoryCard, "variant" | "tone" | "peril">): ArkIconName {
     if (card.variant === "warning" && card.peril?.type === "flood") return "feared";
     if (card.variant === "warning" && card.peril?.type === "food") return "hunger";
+    // PREDATOR-LIVE: a quiet warning (a hunter nearby that may not come) never wears the claw-and-bang triangle.
+    if (perilIsQuiet(card)) return "fear";
     if (card.tone === "alert" || card.variant === "warning") return "danger";
     if (card.variant === "friend") return "heart";
     if (card.variant === "legend") return "flag";
@@ -65,7 +67,7 @@ export type StoryCardHandlers = {
 };
 
 /** ARK-PERIL: "42 min left to help" while the animal has not acted yet, then "It's deciding now"; ticks each 20 s. */
-function PerilCountdown({decideBy, words, locale}: {decideBy: number; words: ArkCardWords; locale: string}) {
+function PerilCountdown({decideBy, words, locale, quiet = false}: {decideBy: number; words: ArkCardWords; locale: string; quiet?: boolean}) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const timer = setInterval(() => setNow(Date.now()), 20_000);
@@ -80,19 +82,22 @@ function PerilCountdown({decideBy, words, locale}: {decideBy: number; words: Ark
         // (An older browser without unit formatting: the bare number.)
     }
     return (
-        <p className="m-0 inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 text-[#FFD27A]" data-testid="ark-peril-countdown" aria-live="off" style={{fontVariantNumeric: "tabular-nums"}}>
-            <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFD27A] motion-safe:animate-pulse" />
+        <p className={`m-0 inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 ${quiet ? "text-ink-300" : "text-[#FFD27A]"}`} data-testid="ark-peril-countdown" data-quiet={quiet ? "" : undefined} aria-live="off" style={{fontVariantNumeric: "tabular-nums"}}>
+            {/* (A quiet warning: a still grey dot, not the pulsing amber one.) */}
+            <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full ${quiet ? "bg-ink-300" : "bg-[#FFD27A] motion-safe:animate-pulse"}`} />
             {minutes === null ? peril.deciding : fillCardWords(peril.timeLeft, {time})}
         </p>
     );
 }
 
 /** PERIL-CARD-LIVE: the line under a danger's title: "Right now" / "Still close · for 1 hr" while it is on (a pulsing dot in the danger colour), "Ended 12 min. ago" once it is over. */
-function PerilStatusLine({status}: {status: {kind: "live" | "ended"; text: string}}) {
+function PerilStatusLine({status, quiet = false}: {status: {kind: "live" | "ended"; text: string}; quiet?: boolean}) {
     const live = status.kind === "live";
+    // PREDATOR-LIVE: a quiet warning ("Hunting nearby · for 1 hr") is grey with a still dot; only an urgent one is amber and pulsing.
+    const alarming = live && !quiet;
     return (
-        <p className={`m-0 inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 ${live ? "text-[#FFD27A]" : "text-ink-300"}`} data-testid="ark-peril-status" data-kind={status.kind} aria-live="off" style={{fontVariantNumeric: "tabular-nums"}}>
-            {live ? <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFD27A] motion-safe:animate-pulse" /> : null}
+        <p className={`m-0 inline-flex items-center gap-1.5 text-[12px] font-bold leading-4 ${alarming ? "text-[#FFD27A]" : "text-ink-300"}`} data-testid="ark-peril-status" data-kind={status.kind} data-quiet={quiet ? "" : undefined} aria-live="off" style={{fontVariantNumeric: "tabular-nums"}}>
+            {live ? <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full ${alarming ? "bg-[#FFD27A] motion-safe:animate-pulse" : "bg-ink-300"}`} /> : null}
             {status.text}
         </p>
     );
@@ -114,6 +119,8 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
     const [overAt, setOverAt] = useState<number | null>(null);
     const clock = fixedNow ?? tick;
     const isPeril = card.variant === "warning" && Boolean(card.peril);
+    // PREDATOR-LIVE: a quiet warning is drawn calmly (grey line, eye shape, a plain guide button); `quiet` is false for every card without `peril.urgency: "quiet"`.
+    const quiet = isPeril && perilIsQuiet(card);
     const liveState = card.variant === "warning" && card.state === "live";
     const effectiveLive = liveState && perilEffectiveLive(card, clock);
     const expired = liveState && !effectiveLive;
@@ -197,10 +204,12 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 return handlers.onSupport ? <button key={action.label} type="button" className={QUIET_BUTTON} data-testid="ark-peril-support" onClick={() => guarded(() => handlers.onSupport!(action))}><ArkIcon.heart size={12} />{action.label}</button> : null;
             case "open_ark":
                 if (action.guide) {
-                    // GUIDE-MERGE: the peril's guide is the one "Guide {name}" (its animal's name, in the reader's words), in the danger colour.
+                    // GUIDE-MERGE: the peril's guide is the one "Guide {name}" (its animal's name, in the reader's words), in the danger colour;
+                    // PREDATOR-LIVE: for a quiet warning the same words in the ordinary outlined button (no orange fill).
                     const href = handlers.arkHref?.(action) ?? null;
                     const label = card.animal?.name ? arkGuideButtonFor(locale, card.animal.name) : action.label;
-                    return href ? <LinkTag key={action.label} href={href} onClick={guardedLinkClick} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#ff7a45] px-3.5 text-[13px] font-bold text-black ${FOCUS}`}>{label}<ArkIcon.chevron size={12} /></LinkTag> : null;
+                    const guideClass = quiet ? ACCENT_BUTTON : `inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#ff7a45] px-3.5 text-[13px] font-bold text-black ${FOCUS}`;
+                    return href ? <LinkTag key={action.label} href={href} onClick={guardedLinkClick} className={guideClass} data-quiet={quiet ? "" : undefined}>{label}<ArkIcon.chevron size={12} /></LinkTag> : null;
                 }
             // falls through
             case "open_animal": {
@@ -219,7 +228,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
     const live = effectiveLive;
 
     return (
-        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2" style={PANEL} data-testid="ark-story-card" data-variant={card.variant} data-state={card.state ?? ""} data-peril={card.peril?.type ?? undefined}>
+        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2" style={PANEL} data-testid="ark-story-card" data-variant={card.variant} data-state={card.state ?? ""} data-peril={card.peril?.type ?? undefined} data-urgency={isPeril ? card.peril?.urgency : undefined}>
             {card.label ? (
                 <p className="m-0 flex items-center gap-1.5 text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-400">
                     <span aria-hidden="true"><Icon size={14} /></span>
@@ -227,8 +236,8 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                 </p>
             ) : null}
             {card.title ? <p className="m-0 font-display text-[20px] font-extrabold uppercase leading-6 tracking-wide text-white">{card.title}</p> : null}
-            {status ? <PerilStatusLine status={status} /> : null}
-            {live && card.peril?.decideBy ? <PerilCountdown decideBy={card.peril.decideBy} words={words} locale={locale} /> : null}
+            {status ? <PerilStatusLine status={status} quiet={quiet} /> : null}
+            {live && card.peril?.decideBy ? <PerilCountdown decideBy={card.peril.decideBy} words={words} locale={locale} quiet={quiet} /> : null}
             {isPeril ? <div role="status" aria-live="polite" className={overAt !== null ? "m-0 text-[13px] font-bold leading-5 text-[#FFD27A]" : "sr-only"} data-testid="ark-peril-over">{overAt !== null ? perilWords.over : ""}</div> : null}
             {replayOpen && replay?.state === "ready" && replay.token ? (
                 <Suspense fallback={<GettingReplay label={words.replay.loading} />}>

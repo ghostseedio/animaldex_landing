@@ -208,5 +208,5 @@ test("a card asks the thread to read at once with an event", () => {
     requestPerilRefresh(target);
     requestPerilRefresh(null);
     assert.equal(asked, 1);
-    assert.equal(Object.keys(ARK_CARD_WORDS_EN.peril).length, 7);
+    assert.equal(Object.keys(ARK_CARD_WORDS_EN.peril).length, 8);
 });
