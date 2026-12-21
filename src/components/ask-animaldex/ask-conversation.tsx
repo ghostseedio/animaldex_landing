@@ -4796,6 +4796,8 @@ function AskConversation({
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
                                         // explains its lesson with the AI notice in the sheet (as the chat's hero), or is the AI notice alone.
                                         snapContext={blockContextValue}
+                                        // VOICE-PARITY: the step, the Warmup and a Trial offer beside the call, in the reader's words.
+                                        cardWords={ownerChat ? words : null}
                                         closeLabel={words.ark.match.snapClose}
                                         info={(
                                             <ChatLessonInfo

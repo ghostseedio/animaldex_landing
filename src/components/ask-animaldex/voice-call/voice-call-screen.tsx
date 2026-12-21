@@ -13,7 +13,8 @@
 
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
-import CallSnapMedia from "@/components/ask-animaldex/voice-call/call-snap-media";
+import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-cards";
+import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
@@ -39,7 +40,8 @@ const IDLE_STATE: CallState = {
     timings: null,
     startedAt: Date.now(),
     isMuted: false,
-    media: null
+    media: null,
+    finished: null
 };
 
 const noSubscription = () => () => undefined;
@@ -66,6 +68,7 @@ export default function VoiceCallScreen({
     focus = false,
     status: statusLine = null,
     onTypeInstead = null,
+    cardWords = null,
     onClose
 }: {
     animalName: string;
@@ -98,6 +101,8 @@ export default function VoiceCallScreen({
     status?: (() => string | null) | null;
     /** "Type instead": the call ends and the text bar takes over (`note` says why when it was not asked for: the microphone is off). */
     onTypeInstead?: ((note: string | null) => void) | null;
+    /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
+    cardWords?: CompanionWords | null;
     onClose: () => void;
 }) {
     const copy = copyIn ?? callCopy(locale);
@@ -234,7 +239,6 @@ export default function VoiceCallScreen({
             data-testid="animal-voice-call"
         >
             <CallBackdrop scene={scene} />
-            <CallSnapMedia spec={state.media} context={snapContext} closeLabel={closeLabel} onClose={() => controller?.dismissMedia()} />
             <div className="relative flex h-full flex-col" style={{paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)"}}>
                 {/* Top */}
                 <div className="flex items-center px-4 pt-1.5">
@@ -306,6 +310,18 @@ export default function VoiceCallScreen({
                         ) : null}
                     </div>
                 </div>
+
+                {/* VOICE-PARITY (owner 2026-12-22): the step, the Warmup, a Trial offer, the order and every picture, beside the call; each
+                    closes with its own 44 px cross, and the call goes on. */}
+                <VoiceCallCards
+                    finished={state.finished}
+                    animalName={animalName}
+                    words={cardWords}
+                    context={snapContext}
+                    busy={state.phase === "thinking" || state.phase === "starting"}
+                    closeLabel={closeLabel}
+                    say={(words) => controller?.sendTapped(words)}
+                />
 
                 <div className="min-h-[8px] flex-1" />
 

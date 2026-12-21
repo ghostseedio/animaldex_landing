@@ -52,6 +52,7 @@ import {askNatureLines, type AskAnimalNature} from "@/lib/ask-animaldex/nature";
 import {ANIMAL_STORY_OUTPUT_LINE, ANIMAL_STORY_RULES} from "@/lib/ask-animaldex/stories";
 import {askGroupLoopRules} from "@/lib/ask-animaldex/group-rules";
 import {NEXT_OUTPUT_LINE, NEXT_RULES} from "@/lib/ask-animaldex/next";
+import {ANIMAL_CALL_COMPANION_NOTE, ANIMAL_CALL_WARMUP_VOICE_RULES} from "@/lib/ask-animaldex/voice-parity";
 
 export const ASK_FOLLOW_UP_SENTINEL = "§§FOLLOW_UPS§§";
 
@@ -1035,6 +1036,21 @@ function companionRules(options: AskPromptOptions): string[] {
         : mode === "auto"
         ? cards || options.call ? ANIMAL_AUTO_MODE_RULES : ANIMAL_AUTO_MODE_RULES_WITHOUT_CARDS
         : [];
+    if (options.call && options.companionLoop) {
+        // VOICE-PARITY (voice-parity.ts): a call from a page that draws cards beside it runs the loop as the chat does, by voice.
+        const warmup = options.suggestSteps !== false ? ["", ...ANIMAL_CALL_WARMUP_VOICE_RULES] : [];
+        return [
+            ...modeLines,
+            "",
+            ...companionLoopRules(options.companionLoop),
+            "",
+            ...ANIMAL_CALL_COMPANION_NOTE,
+            ...warmup,
+            ...(options.callDebates ? ["", ...CALL_DEBATE_RULES] : []),
+            "",
+            ...ANIMAL_RELATIONSHIP_RULES
+        ];
+    }
     if (options.call) {
         // The Warmup only for someone who has not turned offers off (the apps' `loopRules`, owner 2026-12-19).
         const warmup = options.suggestSteps !== false ? ["", ...ANIMAL_CALL_WARMUP_RULES] : [];

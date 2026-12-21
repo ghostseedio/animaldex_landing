@@ -34,6 +34,7 @@ import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing
 import {CallServerListener, type CallTranscribe} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import type {CallCopy} from "@/lib/ask-animaldex/call-copy";
 import {firstSnapSpecInReply} from "@/lib/ark-snap-call";
+import {decodeVoiceWarmup, voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import type {AskSnapSpec} from "@/lib/ask-animaldex/visuals";
 import type {CallClip} from "@/lib/ask-animaldex/call-events";
 
@@ -61,6 +62,11 @@ export type CallState = {
      * a tap on its cross (iOS `AnimalVoiceCallController.media`). It is in the chat with the reply too.
      */
     media: AskSnapSpec | null;
+    /**
+     * VOICE-PARITY: the last finished turn, its words and its `done` frame (a step, a Trial offer, the Ark's cards), for the screen's
+     * cards; a new object each turn.
+     */
+    finished: {reply: string; done: Record<string, unknown> | null} | null;
 };
 
 /** Sends what they said as a chat turn; call frames go to `onEvent`; resolves with the answer's text, or null. */
@@ -95,7 +101,8 @@ export class VoiceCallController {
         timings: null,
         startedAt: Date.now(),
         isMuted: false,
-        media: null
+        media: null,
+        finished: null
     };
     private readonly subscribers = new Set<() => void>();
     private running = false;
@@ -110,6 +117,9 @@ export class VoiceCallController {
     private turnHeard = false;
     private turn: CallTimings = {firstSound: null, reply: 0};
     private talkedOver = false;
+    /** VOICE-PARITY: this turn's `done` frame, and a choice tapped on a card, sent as their next turn. */
+    private turnDone: Record<string, unknown> | null = null;
+    private tapped: string | null = null;
     /** The answer's text is all here (it stands in the thread whatever its voice does). */
     private replyDone = false;
     /** The whole clip being fetched, when the voice did not stream. */
@@ -208,6 +218,19 @@ export class VoiceCallController {
         if (this.state.media) this.set({media: null});
     }
 
+    /**
+     * VOICE-PARITY: words tapped on a card (a Warmup choice, "Make this my Trial") go as their turn: what is being heard is dropped and
+     * the animal stops if it is talking. Not while it is thinking.
+     */
+    sendTapped(words: string) {
+        const text = words.trim();
+        if (!text || (this.state.phase !== "listening" && this.state.phase !== "speaking")) return;
+        this.tapped = text;
+        if (this.state.phase === "speaking") this.voice.stop();
+        this.listening?.cancelTurn();
+        this.nextHearing?.cancelTurn();
+    }
+
     /** Tapping the animal while it talks: it stops, and it listens. */
     interrupt() {
         if (this.state.phase !== "speaking") return;
@@ -291,9 +314,12 @@ export class VoiceCallController {
                 return;
             }
             if (this.cancelled) return;
-            if (!utterance || utterance.length < 2) continue;
-            this.lastUtterance = utterance;
-            await this.answer(utterance);
+            // VOICE-PARITY: a choice tapped on a card is this turn.
+            const turnWords = this.tapped ?? utterance;
+            this.tapped = null;
+            if (!turnWords || turnWords.length < 2) continue;
+            this.lastUtterance = turnWords;
+            await this.answer(turnWords);
             if (this.state.phase === "voiceUsedUp") return;
         }
     }
@@ -343,9 +369,16 @@ export class VoiceCallController {
         this.turnHeard = false;
         this.talkedOver = false;
         this.replyDone = false;
+        this.turnDone = null;
         const sent = performance.now();
         const asking = this.params.ask(utterance, (frame) => {
             if (this.cancelled || this.talkedOver) return;
+            // VOICE-PARITY: the turn's last frame: the Warmup by voice moves on; the cards come with the reply.
+            if (frame.done === true) {
+                this.turnDone = frame;
+                voiceWarmup.apply(decodeVoiceWarmup(frame.warmup_voice));
+                return;
+            }
             const event = callEventFrom(frame);
             if (!event) return;
             switch (event.kind) {
@@ -383,7 +416,7 @@ export class VoiceCallController {
         this.set({said: askReplyWordsOf(reply).join(" ")});
         // A picture with the answer: over the call as it arrives (it is in the chat with the reply too).
         const media = firstSnapSpecInReply(reply);
-        if (media) this.set({media});
+        this.set({...(media ? {media} : {}), finished: {reply, done: this.turnDone}});
         if (this.turnHeard) {
             // The rest of the voice is queued; it plays out unless interrupted.
             await this.voice.finishStream();
