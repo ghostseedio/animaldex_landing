@@ -557,7 +557,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                   */}
                 <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-1.5 md:mt-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
                     <div className="min-w-0 space-y-2">
-                        {snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} talkAnimal={onTalkAnimal} /></Suspense> : null}
+                        {snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} survivalAnimalId={animal.mine && lives?.entry.captureId ? null : animal.id} talkAnimal={onTalkAnimal} /></Suspense> : null}
                         {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
                     </div>
                     {/* Its Animal Power: a bolt and its name; a tap opens its sentence. A tick when its survival Power is working. */}

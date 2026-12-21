@@ -47,7 +47,7 @@ import {ArkFocusPostSection} from "@/components/ask-animaldex/animal-post-entry"
 import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm, ArkFocusSyncSection} from "@/components/ark/ark-focus-live-rhythm";
-import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
+import {ArkOldAgeSection, ArkSurvivalSection} from "@/components/ark/ark-survival-card";
 import {arkAroundDayNow} from "@/lib/ark-panel-lines";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {useArkBundle} from "@/components/ark/use-ark-bundle";
@@ -557,8 +557,9 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
     const draw = (section: ArkFocusSection) => {
         switch (section) {
             case "survival":
-                // SURVIVAL-ODDS: its chance of surviving the next Ark day and what a Trial adds, first (its own animal's only; the server's words).
-                return own ? <ArkSurvivalSection key={section} captureId={own.captureId} locale={locale} onTaken={taken} /> : null;
+                // SURVIVAL-ODDS: its chance of reaching old age and what a Trial adds, first (its own animal's; the server's numbers, the apps' words).
+                // SURVIVAL-ALL: any other animal aboard has the same line, numbers only (no Trial: their practice is theirs).
+                return own ? <ArkSurvivalSection key={section} captureId={own.captureId} locale={locale} onTaken={taken} /> : <ArkOldAgeSection key={section} animalId={subject.animalId} locale={locale} />;
             case "rarity":
                 return <FocusRarityNote key={section} lastOfKind={subject.lastOfKind === true} lone={subject.lone === true} words={words} />;
             case "rightNow":

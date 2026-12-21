@@ -332,12 +332,17 @@ export type ArkSurvival = {
 /**
  * IOS-PANEL (owner 2026-12-20): the chance it is not taken before its natural end, now and with three Trials a week from today, and the next Ark
  * day's risk as "1 in X". Numbers only: the words are this app's (`oldAge*` match words).
+ * SURVIVAL-ALL (owner 2026-12-21): any animal aboard has it, in one of three states: the chance (`chance`), past its kind's longest age
+ * (`borrowed`: "Living on borrowed time") or no lifespan on record (`unknown`: "Lifespan not on record yet"). Someone else's animal has no `habit`
+ * and no risk (their practice is theirs).
  */
 export type ArkOldAge = {
-    /** 0-1. */
-    now: number;
-    habit: number;
-    /** The next Ark day's risk as "1 in X" (hunters due now), with and without a Trial today; null: under 1 in 2000. */
+    state: "chance" | "borrowed" | "unknown";
+    /** 0-1; only in the `chance` state. */
+    now: number | null;
+    /** With three Trials a week from today (0-1); only for the person's own animal. */
+    habit: number | null;
+    /** The next Ark day's risk as "1 in X" (hunters due now), with and without a Trial today; null: under 1 in 2000, or someone else's animal. */
     riskOneIn: number | null;
     trialOneIn: number | null;
     /** Up to two hunters' kinds that can reach it. */
@@ -378,6 +383,8 @@ export type ArkAroundRead = {
     injuries?: ArkInjuries;
     /** INJURIES: the radar legend's word for a hurt dot, sent alone when the focused animal itself is unhurt (the server's `radar_word`; else `injuries.radarWord`). */
     radarWord?: string;
+    /** SURVIVAL-ALL: its chance of reaching old age (or borrowed time, or no lifespan on record), for ANY animal aboard: numbers only for someone else's (their `survival` is then null). Absent: an older server, a kept animal, or the Ark's record was unread. */
+    oldAge?: ArkOldAge;
 };
 
 // -- Decoding ---------------------------------------------------------------------------------------------------------------
@@ -757,19 +764,28 @@ export function decodeArkSurvival(raw: unknown): ArkSurvival | null {
 
 const withOldAge = (oldAge: ArkOldAge | null): {oldAge?: ArkOldAge} => (oldAge ? {oldAge} : {});
 
-/** `survival.old_age`: null unless it holds its two chances; the "1 in X" counts only from 2 up (the server sends null under 1 in 2000). */
+/**
+ * `survival.old_age`: `{borrowed: true}` / `{unknown: true}`, else null unless it holds its chance (someone else's animal has no `habit`); the
+ * "1 in X" counts only from 2 up (the server sends null under 1 in 2000).
+ */
 export function decodeArkOldAge(raw: unknown): ArkOldAge | null {
     const o = obj(raw);
-    const now = o ? num(o.now) : null;
-    const habit = o ? num(o.habit) : null;
-    if (!o || now === null || habit === null) return null;
+    if (!o) return null;
     const oneIn = (value: unknown): number | null => {
         const n = whole(value);
         return n !== null && n >= 2 ? n : null;
     };
     const names = (Array.isArray(o.reach_names) ? o.reach_names : []).map((name) => text(name, 80)).filter((name): name is string => name !== null);
-    return {now: clamp(now, 0, 1), habit: clamp(habit, 0, 1), riskOneIn: oneIn(o.risk_one_in), trialOneIn: oneIn(o.trial_one_in), reachNames: names.slice(0, 2)};
+    const rest = {riskOneIn: oneIn(o.risk_one_in), trialOneIn: oneIn(o.trial_one_in), reachNames: names.slice(0, 2)};
+    if (o.borrowed === true) return {state: "borrowed", now: null, habit: null, ...rest};
+    if (o.unknown === true) return {state: "unknown", now: null, habit: null, ...rest};
+    const now = num(o.now);
+    if (now === null) return null;
+    const habit = num(o.habit);
+    return {state: "chance", now: clamp(now, 0, 1), habit: habit === null ? null : clamp(habit, 0, 1), ...rest};
 }
+
+const withOldAgeRead = (oldAge: ArkOldAge | null): {oldAge?: ArkOldAge} => (oldAge ? {oldAge} : {});
 
 /** `ark-around-me`'s answer, or null for a refusal (`{ok: false, reason}`), an older server or anything else. */
 export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
@@ -790,6 +806,7 @@ export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
         dangers: decodeArkDangers(root.dangers),
         survival: decodeArkSurvival(root.survival),
         ...withInjuries(decodeArkInjuries(root.injuries)),
+        ...withOldAgeRead(decodeArkOldAge(obj(root.survival)?.old_age)),
         ...(text(root.radar_word, 40) ? {radarWord: text(root.radar_word, 40) as string} : {})
     };
 }

@@ -10,7 +10,7 @@ import {decodeArkAroundMe, decodeArkOldAge, decodeArkSurvival, decodeRhythmSync,
 import {ARK_FOCUS_SECTIONS, arkFocusSubtitle} from "@/lib/ark-focus";
 import {
     arkAroundDayNow, arkBroodFamilyParts, arkBroodNextStep, arkBroodPanelLine, arkBroodStageHead, arkFamilyLine, arkFocusOwnerLine, arkFocusOwnerWho, arkOldAgeHabit,
-    arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeTone, arkSyncGeometry, arkSyncHardLine, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough,
+    arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone, arkOldAgeTone, arkSyncGeometry, arkSyncHardLine, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough,
     arkSyncTone, arkSyncWhy
 } from "@/lib/ark-panel-lines";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -37,7 +37,12 @@ test("the old-age block is read, an older server has none, a risk under 1 in 200
     assert.equal(decodeArkSurvival({now: 0.994, text: TEXT})?.oldAge ?? null, null, "an older server: the old card");
     const quiet = decodeArkOldAge({now: 1, habit: 1, risk_one_in: null, trial_one_in: 1, reach_names: []});
     assert.deepEqual([quiet?.riskOneIn, quiet?.trialOneIn, quiet?.reachNames], [null, null, []]);
-    assert.equal(decodeArkOldAge({now: 0.5}), null);
+    // SURVIVAL-ALL: someone else's animal has the chance with no habit and no risk; the other two states carry no number; nothing without a state.
+    assert.deepEqual(decodeArkOldAge({now: 0.5, remaining_ark_days: 900, reach_names: ["Hawk"], reaching: 1}), {state: "chance", now: 0.5, habit: null, riskOneIn: null, trialOneIn: null, reachNames: ["Hawk"]});
+    assert.deepEqual(decodeArkOldAge({borrowed: true, reach_names: [], risk_one_in: 80}), {state: "borrowed", now: null, habit: null, riskOneIn: 80, trialOneIn: null, reachNames: []});
+    assert.equal(decodeArkOldAge({unknown: true})?.state, "unknown");
+    assert.equal(decodeArkOldAge({reach_names: []}), null);
+    assert.equal(withOld?.oldAge?.state, "chance");
 });
 
 test("a chance is never 0 or 100 for what is not certain, never '99.5% vs 99.6%', and a line starts with a capital", () => {
@@ -58,10 +63,16 @@ test("Right now names who can reach it and the risk; none that can: the quiet li
     assert.equal(arkOldAgeRightNow(["Saltwater Crocodile", "American Crocodile"], null, W, "en"), "Right now: Saltwater Crocodile and American Crocodile can reach it");
     assert.equal(arkOldAgeShowsHabit({now: 0.2, habit: 0.205}), false);
     assert.equal(arkOldAgeShowsHabit({now: 0.2, habit: 0.22}), true);
+    assert.equal(arkOldAgeShowsHabit({now: 0.2, habit: null}), false, "someone else's animal: no habit");
+    assert.equal(arkOldAgeShowsHabit({now: null, habit: null}), false);
+    assert.equal(arkOldAgeStateHeadline({state: "borrowed", now: null}, W, "en"), "Living on borrowed time");
+    assert.equal(arkOldAgeStateHeadline({state: "unknown", now: null}, W, "en"), "Lifespan not on record yet");
+    assert.equal(arkOldAgeStateHeadline({state: "chance", now: 0.35}, W, "en"), "Around 35%");
+    assert.deepEqual([arkOldAgeStateTone({state: "borrowed", now: null}), arkOldAgeStateTone({state: "unknown", now: null}), arkOldAgeStateTone({state: "chance", now: 0.7})], ["caution", "quiet", "good"]);
     assert.deepEqual([arkOldAgeTone(0.7), arkOldAgeTone(0.45), arkOldAgeTone(0.1)], ["good", "caution", "bad"]);
 });
 
-test("the card says the chance of reaching old age first, then the Trials habit, who can reach it, the button and the small print; an older server draws the old lines", () => {
+test("the card says the chance of reaching old age first, then the Trials habit, who can reach it, the button and the small print; with no old_age only the button is drawn", () => {
     const survival = decodeArkSurvival({now: 0.994, with_trial: 0.996, reaching: 1, text: {...TEXT, with_trial: "About 99.6% with a Trial today", reach: "Saltwater Crocodile can reach it"}, old_age: {now: 0.2071, habit: 0.7601, risk_one_in: 167, reach_names: ["Saltwater Crocodile"]}});
     assert.ok(survival);
     const html = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival, onTrial: () => undefined, words: W, locale: "en"}));
@@ -71,13 +82,13 @@ test("the card says the chance of reaching old age first, then the Trials habit,
     assert.doesNotMatch(html, /About 99|ark-survival-with-trial|ark-survival-cut/, "never the next day's 99.4% beside it");
     const order = ["ark-survival-now", "ark-survival-habit", "ark-survival-reach", "ark-survival-trial", "ark-survival-how"].map((id) => html.indexOf(`data-testid="${id}"`));
     assert.deepEqual([...order].sort((a, b) => a - b), order);
-    const flat = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: {...survival, oldAge: {now: 0.9, habit: 0.9, riskOneIn: null, trialOneIn: null, reachNames: []}}, onTrial: null, words: W, locale: "en"}));
+    const flat = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: {...survival, oldAge: {state: "chance", now: 0.9, habit: 0.9, riskOneIn: null, trialOneIn: null, reachNames: []}}, onTrial: null, words: W, locale: "en"}));
     assert.doesNotMatch(flat, /ark-survival-habit/);
     assert.match(flat, /Right now: no hunter can reach it/);
     assert.match(flat, /data-tone="good"/);
     const older = renderToStaticMarkup(createElement(ArkSurvivalCard, {survival: {...survival, oldAge: null}, onTrial: null, words: W, locale: "en"}));
-    assert.match(older, /data-view="next-day"/);
-    assert.match(older, /About 99\.6% with a Trial today/);
+    assert.match(older, /data-view="trial-only"/);
+    assert.doesNotMatch(older, /About 99\.6|ark-survival-with-trial|next Ark day/, "the next Ark day's lines are gone");
 });
 
 test("the focus panel draws the survival card once: at the top, and the Right now block does not carry it (iOS showsSurvival false)", () => {

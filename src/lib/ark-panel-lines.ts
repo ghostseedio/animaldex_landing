@@ -35,7 +35,7 @@ export function arkPercentText(share: number, locale: string): string {
 
 // -- The chance of reaching old age ---------------------------------------------------------------------------------------------
 
-export type ArkOldAgeWords = Pick<MatchWords, "oldAgeAround" | "oldAgeUnder" | "oldAgeOver" | "oldAgeHabit" | "oldAgeNowReach" | "oldAgeNowReachRisk" | "oldAgeNobody">;
+export type ArkOldAgeWords = Pick<MatchWords, "oldAgeAround" | "oldAgeUnder" | "oldAgeOver" | "oldAgeHabit" | "oldAgeNowReach" | "oldAgeNowReachRisk" | "oldAgeNobody" | "oldAgeBorrowed" | "oldAgeUnknown">;
 
 /** "around 35%", "under 1%", "over 99%": whole percent, never 0 or 100 for what is not certain (never "99.5% vs 99.6%"). */
 export function arkOldAgePercent(share: number, words: ArkOldAgeWords, locale: string): string {
@@ -74,9 +74,23 @@ export function arkOldAgeTone(share: number): "good" | "caution" | "bad" {
     return share >= 0.6 ? "good" : share >= 0.3 ? "caution" : "bad";
 }
 
-/** A habit, not a one-tap gain: shown only where it would make a whole point of difference. */
+/** SURVIVAL-ALL: the headline of any state: "Around 35%", "Living on borrowed time" or "Lifespan not on record yet". */
+export function arkOldAgeStateHeadline(old: Pick<ArkOldAge, "state" | "now">, words: ArkOldAgeWords, locale: string): string {
+    if (old.state === "borrowed") return words.oldAgeBorrowed;
+    if (old.state === "unknown") return words.oldAgeUnknown;
+    return arkOldAgeHeadline(old.now ?? 0, words, locale);
+}
+
+/** SURVIVAL-ALL: the card's colour for any state: amber past its longest age; quiet with no lifespan on record. */
+export function arkOldAgeStateTone(old: Pick<ArkOldAge, "state" | "now">): "good" | "caution" | "bad" | "quiet" {
+    if (old.state === "borrowed") return "caution";
+    if (old.state === "unknown") return "quiet";
+    return arkOldAgeTone(old.now ?? 0);
+}
+
+/** A habit, not a one-tap gain: shown only where it would make a whole point of difference (its own animal's only). */
 export function arkOldAgeShowsHabit(old: Pick<ArkOldAge, "now" | "habit">): boolean {
-    return old.habit - old.now >= 0.01;
+    return old.now !== null && old.habit !== null && old.habit - old.now >= 0.01;
 }
 
 // -- In sync with its kind's rhythm -----------------------------------------------------------------------------------------------
