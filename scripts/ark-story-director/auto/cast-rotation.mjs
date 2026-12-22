@@ -257,7 +257,7 @@ export function planDay(opts) {
     let want = mode === "auto" ? castMode(history, rules) : mode;
     // (a chain is only worth offering if someone in it may lead under the lead group and lead species rules: the writer cannot
     // satisfy "not a bird again" with a cast of birds)
-    const canLead = (c) => c.cast.some((x) => x.group && !avoid.leadGroup.includes(x.group) && !avoid.leadSpecies.includes(x.slug));
+    const canLead = (c) => c.cast.some((x) => !(x.group && avoid.leadGroup.includes(x.group)) && !avoid.leadSpecies.includes(x.slug));
     const leadable = (chains) => (chains.some(canLead) ? chains.filter(canLead) : chains);
     const perZone = /** @type {Record<string, any>} */ ({});
     for (const z of Object.keys(pool.zones ?? {})) {

@@ -181,6 +181,13 @@ test("a plan whose chains no one may lead (every animal in the lead group just u
     for (const c of plan.perZone.woodland.chains) assert.ok(c.cast.some((x: {group: string}) => x.group !== "bird"));
 });
 
+test("a pool without animal groups (an older run folder) still casts a member: an unknown group may lead", () => {
+    const bare = {...pool, zones: Object.fromEntries(Object.entries(pool.zones).map(([z, l]) => [z, l.map((s) => ({...s, group: null}))]))};
+    const plan = planDay({pool: bare, rep, history: [clip("2026-12-22", "wetland", [], ["grey-heron"], {leadGroup: "bird"})], featured: emptyFeatured(), day: "2026-12-23", index: indexPool(bare)});
+    assert.equal(plan.mode, "member");
+    assert.ok(plan.member);
+});
+
 test("the checks on a written cast: one member at most, today's only, guests from the list, one real chain, a new guest", () => {
     const history: Record<string, unknown>[] = [];
     const plan = planDay({pool, rep, history, featured: emptyFeatured(), day: "2026-12-23", mode: "member", zone: "wetland", index});
