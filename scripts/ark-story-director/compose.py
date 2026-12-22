@@ -33,7 +33,7 @@ FPS = 30
 SR = 48000
 W, H = 1080, 1920
 END_CARD = 3.2
-FONT = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"
+FONT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public/video-fonts/Anton-Regular.ttf")  # owner 12-22: font pair C (Anton titles, Montserrat captions)
 MONO = "/System/Library/Fonts/Menlo.ttc"
 CTX = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else ssl.create_default_context()
 BANKS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animal-chat-sounds/v1"
@@ -344,8 +344,8 @@ def wrapped_centred(d, s, f, y, fill, max_w=900, stroke=5):
 EMPHATIC = {"mine", "all", "him", "big", "eats", "everybody", "nobody", "wrong", "seeds", "birds", "never", "always", "everything",
             "nothing", "alone", "home", "help", "run", "stop", "no", "yes", "love", "fair", "thanks", "neighbour", "neighbor"}
 BREAK_BEFORE = {"and", "but", "so", "or", "because", "then", "when", "if", "you", "i'm", "that's", "the"}
-CAP_FONT = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"
-CAP_HEAVY = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
+CAP_FONT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public/video-fonts/Montserrat-ExtraBold.ttf")
+CAP_HEAVY = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public/video-fonts/Montserrat-Black.ttf")
 
 
 def bare(w):

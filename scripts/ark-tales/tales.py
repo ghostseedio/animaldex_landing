@@ -744,8 +744,8 @@ def plan_shots(lines, duration, n_cast, lesson_owner, sleepers=None):
 
 # ---------------- edit ----------------
 
-FONT = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"
-FONT2 = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+FONT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public/video-fonts/Anton-Regular.ttf")  # owner 12-22: font pair C
+FONT2 = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public/video-fonts/Montserrat-ExtraBold.ttf")
 SPEAKER_COLOURS = [(255, 214, 102), (140, 220, 255), (190, 255, 160)]
 
 
