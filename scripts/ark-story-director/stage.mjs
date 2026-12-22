@@ -31,6 +31,12 @@
  * Writes <out>/frames/*.jpg, <out>/film.mp4 (the picture, the body's exact length), <out>/stage-qc.json (per shot),
  * <out>/screens.json (each cast member's head on screen per frame, for the edit's name tags), <out>/shots.json.
  * Run through heavy.sh.
+ *
+ * CLOUD-RENDER (one film split across machines): `--part 3,4,5` films only those shots. The world still runs from the top
+ * through every frame up to the part's last shot (each shot plays exactly what the whole film plays: the shot cache's own
+ * rule), frames and checks are made for the part's shots only, re-shoots stay inside the part, and nothing is encoded:
+ * `stage-stitch.mjs` merges the parts' frames, checks and per-frame rows into the same film.mp4, stage-qc.json,
+ * screens.json and shots.json one whole run writes (and a later `--reuse` on the Mac reads them as its shot cache).
  */
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -72,6 +78,7 @@ const lines = plan.beats.flatMap((b) => b.lines.map((l) => ({...l, beat: b.i, t0
 const body = plan.body;
 const until = Number(arg("until", String(body)));
 const nFrames = Math.round(Math.min(body, until) * FPS);
+const PART = arg("part", "") ? new Set(String(arg("part", "")).split(",").filter(Boolean).map(Number)) : null;
 
 // ------------------------------------------------------------------ each speaker's voice loudness per frame
 function pcm(file) {
@@ -367,6 +374,15 @@ if (flag("reuse") && existsSync(cacheFile) && existsSync(path.join(out, "stage-q
         log(`shot cache: ${shots.length - initRedo.size} of ${shots.length} shots kept; filming ${[...initRedo].join(", ") || "none"}`);
     } else log("shot cache: the old film does not match (length or frames): filming everything");
 }
+if (PART) {
+    // (CLOUD-RENDER: a part films its own shots only, from a fresh out dir; the others are another part's)
+    const missing = [...PART].filter((i) => !shots[i]);
+    if (missing.length) throw new Error(`--part: no shot ${missing.join(", ")} (the direction has ${shots.length})`);
+    initRedo = new Set(PART);
+    cachedReport = [];
+    log(`part: shots ${[...PART].join(", ")} of ${shots.length}`);
+}
+const inPart = (s) => !PART || PART.has(s.i);
 const shotAt = (t) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
 /** An actor as drawn: its middle, head, size, heading. */
 function figure(id) {
@@ -671,7 +687,9 @@ for (let pass = 1; pass <= passes; pass++) {
     twoSide.clear();
     twoAz.clear();
     singleAz.clear();
-    for (let f = 0; f < nFrames; f++) {
+    // (CLOUD-RENDER: a part's world stops after the last frame it films (no frame after it is captured or checked))
+    const lastFrame = PART ? Math.max(...shots.filter((s) => (redo ?? PART).has(s.i)).map((s) => Math.min(nFrames, Math.ceil(s.t1 * FPS - 1e-9) + 1))) : nFrames;
+    for (let f = 0; f < Math.min(nFrames, lastFrame); f++) {
         const t = f / FPS;
         const shot = shotAt(t);
         // (LONGFORM-1: a new set: the stage moved there (its ground, plants and the cast's homes), the cast set on their
@@ -820,7 +838,7 @@ for (let pass = 1; pass <= passes; pass++) {
     const rows = readFileSync(qcFile, "utf8").trim().split("\n").map((x) => JSON.parse(x));
     // (a shot not re-shot this pass keeps its last check: its frames are the last pass's)
     const last = report ? Object.fromEntries(report.map((r) => [r.i, r])) : {};
-    report = shots.filter((s) => s.t0 < nFrames / FPS).map((s) => (redo && !redo.has(s.i) && last[s.i] ? last[s.i] : checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames"))));
+    report = shots.filter((s) => s.t0 < nFrames / FPS && inPart(s)).map((s) => (redo && !redo.has(s.i) && last[s.i] ? last[s.i] : checkShot(s, rows.filter((r) => r.shot === s.i), path.join(out, "frames"))));
     writeFileSync(cacheFile, JSON.stringify({nFrames, code: codeHash, hashes}, null, 1));
     for (const r of report) {
         log(`  shot ${r.i} ${r.kind} ${r.on} ${r.t0}-${r.t1}: ${r.ok ? "ok" : "FAIL " + r.problems.join("; ")}`);
@@ -897,6 +915,11 @@ for (let pass = 1; pass <= passes; pass++) {
     writeFileSync(path.join(out, "stage-qc.json"), JSON.stringify({pass, fixes, shots: report}, null, 1));
 }
 await close();
+if (PART) {
+    writeFileSync(path.join(out, "part.json"), JSON.stringify({part: [...PART], nFrames, passes, fixes: Object.fromEntries([...PART].map((i) => [i, fixes[i]])), code: codeHash, hashes}, null, 1));
+    log(`part done: ${path.join(out, "part.json")}`);
+    process.exit(0);
+}
 
 // ------------------------------------------------------------------ the picture, the screens
 const qcRows = [];

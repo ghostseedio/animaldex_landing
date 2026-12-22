@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 # The Ark render image (lane RENDER-CLOUD): Playwright's Chromium + ffmpeg + the Ark scene bundle, built in CI at a
 # pinned landing sha and pushed to Artifact Registry (asia-northeast3-docker.pkg.dev/animaldex-android/ark-render/render).
-# It runs the repo's own render scripts (scripts/ark-snaps/shoot.mjs, scripts/ark-moment-clips/record.mjs) unchanged apart
-# from the shared launcher (scripts/ark-render/browser.mjs), so the render matches what the Mac made, at one known sha.
+# It runs the repo's own render scripts unchanged apart from the shared launcher (scripts/ark-render/browser.mjs), so the render
+# matches what the Mac made, at one known sha. CLOUD-RENDER (12-22): the default command is one task of a staged-film render
+# (render-worker/stage-job.mjs: scripts/ark-story-director/stage.mjs, split by shots across the job's tasks).
 #   ARK_GL=swiftshader  CPU WebGL (default)       ARK_GL=egl|vulkan  an NVIDIA GPU (Cloud Run L4)
 ARG NODE_VERSION=22.13.0
 FROM node:${NODE_VERSION}-bookworm-slim
@@ -49,4 +50,4 @@ ENV GIT_SHA=${GIT_SHA} \
     PORT=8080
 USER node
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["node", "render-worker/worker.mjs"]
+CMD ["node", "render-worker/stage-job.mjs"]

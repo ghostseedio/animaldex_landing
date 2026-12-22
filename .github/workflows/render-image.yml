@@ -11,15 +11,18 @@ on:
         description: "Push the image to Artifact Registry (false: build and self-test only)"
         type: boolean
         default: true
+      sha:
+        description: "Build this commit (default: the branch's head). cloud-render.sh asks for the sha the Mac renders from."
+        type: string
+        default: ""
   push:
-    # (render-cloud: a new workflow file cannot be dispatched by name until it is on the default branch; a push runs it.)
-    branches: [main, render-cloud]
+    # (CLOUD-RENDER: no build on every main push (a 1 GB image per scene change); cloud-render.sh dispatches a build for the
+    # sha it needs and reuses it while that sha's image exists. The lane branches still build on push.)
+    branches: [render-cloud, cloud-render-stage]
     paths:
       - "render-worker/**"
-      - "scripts/ark-snaps/**"
-      - "scripts/ark-moment-clips/**"
+      - "scripts/ark-story-director/**"
       - "scripts/ark-render/**"
-      - "scripts/ark-replay-shots.mjs"
       - "scripts/build-ark-bundle.mjs"
       - "src/ark-scene/**"
       - "package-lock.json"
@@ -30,7 +33,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: render-image-${{ github.ref }}
+  group: render-image-${{ github.ref }}-${{ inputs.sha }}
   cancel-in-progress: true
 
 env:
@@ -48,6 +51,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
 
       - id: auth
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
@@ -67,9 +72,11 @@ jobs:
       - name: Tags
         id: meta
         run: |
-          SHORT="${GITHUB_SHA::12}"
+          FULL="$(git rev-parse HEAD)"
+          SHORT="${FULL::12}"
           BASE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${IMAGE}"
           {
+            echo "full=${FULL}"
             echo "short=${SHORT}"
             echo "image=${BASE}:sha-${SHORT}"
             echo "latest=${BASE}:latest-${GITHUB_REF_NAME//\//-}"
@@ -85,7 +92,7 @@ jobs:
           push: false
           tags: ${{ steps.meta.outputs.image }}
           build-args: |
-            GIT_SHA=${{ github.sha }}
+            GIT_SHA=${{ steps.meta.outputs.full }}
           cache-from: type=gha,scope=render-image
           cache-to: type=gha,scope=render-image,mode=max
           provenance: false

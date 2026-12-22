@@ -68,6 +68,16 @@ export async function openStage(stage, {quality = "high", width = 1080, height =
     const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
     const args = ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
     let browser;
+    // (CLOUD-RENDER: off the Mac (the cloud render image, Linux with an NVIDIA L4) or with ARK_GL set, the shared launcher
+    // (`scripts/ark-render/browser.mjs`: ARK_GL=egl draws on the L4); on the Mac with no ARK_GL, exactly the old launch)
+    if (process.platform !== "darwin" || process.env.ARK_GL) {
+        const {launchArkBrowser, watchFailedRequests} = await import("../ark-render/browser.mjs");
+        browser = await launchArkBrowser(chromium);
+        log(`browser: ARK_GL=${process.env.ARK_GL || "default"}`);
+        const page0 = await (await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1})).newPage();
+        watchFailedRequests(page0, log);
+        return finishOpen(page0, browser, url, server, site, log);
+    }
     try {
         browser = await chromium.launch({channel: "chrome", headless: true, args});
     } catch {
@@ -76,6 +86,10 @@ export async function openStage(stage, {quality = "high", width = 1080, height =
         browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args});
     }
     const page = await (await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1})).newPage();
+    return finishOpen(page, browser, url, server, site, log);
+}
+
+async function finishOpen(page, browser, url, server, site, log) {
     page.on("console", (m) => {
         const t = m.text();
         if (/\[tales\]|rror/.test(t) && !/favicon|404/.test(t)) log("page:", t.slice(0, 300));
