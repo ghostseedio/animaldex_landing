@@ -1614,7 +1614,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                     the toolbar on a phone). Clear of the live log and the reset button at the foot, and of an open card
                     (`--ark-card-h`, from the band's height). */}
                 {(snapshot || pageSummary) && !failed ? (
-                    <div className={`pointer-events-none absolute inset-0 z-[2] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)] gap-2 p-3 pb-[calc(4rem+var(--ark-card-h,0px))] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-3 ${full === "immersive" ? "pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]" : ""}`}>
+                    <div className={`${liteShown ? "invisible" : ""} pointer-events-none absolute inset-0 z-[2] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)] gap-2 p-3 pb-[calc(4rem+var(--ark-card-h,0px))] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-3 ${full === "immersive" ? "pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]" : ""}`}>
                         <ArkWorldTools
                             words={words}
                             locale={locale}
