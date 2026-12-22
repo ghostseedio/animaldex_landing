@@ -1555,7 +1555,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
 
             {/* What a screen reader hears as it happens (A18): arrivals, a card opening, the replay's summary. */}
             <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
-            {snapshot || pageSummary ? (
+            {(snapshot || pageSummary) && !liteShown ? (
                 <a href="#ark-aboard" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-canvas-950">
                     {words.a11y.skipToList}
                 </a>
