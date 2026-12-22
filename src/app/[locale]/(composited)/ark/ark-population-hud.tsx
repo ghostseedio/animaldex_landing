@@ -274,7 +274,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     aria-controls={panelId}
                     aria-label={[totalLine, totalSaid ? fillArkWords(hud.change24h, {change: totalSaid.text}) : null, hud.show].filter(Boolean).join(", ")}
                     title={hud.show}
-                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-9 items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9 md:gap-2 md:pl-3.5 md:pr-3`}
+                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-11 w-11 items-center justify-center rounded-full text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9 md:w-auto md:gap-2 md:pl-3.5 md:pr-3`}
                 >
                     {/* (On a phone a list's mark: the count is in the band right above, and the islands' names need the row.) */}
                     <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
@@ -285,7 +285,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     </svg>
                     <span className="hidden whitespace-nowrap md:inline">{totalLine}</span>
                     <ArkChangeBadge change={total} words={words} locale={locale} className="hidden md:inline" />
-                    <Caret up={false} />
+                    <span className="hidden md:inline"><Caret up={false} /></span>
                 </button>
 
                 <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden md:w-[19rem]`}>

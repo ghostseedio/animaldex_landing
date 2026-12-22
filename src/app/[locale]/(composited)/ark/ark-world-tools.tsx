@@ -122,7 +122,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
                 aria-describedby={tip}
                 title={`${label}: ${hint}`}
                 onClick={onClick}
-                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none md:h-9 md:w-9 ${FOCUS} ${on ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
+                className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none md:h-9 md:w-9 ${FOCUS} ${on ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
             >
                 {children}
                 {badge ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#c8fa63] md:right-1 md:top-1" /> : null}
@@ -143,13 +143,18 @@ function IslandSwitch({islands, locale}: {islands: NonNullable<Props["islands"]>
                     key={id}
                     type="button"
                     aria-pressed={islands.island === id}
+                    aria-label={`${islands.names[id]} ${islands.counts[id].toLocaleString(locale)}`}
                     disabled={islands.crossing}
                     onClick={() => islands.onCross(id)}
-                    className={`flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
+                    className={`flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:h-8 md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
                 >
-                    <span className="truncate">{islands.names[id]}</span>
-                    {/* (Under 380 px the names keep the room; the counts are in who is aboard: `.ark-island-count`, globals.css.) */}
-                    <span className="ark-island-count shrink-0 font-semibold tabular-nums opacity-70">{(id === "wild" ? islands.counts.wild : islands.counts.town).toLocaleString(locale)}</span>
+                    {/* On a phone each island is its picture, a tree or a house, with its name on the one you are on (both cut-off
+                        names stood there before); from md up the names and counts (`.ark-island-count`, globals.css). */}
+                    <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] shrink-0 md:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                        <path d={id === "wild" ? "M10 2.5l5.5 11h-11zM10 13.5v4" : "M3 9.5l7-6 7 6M5 8v9h10V8M8.5 17v-5h3v5"} />
+                    </svg>
+                    <span className={`truncate md:inline ${islands.island === id ? "" : "hidden"}`}>{islands.names[id]}</span>
+                    <span className="ark-island-count shrink-0 font-semibold tabular-nums opacity-70">{islands.counts[id].toLocaleString(locale)}</span>
                 </button>
             ))}
         </div>
@@ -164,7 +169,8 @@ function MenuIcon() {
     );
 }
 
-/** "More": one button, its panel under it (opaque and square: no blur over the world's glass). */
+/** "More": one button, its panel under it (opaque and square: no blur over the world's glass); on a phone a band as wide as the
+ * screen (it hung from the button, and ran off the screen's edge wherever the island switch stood before it). */
 function MoreMenu({more, lite, lines, photo, words}: {more: ArkMoreMenu; lite: Props["lite"]; lines: Props["lines"]; photo: Props["photo"]; words: ArkWords}) {
     const [open, setOpen] = useState(false);
     // The panel's rows load with its first opening (a lazy chunk: the page's first JS budget), then stay (Lost and Alone read once).
@@ -199,7 +205,7 @@ function MoreMenu({more, lite, lines, photo, words}: {more: ArkMoreMenu; lite: P
     };
     const t = more.words;
     return (
-        <span ref={box} className="relative inline-flex shrink-0">
+        <span ref={box} className="inline-flex shrink-0 md:relative">
             <button
                 ref={button}
                 type="button"
@@ -209,16 +215,15 @@ function MoreMenu({more, lite, lines, photo, words}: {more: ArkMoreMenu; lite: P
                 title={t.label}
                 data-testid="ark-more"
                 onClick={() => setOpen((now) => !now)}
-                className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition-colors duration-200 motion-reduce:transition-none ${FOCUS} ${open ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0]" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 md:h-9 md:w-9 motion-reduce:transition-none ${FOCUS} ${open ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0]" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
             >
                 <MenuIcon />
-                <span>{t.label}</span>
             </button>
             <div
                 id={panelId}
                 hidden={!open}
                 data-testid="ark-more-panel"
-                className="absolute start-0 top-full z-20 mt-2 max-h-[calc(100svh-11rem)] w-[18rem] overflow-y-auto overscroll-contain border border-white/[0.14] bg-[#0e140e] text-[#fffcf4] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] [scrollbar-width:thin]"
+                className="absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-20 max-h-[calc(100svh-11rem)] overflow-y-auto overscroll-contain border-y border-white/[0.14] md:inset-x-auto md:start-0 md:top-full md:mt-2 md:w-[18rem] md:border-x bg-[#0e140e] text-[#fffcf4] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] [scrollbar-width:thin]"
             >
                 {everOpen ? (
                     <Suspense fallback={null}>
