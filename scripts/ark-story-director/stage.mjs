@@ -674,6 +674,8 @@ for (let pass = 1; pass <= passes; pass++) {
         rmSync(frames, {recursive: true, force: true});
         mkdirSync(frames, {recursive: true});
     }
+    // (CLOUD-RENDER: a part starts from a fresh out dir with its shots to film: the folder is made here too)
+    mkdirSync(frames, {recursive: true});
     const qcFile = path.join(out, `qc-pass${pass}.jsonl`);
     writeFileSync(qcFile, "");
     let lastShot = -1;
