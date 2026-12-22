@@ -12680,11 +12680,12 @@ const walkOf = (slug: string): number => {
         const yaw = entry.yawNow ?? entry.place.yaw;
         const along = entry.length * 0.3;
         // (`close`: what stands right beside it counts too, a potted plant in a room.)
-        const slack = close ? 0.05 : Math.max(entry.length, entry.drawnHeight) * 0.6 + 0.08;
+        const tall = entry.held ? entranceTall(entry) : entry.drawnHeight;
+        const slack = close ? 0.05 : Math.max(entry.length, tall) * 0.6 + 0.08;
         let blocked = 0;
         for (let line = 0; line < 4 && blocked < enough; line++) {
             if (line === 0) sightPoint.copy(at);
-            else if (line === 3) sightPoint.set(at.x, at.y + entry.drawnHeight * 0.3, at.z);
+            else if (line === 3) sightPoint.set(at.x, at.y + tall * 0.3, at.z);
             else sightPoint.set(at.x + Math.sin(yaw) * along * (line === 1 ? 1 : -1), at.y, at.z + Math.cos(yaw) * along * (line === 1 ? 1 : -1));
             if (runtime.sightBlocked(sightEye, sightPoint, slack) || sight.blocked(sightEye, sightPoint, slack)) blocked++;
         }
@@ -13389,9 +13390,14 @@ const walkOf = (slug: string): number => {
         own.lead = lead;
         return at;
     };
+    /** Its body's height. (`drawnHeight` is its marker's or its icon's until its body is drawn: a gecko's view looked half a metre over it.) */
+    const entranceTall = (entry: Entry): number => {
+        const model = library.get(entry.animal.model_slug);
+        return model ? model.height * (entry.length / model.bodyLength) : entry.length * 0.6;
+    };
     /** Where the camera looks for it standing at a pose of its day (as `select` aims). */
     const entranceAim = (entry: Entry, at: {x: number; y: number; z: number}): Vector3 => {
-        const tall = entry.drawnHeight || entry.length * 0.6;
+        const tall = entranceTall(entry);
         const middle = {x: at.x, y: at.y + entranceLook.lift + tall / 2, z: at.z};
         return entranceLook.lift ? new Vector3(middle.x, middle.y, middle.z) : new Vector3().copy(selectAim(middle, tall) as Vector3);
     };
@@ -13431,7 +13437,7 @@ const walkOf = (slug: string): number => {
         const profile = behaviourProfile(entry.animal.model_slug, library.get(entry.animal.model_slug)?.behaviour?.plan);
         const stands = (t: number) => real(t) ?? here;
         const rest = stands(from + 3);
-        const height = entry.drawnHeight || bodyOf(entry).height;
+        const height = entranceTall(entry);
         entranceLook.lift = 0;
         entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), viewNow(), 30, true);
         const others: Array<{x: number; z: number; r: number}> = [];
@@ -13515,7 +13521,7 @@ const walkOf = (slug: string): number => {
                 world: worldOf(own.animal),
                 animal: own.animal,
                 profile: own.profile,
-                height: entry.drawnHeight || body.height,
+                height: entranceTall(entry),
                 from,
                 pull,
                 real: (t) => realPoseAt(entry, t),
