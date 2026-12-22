@@ -1415,6 +1415,7 @@ export async function POST(request: Request) {
             stats: companion?.stats ?? null,
             dials: persona,
             pace: companion?.voice.pace ?? null,
+            locale: typeof body.locale === "string" ? body.locale : null,
             signal: request.signal
         })
         : null;

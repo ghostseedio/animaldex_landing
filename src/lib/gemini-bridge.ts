@@ -82,13 +82,19 @@ function isLite(model: string): boolean {
   return /lite/i.test(model);
 }
 
+/// Models that take thinkingLevel "minimal" (a 400 otherwise): the Lite ones and 3.5 Flash (the apps' bridge, VOICE-LIVE 2026-12-22:
+/// 3.8 Flash refuses it). A voice call answers on 3.5 Flash with minimal thinking (`call-voice.ts` callAnswerModel).
+function takesMinimal(model: string): boolean {
+  return isLite(model) || /^gemini-3\.5-flash/i.test(model);
+}
+
 function isGemini3(model: string): boolean {
   return /^gemini-(3|4|[a-z])/i.test(model) && !/^gemini-2/i.test(model);
 }
 
 /** The thinking level for a request: off -> the lowest the model has; else the effort. */
 export function thinkingLevelFor(body: Record<string, unknown>, model: string): Level {
-  const lowest: Level = isLite(model) ? "minimal" : "low";
+  const lowest: Level = takesMinimal(model) ? "minimal" : "low";
   const thinking = body.thinking as { type?: string; budget_tokens?: number } | undefined;
   const outputConfig = body.output_config as { effort?: string } | undefined;
   const effort = String(outputConfig?.effort ?? (body as { effort?: string }).effort ?? "").toLowerCase();
@@ -101,7 +107,7 @@ export function thinkingLevelFor(body: Record<string, unknown>, model: string): 
     level = thinking.budget_tokens < 2048 ? "low" : thinking.budget_tokens < 8192 ? "medium" : "high";
   } else if (thinking?.type === "enabled" || thinking?.type === "adaptive") level = "medium";
   else level = lowest; // Claude without a thinking field does not think.
-  if (level === "minimal" && !isLite(model)) return "low";
+  if (level === "minimal" && !takesMinimal(model)) return "low";
   return level;
 }
 
