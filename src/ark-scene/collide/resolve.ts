@@ -187,6 +187,30 @@ function deepest(set: ColliderSet, body: ResolveBody, x: number, z: number, y: n
 }
 
 /**
+ * `!deepest(...)` for many places within `far` of one point (NIGHT-5: a wedged one's ring search asks thousands of times
+ * a frame while it moves, 145 to 195 ms of a frame on /ark). What it could meet at all (its kind, gap, height and what it
+ * is on: the same wherever it stands) is worked out once; each place is then measured against those near it alone. The
+ * same answer to the bit: something met is within its radius, so within the whole reach `deepest` looks round first. That
+ * needs a true distance, which a flared trunk's foot need not be: one of those met asks `deepest` itself.
+ */
+function clearRound(set: ColliderSet, body: ResolveBody, pose: ResolvePose, cx: number, cz: number, far: number): (x: number, z: number) => boolean {
+    const solid = set.near(cx, cz, far + body.half + body.radius + 0.05).filter((c) => !c.soft && bodyMeets(c, body.radius) && spansCollider(c, pose.y, body.height) && !exempt(c, pose.attached, pose.fixed));
+    const spine = spinePoints(body, 0, 0, pose.yaw);
+    return (x, z) => {
+        for (const [ox, oz] of spine) {
+            const px = x + ox;
+            const pz = z + oz;
+            for (const c of solid) {
+                const reach = c.reach + body.radius;
+                if (Math.abs(px - c.cx) > reach || Math.abs(pz - c.cz) > reach || body.radius - colliderDistance(c, px, pz) <= 0.002) continue;
+                return c.shape === "circle" && c.cone?.flare ? !deepest(set, body, x, z, pose.y, pose.yaw, pose.attached, pose.fixed) : false;
+            }
+        }
+        return true;
+    };
+}
+
+/**
  * Out of anything solid it stands in, until it only touches: a few steps along the deepest overlap's outward way; wedged
  * (between two trunks, a fence and a wall), the nearest point round it where its body is clear, searched outwards in
  * rings (the same for every caller), out to 3 m or its own length and a metre, whichever is more (a true-size whale's
@@ -227,6 +251,7 @@ export function pushOut(set: ColliderSet, body: ResolveBody, pose: ResolvePose, 
     if (stuck && deepest(set, body, x, z, pose.y, pose.yaw, pose.attached, pose.fixed)) {
         const step = Math.max(body.radius * 0.5, 0.05);
         const most = Math.max(3, 2 * body.half + body.radius + 1);
+        const clear = clearRound(set, body, pose, sx, sz, most + step);
         for (let ring = 1; ring * step <= most; ring++) {
             const d = ring * step;
             const n = Math.max(8, Math.ceil((Math.PI * 2 * d) / step));
@@ -235,7 +260,7 @@ export function pushOut(set: ColliderSet, body: ResolveBody, pose: ResolvePose, 
                 const px = sx + Math.sin(a) * d;
                 const pz = sz + Math.cos(a) * d;
                 if (keep && !inKeep(keep, px, pz)) continue;
-                if (!deepest(set, body, px, pz, pose.y, pose.yaw, pose.attached, pose.fixed)) return {x: px, z: pz, moved: Math.hypot(px - pose.x, pz - pose.z)};
+                if (clear(px, pz)) return {x: px, z: pz, moved: Math.hypot(px - pose.x, pz - pose.z)};
             }
         }
     }
