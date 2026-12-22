@@ -76,6 +76,12 @@ export async function openStage(stage, {quality = "high", width = 1080, height =
         log(`browser: ARK_GL=${process.env.ARK_GL || "default"}`);
         const page0 = await (await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1})).newPage();
         watchFailedRequests(page0, log);
+        // (which GPU draws: "NVIDIA L4" on the cloud's L4; SwiftShader would be the CPU)
+        log(`gpu: ${await page0.evaluate(() => {
+            const gl = document.createElement("canvas").getContext("webgl2");
+            const d = gl?.getExtension("WEBGL_debug_renderer_info");
+            return gl ? (d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : "no webgl2";
+        })}`);
         return finishOpen(page0, browser, url, server, site, log);
     }
     try {
