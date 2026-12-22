@@ -203,23 +203,22 @@ function own(input: EntranceInput, body: number): EntrancePlan | null {
     if (!first.moving && !first.aloft) return null;
     for (let t = 1.5; t <= ENTRANCE_MOST; t += 0.5) {
         const at = real(from + t);
-        const view = input.viewAt(at);
-        const seen = comesIn(view, real, from + t, t, body, height);
+        const seen = comesIn(input.viewAt(at), real, from + t, t, body, height);
         if (seen === null) continue;
-        // (The view waits for its name, then sets off after it: one that would be through the picture and gone by then is not watched so.)
-        if (!staysIn(view, real, from + t, ENTRANCE_NAMED + OWN_STAYS, body, height)) continue;
+        // (The view waits for its name, then sets off after it: one that swims on meanwhile, behind its box or out of the picture, is not watched so.)
+        if (!staysBy(at, real, from + t, ENTRANCE_NAMED + OWN_STAYS, input.animal.length * 0.5)) continue;
         return {way: "own", trip: null, showAt: Math.max(seen - ENTRANCE_LEAD, from), stopAt: from + t, endAt: from + t, at, pull: 1};
     }
     return null;
 }
 
-/** How long after its name one on its real way must still be well in the picture (s): the camera is with it by then. */
+/** How long after its name one on its real way must still be about there (s): the camera is with it by then. */
 const OWN_STAYS = 1.2;
 
-function staysIn(view: EntranceView, real: (epoch: number) => DayPose, from: number, most: number, r: number, height: number): boolean {
+function staysBy(at: Point, real: (epoch: number) => DayPose, from: number, most: number, near: number): boolean {
     for (let t = 0; t <= most; t += 0.1) {
         const p = real(from + t);
-        if (outOfView(view, {x: p.x, y: p.y + height / 2, z: p.z}, -r * 0.5)) return false;
+        if (Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > near) return false;
     }
     return true;
 }

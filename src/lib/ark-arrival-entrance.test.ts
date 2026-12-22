@@ -278,7 +278,7 @@ test("the switch: only a clear yes is on", async () => {
     assert.equal(await readArkArrivalSceneFlag((async () => Promise.reject(new Error("offline"))) as unknown as typeof fetch), false);
 });
 
-test("on its real way through: watched as it is only when it stays in the picture until the camera is with it", () => {
+test("on its real way through: watched as it is only when it stays there until the camera is with it", () => {
     hour = 12;
     const i = input("red-deer", "woodland", 0, DAY + 43200);
     const still = i.real(i.from);
