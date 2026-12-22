@@ -118,8 +118,13 @@ export type EntranceInput = {
 
 type Way = "ground" | "water" | "air" | "climb";
 
+/** Where a pet indoors is (`islands/town/home-rooms.ts` roomPose): it has no schedule, its room's clock moves it. */
+export type RoomPose = {x: number; z: number; yaw: number; base: number; moving: boolean};
+
 export type EntrancePlan = {
-    way: Way | "own";
+    way: Way | "own" | "room";
+    /** A pet indoors: where it is on its way in (its room has it again at `endAt`). */
+    room?: (epoch: number) => RoomPose;
     /** Its way in; null for one watched on its own way. */
     trip: Trip | null;
     /** When it is first drawn, when it is at its place, and when its own day has it again (s, the shared clock). */
@@ -130,6 +135,8 @@ export type EntrancePlan = {
     at: DayPose;
     /** How much further back than its close look the camera waits (times its distance): more sky for one coming down. */
     pull: number;
+    /** The camera has further to go to where it waits (s more). */
+    glide?: number;
 };
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -379,6 +386,82 @@ function clearFlight(world: ScheduleWorld, trip: Trip, seen: number, radius: num
     return true;
 }
 
+/** The longest an indoor pet stands where it came to before its room's own clock has it there too (s). */
+const ROOM_STAND_MOST = 12;
+
+/**
+ * A pet indoors walks in over its own room's free floor to where its room has it: straight, inside the floor, clear of the
+ * others there. `free`: whether its whole body may be at a point (its own half length in from the floor's edge).
+ */
+export function planRoomEntrance(input: {
+    profile: ArkBehaviourProfile;
+    length: number;
+    height: number;
+    from: number;
+    real: (epoch: number) => RoomPose;
+    viewAt: (at: Point) => EntranceView;
+    free: (x: number, z: number) => boolean;
+    others?: ReadonlyArray<{x: number; z: number; r: number}>;
+}): EntrancePlan | {reason: string} {
+    const {profile, length, height, from, real, free} = input;
+    // Where it will be at rest: here, or where its walk now takes it.
+    let place = real(from + 3);
+    for (let t = 3.5; place.moving && t < 12; t += 0.5) place = real(from + t);
+    if (place.moving) return {reason: "on its way, always in the picture"};
+    const at = {x: place.x, y: place.base, z: place.z};
+    const near = input.viewAt(at);
+    const body = Math.max(length * 0.55, height * 0.5);
+    const radius = length * 0.25;
+    const why = {floor: 0, others: 0, turn: 0};
+    const walk = groundLengthsPerSecond(profile) * Math.max(length, 0.05);
+    const bearing = Math.atan2(near.eye.x - at.x, near.eye.z - at.z);
+    // (A small room, or another pet beside it: from a little nearer less of the floor is in the picture.)
+    for (const pull of [1, 0.75]) for (const d of ACROSS.concat([135, -135, 150, -150, 180])) {
+        const view = pull === 1 ? near : pulled(near, pull);
+        const heading = bearing + (d * Math.PI) / 180;
+        const back = {x: -Math.sin(heading), z: -Math.cos(heading)};
+        let need = 0;
+        for (let far = 0.1; far < walk * ENTRANCE_MOST; far += 0.05) {
+            const p = {x: at.x + back.x * far, z: at.z + back.z * far};
+            if (!free(p.x, p.z)) {
+                why.floor++;
+                break;
+            }
+            // (One already beside its place is its real neighbour there.)
+            if ((input.others ?? []).some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + radius && Math.hypot(o.x - at.x, o.z - at.z) > o.r + radius * 2)) {
+                why.others++;
+                break;
+            }
+            if (!outOfView(view, {x: p.x, y: at.y + height / 2, z: p.z}, body)) continue;
+            need = far;
+            break;
+        }
+        if (!need) continue;
+        // (Up to its pace and down from it: half a second each way.)
+        const ease = Math.min(0.5, need / walk);
+        const travel = need / walk + ease;
+        const stopAt = from + travel;
+        for (let stand = ENTRANCE_STAND; stand < ROOM_STAND_MOST; stand += 0.2) {
+            const then = real(stopAt + stand);
+            if (then.moving || Math.hypot(then.x - at.x, then.z - at.z) > 0.03) continue;
+            const turn = wrap(then.yaw - heading);
+            const turning = Math.max(Math.abs(turn) / (TURN_RATE * 0.6), 0.6);
+            if (turning + 0.3 > stand) continue;
+            const smooth = (x: number) => x * x * (3 - 2 * x);
+            const room = (epoch: number): RoomPose => {
+                const t = Math.min(Math.max(epoch - from, 0), travel);
+                const gone = t < ease ? (walk * t * t) / (2 * ease) : t > travel - ease ? need - (walk * (travel - t) ** 2) / (2 * ease) : walk * (t - ease / 2);
+                const turned = smooth(Math.min(Math.max((epoch - stopAt - 0.3) / turning, 0), 1));
+                return {x: at.x + back.x * (need - gone), z: at.z + back.z * (need - gone), yaw: heading + turn * turned, base: at.y, moving: epoch < stopAt};
+            };
+            const pose: DayPose = {...place, y: at.y, nx: 0, ny: 1, nz: 0, moving: false, aloft: false} as unknown as DayPose;
+            return {way: "room", room, trip: null, showAt: from, stopAt, endAt: stopAt + stand, at: pose, pull};
+        }
+        why.turn++;
+    }
+    return {reason: `no clear way in (off its floor ${why.floor}, others ${why.others}, its next walk ${why.turn})`};
+}
+
 /** How far back the camera eases once it is there, so a neighbour that is really there comes into the picture (times its distance). */
 export const EASE_LEAST = 1.35;
 export const EASE_MOST = 2.1;
@@ -406,6 +489,8 @@ export type EntranceHost<E> = {
     wait: (entry: E, plan: EntrancePlan, seconds: number) => void;
     /** Drawn from now, on its way in (or its own). */
     show: (entry: E, plan: EntrancePlan) => void;
+    /** It is at its place. */
+    stopped?: (entry: E) => void;
     /** Its real day has it again. */
     release: (entry: E) => void;
     /** The plain entrance (its grow and ring), or, too late for one, simply there. */
@@ -528,7 +613,10 @@ export class ArrivalEntrance<E> {
             this.host.show(r.entry, plan);
             r.told?.("started");
         }
-        if (epoch >= plan.stopAt) r.stopped = true;
+        if (epoch >= plan.stopAt && !r.stopped) {
+            r.stopped = true;
+            this.host.stopped?.(r.entry);
+        }
         if (!r.eased && epoch >= plan.stopAt + ENTRANCE_NAMED) {
             r.eased = true;
             if (r.camera) this.host.ease(r.entry, plan);

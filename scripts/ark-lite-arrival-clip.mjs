@@ -99,7 +99,9 @@ if (!warm) await send(ask);
 await page.waitForTimeout(seconds * 1000);
 if (throttle === 1) await cdp.send("Page.stopScreencast");
 const answer = told.find((m) => m.type === "ark:arrival");
-const ms = (await page.evaluate(() => window.__ms)).filter((row) => row[1]).map((row) => row[0]).sort((a, b) => a - b);
+const all = await page.evaluate(() => window.__ms);
+const held = all.filter((row) => !row[1]).map((row) => row[0]).sort((a, b) => b - a).slice(0, 4);
+const ms = all.filter((row) => row[1]).map((row) => row[0]).sort((a, b) => a - b);
 const loaded = [...files].filter(([key]) => !before.has(key)).map(([, file]) => file).filter((file) => /talking-models/.test(file.url));
 await page.screenshot({path: path.join(out, `${name}-end.png`)});
 const heapWith = await heap();
@@ -120,4 +122,4 @@ if (frames.length > 2) {
     mp4 = path.join(out, `${name}.mp4`);
     spawnSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-an", mp4], {stdio: "ignore"});
 }
-console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, errors, mp4}));
+console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, heldBeforeMs: held, errors, mp4}));

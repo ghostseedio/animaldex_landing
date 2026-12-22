@@ -81,12 +81,12 @@ const first = (clips: StageClips, names: readonly string[]) => names.find((name)
 /** What it does once it is there: stands a moment, then as it really is. Returns the clips playing `t` s after it stopped. */
 function afterwards(clips: StageClips, asleep: boolean): {done: number; plays: (t: number) => StagePlay[]} {
     const idle = first(clips, ["idle", "perch", "scan"]);
-    const sleep = asleep ? first(clips, ["sleep", "sleep_curl", "sleep_tuck", "sleep_one_leg", "lie"]) : null;
+    const sleep = asleep ? first(clips, ["sleep_one_leg", "sleep_tuck", "sleep_curl", "sleep", "lie"]) : null;
     const loop = (name: string, t: number, weight: number): StagePlay => ({name, phase: wrap(t / Math.max(clips[name].seconds, 0.1)), weight});
     if (!idle) return {done: 0, plays: () => []};
     if (!sleep) return {done: 0.6, plays: (t) => [loop(idle, t, 1)]};
     const stand = 1.5;
-    const down = clips.lie_down && (sleep === "sleep" || sleep === "lie") ? clips.lie_down.seconds : 0;
+    const down = clips.lie_down && sleep !== "sleep_one_leg" ? clips.lie_down.seconds : 0;
     const settle = 0.6;
     return {
         done: stand + down + settle,

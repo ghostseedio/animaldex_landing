@@ -221,6 +221,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     let disposed = false;
     let told = false;
     let undo: Array<() => void> = [];
+    let shut: (() => void) | null = null;
+    let compiling: Promise<unknown> = Promise.resolve();
     const tell = (state: LiteStageState) => {
         if (told) return;
         told = true;
@@ -230,17 +232,21 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         if (disposed) return;
         disposed = true;
         abort.abort();
-        undo.forEach((run) => run());
+        shut?.();
+        // (Never let go of while its programs still compile: three asks after them until they are done.)
+        const run = undo;
         undo = [];
+        void compiling.then(() => run.forEach((one) => one()));
         tell("none");
     };
     if (options.reducedMotion || animal.placeholder || profile.move === "sessile") {
         end();
         return end;
     }
+    const awake = awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
     const metres = Math.max(displayLength(animal), 0.02);
     const base = options.modelBase.replace(/\/+$/, "");
-    const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS);
+    const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake ? "clips" : "lying");
     undo.push(() => rigs.dispose());
     const loaded = Promise.all([
         fetch(`${base}/manifest.json`, {signal: abort.signal})
@@ -257,7 +263,11 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     let ready: (() => void) | null = null;
     let shownAt: number | null = null;
     const watch = setInterval(() => {
-        if (told || disposed) return;
+        if (disposed) {
+            clearInterval(watch);
+            return;
+        }
+        if (told) return;
         if (!options.visible()) {
             shownAt = null;
             return;
@@ -326,7 +336,6 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         const out = (tanV * aspect * (far + long) + across * 0.6) / Math.abs(way.x);
 
-        const awake = awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
         const plan = liteArrival({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
@@ -352,11 +361,11 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const low = water ? `#${deep.clone().lerp(new Color(WATER.deep), 0.35).getHexString()}` : `#${new Color(palette.ground[0]).lerp(new Color(palette.sky), 0.25).getHexString()}`;
         stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} 42%,${low} 60%)`;
 
+        shut = () => stage.remove();
         const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: "low-power"});
         undo.push(() => {
             renderer.dispose();
             renderer.forceContextLoss();
-            stage.remove();
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(width, height, false);
@@ -409,7 +418,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         };
         // Drawn once where it will stand (its programs and its skin are then in), before anyone sees the stage; then from its start.
         actor.position.set(0, 0, 0);
-        await renderer.compileAsync(scene, camera);
+        compiling = renderer.compileAsync(scene, camera).catch(() => undefined);
+        await compiling;
         if (disposed) return null;
         draw(plan.stopAt, 0);
         head.set(0, box.max.y, 0).project(camera);
@@ -421,6 +431,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         let seen = true;
         const sight = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((rows) => (seen = rows[rows.length - 1].isIntersecting));
         const step = (now: number) => {
+            if (disposed) return;
             frame = requestAnimationFrame(step);
             if (!options.visible() || !seen) {
                 last = 0;

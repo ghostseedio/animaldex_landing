@@ -1265,7 +1265,7 @@ window.AnimalDexArkStart = function () {
     selectHeld = Object.assign({}, message, {arrival: false});
     lite.arrive({
       animal: animal,
-      name: typeof message.name === "string" && message.name.trim() ? message.name.trim().slice(0, 60) : null,
+      name: calledName(message),
       modelBase: models,
       reducedMotion: motion.matches,
       visible: function () { return hostVisible; },
@@ -1275,6 +1275,10 @@ window.AnimalDexArkStart = function () {
 
   // A selection from the host: the animal, close up when asked, followed when asked (and its arrival acted out first
   // the first time it comes aboard): the scene's own select / follow / play, in the order src/ark-scene/see-it.ts keeps.
+  // (The person's own name for it, when their app gives one: on this screen only.)
+  function calledName(message) {
+    return typeof message.name === "string" && message.name.trim() ? message.name.trim().slice(0, 60) : null;
+  }
   function seeIt(target, message) {
     var id = message.id || null;
     var animal = null;
@@ -1282,7 +1286,7 @@ window.AnimalDexArkStart = function () {
       for (var i = 0; i < shown.animals.length; i++) if (shown.animals[i].id === id) { animal = shown.animals[i]; break; }
     }
     if ((message.follow || message.arrival) && Ark.arkSeeIt) {
-      Ark.arkSeeIt(target, {id: id, closeUp: Boolean(message.closeUp), follow: Boolean(message.follow), arrival: Boolean(message.arrival)}, animal, motion.matches, undefined, undefined, undefined, undefined, message.arrival ? toldArrival(id, "3d") : null);
+      Ark.arkSeeIt(target, {id: id, closeUp: Boolean(message.closeUp), follow: Boolean(message.follow), arrival: Boolean(message.arrival), name: calledName(message)}, animal, motion.matches, undefined, undefined, undefined, undefined, message.arrival ? toldArrival(id, "3d") : null);
       return;
     }
     target.select(id, Boolean(message.closeUp));

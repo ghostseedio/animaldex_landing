@@ -27,6 +27,8 @@ export type ArkSeeItAsk = {
     follow?: boolean;
     /** Act the arrival out first (the first time a person's animal comes aboard). */
     arrival?: boolean;
+    /** The person's own name for it: over it on this screen only. */
+    name?: string | null;
 };
 
 /** What became of an arrival asked for: coming in now, the plain entrance, or nothing to see (the host then may ask again another time). */
@@ -40,7 +42,7 @@ export type ArkSeeItScene = {
     /** Keep an animal out of sight until `arrive` (the clip recorder's new arrival); an animal not in the scene is ignored. */
     hold?: (id: string, entrance?: boolean) => void;
     /** A held animal comes aboard now, with the entrance's grow and ripple; `entrance`: coming in the way it moves, where it can (`arrival-entrance.ts`). */
-    arrive?: (id: string, entrance?: boolean, told?: ArkArrivalTold) => void;
+    arrive?: (id: string, entrance?: boolean, told?: ArkArrivalTold, name?: string | null) => void;
     /** A selection's flight being held until the animal can be seen; null when none is. */
     flightHeld?: () => {steps: number; done: number} | null;
     /** The animal selected and the one followed now (null: none): a follow asked of an animal the scene does not hold yet is dropped, so it is asked again. */
@@ -184,7 +186,7 @@ export function arkSeeIt(
             if (late) {
                 scene.arrive?.(id);
                 tell("plain");
-            } else scene.arrive?.(id, entrance || undefined, tell);
+            } else scene.arrive?.(id, entrance || undefined, tell, ask.name ?? null);
         };
         const look = () => {
             if (arrived) return;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ArrivalEntrance, easeBack, ENTRANCE_MOST, ENTRANCE_NAMED, ENTRANCE_SETTLE, entranceRefusal, outOfView, planEntrance, SMOOTH_WAIT, type DayPose, type EntranceFacts, type EntranceHost, type EntranceInput, type EntrancePlan, type EntranceView} from "@/ark-scene/arrival-entrance";
+import {ArrivalEntrance, easeBack, ENTRANCE_MOST, ENTRANCE_NAMED, ENTRANCE_SETTLE, entranceRefusal, outOfView, planEntrance, planRoomEntrance, SMOOTH_WAIT, type DayPose, type EntranceFacts, type EntranceHost, type EntranceInput, type EntrancePlan, type EntranceView} from "@/ark-scene/arrival-entrance";
 import {readArkArrivalSceneFlag} from "@/ark-scene/arrival-flag";
 import {ARRIVAL_WAIT_SECONDS} from "@/ark-scene/arrival-wait";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -247,4 +247,43 @@ test("up on a rock (a basking gecko): on foot to its foot, then up it, to where 
         assert.ok(Math.hypot(last.x - top.x, last.y - top.y, last.z - top.z) < 0.03);
     }
     assert.ok(climbed > 0, "none climbed");
+});
+
+test("a pet indoors walks in over its own room's floor, clear of the others there, and its room takes it back without a jump", async () => {
+    const {insideBox, roomPose, towerApartments} = await import("@/ark-scene/islands/town/home-rooms");
+    const {behaviourProfile} = await import("@/ark-scene/behaviour-profile");
+    const room = towerApartments()[0];
+    let came = 0;
+    for (let n = 0; n < 24; n++) {
+        const id = `pet-${n}`;
+        const place = {room, cell: n % room.capacity, cells: room.capacity};
+        const length = 0.5;
+        const from = 1000 + n * 37;
+        const real = (t: number) => roomPose(place, id, length, t);
+        const plan = planRoomEntrance({
+            profile: behaviourProfile("domestic-cat"),
+            length,
+            height: 0.3,
+            from,
+            real,
+            viewAt: (p) => ({eye: {x: p.x + 1.4 * Math.sin(room.shell.rot), y: p.y + 0.7, z: p.z + 1.4 * Math.cos(room.shell.rot)}, target: {...p, y: p.y + 0.15}, tanV: 0.4, tanH: 0.19}),
+            free: (x, z) => insideBox(room.free, x, z, length * 0.3)
+        });
+        if (!("way" in plan)) continue;
+        came++;
+        assert.equal(plan.way, "room");
+        assert.ok(plan.stopAt - plan.showAt <= ENTRANCE_MOST + 1);
+        let before = plan.room!(plan.showAt);
+        for (let t = plan.showAt; t <= plan.endAt; t += 1 / 30) {
+            const at = plan.room!(t);
+            assert.ok(insideBox(room.free, at.x, at.z, length * 0.29), "off its floor");
+            assert.ok(Math.hypot(at.x - before.x, at.z - before.z) < 0.1, "a jump");
+            before = at;
+        }
+        const end = plan.room!(plan.endAt);
+        const day = real(plan.endAt);
+        assert.ok(Math.hypot(end.x - day.x, end.z - day.z) < 0.04);
+        assert.ok(Math.abs(Math.atan2(Math.sin(end.yaw - day.yaw), Math.cos(end.yaw - day.yaw))) < 0.02);
+    }
+    assert.ok(came >= 12, `only ${came} of 24 came in`);
 });

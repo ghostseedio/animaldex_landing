@@ -105,7 +105,7 @@ await page.evaluate((id) => {
         const now = performance.now();
         const d = window.__arkDebug;
         const at = d?.drawnAt?.(id) ?? null;
-        window.__seen.push({wall: Date.now(), ms: now - last, e: d?.entrance?.() ?? null, at, eye: d ? d.camera.position.toArray() : null, look: d ? d.controls.target.toArray() : null});
+        window.__seen.push({wall: Date.now(), ms: now - last, e: d?.entrance?.() ?? null, held: window.__arkScene.flightHeld?.() ?? null, day: window.__seen.length % 60 ? undefined : d?.day?.(id) ?? null, at, eye: d ? d.camera.position.toArray() : null, look: d ? d.controls.target.toArray() : null});
         last = now;
         requestAnimationFrame(step);
     };
@@ -116,7 +116,7 @@ if (throttle > 1) await cast.send("Emulation.setCPUThrottlingRate", {rate: throt
 else await cast.send("Page.startScreencast", {format: "jpeg", quality: 88, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1});
 casting = true;
 await page.waitForTimeout(1500);
-const message = {type: "ark:select", id: animalId, closeUp: true, ...(mode === "arrival" ? {follow: true, arrival: true} : mode === "follow" ? {follow: true} : {})};
+const message = {type: "ark:select", id: animalId, closeUp: true, ...(mode === "arrival" ? {follow: true, arrival: true, ...(arg("label", "") ? {name: arg("label", "")} : {})} : mode === "follow" ? {follow: true} : {})};
 await send(message);
 if (touch) {
     await page.waitForFunction(() => window.__arkDebug?.entrance?.().state?.shown, null, {timeout: 120_000, polling: 50});
