@@ -261,7 +261,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     // In the overlay grid: beside the toolbar (on a phone too, folded: one row, LOOK brief 4), under it on a phone when open (the whole width,
     // row 2, at most the screen less the header, the toolbar and the card: the list scrolls inside and Lost / Alone / Endangered stay
     // on the screen; UI clean-up 12-05. Never row-span-2: a both-columns item over the 1fr row widens the auto column and squeezes the toolbar).
-    const place = open ? "max-md:-mx-3 col-span-2 row-start-2 max-h-[calc(100svh-12.5rem-var(--ark-card-h,0px))] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
+    const place = open ? "-mx-3 md:mx-0 col-span-2 row-start-2 max-h-[calc(100svh-12.5rem-var(--ark-card-h,0px))] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
@@ -287,7 +287,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     <span className="hidden md:inline"><Caret up={false} /></span>
                 </button>
 
-                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden max-md:border-x-0 md:w-[19rem]`}>
+                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden border-x-0 md:border-x md:w-[19rem]`}>
                     <div className="flex items-center gap-1 pl-3.5 pr-1.5 pt-1.5 md:pb-1">
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
