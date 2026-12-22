@@ -66,7 +66,6 @@ cdp.on("Network.responseReceived", (e) => files.set(e.requestId, {url: e.respons
 cdp.on("Network.loadingFinished", (e) => files.get(e.requestId) && (files.get(e.requestId).bytes = e.encodedDataLength));
 // (`--no-height`: a web view whose stylesheets' `vh` is 0, or a stage that cannot open: `ark:arrival` must say none.)
 if (process.argv.includes("--no-height")) await page.addInitScript("document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.arkl-stage.on{height:0 !important}'; document.head.append(s); });");
-if (Number(arg("panel", "0"))) await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, topMax: 59, bottom: 34, bottomMax: 34}});
 const openedAt = Date.now();
 if (cold) {
     if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", {rate: throttle});
@@ -82,6 +81,8 @@ const panel = Number(arg("panel", "0"));
 const bar = Number(arg("bar", panel ? "46" : "0"));
 // (An iPhone's own safe area above the bar.)
 const notch = panel ? 59 : 0;
+// (None while the page is loaded ahead, in no window yet: it comes as the page is shown.)
+const safeArea = () => (panel ? cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, topMax: 59, bottom: 34, bottomMax: 34}}) : undefined);
 const setPanel = async (px) => {
     await page.evaluate(([tall, top]) => {
         const make = (key, css) => {
@@ -147,6 +148,7 @@ await page.evaluate(() => {
     requestAnimationFrame(step);
 });
 const shown = Date.now();
+await safeArea();
 await send({type: "ark:visible", visible: true});
 if (!warm && (await waitReady())) await send(ask);
 await page.waitForTimeout(seconds * 1000);

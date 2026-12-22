@@ -1336,6 +1336,9 @@ window.AnimalDexArkStart = function () {
     if (id && shown && shown.animals) {
       for (var i = 0; i < shown.animals.length; i++) if (shown.animals[i].id === id) { animal = shown.animals[i]; break; }
     }
+    // (Named with any choice of it, not only as it arrives.)
+    var called = calledName(message);
+    if (id && called && target.called) target.called(id, called);
     if ((message.follow || message.arrival) && Ark.arkSeeIt) {
       Ark.arkSeeIt(target, {id: id, closeUp: Boolean(message.closeUp), follow: Boolean(message.follow), arrival: Boolean(message.arrival), name: calledName(message)}, animal, motion.matches, undefined, undefined, undefined, undefined, message.arrival ? toldArrival(id, "3d") : null);
       return;
@@ -1419,6 +1422,11 @@ window.AnimalDexArkStart = function () {
         var shownBefore = hostVisible;
         hostVisible = !(message.visible === false || message.value === false);
         document.body.classList.toggle("ark-host-hidden", !hostVisible);
+        // (Loaded ahead there was no safe area: what covers the top is measured again now it is shown, and once it has settled.)
+        if (hostVisible && raisedFor) {
+          raise(raisedFor);
+          setTimeout(function () { if (raisedFor) raise(raisedFor); }, 400);
+        }
         // Shown again with a read missed meanwhile: the Ark as it is now, once.
         if (!shownBefore && hostVisible && lastRead && Date.now() - lastRead >= refreshMs && document.visibilityState === "visible" && !(idleMs && Date.now() - lastActive >= idleMs)) read();
       }

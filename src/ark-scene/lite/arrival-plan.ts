@@ -9,6 +9,7 @@
  * Lengths are the model's own (its body about 1 long), times seconds from its start.
  */
 
+import {ARRIVAL_LIE_SECONDS, arrivalLiePhase} from "@/ark-scene/arrival-wait";
 import type {SwimStyle} from "@/ark-scene/locomotion/styles";
 import {swimPaces} from "@/ark-scene/locomotion/swim";
 
@@ -86,8 +87,9 @@ function afterwards(clips: StageClips, asleep: boolean): {done: number; plays: (
     if (!idle) return {done: 0, plays: () => []};
     if (!sleep) return {done: 0.6, plays: (t) => [loop(idle, t, 1)]};
     const stand = 1.5;
-    const down = clips.lie_down && sleep !== "sleep_one_leg" ? clips.lie_down.seconds : 0;
-    const settle = 0.6;
+    const down = clips.lie_down && sleep !== "sleep_one_leg" ? Math.max(clips.lie_down.seconds, ARRIVAL_LIE_SECONDS) : 0;
+    // (No way down of its own: a slow blend into its sleep.)
+    const settle = down ? 0.6 : 1.2;
     return {
         done: stand + down + settle,
         plays: (t) => {
@@ -95,7 +97,7 @@ function afterwards(clips: StageClips, asleep: boolean): {done: number; plays: (
             const since = t - stand;
             if (down && since < down) {
                 const w = clamp(since / FADE, 0, 1);
-                return [...(w < 1 ? [loop(idle, t, 1 - w)] : []), {name: "lie_down", phase: clamp(since / down, 0, 0.999), weight: w}];
+                return [...(w < 1 ? [loop(idle, t, 1 - w)] : []), {name: "lie_down", phase: clamp(arrivalLiePhase(0, since, clips.lie_down.seconds), 0, 0.999), weight: w}];
             }
             const asleepFor = since - down;
             const w = ease(clamp(asleepFor / settle, 0, 1));

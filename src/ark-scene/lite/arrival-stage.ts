@@ -336,26 +336,39 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const wide = box.max.x - box.min.x;
 
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
-        const width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
-        const {top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0);
-        const whole = above + height;
-        const aspect = width / height;
-        const camera = new PerspectiveCamera(26, aspect, 0.05, 60);
-        // (Framed in the clear part; the sky above it drawn too.)
-        if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
+        const camera = new PerspectiveCamera(26, 1, 0.05, 60);
         const tanV = Math.tan((camera.fov * Math.PI) / 360);
         const heading = -0.95; // from the left, a little toward the camera
         const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
         const flies = Boolean(useRig && rigFlies(useRig) && (profile.move === "fly" || profile.moves.includes("fly")));
-        const far = Math.max(across / (2 * tanV * aspect * 0.5), tall / (2 * tanV * (flies ? 0.38 : 0.52))) + long / 2;
         // (Sky over one that comes down out of it.)
         const middle = box.min.y + tall * (flies ? 1.05 : 0.5);
-        camera.position.set(0, middle + far * (water ? 0.06 : 0.17), far);
-        camera.lookAt(0, middle + tall * (water ? 0 : 0.06), 0);
+        let width = 0;
+        let above = 0;
+        let height = 0;
+        let whole = 0;
+        let far = 0;
+        let out = 0;
+        /** Framed in the clear part as the page is now, the sky above it drawn too. */
+        const frameUp = () => {
+            width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
+            ({top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0));
+            whole = above + height;
+            const aspect = width / height;
+            camera.aspect = aspect;
+            if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
+            else camera.clearViewOffset();
+            camera.updateProjectionMatrix();
+            far = Math.max(across / (2 * tanV * aspect * 0.5), tall / (2 * tanV * (flies ? 0.38 : 0.52))) + long / 2;
+            camera.position.set(0, middle + far * (water ? 0.06 : 0.17), far);
+            camera.lookAt(0, middle + tall * (water ? 0 : 0.06), 0);
+            camera.updateMatrixWorld();
+            out = (tanV * aspect * (far + long) + across * 0.6) / Math.abs(way.x);
+        };
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
-        const out = (tanV * aspect * (far + long) + across * 0.6) / Math.abs(way.x);
-
-        const plan = liteArrival({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
+        frameUp();
+        const wayIn = () => liteArrival({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
+        let plan = wayIn();
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
         undo.push(body.dispose);
@@ -366,8 +379,6 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const css = document.createElement("style");
         css.textContent = CSS;
         const canvas = document.createElement("canvas");
-        stage.style.setProperty("--arkl-stage-h", `${whole}px`);
-        canvas.style.height = `${whole}px`;
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", options.name);
         const label = document.createElement("div");
@@ -379,7 +390,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
         const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
         const low = water ? `#${deep.clone().lerp(new Color(WATER.deep), 0.35).getHexString()}` : `#${new Color(palette.ground[0]).lerp(new Color(palette.sky), 0.25).getHexString()}`;
-        stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
+        const backdrop = () => water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
 
         shut = () => stage.remove();
         const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: "low-power"});
@@ -442,8 +453,25 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         await compiling;
         if (disposed) return null;
         draw(plan.stopAt, 0);
-        head.set(0, box.max.y, 0).project(camera);
-        label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * whole) - 44, above + 10)}px`;
+        /** The stage's own size, its sky and its name's place, to the framing now. */
+        const setOut = () => {
+            stage.style.setProperty("--arkl-stage-h", `${whole}px`);
+            canvas.style.height = `${whole}px`;
+            stage.style.background = backdrop();
+            head.set(0, box.max.y, 0).project(camera);
+            label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * whole) - 44, above + 10)}px`;
+        };
+        setOut();
+        /** The safe area came (a page loaded ahead has none until it is shown), the panel moved, the phone turned: to that. */
+        const refit = () => {
+            const was = [width, above, height].join();
+            frameUp();
+            if ([width, above, height].join() === was) return;
+            if (!opened) plan = wayIn() ?? plan;
+            renderer.setSize(width, whole, false);
+            setOut();
+        };
+        let fitted = 0;
 
         let t = 0;
         let last = 0;
@@ -458,6 +486,10 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             if (!options.visible() || (opened && !seen)) {
                 last = 0;
                 return;
+            }
+            if (now - fitted > 250) {
+                fitted = now;
+                refit();
             }
             const dt = last ? (now - last) / 1000 : 0;
             // (Nothing begins, and nothing is said of it, before the stage is really there to see.)
@@ -481,6 +513,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             if (t > plan!.doneAt + LITE_STAGE_ALIVE) cancelAnimationFrame(frame);
         };
         return () => {
+            refit();
             options.open(stage);
             draw(0, 0);
             void stage.offsetHeight;

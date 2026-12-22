@@ -116,7 +116,7 @@ test("one too slow to come in within its time (a tortoise) keeps the plain entra
 
 function player(plan: EntrancePlan | {reason: string}) {
     const calls: string[] = [];
-    const now = {entry: {id: "a"} as {id: string} | null, free: true, ready: true, settled: true, moved: false};
+    const now = {entry: {id: "a"} as {id: string} | null, free: true, ready: true, settled: true, moved: false, later: true};
     const host: EntranceHost<{id: string}> = {
         find: () => now.entry,
         free: () => now.free,
@@ -125,6 +125,7 @@ function player(plan: EntrancePlan | {reason: string}) {
         plan: () => plan,
         wait: () => void calls.push("wait"),
         show: () => void calls.push("show"),
+        later: (_, was, by) => (now.later ? {...was, showAt: was.showAt + by, stopAt: was.stopAt + by, endAt: was.endAt + by} : null),
         release: () => void calls.push("release"),
         plain: (_, late, camera) => {
             calls.push(late ? "there" : "plain");
@@ -179,6 +180,40 @@ test("it sets off once the page draws smoothly, or after a while on a phone that
     assert.deepEqual(p.calls, [], "frames of 0.2 s");
     for (; t < SMOOTH_WAIT + 0.5; t += 0.2) p.entrance.step(t, t);
     assert.deepEqual(p.calls, ["wait", "show"]);
+});
+
+test("a stall while it comes in (its shaders built as it is first drawn) is not walked: it comes in that much later, all of it seen", () => {
+    const p = player(plan);
+    p.start();
+    p.run(0, ENTRANCE_SETTLE + 0.1);
+    assert.deepEqual(p.calls, ["wait", "show"]);
+    assert.equal(p.entrance.playing(), true);
+    const began = ENTRANCE_SETTLE + 0.1 + 3;
+    p.run(began, began + 0.1);
+    const state = p.entrance.state()!;
+    assert.ok(Math.abs(state.stopAt - (plan.stopAt + 3)) < 0.12, `stops ${state.stopAt}`);
+    assert.equal(state.stopped, false);
+    p.run(began + 0.15, state.stopAt + ENTRANCE_NAMED + 0.1);
+    assert.equal(p.entrance.playing(), false, "the rest of the page goes on once the camera eases back");
+    // (Its day has moved on meanwhile: as it was.)
+    const gone = player(plan);
+    gone.now.later = false;
+    gone.start();
+    gone.run(0, 1);
+    gone.run(4, 4.1);
+    assert.equal(gone.entrance.state()!.stopped, true);
+});
+
+test("a page standing still does not use up the wait for its body", () => {
+    const p = player(plan);
+    p.now.ready = false;
+    p.entrance.begin("a", 0);
+    p.run(0, 1);
+    p.run(ARRIVAL_WAIT_SECONDS + 5, ARRIVAL_WAIT_SECONDS + 6);
+    assert.deepEqual(p.calls, []);
+    p.now.ready = true;
+    p.run(ARRIVAL_WAIT_SECONDS + 6, ARRIVAL_WAIT_SECONDS + 7);
+    assert.deepEqual(p.calls.slice(0, 2), ["wait", "show"]);
 });
 
 test("nothing starts until its body is in, and never late", () => {

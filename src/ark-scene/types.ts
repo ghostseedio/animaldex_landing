@@ -588,6 +588,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * is then between the two, and a selected animal is framed whole in that part (`fitAboveCard`).
      */
     setViewInset: (bottomPixels: number, topPixels?: number) => void;
+    /** The person's own name for their animal, told by their app: over it on this screen only, for as long as the page is open. */
+    called?: (id: string, name: string) => void;
     /** The app's own panel over the page's foot (`ark:inset`), while the animal it came with is watched: framed clear of it, eased. 0: none. */
     setHostInset?: (bottomPixels: number, topPixels: number) => void;
     /** LOOK brief 4: how far the page's controls cover the view's top (CSS px); with no card open the view frames below them. */

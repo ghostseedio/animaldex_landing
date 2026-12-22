@@ -497,6 +497,8 @@ export type EntranceHost<E> = {
     release: (entry: E) => void;
     /** The plain entrance (its grow and ring), or, too late for one, simply there. `camera`: the view is still ours, so it goes to where the animal really is. */
     plain: (entry: E, late: boolean, camera?: boolean) => void;
+    /** The page stood still for `by` s while it came in: the same way in that much later, or null (its day has moved on). */
+    later?: (entry: E, plan: EntrancePlan, by: number) => EntrancePlan | null;
     /** The camera eases back a little, on it, and stays with it. */
     ease: (entry: E, plan: EntrancePlan) => void;
 };
@@ -517,7 +519,16 @@ export const SMOOTH_FRAMES = 10;
 export const SMOOTH_FRAME = 0.08;
 export const SMOOTH_WAIT = 4;
 
-type Run<E> = {id: string; entry: E; asked: number; last: number; smooth: number; could: number | null; plan: EntrancePlan | null; shown: boolean; stopped: boolean; eased: boolean; camera: boolean; told: EntranceTold | null};
+/**
+ * A frame that took longer than this (s) was a stall (its own shaders built as it is first drawn, a second and more on some
+ * phones): the time it took is not walked, or the walk is over before the picture moves again. Longer than the most: not made up for.
+ */
+export const STALL_SECONDS = 0.25;
+const STALL_MOST = 12;
+/** A frame's fair share of a stall (s). */
+const STALL_STEP = 0.05;
+
+type Run<E> = {tick: number; id: string; entry: E; asked: number; last: number; smooth: number; could: number | null; plan: EntrancePlan | null; shown: boolean; stopped: boolean; eased: boolean; camera: boolean; told: EntranceTold | null};
 
 /** One entrance at a time: the one the person came to watch. Costs one null check a frame while there is none. */
 export class ArrivalEntrance<E> {
@@ -531,13 +542,18 @@ export class ArrivalEntrance<E> {
     begin(id: string, now: number, told: EntranceTold | null = null): void {
         this.end();
         const entry = this.host.find(id);
-        if (entry) this.run = {id, entry, asked: now, last: now, smooth: 0, could: null, plan: null, shown: false, stopped: false, eased: false, camera: true, told};
+        if (entry) this.run = {id, entry, tick: now, asked: now, last: now, smooth: 0, could: null, plan: null, shown: false, stopped: false, eased: false, camera: true, told};
         else told?.("none");
     }
 
     /** The view is the entrance's: nothing else follows, clears or refits it. */
     holdsCamera(): boolean {
         return this.run !== null && this.run.camera;
+    }
+
+    /** Being watched as it comes in, until the camera eases back: nothing heavy is begun meanwhile. */
+    playing(): boolean {
+        return this.run !== null && this.run.plan !== null && !this.run.eased;
     }
 
     /** Its name waits until it has stopped. */
@@ -577,6 +593,16 @@ export class ArrivalEntrance<E> {
             this.reason = "something else has it";
             this.end();
             return;
+        }
+        const stood = now - r.tick;
+        r.tick = now;
+        // (Nor does the page's standing still count toward its waits.)
+        if (!r.plan && stood > STALL_SECONDS) {
+            r.asked += stood - STALL_STEP;
+        }
+        if (r.plan && !r.stopped && stood > STALL_SECONDS && stood < STALL_MOST) {
+            const later = this.host.later?.(r.entry, r.plan, stood - STALL_STEP);
+            if (later) r.plan = later;
         }
         if (!r.plan) {
             const body = this.host.ready(r.entry);

@@ -1,17 +1,16 @@
 /**
  * What covers the page's top in an app (CSS px): the phone's safe area (its notch) and the app's own bar (`?insetTop=`,
- * `--ark-inset-top`), added up as the page's own styles add them. Measured once for a width: a turn of the phone is another.
+ * `--ark-inset-top`), added up as the page's own styles add them. Read anew each time, never remembered: a page loaded
+ * ahead is in no window yet and has no safe area, which only comes with the moment it is shown.
  */
-let measured: {width: number; bar: string; px: number} | null = null;
+let probe: HTMLElement | null = null;
 
 export function topCover(): number {
-    const bar = getComputedStyle(document.documentElement).getPropertyValue("--ark-inset-top");
-    if (measured && measured.width === window.innerWidth && measured.bar === bar) return measured.px;
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:calc(env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))";
-    document.body.appendChild(probe);
-    const px = probe.getBoundingClientRect().height || Number.parseFloat(bar) || 0;
-    probe.remove();
-    measured = {width: window.innerWidth, bar, px};
-    return px;
+    if (!probe?.isConnected) {
+        probe = document.createElement("div");
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:0;height:calc(env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))";
+        document.body.appendChild(probe);
+    }
+    return probe.getBoundingClientRect().height;
 }
