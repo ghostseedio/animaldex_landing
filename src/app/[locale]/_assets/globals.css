@@ -735,6 +735,16 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 .ark-load-sheen { background: rgba(200, 250, 99, 0.2); }
 
 [data-ark-loading] [data-ark-runtime="loading"] { opacity: 0 !important; }
+/* And the live log (its LIVE chip stands in the same corner as the loading card's phone capsule: one lay on the other
+   until the opening animals were in). It comes back when the card goes. */
+[data-ark-loading] [data-ark-live="log"] { opacity: 0 !important; pointer-events: none; }
+
+/* The Ark's immersive full screen (an iPhone's Safari, where no element can go full screen: the world is fixed over
+   the page at z-80). The chat's panel, its bar and the "Asleep" notice are drawn on the page's body, under it: Talk
+   opened the chat behind the world. Above it while the world is immersive (FABLE-UX-PERF, 2026-12-22). */
+body:has([data-ark-full="immersive"]) [data-testid="ark-talk-panel"] { z-index: 82; }
+body:has([data-ark-full="immersive"]) .ark-talk-bar { z-index: 81; }
+body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"]) { z-index: 83; }
 
 /* The Talk front door's "to" line: a new animal fades in over 180 ms when
    the suggestion or a Change tap picks it (talk front door SPEC 4.3). */

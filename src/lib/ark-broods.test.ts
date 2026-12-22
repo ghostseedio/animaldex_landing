@@ -5,7 +5,7 @@ import {test} from "node:test";
 import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, fillBroodWords, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodUnlaid, arkBroodsDayAt, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {FIXTURE_ARK_DAY_SECONDS, rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
 import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, preLayRecipe, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
-import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
+import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, freshBroodRows, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
 import {decodeDriveClips} from "@/ark-scene/drive-clips";
 import {arkLiteFeedBroods, arkLiteFeedFromEvents} from "@/lib/ark-lite-feed";
 import {decodeArkEvents} from "@/lib/ark-life";
@@ -1143,4 +1143,61 @@ test("the drive-off clips: the list as the Blender lane writes it; a bad file or
     assert.deepEqual(list.get("mallard")!.clips.map((c) => [c.name, c.loop, c.moving, c.distance]), [["drive_charge", false, [0.1791, 0.3582], 0.2566], ["drive_mob", true, undefined, undefined]]);
     assert.equal(list.get("killdeer")!.clips[0].flight, true);
     assert.equal(decodeDriveClips({kind: "ark-power-clips", version: 1, species: {}}), null);
+});
+
+test("PERF: a brood out of the camera's reach that is doing nothing is stepped one frame in four; in reach, with no view, or in a recording: every frame", () => {
+    // (Tadpoles, nobody attending: specks within reach, nothing at all beyond it. The layer asks the model's plan once per
+    // brood stepped: counted through the plans handed to the world.)
+    let asked = 0;
+    const plans = new Proxy({"common-frog": "frog"} as Record<string, string>, {get: (target, key) => (key === "common-frog" ? (asked++, target[key]) : target[key as string])});
+    const w = world("high", true, plans);
+    w.layer.set(read(T0, [mallard({model_slug: "common-frog", name: "Common Frog", stage: "young", count: 300, start: 1200, stage_count: 600, care: "none", hold: null, carer: null, stage_ark_day: DAY})]), T0);
+    w.layout();
+    const far = {x: NEST.x + 1000, z: NEST.z};
+    const frames = (n: number, view: {x: number; z: number} | null, from: number) => {
+        const before = asked;
+        let specks = 0;
+        for (let i = 0; i < n; i++) specks += w.step(from + i / 60, view, 80).specks;
+        return {steps: asked - before, specks};
+    };
+    // In reach: every frame, drawn every frame.
+    const near = frames(8, {x: NEST.x, z: NEST.z}, T0 + 60);
+    assert.equal(near.specks, 8 * 20);
+    // Out of reach: the first frame steps it (its last step drew), finds nothing to do; from then one frame in four.
+    const first = frames(1, far, T0 + 61);
+    assert.equal(first.specks, 0);
+    const rested = frames(8, far, T0 + 62);
+    assert.equal(rested.specks, 0);
+    assert.equal(near.steps - rested.steps, (near.steps / 8) * 6, "two of eight frames");
+    // A recording: every frame.
+    w.layer.everyFrame = true;
+    assert.equal(frames(8, far, T0 + 63).steps, near.steps);
+    w.layer.everyFrame = false;
+    // No view (everywhere is in reach): every frame.
+    assert.equal(frames(8, null, T0 + 64).specks, 8 * 20);
+    // Back in reach: drawn within four frames, and every frame from the first it is stepped in.
+    frames(1, far, T0 + 65);
+    frames(4, far, T0 + 65.1);
+    const back = frames(4, {x: NEST.x, z: NEST.z}, T0 + 66);
+    assert.ok(back.specks >= 20, `drawn again within four frames (${back.specks})`);
+    assert.equal(frames(8, {x: NEST.x, z: NEST.z}, T0 + 67).specks, 8 * 20);
+});
+
+test("PERF: the brood read is asked again for a new brood row only, not for the same tick's rows coming back with every poll", () => {
+    const tick = [
+        {id: 501, kind: "brood_loss", at: "2026-12-22T02:10:00.290037Z", brood: {id: ID}},
+        {id: 502, kind: "courting", at: "2026-12-22T02:10:00.290037Z"},
+        {id: 503, kind: "meal", at: "2026-12-22T02:10:00.290037Z", brood: {id: ID, taken: 1}}
+    ];
+    const asked = new Set<string>();
+    assert.equal(freshBroodRows({events: tick}, asked), true, "a tick with brood rows: asked");
+    // (The events read answers from its cursor inclusive: the same rows again, every 12 s, until the next tick.)
+    for (let poll = 0; poll < 10; poll++) assert.equal(freshBroodRows({events: tick}, asked), false, "the same rows: not again");
+    assert.equal(freshBroodRows([{id: 504, kind: "courting", at: "2026-12-22T02:12:00Z"}], asked), false, "no brood row");
+    assert.equal(freshBroodRows({events: [...tick, {id: 505, kind: "brood_stage", at: "2026-12-22T02:12:00.1Z", brood: {id: ID}}]}, asked), true, "the next tick's");
+    assert.deepEqual(Array.from(asked).sort(), ["501", "503", "505"]);
+    // The controller asks through it, and for nothing else.
+    const controller = readFileSync(path.join(process.cwd(), "src/ark-scene/live/controller.ts"), "utf8");
+    assert.match(controller, /if \(freshBroodRows\(raw, this\.broodRowsAsked\)\) this\.broodsDue = Math\.min\(this\.broodsDue, performance\.now\(\) \+ BROODS_SOON_MS\);/);
+    assert.equal(controller.split("BROODS_SOON_MS").length - 1, 2, "defined, and used once");
 });

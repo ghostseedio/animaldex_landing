@@ -41,7 +41,7 @@ function Cycler({index, count, onStep, words}: {index: number; count: number; on
         </button>
     );
     return (
-        <div role="group" aria-label={arkAroundSay(words.focusCycleCount, {index: index + 1, count})} className="flex shrink-0 items-center" data-testid="ark-focus-cycle" data-index={index + 1} data-count={count}>
+        <div role="group" aria-label={arkAroundSay(words.focusCycleCount, {index: index + 1, count})} className="ms-auto flex shrink-0 items-center" data-testid="ark-focus-cycle" data-index={index + 1} data-count={count}>
             {chevron(-1, words.focusPrevious, "M12.5 4.5 7 10l5.5 5.5")}
             <span aria-live="polite" className="whitespace-nowrap text-center text-[12.5px] font-extrabold tabular-nums text-white/65">{arkAroundSay(words.focusCycleCount, {index: (index + 1).toLocaleString(), count: count.toLocaleString()})}</span>
             {chevron(1, words.focusNext, "M7.5 4.5 13 10l-5.5 5.5")}
@@ -152,15 +152,15 @@ export function ArkFocusSheet({subject, mobile, onTalk = null, onClose, cycle = 
                     </button>
                 </div>
                 {onTalk || (subject.captureId && listening) || (cycle && onStep) ? (
-                    <div className="mt-2.5 flex gap-2.5">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                         {onTalk ? (
-                            <button type="button" onClick={onTalk} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary-400 px-4 text-[14px] font-extrabold text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none" data-testid="ark-focus-talk">
+                            <button type="button" onClick={onTalk} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary-400 px-4 text-[14px] font-extrabold text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none" data-testid="ark-focus-talk">
                                 <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-4 3v-3H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z" /></svg>
                                 {words.focusTalk}
                             </button>
                         ) : null}
                         {subject.captureId && listening ? (
-                            <button type="button" onClick={order} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white/12 px-4 text-[14px] font-extrabold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none" data-testid="ark-focus-order">
+                            <button type="button" onClick={order} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white/12 px-4 text-[14px] font-extrabold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none" data-testid="ark-focus-order">
                                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
                                 {words.focusGiveOrder}
                             </button>

@@ -128,8 +128,10 @@ function CursorTrail({smoothnessCoefficient}: {smoothnessCoefficient: number}) {
                 position.x = pointer.x;
                 position.y = pointer.y;
             }
-            // One hit test per frame at most, however fast the pointer moves.
-            if (!pendingRead) {
+            // One hit test per frame at most, however fast the pointer moves; none during a drag (a button held): what
+            // is under the pointer is what was pressed, and on /ark the read forced a style pass every frame of a pan.
+            // The release reads once (`onUp`).
+            if (!pendingRead && event.buttons === 0) {
                 pendingRead = requestAnimationFrame(() => {
                     readTarget();
                     wake();
@@ -152,13 +154,21 @@ function CursorTrail({smoothnessCoefficient}: {smoothnessCoefficient: number}) {
             }
         };
 
+        // A drag let go: what is under the pointer now, once.
+        const onUp = (event: MouseEvent) => {
+            pointer = {x: event.clientX, y: event.clientY};
+            onScroll();
+        };
+
         document.addEventListener("mousemove", onMove, {passive: true});
+        document.addEventListener("mouseup", onUp, {passive: true});
         document.documentElement.addEventListener("mouseleave", onLeave);
         window.addEventListener("scroll", onScroll, {passive: true});
         return () => {
             cancelAnimationFrame(frame);
             cancelAnimationFrame(pendingRead);
             document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", onUp);
             document.documentElement.removeEventListener("mouseleave", onLeave);
             window.removeEventListener("scroll", onScroll);
         };

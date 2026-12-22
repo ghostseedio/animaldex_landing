@@ -1542,7 +1542,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // every harness's made-up meal and mating lay days in the past and nothing was acted.)
     let clockSet = false;
     // (A pinned shared clock, `pinArkClock`: a recorded event replayed at its own time, `replay/README.md`.)
-    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 && !clockSet ? arkNowMs() : clockAnchor + (arkNowMs() - clockAnchorReal) * clockScale);
+    // PERF (FABLE-UX-PERF, 2026-12-22): the shared clock is read once a drawn frame. The frame's poses asked it ~3,000 times
+    // (`worldMs`, `clockNow`: once or more an animal), each read a little later than the last: 2% of a laptop's main
+    // thread while panning, and every animal posed at its own moment. Now one moment a frame; outside a frame (0) as before.
+    let frameClockMs = 0;
+    const sharedNowMs = () => frameClockMs || arkNowMs();
+    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 && !clockSet ? sharedNowMs() : clockAnchor + (sharedNowMs() - clockAnchorReal) * clockScale);
     const hoursNow = () => pinnedHours ?? islandHours(worldMs(), ISLAND_OFFSET_HOURS);
     // The weather and tide, from the same clock unless pinned (`setEnvironment`).
     let pinnedEnvironment: LivePin | null = null;
@@ -2731,7 +2736,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const started = performance.now();
     /** The shared clock (seconds since 1970): the wall's, moving with the page's frames (the recorder's too). Breaths and depth cycles run on it. */
     // (LOCATION: the server's time too, `arkNowMs`: tanks, rooms, hangs and the sea's roamers are poses on it.)
-    const clockNow = () => arkNowMs() / 1000;
+    const clockNow = () => sharedNowMs() / 1000;
 
     // MARK: Labels
 
@@ -10238,6 +10243,19 @@ const walkOf = (slug: string): number => {
         }
 
         oceanShadows?.end(underwater); // p2 (ocean)
+        if (perf.on) {
+            // (`?perf=1` only, FABLE-UX-PERF: this frame's roster by what was done with it, for the measuring harness: all, past
+            // the render distance and skipped, posed, in the view, the town's.)
+            let seen = 0;
+            let tank = 0;
+            for (const c of candidates) {
+                if (c.visible) seen++;
+                if (c.entry.animal.island === "town") tank++;
+            }
+            let all = 0;
+            for (const _ of allEntries()) all++;
+            (globalThis as {__arkLoop?: unknown}).__arkLoop = {all, streamSkipped, candidates: candidates.length, visible: seen, town: tank};
+        }
         surfaceSigns?.end(epochNow, underwater); // SEA-SURFACE
         if (surfaceSigns) liveliness.waterSounds(surfaceSigns.takeSounds()); // PERF 12-04: their sounds (sound on)
         // The page's tap card says what the selected animal is doing now, from the same state.
@@ -16601,6 +16619,7 @@ const walkOf = (slug: string): number => {
                     }
                 });
                 layer.tier = tier;
+                layer.everyFrame = Boolean(options.recording); // (PERF: a recording steps every brood every frame, `LiveBroods.step`)
                 broods = {layer, draw, driveClips};
                 if (broodsRead) layer.set(broodsRead, worldMs() / 1000);
             })
@@ -17481,6 +17500,7 @@ const walkOf = (slug: string): number => {
     };
 
     const frame = (stamp?: number) => {
+        frameClockMs = 0; // (never a last frame's moment, whatever cut that frame short)
         if (disposed) return;
         // Runtime: hidden, the loop stops until visible again (onWake); idle-capped or warming shaders, this display frame is skipped.
         // (The animation frame's own time: the runtime reads the display's refresh rate off it.)
@@ -17505,6 +17525,7 @@ const walkOf = (slug: string): number => {
         }
         arkServerClock.markShown(); // (LOCATION: from now on a clock correction is slewed, never stepped)
         const startedAt = performance.now();
+        frameClockMs = arkNowMs(); // (one moment for the whole frame: `sharedNowMs`; let go at the frame's end)
         perf.begin(startedAt);
         frameErrors.begin();
         const frameDt = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 0.1) : 1 / 60;
@@ -17998,6 +18019,7 @@ const walkOf = (slug: string): number => {
         } catch (error) {
             frameErrors.note("pacing", error);
         }
+        frameClockMs = 0;
         perf.errors(frameErrors.end());
         perf.end(spent);
     };

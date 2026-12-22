@@ -285,11 +285,13 @@ export default function VoiceCallScreen({
                     </RoundButton>
                 </div>
 
-                {/* The animal. The floor and its shadow fade out instead of ending at an edge. */}
+                {/* The animal. The floor and its shadow fade out instead of ending at an edge.
+                    (FABLE-UX-PERF: 42% of the screen while there is room, and the one part that gives way: with captions on
+                    and a Warmup card up, a fixed 42% pushed the microphone and End off a 700 px screen, which cannot scroll.) */}
                 <div
-                    className="relative shrink-0"
+                    className="relative min-h-[96px]"
                     style={{
-                        height: "42%",
+                        flex: "0 1 42%",
                         WebkitMaskImage: "linear-gradient(to bottom, black 80%, transparent 100%)",
                         maskImage: "linear-gradient(to bottom, black 80%, transparent 100%)"
                     }}

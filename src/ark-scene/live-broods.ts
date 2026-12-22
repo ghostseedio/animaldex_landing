@@ -76,6 +76,8 @@ export const HATCH_ROCK = 0.9;
 const HATCH_GONE = 1.6;
 /** The hatchlings stay round the nest this long before the young systems have them (s). */
 const HATCH_STAY = 12;
+/** PERF (FABLE-UX-PERF): a brood out of the camera's reach that is doing nothing is stepped one frame in this many (`step`). */
+const FAR_EVERY = 4;
 /** The parent's way back onto its eggs after something else had it (s). */
 const SETTLE = 5;
 /** A recruit takes over its stand-in's place over this long (s); stand-ins wait for their recruits this long. */
@@ -250,6 +252,11 @@ type Live = {
     nestGround?: {at: BroodPlace; y: number};
     /** When something else last held its attending parent (s): it then walks back onto its eggs. */
     heldAt?: number;
+    /**
+     * PERF (FABLE-UX-PERF, 2026-12-22): its last step posed nobody, drew nothing and changed nothing (`step`). Such a brood
+     * out of the camera's reach is stepped one frame in `FAR_EVERY`.
+     */
+    quiet?: boolean;
     /** How many stand-ins it had when it ended with survivors (they wait for their recruits). */
     handing?: number;
     /** Which sex of its kind attends it (`broodCareSex`), worked out once; null: either. */
@@ -825,6 +832,8 @@ export class LiveBroods<E> {
     private unplaced = false;
     /** The frame (counted by `step`), for what is worked out once a frame (`attendant`). */
     private frame = 0;
+    /** A recording (the golden shots, the director's films): every brood is stepped every frame (`step`). */
+    everyFrame = false;
     private placeTried = -Infinity;
     /**
      * PERF 12-18: the nests last asked of `host.place` while it works their places out aside (it answered null), by
@@ -1436,12 +1445,33 @@ export class LiveBroods<E> {
      * One frame at `epoch` (s, the shared clock): the acts' poses, and what is drawn within `reach` metres of `view`
      * (the eggs and the specks are small: beyond it nothing of them could be seen).
      */
-    step(epoch: number, sink: BroodSink, view: Point | null, reach: number, still = false): void {
+    step(epoch: number, sinkIn: BroodSink, view: Point | null, reach: number, still = false): void {
         const h = this.host;
         this.now = epoch;
         this.frame++;
         this.view = view;
         this.reach = reach;
+        // PERF (FABLE-UX-PERF, 2026-12-22): what a brood's step did is counted (a pose asked for, anything drawn, a take
+        // sent, the roster changed), so one that did nothing can be told (`Live.quiet`, below).
+        let did = 0;
+        const sink: BroodSink = {
+            nest: (look, x, y, z, size, alpha) => {
+                did++;
+                sinkIn.nest(look, x, y, z, size, alpha);
+            },
+            egg: (look, x, y, z, size, roll, slug) => {
+                did++;
+                sinkIn.egg(look, x, y, z, size, roll, slug);
+            },
+            speck: (look, slug, x, y, z, yaw, length, scale) => {
+                did++;
+                sinkIn.speck(look, slug, x, y, z, yaw, length, scale);
+            },
+            nestling: (x, y, z, yaw, length, beg, scale) => {
+                did++;
+                sinkIn.nestling(x, y, z, yaw, length, beg, scale);
+            }
+        };
         if (this.unplaced && epoch - this.placeTried > 2) {
             this.placeTried = epoch;
             this.unplaced = false;
@@ -1456,6 +1486,7 @@ export class LiveBroods<E> {
         // (`still`: reduced motion. Everything is drawn as the record has it, the parent on its eggs; nothing is acted: no
         // raid's walk, no chase, no hatching or hand-over; what is taken or lost is simply gone at its time.)
         const pose = (entry: E | null, act: ActPose | null, moving = true): boolean => {
+            if (entry && act) did++;
             if (!entry || !act || (still && moving) || h.busy(entry)) return false;
             h.setAct(entry, act);
             acting.add(entry);
@@ -1465,7 +1496,7 @@ export class LiveBroods<E> {
         const speckCap = BROOD_SPECKS[this.tier];
         const feedNow = still ? null : this.feedSlots(epoch, view, reach);
         const fedNow = new Set<Live>();
-        this.broods.forEach((live) => {
+        const stepOne = (live: Live) => {
             const brood = live.brood;
             const nest = live.place;
             // LAYING-DELAY: its eggs inside the mother until the laying day; on the day they come one by one, as a clutch
@@ -1506,12 +1537,14 @@ export class LiveBroods<E> {
                         // The eaten one: the last of its drawn stand-ins when the take leaves fewer than are drawn; else one of the crowd.
                         const after = this.shown(live, epoch, "young") - act.loss.count;
                         act.prey = after < live.models ? arkBroodMemberId(brood.id, live.models - 1) : `${ARK_BROOD_MEMBER_PREFIX}${brood.id}:x${act.loss.id}`;
+                        did++;
                         h.addMeals([this.mealOf(live, act)]);
                     }
                     const at = act.prey ? h.catchAt(act.loss.hunter!.id, act.prey) : null;
                     if (at !== null && Math.abs(at - act.effectAt) > 0.01 && epoch < act.effectAt) act.effectAt = at;
                     if (at === null && act.sent && !still && epoch >= act.t0 + 1 && epoch < act.t0 + 3) {
                         // `live-meals` has no chase for it (a fox cannot follow ducklings onto the water): the take is a raid where the brood is.
+                        did++;
                         h.dropMeal(act.loss.hunter!.id, act.prey!);
                         const feed = clamp(act.loss.count * RAID_PER, RAID_FEED_MIN, RAID_FEED_MAX);
                         Object.assign(act, {kind: "raid", t0: epoch, effectAt: epoch + RAID_WALK + feed, span: feed});
@@ -1703,6 +1736,8 @@ export class LiveBroods<E> {
                     live.last.set(id, at);
                     continue;
                 }
+                // (A stand-in drawn now: where it is, is kept every frame; such a brood is never `quiet`.)
+                did++;
                 live.last.set(id, h.body(entry));
             }
             // Recruits: each takes its stand-in's place, then goes to its own.
@@ -1769,6 +1804,22 @@ export class LiveBroods<E> {
             // (A take apart of more than the stand-ins drawn: the rest of its members huddled at its place, going as it feeds.)
             const awaySpecks = Math.max(awayCount - awayModels - Math.max(awayTaken - awayModels, 0), 0);
             if (away && awaySpecks > 0) this.drawSpecks(live, plan, Math.min(awaySpecks, speckCap), Math.min(awaySpecks, speckCap), Infinity, still ? 0 : epoch, sink, away.at!);
+        };
+        // PERF (FABLE-UX-PERF, 2026-12-22): every brood was stepped every frame: 858 on the live Ark on 12-22, a handful of
+        // them within the camera's reach (80 to 170 m by tier), 6.7 % of a laptop's main thread while panning. A brood out
+        // of reach whose last step did nothing (no pose, nothing drawn, no take sent, no change to the roster), with no
+        // sitter and no drive-off, is stepped one frame in `FAR_EVERY`, each on its own frame. Everything it does is by the
+        // shared clock, so it does the same things up to three frames later, where nobody sees. Within reach, in an act,
+        // with no view given (`view` null: the tests, a still), and with `everyFrame` (a recording): every frame, as before.
+        const stagger = !still && !this.everyFrame && view !== null;
+        let index = 0;
+        this.broods.forEach((live) => {
+            index++;
+            if (stagger && live.quiet && live.place && (this.frame + index) % FAR_EVERY !== 0 && Math.hypot(live.place.x - view!.x, live.place.z - view!.z) >= reach) return;
+            const before = did;
+            const wasDirty = dirty;
+            stepOne(live);
+            live.quiet = did === before && dirty === wasDirty && !live.sitter && !live.drives?.size;
         });
         this.feeders = fedNow;
         // Whoever it posed last frame and not now: its own again.

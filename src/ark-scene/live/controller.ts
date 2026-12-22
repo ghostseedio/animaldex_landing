@@ -44,7 +44,7 @@ import {dormancyItems, dormancyText} from "@/ark-scene/live/dormancy-lines";
 import {escapeActs, escapeItems, escapeText} from "@/ark-scene/live/escape-lines";
 import {closeCallRow, closeCallText, heartsNotes, rescueItems, rescueText} from "@/ark-scene/live/hearts-lines";
 import {arkHeartsEscape, decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
-import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines"; // BROODS
+import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, freshBroodRows, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines"; // BROODS
 import {ARK_BROODS_OFF, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {arkBroodsStore} from "@/lib/ark-broods-store";
 import {cacheEventItems, cacheEventText, signatureCues, signatureEventItems, signatureEventText} from "@/ark-scene/live/signature-events"; // SIG-EVENTS: saved signature moves
@@ -282,6 +282,8 @@ export class ArkLive {
     private broodsNow: ArkBroodsRead = ARK_BROODS_OFF;
     private broodsDue = Infinity;
     private broodsReading = false;
+    /** BROODS: the brood rows (event ids) the read has been asked again for already (`broods`). */
+    private readonly broodRowsAsked = new Set<string>();
     private readonly lineText: (line: ArkLiveLine) => string;
     /** Which rule the server runs for a heart, from the events read (`heartsRules`): null until read, or from a server that does not say (today's rule). */
     private heartsRules: ArkHeartsRules | null = null;
@@ -509,8 +511,13 @@ export class ArkLive {
                 // (A scene without it: the log says it all the same.)
             }
         }
-        this.broodsDue = Math.min(this.broodsDue, performance.now() + BROODS_SOON_MS);
         const rows: Array<{id?: unknown; at?: unknown}> = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as {events?: unknown}).events) ? (raw as {events: Array<{id?: unknown; at?: unknown}>}).events : [];
+        // (FABLE-UX-PERF, 2026-12-22: the read is asked again only for a brood row not asked for before. The events read
+        // answers from its cursor inclusive, and a tick's rows share one time, so the newest tick's rows came back with
+        // every 12 s poll; with a brood's row among them, each poll asked for the whole brood read again 2.5 s later
+        // (1.9 MB for 858 broods, decoded and every brood placed anew): 77 reads in 10 minutes on the live page, where
+        // the rows change every two minutes.)
+        if (freshBroodRows(raw, this.broodRowsAsked)) this.broodsDue = Math.min(this.broodsDue, performance.now() + BROODS_SOON_MS);
         if (items.length) this.push(this.staying(items, (id) => Date.parse(String(rows.find((row) => row && `event:${String(row.id)}` === id)?.at ?? ""))));
     }
 
