@@ -410,7 +410,9 @@ export async function POST(request: Request) {
         ? null
         : takeAskTurn(request, viewer, {
             requestId: resolveAskRequestId(body.requestId),
-            payWithCredits: body.payWithCredits === true
+            payWithCredits: body.payWithCredits === true,
+            // The same id with a different question (or to a different animal) is a new message, not a free retry.
+            message: ["web", JSON.stringify(subject ?? null), typeof body.captureId === "string" ? body.captureId : null, question]
         });
     ratePending?.catch(() => undefined);
     const refund = async () => {

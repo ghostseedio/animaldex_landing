@@ -30,7 +30,8 @@ function safeRedirectTarget(next: string | undefined, locale: string) {
         return `/${locale}/app`;
     }
 
-    if (next.includes("://")) {
+    // A backslash, tab or line break makes the browser read the path as another site (/\evil.example).
+    if (next.includes("://") || /[\\\u0000-\u001f\u007f]/.test(next)) {
         return `/${locale}/app`;
     }
 

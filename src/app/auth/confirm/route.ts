@@ -6,6 +6,7 @@ import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {ensureAuthenticatedProfileRows} from "@/lib/supabase/auth-bootstrap";
 import {getSiteUrl} from "@/lib/site";
 import {AUTH_EVENT_COOKIE, AUTH_EVENT_COOKIE_OPTIONS, authEventFor, serializeAuthEvent} from "@/lib/auth-analytics";
+import {sanitizeNextPath} from "@/lib/safe-next-path";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,6 @@ export const dynamic = "force-dynamic";
  */
 
 const OTP_TYPES = new Set<EmailOtpType>(["magiclink", "email"]);
-
-function sanitizeNextPath(value: string | null) {
-    if (!value || !value.startsWith("/") || value.startsWith("//")) return "/app";
-    if (value.startsWith("/api/") || value.startsWith("/auth/")) return "/app";
-    return value;
-}
 
 export async function GET(request: Request) {
     const requestUrl = new URL(request.url);

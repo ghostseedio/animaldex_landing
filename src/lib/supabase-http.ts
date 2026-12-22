@@ -45,15 +45,16 @@ export function isSupabaseJwtKey(key: string | null | undefined) {
     return Boolean(trimmed && trimmed.startsWith("eyJ") && trimmed.length > 100);
 }
 
-/** Auth/session clients must use a JWT anon key, or service role on the server as fallback. */
+/**
+ * The key session and public clients sign in with: the public (anon / publishable) key, or nothing.
+ *
+ * It used to fall back to the SERVICE-ROLE key when the public key was missing or not a JWT. Every "signed-out" and
+ * "reader's own session" client is built with this key, and several routes call RPCs before any `getUser()`, so one
+ * missing or new-format env value would have run every visitor's request with full database rights, silently. A
+ * caller already treats null as "not configured"; that is the right failure.
+ */
 export function getSupabaseAuthKey() {
-    const anonKey = getSupabasePublicKey();
-
-    if (isSupabaseJwtKey(anonKey)) {
-        return anonKey;
-    }
-
-    return getSupabaseServiceKey();
+    return getSupabasePublicKey();
 }
 
 export function getSupabaseServerReadKey() {
