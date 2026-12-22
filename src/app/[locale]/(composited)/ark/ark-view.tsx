@@ -161,6 +161,7 @@ const ArkGuideHost = lazy(() => import("@/app/[locale]/(composited)/ark/ark-guid
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
+const ArkMineFaces = lazy(() => import("@/app/[locale]/(composited)/ark/ark-mine-faces"));
 /**
  * Every Talk on this page (the card's buttons, the 3D box's chat link, a herd's, Ark Lite's rows) comes here and opens the
  * site's ONE chat panel (`ask-animaldex-surface` mounts it; `components/ark/ark-talk-host.tsx` draws it): docked on the
@@ -1664,6 +1665,17 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                                     </button>
                                 </ArkToast>
+                            ) : null}
+
+                            {/* The reader's own animals, one tap away, while nothing else is open. */}
+                            {ready && snapshot && showMineToggle && !selected && !herd && !recoveringOpen && !replay && !watching && !steered ? (
+                                <Suspense fallback={null}>
+                                    <ArkMineFaces animals={snapshot.animals} words={words} locale={locale} onPick={(id) => sceneRef.current?.select(id)} onAll={() => {
+                                        setMineOnly(true);
+                                        window.location.hash = "";
+                                        window.location.hash = "ark-aboard";
+                                    }} />
+                                </Suspense>
                             ) : null}
 
                             {/* WATCH: the camera director (any touch of the view stops it too). Started from the toolbar's More menu; on
