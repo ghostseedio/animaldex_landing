@@ -118,7 +118,7 @@ export default function VoiceCallCards({finished, animalName, words, context, bu
     useEffect(() => () => voiceWarmup.end(), []);
     if (!words || (!warmup && cards.length === 0)) return null;
     return (
-        <div className="flex w-full gap-2.5 overflow-x-auto px-4 pb-1 pt-3" data-testid="voice-call-cards">
+        <div className="flex w-full shrink-0 snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 pt-3" data-testid="voice-call-cards">
             {warmup ? (
                 <CardFrame closeLabel={closeLabel} onClose={() => voiceWarmup.end()}>
                     <WarmupCard state={warmup} animalName={animalName} words={words} busy={busy} say={say} />
@@ -168,8 +168,8 @@ export default function VoiceCallCards({finished, animalName, words, context, bu
 /** A card's surface and a plain 44 px close at its corner (VOICE-LIVE's pattern: it always works). */
 function CardFrame({closeLabel, onClose, children}: {closeLabel: string; onClose: () => void; children: ReactNode}) {
     return (
-        <div className="relative shrink-0 pr-2 pt-2">
-            <div className="border border-white/10 bg-black/55 p-2.5 shadow-[0_8px_18px_rgba(0,0,0,0.35)] backdrop-blur-md" style={{borderRadius: "var(--r-inline)"}}>
+        <div className="relative shrink-0 snap-start pr-2 pt-2">
+            <div className="max-h-[38vh] overflow-y-auto overscroll-contain border border-white/10 bg-black/55 p-2.5 shadow-[0_8px_18px_rgba(0,0,0,0.35)] backdrop-blur-md" style={{borderRadius: "var(--r-inline)"}}>
                 {children}
             </div>
             <button

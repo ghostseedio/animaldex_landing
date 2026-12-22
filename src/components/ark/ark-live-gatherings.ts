@@ -150,6 +150,9 @@ export function startLiveGatherings(o: {scene: () => SceneLike | null; island: (
     let under = false;
 
     const list = async () => {
+        // (FABLE-UX-PERF: not from a tab nobody is looking at: the read went out six times a minute for every open tab,
+        // signed in or not. Back in view, read at once: `seen`.)
+        if (document.visibilityState !== "visible") return;
         const rows = await readLiveList(o.island());
         if (stopped) return;
         const now = Date.now();
@@ -174,6 +177,8 @@ export function startLiveGatherings(o: {scene: () => SceneLike | null; island: (
     };
     void list();
     const listTimer = window.setInterval(() => void list(), LIST_MS);
+    const seen = () => void list();
+    document.addEventListener("visibilitychange", seen);
     const timelineTimer = window.setInterval(() => void timelines(), TIMELINE_MS);
 
     const frame = window.setInterval(() => {
@@ -212,6 +217,7 @@ export function startLiveGatherings(o: {scene: () => SceneLike | null; island: (
 
     return () => {
         stopped = true;
+        document.removeEventListener("visibilitychange", seen);
         window.clearInterval(listTimer);
         window.clearInterval(timelineTimer);
         window.clearInterval(frame);

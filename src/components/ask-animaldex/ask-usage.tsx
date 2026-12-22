@@ -291,8 +291,9 @@ function AskUsagePanel({
             >
                 <div className="flex h-12 shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
                     <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-white">{labels.title}</h2>
-                    <button ref={closeRef} type="button" onClick={onClose} className="text-sm font-semibold text-ink-300 transition-colors hover:text-white">
-                        {labels.close}
+                    {/* (A cross, as every other sheet closes; the word stays its name. 44 px to tap.) */}
+                    <button ref={closeRef} type="button" onClick={onClose} aria-label={labels.close} title={labels.close} className="-me-2.5 grid h-11 w-11 shrink-0 place-items-center text-ink-300 transition-colors hover:text-white">
+                        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
                     </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto">
