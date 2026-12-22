@@ -1,0 +1,114 @@
+# The Ark render image (render-worker/Dockerfile): Playwright Chromium + ffmpeg + the Ark scene bundle, built at the
+# pushed sha and put in Artifact Registry (animaldex-android, asia-northeast3, repo ark-render). Lane RENDER-CLOUD.
+# Auth is Workload Identity Federation (no key anywhere): the provider only trusts this repo on main and render-cloud.
+# Run by hand:  gh workflow run render-image.yml -R ghostseedio/animaldex_landing --ref <branch>
+name: Build Ark render image
+
+on:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image to Artifact Registry (false: build and self-test only)"
+        type: boolean
+        default: true
+      sha:
+        description: "Build this commit (default: the branch's head). cloud-render.sh asks for the sha the Mac renders from."
+        type: string
+        default: ""
+  push:
+    # (CLOUD-RENDER: no build on every main push (a 1 GB image per scene change); cloud-render.sh dispatches a build for the
+    # sha it needs and reuses it while that sha's image exists. The lane branches still build on push.)
+    branches: [render-cloud, cloud-render-stage]
+    paths:
+      - "render-worker/**"
+      - "scripts/ark-story-director/**"
+      - "scripts/ark-render/**"
+      - "scripts/build-ark-bundle.mjs"
+      - "src/ark-scene/**"
+      - "package-lock.json"
+      - ".github/workflows/render-image.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: render-image-${{ github.ref }}-${{ inputs.sha }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: animaldex-android
+  REGION: asia-northeast3
+  REPO: ark-render
+  IMAGE: render
+  WIF_PROVIDER: projects/972222905962/locations/global/workloadIdentityPools/github/providers/landing
+  WIF_SA: ark-render-ci@animaldex-android.iam.gserviceaccount.com
+
+jobs:
+  build:
+    name: Build, self-test, push
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+
+      - id: auth
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+
+      - if: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
+        uses: google-github-actions/setup-gcloud@v2
+
+      - if: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Tags
+        id: meta
+        run: |
+          FULL="$(git rev-parse HEAD)"
+          SHORT="${FULL::12}"
+          BASE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${IMAGE}"
+          {
+            echo "full=${FULL}"
+            echo "short=${SHORT}"
+            echo "image=${BASE}:sha-${SHORT}"
+            echo "latest=${BASE}:latest-${GITHUB_REF_NAME//\//-}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: render-worker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.image }}
+          build-args: |
+            GIT_SHA=${{ steps.meta.outputs.full }}
+          cache-from: type=gha,scope=render-image
+          cache-to: type=gha,scope=render-image,mode=max
+          provenance: false
+
+      - name: Self-test (Chromium + WebGL2 on SwiftShader + ffmpeg)
+        run: |
+          docker run --rm --platform linux/amd64 "${{ steps.meta.outputs.image }}" node render-worker/selftest.mjs | tee selftest.json
+          grep -q '"ok":true' selftest.json
+
+      - name: Image size
+        run: docker image inspect "${{ steps.meta.outputs.image }}" --format 'size {{.Size}}'
+
+      - name: Push
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
+        run: |
+          docker push "${{ steps.meta.outputs.image }}"
+          docker tag "${{ steps.meta.outputs.image }}" "${{ steps.meta.outputs.latest }}"
+          docker push "${{ steps.meta.outputs.latest }}"
+          echo "pushed ${{ steps.meta.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
