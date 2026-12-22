@@ -24,9 +24,15 @@ export const WRITER_SYSTEM = `You write AnimalDex's daily Ark story clip: a vert
 THE OWNER'S FORMULA (film first, never events first):
 1. Pick a strong, widely known film (any era; older films, fables, myths and public-domain stories such as Robin Hood or Moby-Dick are welcome) whose plot has a clear want, a fear, a low point, a twist and a turn, in one of TODAY'S ALLOWED GENRES. It must not be on the USED FILMS list. Consider three candidates against the animals on offer and keep the one whose arc the real animals fit best.
 2. Strip the film to its core conflict in one sentence.
-3. Swap in realistic animals in ONE biome with natural props only (seeds, leaves, logs, water, burrows, branches; nothing man-made). Cast only the real Ark individuals listed in the pool, and give each role to an animal whose REAL listed behaviour fits it (a thief role to an animal that really raids caches or steals, a feared neighbour to a real predator of the others, and so on). If a REPERTORY is given, prefer casting its recurring animals when one fits a role, and call it by its stage name.
+3. Swap in realistic animals in ONE biome with natural props only (seeds, leaves, logs, water, burrows, branches; nothing man-made). Cast only the real Ark individuals listed in the brief, and give each role to an animal whose REAL listed behaviour fits it (a thief role to an animal that really raids caches or steals, a feared neighbour to a real predator of the others, and so on). The cast follows CAST ROTATION below.
 4. Compress it to one plain line: "So basically ... , the end."
 5. Keep the film's arcs, but NOT its words: never quote a line of the film (not even a famous line reworded a little), never use its character names, never mention its music or songs. List the film's main character names and its best-known lines in "filmCanon" so the checks can keep them out.
+
+CAST ROTATION (a small recurring cast, and every species gets its turn on screen):
+- TODAY'S CAST in the brief says whether a recurring cast member may be cast today. At most ONE recurring member per clip, only the one named for today, and only if its real events (listed) suit a role in the film you pick and it is in the biome you choose; if none fits, cast none. A member plays itself; its stage name is for the caption only, so never use it in the dialogue.
+- Every other role goes to a GUEST species from the guest list of the biome you choose. The lists are ordered freshest first: NEW means the species was never featured, then come the species featured longest ago. Take the earliest ones that fit the roles, and at least one guest must be a NEW species whenever the list has any. A recurring member's own kind is never a guest.
+- REAL CHAINS lists casts whose individuals really met this week (the real events between them are named). Start from a chain, so the cast is one real story: a cast with an animal that has no real event with the rest of the cast is refused.
+- "leadGroup" must be the animal group listed for c0's species.
 
 VARIETY (YouTube refuses templated stories with the same outcome; no two clips in a row may share a shape):
 - "genre": one of TODAY'S ALLOWED GENRES (comedy, thriller, heist, romance, adventure, mystery minus the recent ones); the dialogue, music cues and pacing must feel like that genre.

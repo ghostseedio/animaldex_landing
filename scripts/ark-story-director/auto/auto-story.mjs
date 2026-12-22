@@ -9,7 +9,9 @@
  *                sizes and stored lessons (public voyage snapshot + service-role reads)
  *   2 writer     one model call (claude -p, Opus 5.5): picks a strong film not used before (used-films.json), the owner's
  *                formula, an emotion map, natural eleven_v4 dialogue, the philosophical close, the end card; checked by
- *                code, repaired up to twice
+ *                code, repaired up to twice. CAST ROTATION (cast-rotation.mjs, owner 2026-12-22): at most one recurring cast
+ *                member (repertory.json, on by default; about one clip in three has none), every other role a guest species
+ *                chosen never-featured first from real chains; featured-species.json keeps the history and the coverage
  *   3 voice      render.mjs --prep-only: tts.py (ElevenLabs eleven_v4, one call a line, word timings), scene plan, shot list,
  *                sound kit; the length checked (40-60 s), the pauses retimed once if it is out
  *   4 probe      the stage opened with the cast: each rig's clips and size, a flat dry spot for the set
@@ -26,7 +28,8 @@
  *   8 queue      social-queue/ark-story/NNN-<slug>/ (caption.json in the poster's format), posted by the 19:00 WIB job
  *
  *   node --env-file=<landing .env> scripts/ark-story-director/auto/auto-story.mjs [--dry] [--day YYYY-MM-DD] [--force]
- *        [--run <dir>] [--zone <zone>] [--no-alert] [--until pool|write|voice|probe|direct]
+ *        [--run <dir>] [--zone <zone>] [--cast auto|member|guests] [--repertory <file>|none] [--no-alert]
+ *        [--until pool|write|voice|probe|direct]
  *   --dry: everything, but queued into social-queue/ark-story-dry/ (never posted) and no push.
  *   --regate --run <dir>: judge a finished run folder's film again with the current gate (no render, no queue, no state, no
  *        push); prints the verdict and writes <dir>/gate-regate.json.
@@ -37,6 +40,7 @@ import {appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFi
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {canonProblems, ENDINGS, GENRES, homageTitleProblems, judgeShotChecks, LEAD_GROUPS, LONG_CUT, MAX_FRAMING_SHOTS, SHORT_CUT, shortCutPlan, VARIETY_GAPS, varietyAvoid, varietyProblems} from "./gate-rules.mjs";
+import {captionProblems, castProblems, CAST_RULES, coverage, emptyFeatured, groupOfClass, indexPool, planDay, recordClip, seriesLines} from "./cast-rotation.mjs";
 import {ACT_STATES, ARCHETYPES, CAMERAS, CUES, DIRECTIONS, DIRECTOR_SYSTEM, ENDING_BEATS, FILM_BEATS, SFX, SHOT_KINDS, STAGE_ACTS, WRITER_SYSTEM} from "./prompts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,9 +75,12 @@ const HOMAGE = "An unofficial animal homage, not affiliated with the film. Inspi
 const END_CARD_SECONDS = 4.0;
 // (the clips queued to post, oldest first: {day, film, genre, zone, ending, leadGroup, leadSpecies}; the variety rules read it)
 const VARIETY_FILE = path.join(WORK, "variety-history.json");
-// (optional: the recurring cast, a JSON list [{individual, stageName, slug, zone, persona}]; --repertory <file> or
-// AUTO_STORY_REPERTORY; off unless given)
-const REPERTORY_FILE = arg("repertory", process.env.AUTO_STORY_REPERTORY ?? null);
+// (CAST-ROTATION, owner 2026-12-22: the recurring cast, a JSON list [{individual, stageName, slug, zone, persona}], is ON by
+// default: auto-story/repertory.json; --repertory <file> or AUTO_STORY_REPERTORY names another, "none" turns it off. A clip has
+// at most one member, about one in three has none: cast-rotation.mjs)
+const FEATURED_FILE = path.join(WORK, "featured-species.json");
+const REPERTORY_ARG = arg("repertory", process.env.AUTO_STORY_REPERTORY ?? null);
+const REPERTORY_FILE = ["none", "off"].includes(REPERTORY_ARG) ? null : REPERTORY_ARG ?? (existsSync(path.join(WORK, "repertory.json")) ? path.join(WORK, "repertory.json") : null);
 
 const dry = flag("dry");
 const day = arg("day", new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Jakarta"}));
@@ -193,10 +200,13 @@ async function buildPool() {
     const species = [...new Set(wild.map((a) => a.species_profile_id))];
     const traits = new Map();
     const lessons = new Map();
+    const groups = new Map();
     for (let i = 0; i < species.length; i += 120) {
         const part = species.slice(i, i + 120);
         for (const t of await rest(`voyage_species_traits?select=species_profile_id,adult_mass_kg&species_profile_id=in.${inList(part)}`)) traits.set(t.species_profile_id, t.adult_mass_kg === null ? null : Number(t.adult_mass_kg));
         for (const p of await rest(`species_behavior_principles?select=species_profile_id,principle_name,short_motto,core_lesson&species_profile_id=in.${inList(part)}`)) lessons.set(p.species_profile_id, p);
+        // (the animal group of each kind, for the lead group rule: mammal, bird, reptile, amphibian, fish, invertebrate)
+        for (const t of await rest(`species_taxonomy?select=species_profile_id,phylum,class_name,order_name&species_profile_id=in.${inList(part)}`)) groups.set(t.species_profile_id, groupOfClass(t.class_name, t.phylum, t.order_name));
     }
     // (the screen needs bodies a camera can hold beside each other: insects and the like are left out)
     const filmable = wild.filter((a) => (traits.get(a.species_profile_id) ?? 0) >= 0.012 && lessons.get(a.species_profile_id)?.principle_name);
@@ -226,7 +236,7 @@ async function buildPool() {
         const evs = per.get(a.id) ?? [];
         if (!evs.length) continue;
         const z = (zones[a.zone] ??= {});
-        const sp = (z[a.model_slug] ??= {slug: a.model_slug, speciesId: a.species_profile_id, name: a.name, massKg: traits.get(a.species_profile_id), lesson: {name: lessons.get(a.species_profile_id).principle_name, motto: lessons.get(a.species_profile_id).short_motto, core: lessons.get(a.species_profile_id).core_lesson}, individuals: []});
+        const sp = (z[a.model_slug] ??= {slug: a.model_slug, speciesId: a.species_profile_id, name: a.name, massKg: traits.get(a.species_profile_id), group: groups.get(a.species_profile_id) ?? null, lesson: {name: lessons.get(a.species_profile_id).principle_name, motto: lessons.get(a.species_profile_id).short_motto, core: lessons.get(a.species_profile_id).core_lesson}, individuals: []});
         const counts = {};
         for (const e of evs) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
         const examples = evs.slice(0, 8).map((e) => {
@@ -240,13 +250,27 @@ async function buildPool() {
     }
     const out = {};
     const rep = repertory();
+    const withMember = new Map();
+    for (const e of events) {
+        if (rep.has(e.animal_id) && e.other_animal_id) withMember.set(e.other_animal_id, (withMember.get(e.other_animal_id) ?? 0) + 1);
+        if (rep.has(e.other_animal_id) && e.animal_id) withMember.set(e.animal_id, (withMember.get(e.animal_id) ?? 0) + 1);
+    }
     for (const [z, spp] of Object.entries(zones)) {
         // (the three busiest individuals of a kind, and any repertory animal of it, under its stage name)
-        const list = Object.values(spp).map((s) => ({...s, individuals: s.individuals.sort((a, b) => b.score - a.score).filter((i, k) => k < 3 || rep.has(i.id)).map(({score, ...i}) => (rep.has(i.id) ? {...i, repertory: rep.get(i.id).stageName, persona: rep.get(i.id).persona ?? null} : i))}));
+        // (CAST-ROTATION: and up to three more that really had events with a recurring member, so a member's own neighbours can be cast)
+        const kept = (inds) => {
+            const sorted = inds.sort((a, b) => b.score - a.score);
+            const rest = sorted.slice(3);
+            const partners = rest.filter((i) => !rep.has(i.id) && withMember.has(i.id)).sort((a, b) => withMember.get(b.id) - withMember.get(a.id)).slice(0, 3);
+            return [...sorted.slice(0, 3), ...rest.filter((i) => rep.has(i.id)), ...partners];
+        };
+        const list = Object.values(spp).map((s) => ({...s, individuals: kept(s.individuals).map(({score, ...i}) => (rep.has(i.id) ? {...i, repertory: rep.get(i.id).stageName, persona: rep.get(i.id).persona ?? null} : i))}));
         out[z] = list.sort((a, b) => b.individuals.reduce((n, i) => n + Object.values(i.counts).reduce((x, y) => x + y, 0), 0) - a.individuals.reduce((n, i) => n + Object.values(i.counts).reduce((x, y) => x + y, 0), 0));
     }
     const bringers = Object.fromEntries(filmable.map((a) => [a.id, [...new Set([a.brought_by?.label, ...(a.bringers ?? []).map((b) => b.label)].filter(Boolean).map((l) => String(l).replace(/^@/, "")))]]));
-    const pool = {at: new Date().toISOString(), zones: out, bringers, events: Object.fromEntries(events.map((e) => [e.id, {kind: e.kind, at: e.at, animal: e.animal_id, other: e.other_animal_id}]))};
+    // (the live Ark's species, for the coverage number: the wild species, those that could ever be staged, those in a chain this week)
+    const liveArk = {wild: new Set(snap.animals.filter((a) => a.island === "wild").map((a) => a.species_profile_id)).size, storyable: new Set(filmable.map((a) => a.species_profile_id)).size, withEvents: new Set(Object.values(out).flatMap((l) => l.map((s) => s.slug))).size, allIslands: new Set(snap.animals.map((a) => a.species_profile_id)).size};
+    const pool = {at: new Date().toISOString(), liveArk, zones: out, bringers, events: Object.fromEntries(events.map((e) => [e.id, {kind: e.kind, at: e.at, animal: e.animal_id, other: e.other_animal_id}]))};
     writeJSON(file, pool);
     log(`pool: ${Object.entries(out).map(([z, l]) => `${z} ${l.length}`).join(", ")} species; ${events.length} events`);
     return pool;
@@ -256,10 +280,26 @@ async function buildPool() {
 function repertory() {
     if (!REPERTORY_FILE) return new Map();
     const list = readJSON(path.resolve(REPERTORY_FILE), []);
-    return new Map(list.filter((r) => r?.individual && r?.stageName).map((r) => [r.individual, r]));
+    return new Map(list.filter((r) => r?.individual && r?.stageName && !r.retired).map((r) => [r.individual, r]));
 }
 const varietyHistory = () => readJSON(VARIETY_FILE, []);
-const varietyOf = (s) => ({genre: s.genre, zone: s.zone, ending: s.ending, leadGroup: s.leadGroup, leadSpecies: (s.cast ?? []).find((c) => c.key === "c0")?.slug ?? null});
+const featuredNow = () => readJSON(FEATURED_FILE, null) ?? emptyFeatured();
+// (the clip's variety record: the rotated keys, plus who was in it: the recurring member's stage name and every kind cast)
+const varietyOf = (s) => {
+    const rep = repertory();
+    return {genre: s.genre, zone: s.zone, ending: s.ending, leadGroup: s.leadGroup, leadSpecies: (s.cast ?? []).find((c) => c.key === "c0")?.slug ?? null,
+        members: (s.cast ?? []).filter((c) => rep.has(c.individual)).map((c) => rep.get(c.individual).stageName), cast: (s.cast ?? []).map((c) => c.slug)};
+};
+// (CAST-ROTATION: today's plan from the pool, the repertory, the posted clips and the featured species; the same inputs give the
+// same plan, so a resumed run and its checks agree. cast-plan.json in the run folder is the audit copy.)
+function todaysPlan(pool) {
+    const rep = repertory();
+    const history = varietyHistory();
+    const featured = featuredNow();
+    const index = indexPool(pool);
+    const plan = planDay({pool, rep, history, featured, day, mode: arg("cast", "auto"), zone: arg("zone", null), index});
+    return {plan, ctx: {rep, featured, history, day, rules: CAST_RULES, index}};
+}
 
 // ------------------------------------------------------------------ used films
 const usedFile = path.join(WORK, "used-films.json");
@@ -280,7 +320,7 @@ function usedFilms() {
 }
 
 // ------------------------------------------------------------------ 2. the writer
-function checkScript(s, pool, used, history = []) {
+function checkScript(s, pool, used, history = [], castPlan = null) {
     const errs = [];
     const usedSet = new Set(used.map((u) => norm(u.film)));
     if (!s?.film?.title) errs.push("film.title missing");
@@ -306,6 +346,12 @@ function checkScript(s, pool, used, history = []) {
         if (!ev.length) errs.push(`${c.key}: realEvents must list at least one real event id of that individual`);
     }
     if (new Set(cast.map((c) => c.slug)).size !== cast.length) errs.push("one individual per species");
+    // (CAST-ROTATION: at most one recurring member, guests from today's freshest-first lists, one real chain, a true lead group)
+    if (castPlan) {
+        errs.push(...castProblems(cast, s.zone, castPlan.plan, castPlan.ctx));
+        const leadSp = zone?.find((x) => x.slug === cast.find((c) => c.key === "c0")?.slug);
+        if (leadSp?.group && LEAD_GROUPS.includes(s.leadGroup) && s.leadGroup !== leadSp.group) errs.push(`leadGroup "${s.leadGroup}" is not c0's animal group (${leadSp.slug} is a ${leadSp.group}): set leadGroup "${leadSp.group}"`);
+    }
     // (DAILY-STORY-SAFE: genre, ending and the lead's group rotate; the homage title; the film's own words kept out)
     if (!GENRES.includes(s.genre)) errs.push(`genre "${s.genre}": one of ${GENRES.join(", ")}`);
     if (!ENDINGS.includes(s.ending)) errs.push(`ending "${s.ending}": one of ${ENDINGS.join(", ")}`);
@@ -378,27 +424,38 @@ async function write(pool, fix = null) {
     const used = usedFilms();
     const history = varietyHistory();
     const avoid = varietyAvoid(history);
-    const recentZones = used.filter((u) => u.zone).slice(-2).map((u) => u.zone);
-    // (biomes the stage films well first: open ground and good light; the rainforest's canopy is dark and its plants crowd
-    // the lens; the last biome used goes to the back)
-    const FILMABLE = ["woodland", "grassland", "river_lake", "wetland", "desert", "seashore", "mountains", "rainforest"];
-    // (the biomes of the last VARIETY_GAPS.zone posted clips are left out while another biome can be filmed)
-    const candidates = Object.keys(pool.zones).filter((z) => pool.zones[z].length >= 4);
-    const fresh = candidates.filter((z) => !avoid.zone.includes(z));
-    const zones = arg("zone", null) ? [arg("zone")] : (fresh.length ? fresh : candidates).sort((a, b) => (recentZones.slice(-1).includes(a) ? 1 : 0) - (recentZones.slice(-1).includes(b) ? 1 : 0) || FILMABLE.indexOf(a) - FILMABLE.indexOf(b)).slice(0, 2);
-    if (!zones.length) throw new Skipped("no land biome has four filmable kinds with real story events this week");
-    const offer = Object.fromEntries(zones.map((z) => [z, pool.zones[z].slice(0, 26).map((s) => ({slug: s.slug, name: s.name, massKg: s.massKg, lesson: `${s.lesson.name}: ${s.lesson.motto ?? s.lesson.core ?? ""}`, individuals: s.individuals}))]));
-    const example = readJSON(path.join(here, "examples", "home-alone-cut.json"));
+    // (CAST-ROTATION: the biomes offered, the member of the day if any, the guest species freshest first, the real chains. The
+    // biome rule stays the stage's: the recently used biomes rest while another can be filmed, the stage's favourite order.)
+    const cast = todaysPlan(pool);
+    const plan = cast.plan;
+    writeJSON(path.join(run, "cast-plan.json"), {day, mode: plan.mode, reason: plan.reason, member: plan.member ? {stageName: plan.member.stageName, zone: plan.member.zone, slug: plan.member.slug} : null, zones: plan.zones, shape: plan.shape,
+        perZone: Object.fromEntries(plan.zones.map((z) => [z, {guests: plan.perZone[z].offer.map((g) => `${g.slug}${g.status.new ? " (NEW)" : ` (${g.status.last})`}`), chains: (z === plan.member?.zone ? plan.perZone[z].memberChains : plan.perZone[z].chains).map((c) => c.cast.map((x) => x.stageName ?? x.slug).join(" + "))}]))});
+    log(`cast plan: ${plan.mode}${plan.member ? ` (${plan.member.stageName})` : plan.reason ? ` (${plan.reason})` : ""}; biomes ${plan.zones.join(", ") || "none"}`);
+    if (!plan.zones.length) throw new Skipped("no land biome has a real chain of filmable guest species this week");
+    const zones = plan.zones;
+    const brief = (sp) => ({slug: sp.slug, name: sp.name, group: sp.group ?? null, massKg: sp.massKg, lesson: sp.lesson, individuals: sp.individuals});
+    const offer = Object.fromEntries(zones.map((z) => [z, plan.perZone[z].offer.map((s) => ({...brief({...s, lesson: `${s.lesson.name}: ${s.lesson.motto ?? s.lesson.core ?? ""}`}), status: s.status.new ? "NEW" : `featured ${s.status.last}`}))]));
+    const chains = Object.fromEntries(zones.map((z) => [z, (z === plan.member?.zone ? plan.perZone[z].memberChains : plan.perZone[z].chains).slice(0, 8).map((c) => ({cast: c.cast, links: c.links}))]));
+    const memberEntry = plan.member ? (() => {
+        const sp = pool.zones[plan.member.zone].find((x) => x.slug === plan.member.slug);
+        return {stageName: plan.member.stageName, biome: plan.member.zone, persona: plan.member.persona, species: brief({...sp, lesson: `${sp.lesson.name}: ${sp.lesson.motto ?? sp.lesson.core ?? ""}`, individuals: sp.individuals.filter((i) => i.id === plan.member.individual)})};
+    })() : null;
+    const castNote = plan.mode === "member" && memberEntry
+        ? `TODAY'S CAST: the recurring cast member ${memberEntry.stageName} MAY be cast, only in the ${memberEntry.biome} biome and only if its real events fit a role in your film (otherwise cast none): ${JSON.stringify(memberEntry)}\nEvery other role is a guest species.\n`
+        : `TODAY'S CAST: no recurring cast member today (every role is a guest species)${plan.reason ? `: ${plan.reason}` : ""}.\n`;
     const allowed = (all, recent) => all.filter((x) => !recent.includes(x));
-    const repNote = [...repertory().values()].length ? `REPERTORY (recurring Ark animals; in the pool they carry "repertory": their stage name): ${JSON.stringify([...repertory().values()].map((r) => ({stageName: r.stageName, individual: r.individual, slug: r.slug, persona: r.persona ?? null})))}\n` : "";
+    const example = readJSON(path.join(here, "examples", "home-alone-cut.json"));
     const user = `USED FILMS (never pick these): ${JSON.stringify(used.map((u) => u.film))}
 TODAY'S ALLOWED GENRES: ${allowed(GENRES, avoid.genre).join(", ")}
 TODAY'S ALLOWED ENDINGS: ${allowed(ENDINGS, avoid.ending).join(", ")}
 LEAD ANIMAL GROUP: not ${avoid.leadGroup.join(" or ") || "(any)"}; LEAD SPECIES: not ${avoid.leadSpecies.join(", ") || "(any)"}
 THE LAST CLIPS (oldest first; today's must differ): ${JSON.stringify(history.slice(-Math.max(...Object.values(VARIETY_GAPS))).map((h) => ({film: h.film, genre: h.genre, zone: h.zone, ending: h.ending, leadGroup: h.leadGroup, leadSpecies: h.leadSpecies})))}
-${repNote}
-THE POOL: real wild Ark individuals by biome, with their real story events of the last six days (kind, when, whom with; ids are event ids):
+${castNote}SUGGESTED SHAPE (follow it when the film you pick can; any allowed value is fine): genre ${plan.shape.genre}, ending ${plan.shape.ending}.
+GUEST SPECIES by biome, freshest first (status NEW = never featured; then the species featured longest ago); their real individuals with their real story events of the last six days (kind, when, whom with; ids are event ids):
 ${JSON.stringify(offer)}
+
+REAL CHAINS by biome (casts whose individuals really had events together this week, freshest first; cast one of them, or a cast of your own whose animals all have real events with each other):
+${JSON.stringify(chains)}
 
 A WORKED EXAMPLE the owner approved (Home Alone, posted 2026-12-20; its format, length, title and ending differ from yours: follow YOUR output format and today's rules):
 ${JSON.stringify({film: example.film, coreConflict: example.coreConflict, animalSwap: example.animalSwap, logline: example.logline, hookText: example.hookText, feeling: example.feeling, cast: example.cast.map((c) => ({key: c.key, name: c.name, role: c.role, performance: c.performance})), beats: example.beats.map((b) => ({filmBeat: b.filmBeat, feel: b.feel, cue: b.cue, whatHappens: b.whatHappens, camera: b.camera, focus: b.focus.key, with: b.with?.key ?? null, marker: b.marker, slowmo: b.slowmo, sfx: b.sfx, lines: b.lines})), turnBeat: example.turnBeat, end: example.end})}
@@ -407,7 +464,7 @@ Write today's clip. Answer with the JSON object only.`;
     // (a fix from a later step, e.g. the cast's drawn sizes: the last script sent back with what to change)
     let script = fix ? model("writer-fix", WRITER_SYSTEM, `${user}\n\nYOUR LAST ANSWER:\n${JSON.stringify(fix.script)}\n\nIt cannot be filmed as cast; fix this and answer with the whole corrected JSON object only:\n- ${fix.errs.join("\n- ")}`) : model("writer", WRITER_SYSTEM, user);
     for (let round = 1; ; round++) {
-        const {errs, est, chars, shortEst} = checkScript(script, pool, used, history);
+        const {errs, est, chars, shortEst} = checkScript(script, pool, used, history, cast);
         log(`writer round ${round}: "${script?.film?.title}" (${script?.genre}, ${script?.ending}) in ${script?.zone}, est ${est.toFixed(1)} s (short ${shortEst.toFixed(1)} s), ${chars} chars${errs.length ? `; problems: ${errs.join(" | ")}` : ": ok"}`);
         if (!errs.length) break;
         if (round > 2) throw new Held(`the script failed its checks three times: ${errs.slice(0, 4).join("; ")}`);
@@ -428,6 +485,11 @@ function cutOf(script, pool) {
     const castOut = script.cast.map((c) => ({key: c.key, name: sp(c.slug).name, slug: c.slug, role: c.role, speciesId: sp(c.slug).speciesId, individual: c.individual, count: 1, owners: [], speaks: c.speaks,
         voice: c.speaks ? {provider: "elevenlabs", voiceId: null, archetype: c.archetype, fallbackGoogle: null} : null, performance: c.performance, realEvents: c.realEvents}));
     const ind = (key) => script.cast.find((c) => c.key === key)?.individual;
+    // (CAST-ROTATION: the recurring member by its stage name with how often it was on before, every other kind a guest, new or not)
+    const rep = repertory();
+    const featured = featuredNow();
+    const members = script.cast.filter((c) => rep.has(c.individual)).map((c) => ({stageName: rep.get(c.individual).stageName, individual: c.individual, slug: c.slug, name: sp(c.slug).name, times: featured.members?.[rep.get(c.individual).stageName]?.times ?? 0}));
+    const guests = script.cast.filter((c) => !rep.has(c.individual)).map((c) => ({slug: c.slug, name: sp(c.slug).name, new: !featured.species?.[c.slug]}));
     return {
         version: 2,
         mode: "film-first",
@@ -437,6 +499,8 @@ function cutOf(script, pool) {
         ending: script.ending,
         leadGroup: script.leadGroup,
         variety: varietyOf(script),
+        members,
+        guests,
         endCardSeconds: END_CARD_SECONDS,
         cta: `Talk to this ${ownerSp.name} in AnimalDex`,
         feeling: script.feeling,
@@ -680,6 +744,10 @@ function gate(cut, caption) {
     else problems.push("no filmCanon (the film's names and lines to keep out)");
     if (cut.variety) problems.push(...varietyProblems(cut.variety, varietyHistory().filter((h) => h.slug !== caption.slug)));
     else problems.push("no variety record (genre, biome, ending)");
+    // (CAST-ROTATION: at most one recurring member; the caption names it by its stage name, the guests by species, and no one else)
+    if ((cut.members ?? []).length > 1) problems.push(`cast: ${cut.members.length} recurring members in one clip (at most one)`);
+    const stageNames = [...repertory().values()].map((r) => r.stageName);
+    for (const [p, text] of Object.entries(caption.captions)) problems.push(...captionProblems(text, cut.members ?? [], cut.guests ?? [], stageNames).map((x) => `${p} ${x}`));
     const plan = readJSON(path.join(rd, "scene-plan.json"));
     const lum = [];
     for (let i = 0; i < 10; i++) lum.push(lumaAt(story, (plan.body * (i + 0.5)) / 10));
@@ -733,7 +801,8 @@ const tag = (s) => "#" + String(s).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).ma
 function captionOf(cut, slug, bringers) {
     const species = cut.cast.filter((c) => c.role !== "extra").map((c) => c.name);
     const tags = [...new Set(species.map(tag))].join(" ");
-    const body = `${cut.logline}\n\n${cut.end.species}: ${cut.end.lessonName}. ${cut.end.lessonLine}\n\nInspired by real Ark behaviour: in the AnimalDex Ark ${cut.captionNote.replace(/^in the animaldex ark\s*/i, "").replace(/\.$/, "")}. ${HONEST}\n${HOMAGE}\n${MOTTO}`;
+    const series = seriesLines(cut.members ?? [], cut.guests ?? []);
+    const body = `${cut.logline}\n\n${series.length ? `${series.join(" ")}\n\n` : ""}${cut.end.species}: ${cut.end.lessonName}. ${cut.end.lessonLine}\n\nInspired by real Ark behaviour: in the AnimalDex Ark ${cut.captionNote.replace(/^in the animaldex ark\s*/i, "").replace(/\.$/, "")}. ${HONEST}\n${HOMAGE}\n${MOTTO}`;
     const cta = `Talk to this ${cut.end.species} in AnimalDex`;
     const seconds = (f) => (existsSync(path.join(rd, f)) ? +probeSeconds(path.join(rd, f)).toFixed(1) : null);
     // (two cuts of one render: the short one for YouTube Shorts and Instagram Reels, the full one for TikTok)
@@ -753,6 +822,7 @@ function captionOf(cut, slug, bringers) {
         // audience is general, ~/AnimalDex-work/reports/audience-rationale.md)
         syntheticMedia: true, madeForKids: false, audience: "general",
         genre: cut.genre ?? null, ending: cut.ending ?? null, variety: cut.variety ?? null,
+        members: (cut.members ?? []).map((m) => m.stageName), guests: (cut.guests ?? []).map((g) => g.slug), newSpecies: (cut.guests ?? []).filter((g) => g.new).map((g) => g.slug),
         tiktok: {privacyLevel: "PUBLIC_TO_EVERYONE", madeWithAi: true, allowComment: true, allowDuet: true, allowStitch: true, brandContent: false, brandOrganic: false},
         cutId: null, uploaded: null, end: cut.end, eventIds: cut.eventIds,
         approved: dry ? null : `automatic quality gate ${day} (owner 2026-12-20: story clips post automatically)`, heldFor: null, enqueuedAt: new Date().toISOString(),
@@ -907,9 +977,20 @@ async function main() {
     }
     const queued = place(dry ? "ark-story-dry" : "ark-story", dry ? `DRY-${slug}` : name, caption);
     writeJSON(path.join(queued, "gate.json"), verdict);
-    // (the variety history counts the clips that will post)
-    if (!dry) writeJSON(VARIETY_FILE, [...varietyHistory(), {day, film: cut.film.title, slug, ...cut.variety}]);
-    await finish("queued", {slug, film: cut.film.title, zone: cut.zone, path: queued, seconds: verdict.seconds});
+    // (the variety history and the featured species count the clips that will post: who was on, what is new, the coverage)
+    let cov = null;
+    if (!dry) {
+        const rep = repertory();
+        const rec = recordClip(varietyHistory(), featuredNow(), {day, film: cut.film.title, slug, ...cut.variety,
+            cast: cut.cast.map((c) => ({slug: c.slug, name: c.name, speciesId: c.speciesId, ...(rep.has(c.individual) ? {stageName: rep.get(c.individual).stageName} : {})}))});
+        cov = coverage(rec.featured, pool.liveArk, new Date().toISOString());
+        rec.featured.coverage = cov;
+        writeJSON(VARIETY_FILE, rec.history);
+        writeJSON(FEATURED_FILE, rec.featured);
+        ledger({kind: "cast", members: cut.variety.members, newSpecies: rec.newSpecies, coverage: cov});
+        log(`featured: ${rec.newSpecies.length} new species today (${rec.newSpecies.join(", ") || "none"}); coverage ${cov.featured} of ${cov.liveArk ?? "?"} live Ark species${cov.pct !== null ? ` (${cov.pct}%)` : ""}`);
+    }
+    await finish("queued", {slug, film: cut.film.title, zone: cut.zone, path: queued, seconds: verdict.seconds, members: cut.variety.members, guests: (cut.guests ?? []).map((g) => g.slug), coverage: cov});
     log(`QUEUED ${queued}`);
 }
 
