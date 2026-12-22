@@ -121,7 +121,7 @@ export function steererName(who: {label: string; named: boolean}): string | null
 
 /** A remote's card words in English (`ark.steer.remote`; the reader's language by `applyRemoteWords`). */
 export const REMOTE_WORDS = {
-    line: "Steered by {name} · {doing}",
+    line: "Being guided by {name} · {doing}",
     /** Animal Bond (lane bond-live): an autopilot session's line, its intent's words and never a name ("Heading to water · Walking"). */
     goalLine: "{goal} · {doing}",
     goals: {rest: "Heading home", hide: "Heading for cover", go_to_water: "Heading to water", join_group: "Heading to its group", build_nest: "Heading to its nest"} as Record<AutopilotIntent, string>,

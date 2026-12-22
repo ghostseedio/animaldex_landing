@@ -91,6 +91,9 @@ export type ArkLiveWords = {
     released?: string;
     /** MATE-FINDING (AnimalDex decision 432): "{aAnimal} travelled {distance} m to find a mate" (`mate-lines.ts`). */
     mateFound?: string;
+    /** WILD-SURVIVE-2 (AnimalDex decision 691): a journey row (`journey`): hungry, "{aAnimal} was hungry and moved {distance} m to where its food is"; any other reason, "{aAnimal} moved {distance} m to a new home" (`mate-lines.ts`). */
+    foodJourney?: string;
+    homeJourney?: string;
     revived: string;
     revivedYoung: string;
     gone: string;
@@ -155,6 +158,12 @@ export type ArkLiveWords = {
     fireSpread?: string;
     fireOut?: string;
     fireBurned?: string;
+    /**
+     * Fire parity (lane SIM-EVENTS, engine switch fire_warning): the smoke before a zone's flames (`fire_warning`); a carded
+     * animal the front reached that got away (`lived_through_fire`).
+     */
+    fireWarning?: string;
+    fireLived?: string;
     /**
      * Mast years, blooms and emergences (`src/ark-scene/live/bloom-lines.ts`, behind `ark_environment`): a zone's crop began
      * (by its type: a mast year, a forest's general flowering, a desert's superbloom) and ended; a night's swarm (termite
@@ -228,6 +237,8 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     revivedYoung: "{animal} is back, a young adult again",
     released: "{aAnimal} was released into the wild",
     mateFound: "{aAnimal} travelled {distance} m to find a mate",
+    foodJourney: "{aAnimal} was hungry and moved {distance} m to where its food is",
+    homeJourney: "{aAnimal} moved {distance} m to a new home",
     gone: "{animal} is gone from the Ark",
     crisis: "{animal}: only a few left in the wild",
     saved: "{animal}: out of danger in the wild",

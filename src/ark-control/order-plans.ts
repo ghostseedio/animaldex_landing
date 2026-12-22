@@ -66,6 +66,16 @@ export type OrderPlan = {
     place?: OrderPlace;
     zone?: string;
     target?: string;
+    /**
+     * (lane SERVER-MENTIONS, @mention orders) The one animal it acts toward (a mention; the will's `Plan.target_animal_id`). With the
+     * room's `toward` (where that animal is) a goto walks up to it, a flight runs from it; absent, the plan is acted as before.
+     */
+    target_animal_id?: string;
+    /**
+     * (lane ORDER-DISTANCE, app voyage_config `order_reach`) The walk to that animal first (m), when the server measured it and judged it
+     * within the animal's reach: the scene gives the walk the time to get there (`aimedWalk`). Absent: walks as before.
+     */
+    travel_m?: number;
     display?: "threaten" | "mock_charge" | "mob";
     turn_back?: boolean;
     engine: boolean;
@@ -87,6 +97,8 @@ export function readOrderPlan(raw: unknown): OrderPlan | null {
     if (oneOf(ORDER_PLACES, r.place)) plan.place = r.place;
     if (typeof r.zone === "string" && /^[a-z_]{1,24}$/.test(r.zone)) plan.zone = r.zone;
     if (typeof r.target === "string" && /^[A-Za-z0-9][A-Za-z0-9 _'.-]{0,59}$/.test(r.target)) plan.target = r.target;
+    if (typeof r.target_animal_id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.target_animal_id)) plan.target_animal_id = r.target_animal_id.toLowerCase();
+    if (plan.target_animal_id && typeof r.travel_m === "number" && Number.isFinite(r.travel_m) && r.travel_m > 0 && r.travel_m <= 5000) plan.travel_m = Math.round(r.travel_m);
     if (r.display === "threaten" || r.display === "mock_charge" || r.display === "mob") plan.display = r.display;
     if (r.turn_back === true) plan.turn_back = true;
     return plan;
@@ -97,7 +109,13 @@ export function readOrderPlan(raw: unknown): OrderPlan | null {
  * animal (the user id stays in ark-control, as tickets already do: never on the wire), the ticket's nonce, and what to
  * act. `decision` refuse / cannot rows come too (born settled), for their short refusal beat.
  */
-export type OrderClaim = {orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan};
+export type OrderClaim = {orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan; target?: OrderClaimTarget};
+
+/**
+ * (lane SERVER-MENTIONS; app migration 20270226130000) The animal a plan is aimed at, as the claim carries it while it is present on the
+ * claim's island: its id and where its home is (slot, rank, zone, kind), for the room to find it. No user id.
+ */
+export type OrderClaimTarget = {animalId: string; speciesProfileId: string | null; slot: number | null; slotRank: number | null; zone: string | null; slug: string | null};
 
 // MARK: The builtin acts (mirrors lane will's `vocab.ts` ACTS plan column; catalog ids are `stay`)
 
@@ -112,7 +130,7 @@ const BUILTIN: Readonly<Record<string, {kind: OrderPlanKind; place?: OrderPlace;
     warn_group: {kind: "alarm"}, join_group: {kind: "goto", place: "group"}, stay_apart: {kind: "stay"}, welcome: {kind: "stay"},
     seek_mate: {kind: "goto"}, not_now_mate: {kind: "stay"}, play: {kind: "stay"},
     spin: {kind: "routine"}, jump: {kind: "routine"}, roll: {kind: "routine"}, circle: {kind: "routine"},
-    fight: {kind: "display"}, approach: {kind: "goto"}, befriend: {kind: "goto"}, hunt: {kind: "goto", gait: "stalk"}, court: {kind: "display"}, challenge: {kind: "display"},
+    fight: {kind: "display"}, approach: {kind: "goto"}, befriend: {kind: "goto"}, follow: {kind: "goto"}, hunt: {kind: "goto", gait: "stalk"}, court: {kind: "display"}, challenge: {kind: "display"},
     build_nest: {kind: "stay"}, go_to_water: {kind: "goto", place: "water"}
 };
 
@@ -256,7 +274,70 @@ export function orderUnit(text: string): number {
     return h / 0x100000000;
 }
 
-export type ScriptContext = GoalContext & {slug: string; orderId: string; decision: OrderDecision; yaw: number};
+export type ScriptContext = GoalContext & {
+    slug: string;
+    orderId: string;
+    decision: OrderDecision;
+    yaw: number;
+    /**
+     * (lane SERVER-MENTIONS) Where the animal the plan is aimed at is now (the room's: its live pose, else its home when the room knows it).
+     * Absent: the plan is acted exactly as before.
+     */
+    toward?: {x: number; z: number} | null;
+};
+
+/** (lane SERVER-MENTIONS) How close an aimed walk stops short of the animal it goes to (body lengths, at least `TOWARD_MIN_M`). */
+export const TOWARD_STOP_L = 1.5;
+export const TOWARD_MIN_M = 1.2;
+/** A flight from a mentioned animal: this far from it, on ground it can stand on. */
+export const AWAY_M = 18;
+
+/** (lane SERVER-MENTIONS) The acts that walk up to the animal they are aimed at; `flee` runs from it. */
+const TOWARD_ACTS = new Set(["approach", "befriend", "follow", "play", "hunt", "fight", "challenge", "warn_group"]);
+
+/** A goal next to the animal it is aimed at (short of it by its body), or away from it for a flight; null: no goal it can stand on. */
+export function towardGoal(plan: OrderPlan, g: ScriptContext): {x: number; z: number; r: number} | null {
+    const t = g.toward;
+    if (!t || !plan.target_animal_id) return null;
+    const dx = t.x - g.from.x, dz = t.z - g.from.z;
+    const d = Math.hypot(dx, dz);
+    const stand = (x: number, z: number) => standable(g.a, g.facts, g.terrain.cell(x, z));
+    if (plan.act === "flee") {
+        // (directly away from it; straight away when they stand on the same spot, by the order's seeded side)
+        const ux = d > 1e-6 ? -dx / d : Math.sin(orderUnit(`flee|${g.orderId}`) * 2 * Math.PI), uz = d > 1e-6 ? -dz / d : Math.cos(orderUnit(`flee|${g.orderId}`) * 2 * Math.PI);
+        const at = ringSearch({x: g.from.x + ux * AWAY_M, z: g.from.z + uz * AWAY_M}, 8, stand);
+        return at ? {...at, r: 1.5} : null;
+    }
+    if (!TOWARD_ACTS.has(plan.act)) return null;
+    const stop = Math.max(TOWARD_MIN_M, TOWARD_STOP_L * g.a.D);
+    if (d <= stop) return {x: g.from.x, z: g.from.z, r: stop};
+    const k = (d - stop) / d;
+    const at = ringSearch({x: g.from.x + dx * k, z: g.from.z + dz * k}, 4, stand);
+    return at ? {...at, r: 1} : null;
+}
+
+/** (lane ORDER-DISTANCE) The longest a measured aimed walk may take (s): inside the autopilot's 180 s session, its act and settle after. */
+export const AIMED_MOST_S = 150;
+
+/**
+ * (lane ORDER-DISTANCE) A walk to the animal an order is aimed at, when the server measured the distance and judged it within reach
+ * (`plan.travel_m`): the engine decided it goes, so the scene gives the walk the time to arrive at its kind's walking pace, and runs
+ * when walking would not make it in `AIMED_MOST_S`. A walk its usual cap already covers, or no measure: exactly as before.
+ */
+export function aimedWalk(plan: OrderPlan, g: ScriptContext, to: {x: number; z: number}, most: number, gait: "walk" | "run" | "stalk"): {most: number; gait: "walk" | "run" | "stalk"} {
+    if (!plan.travel_m || !plan.target_animal_id) return {most, gait};
+    const d = Math.hypot(to.x - g.from.x, to.z - g.from.z);
+    const pace = (v: number) => (v > 0.05 ? v : Math.max(g.a.swim, g.a.fly, g.a.paddle, 0.05));
+    const at = (v: number) => Math.ceil((d / pace(v)) * 1.2 + 4);
+    const walking = at(gait === "stalk" ? g.a.walk * 0.5 : g.a.walk);
+    if (walking <= most) return {most, gait};
+    if (walking <= AIMED_MOST_S) return {most: walking, gait};
+    if (gait !== "run" && g.a.run > g.a.walk) {
+        const running = at(g.a.run);
+        if (running <= AIMED_MOST_S) return {most: Math.max(most, running), gait: "run"};
+    }
+    return {most: AIMED_MOST_S, gait: g.a.run > g.a.walk ? "run" : gait};
+}
 
 const uncovered = (cell: TerrainCell) => !(cell.canopy !== undefined && Number.isFinite(cell.canopy) && cell.canopy > cell.height + 1) && (cell.flags & CELL.CLIMB) === 0;
 
@@ -413,12 +494,23 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
                 return hold ? [...walk, hold] : null;
             }
             const hold = holdAct(g.slug, plan.act, reps);
+            // (lane SERVER-MENTIONS: play with a mentioned animal: it walks up to it first)
+            const near = plan.act === "play" ? towardGoal(plan, g) : null;
+            if (near && hold && Math.hypot(near.x - g.from.x, near.z - g.from.z) > near.r) {
+                // (lane ORDER-DISTANCE: a measured walk gets the time to arrive)
+                const w = aimedWalk(plan, g, near, 90, "walk");
+                return [{do: "walk", to: near, gait: w.gait, most: w.most, beat: w.gait === "run" ? "run" : "walk"}, hold];
+            }
             return hold ? [hold] : null;
         }
-        case "alarm":
+        case "alarm": {
+            // (lane SERVER-MENTIONS: "warn @Duck": it goes over to it first, then calls)
+            const near = towardGoal(plan, g);
+            const walk: OrderStep[] = near && Math.hypot(near.x - g.from.x, near.z - g.from.z) > near.r ? [{do: "walk", to: near, gait: "run", most: aimedWalk(plan, g, near, 60, "run").most, beat: "run"}] : [];
             // (Head snaps up and it freezes, its kind's call to the others, a turn to look, a stare, and back round: the
             // herd's bunch is the scene's, keyed on the call. Where the scene knows the danger, every head turns to it.)
-            return [{do: "hold", s: ALARM_ALERT_S, reps: 1, beat: "alert"}, {do: "hold", s: ALARM_CALL_S, reps: 1, beat: "alarm_call"}, {do: "turn", by: side * 0.8, s: 0.9, beat: "look"}, {do: "hold", s: ALARM_STARE_S, reps: 1, beat: "look"}, {do: "turn", by: -side * 0.8, s: 1, beat: "look"}];
+            return [...walk, {do: "hold", s: ALARM_ALERT_S, reps: 1, beat: "alert"}, {do: "hold", s: ALARM_CALL_S, reps: 1, beat: "alarm_call"}, {do: "turn", by: side * 0.8, s: 0.9, beat: "look"}, {do: "hold", s: ALARM_STARE_S, reps: 1, beat: "look"}, {do: "turn", by: -side * 0.8, s: 1, beat: "look"}];
+        }
         case "display": {
             const threat = threatSteps(g.slug);
             const hold: OrderStep = {do: "hold", s: threat.seconds, reps: 1, beat: "threat"};
@@ -432,7 +524,7 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
         }
         case "turn_back": {
             // (Lost nerve: out toward it, short of it at the first danger beat, a freeze, then back where it began.)
-            const goal = (plan.place ? placeGoal(plan.place, g) : null) ?? wanderGoal(g);
+            const goal = towardGoal(plan, g) ?? (plan.place ? placeGoal(plan.place, g) : null) ?? wanderGoal(g);
             if (!goal) return [{do: "hold", s: LOST_NERVE_S, reps: 1, beat: "lost_nerve"}];
             const d = Math.hypot(goal.x - g.from.x, goal.z - g.from.z);
             const k = Math.min(1, Math.min(NERVE_M, d * 0.5) / Math.max(d, 1e-6));
@@ -448,14 +540,18 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
             if (plan.kind === "own_way" && kind !== "goto") return orderScript({...plan, kind, count: 1, give_up_at: null}, g);
             const place = plan.place ?? known?.place;
             const gait = known?.gait ?? "walk";
-            const goal = place ? placeGoal(place, g) : wanderGoal(g);
+            // (lane SERVER-MENTIONS: aimed at a mentioned animal the room can find: up to it, or away from it for a flight; else as before)
+            const aimed = plan.kind === "goto" ? towardGoal(plan, g) : null;
+            const goal = aimed ?? (place ? placeGoal(place, g) : wanderGoal(g));
             if (!goal || Math.hypot(goal.x - g.from.x, goal.z - g.from.z) <= goal.r) {
                 // (Nowhere to walk: an act it can do where it stands is still done; else nothing.)
                 const hold = holdAct(g.slug, act, 1);
                 return hold && place !== "me" && place !== "town_edge" ? [hold] : null;
             }
             const arrive = holdAct(g.slug, act, 1);
-            return [{do: "walk", to: goal, gait, most: 120, beat: gait === "run" ? "run" : gait === "stalk" ? "stalk" : "walk"}, ...(arrive ? [arrive] : [])];
+            // (lane ORDER-DISTANCE: a measured walk to the animal it is aimed at gets the time to arrive, running if it must)
+            const w = aimed ? aimedWalk(plan, g, goal, 120, gait) : {most: 120, gait};
+            return [{do: "walk", to: goal, gait: w.gait, most: w.most, beat: w.gait === "run" ? "run" : w.gait === "stalk" ? "stalk" : "walk"}, ...(arrive ? [arrive] : [])];
         }
     }
 }
@@ -505,10 +601,12 @@ export type OrderRun = {
     changed: boolean;
     /** Each finished step's reps done (a spin's whole turns, jumps landed; a hold's reps): what it really did. */
     did: number[];
+    /** (lane ORDER-DISTANCE) Where the animal it is aimed at was when the order began (the room's `toward`), for the replay; absent otherwise. */
+    toward?: {x: number; z: number};
 };
 
-export function newOrderRun(orderId: string, plan: OrderPlan, steps: readonly OrderStep[], from: {x: number; z: number; yaw: number}): OrderRun {
-    return {orderId, plan, steps, i: 0, tick: 0, stepFrom: 0, start: {x: from.x, z: from.z}, stepAt: {x: from.x, z: from.z}, yaw0: from.yaw, yawPrev: from.yaw, spun: 0, done: 0, aloft: false, landedAt: -1, walk: null, phase: "run", settleFrom: 0, outcome: null, changed: true, did: []};
+export function newOrderRun(orderId: string, plan: OrderPlan, steps: readonly OrderStep[], from: {x: number; z: number; yaw: number}, toward?: {x: number; z: number} | null): OrderRun {
+    return {orderId, plan, steps, i: 0, tick: 0, stepFrom: 0, start: {x: from.x, z: from.z}, stepAt: {x: from.x, z: from.z}, yaw0: from.yaw, yawPrev: from.yaw, spun: 0, done: 0, aloft: false, landedAt: -1, walk: null, phase: "run", settleFrom: 0, outcome: null, changed: true, did: [], ...(toward && plan.target_animal_id ? {toward: {x: toward.x, z: toward.z}} : {})};
 }
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));

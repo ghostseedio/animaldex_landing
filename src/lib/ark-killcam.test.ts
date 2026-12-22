@@ -44,13 +44,15 @@ test("while a replay's bar is up, the panel's launcher is hidden (12-05 fix); th
     assert.match(seen, /bar\.dataset\.arkReplay = "1";/);
     assert.match(seen, /html:has\(\[data-ark-replay="1"\]\) \[data-testid="ark-practice-launcher"\]\{display:none!important\}/);
     assert.match(seen, /hideSteeringDuringReplays\(\);\s*options\.host!\.appendChild\(bar\);/);
-    assert.match(read("src/ark-practice/practice-panel.tsx"), /data-testid="ark-practice-launcher"/);
+    // (GUIDE-MERGE, 12-19: no launcher at all now: the card's one "Guide {name}" is the way in.)
+    assert.doesNotMatch(read("src/ark-practice/practice-panel.tsx"), /data-testid="ark-practice-launcher"/);
     // UI clean-up (the owner, 12-05): no "Try steering" anywhere: the card's "Steer" is the way in, for a newcomer too.
     for (const file of ["src/ark-practice/practice-host.tsx", "src/ark-practice/practice-panel.tsx"]) {
         const code = read(file).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
         assert.doesNotMatch(code, /ark-try-steering|ark-practice-choose|"Try steering"|Choose an animal/, file);
     }
-    assert.match(read("src/ark-practice/practice-panel.tsx"), /\{trialFirst \? null : \(\s*<button type="button" className=\{chip\}/);
+    // (GUIDE-MERGE, 12-19: no launcher chip at all: the card's one "Guide {name}" is the way in.)
+    assert.doesNotMatch(read("src/ark-practice/practice-panel.tsx"), /\{trialFirst \? null : \(\s*<button type="button" className=\{chip\}/);
 });
 
 test("the bar's title is the tapped line's own sentence, its time a friendly translated one (12-05 fix)", () => {

@@ -6,7 +6,8 @@
  * unnamed post is simply absent and never says why. The answer carries the Ark animal's id and nothing else (no user,
  * place or state).
  *
- * Nothing waits or spins: a post draws no chip until the server has said it is aboard, and a tap opens the Ark on the
+ * Nothing waits or spins: a post draws nothing until the server has answered (owner, 2026-12-18: the Ark glyph alone, full colour and a
+ * link when aboard, grey and no link when the server says it is not), and a tap opens the Ark on the
  * animal and follows it (`/ark?focus=<id>&follow=1`, the link "See it in the Ark" uses). A server without the read, or
  * a failed read, draws no chip; the next time the post is on screen it asks again. iOS `ArkAboardChip.swift`.
  */
@@ -49,6 +50,11 @@ export function arkAboardHref(animalId: string): string {
 export type ArkAboardStore = {
     /** The Ark animal this capture brought, when the server has said it is aboard now. */
     get(captureId: string): string | null;
+    /**
+     * The server has answered, and said this capture's animal is not aboard (or may not be shown): the grey glyph (the owner,
+     * 2026-12-18, as iOS). False while it is unanswered, and after a failed read, so nothing is drawn then.
+     */
+    isNotAboard(captureId: string): boolean;
     /** Ask about a capture (batched with the others asked within a moment). */
     request(captureId: string): void;
     subscribe(listener: () => void): () => void;
@@ -73,6 +79,7 @@ export function createArkAboardStore(options: StoreOptions): ArkAboardStore {
     const now = options.now ?? (() => Date.now());
     const setTimer = options.setTimer ?? ((run: () => void, ms: number) => setTimeout(run, ms));
     let aboard = new Map<string, string>();
+    let notAboard = new Set<string>();
     const answeredAt = new Map<string, number>();
     const pending: string[] = [];
     const pendingSet = new Set<string>();
@@ -113,6 +120,7 @@ export function createArkAboardStore(options: StoreOptions): ArkAboardStore {
             if (answeredAt.size + batch.length > ARK_ABOARD_MAX_ENTRIES) {
                 answeredAt.clear();
                 aboard = new Map();
+                notAboard = new Set();
             }
             let changed = false;
             const asked = decodeArkAboard(found, batch);
@@ -120,10 +128,12 @@ export function createArkAboardStore(options: StoreOptions): ArkAboardStore {
                 answeredAt.set(id, at);
                 const animal = asked[id];
                 if (animal) {
-                    if (aboard.get(id) !== animal) changed = true;
+                    if (aboard.get(id) !== animal || notAboard.has(id)) changed = true;
                     aboard.set(id, animal);
-                } else if (aboard.delete(id)) {
-                    changed = true;
+                    notAboard.delete(id);
+                } else {
+                    if (aboard.delete(id) || !notAboard.has(id)) changed = true;
+                    notAboard.add(id);
                 }
             }
             if (changed) emit();
@@ -139,6 +149,9 @@ export function createArkAboardStore(options: StoreOptions): ArkAboardStore {
     return {
         get(captureId) {
             return aboard.get(captureId.toLowerCase()) ?? null;
+        },
+        isNotAboard(captureId) {
+            return notAboard.has(captureId.toLowerCase());
         },
         request(captureId) {
             const id = captureId.toLowerCase();

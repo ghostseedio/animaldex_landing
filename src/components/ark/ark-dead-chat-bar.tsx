@@ -7,6 +7,7 @@ import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_compone
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {arkLivesStore} from "@/components/ark/ark-life-tag";
 import {useArkStoryMeta} from "@/components/ark/ark-story-meta";
+import {arkMessageAge} from "@/lib/ark-snap";
 import {
     arkLiteHref,
     arkRecatchNote,
@@ -202,8 +203,20 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
  * (3.4 C5), then one chip per stat the moment earned ("+1 Speed on your card", `ark_story_meta_v1`). The label opens
  * Ark Lite on the message's own animal (the meta's `animal_id`; the card's while the meta is unread).
  */
-export function ArkMessageLabel({kind, messageId, animalId, words, locale}: {kind: "ark_story" | "ark_farewell"; messageId: string | null; animalId: string | null; words: ArkLifeWords; locale: string}) {
-    const meta = useArkStoryMeta(messageId);
+export function ArkMessageLabel({kind, messageId, animalId, words, locale, createdAt = null, moment = null}: {
+    kind: "ark_story" | "ark_farewell" | "ark_peril";
+    messageId: string | null;
+    animalId: string | null;
+    words: ArkLifeWords;
+    locale: string;
+    /** When the message came (ISO): "FROM THE ARK · 2 hours ago" (iOS `AnimalArkNoteLabel`, owner 2026-12-21). */
+    createdAt?: string | null;
+    /** The reader's "a moment ago" (under 45 s). */
+    moment?: string | null;
+}) {
+    const age = arkMessageAge(createdAt, locale, Date.now(), moment);
+    // (A peril's message has no story meta: its warning card under it says the rest.)
+    const meta = useArkStoryMeta(kind === "ark_peril" ? null : messageId);
     const chips = meta ? arkStatChips(meta.statGains, words, locale) : [];
     return (
         <div className="mb-1 flex flex-wrap items-center gap-1.5 pl-9" data-testid="ark-message-label" data-kind={kind}>
@@ -217,6 +230,7 @@ export function ArkMessageLabel({kind, messageId, animalId, words, locale}: {kin
                     <path d="M12 9.5V5.5M10 5.5h4" />
                 </svg>
                 {kind === "ark_farewell" ? `${words.fromArk} · ${words.lastMessage}` : words.fromArk}
+                {age ? <span className="font-semibold normal-case tracking-normal text-white/55" data-testid="ark-message-age">{`· ${age}`}</span> : null}
             </Link>
             {chips.map((chip) => (
                 <span key={chip} className="inline-flex h-[22px] items-center rounded-full bg-white/[0.07] px-2 text-[0.66rem] font-bold text-white/80 ring-1 ring-white/10" data-testid="ark-message-stat">{chip}</span>

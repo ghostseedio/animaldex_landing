@@ -187,18 +187,34 @@ export function videoWatchedEnough(currentTime: number, duration: number): boole
 
 // MARK: The card's one next step
 
-export type CardNextStep = "lesson" | "trial" | "talk";
+export type CardNextStep = "lesson" | "check" | "trial" | "talk";
 
 /**
- * The owner's card has ONE primary button that moves on as the steps are done (CLIENT-SPEC 4): not read its lesson ->
- * "Learn its lesson"; no Trial done yet -> "Try its Trial"; else "Talk to it". Without the read (or not the owner's
- * card): Talk to it.
+ * The owner's card has ONE primary button that moves on as the steps are done (CLIENT-SPEC 4; the owner, 2026-12-18, as iOS:
+ * one path on the bottom button): not read its lesson -> "Learn its lesson"; its lesson check not passed (when it has one, and
+ * the animal can be asked for it) -> "Check what you learned"; no Trial done yet -> "Do the Trial"; else "Talk to it". The check is
+ * the same server quiz as the chat's Warmup (`get_species_training` / `submit_species_training`): a pass in either marks both.
+ * Without the read (or not the owner's card): Talk to it.
  */
-export function cardNextStep(steps: Pick<CardLevelSteps, "readLesson" | "trialsDone"> | null | undefined): CardNextStep {
+export function cardNextStep(steps: Pick<CardLevelSteps, "readLesson" | "trialsDone"> & Partial<Pick<CardLevelSteps, "hasTraining" | "trainingPassed" | "powerEarned">> | null | undefined, canCheck = true): CardNextStep {
     if (!steps) return "talk";
     if (!steps.readLesson) return "lesson";
-    if (steps.trialsDone <= 0) return "trial";
+    if (canCheck && steps.hasTraining === true && steps.trainingPassed !== true) return "check";
+    if (steps.trialsDone <= 0 && steps.powerEarned !== true) return "trial";
     return "talk";
+}
+
+/**
+ * The done state, a line under "Talk to it": what this card has finished and how far its next level is ("Lesson learned · 40 XP to
+ * level 6"). Null on every earlier step and while nothing is finished yet.
+ */
+export function cardDoneNote(step: CardNextStep, steps: Pick<CardLevelSteps, "trialsDone" | "powerEarned"> | null | undefined, xp: number | null, words: {lessonLearned: string; trialDone: string; toNext: string; maxLevel: string}): string | null {
+    if (step !== "talk" || !steps) return null;
+    const finished = steps.powerEarned ? words.lessonLearned : steps.trialsDone > 0 ? words.trialDone : null;
+    if (!finished || xp === null) return finished;
+    const progress = levelProgress(xp);
+    const next = progress.xpToNext === null || progress.nextLevel === null ? words.maxLevel : words.toNext.replace("{xp}", String(progress.xpToNext)).replace("{next}", String(progress.nextLevel));
+    return `${finished} \u00b7 ${next}`;
 }
 
 // MARK: The Level sheet

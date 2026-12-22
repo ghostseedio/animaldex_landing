@@ -13,8 +13,10 @@
 
 import {fillArkWords} from "@/lib/ark-words";
 
-export const ARK_MOMENT_OWN_KINDS = ["your_young", "your_first_aboard", "your_line"] as const;
-export const ARK_MOMENT_PUBLIC_KINDS = ["first_young", "first_aboard", "new_generation", "species_milestone", "ark_milestone", "extinction"] as const;
+export const ARK_MOMENT_OWN_KINDS = ["your_young", "your_first_aboard", "your_line", "your_friends_together"] as const;
+export const ARK_MOMENT_PUBLIC_KINDS = ["first_young", "first_aboard", "new_generation", "species_milestone", "ark_milestone", "extinction", "friends_together"] as const;
+/** FRIENDS-TOGETHER (migration 20270262100000): a cooperation moment of the engine (a friend's warning, a friendship a save made, fleeing together, settling near a friend). */
+export const ARK_MOMENT_FRIENDS_KINDS = ["friends_together", "your_friends_together"] as const;
 export type ArkMomentKind = (typeof ARK_MOMENT_OWN_KINDS)[number] | (typeof ARK_MOMENT_PUBLIC_KINDS)[number];
 
 const KINDS = new Set<string>([...ARK_MOMENT_OWN_KINDS, ...ARK_MOMENT_PUBLIC_KINDS]);
@@ -30,6 +32,20 @@ export type ArkMomentFacts = {
     generation?: number;
     mark?: number;
     firstArkDay?: number;
+    /** FRIENDS-TOGETHER: the engine's chain as closed words, and the kinds' names (as the Ark writes them). */
+    friends?: ArkMomentFriends;
+};
+
+export type ArkMomentFriends = {
+    type: "warned" | "befriended" | "fled_together" | "settled";
+    how: "lookout" | "guard" | "cover" | "smoke" | null;
+    sense: "sight" | "hearing" | "smell" | "vibration" | "echo" | "lateral" | "electro" | null;
+    vantage: "air" | "high" | "tall" | "ground" | "water" | null;
+    signal: "call" | "flight" | "presence" | "burrow" | null;
+    outcome: "escaped" | "abandoned" | null;
+    helper: string;
+    helped: string;
+    hunter: string | null;
 };
 
 export type ArkMomentCredit = {displayName: string | null; handle: string | null};
@@ -100,7 +116,29 @@ function parseFacts(value: unknown): ArkMomentFacts {
     if (mark !== null && mark > 0) facts.mark = mark;
     const firstArkDay = int(raw.first_ark_day);
     if (firstArkDay !== null && firstArkDay >= 0) facts.firstArkDay = firstArkDay;
+    const friends = parseFriends(raw);
+    if (friends) facts.friends = friends;
     return facts;
+}
+
+/** FRIENDS-TOGETHER: the chain's closed words (anything else is no word) and both friends' names; null without them. */
+function parseFriends(raw: Record<string, unknown>): ArkMomentFriends | null {
+    const word = <T extends string>(value: unknown, allowed: readonly T[]): T | null => (typeof value === "string" && (allowed as readonly string[]).includes(value) ? value as T : null);
+    const type = word(raw.type, ["warned", "befriended", "fled_together", "settled"] as const);
+    const helper = str(raw.helper_name);
+    const helped = str(raw.helped_name);
+    if (!type || !helper || !helped) return null;
+    return {
+        type,
+        how: word(raw.how, ["lookout", "guard", "cover", "smoke"] as const),
+        sense: word(raw.sense, ["sight", "hearing", "smell", "vibration", "echo", "lateral", "electro"] as const),
+        vantage: word(raw.vantage, ["air", "high", "tall", "ground", "water"] as const),
+        signal: word(raw.signal, ["call", "flight", "presence", "burrow"] as const),
+        outcome: word(raw.outcome, ["escaped", "abandoned"] as const),
+        helper: helper.slice(0, 80),
+        helped: helped.slice(0, 80),
+        hunter: str(raw.hunter_name)?.slice(0, 80) ?? null
+    };
 }
 
 const httpsUrl = (value: unknown) => {
@@ -161,6 +199,7 @@ export function parseArkMoment(row: unknown, anchor?: {afterPostId?: string | nu
     if (kind !== "ark_milestone" && !speciesName) return null;
     if ((kind === "your_line" || kind === "new_generation") && facts.generation === undefined) return null;
     if ((kind === "species_milestone" || kind === "ark_milestone") && facts.mark === undefined) return null;
+    if ((ARK_MOMENT_FRIENDS_KINDS as readonly string[]).includes(kind) && !facts.friends) return null;
     const slot = int(r.slot);
     return {
         id,
@@ -366,6 +405,25 @@ export type ArkMomentWords = {
     powerLine: string;
     /** S8: what a screen reader hears before it. */
     powerLabel: string;
+    /** FRIENDS-TOGETHER: the title by the moment's type ({helper}, {helped}), then one clause per fact of the chain. */
+    friendsWarned: string;
+    friendsBefriended: string;
+    friendsFled: string;
+    friendsSettled: string;
+    friendSawIt: string;
+    friendHeardIt: string;
+    friendSmelledIt: string;
+    friendSensedIt: string;
+    friendSmoke: string;
+    friendFromAir: string;
+    friendFromHigh: string;
+    friendFromTall: string;
+    friendCalled: string;
+    friendFlight: string;
+    friendStood: string;
+    friendBurrow: string;
+    friendGaveUp: string;
+    friendGotAway: string;
 };
 
 /** English, the source (`ark.moments` in src/data/locales/en.json says the same). */
@@ -390,8 +448,51 @@ export const ARK_MOMENT_ENGLISH: ArkMomentWords = {
     broughtBy: "Brought aboard by {name}",
     fromLine: "From {name}'s line",
     powerLine: "{power}: {line}",
-    powerLabel: "Lesson"
+    powerLabel: "Lesson",
+    friendsWarned: "The {helper} warned its friend the {helped}",
+    friendsBefriended: "The {helper} saved the {helped}, and they became friends",
+    friendsFled: "The {helped} and its friend the {helper} fled together",
+    friendsSettled: "The {helped} moved closer to its friend the {helper}",
+    friendSawIt: "It saw the danger first.",
+    friendHeardIt: "It heard the danger first.",
+    friendSmelledIt: "It smelled the danger first.",
+    friendSensedIt: "It sensed the danger first.",
+    friendSmoke: "It saw the smoke first.",
+    friendFromAir: "It was watching from the air.",
+    friendFromHigh: "It was watching from up high.",
+    friendFromTall: "It could see over the grass.",
+    friendCalled: "It called out.",
+    friendFlight: "Its sudden flight was the warning.",
+    friendStood: "It stood its ground.",
+    friendBurrow: "It shared its burrow.",
+    friendGaveUp: "The {hunter} gave up.",
+    friendGotAway: "They got away."
 };
+
+/**
+ * FRIENDS-TOGETHER: a cooperation moment's words, composed from the chain, one clause per fact (no story per scenario): the
+ * title by its type, then how the lookout knew (its sense, or the smoke), where it watched from, how it warned, and how it
+ * ended. Every clause is left out when its fact is absent.
+ */
+export function arkMomentFriendsWords(friends: ArkMomentFriends, words: ArkMomentWords): {title: string; clauses: string[]} {
+    const names = {helper: friends.helper, helped: friends.helped, hunter: friends.hunter ?? ""};
+    const title = fillArkWords({warned: words.friendsWarned, befriended: words.friendsBefriended, fled_together: words.friendsFled, settled: words.friendsSettled}[friends.type], names);
+    const clauses: string[] = [];
+    if (friends.type === "warned" || friends.type === "befriended") {
+        if (friends.how === "smoke") clauses.push(words.friendSmoke);
+        else if (friends.sense) clauses.push(friends.sense === "sight" ? words.friendSawIt : friends.sense === "hearing" ? words.friendHeardIt : friends.sense === "smell" ? words.friendSmelledIt : words.friendSensedIt);
+        if (friends.vantage === "air") clauses.push(words.friendFromAir);
+        else if (friends.vantage === "high") clauses.push(words.friendFromHigh);
+        else if (friends.vantage === "tall") clauses.push(words.friendFromTall);
+        if (friends.signal === "call") clauses.push(words.friendCalled);
+        else if (friends.signal === "flight") clauses.push(words.friendFlight);
+        else if (friends.signal === "presence") clauses.push(words.friendStood);
+        else if (friends.signal === "burrow") clauses.push(words.friendBurrow);
+        if (friends.outcome === "abandoned" && friends.hunter) clauses.push(fillArkWords(words.friendGaveUp, names));
+        else if (friends.outcome === "escaped") clauses.push(words.friendGotAway);
+    }
+    return {title, clauses};
+}
 
 /** `ark.moments` from a locale file's messages, English key by key where one is missing. */
 export function arkMomentWords(messages: unknown): ArkMomentWords {
@@ -428,7 +529,9 @@ export function arkMomentCaption(moment: ArkMoment, words: ArkMomentWords, local
         new_generation: () => fill(words.newGeneration, {generation: number(facts.generation ?? 0)}),
         species_milestone: () => fill(words.speciesMilestone, {count: number(facts.mark ?? 0)}),
         ark_milestone: () => fill(words.arkMilestone, {count: number(facts.mark ?? 0)}),
-        extinction: () => fill(words.extinction)
+        extinction: () => fill(words.extinction),
+        friends_together: () => (facts.friends ? arkMomentFriendsWords(facts.friends, words).title : species),
+        your_friends_together: () => (facts.friends ? arkMomentFriendsWords(facts.friends, words).title : species)
     };
     const parts: string[] = [];
     if ((moment.kind === "your_young" || moment.kind === "first_young") && facts.young !== undefined) {
@@ -436,9 +539,11 @@ export function arkMomentCaption(moment: ArkMoment, words: ArkMomentWords, local
     }
     if (moment.kind === "new_generation" && species) parts.push(species);
     if (moment.kind === "extinction" && facts.firstArkDay !== undefined) parts.push(fill(words.cameAboardOnDay, {day: number(facts.firstArkDay)}));
+    if (facts.friends) parts.push(...arkMomentFriendsWords(facts.friends, words).clauses);
     parts.push(fill(words.arkDay, {day: number(moment.arkDay)}));
     let credit: string | null = null;
-    if (moment.tier === "public" && moment.credit) {
+    // (A cooperation moment never names anyone: no credit line, whatever the row says.)
+    if (moment.tier === "public" && moment.credit && !facts.friends) {
         const name = moment.credit.displayName ?? `@${moment.credit.handle}`;
         credit = fillArkWords(moment.kind === "first_aboard" ? words.broughtBy : words.fromLine, {name});
     }

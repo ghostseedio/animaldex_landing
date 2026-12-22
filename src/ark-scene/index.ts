@@ -60,7 +60,6 @@ import {
     Color,
     DynamicDrawUsage,
     Fog,
-    FogExp2,
     Frustum,
     InstancedBufferAttribute,
     InstancedMesh,
@@ -178,7 +177,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -377,8 +376,8 @@ import {wildFrame, wildHomeView} from "@/ark-scene/islands/views";
 import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
 import {ARK_ISLANDS} from "@/ark-scene/islands"; // p2 (ocean)
 import {arkWorld} from "@/ark-scene/world"; // p2 (ocean)
-import {OCEAN_COLUMN, OCEAN_VIEW_MARGIN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
-import {SEA_FLIGHT_REACH, seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
+import {OCEAN_COLUMN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
+import {seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
 import {CRUISE_SHALLOW, surfaceCruiseAt} from "@/ark-scene/surface-cruise";
 import {ENTRY_RANGE, SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
@@ -410,6 +409,7 @@ import {firstTownJoin, nextTownJoin} from "@/ark-scene/runtime/town-join";
 import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
+import {makeUnderFog, underFogShared} from "@/ark-scene/under-fog";
 import {arkOutside} from "@/ark-scene/live-budget";
 import {HuntingLayer, loadPositionsAtlas} from "@/ark-scene/hunting";
 import {arkSpeciesKey} from "@/lib/ark-population";
@@ -448,6 +448,7 @@ import {Mobbing, mobFoeFits, type MobHost} from "@/ark-scene/mobbing";
 // Group life (lane SIG-GROUP): species that live in groups by their own text though their profile says otherwise.
 import {groupLives} from "@/ark-scene/behaviour-group";
 import {BrokenWing} from "@/ark-scene/broken-wing";
+import {arkLimps, decodeArkInjured, limpBody, limpRate, limpShare, limpWarp, type ArkLimp, type LimpMedium} from "@/ark-scene/injury-limp";
 import {waysOf} from "@/ark-scene/young-ways";
 /** How deep the water is to swim in, where a young one's ride is on the water only (m). */
 const DEEP_WATER = 0.3;
@@ -483,10 +484,14 @@ import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {DRAG_ROLL_TURNS, FEED_REACH, groundedCarcass, limpSide, practiceCarcass, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/ark-scene/fmove-pick";
+import {arkActClipsOn, createArkActClips, type ArkActClips} from "@/ark-scene/act-clips";
 import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
+import {SpeechScene} from "@/ark-scene/speech-scene";
+import {RefocusChip, type RefocusView} from "@/ark-scene/refocus-chip";
+import {refocusBusy, refocusChatSet, refocusPicked, refocusTarget, type RefocusChat} from "@/lib/ark-refocus";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
 import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
@@ -514,7 +519,7 @@ import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-
 import {releaseFlight} from "@/ark-scene/positions/release-flight";
 import {planRunning} from "@/ark-scene/plan-hold";
 import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
-import {detectionRange, homeOf, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
+import {detectionRange, homeOf, mediumAt, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -661,6 +666,8 @@ const MICRO_DRAW_WITHIN = 42;
 const MICRO_CLOSE_WITHIN = 3.5;
 /** How close the camera may come to a small animal (m). */
 const MICRO_MIN_DISTANCE = CAMERA_RANGE.close;
+/** CLIP-MACRO: a followed animal under this true length (m) with a shot's closest set is filmed at its own scale (`fitCloseUp`). */
+const MACRO_BELOW = 0.1;
 /** Lane CLIMB: a tiny animal steered (a flea) is chased from this many of its lengths. */
 const PUPPET_TINY_BODIES = 14;
 /** ARK-CONTACT (the owner's Cunner): development's before-and-after of the under-the-sea fixes (`__arkSwimFixOff`). */
@@ -1535,7 +1542,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // every harness's made-up meal and mating lay days in the past and nothing was acted.)
     let clockSet = false;
     // (A pinned shared clock, `pinArkClock`: a recorded event replayed at its own time, `replay/README.md`.)
-    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 && !clockSet ? arkNowMs() : clockAnchor + (arkNowMs() - clockAnchorReal) * clockScale);
+    // PERF (FABLE-UX-PERF, 2026-12-22): the shared clock is read once a drawn frame. The frame's poses asked it ~3,000 times
+    // (`worldMs`, `clockNow`: once or more an animal), each read a little later than the last: 2% of a laptop's main
+    // thread while panning, and every animal posed at its own moment. Now one moment a frame; outside a frame (0) as before.
+    let frameClockMs = 0;
+    const sharedNowMs = () => frameClockMs || arkNowMs();
+    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 && !clockSet ? sharedNowMs() : clockAnchor + (sharedNowMs() - clockAnchorReal) * clockScale);
     const hoursNow = () => pinnedHours ?? islandHours(worldMs(), ISLAND_OFFSET_HOURS);
     // The weather and tide, from the same clock unless pinned (`setEnvironment`).
     let pinnedEnvironment: LivePin | null = null;
@@ -2265,7 +2277,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         fillShare: (at) => TIER_SETTINGS[at].fill,
         renderTarget: () => (post as unknown as {composer?: {readBuffer?: WebGLRenderTarget} | null}).composer?.readBuffer ?? null,
         // PERF 12-05: the underwater haze's programs made ahead (`runtime/index.ts` warmFogs): a dive draws with them at once.
-        variantFogs: () => [underFog],
+        variantFogs: () => (underFogShared(underFog) ? [] : [underFog]),
         variantFogSoon: () => {
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             return controls.target.y < sea - 0.2 || (camera.position.y - sea < 3 && heightAt(camera.position.x, camera.position.z) < sea);
@@ -2374,6 +2386,64 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const abandonKeys = new Set<string>();
     /** Orders (lane orders-polish): where an alarm's danger is (the world frame), by the animal whose head turns to it, until when (world ms). */
     const threatLooks = new Map<string, {x: number; z: number; until: number}>();
+    /**
+     * HOTSPOT-STAGING (`hotspots/`, `hotspot-beats.ts`): the hotspot helper (loaded on its first use), its atlas, the pairs
+     * the camera has shown (so the next pick prefers another), and the beats being played (by animal id, till when: world ms).
+     */
+    let sceneHotspots: import("@/ark-scene/hotspots/scene-hotspots").SceneHotspots | null = null;
+    let hotspotAtlas: Atlas | null = null;
+    const hotspotShown = new Set<string>();
+    const hotspotUntil = new Map<string, number>();
+    /** HOTSPOT-STAGING: the helper, made on its first use (the atlas and its module are loaded then, not with the scene). */
+    const hotspotHelper = async () => {
+        if (disposed) return null;
+        if (!hotspotAtlas) hotspotAtlas = await loadPositionsAtlas().catch(() => null);
+        if (!hotspotAtlas || disposed) return null;
+        if (!sceneHotspots) {
+            const {createSceneHotspots} = await import("@/ark-scene/hotspots/scene-hotspots");
+            sceneHotspots = createSceneHotspots({
+                atlas: () => hotspotAtlas,
+                animals: () => current.animals,
+                profile: (slug) => behaviourProfile(slug),
+                // (Where the scene draws it now; one being acted or steered is not free to be picked.)
+                // (Where the scene has it now, drawn or not (`locate`: its drawn middle, else where its day on the shared clock
+                // has it). A pair shot is of animals the camera can show together on the ground: not one up a tree or in the air
+                // (its middle well over the ground), nor one too small to make out at a hotspot's distance (under 15 cm).)
+                drawn: (id) => {
+                    const e = findEntry(id);
+                    if (!e || e.steered || remotes.has(id) || puppet?.id === id || e.length < 0.15) return null;
+                    const at = locateAt(id);
+                    if (!at) return null;
+                    const up = at.y - heightAt(at.x, at.z) > Math.max(0.6, e.length * 1.2);
+                    return {id, x: at.x, z: at.z, awake: e.awake && !e.state.asleep, wet: Boolean(inWater(e)) || (at.under ?? 0) > 0, aloft: e.air > 0.05 || e.state.airborne || up, island: e.animal.island ?? "wild"};
+                },
+                hour: () => hoursNow(),
+                nowMs: () => worldMs(),
+                eats: (a, b) => eats(a.model_slug, b.model_slug),
+                canRest: (id) => {
+                    const e = findEntry(id);
+                    return Boolean(e && !e.state.airborne && !inWater(e));
+                },
+                // (24 m: `hotspot-beats.ts` STAGE_MAX_APART_M; dry all the way between them, as the scene draws the water.)
+                fit: (a, b) => {
+                    const p = locateAt(a);
+                    const q = locateAt(b);
+                    if (!p || !q) return 0;
+                    const d = Math.hypot(q.x - p.x, q.z - p.z);
+                    if (d > 24) return 0;
+                    const sampler = worldSamplerReady() ? worldSampler() : null;
+                    for (let s = 0; s <= d; s += 0.5) if (sampler?.isWater(p.x + ((q.x - p.x) * s) / Math.max(d, 1e-6), p.z + ((q.z - p.z) * s) / Math.max(d, 1e-6))) return 1;
+                    // (Within the two walks: each at its own pace for 6 s, `hotspot-beats.ts` walkReach.)
+                    const la = findEntry(a)?.length ?? 1;
+                    const lb = findEntry(b)?.length ?? 1;
+                    const reach = (l: number) => Math.min(12, walkPace(l) * 6);
+                    return d - (la + lb) * 0.6 <= reach(la) + reach(lb) ? 2 : 1;
+                },
+                fetchHistory: (ids) => fetch(`/api/ark/pair-history?ids=${ids.map((id) => encodeURIComponent(id)).join(",")}`).then((response) => (response.ok ? response.json() : null))
+            });
+        }
+        return sceneHotspots;
+    };
     /**
      * MATING ACTS STAGE 2 (item 3): a steered animal's Court answered yes, played as its kind's own mating act
      * (`steered-mating.ts`), by the steered one's id: its drawn body is the act's while it lasts (`puppetFor`), its partner's
@@ -2630,7 +2700,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const signatureCues = new Map<string, Array<{animalId: string; recipe: string; from: number; to: number}>>();
     let powerLoading = false;
     // ANIM-PORT: the Roblox game's authored attack moves on the rigs (`fmove-clips.ts`), behind the scene switch
-    // (`fmove-pick.ts` arkFmovesOn: `?fmoves=1`, default off). Off, nothing is loaded and every clip is chosen as before.
+    // (`fmove-pick.ts` arkFmovesOn: default on, `?fmoves=0` turns it off). Off, nothing is loaded and every clip is chosen as before.
     let fmoves: ArkFmoveClips | null = null;
     if (arkFmovesOn())
         void import("@/ark-scene/fmove-clips")
@@ -2648,13 +2718,25 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 });
             })
             .catch(() => undefined);
+    // ANIM-CLIPS: a rig's missing strike, graze or sleep from the Roblox game's clips (`act-clips.ts`), appended as each rig
+    // loads under the web's own names, never over a clip of its own (switch `arkActClipsOn`, default on; `?actclips=0` off).
+    const actClips: ArkActClips | null = arkActClipsOn()
+        ? createArkActClips({
+              base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
+              loaded: (slug) => {
+                  const rig = rigs.get(slug);
+                  return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+              },
+              add: (slug, set, rig, bin, clips) => rigs.addActClips(slug, set, rig, bin, clips)
+          })
+        : null;
     let width = 1;
     let height = 1;
     let onScreen = true;
     const started = performance.now();
     /** The shared clock (seconds since 1970): the wall's, moving with the page's frames (the recorder's too). Breaths and depth cycles run on it. */
     // (LOCATION: the server's time too, `arkNowMs`: tanks, rooms, hangs and the sea's roamers are poses on it.)
-    const clockNow = () => arkNowMs() / 1000;
+    const clockNow = () => sharedNowMs() / 1000;
 
     // MARK: Labels
 
@@ -3264,6 +3346,8 @@ const walkOf = (slug: string): number => {
     const reactiveOff = typeof location !== "undefined" && new URLSearchParams(location.search).get("reactive") === "off";
     const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false || reactiveOff ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
     const reactive = new ReactiveLayer({tier: reactiveTier()});
+    /** STORY-DIRECTOR: the camera is a film's, unseen by the animals (`setCameraUnseen`). */
+    let cameraUnseen = false;
     let reactiveQueries: ReactiveWorldQueries | null = null;
     let reactiveMs = 0;
     let reactiveInputs = 0;
@@ -4374,7 +4458,7 @@ const walkOf = (slug: string): number => {
     const tagPoint = new Vector3();
     /** Where an animal's tag starts: over its head, over the selection box when that is over it; null out of sight. */
     /**
-     * MATING ACTS STAGE 2 (item 1): a long act's time cue by the pair while the act that took is shown ("Lasts hours"),
+     * MATING ACTS STAGE 2 (item 1): a long act's time cue by the pair while the act that took is shown ("Mating · in real life this lasts hours"),
      * under the two, between them (`mating-cue.ts`; words `ark.steer.matingCue`).
      */
     let matingCueTags: MatingCueTags | null = null;
@@ -6686,8 +6770,9 @@ const walkOf = (slug: string): number => {
             hours: hoursNow(),
             night: lighting.daylight.night,
             weather: reactiveWeather,
-            camera: {x: camera.position.x, y: camera.position.y, z: camera.position.z},
-            cameraZooming: cameraZoomingNow(),
+            // (STORY-DIRECTOR: a film's camera, unseen, is no camera to them: `setCameraUnseen`)
+            camera: cameraUnseen ? null : {x: camera.position.x, y: camera.position.y, z: camera.position.z},
+            cameraZooming: cameraUnseen ? false : cameraZoomingNow(),
             sight: queries.sight,
             refuge: queries.refuge,
             longCalls: longCallsNow(worldMs() / 1000),
@@ -8603,6 +8688,8 @@ const walkOf = (slug: string): number => {
         if (!geometry.boundingBox) geometry.computeBoundingBox();
         return bellyOfGeometry(geometry) >= LEGLESS_BELLY;
     };
+    /** INJURIES: the hurt animals' limps (`setInjured`, `/api/ark/injured`), by lowercased animal id; empty: nobody limps. */
+    let injuredLimps = new Map<string, ArkLimp>();
     const rigFor = (entry: Entry, model: SpeciesModel, where: Pose, modelScale: number, dt: number): RigModel | null => {
         // (Lane STRUGGLE: the rig of the model it is drawn with: a female's own (`sex-models.ts`), else its kind's.)
         const slug = model.slug;
@@ -9383,11 +9470,27 @@ const walkOf = (slug: string): number => {
         // (SEE-IT: dead, its clips held where they are (a dead cottontail's mouth chewed on in its idle); a held pose, the
         // limp side pose (STRUGGLE), at its own frame.)
         const dead = Boolean(entry.act?.dead);
-        if (mode === "sync") state.now.phase = sync;
+        // INJURIES (lane INJURIES, `injury-limp.ts`): an open injury of a leg, a wing, a fin or a tail shows in its looping gait, by
+        // how much of its pace it costs now: a walker's hitch (its stride's halves uneven, a dip onto the sound leg, a lean off the
+        // hurt side), a flier's uneven beat and list, a swimmer's weaker beat. Nobody hurt (or no such injury): exactly as before.
+        const limpMedium: LimpMedium | null = !injuredLimps.size || dead || !playing.loop
+            ? null
+            : state.flying
+                ? "air"
+                : (want === "swim" || want === "paddle" || want === "slither") && (afloat || where.water || where.underwater)
+                    ? "water"
+                    : mode === "distance" && grounded && !afloat ? "ground" : null;
+        const hurtLimp = limpMedium ? limpShare(injuredLimps.get(entry.animal.id.toLowerCase()), limpMedium) : 0;
+        if (mode === "sync") state.now.phase = hurtLimp > 0 && limpMedium ? limpWarp(sync, hurtLimp, limpMedium) : sync;
         else if (dead) {
             // (held)
-        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
-        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
+        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
+        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
+        if (hurtLimp > 0 && limpMedium) {
+            const body = limpBody(state.now.phase, hurtLimp, limpMedium, entry.length);
+            where.base -= body.dip * state.weight;
+            where.roll += body.roll * state.weight;
+        }
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
         // (ANIMATIONS: a posed dog paddle's wake, a ring off its chest at each stroke of a foreleg.)
         if (want === "paddle" && (playing as {posed?: boolean}).posed && !reducedMotion && dt > 0) {
@@ -9642,6 +9745,8 @@ const walkOf = (slug: string): number => {
     rigs.onLoad = (slug) => {
         const rig = rigs.get(slug);
         if (rig) rig.usedAt = lastUpdate;
+        // ANIM-CLIPS: the strike, graze or sleep this rig lacks, from the Roblox game's clips (`act-clips.ts`), asked for as it loads.
+        actClips?.onRig(slug);
         // Far walk cycles: a rig asked for only to bake a walk from is baked and let go, unless a drawn animal wants it now.
         if (rig && bakeAsked.delete(slug)) {
             const model = library.get(slug);
@@ -9815,7 +9920,9 @@ const walkOf = (slug: string): number => {
             marks.push(...molehillsOf(entry.animal.id, entry.animal.model_slug, {x: entry.place.x, y: entry.place.ground, z: entry.place.z}, epoch, heightAt, Math.min(Math.max(entry.trueLength / 0.15, 0.12), 1))); // (sig2-small: a mole cricket's mounds are its own size)
         }
         if (recipeNear.size > 300) recipeNear.clear();
-        recipeScene.droplets = !reducedMotion && !liteOn(); // p3 (shake): no shaken drops on the low tier
+        // (LONGFORM-1/2: and none in a recording: a swimmer climbing out beside the lens drew its drops as huge squares
+        // across a close or medium shot, the story films' rain-easing "black block")
+        recipeScene.droplets = !reducedMotion && !liteOn() && !options.recording; // p3 (shake): no shaken drops on the low tier
         recipeScene.update(actors, marks, nests, now, epoch, camera.position, flocks);
     };
 
@@ -10136,6 +10243,19 @@ const walkOf = (slug: string): number => {
         }
 
         oceanShadows?.end(underwater); // p2 (ocean)
+        if (perf.on) {
+            // (`?perf=1` only, FABLE-UX-PERF: this frame's roster by what was done with it, for the measuring harness: all, past
+            // the render distance and skipped, posed, in the view, the town's.)
+            let seen = 0;
+            let tank = 0;
+            for (const c of candidates) {
+                if (c.visible) seen++;
+                if (c.entry.animal.island === "town") tank++;
+            }
+            let all = 0;
+            for (const _ of allEntries()) all++;
+            (globalThis as {__arkLoop?: unknown}).__arkLoop = {all, streamSkipped, candidates: candidates.length, visible: seen, town: tank};
+        }
         surfaceSigns?.end(epochNow, underwater); // SEA-SURFACE
         if (surfaceSigns) liveliness.waterSounds(surfaceSigns.takeSounds()); // PERF 12-04: their sounds (sound on)
         // The page's tap card says what the selected animal is doing now, from the same state.
@@ -11808,7 +11928,7 @@ const walkOf = (slug: string): number => {
         // SEA_FLIGHT_REACH beyond its place, past the open ocean's 200 m margin; the reach takes the larger.)
         // FOLLOW-REACH: a followed animal's own place is in reach too (`camera.ts` viewReachPull), within the world's edge.
         const origin = island?.origin ?? townWorldOrigin();
-        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWildWorld() ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
+        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: wildSeaMargin(arkWildWorld()), edge: worldEdge(arkWorld())}, followedPlace());
     };
     /** FOLLOW-REACH: where the followed animal is now (its drawn middle), or null when none is followed. */
     const followedPlace = (): {x: number; z: number} | null => {
@@ -11859,7 +11979,11 @@ const walkOf = (slug: string): number => {
             camera.position.z += capsule.dz;
         } else if (!island && reach > WORLD_RADIUS) {
             // (One island, v1: a disc round the centre; a followed animal's place is in reach too, as above.)
-            const pull = viewReachPull(target.x, target.z, {origin: {x: 0, z: 0}, r0: WORLD_RADIUS, r1: WORLD_RADIUS, margin: 0, edge: worldEdge(arkWorld())}, followedPlace());
+            // (ARK-SLOW 12-21, the v3 beach "not drawn" bug: the wild island alone (the story stage, the record view, the
+            // golden and test pages) had no sea margin, so the view's middle stopped at WORLD_RADIUS (270 m on v3) while the
+            // south beaches run out to ~280 m: a view asked for on the beach was pulled 4 m inland, the animal on its mark
+            // behind the camera. Out over the sea as the islands mode's wild end is: `singleIslandReach`.)
+            const pull = viewReachPull(target.x, target.z, singleIslandReach(WORLD_RADIUS, arkWildWorld(), worldEdge(arkWorld())), followedPlace());
             if (pull) {
                 target.x += pull.dx;
                 target.z += pull.dz;
@@ -11939,7 +12063,8 @@ const walkOf = (slug: string): number => {
     let cutawayWanted: boolean | null = null;
     let cutawayAt: {target: Vector3; azimuth: number} | null = null;
     // Under water the view is absorbed exponentially (graphics pass): blue-green, half gone by about 12 m.
-    const underFog = new FogExp2(new Color("#2b6f78"), 0.058);
+    // (ARK-SLOW 12-21: one program with the air's fog, `under-fog.ts`: no second program for every material under the water.)
+    const underFog = makeUnderFog(new Color("#2b6f78"), 0.058);
     // 3.3 batch (E): the water's colour and haze by the camera's depth, and the marine snow (built on the first dive).
     const underLook: UnderwaterLook = {r: 0, g: 0, b: 0, density: 0.058};
     let seaLook: SeaLookView | null = null;
@@ -12073,14 +12198,18 @@ const walkOf = (slug: string): number => {
         // Close up to an animal under about 5 cm (an ant, a gecko's hatchling, a spider): the scenery around it is huge at
         // its scale. The camera keeps above the ground it is on, and the near plane comes out to just short of the animal,
         // so a grass blade or a leaf the camera is in is cut away instead of filling the view.
-        const tiny = selected && selected.trueLength < 0.05 && selected.middle ? selected : castTiny;
+        // CLIP-MACRO (Ark snaps and live clips, 2026-12-19: ants, spiders, beetles and small frogs were photographed from
+        // 6 to 12 cm, a speck on the grass, and fell back to "where I am"): or a small one a shot follows with its closest
+        // set (`setNearCut(null, closest)`), filmed at its own scale.
+        const macro = !selected && !castTiny && shotClosest !== null && followId ? findEntry(followId) : null;
+        const tiny = selected && selected.trueLength < 0.05 && selected.middle ? selected : castTiny ?? (macro && macro.trueLength < MACRO_BELOW && macro.middle ? macro : null);
         if (tiny && distance < Math.max(tiny.trueLength * 40, 0.6) && !flight) {
             // (V1: under a shot's cast the bed as it is drawn, as the view's own floor above: a lake's analytic bed
             // stands centimetres over the drawn one, and the camera, lifted onto it after it had been aimed, looked
             // over a water flea's body from a centimetre away: the body was under the picture's lower edge.)
             const floor = shotClosest !== null ? Math.min(heightAt(camera.position.x, camera.position.z), standGround(camera.position.x, camera.position.z)) : heightAt(camera.position.x, camera.position.z);
             // (V2 replay: one of a shot's cast is filmed from as near as its size asks, millimetres over its leaf.)
-            const clear = floor + Math.max(distance * 0.3, tiny === castTiny ? 0.002 : 0.02);
+            const clear = floor + Math.max(distance * 0.3, tiny === castTiny || tiny === macro ? 0.002 : 0.02);
             // (On land; under water the floor is the seabed, and the camera keeps above it the same way.)
             if (camera.position.y < clear && tiny.middle!.y < floor + 0.5) {
                 camera.position.y = clear;
@@ -12678,10 +12807,11 @@ const walkOf = (slug: string): number => {
     // between the two and far enough back for both (`pair-frame.ts`); once it is over, the first of them alone, as any
     // line's tap. A touch on the view ends it.
     // 3.3 fix (breeding taps): `kin`, a newborn and its mother, framed together while they are near, mating or not.
-    let pairFramed: {a: string; b: string; kin?: boolean} | null = null;
+    let pairFramed: {a: string; b: string; kin?: boolean; staged?: boolean} | null = null;
     const pairPoint = new Vector3();
     const pairAim = (id: string) => {
-        if (!pairFramed || pairFramed.a !== id || selectedId !== id || (!pairFramed.kin && liveMatings.partnerOf(id) !== pairFramed.b)) return null;
+        // (HOTSPOT-STAGING: a pair staged at a hotspot is framed together while it acts, as kin are.)
+        if (!pairFramed || pairFramed.a !== id || selectedId !== id || (!pairFramed.kin && !(pairFramed.staged && (hotspotUntil.get(id) ?? 0) > worldMs()) && liveMatings.partnerOf(id) !== pairFramed.b)) return null;
         const a = findEntry(id);
         const b = findEntry(pairFramed.b);
         if (!a?.middle || !b?.middle) return null;
@@ -12898,12 +13028,17 @@ const walkOf = (slug: string): number => {
         const distanceNow = Math.max(Math.min(away, room), MICRO_MIN_DISTANCE);
         return {target, distance: distanceNow, polar, small: small || distanceNow < 1, under: true};
     };
+    /** REFOCUS: the chat the chip follows (the page's say), and whether the reader has since chosen another animal on purpose. */
+    let refocusChat: RefocusChat = {id: null, dismissed: false};
+    /** REFOCUS: told of every selection (set below, where the camera's state is in reach). */
+    let refocusPicks: ((id: string | null) => void) | null = null;
     const select = (id: string | null, flyTo: boolean, close = false) => {
         // BROODS: a tap on a brood's stand-in chooses the parent attending it (the brood's line is on its card).
         if (id && broods && id.startsWith("brood:")) {
             const parent = broods.layer.parentFor(id);
             id = parent && aboard.has(parent) ? parent : null;
         }
+        refocusPicks?.(id);
         heldHuman = null;
         humanTrack = null;
         if (id !== null) pendingHuman = null;
@@ -13808,6 +13943,183 @@ const walkOf = (slug: string): number => {
             talking.actor = actor;
             scene.add(actor.root);
         }
+    };
+
+    // MARK: Speech bubbles (SPEECH-BUBBLES, owner 2026-12-19: `speech-scene.ts`)
+
+    /** The jaw is the scene's own (an animal of a conversation acted over its head), not the chat's. */
+    let talkingByScene = false;
+    const speechHead = new Vector3();
+    const speechStep = new Vector3();
+    /** Its head on the view: null when it is not drawn, behind the camera, well off the view or behind the ground. */
+    const speechAnchorOf = (id: string) => {
+        const entry = findEntry(id);
+        const middle = entry ? ownMiddle(entry) : null;
+        if (!entry || !middle) return null;
+        speechHead.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + 0.18);
+        // Behind a hill: the ground rises over the line from the camera to its head.
+        for (let i = 1; i <= 5; i += 1) {
+            speechStep.copy(camera.position).lerp(speechHead, i / 6);
+            if (heightAt(speechStep.x, speechStep.z) > speechStep.y + 0.35) return null;
+        }
+        speechHead.project(camera);
+        if (speechHead.z > 1 || Math.abs(speechHead.x) > 1.25 || Math.abs(speechHead.y) > 1.25) return null;
+        // (Over the selected animal's bars box, not on it.)
+        const bars = id === selectedId ? selectionBars?.shownHeight() ?? 0 : 0;
+        return {x: (speechHead.x + 1) / 2 * width, y: (1 - speechHead.y) / 2 * height - (bars ? bars + 12 : 0), edge: Math.abs(speechHead.x) > 1 || Math.abs(speechHead.y) > 1};
+    };
+    const speech = new SpeechScene(el, reducedMotion, {
+        anchorOf: speechAnchorOf,
+        focusId: () => puppet?.id ?? followId ?? selectedId,
+        near: (id) => {
+            const entry = findEntry(id);
+            const middle = entry ? ownMiddle(entry) : null;
+            return Boolean(middle && camera.position.distanceTo(middle) < 55);
+        },
+        slugOf: (id) => findEntry(id)?.animal.model_slug ?? null,
+        talkAs: (who) => {
+            if (talking.target?.active && !talkingByScene) return false;
+            if (!who) {
+                if (talkingByScene && talking.target) setTalking({...talking.target, active: false});
+                talkingByScene = false;
+                return true;
+            }
+            setTalking({slug: who.slug, animalId: who.id, active: true});
+            talking.mouth.feed(`${who.text} `, performance.now() / 1000 - started / 1000);
+            talkingByScene = true;
+            return true;
+        },
+        // SCENE-VOICE: a voiced overheard conversation is heard only with the page's sound on (its own tap), and the Ark's calls sit under it.
+        soundOn: () => liveliness.audio.playing,
+        soundUnder: (under) => liveliness.audio.setUnderSpeech(under),
+        // OVERHEARD-LOG: the chip under a silent bubble opens that animal's card, whose strip says "Hear it" (as a tap on the animal does).
+        openAnimal: (id) => {
+            if (!findEntry(id)) return;
+            if (!directing) stopWatch();
+            pairFramed = null;
+            arrive(id, false);
+        }
+    }, {dialogues: options.speechDialogues !== false, locale: options.speechLocale ?? (document.documentElement.lang || "en")});
+    // MARK: Back to the animal (REFOCUS, owner 2026-12-20: `refocus-chip.ts`)
+
+    /** Where an animal (or a replay's stand-in) is now, drawn or not (the handle's `locate`; the refocus chip reads it too). */
+    const locateAt = (id: string): ReturnType<ArkSceneHandle["locate"]> => {
+        // (A stand-in being acted first: an eaten prey's, a dead one's body, while the one in the roster is held back.)
+        const entry = (mealGhosts.length ? mealGhosts.find((ghost) => ghost.animal.id === id && !ghost.held) : null) ?? findEntry(id);
+        if (!entry) return null;
+        const ground = Math.max(entry.place.ground, 0);
+        // p2 (ocean): one out in the open ocean not drawn yet is where its loop has it now, not at its old place.
+        const sea = !entry.middle && entry.depth && oceanRoams(entry) ? oceanFix(entry.animal, entry.length, clockNow() - oceanHeld(entry)) : null;
+        if (sea) return {x: sea.x, y: ARK_ENVIRONMENT.seaLevel.value - 4, z: sea.z, ground: 0, length: entry.length, height: entry.drawnHeight, awake: entry.awake, yaw: sea.yaw};
+        // (Out of the picture, it is not drawn: where its act poses it, else where its day last had it, else its place.)
+        const posed = entry.act && !entry.act.hidden ? {x: entry.act.x, y: entry.act.base, z: entry.act.z} : entry.sched?.pose ?? null;
+        // ARK-CONTACT (the owner's Cunner, 2026-11-21): the chosen one not drawn this frame (a pilchard's school between
+        // its levels) is where its pose has it now, where the camera flies to and where it is drawn next: its lines
+        // started 19 m off, at its place at the surface.
+        // SEA-SURFACE: so is a flyer off the schedule on its own flight (the frigatebird's soaring over the sea), not
+        // drawn this frame: its place was where the camera went, 10–40 m from the bird, and it never moved there.
+        const flyingNow = !entry.middle && !entry.sched && !entry.act && !entry.moment && entry.air > 0.001;
+        const chosenNow = !entry.middle && (id === selectedId || flyingNow) && !swimFixOff() ? middleNow(entry) : null;
+        const middle = entry.middle ?? chosenNow ?? (posed ? new Vector3(posed.x, posed.y + entry.drawnHeight * 0.5, posed.z) : new Vector3(entry.place.x, ground + entry.drawnHeight * 0.5, entry.place.z));
+        // (V2 replay: how far under the water its middle is, where it swims: a shot films it from under the surface.)
+        const top = waterTopAt(middle.x, middle.z);
+        const under = heightAt(middle.x, middle.z) < top - 0.15 ? Math.max(top - middle.y, 0) : 0;
+        return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
+    };
+
+    /** (The chat's animal, in `refocusChat`: the page's say, else none.) */
+    /** What the page said of the chat's animal (its name and icon), for the chip while the scene does not have it yet. */
+    let refocusHint: {id: string; name: string; icon: string | null} | null = null;
+    /** What the chat's animal is doing, in the page's words, for a chip that says where it is instead of pointing. */
+    let refocusWhere: string | null = null;
+    /** A chat is open: the idle Watch does not start (it flew the view off the animal talked to). */
+    let watchHeld = false;
+    /** The idle Watch (not the page's toggle) started the director: a chat opening then takes the view back. */
+    let watchIdleStarted = false;
+    /** How far the page's own bar reaches up from the foot (`setSpeechFoot`). */
+    let refocusFoot = 0;
+    /** What the page draws over the top of the view: its controls (`setViewTop`) or, in the apps' embed, its ticker and chips (`setViewInset`). */
+    let pageTop = 0;
+    const coveredAtTop = () => Math.min(Math.max(chromeTop, pageTop), height * 0.45);
+    const refocusP = new Vector3();
+    const refocusViewOf = (id: string): RefocusView | null => {
+        // (Where it is now, drawn or not: out of the picture and far off it is not drawn at all.)
+        const at = findEntry(id) ? locateAt(id) : null;
+        // (The chat's animal not in the scene yet, the other island's before the town has joined: out of sight, nowhere to point.)
+        if (!at) return id === refocusChat.id ? {inView: false, far: true, angle: Math.PI / 2} : null;
+        // In the camera's frame: x to its right, y up, z toward the viewer (behind it when positive).
+        refocusP.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse);
+        const behind = refocusP.z >= 0;
+        const distance = Math.max(refocusP.length(), 0.1);
+        // (Straight behind: turn round, the arrow down.)
+        const angle = behind && Math.hypot(refocusP.x, refocusP.y) < 0.5 ? Math.PI / 2 : Math.atan2(-refocusP.y, refocusP.x);
+        refocusP.set(at.x, at.y, at.z).project(camera);
+        const margin = 16;
+        const px = ((refocusP.x + 1) / 2) * width;
+        const py = ((1 - refocusP.y) / 2) * height;
+        // (What the page covers is not the view: its controls over the top, its card or bar over the foot.)
+        const topEdge = coveredAtTop() + margin;
+        const bottomEdge = height - Math.max(insetBottom, refocusFoot) - margin;
+        const inView = !behind && refocusP.z <= 1 && px >= margin && px <= width - margin && py >= topEdge && py <= Math.max(bottomEdge, topEdge + 40);
+        const tall = at.height > 0 ? (at.height / (2 * distance * Math.tan((camera.fov * Math.PI) / 360))) * height : Infinity;
+        // (Not drawn yet in the picture: too far to be seen.)
+        return {inView, far: tall < 22 || at.shown === false, angle, hiddenAsleep: at.shown === false && at.awake === false};
+    };
+    /** Fly back to it as a tap on it does (the page is told of a selection only when another animal was chosen). */
+    const refocusFly = (id: string): boolean => {
+        if (!findEntry(id)) return false;
+        // (The chip's tap is the viewer's: the director stops, as at a selection from the page.)
+        if (!directing) stopWatch();
+        pairFramed = null;
+        if (selectedId === id) flyToChosen(id, false);
+        else arrive(id, false);
+        // (And it goes on following it: the camera stays with it as it goes about, as the host's "follow" does.)
+        follow(id);
+        return true;
+    };
+    // (A selection the reader made themselves of another animal puts the chip away; not the director's cuts, a watched "Now" line, a
+    // replay or the steering's. Armed with the first frame: selections during the scene's own start are nobody's choice.)
+    let refocusArmed = false;
+    refocusPicks = (id) => {
+        if (!refocusArmed) return;
+        refocusChat = refocusPicked(refocusChat, id, !watchOn && !seenOn && !replay && !puppet && !options.recording && !directing);
+    };
+    /** A chat opening on an animal the camera is not on: it flies there (never over a steered animal's own camera, a replay or a film). */
+    const refocusOnOpen = (id: string) => {
+        if (puppet || replay || options.recording || opening) return;
+        if (!findEntry(id)) return;
+        const view = refocusViewOf(id);
+        if (view && view.inView && !view.far) return;
+        refocusFly(id);
+    };
+    const refocusChip = new RefocusChip(el, {
+        target: () => {
+            // (The chat's animal, in the scene or not; a herd's or a kind's chat has none, then the one steered, followed or selected.)
+            const animalOf = (entry: ReturnType<typeof findEntry>) => (entry ? {id: entry.animal.id, name: entry.animal.name, icon: entry.animal.model_slug ? options.iconUrl(entry.animal.model_slug) : null} : null);
+            return refocusTarget({
+                chatId: refocusChat.id,
+                dismissed: refocusChat.dismissed,
+                chat: animalOf(findEntry(refocusChat.id)),
+                hint: refocusHint,
+                // (Only the animal being steered, never the one last selected or followed: that one lingered after its chat closed.)
+                steered: animalOf(findEntry(puppet?.id ?? null))
+            });
+        },
+        view: refocusViewOf,
+        busy: () => refocusBusy({chat: refocusChat.id !== null && !refocusChat.dismissed, flight: Boolean(flight), arriving: Boolean(arriving), opening, replay: Boolean(replay), recording: Boolean(options.recording), directing: watchOn || seenOn}),
+        where: () => refocusWhere,
+        top: coveredAtTop,
+        // (An animal the scene does not have yet is the page's to pick: the archipelago holds a town animal's pick until the town has joined.)
+        go: (id) => {
+            if (!refocusFly(id)) options.onRefocusMissing?.(id);
+        }
+    }, reducedMotion);
+
+    /** The chat's own: whoever talks there holds the jaw and its bubbles. */
+    const setTalkingFromChat = (next: ArkTalking | null) => {
+        talkingByScene = false;
+        setTalking(next);
+        speech.chatTalking(next?.animalId ?? null, Boolean(next?.active));
     };
 
     /** Each frame: the mouth from the text (or the voice), and the swap back once it has been quiet a while. */
@@ -15832,6 +16144,7 @@ const walkOf = (slug: string): number => {
     const stopWatch = () => {
         if (!watchOn) return;
         watchOn = false;
+        watchIdleStarted = false;
         watchState = arkWatchStart();
         watchAsked = null;
         watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
@@ -15948,8 +16261,9 @@ const walkOf = (slug: string): number => {
             // measurement pages or the audits, whose untouched views must stay as they were.)
             // (`?watch=1` starts it once: a touch that stops it is not undone a moment later.)
             const idle = (watchParam === "on" && !watchParamUsed) || (watchParam !== "off" && options.watchIdle === true && nowS - lastTouch > ARK_WATCH_IDLE);
-            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || selectionAwaited) return;
+            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || watchHeld || selectionAwaited) return;
             watchParamUsed = true;
+            watchIdleStarted = true;
             startWatch();
         }
         if (replay || opening) return;
@@ -16305,6 +16619,7 @@ const walkOf = (slug: string): number => {
                     }
                 });
                 layer.tier = tier;
+                layer.everyFrame = Boolean(options.recording); // (PERF: a recording steps every brood every frame, `LiveBroods.step`)
                 broods = {layer, draw, driveClips};
                 if (broodsRead) layer.set(broodsRead, worldMs() / 1000);
             })
@@ -17050,9 +17365,15 @@ const walkOf = (slug: string): number => {
         const moved = controls.update();
         keepInWorld();
         runtime.collide(controls.target, 1 / 60, controls.minDistance < 1);
-        // (Never under the ground: a free-fly camera stays a hand above it.)
-        const floor = heightAt(camera.position.x, camera.position.z) + 0.12;
-        if (camera.position.y < floor) camera.position.y = floor;
+        if (shotClosest !== null) {
+            // CLIP-MACRO: a shot's close camera (a tiny animal's macro photo, `setNearCut(null, closest)`) keeps the
+            // close-up's own floor and near plane, at the animal's scale, not a hand over the ground.
+            fitCloseUp();
+        } else {
+            // (Never under the ground: a free-fly camera stays a hand above it.)
+            const floor = heightAt(camera.position.x, camera.position.z) + 0.12;
+            if (camera.position.y < floor) camera.position.y = floor;
+        }
         if (moved || photo.dirty) {
             photo.dirty = false;
             photo.settleUntil = now + 2;
@@ -17179,6 +17500,7 @@ const walkOf = (slug: string): number => {
     };
 
     const frame = (stamp?: number) => {
+        frameClockMs = 0; // (never a last frame's moment, whatever cut that frame short)
         if (disposed) return;
         // Runtime: hidden, the loop stops until visible again (onWake); idle-capped or warming shaders, this display frame is skipped.
         // (The animation frame's own time: the runtime reads the display's refresh rate off it.)
@@ -17203,6 +17525,7 @@ const walkOf = (slug: string): number => {
         }
         arkServerClock.markShown(); // (LOCATION: from now on a clock correction is slewed, never stepped)
         const startedAt = performance.now();
+        frameClockMs = arkNowMs(); // (one moment for the whole frame: `sharedNowMs`; let go at the frame's end)
         perf.begin(startedAt);
         frameErrors.begin();
         const frameDt = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 0.1) : 1 / 60;
@@ -17551,6 +17874,9 @@ const walkOf = (slug: string): number => {
             placeLabels();
             placeVisitorLabel();
             placeBadges();
+            speech.step(width, height);
+            refocusArmed = true;
+            refocusChip.step(performance.now() / 1000);
         } catch (error) {
             frameErrors.note("labels", error);
         }
@@ -17693,6 +18019,7 @@ const walkOf = (slug: string): number => {
         } catch (error) {
             frameErrors.note("pacing", error);
         }
+        frameClockMs = 0;
         perf.errors(frameErrors.end());
         perf.end(spent);
     };
@@ -18393,6 +18720,8 @@ const walkOf = (slug: string): number => {
         setReducedMotion: (reduced) => {
             if (reduced === reducedMotion) return;
             reducedMotion = reduced;
+            speech.setReducedMotion(reduced);
+            refocusChip.setReducedMotion(reduced);
             selectionBars?.setReducedMotion(reduced);
             barTags?.setReducedMotion(reduced);
             liveliness.setReducedMotion(reduced);
@@ -18407,6 +18736,7 @@ const walkOf = (slug: string): number => {
         },
         follow: whenAnimals((id: string | null) => {
             stopWatch();
+            refocusChat = refocusPicked(refocusChat, id, true);
             follow(id);
         }),
         /**
@@ -18573,6 +18903,114 @@ const walkOf = (slug: string): number => {
                 }, Math.max(0, BUNCH_S - age0) * 1000);
             }
             return true;
+        },
+        // HOTSPOT-STAGING (`hotspots/`): the hotspots in use now and who is drawn at each.
+        hotspots: async (o?: {anyHour?: boolean}) => {
+            const hs = await hotspotHelper();
+            return hs ? hs.now(o).map(({spot, near, inHours, inHoursIn}) => ({id: spot.id, type: spot.type, x: spot.x, z: spot.z, members: spot.members.length, near, inHours, inHoursIn})) : [];
+        },
+        pickHotspot: async (o: {anyHour?: boolean; spot?: string | null} = {}) => {
+            if (disposed) return null;
+            const hs = await hotspotHelper();
+            return hs ? hs.pick({anyHour: o.anyHour, spot: o.spot ?? null, shown: hotspotShown}) : null;
+        },
+        stageHotspot: async (o: {anyHour?: boolean; spot?: string | null; camera?: boolean; shot?: import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null} = {}) => {
+            // (HOTSPOT-STAGING: the camera's pick at a hotspot (the pair whose real history makes the best moment, a fresh one
+            // first), acted by the drawn animals for a few seconds (`hotspot-beats.ts`: a greeting face to face, resting side
+            // by side, a stand-off; the others there drink), then let go where they stand. Scene only: the engine's animals
+            // are where they were; this page draws them so for a moment. `camera` (default on): the view frames the two.)
+            if (disposed || reducedMotion) return null;
+            const hs = await hotspotHelper();
+            if (!hs) return null;
+            const shot = o.shot ?? (await hs.pick({anyHour: o.anyHour, spot: o.spot ?? null, shown: hotspotShown}));
+            if (!shot || disposed) return null;
+            const beats = await import("@/ark-scene/hotspot-beats");
+            // (Out of the picture they are not drawn: the camera goes to them first (a page's own view), and the beat starts
+            // once both are drawn (a few seconds at most). The director goes there itself, `director.ts` hotspot.)
+            if (o.camera !== false && (!findEntry(shot.a)?.middle || !findEntry(shot.b)?.middle)) {
+                pairFramed = {a: shot.a, b: shot.b, staged: true};
+                arrive(shot.a, false);
+                const until = performance.now() + 6000;
+                while (!disposed && performance.now() < until && (!findEntry(shot.a)?.middle || !findEntry(shot.b)?.middle)) await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const body = (id: string) => {
+                const e = findEntry(id);
+                return e?.middle && !e.steered && !remotes.has(id) && puppet?.id !== id ? {id, x: e.middle.x, z: e.middle.z, yaw: e.yawNow ?? e.place.yaw, length: e.length} : null;
+            };
+            const A = body(shot.a);
+            const B = body(shot.b);
+            const entryA = findEntry(shot.a);
+            const entryB = findEntry(shot.b);
+            if (!A || !B || !entryA || !entryB) return null;
+            const atMs = worldMs();
+            const key = `hotspot|${shot.spot.id}|${shot.a}|${shot.b}|${Math.floor(atMs / 60_000)}`;
+            const water = shot.spot.type === "water" ? {x: shot.spot.x, z: shot.spot.z} : null;
+            const eatsEither = eats(entryA.animal.model_slug, entryB.animal.model_slug) || eats(entryB.animal.model_slug, entryA.animal.model_slug);
+            // (Walks and places on dry land only: the ground the scene draws (its own water test, the river's and the lake's
+            // surface included) and the engine's (the atlas's medium).)
+            const atlasNow = hotspotAtlas;
+            const sampler = worldSamplerReady() ? worldSampler() : null;
+            const wet = (x: number, z: number) => (sampler ? sampler.isWater(x, z) : heightAt(x, z) < -0.05) || (atlasNow ? mediumAt(atlasNow, "wild", x, z) !== 0 : false);
+            const land = (x: number, z: number) => !wet(x, z);
+            const members = [...(beats.pairPlan(shot.beat, A, B, key, {eats: eatsEither, water, land, still: !shot.walk}) ?? [])];
+            // (At a waterhole the others there drink: graze stands in, head down at the edge in front of them.)
+            if (water)
+                for (const id of shot.near) {
+                    if (id === shot.a || id === shot.b || members.length >= 6) continue;
+                    const m = body(id);
+                    // (Its edge: the last dry ground on its way straight to the water, as the scene draws the water.)
+                    let edge: {x: number; z: number} | null = null;
+                    if (m && land(m.x, m.z)) {
+                        const d = Math.hypot(water.x - m.x, water.z - m.z);
+                        for (let s = 0.25; s < Math.min(d, beats.DRINK_REACH_M + 1); s += 0.25) {
+                            const x = m.x + ((water.x - m.x) * s) / d;
+                            const z = m.z + ((water.z - m.z) * s) / d;
+                            if (!land(x, z)) break;
+                            edge = {x, z};
+                        }
+                        if (edge && Math.hypot(edge.x - m.x, edge.z - m.z) >= beats.DRINK_REACH_M) edge = null;
+                    }
+                    const drink = m && edge ? beats.drinkPlan(m, edge, water, key, 0, land) : null;
+                    if (drink) members.push(drink);
+                }
+            if (!members.length) return null;
+            const until = new Map<string, {end: number; act: ArkPuppet}>();
+            for (const m of members) {
+                const t = () => (worldMs() - atMs) / 1000;
+                // (Its feet as drawn when the beat began (a wader stands in the shallows, a bird on a bank's lip): kept where it
+                // does not walk, eased onto the ground under it as it walks; never a pop.)
+                const e = findEntry(m.id);
+                const lift = e?.middle ? e.middle.y - e.drawnHeight * 0.5 - heightAt(m.from.x, m.from.z) : 0;
+                const act: ArkPuppet = {
+                    id: m.id,
+                    live: true,
+                    at: () => {
+                        const now = t();
+                        const p = beats.hotspotPose(m, now);
+                        const walked = m.moveS > 0 ? Math.min(Math.max((now - m.startS - m.delayS) / m.moveS, 0), 1) : 0;
+                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z) + lift * (1 - walked), moving: p.moving, head: p.head ?? null};
+                    },
+                    clips: () => beats.hotspotClips(m, t())
+                };
+                until.set(m.id, {end: atMs + beats.HOTSPOT_BEAT_S[m.beat] * 1000, act});
+                hotspotUntil.set(m.id, atMs + beats.HOTSPOT_BEAT_S[m.beat] * 1000);
+                sceneHandle.setRemotePuppet(m.id, act);
+            }
+            // (Let go by the shared clock, not the wall's: a recording runs its world at its own pace.)
+            const release = setInterval(() => {
+                for (const [id, {end, act}] of until) {
+                    if (!disposed && worldMs() < end) continue;
+                    until.delete(id);
+                    if (!disposed && remotes.get(id) === act) sceneHandle.setRemotePuppet(id, null);
+                }
+                if (!until.size) clearInterval(release);
+            }, 250);
+            hotspotShown.add(shot.a < shot.b ? `${shot.a}|${shot.b}` : `${shot.b}|${shot.a}`);
+            if (o.camera !== false) {
+                pairFramed = {a: shot.a, b: shot.b, staged: true};
+                arrive(shot.a, false);
+            }
+            return {...shot, atMs, staged: members.map((m) => ({id: m.id, beat: m.beat})), seconds: Math.max(...members.map((m) => beats.HOTSPOT_BEAT_S[m.beat]))};
         },
         huntAbandoned: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>): void => {
             // (Orders: the engine's hunt_abandoned. The hunter coasts to a stop, looks at the group, turns away and walks
@@ -19268,7 +19706,8 @@ const walkOf = (slug: string): number => {
         // MATE-FINDING (decision 432): the record's trips to a far mate, acted from the old home to the new.
         addJourneys: (journeys) => {
             liveJourneys.add(journeys, worldMs() / 1000);
-            addLongCalls(journeys);
+            // (A mate's trip calls as it goes; a `journey` row's move (WILD-SURVIVE-2) does not.)
+            addLongCalls(journeys.filter((trip) => !trip.purpose));
         },
         mateNearest: (id) => mateNearest(id),
         // 3.3 fix (log): the record's deaths, and a death line's tap: the camera to where it died (its body there a while).
@@ -19381,6 +19820,9 @@ const walkOf = (slug: string): number => {
         setDormant: (kinds) => {
             dormantKinds = new Set(kinds);
         },
+        setInjured: (raw) => {
+            injuredLimps = arkLimps(decodeArkInjured(raw));
+        },
         liveHunt: () => liveHuntNow(),
         setSound: (on) => liveliness.setSound(on),
         sound: () => ({on: liveliness.audio.playing, unlocked: liveliness.audio.unlocked, credits: liveliness.audio.credits()}),
@@ -19390,6 +19832,7 @@ const walkOf = (slug: string): number => {
             heard: liveliness.audio.heardNow
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
+        setSoundUnderSpeech: (under) => liveliness.audio.setUnderSpeech(under),
         soundStream: () => liveliness.audio.captureStream(),
         uiSound: (name) => liveliness.audio.ui(name), // UI CLICK SOUNDS
         canvas: () => canvas,
@@ -19552,6 +19995,10 @@ const walkOf = (slug: string): number => {
         setNearCone: (cone) => setNearCone(cone),
         // V2 replay: the ground's standing plants drawn smaller round these spots, to nothing at them (`near-detail.ts`).
         setGroundClear: (spots) => nearDetail?.setClear(spots),
+        // STORY-DIRECTOR: the animals take no notice of the camera (a story film's lens; see the reactive step's camera).
+        setCameraUnseen: (unseen) => {
+            cameraUnseen = unseen;
+        },
         // V2 replay: the scene is flying its own camera (a replay's flight to its act): a shot leaves the view alone until it lands.
         flying: () => Boolean(flight),
         // V2 replay: the view an act is clear from, as the scene's own replay finds it: the polar that sees the focus over
@@ -19595,11 +20042,61 @@ const walkOf = (slug: string): number => {
             return ghosts.length ? prepareGhostPlaces(ghosts).then(() => undefined) : Promise.resolve();
         },
         setVisitor,
-        setTalking,
+        setTalking: setTalkingFromChat,
         talkText: (chunk) => {
             if (!talking.target) return;
             talking.mouth.feed(chunk, performance.now() / 1000 - started / 1000);
+            if (!talkingByScene) speech.chatText(chunk);
         },
+        setBubbles: (state) => speech.set(state),
+        said: (text) => speech.said(text),
+        talkWord: (word, text) => speech.chatWord(word, text ?? null),
+        voiceWait: (on) => speech.chatVoiceWait(on),
+        speechLine: (line) => speech.line(line),
+        endSpeechLines: (conversation) => speech.endLines(conversation),
+        yieldSpeech: () => speech.yieldSpeech(),
+        setSpeechFoot: (pixels) => {
+            refocusFoot = Math.max(0, pixels);
+            speech.setFoot(pixels);
+        },
+        setRefocus: (state) => {
+            if (state.id !== undefined) {
+                const changed = state.id !== refocusChat.id;
+                // (A chat that is another's starts fresh; closed, nothing is followed.)
+                refocusChat = refocusChatSet(refocusChat, state.id);
+                if (!state.id) {
+                    refocusHint = null;
+                    refocusWhere = null;
+                }
+                // (A chat opening on an animal: the camera goes to it unless it is in sight already.)
+                if (changed && state.id && state.fly !== false) refocusOnOpen(state.id);
+            }
+            if (state.name !== undefined && refocusChat.id) refocusHint = state.name ? {id: refocusChat.id, name: state.name, icon: state.icon ?? null} : null;
+            if (state.where !== undefined) refocusWhere = state.where;
+            if (state.label !== undefined) refocusChip.setLabel(state.label);
+        },
+        refocus: (id) => refocusFly(id),
+        holdWatch: (on) => {
+            watchHeld = on;
+            // (A director the idle Watch started cuts away from the animal just chosen to talk to: it stops. The page's own Watch stays.)
+            if (on && watchOn && watchIdleStarted) stopWatch();
+        },
+        nearestTo: (id, metres) => {
+            const me = findEntry(id);
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here) return null;
+            let best: Entry | null = null;
+            let bd = metres;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
+                const d = Math.hypot(e.middle.x - here.x, e.middle.z - here.z);
+                if (d >= bd) continue;
+                best = e;
+                bd = d;
+            }
+            return best ? {id: best.animal.id, distance: bd, animal: best.animal} : null;
+        },
+        speechFocus: () => puppet?.id ?? followId,
         talkPulse: (level) => {
             talking.pulse = Math.min(Math.max(level, 0), 1);
             talking.pulseAt = performance.now() / 1000;
@@ -19610,6 +20107,7 @@ const walkOf = (slug: string): number => {
             // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
             // is framed below it, the box clear of the page's chips.)
             const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
+            pageTop = Math.max(0, topPixels ?? 0);
             insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
             // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
             insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
@@ -19638,29 +20136,7 @@ const walkOf = (slug: string): number => {
             camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
             controls.update();
         },
-        locate: (id) => {
-            // (A stand-in being acted first: an eaten prey's, a dead one's body, while the one in the roster is held back.)
-            const entry = (mealGhosts.length ? mealGhosts.find((ghost) => ghost.animal.id === id && !ghost.held) : null) ?? findEntry(id);
-            if (!entry) return null;
-            const ground = Math.max(entry.place.ground, 0);
-            // p2 (ocean): one out in the open ocean not drawn yet is where its loop has it now, not at its old place.
-            const sea = !entry.middle && entry.depth && oceanRoams(entry) ? oceanFix(entry.animal, entry.length, clockNow() - oceanHeld(entry)) : null;
-            if (sea) return {x: sea.x, y: ARK_ENVIRONMENT.seaLevel.value - 4, z: sea.z, ground: 0, length: entry.length, height: entry.drawnHeight, awake: entry.awake, yaw: sea.yaw};
-            // (Out of the picture, it is not drawn: where its act poses it, else where its day last had it, else its place.)
-            const posed = entry.act && !entry.act.hidden ? {x: entry.act.x, y: entry.act.base, z: entry.act.z} : entry.sched?.pose ?? null;
-            // ARK-CONTACT (the owner's Cunner, 2026-11-21): the chosen one not drawn this frame (a pilchard's school between
-            // its levels) is where its pose has it now, where the camera flies to and where it is drawn next: its lines
-            // started 19 m off, at its place at the surface.
-            // SEA-SURFACE: so is a flyer off the schedule on its own flight (the frigatebird's soaring over the sea), not
-            // drawn this frame: its place was where the camera went, 10–40 m from the bird, and it never moved there.
-            const flyingNow = !entry.middle && !entry.sched && !entry.act && !entry.moment && entry.air > 0.001;
-            const chosenNow = !entry.middle && (id === selectedId || flyingNow) && !swimFixOff() ? middleNow(entry) : null;
-            const middle = entry.middle ?? chosenNow ?? (posed ? new Vector3(posed.x, posed.y + entry.drawnHeight * 0.5, posed.z) : new Vector3(entry.place.x, ground + entry.drawnHeight * 0.5, entry.place.z));
-            // (V2 replay: how far under the water its middle is, where it swims: a shot films it from under the surface.)
-            const top = waterTopAt(middle.x, middle.z);
-            const under = heightAt(middle.x, middle.z) < top - 0.15 ? Math.max(top - middle.y, 0) : 0;
-            return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
-        },
+        locate: (id) => locateAt(id),
         relationView: () => ({layer: labelLayer, width, height, inset: Math.max(insetTarget, 0)}),
         screenOf: (x, y, z, out) => {
             relationPoint.set(x, y, z).project(camera);
@@ -19943,6 +20419,8 @@ const walkOf = (slug: string): number => {
             })()
         }),
         dispose: () => {
+            speech.dispose();
+            refocusChip.dispose();
             setActGround(null);
             setAirFloor(null);
             // (A live session lets go first: the page is going.)
@@ -20012,6 +20490,7 @@ const walkOf = (slug: string): number => {
             broods?.draw.dispose(); // BROODS
             broods?.driveClips.dispose();
             fmoves?.dispose(); // ANIM-PORT
+            actClips?.dispose(); // ANIM-CLIPS
             document.removeEventListener("visibilitychange", syncSound);
             document.removeEventListener("visibilitychange", syncClock);
             window.clearInterval(clockTimer);

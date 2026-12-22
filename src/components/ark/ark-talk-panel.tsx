@@ -11,8 +11,17 @@
 import {useEffect, useRef, useState} from "react";
 import {ARK_TALK_DOCK_VAR, ARK_TALK_DOCK_WIDTH, clampArkTalkDockWidth, type ArkTalkPresentation} from "@/lib/ark-talk-layout";
 
-export default function ArkTalkPanel({children, label, presentation}: {children: React.ReactNode; label: string; presentation: ArkTalkPresentation}) {
+export default function ArkTalkPanel({children, label, presentation, collapsed = false}: {children: React.ReactNode; label: string; presentation: ArkTalkPresentation; collapsed?: boolean}) {
     const docked = presentation === "dock";
+    // SPEECH-BUBBLES (owner 2026-12-19): hidden, the chat stays mounted (its reply goes on, now over the animal's head) but
+    // steps aside: out of sight, out of the tab order, and the Ark takes the whole width back.
+    const aside = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        const node = aside.current;
+        if (!node) return;
+        if (collapsed) node.setAttribute("inert", "");
+        else node.removeAttribute("inert");
+    }, [collapsed]);
     const [width, setWidth] = useState<number>(ARK_TALK_DOCK_WIDTH.initial);
     const widthRef = useRef(width);
     widthRef.current = width;
@@ -26,12 +35,12 @@ export default function ArkTalkPanel({children, label, presentation}: {children:
     }, []);
     // The Ark's world makes room, so the animal and its card are not under the dock (ark-view's frame reads this).
     useEffect(() => {
-        if (!docked) return;
+        if (!docked || collapsed) return;
         document.documentElement.style.setProperty(ARK_TALK_DOCK_VAR, `min(${width}px, 92vw)`);
         return () => {
             document.documentElement.style.removeProperty(ARK_TALK_DOCK_VAR);
         };
-    }, [docked, width]);
+    }, [docked, width, collapsed]);
     const keep = () => {
         try {
             window.localStorage.setItem(ARK_TALK_DOCK_WIDTH.key, String(widthRef.current));
@@ -41,15 +50,20 @@ export default function ArkTalkPanel({children, label, presentation}: {children:
     };
     return (
         <aside
+            ref={aside}
             role={docked ? "complementary" : "dialog"}
-            aria-modal={docked ? undefined : true}
+            aria-modal={docked || collapsed ? undefined : true}
+            aria-hidden={collapsed || undefined}
             aria-label={label}
             style={docked ? {width} : undefined}
-            className={docked
+            className={`${docked
                 ? "fixed inset-y-0 right-0 z-[61] flex max-w-[92vw] flex-col border-l border-white/12 bg-canvas-950 shadow-[-12px_0_40px_rgba(0,0,0,0.45)]"
-                : "fixed inset-0 z-[70] flex h-[100dvh] flex-col bg-canvas-950"}
+                : "fixed inset-0 z-[70] flex h-[100dvh] flex-col bg-canvas-950"} transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${collapsed
+                ? `pointer-events-none invisible ${docked ? "translate-x-full" : "translate-y-6 opacity-0"}`
+                : "visible"}`}
             data-testid="ark-talk-panel"
             data-presentation={presentation}
+            data-collapsed={collapsed ? "" : undefined}
         >
             {docked ? (
                 <div

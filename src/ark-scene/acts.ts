@@ -95,7 +95,7 @@ export type ActPose = {
      *  spacing from it, not an act's room (`keepApart`: a seeker's loop pushed a bow wave through its pen). */
     roam?: boolean;
     /** What the card says it is doing while drawn so (`ark.activity.*`): a meal's eating, on its way to water, drinking, resting, a scavenger. */
-    meal?: "hunting" | "eating" | "caching" | "toWater" | "drinking" | "resting" | "scavenging" | "birthing" | "sleeping" | "toMate";
+    meal?: "hunting" | "eating" | "caching" | "toWater" | "drinking" | "resting" | "scavenging" | "birthing" | "sleeping" | "toMate" | "toFood" | "travelling";
     /** On a spider's web (`hunt-acts.ts` runWeb): its back's and head's ways, so it is drawn along the silk. */
     surface?: {nx: number; ny: number; nz: number; tx: number; ty: number; tz: number};
     /** A web's catch (the hunter's pose only): the run and the seconds into it, for the web's shake and the silk bundle. */

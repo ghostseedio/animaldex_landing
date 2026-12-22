@@ -211,9 +211,10 @@ test("the stream route wires it: age gate, crisis before the limit, routing, the
     assert.ok(route.includes("secondOpinionFields({isPro: rate?.isPro === true"));
     assert.ok(route.includes("buildAskStreamingSystemBlocks(promptOptions)"));
     // turn_kind and angle ride in `closing`, spread into the done event itself (top level, as the apps read them).
+    // (SHOWCASE: the choices under a bare @mention ride in `done` as `mention_choices`, via `showcaseDone`.)
     // (Animal Bond: the follow-ups are the guarded ones, the same as split.followUps while every Bond switch is off,
     // and an intent_chip rides along only when one was offered.)
-    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});"));
+    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
     assert.ok(route.includes("const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;"));
     assert.ok(route.includes('const fields = {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"};'));
     // A public chat's step only for a client that draws it.

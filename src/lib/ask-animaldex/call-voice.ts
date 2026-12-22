@@ -41,6 +41,8 @@ import {
 } from "@/lib/ask-animaldex/persona";
 import {callPace, callPlaybackRate, speechSettings, type CallPace} from "@/lib/ask-animaldex/call-speech";
 import {callSpeaker, type CallEventSink, type CallSpeaker, type CallVoice, type CallVoiceSetup} from "@/lib/ask-animaldex/call-voice-stream";
+import {googleCallKey, googleCallVoice} from "@/lib/ask-animaldex/call-voice-google";
+import {callAnswerModel} from "@/lib/ask-animaldex/call-models";
 
 export const DEFAULT_CLAUDE_CALL_MODEL = "claude-haiku-5-5";
 export const DEFAULT_CALL_SPEECH_MODEL = "eleven_flash_v2_5";
@@ -57,6 +59,8 @@ export async function resolveCallVoice(service: SupabaseClient, params: {
     dials: AskPersonaDials;
     pace: CallPace | null;
     model?: string | null;
+    /** VOICE-CONTROL: the page's language (its locale code), for the Google voice's language; absent, English. */
+    locale?: string | null;
 }): Promise<CallVoice | null> {
     const [taxonomyRes, overrideRes] = await Promise.all([
         service.from("species_taxonomy").select("class_name, order_name, family_name")
@@ -78,6 +82,23 @@ export async function resolveCallVoice(service: SupabaseClient, params: {
         .eq("voice_key", voiceKey)
         .maybeSingle();
     const voiceRow = row as {label?: string | null; elevenlabs_voice_id?: string | null; base_speed?: number | string | null; enabled?: boolean | null} | null;
+    // VOICE-CONTROL (`call-voice-google.ts`; the apps' VOICE-LIVE, owner 2026-12-21): a call speaks with Google Chirp 3 HD where it can
+    // (the key is set, ElevenLabs is not asked for, Chirp speaks the page's language); ElevenLabs otherwise, exactly as before.
+    const google = googleCallKey() ? googleCallVoice(voiceKey, params.locale) : null;
+    if (google) {
+        const settings = speechSettings({baseSpeed: Number(voiceRow?.base_speed) || 1, dials: params.dials, pace: params.pace});
+        return {
+            voiceKey,
+            label: voiceRow?.label ?? null,
+            google,
+            elevenlabsVoiceId: "",
+            model: google.name,
+            settings,
+            // Chirp honours the speaking rate itself.
+            rate: 1,
+            pace: callPace(params.pace, params.dials)
+        };
+    }
     if (!voiceRow?.elevenlabs_voice_id || voiceRow.enabled === false) return null;
 
     const settings = speechSettings({baseSpeed: Number(voiceRow.base_speed) || 1, dials: params.dials, pace: params.pace});
@@ -103,9 +124,10 @@ async function prepareCallVoice(params: {
     stats: AskPersonaStats | null;
     dials: AskPersonaDials | null;
     pace: CallPace | null;
+    locale?: string | null;
 }): Promise<CallVoiceSetup> {
     const service = createSupabaseServiceClient();
-    if (!service || !params.speciesProfileId || !params.dials || !elevenLabsKey()) return NO_VOICE;
+    if (!service || !params.speciesProfileId || !params.dials || (!elevenLabsKey() && !googleCallKey())) return NO_VOICE;
     try {
         const voice = resolveCallVoice(service, {
             speciesProfileId: params.speciesProfileId,
@@ -113,8 +135,17 @@ async function prepareCallVoice(params: {
             stats: params.stats,
             dials: params.dials,
             pace: params.pace,
-            model: process.env.ANIMAL_CALL_SPEECH_MODEL
+            model: process.env.ANIMAL_CALL_SPEECH_MODEL,
+            locale: params.locale ?? null
         });
+        // A Google voice costs about a cent a minute: it takes none of today's spoken replies (as in the apps); the turn still counts
+        // as a chat message.
+        if (googleCallKey()) {
+            const early = await voice;
+            if (early?.google) return {voice: early, allowed: true, allowance: null, refund: () => Promise.resolve()};
+        }
+        // (No Chirp voice for it and no ElevenLabs key: no voice at all, as before.)
+        if (!elevenLabsKey()) return NO_VOICE;
         const userId = params.viewer.signedIn ? params.viewer.userId : null;
         if (!userId) {
             // No account, no spoken-reply pool: the message allowance bounds it.
@@ -215,19 +246,22 @@ export function askCallTurn(params: {
     stats: AskPersonaStats | null;
     dials: AskPersonaDials | null;
     pace: CallPace | null;
+    /** VOICE-CONTROL: the page's locale code, for the Google voice's language. */
+    locale?: string | null;
     signal: AbortSignal;
 }): AskCall {
     return {
         source: (provider, source) => {
             if (provider === "claude") {
                 const key = claudeAskKey();
-                const model = process.env.CLAUDE_ANIMAL_CALL_MODEL?.trim() || DEFAULT_CLAUDE_CALL_MODEL;
+                const model = callAnswerModel();
                 return key ? claudeCallAnswerSource({...source, key, model}) : null;
             }
             return askAnswerSource(provider, {...source, effort: "low"});
         },
         speaker: (send) => {
-            const speaker = callSpeaker(prepareCallVoice(params), send, {apiKey: elevenLabsKey()});
+            // (The key follows the voice that was resolved: Google's for a Chirp voice, ElevenLabs' otherwise.)
+            const speaker = callSpeaker(prepareCallVoice(params), send, {apiKey: elevenLabsKey(), googleKey: googleCallKey()});
             if (params.signal.aborted) speaker.stop();
             else params.signal.addEventListener("abort", () => speaker.stop(), {once: true});
             return speaker;

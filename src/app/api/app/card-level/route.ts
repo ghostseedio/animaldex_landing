@@ -9,6 +9,7 @@ import {
     isMissingCardLevelFunction,
     type LessonSource
 } from "@/lib/card-level";
+import {decodeCardLevelPerks} from "@/lib/card-level-perks";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
 
@@ -34,6 +35,19 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const capture = params.get("capture")?.trim().toLowerCase() ?? null;
     const signedIn = requestHasSupabaseAuthCookie(cookies().getAll());
+
+    // GET ?perks=<capture>: the level sheet's "What each level gives" (`card_level_perks_v1`, lane LEVEL-PERKS 2026-12-19): this card's
+    // perks now and at their next step, the switches, today's films and photos. `{available: false}` before the migration or on a failure
+    // (the sheet then shows the table).
+    const perksCapture = params.get("perks")?.trim().toLowerCase() ?? null;
+    if (perksCapture) {
+        const supabase = isCardLevelId(perksCapture) && signedIn ? createSupabaseServerClient() : null;
+        if (!supabase) return NextResponse.json({available: false, perks: null}, {headers: PRIVATE});
+        const {data, error} = await supabase.rpc("card_level_perks_v1", {p_capture_id: perksCapture});
+        const perks = error ? null : decodeCardLevelPerks(data);
+        if (error && !isMissingCardLevelFunction(error) && !/card_level_perks_v1/.test(error.message ?? "")) console.warn("[levels] card_level_perks_v1 failed", error.message?.slice(0, 200));
+        return NextResponse.json({available: perks !== null, perks}, {headers: PRIVATE});
+    }
 
     if (capture && isCardLevelId(capture) && signedIn) {
         const supabase = createSupabaseServerClient();

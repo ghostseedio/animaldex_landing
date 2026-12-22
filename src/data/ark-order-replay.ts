@@ -20,7 +20,7 @@ type Row = Record<string, unknown>;
 const text = (v: unknown) => (typeof v === "string" && v ? v : null);
 
 /** The drawn animals' rows and the world, from the public read (the same shared read /ark uses; nothing about owners). */
-async function rosterAndWorld(ids: string[], t0: number): Promise<{roster: ReplayRosterRow[]; world: OrderReplayAnswer["world"]}> {
+export async function rosterAndWorld(ids: string[], t0: number): Promise<{roster: ReplayRosterRow[]; world: OrderReplayAnswer["world"]}> {
     const raw = await readArkVoyageAnonymousRaw();
     const data = raw.ok && raw.data && typeof raw.data === "object" ? (raw.data as Row) : {};
     const voyage = (data.voyage && typeof data.voyage === "object" ? data.voyage : {}) as Row;

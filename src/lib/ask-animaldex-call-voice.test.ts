@@ -42,6 +42,19 @@ test("markdown is not read out", () => {
     assert.deepEqual(new SpokenSentences().push("### \n"), []);
 });
 
+test("SpokenSentences (SNAP-FIX): a photo block on a call is never spoken, even line by line", () => {
+    const sentences = new SpokenSentences();
+    const said: string[] = [];
+    const reply = "Sure, hang on, I'll snap you one right now.\n\n```animaldex-snap\n{\"request\":\"75b11df8-412b-4403-823d-21a8d57d1592\"}\n```";
+    for (let i = 0; i < reply.length; i += 4) said.push(...sentences.push(reply.slice(i, i + 4)));
+    said.push(...sentences.flush());
+    assert.equal(said.join(" "), "Sure, hang on, I'll snap you one right now.");
+    // An inline `word` still reads.
+    const inline = new SpokenSentences();
+    const out = [...inline.push("I love the `river` best of all, truly.\n"), ...inline.flush()];
+    assert.equal(out.join(" "), "I love the river best of all, truly.");
+});
+
 test("each word is timed from its first character to its last, break tags skipped", () => {
     const text = "Hi <break time=\"0.3s\" /> there.";
     const characters = Array.from(text);

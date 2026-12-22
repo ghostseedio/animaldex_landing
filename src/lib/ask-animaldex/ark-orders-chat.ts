@@ -52,14 +52,20 @@ export async function orderVocabularyFor(
     admin: OrderSlugAdmin,
     speciesProfileId: string,
     fallbackSlug: string | null,
-    options: {befriend?: boolean} = {}
+    options: {befriend?: boolean; mentions?: boolean} = {}
 ): Promise<OrderVocabulary | null> {
     return vocabularyOf(await loadOrderSpeciesSlug(admin, speciesProfileId, fallbackSlug), options);
 }
 
-/** The turn read's order question for a vocabulary. */
-export function orderAskFor(vocabulary: OrderVocabulary | null): AskKindVerdictOrder | null {
-    return vocabulary ? {acts: vocabulary.line, places: vocabulary.places} : null;
+/**
+ * The turn read's order question for a vocabulary. `mentions` (the `@tags` the database answered for; the apps' lane SERVER-MENTIONS):
+ * the read is told which tags are animals on the Ark, so an order aimed at one puts its tag in "target". None: the question is what it was.
+ * `extra` (the apps' lane ARK-AWARE): the animals on the person's screen and an open negotiation (`ark-aware/chat.ts` AwareChatPrep.lines).
+ */
+export function orderAskFor(vocabulary: OrderVocabulary | null, mentions: readonly string[] = [], extra: readonly string[] = []): AskKindVerdictOrder | null {
+    return vocabulary
+        ? {acts: vocabulary.line, places: vocabulary.places, ...(mentions.length > 0 ? {mentions: [...mentions]} : {}), ...(extra.length > 0 ? {extra: [...extra]} : {})}
+        : null;
 }
 
 /** For tests: forget the cached slugs. */

@@ -83,6 +83,8 @@ export const APP_SHELL_WORDS_EN = {
     /** The Discover card's chip for an animal living on the Ark (components/ark/ark-aboard-chip). */
     arkAboard: "Aboard the Ark",
     arkAboardLabel: "Aboard the Ark. Opens the Ark on this animal.",
+    /** The Discover post's grey Ark glyph, once the server says the animal is not aboard. */
+    arkNotAboard: "Not aboard",
     /** "You need more Credits" (purchase-choice): Credits packs and Pro. */
     purchaseNeed: "You need {needed} to continue. Balance: {balance}.",
     purchaseNeedMore: "You need {needed} to continue. Balance: {balance} · {deficit} more needed.",

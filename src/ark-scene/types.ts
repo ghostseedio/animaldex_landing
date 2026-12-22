@@ -430,6 +430,13 @@ export type ArkSceneOptions = ArkRuntimeOptions & {
      * swapped in while an animal talks. Default: `modelBase` without its trailing `/ark`.
      */
     talkingBase?: string;
+    /**
+     * SPEECH-BUBBLES (2026-12-19): the reader's language for the conversations the scene reads itself (`speech-scene.ts`:
+     * the newest conversation of an animal looked at, acted over its speakers); default the page's `lang`.
+     */
+    speechLocale?: string;
+    /** SPEECH-BUBBLES: act an animal's newest conversation over its speakers' heads while it is looked at. Default on. */
+    speechDialogues?: boolean;
     /** A fixed hour (0–24) for the light and who is asleep; default: the viewer's clock, read every minute. */
     hours?: number | null;
     /** The behaviour schedule (`behaviour-schedule.ts`): animals walk, fly, swim, sleep at their roosts and visit places by the time and their ids. Default on. */
@@ -438,6 +445,8 @@ export type ArkSceneOptions = ArkRuntimeOptions & {
     reactive?: boolean;
     /** The camera stopped following (a drag, or the animal left). */
     onFollowEnd?: () => void;
+    /** REFOCUS: the chip's tap on an animal the scene does not hold yet (the archipelago picks it, waiting for the town to join). */
+    onRefocusMissing?: (id: string) => void;
     /** WATCH (`lib/ark-watch.ts`): the camera director started or stopped (`on`), and the kind of each shot it cuts to. */
     onWatch?: (on: boolean, kind: import("@/lib/ark-watch").ArkWatchKind | null) => void;
     /** WATCH: start the director by itself after `ARK_WATCH_IDLE` s untouched with nothing selected (/ark's page only). */
@@ -596,6 +605,60 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     talkText: (chunk: string) => void;
     /** The reply heard aloud: how loud it is now (0…1), as the voice call's meter. */
     talkPulse: (level: number) => void;
+    /**
+     * SPEECH-BUBBLES (owner 2026-12-19): the "Speech bubbles" setting (`enabled`, default on) and whether the chat with
+     * the talking animal is out of sight (`chat`, default off: its words are in the chat). With both, its reply shows
+     * over its head and the reader's own messages rise from the foot (`speech-scene.ts`).
+     */
+    setBubbles?: (state: {enabled?: boolean; chat?: boolean}) => void;
+    /** SPEECH-BUBBLES: the reader's own message as it is sent. */
+    said?: (text: string) => void;
+    /** SPEECH-BUBBLES: the voice reached word `word` (-1 between words) of `text` (the reply's spoken words, one space apart). */
+    talkWord?: (word: number, text?: string | null) => void;
+    /**
+     * VOICE-WAIT (owner 2026-12-21): the chat's reply is going to be heard (`on`), or no longer is. Its bubble waits for the
+     * voice's first word instead of starting on the silent clock and restarting when the voice arrives (`speech-line-clock.ts`).
+     */
+    voiceWait?: (on: boolean) => void;
+    /** SPEECH-BUBBLES: a line of a conversation the page plays (a gathering, an overheard conversation), over its speaker. */
+    speechLine?: (line: import("@/ark-scene/speech-scene").SpeechLine) => void;
+    /** SPEECH-BUBBLES: that conversation is over or closed. */
+    endSpeechLines?: (conversation: string) => void;
+    /**
+     * SCENE-VOICE: a page's own player ("Hear it") is about to speak: the scene's automatic conversation (heard or read) stops
+     * at once and stays out of its way, so only one speaks at a time.
+     */
+    yieldSpeech?: () => void;
+    /** SPEECH-BUBBLES: how far up from the view's foot the reader's own bubble sits (CSS px; over the page's composer). */
+    setSpeechFoot?: (pixels: number) => void;
+    /**
+     * REFOCUS (owner 2026-12-20; `refocus-chip.ts`): the "Back to {name}" chip over the view while the animal the viewer is
+     * with is out of sight or too far to see. `id`: the animal the page is with (the chat's); null: no chat is open, and the
+     * chip is only for the animal being steered (never the last one selected or followed); absent: unchanged. `label`: its words ("Back to {name}"); until the page says them no chip is
+     * offered (the apps' embed shows none), null takes them away.
+     */
+    setRefocus?: (state: {
+        id?: string | null;
+        label?: string | null;
+        /** The chat's animal's name and icon, for the chip while the scene does not have it (the other island's before the town has joined). */
+        name?: string | null;
+        icon?: string | null;
+        /** What it is doing, in the page's words ("Asleep"): said instead of an arrow when it is asleep out of sight. */
+        where?: string | null;
+        /** A chat opening on a new animal flies the camera to it unless it is in sight; false: stay where the camera is. */
+        fly?: boolean;
+    }) => void;
+    /** REFOCUS: the camera flies back to this animal, as a tap on it does. False when it is not in the scene. */
+    refocus?: (id: string) => boolean;
+    /** REFOCUS: while a chat is open the idle Watch does not start (and one it started stops). */
+    holdWatch?: (on: boolean) => void;
+    /**
+     * Talk nearby (owner 2026-12-19): the nearest other animal drawn within `metres` of this one (the one steered or
+     * followed), by its middle; null when none. For the page's "Talk to it" chip.
+     */
+    nearestTo?: (id: string, metres: number) => {id: string; distance: number; animal: ArkAnimal} | null;
+    /** Talk nearby: the animal the viewer steers in the browser or follows now, or null. */
+    speechFocus?: () => string | null;
     /** Select a herd (A14): fly to it and show its count (or clear with null). Returns false when the species isn't a herd. */
     selectHerd: (key: string | null) => boolean;
     /** The lighter view: true on, false off, null decided by the device. */
@@ -651,6 +714,22 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * the group (`group`'s animal, where drawn) and walks away; the group bunches facing it. Once per `key`. Scene only.
      */
     huntAbandoned?: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>) => void;
+    /**
+     * HOTSPOT-STAGING (`hotspots/`): the hotspots in use now (water at dawn and dusk, fruit and nectar trees in the morning,
+     * roosts before sleep, display grounds at dawn; `anyHour`: every one), each with who is drawn there now (ids, nearest
+     * first). A read model of the kinds' own data and the engine's homes: nothing moves.
+     */
+    hotspots?: (o?: {anyHour?: boolean}) => Promise<ArkHotspotNow[]>;
+    /**
+     * HOTSPOT-STAGING: the camera's pick at a hotspot: the pair whose real history (`/api/ark/pair-history`) makes the best
+     * moment (a fresh one first, one not shown yet), acted by the drawn animals for a few seconds (`hotspot-beats.ts`), the
+     * others at a waterhole drinking; then let go where they stand. Scene only. `camera` (default on): the view frames the
+     * two. Null: no hotspot with two there now (or reduced motion).
+     */
+    stageHotspot?: (o?: {anyHour?: boolean; spot?: string | null; camera?: boolean; shot?: import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null}) => Promise<ArkHotspotStaged | null>;
+    /** HOTSPOT-STAGING: the camera's pick only (the hotspot, the pair, the beat and the line), nothing staged: the director
+     *  goes there first and then stages it (`stageHotspot({shot})`). */
+    pickHotspot?: (o?: {anyHour?: boolean; spot?: string | null}) => Promise<import("@/ark-scene/hotspots/scene-hotspots").HotspotShot | null>;
     /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
     drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
@@ -823,6 +902,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
         heard: {listener: {x: number; y: number; z: number; rightX: number; rightZ: number}; animals: Array<{id: string; speciesProfileId: string; kindSpeciesProfileId?: string | null; x: number; y: number; z: number; mood: string; slug?: string | null; plan?: string | null; hours?: number; visible?: boolean}>; bed: number; tier: string} | null;
     };
     setSoundVolume: (volume: number) => void;
+    /** DIALOGUE-VOICES: a spoken conversation plays over the Ark: its calls and ambience sit under the voices. */
+    setSoundUnderSpeech?: (under: boolean) => void;
     /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
     soundStream?: () => MediaStream | null;
     /** UI CLICK SOUNDS (`ark-ui-sounds.ts`): a UI sound on the Ark's sound (false: off, or not made). Components use `uiSound`. */
@@ -868,7 +949,7 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     addMatings?: (matings: Array<{key: string; a: string; b: string; t0: number}>) => void;
     /**
      * MATE-FINDING (AnimalDex decision 432): the record's trips to a far mate (`live/mate-lines.ts` journeysOf), acted from
-     * the old home to the new one (`live-journeys.ts`).
+     * the old home to the new one (`live-journeys.ts`); and (WILD-SURVIVE-2, decision 691) the engine's `journey` moves.
      */
     addJourneys?: (journeys: Array<import("@/ark-scene/live/mate-lines").Journey>) => void;
     /**
@@ -946,6 +1027,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * decision 370): their animals are in their dens, out of sight, and their cards say sleeping. An empty list ends it.
      */
     setDormant?: (kinds: string[]) => void;
+    /**
+     * INJURIES (lane INJURIES): the animals aboard with an open injury (`/api/ark/injured`'s `injured`, raw: `voyage_injured_v1`'s rows
+     * `{animal_id, region, perm, pace}`): one hurt in a leg, a wing, a fin or a tail moves with a limp by its `pace` (`injury-limp.ts`).
+     * An empty list ends every limp.
+     */
+    setInjured?: (raw: unknown) => void;
     /**
      * Vegetation (AnimalDex decision 417 (1)): the record's grass and browse by island and zone (`/api/ark/vegetation`:
      * the server's levels, or null while off): the grass thins where it is overgrazed (`grass-grazed.ts`).
@@ -1051,6 +1138,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */
     setGroundClear?: (spots: Array<{x: number; z: number; r: number}> | null) => void;
+    /**
+     * STORY-DIRECTOR (owner 2026-12-19, "the swan is running backwards"): a film's camera is not there for the animals: none
+     * watches it, comes to look or backs off from it (the back-off is a deliberate step backwards). Off: as the Ark is.
+     */
+    setCameraUnseen?: (unseen: boolean) => void;
     /** V2 replay: whether the scene is flying its own camera now (a replay's flight to its act). */
     flying?: () => boolean;
     /** V2 replay (the probes): what the last `sightOf` line met first. */
@@ -1236,3 +1328,8 @@ export type ArkPhotoApi = {
     /** The photo, drawn once at up to `scale` times the screen's pixels and cut to `aspect` (width / height; null: as is). */
     capture: (options: {aspect: number | null; scale: number}) => HTMLCanvasElement;
 };
+
+/** HOTSPOT-STAGING: a hotspot in use, as `ArkSceneHandle.hotspots` lists it. */
+export type ArkHotspotNow = {id: string; type: "water" | "fruit" | "nectar" | "roost" | "lek"; x: number; z: number; members: number; near: string[]; inHours: boolean; inHoursIn: number};
+/** HOTSPOT-STAGING: what `ArkSceneHandle.stageHotspot` staged: the shot (`hotspots/scene-hotspots.ts`), when, who acts what, for how long (s). */
+export type ArkHotspotStaged = import("@/ark-scene/hotspots/scene-hotspots").HotspotShot & {atMs: number; staged: Array<{id: string; beat: import("@/ark-scene/hotspot-beats").HotspotBeatKind}>; seconds: number};

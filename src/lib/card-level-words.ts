@@ -24,8 +24,20 @@ export type ArkLevelsWords = LevelWords & {
     watchedToast: string;
     /** The card's one primary button (CLIENT-SPEC 4). */
     learnLesson: string;
+    /** "Check what you learned": the lesson's quiz, the card's second step (the owner, 2026-12-18, as iOS). */
+    checkLesson: string;
     tryTrial: string;
     talk: string;
+    /** The one word "Talk" the button falls back to when "Talk to it" does not fit its half of the bar on one line. */
+    talkShort: string;
+    /** The done state under "Talk to it": "Lesson learned · 40 XP to level 6" / "Trial done · ..." / "Max level". */
+    lessonLearned: string;
+    trialDone: string;
+    maxLevel: string;
+    /** The lesson check's sheet: nothing to take, or why. */
+    checkNotReady: string;
+    checkLoadFailed: string;
+    checkCapture: string;
 };
 
 export const ARK_LEVELS_WORDS_EN: ArkLevelsWords = {
@@ -37,7 +49,7 @@ export const ARK_LEVELS_WORDS_EN: ArkLevelsWords = {
     toNext: "{xp} XP to level {next}",
     rowRead: "Read its lesson",
     rowVideo: "Watch its lesson video",
-    rowTraining: "Pass its Training",
+    rowTraining: "Check what you learned",
     rowTrial: "Do its Trial",
     rowPower: "Make its lesson yours",
     rowArk: "Its life in the Ark",
@@ -57,8 +69,16 @@ export const ARK_LEVELS_WORDS_EN: ArkLevelsWords = {
     toastXp: "+{xp} XP",
     watchedToast: "Watched its lesson video",
     learnLesson: "Learn its lesson",
-    tryTrial: "Try its Trial",
-    talk: "Talk to it"
+    checkLesson: "Check what you learned",
+    tryTrial: "Do the Trial",
+    talk: "Talk to it",
+    talkShort: "Talk",
+    lessonLearned: "Lesson learned",
+    trialDone: "Trial done",
+    maxLevel: "Max level",
+    checkNotReady: "This lesson check isn't ready yet.",
+    checkLoadFailed: "The lesson check couldn't load. Try again in a moment.",
+    checkCapture: "Capture this animal to take its lesson check."
 };
 
 export function levelsWordsOf(raw: unknown): ArkLevelsWords {

@@ -133,5 +133,10 @@ export function useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, lo
         liveRef.current?.snapshot(next);
     }, []);
 
-    return {hostRef, observe};
+    /** GATHER-LIVE: a live gathering into the log (said once; its tap flies to the host). */
+    const sayGathering = useCallback((g: {id: string; text: string; name: string; hostId: string; hostSpecies: string | null; zone: string | null}) => {
+        liveRef.current?.liveGathering({...g, zone: g.zone as Parameters<ArkLive["liveGathering"]>[0]["zone"]});
+    }, []);
+
+    return {hostRef, observe, sayGathering};
 }

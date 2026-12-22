@@ -35,6 +35,16 @@
 // judged_dangerous + eats_me for a kind that eats its own; appeal −0.05 + 0.65·sociality + 0.12·bold + 0.08·wander (+ its own kind, +
 // a herd / pack / sentinel Power, − 0.40 for a solitary hunter): a herd animal says yes about 9 times in 10, a pair-living one
 // 7 in 10, a loner 4 in 10, a lone hunter 1 in 5; risk 0.25·the target's aggression (a big dangerous kind: 0.8).
+// Lane SERVER-MENTIONS (2026-12-18; ~/AnimalDex-work/audits/friendship/CONTRACT-MENTIONS.md): an order aimed at ONE individual (a `@mention`,
+// Order.target_animal_id; the chat has already made sure it is on the Ark, alive and on this island). With it, and only with it:
+//   - follow (follow that animal), play (with it), flee (from it), warn_group (warn it too) take the target as well; befriend / approach /
+//     fight / hunt already did; each must be able to MEET it (meets: no_contact / too_far as before);
+//   - the target lives in another zone of its region (Order.target_near false): anything but a hunt or a flight is refused
+//     `too_far_away` (it would have to travel first; DESIGN D4);
+//   - hunt / chase: only an animal its kind eats (`not_its_prey` otherwise); follow, play, befriend: never what eats its kind (the flat
+//     judged_dangerous + eats_me refusal); run away from what eats it: it wants to (appeal as in danger);
+//   - the plan carries `target_animal_id` (the engine reads it behind `order_targets`; the scene walks toward it), and the draw's key
+//     takes the individual too (two animals of one kind may get different answers). Without one, every number is what it was.
 // No deaths or wounds from orders (D2): an accepted risky order runs to its first danger beat and turns back (lost_nerve);
 // an accepted fight is a display (FightBack: threaten / mock charge / mob).
 // Pure: no I/O, no Date, no Math.random.
@@ -149,7 +159,19 @@ export const W = {
   /** a solitary hunter has no use for company: it rarely goes to make a friend */
   befLoner: 0.4,
   befWary: 0.25,
+  // ---- lane SERVER-MENTIONS (2026-12-18): follow a mentioned animal. Appeal = base + soc·social + curious·wander (+ its own kind).
+  folBase: 0.15,
+  folSoc: 0.35,
+  folCurious: 0.1,
+  // ---- lane ARK-AWARE (2026-12-19): negotiation. A coax adds at most this to its appeal; guided round a danger it sees × this of the
+  // risk, only while the real risk is below coaxGuideMaxR (beyond it the harm rule stands however it is asked).
+  coaxMost: 0.3,
+  coaxGuideSee: 0.75,
+  coaxGuideMaxR: 0.6,
 } as const;
+
+/** (lane SERVER-MENTIONS) The acts an order can aim at one mentioned individual (Order.target_animal_id). */
+export const TARGET_ACTS: ReadonlySet<string> = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge"]);
 
 /** Weapons that work against a giant (a sting, a spray): a bee or a skunk still gets its point across to a bear. */
 const REACH_WEAPONS = new Set(["sting", "spray"]);
@@ -339,8 +361,10 @@ export function judgeOrder(
   const asked = counted ? count0 : 1;
   const target = order.target;
   const targetSlug = target?.slug ?? order.target_kind;
+  // (lane SERVER-MENTIONS) one individual, when the order names one through a mention and the act can be aimed at an animal
+  const targetAnimal = order.target_animal_id && TARGET_ACTS.has(act) ? order.target_animal_id : undefined;
 
-  const orderHash = hashKey([act, asked, place ?? "", zone ?? order.biome ?? "", targetSlug ?? "", order.claim?.predator ?? ""].join("|"));
+  const orderHash = hashKey([act, asked, place ?? "", zone ?? order.biome ?? "", targetSlug ?? "", order.claim?.predator ?? "", ...(targetAnimal ? [targetAnimal] : [])].join("|"));
   const u = hashUnit(`will|${day}`, `${profile.animalId}|${orderHash}`);
 
   const numbers: DecisionNumbers = { R: 0, Rhat: 0, A: 0, K: 0, S: 0, C: 0, u: r4(u), T: r4(T) };
@@ -356,8 +380,13 @@ export function judgeOrder(
     // (befriend, lane F-BEFRIEND: the engine reads the plan's target as a slug and a name it cannot read would mean "anyone": the
     // kind's key, "blue jay" -> "blue-jay"; nothing readable is refused below.)
     ...(targetSlug ? { target: act === "befriend" && !target ? kindKey(targetSlug) || targetSlug : targetSlug } : {}),
+    ...(targetAnimal ? { target_animal_id: targetAnimal } : {}),
+    // (lane ORDER-DISTANCE) the walk there first, in metres, when the order was measured and it has to go
+    ...(targetAnimal && order.target_reach?.ok && order.target_reach.walk_m > 0 ? { travel_m: order.target_reach.walk_m } : {}),
     ...over,
   });
+  // (lane ORDER-DISTANCE, `order_reach`: measured in metres; the measure replaces the zone rule and the kinds' region rule)
+  const measured = targetAnimal ? order.target_reach ?? null : null;
   const harmful = order.tone === "harmful";
   const finish = (
     decision: DecisionKind,
@@ -418,10 +447,31 @@ export function judgeOrder(
   /** A dangerous kind (danger ≥ threatDanger) at least its own size. */
   const bigDanger = (x: SpeciesRow) => x.slug !== s.slug && x.danger >= W.threatDanger && x.massKg >= s.massKg * STAGE_MASS[state.stage];
   const fightish = act === "fight" || act === "challenge" || catAct?.kind === "challenge";
-  if (target && (fightish || act === "approach" || act === "hunt" || act === "befriend")) {
+  // (lane SERVER-MENTIONS) the acts that are aimed at a mentioned individual must meet it too
+  const aimedAtIt = !!targetAnimal && (act === "follow" || act === "play" || act === "flee");
+  if (target && (fightish || act === "approach" || act === "hunt" || act === "befriend" || aimedAtIt)) {
     const m = meets(s, target, state.zone);
     if (m === "realm") return finish("cannot", ["no_contact"], basePlan({ beat: "look_at_owner" }));
-    if (m === "far") return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
+    if (m === "far" && !measured) return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
+    if (targetAnimal) {
+      // (lane ORDER-DISTANCE) Measured: beyond its reach in an order's window it cannot get there (any act, a hunt and a flight too: there
+      // is nothing near to run from); within it, it travels there first and then acts (the zone does not matter).
+      if (measured && !measured.ok) return finish("refuse", ["too_far_to_reach"], basePlan({ beat: "look_at_owner" }));
+      // (lane SERVER-MENTIONS) In its region but another zone: a hunter ranges its whole region and a flight is from where it is; anything
+      // else means going there first, which an order does not do (D4: real travel is Journeys).
+      if (!measured && order.target_near === false && act !== "hunt" && act !== "flee") {
+        return finish("refuse", ["too_far_away"], basePlan({ beat: "look_at_owner" }));
+      }
+      // Hunt / chase an animal: only one its kind eats (an attack on anything else is a fight, judged as one).
+      if (act === "hunt" && target.slug !== s.slug && !eatsMe(s, target)) {
+        return finish("refuse", ["not_its_prey"], basePlan({ beat: "look_at_owner" }));
+      }
+      // Follow or play with what eats its kind: never (as befriend).
+      if ((act === "follow" || act === "play") && target.slug !== s.slug && eatsMe(target, s)) {
+        numbers.R = 0.8;
+        return finish("refuse", ["judged_dangerous", "eats_me"], basePlan({ beat: "look_at_owner" }), { dangerRefusal: true });
+      }
+    }
     // (lane F-BEFRIEND) Nobody goes to make friends with what eats its kind: a flat refusal, whoever asks and however bold.
     if (act === "befriend" && target.slug !== s.slug && eatsMe(target, s)) {
       numbers.R = 0.8;
@@ -527,11 +577,11 @@ export function judgeOrder(
       R = 0.8;
       why.push("outmatched");
     } else if (target) R = clamp01(W.befWary * target.aggression);
-  } else if (act === "approach" || (act === "hunt" && target)) {
+  } else if (act === "approach" || (act === "hunt" && target) || (act === "follow" && target)) {
     if (target && eatsMe(target, s)) {
       R = 0.8;
       why.push("eats_me");
-    } else if (target && act === "approach" && bigDanger(target)) {
+    } else if (target && (act === "approach" || act === "follow") && bigDanger(target)) {
       // (lane will-tune) a dangerous kind bigger than it is no safer for not eating its kind: a meerkat does not stroll up
       // to a lion
       R = 0.8;
@@ -560,7 +610,9 @@ export function judgeOrder(
   if (pWin !== undefined) numbers.pWin = pWin;
   // (lane will-tune: a harmless act has no perceived risk at all; before, a shy one saw up to 0.15 in nothing and refused
   // 'come here' a third of the time; shyness now lowers the appeal of going up to someone instead)
-  const Rhat = R > 0 ? clamp01(R * (W.seeBase + W.seeI * I) - W.boldDiscount * b) : 0;
+  // (lane ARK-AWARE) guided round it by its person: it sees less risk, never when the real risk is high (the harm rule still stands there)
+  const guidedRound = order.coax?.guided === true && R < W.coaxGuideMaxR ? W.coaxGuideSee : 1;
+  const Rhat = R > 0 ? clamp01((R * (W.seeBase + W.seeI * I) - W.boldDiscount * b) * guidedRound) : 0;
   numbers.Rhat = Rhat;
 
   // ---- the harm rule
@@ -617,9 +669,19 @@ export function judgeOrder(
         else if (believed) likes.push("believes_you");
         break;
       case "hide":
-      case "flee":
-        A = 0.15 + 0.6 * danger + 0.15 * Math.max(0, -b) + (atoms.has("conceal") || atoms.has("escape") || atoms.has("dodge") ? 0.05 : 0);
+      case "flee": {
+        // (lane SERVER-MENTIONS) running from a mentioned animal that eats its kind and lives where it does: it wants to, as in danger
+        const fromHunter = act === "flee" && !!targetAnimal && !!target && (measured ? measured.ok : order.target_near !== false) && eatsMe(target, s) ? 1 : 0;
+        A = 0.15 + 0.6 * Math.max(danger, fromHunter) + 0.15 * Math.max(0, -b) + (atoms.has("conceal") || atoms.has("escape") || atoms.has("dodge") ? 0.05 : 0);
         if (believed) likes.push(sensed ? "senses_danger" : "believes_you");
+        break;
+      }
+      case "follow":
+        // (lane SERVER-MENTIONS) following another animal: its own kind or a social, curious one goes along; a loner less; never up to a
+        // big dangerous kind (risk above)
+        A = target && (eatsMe(target, s) || bigDanger(target))
+          ? W.approachFear
+          : W.folBase + W.folSoc * soc + W.folCurious * w + (target && target.slug === s.slug ? W.befKin : 0);
         break;
       case "explore":
       case "wander_off":
@@ -703,6 +765,8 @@ export function judgeOrder(
   if (hazardDanger > 0 && (act === "flee" || act === "hide")) A += 0.4 * hazardDanger;
   if (harmful) A -= W.harmfulToneI * I;
   else if (order.tone === "kind") A += W.kindTone;
+  // (lane ARK-AWARE) talked round: a bounded nudge on its willingness (negotiate.ts coaxNudge)
+  if (order.coax && !harmful) A += clamp(Number.isFinite(order.coax.boost) ? order.coax.boost : 0, 0, W.coaxMost);
   if (T >= 0.7) likes.push("trusts_you");
   numbers.A = A;
 

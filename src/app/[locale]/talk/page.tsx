@@ -12,6 +12,7 @@ import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {TALK_FRONT_DOOR_FLAG, talkFrontDoorWords} from "@/lib/talk-front-door";
 import TalkPicker from "@/app/[locale]/talk/talk-picker";
+import {arkTvWordsOf} from "@/lib/ark-tv";
 
 /**
  * /talk: a new chat, the animal picker (docs/rich-chat/SPEC.md, section 4).
@@ -82,6 +83,7 @@ export default async function TalkPage({params}: {params: {locale: string}}) {
             words={words}
             initial={rows}
             frontDoor={{enabled: isAppFeatureOn(flags, TALK_FRONT_DOOR_FLAG), words: talkFrontDoorWords(messages?.talkFrontDoor)}}
+            arkTvWords={arkTvWordsOf((messages?.ark as {tv?: unknown} | undefined)?.tv)}
         />
         </>
     );

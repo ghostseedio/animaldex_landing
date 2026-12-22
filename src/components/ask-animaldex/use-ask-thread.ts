@@ -10,13 +10,15 @@
  * in the thread.
  */
 
+import {arkGuidedWire} from "@/lib/ark-guide";
+import {mentionOutbox, mentionWire, type ArkMention} from "@/lib/ark-mention";
 import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {askConversationHistory} from "@/lib/ask-animaldex/grounding";
 import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
-import {arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
+import {arkAsleepHours, arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
 import {splitStreamedReply, visibleAnswerSoFar} from "@/lib/ask-animaldex/prompt";
 import {askStoppedReplyText} from "@/lib/ask-animaldex/stopped-reply";
 import {
@@ -32,8 +34,14 @@ import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/pe
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import {decodeMentionChoices, type MentionChoices} from "@/lib/ark-mention-choices";
+// ARK-AWARE (the apps' lane ARK-AWARE): what the Ark scene shows (`visible_animals`, a tap's `tapped_animal_id`) goes with each own-card message;
+// `done.aware` (which animal on screen, "lead me closer", a counter-offer) comes back as chips under the reply.
+import {decodeAwareDone, type AwareDone} from "@/lib/ark-aware";
+import {awareRequestFields} from "@/components/ark/ark-aware-fields";
 import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
+import {voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
 import {
     isEmptyCompanionEvent,
@@ -115,6 +123,7 @@ export function askErrorMessage(error: unknown): string {
 
 /** Which of `askErrorMessage`'s reasons it was, so the drawer can say it in the reader's language. */
 export function askFailureKind(error: unknown): AskFailureKind {
+    if (error instanceof AskAsleepError) return "asleep";
     if (error instanceof AskUnavailableError) return "unavailable";
     if (error instanceof AskEmptyError) return "empty";
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
@@ -204,11 +213,16 @@ export class AskAnimalGoneError extends Error {
 
 /** An Ark animal that is not talking to this visitor, and why (`lib/ark-talk.ts`). */
 export class AskArkUnavailableError extends Error {
-    constructor(readonly reason: ArkTalkReason) {
+    constructor(readonly reason: ArkTalkReason, /** A sleeper: in about this many hours it wakes (the chat function's `wakes_in_minutes`). */ readonly backInHours: number | null = null) {
         super("ark_talk_unavailable");
     }
 }
 export class AskEmptyError extends Error {}
+/**
+ * VOICE-CONTROL (2026-12-22): the reader's own card's Ark animal is asleep, dormant or lying up (the chat route's 409 `animal_asleep`,
+ * as the apps): no turn was taken. Its message is the Ark's own word for it in the reader's language ("Asleep").
+ */
+export class AskAsleepError extends Error {}
 
 type StreamEvent = {
     /** The animal's pace, first in every species reply and again on `done`. */
@@ -238,6 +252,10 @@ type StreamEvent = {
     bond?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
+    /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
+    mention_choices?: unknown;
+    /** ARK-AWARE: which animal on screen, "lead me closer", a counter-offer (`ark-aware.ts` decodeAwareDone). */
+    aware?: unknown;
     /** Animal Bond: `{capture_id, intent, label, request_id}` (`intent-chip.ts`). */
     intent_chip?: unknown;
     /** 3.6 Ark cards (`ark_card`, CONTRACT-CARDS §1.1): the cards this turn created (the order, the needs strip, the Circle link). */
@@ -334,7 +352,7 @@ export function useAskThread(params: {
      * under their message when it is worth trying again, else null: the turn
      * is taken back and the chat shows the card for the reason.
      */
-    onArkUnavailable?: (reason: ArkTalkReason) => string | null;
+    onArkUnavailable?: (reason: ArkTalkReason, backInHours?: number | null) => string | null;
     /**
      * Rich answers (docs/rich-chat/SPEC.md, section 1.1): how many monospace
      * characters fit across the reply column, once measured. Set, every
@@ -469,6 +487,11 @@ export function useAskThread(params: {
              * SPEC 6.3). Kept on it in their history as `meta.origin`.
              */
             origin?: "front_door" | "referral" | null;
+            /**
+             * The animals they tagged with @ in this message (CONTRACT-MENTIONS): only the ones whose token is still in the words.
+             * The server re-reads each card itself; a retry sends the same ones (`mentionOutbox`).
+             */
+            mentions?: readonly ArkMention[];
         } = {}
     ): Promise<string | null> => {
         const question = rawQuestion.replace(/\s+/g, " ").trim();
@@ -554,7 +577,9 @@ export function useAskThread(params: {
             failureKind?: AskFailureKind,
             offered?: AskNext | null,
             intentChip?: AskIntentChip | null,
-            arkCards?: unknown[]
+            arkCards?: unknown[],
+            mentionChoices?: MentionChoices | null,
+            aware?: AwareDone | null
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -575,6 +600,10 @@ export function useAskThread(params: {
                 ...(!failed && intentChip ? {intentChip} : {}),
                 // Kept with the reply it came with (as the intent chip is), so a reload draws it again and polling resumes.
                 ...(!failed && arkCards?.length ? {arkCards} : {}),
+                // SHOWCASE: what it could do about the animal they @mentioned alone: one row under the newest reply (not kept past the page).
+                ...(!failed && mentionChoices ? {mentionChoices} : {}),
+                // ARK-AWARE: the chips under this reply (not kept past the page).
+                ...(!failed && aware ? {aware} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -588,6 +617,9 @@ export function useAskThread(params: {
         };
 
         const payWithCredits = isPaying();
+        // The tags of this message, kept for its retry (the same request id is never charged twice).
+        const sentMentions = (options.mentions ?? mentionOutbox.mentions(requestId)).slice(0, 3);
+        mentionOutbox.remember(requestId, sentMentions);
         const requestBody = {
             question,
             locale,
@@ -601,16 +633,29 @@ export function useAskThread(params: {
             ...(options.onCallEvent ? {call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
+            // ARK-AWARE: the animals on the Ark screen (nearest first) and the one just tapped, for the owner's own card chat only (never a call).
+            ...(callbacks.current.ownerChat && !subject.ark && !options.onCallEvent ? awareRequestFields() : {}),
+            // GUIDE-MERGE: its person is guiding this card's own Ark animal right now (the Ark page's guide mode): the animal knows.
+            ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
             ...askTurnVisuals({
                 ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                 richColumns: callbacks.current.richColumns,
                 call: Boolean(options.onCallEvent),
                 chatBlocks: callbacks.current.chatBlocks,
                 snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+                // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
+                // AROUND-ME: the radar block (the owner's own card chat).
+                showcase: callbacks.current.chatBlocks,
+                around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                 arkCard: callbacks.current.ownerChat,
-                nextChip: callbacks.current.nextChip
+                nextChip: callbacks.current.nextChip,
+                // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
+                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark
             }),
+            // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
+            ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(Boolean(options.onCallEvent)) : {}),
             subject: {
                 scope: subject.scope,
                 slug: subject.slug,
@@ -643,14 +688,18 @@ export function useAskThread(params: {
             });
 
             if (subject.ark && (response.status === 409 || response.status === 403 || response.status === 401)) {
-                const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown};
+                const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown; wakes_in_minutes?: unknown};
+                // WEB-ARK-VOICE: 409 `{error: "animal_asleep", reason: asleep|dormant|resting, wakes_in_minutes}`: no turn, no charge.
+                const asleep = response.status === 409 && payload.error === "animal_asleep";
                 throw new AskArkUnavailableError(response.status === 401
                     ? "sign_in_required"
-                    : arkTalkReason(response.status === 403 ? "age_restricted" : payload.reason));
+                    : asleep ? "asleep" : arkTalkReason(response.status === 403 ? "age_restricted" : payload.reason), asleep ? arkAsleepHours(payload.wakes_in_minutes) : null);
             }
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
                 if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
+                const refusal = payload as {error?: unknown; word?: unknown};
+                if (refusal.error === "animal_asleep") throw new AskAsleepError(typeof refusal.word === "string" && refusal.word ? refusal.word : "Asleep");
             }
             if (response.status === 429) {
                 const payload = await response.json().catch(() => ({})) as {
@@ -714,8 +763,12 @@ export function useAskThread(params: {
                         // Never on a call (the server sends none; nothing is drawn there either).
                         options.onCallEvent ? null : decodeAskNext(event.next),
                         options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip),
-                        options.onCallEvent ? undefined : storedArkCards(event.cards)
+                        options.onCallEvent ? undefined : storedArkCards(event.cards),
+                        options.onCallEvent ? null : decodeMentionChoices(event.mention_choices),
+                        options.onCallEvent ? null : decodeAwareDone(event.aware)
                     );
+                    // VOICE-PARITY: the voice screen draws this turn's step, Trial, Warmup and Ark cards beside the call.
+                    if (options.onCallEvent) options.onCallEvent(event as Record<string, unknown>);
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
                         setQuota({
@@ -803,7 +856,7 @@ export function useAskThread(params: {
                 // Not talking just now: what passes is said under their message, with its retry; anything
                 // else takes the turn back (never charged) and the chat shows the card for it.
                 cancelFlush();
-                const said = callbacks.current.onArkUnavailable?.(error.reason) ?? null;
+                const said = callbacks.current.onArkUnavailable?.(error.reason, error.backInHours) ?? null;
                 if (said) settle(said, [], true);
                 else replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
             } else if (controller.signal.aborted) {
@@ -818,7 +871,7 @@ export function useAskThread(params: {
                 else drop();
             } else {
                 settle(
-                    askErrorMessage(error),
+                    error instanceof AskAsleepError ? error.message : askErrorMessage(error),
                     [],
                     true,
                     undefined,
@@ -901,6 +954,8 @@ export function useAskThread(params: {
                         richColumns: callbacks.current.richColumns,
                         chatBlocks: callbacks.current.chatBlocks,
                         snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+                        showcase: callbacks.current.chatBlocks,
+                        around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                         nextChip: callbacks.current.nextChip
                     }),

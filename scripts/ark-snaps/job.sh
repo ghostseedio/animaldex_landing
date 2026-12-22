@@ -42,4 +42,4 @@ echo "node $(node -v), runner $(git rev-parse --short HEAD)"
 find "$LOGS" -name 'watch-*.log' -mtime +14 -delete 2>/dev/null
 find "$HOME_DIR/runs" -mindepth 1 -maxdepth 1 -type d -mtime +3 -exec rm -rf {} + 2>/dev/null
 # Hours of watching; launchd starts it again when it ends (the page's read is refreshed every 30 min inside).
-exec node --env-file="$ENV_FILE" scripts/ark-snaps/shoot.mjs --watch --poll 10 --out "$HOME_DIR/runs/watch-$(date -u +%Y%m%d-%H%M)"
+exec node --env-file="$ENV_FILE" scripts/ark-snaps/shoot.mjs --watch --poll 3 --out "$HOME_DIR/runs/watch-$(date -u +%Y%m%d-%H%M)"

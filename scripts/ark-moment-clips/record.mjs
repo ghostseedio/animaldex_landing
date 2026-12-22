@@ -25,10 +25,13 @@
  *   --keep-days <d>  storage folders older than this are deleted (default 10; moments expire in 3–7 days)
  *   --night film     film at the Ark's night too (default: defer, see NIGHT_AGE_H)
  *   --plan           print the picks in order and stop (nothing filmed, nothing read but the moments)
- *   --plan-json      the same picks as one JSON object ({picks: [{key, ids, kinds, band, ...}]}) on stdout, then stop
- *   --shadow         cloud render lane: film the picks as usual but upload under shadow/ in the bucket, never set a clip
- *                    on a row, never prune, and keep a separate ledger (the Mac's picks and files are untouched)
- *   --at <unix s>    pin the Ark's clock (default: now); --voyage <file> reads a saved /api/ark/voyage (a paired bench)
+ *   --fixture <f>    FRIENDS-TOGETHER: film these moment rows (a JSON list, as ark_moments rows with their facts) instead
+ *                    of the table's; always --dry (nothing uploaded, no row changed): a forced cooperation moment's check
+ *
+ * FRIENDS-TOGETHER (owner 2026-12-19): the engine's cooperation moments (`friends_together`, `your_friends_together`,
+ * migration 20270262100000: a friend's warning with its chain, a friendship a save made, fleeing together, settling near a
+ * friend) are filmed first, a pair of two kinds before a pair of one, and at their own time with BOTH friends (and the
+ * hunter): `clip-entry.ts` `together`, the beats and motions of `src/ark-scene/together-film.ts` (each one fact of the chain).
  *
  * Picks (at most 12 a run, none older than 48 h or with a clip already), in this order: an event with a published public
  * moment (Discover shows only moments with a clip, 20270122163000); then extinctions (a zone shot) and births,
@@ -39,7 +42,14 @@
  * your_first_aboard; a litter's rows): rows are grouped by their voyage event, and ark_moment_set_clip_v1 also sets the
  * clip on the event's other rows.
  * A moment that failed twice is left (the ledger in the runs folder). Needs a GPU (WebGL at 1080×1920; a Mac), ffmpeg
- * and playwright-core's Chromium. No paid API calls; nothing is posted anywhere.
+ * and playwright-core's Chromium. Nothing is posted anywhere.
+ *
+ * CLIP-VOICES (owner 2026-12-20: every clip has dialogue, and no shaking): each film is checked for camera shake
+ * (`shake.py`, LONGFORM-1's limits measured from the picture) and a shaky one is not kept (the next run films it again);
+ * then the animals in it speak (`voice.mjs`: lines by Gemini from the moment's facts, ElevenLabs eleven_v4 within the
+ * clips' daily allowance, else Google Chirp 3 HD), mixed over the place and its calls (`sound.mjs`). The lines' word
+ * timings go beside the clip in the bucket (`<stem>.words.json`, `<stem>.vtt`) for the apps' captions. Paid calls: one
+ * Gemini call (a few hundred tokens) and the voice per clip, in ~/AnimalDex-work/clip-voices/ledger.jsonl.
  */
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -52,7 +62,9 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
-import {launchArkBrowser, watchFailedRequests} from "../ark-render/browser.mjs";
+import {momentScene, voiceClip} from "./voice.mjs";
+import {cameraShake} from "./camera-shake.mjs";
+import {holdFriendsForSocial} from "./social-hold.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -60,17 +72,15 @@ const arg = (name, fallback) => {
     return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
 };
 const flag = (name) => process.argv.includes(`--${name}`);
-const HOME = process.env.ARK_RENDER_HOME || "/Users/lennybeadle/AnimalDex-work/c34r3-clips";
+const HOME = "/Users/lennybeadle/AnimalDex-work/c34r3-clips";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = path.resolve(arg("out", path.join(HOME, "runs", stamp)));
 const max = Math.min(Math.max(Math.round(Number(arg("max", "12"))) || 12, 1), 12);
 const hours = Math.min(Math.max(Number(arg("hours", "48")) || 48, 1), 48);
 const seconds = Math.min(Math.max(Number(arg("seconds", "8")) || 8, 6), 10);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean);
-const dry = flag("dry");
-const shadow = flag("shadow");
-const pinAt = Number(arg("at", "0")) || 0;
-const voyageFile = arg("voyage", "");
+const fixture = arg("fixture", "");
+const dry = flag("dry") || Boolean(fixture);
 const keepDays = Math.max(Number(arg("keep-days", "10")) || 10, 4);
 const MAX_BYTES = 3 * 1024 * 1024;
 /** Room kept for the sound track (128 kb/s AAC: ~16 KB a second; a 12 s death clip ~190 KB). */
@@ -82,7 +92,7 @@ const WIDE = new Set(["ark_milestone"]);
 const DEATH = new Set(["extinction"]);
 const DEATHS_PER_RUN = 3;
 const WITH_YOUNG = new Set(["your_young", "first_young"]);
-const LEDGER = path.join(HOME, shadow ? "ledger-shadow.json" : "ledger.json");
+const LEDGER = path.join(HOME, "ledger.json");
 /** At the Ark's night, moments younger than this wait for daylight (the oldest wait is about 12 h; the window is 48 h). */
 const NIGHT_AGE_H = 30;
 
@@ -115,8 +125,12 @@ function run(command, args, input) {
 // ---------------------------------------------------------------- the picks
 const ledger = existsSync(LEDGER) ? JSON.parse(readFileSync(LEDGER, "utf8")) : {};
 const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-const select = "id,kind,tier,voyage_id,event_ids,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url";
-const rows = only.length
+const select = "id,kind,tier,voyage_id,event_ids,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url,facts";
+/** FRIENDS-TOGETHER: the cooperation moments (filmed first, with both friends: `together`). */
+const FRIENDS = new Set(["friends_together", "your_friends_together"]);
+const rows = fixture
+    ? JSON.parse(readFileSync(fixture, "utf8"))
+    : only.length
     ? await rest(`ark_moments?select=${select}&id=in.(${only.join(",")})`)
     : await rest(`ark_moments?select=${select}&video_url=is.null&happened_at=gte.${encodeURIComponent(since)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=happened_at.desc&limit=1000`);
 /** A public moment the publisher could still pick (private.ark_moments_collect: ≤24 h old, ≥6 h before it ends). */
@@ -140,7 +154,11 @@ for (const row of rows) {
 }
 // The lead row (whose animal the camera follows): an own row first (a parent with its young, the owner's animal).
 for (const group of groups.values()) group.rows.sort((a, b) => Number(b.tier === "own") - Number(a.tier === "own"));
-const usable = [...groups.values()].filter((group) => only.length || group.own || group.published || group.candidate);
+const usable = [...groups.values()].filter((group) => fixture || only.length || group.own || group.published || group.candidate);
+for (const group of usable) {
+    group.friends = group.rows.some((row) => FRIENDS.has(row.kind));
+    group.cross = group.friends && group.rows.some((row) => row.facts?.cross === true);
+}
 
 // Size: the species' (else its kind's) adult mass; first-aboard animals under 50 g (or of unknown mass) go last.
 const TINY_KG = 0.05;
@@ -171,20 +189,18 @@ for (const group of usable) {
     group.band = group.rows.some((row) => WIDE.has(row.kind) || DEATH.has(row.kind)) ? 0 : aboard ? (big ? 1 : 3) : (big ? 0 : 2);
 }
 const ordered = usable
-    .filter((group) => only.length || (ledger[group.key]?.fails ?? 0) < 2)
-    .sort((a, b) => Number(b.published) - Number(a.published)
+    .filter((group) => fixture || only.length || (ledger[group.key]?.fails ?? 0) < 2)
+    // (FRIENDS-TOGETHER: a cooperation moment before any routine one; a pair of two kinds before a pair of one.)
+    .sort((a, b) => Number(b.friends) - Number(a.friends) || Number(b.cross) - Number(a.cross)
+        || Number(b.published) - Number(a.published)
         || a.band - b.band
         || Number(b.own || b.published) - Number(a.own || a.published)
         || (a.band % 2 === 1 ? (b.mass ?? 0) - (a.mass ?? 0) : 0)
         || Date.parse(b.at) - Date.parse(a.at));
 const bands = [0, 1, 2, 3].map((band) => ordered.filter((group) => group.band === band).length);
 log(`${rows.length} moments without a clip in ${hours} h → ${groups.size} events, ${ordered.length} to film (${ordered.filter((g) => g.published).length} published; ${bands[0]} action, ${bands[1]} aboard ≥50 g, ${bands[2]} tiny action, ${bands[3]} tiny aboard); filming up to ${max}`);
-if (flag("plan-json")) {
-    console.log(JSON.stringify({at: new Date().toISOString(), hours, picks: ordered.map((group) => ({key: group.key, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], band: group.band, death: Boolean(group.death), own: group.own, published: group.published, mass: group.mass ?? null, at: group.at}))}));
-    process.exit(0);
-}
 if (flag("plan")) {
-    for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
+    for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"}${group.friends ? ` friends ${group.rows[0].facts?.type ?? "?"}${group.cross ? " cross" : ""}` : ""} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
     process.exit(0);
 }
 mkdirSync(out, {recursive: true});
@@ -202,6 +218,16 @@ async function youngOf(id) {
     return kids.filter((kid) => newest === null || Math.abs((kid.born_ark_day ?? 0) - newest) < 0.5).slice(0, 5).map((kid) => kid.id);
 }
 
+
+/** CLIP-VOICES: the camera shake of a film (`shake.py`); null when it could not be measured (never blocks a clip). */
+async function shakeOf(file) {
+    try {
+        return JSON.parse(await run(process.env.ARK_CLIPS_PYTHON || "python3", [path.join(root, "scripts/ark-moment-clips/shake.py"), file]));
+    } catch (error) {
+        log(`  shake: not measured (${error instanceof Error ? error.message.slice(0, 160) : error})`);
+        return null;
+    }
+}
 
 /**
  * A filmed clip checked (size, codec, frame, length) and, unless --dry, uploaded and set on its event's rows. `posterBytes`:
@@ -222,12 +248,44 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     // Real sound (owner 12-11): the zone's soundscape + the species' own call (+ the hunter's in a hunt that ended a kind).
     const soundLead = group.rows.find((row) => DEATH.has(row.kind)) ?? group.rows[0];
     let other = null;
+    let featured = soundLead.species_profile_id;
+    if (about.together) {
+        // (FRIENDS-TOGETHER: the lookout's call at its warning, the helped one's after: `sound.mjs` design.)
+        featured = about.together.helperSpecies ?? featured;
+        other = about.together.helpedSpecies ?? null;
+    }
     if (about.death?.predatorSlug) {
         other = (await rest(`species_profiles?select=id&landing_page_slug=eq.${encodeURIComponent(about.death.predatorSlug)}&limit=1`).catch(() => []))[0]?.id ?? null;
     }
     const silent = file.replace(/\.mp4$/, "-silent.mp4");
     await run("mv", [file, silent]);
-    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured: soundLead.species_profile_id, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, seed: soundLead.id, log});
+    // CLIP-VOICES: no shaking camera. LONGFORM-1's check on the camera itself where the filming reported it
+    // (`camera-shake.mjs`); else measured from the picture (`shake.py`: a death's replay or memorial film). The picture's
+    // measure is logged either way (animals and leaves moving at the picture's edges can read as motion there).
+    const shake = await shakeOf(silent);
+    about.shake = shake;
+    if (about.camera) {
+        log(`  camera: ${Math.round(about.camera.share * 100)}% of frames jerk (worst ${about.camera.worst}); picture ${shake ? `${Math.round(shake.jerk_share * 100)}%` : "n/a"}`);
+        if (about.camera.shaky) {
+            note(`camera shake (${Math.round(about.camera.share * 100)}% of frames jerk, LONGFORM-1's check)`);
+            return null;
+        }
+    } else if (shake?.shaky) {
+        note(`camera shake (${Math.round(shake.jerk_share * 100)}% of frames jerk in the picture: ${shake.zoom_jerks} zoom, ${shake.pan_jerks} pan)`);
+        return null;
+    }
+    // CLIP-VOICES: the animals speak (voice.mjs); a clip nobody could voice keeps its place and calls, and says so.
+    let speech = null;
+    try {
+        const seconds = Number(JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", silent])).format.duration);
+        const predator = about.death?.predatorSlug ? (await rest(`species_profiles?select=display_name&landing_page_slug=eq.${encodeURIComponent(about.death.predatorSlug)}&limit=1`).catch(() => []))[0]?.display_name ?? null : null;
+        const scene = await momentScene({rows: group.rows, about: {...about, death: about.death ? {...about.death, predator} : null}, seconds});
+        speech = await voiceClip({seconds, scene, out: path.join(out, `.voice-${name}`), log, clip: name});
+    } catch (error) {
+        log(`  voice: failed (${error instanceof Error ? error.message.slice(0, 200) : error})`);
+    }
+    if (!speech) log("  voice: NONE (this clip has no dialogue: listed for the re-voice backfill)");
+    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, together: about.together ? {warnAt: about.together.warnAt, call: about.together.call, after: about.together.after} : null, seed: soundLead.id, speech, log});
     bytes = statSync(file).size;
     if (posterBytes !== undefined) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], posterBytes ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
     const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
@@ -247,7 +305,7 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     const lead = group.rows[0];
     const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, ...about, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
     if (!dry) {
-        const day = (shadow ? "shadow/" : "") + new Date().toISOString().slice(0, 10);
+        const day = new Date().toISOString().slice(0, 10);
         // (A new name every time: a public URL is cached, never written over: `blog-share-images`.)
         const stem = `${day}/${lead.id}-${createHash("sha1").update(`${group.key}|${Date.now()}`).digest("hex").slice(0, 8)}`;
         const upload = async (local, objectName, type) => {
@@ -257,7 +315,12 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
         };
         const videoUrl = await upload(file, `${stem}.mp4`, "video/mp4");
         const posterUrl = await upload(posterFile, `${stem}.jpg`, "image/jpeg");
-        const changed = shadow ? 0 : await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
+        // CLIP-VOICES: the spoken lines' word timings beside the clip (same stem), for the apps' captions.
+        if (speech) {
+            await upload(speech.wordsFile, `${stem}.words.json`, "application/json").catch((error) => log(`  words not uploaded: ${error.message}`));
+            await upload(speech.vttFile, `${stem}.vtt`, "text/vtt").catch((error) => log(`  vtt not uploaded: ${error.message}`));
+        }
+        const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
         entry.url = videoUrl;
         entry.posterUrl = posterUrl;
         entry.rows = changed;
@@ -268,26 +331,108 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     return entry;
 }
 
+/**
+ * FRIENDS-TOGETHER: a cooperation moment's film (`clip-entry.ts` `together`): at its own time, both friends and the hunter,
+ * the beats of `together-film.ts`. Kept when each beat's lead was in the picture in most of its frames (the lookout while it
+ * notices, the helped one while it reacts, both at the end) and the lead was not hidden; then `finish` (its sound: the
+ * lookout's call at the warning when it called).
+ */
+async function filmTogether(page, group, lead, name, note) {
+    const facts = group.rows.find((row) => row.facts?.helper_id)?.facts ?? lead.facts ?? {};
+    if (!facts.helper_id || !facts.helped_id) return note("no friends in its facts");
+    const spec = {
+        at: Date.parse(lead.happened_at),
+        helper: facts.helper_id,
+        helped: facts.helped_id,
+        hunter: facts.hunter_id ?? null,
+        facts: {type: facts.type, how: facts.how ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null},
+        seconds: 10
+    };
+    try {
+        const prepared = await page.evaluate((s) => window.__clips.together(s), spec);
+        log(`  together: ${facts.type} ${facts.helper_name ?? "?"} -> ${facts.helped_name ?? "?"}${facts.hunter_name ? ` (${facts.hunter_name})` : ""}; warning at ${prepared.plan.warnAt.toFixed(1)} s; ${prepared.plan.told.join("; ")}; world ${prepared.world}, hour ${prepared.hour}, dark ${prepared.dark}; drawn ${JSON.stringify(prepared.drawn)}; check ${JSON.stringify(prepared.check)}`);
+        const file = path.join(out, `${name}.mp4`);
+        const encoder = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-movflags", "+faststart", file], {stdio: ["pipe", "ignore", "pipe"]});
+        let encoderError = "";
+        encoder.stderr.on("data", (chunk) => (encoderError += chunk));
+        const encoded = new Promise((resolve, reject) => encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}: ${encoderError.slice(-300)}`)))));
+        const perBeat = new Map();
+        const roles = {};
+        let frames = 0;
+        let looked = 0;
+        let clear = 0;
+        let poster = null;
+        const posterAt = Math.round((prepared.plan.warnAt + 1.2) * 30);
+        const cams = [];
+        const cuts = [];
+        let lastBeat = null;
+        for (;;) {
+            const frame = await page.evaluate(() => window.__clips.frame(0.9));
+            cams.push(frame.cam ?? null);
+            if (lastBeat !== null && frame.act !== lastBeat) cuts.push(cams.length - 1);
+            lastBeat = frame.act;
+            const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
+            if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
+            if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
+            frames += 1;
+            const beat = perBeat.get(frame.act) ?? {frames: 0, seen: 0};
+            beat.frames += 1;
+            if (frame.seen) beat.seen += 1;
+            perBeat.set(frame.act, beat);
+            for (const [role, inIt] of Object.entries(frame.roles ?? {})) roles[role] = (roles[role] ?? 0) + (inIt ? 1 : 0);
+            if (frame.hidden !== null && frame.hidden !== undefined) {
+                looked += 1;
+                if (frame.hidden <= 0.5) clear += 1;
+            }
+            // (The poster: the helped one reacting, just after the warning, with its lead in the picture.)
+            if (frame.seen && (!poster || frame.index <= posterAt)) poster = bytes;
+            if (frame.done) break;
+        }
+        encoder.stdin.end();
+        await encoded;
+        await page.evaluate(() => window.__clips.end());
+        const beats = Object.fromEntries([...perBeat].map(([beat, v]) => [beat, Math.round((v.seen / Math.max(v.frames, 1)) * 100) / 100]));
+        const visible = looked ? clear / looked : null;
+        const share = Object.fromEntries(Object.entries(roles).map(([role, n]) => [role, Math.round((n / Math.max(frames, 1)) * 100) / 100]));
+        log(`  filmed ${frames} frames; each beat's lead in the picture ${JSON.stringify(beats)}; in the picture ${JSON.stringify(share)}; lead not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`}`);
+        if (Object.values(beats).some((v) => v < 0.6) || (visible !== null && visible < 0.6)) return note(`the friends were not seen well enough (${JSON.stringify(beats)}, not hidden ${visible === null ? "n/a" : (visible * 100).toFixed(0)}%)`);
+        const signalCall = (facts.signal ?? (facts.how === "lookout" ? "call" : null)) === "call";
+        return await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams, cuts), together: {type: facts.type, helper: facts.helper_id, helped: facts.helped_id, hunter: facts.hunter_id ?? null, helperSpecies: facts.helper_species ?? null, helpedSpecies: facts.helped_species ?? null, warnAt: prepared.plan.warnAt, after: Math.min(prepared.plan.warnAt + 4.5, 8), call: signalCall && prepared.plan.warnAt > 0, beats, share, told: prepared.plan.told}, facts: {type: facts.type, how: facts.how ?? null, sense: facts.sense ?? null, vantage: facts.vantage ?? null, signal: facts.signal ?? null, outcome: facts.outcome ?? null, cross: facts.cross === true, helper_name: facts.helper_name ?? null, helped_name: facts.helped_name ?? null, hunter_name: facts.hunter_name ?? null}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.min(...Object.values(beats)), visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+    } catch (error) {
+        note(error instanceof Error ? error.message.slice(0, 300) : String(error));
+        await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
+        return null;
+    }
+}
+
 // ---------------------------------------------------------------- the Ark, as production has it now
 const data = path.join(out, ".data");
 mkdirSync(data, {recursive: true});
-if (voyageFile) {
-    writeFileSync(path.join(data, "voyage.json"), readFileSync(voyageFile));
-} else {
-    const voyageResponse = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-moment-clips"}});
-    if (!voyageResponse.ok) throw new Error(`${SITE}/api/ark/voyage ${voyageResponse.status}`);
-    writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.arrayBuffer()));
-}
+const voyageResponse = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-moment-clips"}});
+if (!voyageResponse.ok) throw new Error(`${SITE}/api/ark/voyage ${voyageResponse.status}`);
+writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.arrayBuffer()));
 
 // ---------------------------------------------------------------- deaths first (`death.mjs`: the death itself, replayed)
 const made = [];
 const skipped = [];
 const started = Date.now();
-let mountMs = null;
+/**
+ * CLIP-VOICES (12-20): the browser gone (the run's watchdog, a crash) is the run's failure, not the moment's. The 14:16 UTC
+ * run's watchdog killed Chromium and every moment left in the run got a fail (two runs like that left 211 moments never
+ * filmed again). Now such a failure is not counted, and the run stops filming.
+ */
+let browserGone = false;
+const BROWSER_GONE = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
 const noteFor = (group) => (why) => {
     skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
+    if (BROWSER_GONE.test(String(why))) {
+        browserGone = true;
+        log(`  skipped (the browser is gone; not counted against the moment): ${why}`);
+        return null;
+    }
     ledger[group.key] = {fails: (ledger[group.key]?.fails ?? 0) + 1, last: new Date().toISOString(), why};
     log(`  skipped: ${why}`);
+    return null;
 };
 {
     let deaths = 0;
@@ -338,22 +483,17 @@ const server = createServer((request, response) => {
     response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=${arg("quality", "high")}${pinAt ? `&at=${pinAt}` : ""}`;
+const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=${arg("quality", "high")}`;
 
 const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
 const flags = ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
 let browser;
-if (process.platform !== "darwin" || process.env.ARK_GL || process.env.ARK_CHROMIUM) {
-    // The cloud render image (Linux) or an explicit choice: scripts/ark-render/browser.mjs.
-    browser = await launchArkBrowser(chromium);
-} else {
-    try {
-        const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-        const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
-        browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
-    } catch {
-        browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
-    }
+try {
+    const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+    const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
+    browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
+} catch {
+    browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
 }
 try {
     const page = await (await browser.newContext({viewport: {width: 1080, height: 1920}, deviceScaleFactor: 1})).newPage();
@@ -361,15 +501,18 @@ try {
         if (m.text().startsWith("[clips]") || (m.type() === "error" && !/Failed to load resource/.test(m.text()))) log("page:", m.text().slice(0, 300));
     });
     page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
-    if (process.env.ARK_LOG_REQUESTS) watchFailedRequests(page, log);
     log(`opening ${pageUrl}`);
-    const mountStart = Date.now();
     await page.goto(pageUrl, {waitUntil: "domcontentloaded", timeout: 180_000});
     await page.waitForFunction(() => window.__clips?.ready || window.__clipsError, null, {timeout: 600_000, polling: 500});
     const failed = await page.evaluate(() => window.__clipsError ?? null);
     if (failed) throw new Error(`the page failed: ${failed}`);
-    mountMs = Date.now() - mountStart;
-    log(`mounted in ${(mountMs / 1000).toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => window.__clips.counts())));
+    log("mounted:", JSON.stringify(await page.evaluate(() => window.__clips.counts())));
+    // (FRIENDS-TOGETHER, development: `--probe <animal id>@<ISO time>` lists who is drawn near it then, and stops.)
+    if (arg("probe", "")) {
+        const [probeId, probeAt] = arg("probe", "").split("@");
+        log("probe:", JSON.stringify(await page.evaluate(([i, t]) => window.__clips.near(i, t, 80), [probeId, Date.parse(probeAt || new Date().toISOString())])));
+        process.exit(0);
+    }
 
     // The Ark's light is the real clock's (UTC): at its night a clip is a dark screen. Then only moments that would
     // otherwise age out are filmed (with the camera's own lift of the dark); the rest wait for the next daylight run.
@@ -377,20 +520,24 @@ try {
     const night = darkNow > 0.5 && arg("night", "defer") !== "film" && !only.length;
     if (night) log(`the Ark is dark now (${darkNow}): only moments older than ${NIGHT_AGE_H} h are filmed this run`);
     for (const group of ordered) {
-        if (made.length >= max) break;
+        if (made.length >= max || browserGone) break;
         if (group.death) continue;
-        if (night && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
+        // (A cooperation moment is filmed at its own time, its own light: never deferred to daylight.)
+        if (night && !group.friends && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
         const lead = group.rows[0];
         const name = `${lead.kind}-${lead.id.slice(0, 8)}`;
         // An earlier clip of this run may already have reached these rows (the setter shares a clip across its event).
-        if (!only.length) {
+        if (!only.length && !fixture) {
             const still = await rest(`ark_moments?select=id&video_url=is.null&id=in.(${group.rows.map((r) => r.id).join(",")})`);
             if (!still.length) continue;
         }
         log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
         const note = noteFor(group);
-        const clipStart = Date.now();
         try {
+            if (group.friends) {
+                await filmTogether(page, group, lead, name, note);
+                continue;
+            }
             const wide = WIDE.has(lead.kind);
             const withIds = !wide && lead.subject_animal_id && group.rows.some((r) => WITH_YOUNG.has(r.kind)) ? await youngOf(lead.subject_animal_id) : [];
             const target = {animalId: wide ? null : lead.subject_animal_id, withIds, speciesProfileId: lead.species_profile_id, zone: lead.zone, wide};
@@ -411,8 +558,10 @@ try {
             let clear = 0;
             let poster = null;
             const acts = new Map();
+            const cams = [];
             for (;;) {
                 const frame = await page.evaluate(() => window.__clips.frame(0.9));
+                cams.push(frame.cam ?? null);
                 const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
                 if (!bytes.length) throw new Error(`frame ${frame.index} came back empty`);
                 if (!encoder.stdin.write(bytes)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -441,13 +590,9 @@ try {
                 note(`the subject was not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
                 continue;
             }
-            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {camera: cameraShake(cams), shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            // (finish() records a kept clip: its ledger entry cleared, the clip in `made`.)
             if (!entry) continue;
-            entry.key = group.key;
-            entry.ms = Date.now() - clipStart;
-            // (finish() already pushed the entry to `made`: a second push here counted every clip twice, so a run stopped at
-            // half of --max and the summary listed each clip twice. Cloud render lane, 12-18.)
-            delete ledger[group.key];
         } catch (error) {
             note(error instanceof Error ? error.message.slice(0, 300) : String(error));
             await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);
@@ -458,8 +603,8 @@ try {
     server.close();
 }
 
-// Storage kept small: day folders older than `keepDays` go (their moments expired days ago). (Never in shadow mode.)
-if (!dry && !shadow) {
+// Storage kept small: day folders older than `keepDays` go (their moments expired days ago).
+if (!dry) {
     try {
         const folders = await (await fetch(`${supabaseUrl}/storage/v1/object/list/${BUCKET}`, {method: "POST", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefix: "", limit: 1000})})).json();
         const cutoff = new Date(Date.now() - keepDays * 86_400_000).toISOString().slice(0, 10);
@@ -476,7 +621,15 @@ if (!dry && !shadow) {
     }
 }
 if (!dry) writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
+// FRIENDS-TOGETHER: the best cooperation film of the run, a candidate for the owner's approval (never posted automatically).
+if (!dry) {
+    try {
+        holdFriendsForSocial(made, {log});
+    } catch (error) {
+        log(`social: not held (${error instanceof Error ? error.message : error})`);
+    }
+}
 const wall = Math.round((Date.now() - started) / 1000);
-writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, shadow, hours, max, seconds, wallSeconds: wall, mountMs, made, skipped}, null, 2));
+writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, hours, max, seconds, wallSeconds: wall, made, skipped}, null, 2));
 log(`${made.length} clip(s), ${skipped.length} skipped, ${wall} s. ${path.join(out, "summary.json")}`);
 process.exit(0);

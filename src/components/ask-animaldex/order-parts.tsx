@@ -1,8 +1,9 @@
 import React from "react";
 import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
-import {clock} from "@/lib/ark-cards/order-text";
-import type {ArkBeat, ArkMarker, ArkOrderResult, ArkTrackStep} from "@/lib/ark-cards/types";
+import {OrderIcon} from "@/components/ask-animaldex/order-icons";
+import {clock, momentStartMs} from "@/lib/ark-cards/order-text";
+import type {ArkBeat, ArkMarker, ArkOrderMoment, ArkOrderResult, ArkTrackStep} from "@/lib/ark-cards/types";
 
 /**
  * The order card's pieces (lane WEB-CARDS, FLOWS 2.1 to 2.5): the three-step track, the outcome row, the key moments and
@@ -51,33 +52,59 @@ const OUTCOME_ICON: Record<ArkOrderResult["outcome"], (props: {size?: number; cl
     cannot: ArkIcon.cannot
 };
 
-/** "Partly done · dizzy": an icon and the words. */
-export function OutcomeRow({outcome, line}: {outcome: ArkOrderResult["outcome"]; line: string}) {
-    const Icon = OUTCOME_ICON[outcome];
+/**
+ * "Partly done · dizzy · 2 / 10": an icon and the words. `ratio` is the partly-done count (numbers only: the account says it in
+ * words); `cannot` is a refusal of something it can't do, drawn with the "can't" shape instead of the "won't" one.
+ */
+export function OutcomeRow({outcome, line, ratio = null, cannot = false}: {outcome: ArkOrderResult["outcome"]; line: string; ratio?: string | null; cannot?: boolean}) {
+    const Icon = cannot ? ArkIcon.cannot : OUTCOME_ICON[outcome];
     return (
         <p className="m-0 flex items-center gap-2 text-[13px] font-bold leading-[18px] text-white" data-testid="order-outcome" data-outcome={outcome}>
             <span aria-hidden="true" className={`shrink-0 ${ACCENT_TEXT}`}><Icon size={16} /></span>
-            <span>{line}</span>
+            <span>{ratio ? `${line} \u00B7 ${ratio}` : line}</span>
         </p>
     );
 }
 
-const MARKER_ICON = {warning: ArkIcon.flag, escape: ArkIcon.escape, catch: ArkIcon.catch, arrived: ArkIcon.escape, hunter_left: ArkIcon.escape, other: ArkIcon.flag} as const;
+const MARKER_ICON = {warning: ArkIcon.flag, escape: ArkIcon.escape, catch: ArkIcon.catch, arrived: ArkIcon.escape, hunter_left: ArkIcon.escape, friend: ArkIcon.heart, other: ArkIcon.flag} as const;
 
-/** The key moments under a replay (a warning, an escape, a catch): each a shape and a word with its time; a tap jumps there. */
-export function KeyMoments({markers, words, onJump}: {markers: readonly ArkMarker[]; words: ArkCardWords; onJump: ((ms: number) => void) | null}) {
-    if (!markers.length) return null;
+/**
+ * The key moments under a replay (a warning, an escape, a catch): each a shape and a word with its time; a tap jumps there. The
+ * moment (the order story's turning point: "The moment 0:06") comes first, in the accent with a sparkle, and starts the replay a
+ * little before it so the build-up is seen.
+ */
+export function KeyMoments({markers, words, onJump, moment = null}: {markers: readonly ArkMarker[]; words: ArkCardWords; onJump: ((ms: number) => void) | null; moment?: ArkOrderMoment | null}) {
+    if (!markers.length && !moment) return null;
+    const className = "inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[color:var(--ask-hairline)] px-2.5 text-[11px] font-semibold leading-4 text-ink-300";
+    const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
     return (
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="order-moments">
+            {moment ? (
+                <li key="moment">
+                    {onJump ? (
+                        <button
+                            type="button"
+                            aria-label={fillCardWords(words.replay.marker, {label: moment.title, time: clock(moment.tMs)})}
+                            className={`inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[rgb(var(--c-primary-text-400)/0.6)] px-2.5 text-[11px] font-semibold leading-4 ${ACCENT_TEXT} ${focus}`}
+                            onClick={() => onJump(momentStartMs(moment))}
+                            data-testid="order-moment-chip"
+                        >
+                            <span aria-hidden="true"><OrderIcon.sparkles size={12} /></span>
+                            <span aria-hidden="true">{moment.title} {clock(moment.tMs)}</span>
+                        </button>
+                    ) : (
+                        <span className={`${className} ${ACCENT_TEXT}`} data-testid="order-moment-chip"><OrderIcon.sparkles size={12} />{moment.title} {clock(moment.tMs)}</span>
+                    )}
+                </li>
+            ) : null}
             {markers.map((marker) => {
                 const Icon = MARKER_ICON[marker.kind];
                 const label = fillCardWords(words.replay.marker, {label: marker.label, time: clock(marker.tMs)});
-                const className = "inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[color:var(--ask-hairline)] px-2.5 text-[11px] font-semibold leading-4 text-ink-300";
                 const icon = <span aria-hidden="true"><Icon size={12} /></span>;
                 return (
                     <li key={`${marker.tMs}-${marker.kind}`}>
                         {onJump ? (
-                            <button type="button" aria-label={label} className={`${className} hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2`} onClick={() => onJump(marker.tMs)}>
+                            <button type="button" aria-label={label} className={`${className} hover:text-white ${focus}`} onClick={() => onJump(marker.tMs)}>
                                 {icon}
                                 <span aria-hidden="true">{marker.label} {clock(marker.tMs)}</span>
                             </button>
@@ -113,4 +140,20 @@ export function GettingReplay({label}: {label: string}) {
             <span className="text-[12px] font-medium leading-4 text-ink-400">{label}</span>
         </div>
     );
+}
+
+/**
+ * The picture under a replay's play button: the replay's poster (or the order's still) when it has one, else the animal's species
+ * art on the card's own dark green: a poster is never a blank box. Decorative (the button over it says what it is).
+ */
+export function PosterPicture({url, artUrl}: {url: string | null; artUrl: string | null}) {
+    if (url) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />;
+    }
+    if (artUrl) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={artUrl} alt="" loading="lazy" decoding="async" className="block h-full w-full object-contain p-[18%] opacity-90" data-testid="order-poster-art" />;
+    }
+    return null;
 }

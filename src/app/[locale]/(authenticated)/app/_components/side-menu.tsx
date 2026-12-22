@@ -19,11 +19,13 @@
  */
 
 import {usePathname, useRouter} from "next/navigation";
-import {memo, useState} from "react";
+import {memo, useMemo, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon, {type AppIconName} from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {CompanionRow} from "@/app/[locale]/(authenticated)/app/companions/companion-row";
+import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster} from "@/components/companions/use-companion-roster";
+import {splitChatList} from "@/lib/chat-list-order";
 import type {AppShellWords} from "@/lib/app-shell-words";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {rememberCompanion} from "@/lib/companions-opening";
@@ -56,7 +58,13 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
     const [searchOpen, setSearchOpen] = useState(false);
     const [showAll, setShowAll] = useState(false);
     const needle = query.trim().toLowerCase();
-    const recents = showAll ? entries : entries.slice(0, RECENTS_LIMIT);
+    // Their animals still here first, the ones that are gone after them under "Gone" (cards polish, 2026-12-18, as the chat's own side menu).
+    const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map(({row}) => row.captureId), [entries]));
+    const ordered = useMemo(() => {
+        const {alive, gone} = splitChatList(entries, ({row}) => lifeStatus(row.captureId));
+        return {all: [...alive, ...gone], firstGone: gone[0]?.row.speciesProfileId ?? null};
+    }, [entries, lifeStatus]);
+    const recents = showAll ? ordered.all : ordered.all.slice(0, RECENTS_LIMIT);
     const hasMore = entries.length > recents.length;
     // The drawer's animals: the recents with nothing typed, else every animal whose name, kind or last line matches; and the places that match.
     const found = needle
@@ -124,8 +132,11 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
             {/* Room for the floating foot plus the phone's bottom inset, so the last row and View all scroll clear of the face and Capture (the owner's phone, 2026-11-07). */}
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
                 {entries.length > 0 ? <p className="px-4 pb-1 pt-4 text-[15px] text-white/60">{companionWords.list.recents ?? "Recents"}</p> : null}
-                {recents.map(({row, line, time}) => (
-                    <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
+                {recents.map(({row, line, time, setting}) => (
+                    <div key={row.speciesProfileId}>
+                        {row.speciesProfileId === ordered.firstGone ? <h3 className="px-4 pb-1 pt-4 text-[15px] font-normal text-white/60" data-testid="side-menu-gone-header">{companionWords.ark.lives.goneShort}</h3> : null}
+                        <CompanionRow row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} setting={setting ?? null} compact />
+                    </div>
                 ))}
                 {hasMore ? (
                     <button type="button" onClick={() => setShowAll(true)} className="flex h-11 w-full items-center gap-1.5 px-4 text-[15px] font-medium text-white/60 transition-colors hover:text-white" data-testid="side-menu-view-all">
@@ -164,8 +175,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                                 <span className="min-w-0 flex-1 truncate">{place.label}</span>
                             </Link>
                         )) : null}
-                        {found.map(({row, line, time}) => (
-                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
+                        {found.map(({row, line, time, setting}) => (
+                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} setting={setting ?? null} compact />
                         ))}
                         {needle && found.length === 0 && !places.some((place) => place.label.toLowerCase().includes(needle)) ? (
                             <p className="px-4 pt-4 text-[15px] text-white/60">{companionWords.list.nothingMatches ?? "Nothing matches"}</p>

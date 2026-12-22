@@ -37,6 +37,9 @@ import {EMERGENCE_AMBIENT, emergencePoint, MARK_SECONDS, MURMURATION_AMBIENT, mu
 import {quarrySize, type QuarryNow} from "@/ark-scene/recipe-hunt";
 import {hashString} from "@/ark-scene/world";
 
+/** ARK-SLOW 12-21: the largest a shaken-off drop (or any of the scene's particles here) is drawn: this share of the view's height (~27 px on a 900 px view). */
+export const DROP_MAX_SHARE = 0.03;
+
 export type RecipeActor = {id: string; x: number; y: number; z: number; yaw: number; pitch: number; length: number; height: number; act: RecipeAct};
 export type RecipeNest = {id: string; x: number; y: number; z: number; size: number; stage: number; material: string};
 
@@ -188,8 +191,16 @@ export class RecipeScene {
         this.points = new Points(geometry, new PointsMaterial({size: 0.05, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: NormalBlending, sizeAttenuation: true}));
         this.points.frustumCulled = false;
         // p3 (shake): every particle a round, soft-edged dot, not the square GL point.
+        // (ARK-SLOW 12-21, LONGFORM-1's otter climbing out of the water in a close-up: a drop a few centimetres from the lens
+        // grew to the GPU's largest point, a huge dark square. A drop is never drawn bigger than DROP_MAX_SHARE of the view and fades out
+        // within the last 0.6 m before the lens, as the undergrowth does.)
         (this.points.material as PointsMaterial).onBeforeCompile = (shader) => {
-            shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n{ float rr = length(gl_PointCoord - 0.5); if (rr > 0.5) discard; diffuseColor.a *= 1.0 - smoothstep(0.32, 0.5, rr); }");
+            shader.vertexShader = shader.vertexShader
+                .replace("#include <common>", "#include <common>\nvarying float vArkLens;")
+                .replace("#include <logdepthbuf_vertex>", `#include <logdepthbuf_vertex>\ngl_PointSize = min(gl_PointSize, scale * ${(DROP_MAX_SHARE * 2).toFixed(3)});\nvArkLens = smoothstep(0.15, 0.6, -mvPosition.z);`);
+            shader.fragmentShader = shader.fragmentShader
+                .replace("#include <common>", "#include <common>\nvarying float vArkLens;")
+                .replace("#include <color_fragment>", "#include <color_fragment>\n{ float rr = length(gl_PointCoord - 0.5); if (rr > 0.5) discard; diffuseColor.a *= (1.0 - smoothstep(0.32, 0.5, rr)) * vArkLens; }");
         };
         this.root.add(this.points);
         const lines = new BufferGeometry();

@@ -131,6 +131,7 @@ module.exports = {
                 'bubble-tight': 'var(--r-bubble-tight)',
                 'panel': 'var(--r-panel)',
                 'card': 'var(--r-card)',
+                'inline': 'var(--r-inline)',
             },
             transitionTimingFunction: {
                 // The state-change curve (DECISIONS section 3).

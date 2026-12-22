@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
+import {AGE_RESTRICTED_CODE, loadAgeBand} from "@/lib/ask-animaldex/age-band";
 import {
     assertPaddleClientConfigured,
     assertPaddleProductCheckoutConfigured,
@@ -31,6 +32,12 @@ export async function POST(request: Request) {
     if (!supabase) return NextResponse.json({error: "Authentication required."}, {status: 401});
     const {data: {user}} = await supabase.auth.getUser();
     if (!user) return NextResponse.json({error: "Authentication required."}, {status: 401});
+    // Under 13: nothing is sold. The buttons are already hidden for them (/api/ask/usage `canBuy`); this is the
+    // server's own check, so a direct request cannot open a Paddle purchase for a child's account.
+    const ageReader = createSupabaseServiceClient();
+    if (ageReader && await loadAgeBand(ageReader, user.id) === "under_13") {
+        return NextResponse.json({error: "Purchases are not available for this account.", code: AGE_RESTRICTED_CODE}, {status: 403});
+    }
 
     const body = await request.json().catch(() => ({}));
     const validated = validateCheckoutRequestBody(body as Record<string, unknown>);

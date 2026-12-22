@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ArkAudio, type ArkAudioAnimal, type ArkAudioFrame} from "@/ark-scene/ark-audio";
+import {ArkAudio, SPEECH_UNDER, type ArkAudioAnimal, type ArkAudioFrame} from "@/ark-scene/ark-audio";
 import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkCallSource, type ArkListener} from "@/lib/ark-audio-plan";
 import {ARK_HELD_SOUND_BANKS, ARK_SOUND_TIERS} from "@/lib/ark-sound";
 
@@ -348,4 +348,25 @@ test("player: a catch's cue (an animal not in the frame, a held prey) plays once
     }
     assert.equal(audio.cuedPlayed, 1);
     assert.ok(!log.some((url) => url.includes(held)));
+});
+
+test("DIALOGUE-VOICES: a spoken conversation lowers the whole scene, and it comes back up after", () => {
+    const gains: Array<{gain: Param}> = [];
+    class Recording extends FakeContext {
+        createGain() { const g = super.createGain(); gains.push(g); return g; }
+    }
+    const audio = new ArkAudio({soundBase: null, tier: "high", fetch: fakeFetch([]), volume: 0.8, createContext: () => new Recording() as unknown as AudioContext});
+    audio.setUnderSpeech(true); // before the tap: nothing is made
+    assert.equal(gains.length, 0);
+    audio.setUnderSpeech(false);
+    assert.equal(audio.unlock(), true);
+    const master = gains[0].gain;
+    assert.equal(master.value, 0.8);
+    audio.setUnderSpeech(true);
+    assert.ok(master.value > 0 && Math.abs(master.value - 0.8 * SPEECH_UNDER) < 1e-9, "the animal sounds stay, under the voices");
+    audio.setUnderSpeech(false);
+    assert.equal(master.value, 0.8);
+    audio.setOn(false);
+    audio.setUnderSpeech(true);
+    assert.equal(master.value, 0, "off stays off");
 });

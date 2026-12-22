@@ -4,13 +4,15 @@
  * origin/main bba3d4ca6, before any Bond code existed (bond-chat decisions D1). The two cached-block hashes were re-taken
  * 2026-12-15 on origin/main 05beefb7c (a clean checkout with no Bond code): main's chat drawings moved them; `ark` and
  * `user` did not. Re-taken 2026-12-18 (lane SHOWCASE: the reply-length rules in the two cached blocks were cut once).
+ * Re-taken 2026-12-19 (web-match, prompt-copy: the apps' CALL-QUALITY rules, 714c95ba1: the lesson only when it fits, no pity filler, health sized to what it is):
+ * the shared rules in block 1 changed; block 2, `ark` and `user` did not move.
  */
 import nodeAssert from "node:assert/strict";
 import test from "node:test";
 import {identityArkLines, identitySystemBlocks, identityUserPrompt, sha256} from "@/lib/ask-animaldex/__fixtures__/ark-bond-identity";
 
 export const MAIN_HASHES = {
-    block1: "28d32331077b7734d6abcafad1e1ca8ade999272d8870ebb55cd57860a6b6d6c",
+    block1: "fd9d350cf42a558e8a514335976bc84ad70ec2be1f329574e786903655827a7f",
     block2: "173ae88496a489cc93b49a2fe18b435c9256342dfe1478cd26737ee74cd2a22f",
     ark: "3bee88b263a901837531fefd7b375a55c6131a4653f3dc70872b07227a0d1d21",
     user: "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c"

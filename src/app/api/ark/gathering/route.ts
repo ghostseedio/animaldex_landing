@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
         languageName: askLanguageName(body.locale),
         requestId: resolveAskRequestId(body.requestId),
         payWithCredits: body.payWithCredits === true,
-        countryCode: request.headers.get("cf-ipcountry")
+        countryCode: request.headers.get("cf-ipcountry"),
+        live: body.live === true
     });
 }

@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/parse.ts (app commit d96d42715). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/parse.ts (app commit 79a5ee61f). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2.1): the turn read's `order` object, and the pre-parser's, as one
 // closed shape before the server resolves names. Whatever the model wrote is clamped here: an act is an id from the
@@ -26,6 +26,21 @@ export type RawOrder = {
   tone: Tone;
   /// Where it came from, for the log: the turn read or the deterministic pre-parser.
   from: "read" | "words";
+  /// (lane SERVER-MENTIONS) The one animal it is aimed at: a `@mention` the server resolved (mentions.ts bindMention). Never from the model.
+  target_animal?: TargetAnimal;
+};
+
+/// The individual an order is aimed at (mentions.ts; buildOrder turns it into Order.target_animal_id): its Ark animal id, whether it is in
+/// the asker's own zone, its kind, and its public name (the card's title only where the asker may see it). Never a user or card id.
+export type TargetAnimal = {
+  id: string;
+  near: boolean;
+  slug: string | null;
+  name: string | null;
+  kindName: string | null;
+  own: boolean;
+  /** (lane ORDER-DISTANCE, `order_reach`) The measured distance and whether it can get there (reach.ts); absent: the zone rule. */
+  reach?: import("./reach").MentionReach;
 };
 
 export const ORDER_COUNT_MOST = 50;

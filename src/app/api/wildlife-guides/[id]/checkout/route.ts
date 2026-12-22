@@ -9,6 +9,7 @@ import {
     resolvePaddleEnvironment
 } from "@/lib/paddle-server";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
+import {AGE_RESTRICTED_CODE, loadAgeBand} from "@/lib/ask-animaldex/age-band";
 import {
     formatGuidePrice,
     guideCardCharge,
@@ -69,6 +70,10 @@ export async function POST(request: Request, {params}: {params: {id: string}}) {
     const viewer = session ? (await session.auth.getUser()).data.user : null;
     let email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (viewer) {
+        // Under 13: nothing is sold to the account (the server's own check; the page hides the button).
+        if (service && await loadAgeBand(service, viewer.id) === "under_13") {
+            return jsonError("Purchases are not available for this account.", 403, AGE_RESTRICTED_CODE);
+        }
         email = viewer.email?.trim().toLowerCase() || email;
         const {data: mine} = await session!.rpc("get_public_wildlife_guide", {p_listing_id: params.id});
         const viewerGuide = mine as GuideDetail | null;

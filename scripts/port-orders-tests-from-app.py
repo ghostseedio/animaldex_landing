@@ -15,7 +15,10 @@ ALIASES = [
     (re.compile(r"^ark-orders/slug\.ts$"), lambda m: "@/lib/ask-animaldex/ark-orders-chat"),
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
     (re.compile(r"^ark-bond\.ts$"), lambda m: "@/lib/ask-animaldex/ark-bond"),
+    # (lane FABLE-AWARENESS: the diary's digest test also reads the self facts and what happened lately)
+    (re.compile(r"^(ark-chat-self|ark-self-recent)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
+    (re.compile(r"^ark-aware/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-aware/{m.group(1)}"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^animal-reply-length\.ts$"), lambda m: "@/lib/ask-animaldex/reply-length"),
 ]
@@ -61,13 +64,22 @@ PORTS = [
     ("animal-order-words-locales.test.ts", "src/lib/ask-animaldex-orders-words-locales.test.ts", []),
     ("animal-reply-length-orders.test.ts", "src/lib/ask-animaldex-orders-reply-length.test.ts", [("replyLengthFor", "askReplyLengthFor")]),
     ("ark-orders/ark-orders.test.ts", "src/lib/ask-animaldex-orders-units.test.ts", []),
+    # @mention orders (lane SERVER-MENTIONS): the judge's reasons for an aimed one. (ark-orders/mentions.test.ts also tests the hints and the
+    # edge's mention-suggestions endpoint: the web carries its binding tests by hand, src/lib/ask-animaldex-orders-mentions.test.ts.)
+    ("ark-will/mentions.test.ts", "src/lib/ask-animaldex-orders-mentions-will.test.ts", []),
     # Friendship and the diary (lane web-chat-port): the befriend act's words, vocabulary and gate, the will's judge for it, and the
     # Bond diary's Orders, practice and friendship rows.
     ("animal-order-befriend.test.ts", "src/lib/ask-animaldex-orders-befriend.test.ts", []),
     ("ark-will/befriend.test.ts", "src/lib/ask-animaldex-orders-befriend-will.test.ts", []),
+    # What the person points at on screen, and negotiation (lane ARK-AWARE): the chat's three steps, over stub admins.
+    ("ark-aware/chat.test.ts", "src/lib/ask-animaldex-aware-chat.test.ts", []),
     ("ark-bond-orders.test.ts", "src/lib/ask-animaldex-ark-bond-orders.test.ts", []),
     ("ark-bond-practice.test.ts", "src/lib/ask-animaldex-ark-bond-practice.test.ts", []),
     ("ark-bond-social.test.ts", "src/lib/ask-animaldex-ark-bond-social.test.ts", []),
+    # What the animal knows of its own Ark life (lane FABLE-AWARENESS, 2026-12-22): the diary's digest (a row told only from its own
+    # side, repeats as one line, what matters first), the brood, the life so far, the call's short lines, the person's last orders.
+    # It runs the web's hand port of ark-chat-self.ts against the app's own expectations, so that copy cannot drift unseen again.
+    ("ark-bond-digest.test.ts", "src/lib/ask-animaldex-ark-bond-digest.test.ts", []),
 ]
 
 

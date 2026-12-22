@@ -10,7 +10,16 @@ import {NextResponse} from "next/server";
  *   GET ?thread=<key>           one thread's messages, oldest first
  *                               (`animal_chat_thread_messages_v1`);
  *   POST {action: "delete", thread}  one thread (`delete_animal_chat_thread_v1`);
- *   POST {action: "deleteAll"}       every thread (`delete_animal_chat_history_v1`).
+ *   POST {action: "deleteAll"}       every thread (`delete_animal_chat_history_v1`);
+ *
+ * Past conversations (AnimalDex migration 20270224100000, the owner, 2026-12-18; the web-match pass, 2026-12-19). "New
+ * conversation" puts the open conversation away on the server instead of leaving it to merge back, and the animal's earlier
+ * conversations can be listed, brought back or deleted:
+ *
+ *   GET ?past=<thread>                              earlier conversations, newest first (`animal_chat_past_conversations_v1`);
+ *   POST {action: "archive", thread}                 put the open one away (`archive_animal_chat_thread_v1`);
+ *   POST {action: "reopen", thread, conversation}    swap one back in (`reopen_animal_chat_conversation_v1`): its messages;
+ *   POST {action: "deletePast", thread, conversation} delete one (`delete_animal_chat_past_conversation_v1`).
  *
  * Every call runs as the reader, through the owner-only RPCs. Before the
  * migration is applied the RPCs do not exist: the answer is then
@@ -19,13 +28,14 @@ import {NextResponse} from "next/server";
  */
 
 import {ASK_RESPONSE_HEADERS, resolveAskViewer} from "@/lib/ask-animaldex/request";
-import {isMissingRpc} from "@/lib/ask-animaldex/chat-history";
+import {decodePastConversations, isMissingRpc} from "@/lib/ask-animaldex/chat-history";
 import {talkAnimalsForSpeciesProfiles} from "@/data/talk-animals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const KEY = /^(capture|species):[0-9a-f-]{36}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
     return NextResponse.json(body, {status, headers: ASK_RESPONSE_HEADERS});
@@ -60,6 +70,15 @@ export async function GET(request: Request) {
         if (isMissingRpc(error)) return unavailable();
         if (error) return failed(error.message);
         return json({ok: true, available: true, messages: Array.isArray(data) ? data : []});
+    }
+
+    const past = url.searchParams.get("past")?.trim() ?? "";
+    if (past) {
+        if (!KEY.test(past)) return json({ok: false, error: "invalid_thread_key"}, 400);
+        const {data, error} = await viewer.client.rpc("animal_chat_past_conversations_v1", {p_thread_key: past.toLowerCase(), p_limit: 30});
+        if (isMissingRpc(error)) return unavailable();
+        if (error) return failed(error.message);
+        return json({ok: true, available: true, conversations: decodePastConversations(data)});
     }
 
     if (url.searchParams.get("list") !== "1") return json({ok: false, error: "unknown_request"}, 400);
@@ -106,6 +125,38 @@ export async function POST(request: Request) {
         if (isMissingRpc(error)) return unavailable();
         if (error) return failed(error.message);
         return json({ok: true, available: true, deleted: typeof data === "number" ? data : 0});
+    }
+    if (body.action === "archive") {
+        const thread = typeof body.thread === "string" ? body.thread.trim().toLowerCase() : "";
+        if (!KEY.test(thread)) return json({ok: false, error: "invalid_thread_key"}, 400);
+        const {data, error} = await viewer.client.rpc("archive_animal_chat_thread_v1", {p_thread_key: thread});
+        if (isMissingRpc(error)) return unavailable();
+        if (error) return failed(error.message);
+        const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+        return json({
+            ok: true,
+            available: true,
+            archived: typeof result.archived === "number" ? result.archived : 0,
+            deleted: typeof result.deleted === "number" ? result.deleted : 0
+        });
+    }
+    if (body.action === "reopen" || body.action === "deletePast") {
+        const thread = typeof body.thread === "string" ? body.thread.trim().toLowerCase() : "";
+        const conversation = typeof body.conversation === "string" ? body.conversation.trim().toLowerCase() : "";
+        if (!KEY.test(thread)) return json({ok: false, error: "invalid_thread_key"}, 400);
+        if (!UUID.test(conversation)) return json({ok: false, error: "invalid_conversation"}, 400);
+        const reopening = body.action === "reopen";
+        const {data, error} = await viewer.client.rpc(
+            reopening ? "reopen_animal_chat_conversation_v1" : "delete_animal_chat_past_conversation_v1",
+            {p_thread_key: thread, p_conversation_id: conversation}
+        );
+        if (isMissingRpc(error)) return unavailable();
+        // A conversation another device already deleted or brought back (P0002 / conversation_not_found).
+        if (error && (error.code === "P0002" || /conversation_not_found/.test(error.message ?? ""))) return json({ok: false, error: "conversation_not_found"}, 404);
+        if (error) return failed(error.message);
+        return reopening
+            ? json({ok: true, available: true, messages: Array.isArray(data) ? data : []})
+            : json({ok: true, available: true, deleted: typeof data === "number" ? data : 0});
     }
     if (body.action === "deleteAll") {
         const {data, error} = await viewer.client.rpc("delete_animal_chat_history_v1");

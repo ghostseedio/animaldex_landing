@@ -6,7 +6,7 @@
  * rules the sheet and the tests share. No server imports.
  */
 
-import type {ArkDialogue} from "@/lib/ark-dialogue";
+import {UNKNOWN_WHO, type ArkDialogue} from "@/lib/ark-dialogue";
 
 export const ARK_GATHERINGS_FLAG = "ark_gatherings";
 
@@ -284,11 +284,13 @@ export function arkGatheringAsDialogue(gathering: ArkGathering): ArkDialogue {
             n: line.n,
             speaker: "a",
             species: "",
+            who: UNKNOWN_WHO,
             text: line.text,
             audioUrl: line.audioUrl,
             words: line.words,
             ms: line.ms,
-            backupVoice: line.backupVoice
+            backupVoice: line.backupVoice,
+            animalId: line.animalId
         }))
     };
 }
@@ -306,7 +308,9 @@ export const ARK_GATHERING_WORD_KEYS = [
     "hunting", "lineFailed", "again", "earlier", "remove", "removeConfirm", "back", "close", "loading",
     "loadFailed", "tryAgain", "interrupted", "signIn", "signInAction", "age", "notYours", "notOnArk", "animalResting",
     "budget", "off", "limit", "useCredits", "noCredits", "hearIt", "free", "costOne", "costMany", "making", "play",
-    "pause", "playAgain", "voiceFailed", "backupVoice", "entryTitle"
+    "pause", "playAgain", "voiceFailed", "backupVoice", "entryTitle", "askPlaceholder", "startGather", "startAsk",
+    // GATHER-LIVE (owner 2026-12-21): a live gathering on the Ark.
+    "liveIntro", "liveStart", "liveStartOne", "liveStartFree", "liveCost", "liveLabel", "onTheirWay", "almostThere", "waitingWords", "talkingNow", "ended", "calledOff", "coming", "arrived", "hadToLeave", "wontCome", "watch", "soundOn", "soundOff", "replay", "paid", "paidOne", "needCredits", "nobodyAgreed", "hostAsleep", "hostCannot", "wakeMin", "wakeHours", "decline_asleep", "decline_asleep_plain", "decline_dormant", "decline_unwell", "decline_kept", "decline_steered", "decline_busy", "decline_too_far", "decline_across_water", "decline_on_land", "decline_hunter_in_circle", "decline_would_hunt", "decline_feared", "decline_rival", "decline_hungry", "decline_danger_near", "decline_not_now"
 ] as const;
 
 export type ArkGatheringWords = Record<(typeof ARK_GATHERING_WORD_KEYS)[number], string>;

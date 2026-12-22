@@ -4,6 +4,10 @@ import React from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {ArkMoreMenu, ArkWorldToolsProps} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import type {ArkWords} from "@/lib/ark-words";
+import {toggleArkTalkBubbles, useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
+import {ArkTvIcon} from "@/components/ark-tv/ark-tv-entry";
+import {useArkTvConfig} from "@/components/ark-tv/use-ark-tv-config";
+import {ARK_TV_PATH, arkTvWordsOf} from "@/lib/ark-tv";
 
 /**
  * The toolbar's "More" panel's rows (the owner's UI clean-up, 12-05; `ark-world-tools.tsx` MoreMenu): View, Watch and
@@ -64,32 +68,57 @@ function Group({title, children}: {title: string; children: React.ReactNode}) {
     );
 }
 
+/** SPEECH-BUBBLES: a speech bubble with its tail. */
+function BubbleIcon() {
+    return (
+        <svg viewBox="0 0 20 20" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" aria-hidden="true">
+            <path d="M4.5 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H10l-3.5 3v-3h-2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+            <path d="M6.5 8.5h7M6.5 11h4.5" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 type Props = {
     more: ArkMoreMenu;
     lite: ArkWorldToolsProps["lite"];
     lines: ArkWorldToolsProps["lines"];
     photo: ArkWorldToolsProps["photo"];
-    fullscreen: ArkWorldToolsProps["fullscreen"];
     words: ArkWords;
     /** An action: the menu closes, then it runs. */
     pick: (action: () => void) => () => void;
     close: () => void;
-    icons: {lite: React.ReactNode; lines: React.ReactNode; fullscreen: React.ReactNode; camera: React.ReactNode};
+    icons: {lite: React.ReactNode; lines: React.ReactNode; camera: React.ReactNode};
 };
 
-export default function ArkMorePanel({more, lite, lines, photo, fullscreen, words, pick, close, icons}: Props) {
+/** ARK-TV-APP: "Watch Ark TV", a row under Watch, drawn only once the server says Ark TV is on for this reader (asked when the panel opens). */
+function ArkTvRow({words, close}: {words: ArkWords; close: () => void}) {
+    const {state, config} = useArkTvConfig();
+    if (state !== "ready" || !config) return null;
+    const label = arkTvWordsOf(words.tv).watch;
+    return (
+        <Link href={ARK_TV_PATH} data-testid="ark-more-tv" onClick={close} className={ROW}>
+            <span className="flex w-5 shrink-0 justify-center"><ArkTvIcon className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Link>
+    );
+}
+
+export default function ArkMorePanel({more, lite, lines, photo, words, pick, close, icons}: Props) {
     const t = more.words;
+    // SPEECH-BUBBLES: the setting, from the chat's store (the page's own chunk sets it: `ark-speech-host.tsx`).
+    const bubbles = useArkTalkBubbles();
     return (
         <>
             <Group title={t.view}>
                 {lite ? <MenuRow icon={icons.lite} label={words.lite.label} hint={lite.auto ? `${words.lite.hint} (${words.lite.auto})` : words.lite.hint} on={lite.on} onPick={pick(lite.onToggle)} testId="ark-more-lite" /> : null}
                 {lines ? <MenuRow icon={icons.lines} label={lines.label} hint={lines.hint} on={lines.on} onPick={pick(lines.onToggle)} testId="ark-lines-toggle" /> : null}
-                {fullscreen ? <MenuRow icon={icons.fullscreen} label={fullscreen.label} hint={fullscreen.hint} onPick={pick(fullscreen.onToggle)} testId="ark-fullscreen" /> : null}
+                {bubbles ? <MenuRow icon={<BubbleIcon />} label={bubbles.words.label} hint={bubbles.words.hint} on={bubbles.on} onPick={pick(toggleArkTalkBubbles)} testId="ark-bubbles-toggle" /> : null}
                 {photo ? <MenuRow icon={icons.camera} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onPick={pick(photo.onOpen)} testId="ark-photo-open" /> : null}
             </Group>
             <Group title={t.watch}>
                 {more.watch ? <MenuRow icon={<EyeIcon on={more.watch.on} />} label={more.watch.label} onPick={pick(more.watch.onToggle)} testId="ark-more-watch" /> : null}
                 {more.clip ? <MenuRow icon={<ClipIcon />} label={more.clip.label} onPick={pick(more.clip.onStart)} testId="ark-more-clip" /> : null}
+                <ArkTvRow words={words} close={close} />
                 {more.footer}
             </Group>
             <div className="border-t border-white/[0.08] py-1">

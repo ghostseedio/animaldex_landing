@@ -136,6 +136,17 @@ export async function forwardArkTalkTurn(turn: ArkTalkTurn, upstream: ArkTalkUps
     const body = record(await response.json().catch(() => null));
     if (response.status === 401) return json({error: "sign_in_required"}, 401);
     if (response.status === 403 && body?.error === "age_restricted") return json(body, 403);
+    // FABLE-AWARENESS (2026-12-22): a sleeping animal answers 409 `animal_asleep` (asleep, dormant or lying up, and when it wakes). It was
+    // turned into 502 "unavailable" here, so the chat's own asleep line ("Asleep · wakes in about 3 hours", `use-ask-thread.ts`) could
+    // never show for someone else's Ark animal: the reader saw "Something went wrong". The closed fields only.
+    if (response.status === 409 && body?.error === "animal_asleep") {
+        return json({
+            error: "animal_asleep",
+            reason: body.reason === "dormant" || body.reason === "resting" ? body.reason : "asleep",
+            wakes_at: typeof body.wakes_at === "string" ? body.wakes_at : null,
+            wakes_in_minutes: typeof body.wakes_in_minutes === "number" && Number.isFinite(body.wakes_in_minutes) ? body.wakes_in_minutes : null
+        }, 409);
+    }
     if (!response.ok || !body) return json({error: "unavailable"}, 502);
 
     const result = record(body.result);

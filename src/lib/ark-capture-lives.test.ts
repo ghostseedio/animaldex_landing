@@ -224,6 +224,7 @@ test("story and farewell messages: the kind, the meta (ark_story_meta_v1), one c
     const M2 = "00000000-0000-4000-8000-0000000000e2";
     assert.equal(arkMessageKind("ark_story"), "ark_story");
     assert.equal(arkMessageKind("ark_farewell"), "ark_farewell");
+    assert.equal(arkMessageKind("ark_peril"), "ark_peril");
     assert.equal(arkMessageKind("story"), null);
     const meta = decodeArkStoryMeta([
         {message_id: M1, kind: "ark_story", animal_id: ANIMAL, capture_id: CAP, worth: "hunt", stat_gains: [{stat: "dominance", points: 1}, {stat: "speed", points: 2}, {stat: "luck", points: 1}, {stat: "size", points: 0}]},

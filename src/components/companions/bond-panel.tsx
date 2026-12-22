@@ -79,6 +79,7 @@ export default function BondPanel({
     onTrialPicked,
     warmup = null,
     circle = null,
+    lessonCheckBand = null,
     onDebate = null,
     onBondChanged,
     locale = null,
@@ -108,6 +109,8 @@ export default function BondPanel({
     warmup?: BondWarmup | null;
     /** 3.6 (lane WEB-CARDS): the Circle band, drawn after the actions; null while the Circle is off. */
     circle?: React.ReactNode;
+    /** The card's "Lesson check" band (`CardLessonCheckBand`), between its Power and its Trials. Null on the chat's bond sheet, which has no card. */
+    lessonCheckBand?: React.ReactNode;
     /**
      * 3.2 Debates: "Compare with other animals", once its Power is earned and
      * while the server has Debates on; null hides it.
@@ -350,6 +353,9 @@ export default function BondPanel({
                     </p>
                 </section>
             ) : null}
+
+            {/* 8b. Its lesson check (owner 2026-12-19, iOS CardLessonCheckBand): where its quiz stands, and a way in. */}
+            {lessonCheckBand}
 
             {/* 9. Its Trials: one of them can be your step. */}
             <TrialRows

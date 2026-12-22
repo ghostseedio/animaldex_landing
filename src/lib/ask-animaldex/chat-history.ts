@@ -171,3 +171,28 @@ export function isMissingRpc(error: {code?: string | null; message?: string | nu
     if (!error) return false;
     return error.code === "PGRST202" || error.code === "42883" || /could not find the function/i.test(error.message ?? "");
 }
+
+/** One earlier conversation, as the sheet lists it (the server's lines are at most 80 characters, markdown gone). */
+export type PastConversation = {id: string; startedAt: number; lastAt: number; messageCount: number; line: string | null};
+
+const PAST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `animal_chat_past_conversations_v1`, read tolerantly: a row without an id or a time is dropped; the person's first words, else the animal's. */
+export function decodePastConversations(raw: unknown): PastConversation[] {
+    const rows = Array.isArray(raw) ? raw : [];
+    const out: PastConversation[] = [];
+    for (const item of rows) {
+        const row = item && typeof item === "object" ? item as Record<string, unknown> : null;
+        if (!row) continue;
+        const id = typeof row.conversation_id === "string" ? row.conversation_id.toLowerCase() : "";
+        const startedAt = typeof row.started_at === "string" ? Date.parse(row.started_at) : NaN;
+        const lastAt = typeof row.last_at === "string" ? Date.parse(row.last_at) : NaN;
+        if (!PAST_ID.test(id) || !Number.isFinite(startedAt) || !Number.isFinite(lastAt)) continue;
+        const line = [row.first_user_line, row.first_assistant_line]
+            .map((candidate) => (typeof candidate === "string" ? candidate.trim() : ""))
+            .find((candidate) => candidate.length > 0) ?? null;
+        out.push({id, startedAt, lastAt, messageCount: typeof row.message_count === "number" && row.message_count >= 0 ? Math.floor(row.message_count) : 0, line});
+    }
+    return out.sort((a, b) => b.lastAt - a.lastAt);
+}
+

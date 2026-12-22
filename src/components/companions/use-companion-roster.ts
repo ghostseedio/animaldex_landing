@@ -15,7 +15,7 @@ import {chatCaptureIdFor, companionsReadWithin, useCompanionCards, useCompanions
 import {useOpenStepUpdates} from "@/components/companions/use-steps";
 import {askThreadKey} from "@/lib/ask-animaldex/thread";
 import type {CompanionWords} from "@/lib/companion-bond";
-import type {CompanionCard} from "@/lib/companion-cards";
+import {companionSettingOf, type CompanionCard} from "@/lib/companion-cards";
 import {rosterLastAt, rosterLine, sortCompanionRoster, type RosterLocalLast} from "@/lib/companion-roster";
 import {animalMessagePreviewText, buildCompanionRows, type CompanionTabRow} from "@/lib/companion-rows";
 import type {AnimalStep} from "@/lib/your-step";
@@ -27,7 +27,13 @@ import type {AnimalStep} from "@/lib/your-step";
  */
 const ROSTER_FRESH_MS = 30_000;
 
-export type CompanionRosterEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null};
+export type CompanionRosterEntry = {
+    row: CompanionTabRow;
+    line: ReturnType<typeof rosterLine>;
+    time: number | null;
+    /** The Wild or Zoo chip after its name in the side menu's Recents (owner 2026-12-21); null: none. */
+    setting?: "wild" | "zoo" | null;
+};
 
 /** The newest message on the animal's chat in this browser, yours or its. */
 function localLastOf(cards: CompanionCard[], row: CompanionTabRow): RosterLocalLast {
@@ -81,7 +87,8 @@ export function useCompanionRoster(words: CompanionWords, enabled = true) {
             row,
             line: rosterLine(row, localOf(row), words),
             // The time only once there is a conversation to date.
-            time: row.hasConversation || localOf(row) ? rosterLastAt(row, localOf(row)) : null
+            time: row.hasConversation || localOf(row) ? rosterLastAt(row, localOf(row)) : null,
+            setting: companionSettingOf(cards, row.captureId)
         }));
         // `threads` is the signal that this browser's chats changed; the rows read them through localLastOf.
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1066,7 +1066,8 @@ void main() {
     #ifdef FOG_EXP2
     k *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
     #else
-    k *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    // (ARK-SLOW 12-21: the underwater haze rides the linear fog's uniforms, a negative near: under-fog.ts.)
+    k *= 1.0 - (fogNear < 0.0 ? 1.0 - exp(-fogNear * fogNear * vFogDepth * vFogDepth) : smoothstep(fogNear, fogFar, vFogDepth));
     #endif
     #endif
     gl_FragColor = vec4(mix(vec3(1.0), tint, k), 1.0);

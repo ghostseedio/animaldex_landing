@@ -145,6 +145,11 @@ export class Geo {
      */
     declare sheets?: number[];
     /**
+     * ARK-SLOW-3: a solid put in order of its pieces' size, biggest first (`far-pieces.ts` orderBySize): the number of
+     * leading triangles in pieces at least each of FAR_PIECE_SIZES big. (Declared only, as `rocks`.)
+     */
+    declare farSizes?: number[];
+    /**
      * LOOK (the owner's "crude low-poly foreground plants", 12-05): where given, a broad-leaved plant's leaves
      * (`zoo-leaves.ts`) are drawn here instead, at two levels of detail, in the swaying, backlit leaf material
      * (`nature.ts` leafMaterial): never in a solid, so the seat pass never stands an animal on a leaf. (Declared only.)

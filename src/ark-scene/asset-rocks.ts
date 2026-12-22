@@ -25,6 +25,7 @@ import {cachedRock} from "@/ark-scene/rock-shapes";
 import {stretchedFace, type StretchedRock} from "@/ark-scene/grounding/contact";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
 import {logMaterial} from "@/ark-scene/log-material";
+import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS} from "@/ark-scene/near-fade";
 import {worldDecor} from "@/ark-scene/decor";
 import {arkWildWorld, sampleGround} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
@@ -679,10 +680,26 @@ export class AssetRocks extends AssetInstances {
     }
 }
 
-/** The forest floor's litter, logs, twigs and cones (batch 6): the assets' own colours, a little darker in the shade of the woods. */
+/**
+ * The forest floor's litter, twigs and cones (batch 6), and on the wild island its ground plants (ferns, flowers, sedge,
+ * moss, grass clumps: `decor-v2.ts` wildFloorPlants): the assets' own colours, a little darker in the shade of the woods.
+ * (The logs have their own material, `logMaterial`.)
+ * ARK-SLOW (12-21, the story films' "black blocks"): with the camera low in the v3 undergrowth a fern or a flower beside
+ * the lens filled the picture with a flat green or dark shard. They dissolve in the near fade as the leaf cards and the
+ * trees do (`near-fade.ts`); everything at or beyond what the camera looks at is drawn as before.
+ */
 function floorMaterial(doubleSided: boolean): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, side: doubleSided ? DoubleSide : FrontSide});
-    material.customProgramCacheKey = () => `ark-asset-floor-${doubleSided ? 2 : 1}`;
+    material.customProgramCacheKey = () => `ark-asset-floor-${doubleSided ? 2 : 1}-nf`;
+    // (What the near fade dissolves is not in a shot's way: `runtime/sight.ts`.)
+    material.userData.arkNearFade = true;
+    material.onBeforeCompile = (shader) => {
+        shader.uniforms.arkNearFade = ARK_NEAR_FADE;
+        shader.uniforms.arkNearCone = ARK_NEAR_CONE;
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>${ARK_NEAR_FADE_PARS}`)
+            .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>${ARK_NEAR_FADE_CLIP}`);
+    };
     return material;
 }
 

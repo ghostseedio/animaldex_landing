@@ -2,6 +2,7 @@
 
 import {phase2WordsOf} from "@/lib/ark-phase2-words";
 import {useCallback, useEffect, useMemo, useState} from "react";
+import dynamic from "next/dynamic";
 import {usePathname, useRouter} from "next/navigation";
 import SideMenu from "@/app/[locale]/(authenticated)/app/_components/side-menu";
 import AppTabBar from "@/app/[locale]/(authenticated)/app/_components/app-tab-bar";
@@ -13,6 +14,7 @@ import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conver
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
 import UpdatedTermsGate from "@/app/[locale]/(authenticated)/app/_components/updated-terms-gate";
 import AppToastHost from "@/components/app-toast-host";
+const LevelUpMomentHost = dynamic(() => import("@/components/card-level/level-up-moment"), {ssr: false});
 
 type AppShellProps = {
     children: React.ReactNode;
@@ -165,7 +167,9 @@ export default function AppShell({
         profileId,
         lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives,
         phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark),
-        navWords: (companionWords ?? COMPANION_WORDS_EN).ark.appNav
+        navWords: (companionWords ?? COMPANION_WORDS_EN).ark.appNav,
+        matchWords: (companionWords ?? COMPANION_WORDS_EN).ark.match,
+        companionWords: companionWords ?? COMPANION_WORDS_EN
     }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, profileId, companionWords]);
     const navWords = chrome.navWords;
     // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,
@@ -210,6 +214,7 @@ export default function AppShell({
             {resolvedAuthenticated ? <UpdatedTermsGate/> : null}
             {/* The app's one toast (C34-LEVELS: "+5 XP · Read its lesson", "It leaves the Ark on Dec 16."). */}
             {resolvedAuthenticated ? <AppToastHost /> : null}
+            {resolvedAuthenticated ? <LevelUpMomentHost /> : null}
             {/* The phone's tab bar (3.4 round 3, R15): the apps' floating bar, Capture the big one in the middle. */}
             {showsTabBar ? (
                 <AppTabBar

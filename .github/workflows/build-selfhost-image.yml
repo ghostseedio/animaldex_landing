@@ -13,6 +13,8 @@ on:
 permissions:
   contents: read
   packages: write
+  # (The desktop world data artifact, read by the image job while the run is under way.)
+  actions: read
 
 env:
   REGISTRY: ghcr.io
@@ -22,6 +24,40 @@ env:
   NPM_VERSION: "10.9.2"
 
 jobs:
+  # ARK-SLOW (2026-12-20): the world data file for desktop Chrome. The file's name carries the engine's math fingerprint,
+  # and the image's Linux Chromes never give the desktop one: Chrome 159 on Windows x64 and on macOS arm64 both give
+  # 12a993cb389277, Linux Chrome 159 040c5a635364b8 (probe, branch arm-math-probe). Worked out here with the runner's own
+  # stable Chrome from this commit's bundle (the same code is the same version on any machine), and handed to the image
+  # job as an artifact. Never blocks the image: late or failed, the image ships without it (pages build as before).
+  world-data-desktop:
+    name: World data for desktop Chrome (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - name: Keep line endings (the bundle's version hashes the sources)
+        run: git config --global core.autocrlf false
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install, no scripts (the postinstall is POSIX shell)
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The Ark bundle
+        run: node scripts/build-ark-bundle.mjs
+      - name: The world data with stable Chrome
+        shell: bash
+        env:
+          ARK_CHROMIUM: C:/Program Files/Google/Chrome/Application/chrome.exe
+        run: node scripts/ark-world-data.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ark-world-desktop
+          path: public/ark/ark-world-*.json
+          retention-days: 3
+
   build-and-push:
     name: Build linux/amd64 image
     runs-on: ubuntu-latest
@@ -167,6 +203,27 @@ jobs:
               }
             }
           skip-extraction: ${{ steps.next-cache.outputs.cache-hit }}
+
+      # ARK-SLOW: the desktop world data from the job beside this one, when it is ready by now (up to 12 min more);
+      # the image's ark-world-data stage copies public/ark, and ships every ark-world-*.json in it.
+      - name: Desktop world data (when ready)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=""
+          for i in $(seq 1 48); do
+            id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" -q '.artifacts[] | select(.name=="ark-world-desktop") | .id' 2>/dev/null || true)
+            [ -n "$id" ] && break
+            state=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" -q '.jobs[] | select(.name | startswith("World data")) | .status' 2>/dev/null || true)
+            [ "$state" = "completed" ] && break
+            sleep 15
+          done
+          [ -n "$id" ] || id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" -q '.artifacts[] | select(.name=="ark-world-desktop") | .id' 2>/dev/null || true)
+          if [ -z "$id" ]; then echo "no desktop world data: the image ships without it"; exit 0; fi
+          gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > /tmp/ark-world-desktop.zip
+          unzip -o /tmp/ark-world-desktop.zip -d public/ark
+          ls -la public/ark/ark-world-*.json
 
       - name: Build and push
         id: build

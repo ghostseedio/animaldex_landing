@@ -312,8 +312,10 @@ test("the stream route carries the gate: asked only where Orders are, cached by 
     assert.ok(route.includes('import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-orders/befriend";'));
     assert.ok(route.includes("const befriendGate: Promise<boolean> | null = ordersGate && service"));
     assert.ok(route.includes("ordersGate.then((on) => (on ? befriendOffered(service as unknown as BefriendAdmin) : false), () => false)"));
-    assert.ok(route.includes("Promise.all([ordersGate, speciesIdPending, befriendGate ?? Promise.resolve(false)])"));
-    assert.ok(route.includes("orderVocabularyFor(service as unknown as OrderSlugAdmin, speciesId, verdictSpecies.slug, {befriend: befriend === true})"));
+    // (@mention orders, 2026-12-19: the mention tags the database answered for join the vocabulary's inputs, and `follow` its acts.)
+    // (ARK-AWARE, 2026-12-19: the lines about the animals on their screen join them too: `follow` is among the acts then.)
+    assert.ok(route.includes("Promise.all([ordersGate, speciesIdPending, befriendGate ?? Promise.resolve(false), orderMentionTagsPending, awareLinesPending])"));
+    assert.ok(route.includes("orderVocabularyFor(service as unknown as OrderSlugAdmin, speciesId, verdictSpecies.slug, {befriend: befriend === true, ...(tags.length > 0 || awareLines.length > 0 ? {mentions: true} : {})})"));
     assert.ok(route.includes("...(orderBefriend ? {befriend: true} : {})"));
     // The quick read (a plain imperative skips the turn read) is the app's: its words only, no `befriend`, never confident for a hello.
     assert.ok(route.includes("preParseOrder(question, {language: askLanguageName(body.locale), knownKind: isKindName})"));

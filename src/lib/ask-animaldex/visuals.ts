@@ -10,6 +10,7 @@
  */
 
 import {decodeSnapFence, decodeSnapRequestEvent, decodeSnapRequestFence, decodeSnapRequestKind} from "@/lib/ark-snap";
+import {dataChartSpokenSummary, parseDataChartFence, type DataChart} from "@/lib/ask-animaldex/data-chart";
 
 export type AskFlowStep = {
     label: string;
@@ -92,6 +93,12 @@ export type AskSnapSpec = {
     event: string | null;
 };
 
+/**
+ * `{"show":"around"}` or `{"show":"day"}`: which picture the animal chose (iOS `AssistantAroundSpec`). The block names only that; the
+ * facts are never in it. Anything but "day" is the radar.
+ */
+export type AskAroundSpec = {show: "around" | "day"};
+
 export type AskVisual =
     | {kind: "flow"; spec: AskFlowSpec}
     | {kind: "scale"; spec: AskScaleSpec}
@@ -99,7 +106,11 @@ export type AskVisual =
     | {kind: "photo"; spec: AskPhotoSpec}
     | {kind: "loop"; spec: AskLoopSpec}
     | {kind: "image"; spec: AskImageSpec}
-    | {kind: "snap"; spec: AskSnapSpec};
+    | {kind: "snap"; spec: AskSnapSpec}
+    /** SHOWCASE (2026-12-19): one of the animal's REAL charts; the server filled every number (`data-chart.ts`). */
+    | {kind: "datachart"; chart: DataChart}
+    /** AROUND-ME (2026-12-19): who lives around the animal on the Ark, or its day (`ArkAroundPanel`); every fact is read from the server. */
+    | {kind: "around"; spec: AskAroundSpec};
 
 export function isAskVisualLanguage(language: string): boolean {
     return language.startsWith("animaldex-");
@@ -332,6 +343,13 @@ function decodeSnap(input: Json): AskSnapSpec | null {
     return {snap: null, request, kind: event ? "clip" : decodeSnapRequestKind(input), event};
 }
 
+/** An around block names which picture, as `show` (also `view`, `kind`, `of`); a block with none names nothing. */
+function decodeAround(input: Json): AskAroundSpec | null {
+    const object = renamed(input, {view: "show", kind: "show", of: "show"});
+    const show = typeof object.show === "string" ? object.show.trim().toLowerCase() : "";
+    return show ? {show: show === "day" ? "day" : "around"} : null;
+}
+
 /**
  * Decodes one fenced visual block. A block that cannot be decoded returns null
  * and is dropped by the parser: a reader should never be handed raw JSON
@@ -375,6 +393,14 @@ export function decodeAskVisual(language: string, payload: string): AskVisual | 
             const spec = decodeSnap(parsed);
             return spec ? {kind: "snap", spec} : null;
         }
+        case "animaldex-datachart": {
+            const chart = parseDataChartFence(payload);
+            return chart ? {kind: "datachart", chart} : null;
+        }
+        case "animaldex-around": {
+            const spec = decodeAround(parsed);
+            return spec ? {kind: "around", spec} : null;
+        }
         default:
             return null;
     }
@@ -397,6 +423,10 @@ export function askVisualIdentity(visual: AskVisual): string {
             return visual.spec.of === "species" ? `image-species-${visual.spec.name}` : "image-power";
         case "snap":
             return visual.spec.request ? `snap-request-${visual.spec.request}` : `snap-${visual.spec.snap}`;
+        case "datachart":
+            return `datachart-${visual.chart.of}-${visual.chart.title}`;
+        case "around":
+            return `around-${visual.spec.show}`;
     }
 }
 
@@ -427,6 +457,11 @@ export function askVisualSpokenSummary(visual: AskVisual): string {
                 : visual.spec.caption ?? "";
         case "snap":
             // A picture, looked at: its caption ("On the Ark · 2 h ago") is the block's own, so nothing is read out or copied.
+            return "";
+        case "datachart":
+            return dataChartSpokenSummary(visual.chart);
+        case "around":
+            // Drawn from the server's read, in the reader's words: the panel names itself; nothing is read out or copied here.
             return "";
     }
 }

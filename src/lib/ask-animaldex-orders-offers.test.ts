@@ -1,0 +1,55 @@
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/order-offers.test.ts (lane CHAT-TUNE, 2026-12-19; node:test): the real orders the one
+// next chip may name, from the animal's own act list in its real state.
+import assert from "node:assert/strict";
+import test from "node:test";
+import {canDo} from "@/ark-scene/will/vocab";
+import {speciesSlugs} from "@/ark-scene/will/species";
+import type {AnimalState, PlaceId} from "@/ark-scene/will/types";
+import {vocabularyOf} from "@/lib/ask-animaldex/ark-orders/acts";
+import {ORDER_OFFERS_MOST, orderOffers} from "@/lib/ask-animaldex/ark-orders/order-offers";
+
+const STATE: AnimalState = {
+    energy: 1, hunger: 0.8, stage: "adult", steered: false, dormant: false, zone: "wetland", hunters_here: true,
+    predators_near: ["american-alligator"], group_n: 0, hazards: []
+};
+const NEVER = ["go_to", "go_to_biome", "wander_off", "follow", "warn_group", "fight", "hunt", "court", "challenge", "seek_mate", "not_now_mate", "welcome", "approach"];
+
+function offers(slug: string, over: Partial<AnimalState> = {}) {
+    const vocabulary = vocabularyOf(slug, {befriend: true});
+    assert.ok(vocabulary, `no vocabulary for ${slug}`);
+    return {vocabulary: vocabulary!, list: orderOffers({vocabulary: vocabulary!, state: {...STATE, zone: vocabulary!.species.zone, ...over}})};
+}
+
+test("a great egret with a hunter near is offered its own feeding act, holding still, hiding and a place of cover", () => {
+    const acts = offers("great-egret").list.map((o) => o.act);
+    assert.ok(acts.includes("wade_spear"), acts.join(","));
+    assert.ok(acts.includes("stay") && acts.includes("hide") && acts.includes("go_to:cover"), acts.join(","));
+    assert.ok(acts.indexOf("wade_spear") < acts.indexOf("stay"));
+});
+
+test("never a warning, a fight, a hunt, courting, a wander, travel or anything aimed at another animal; each is something it can do now", () => {
+    let checked = 0;
+    for (const slug of speciesSlugs()) {
+        const vocabulary = vocabularyOf(slug, {befriend: true});
+        if (!vocabulary) continue;
+        checked++;
+        const list = orderOffers({vocabulary, state: {...STATE, zone: vocabulary.species.zone}});
+        assert.ok(list.length <= ORDER_OFFERS_MOST, `${slug}: ${list.length}`);
+        assert.equal(new Set(list.map((o) => o.act)).size, list.length, `${slug}: an act twice`);
+        for (const offer of list) {
+            assert.ok(offer.words.length > 0, `${slug}: ${offer.act} has no words`);
+            assert.ok(!NEVER.includes(offer.act), `${slug}: offers ${offer.act}`);
+            const place = offer.act.startsWith("go_to:") ? offer.act.slice("go_to:".length) as PlaceId : undefined;
+            assert.equal(canDo(place ? "go_to" : offer.act, vocabulary.profile, {...STATE, zone: vocabulary.species.zone}, place), null, `${slug}: ${offer.act}`);
+            assert.ok(place ? vocabulary.places.includes(place) : vocabulary.ids.includes(offer.act), `${slug}: ${offer.act} not in its act list`);
+        }
+    }
+    assert.ok(checked > 100, `only ${checked} kinds checked`);
+});
+
+test("its real state decides: dormant for the season, only rest, sleep or hide; the water is never offered to a body that lives in it", () => {
+    const dormant = offers("great-egret", {dormant: true}).list.map((o) => o.act);
+    assert.ok(dormant.every((act) => ["rest", "sleep", "hide"].includes(act)), dormant.join(","));
+    assert.equal(offers("goldfish").list.map((o) => o.act).includes("go_to:water"), false);
+    assert.ok(offers("red-fox").list.map((o) => o.act).includes("go_to:water"));
+});

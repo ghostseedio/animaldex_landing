@@ -16,6 +16,10 @@ import {fillArkWords} from "@/lib/ark-words";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {usePathname} from "next/navigation";
 import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
+import type {LevelActions} from "@/components/card-level/level-chip";
+import type {ArkCardWords} from "@/lib/ark-cards/words";
+import type {ArkNeedsCard} from "@/lib/ark-cards/types";
+import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
 
 /** The sheet, loaded on the first tap (its spend flows and the Credit store stay out of every list's first load). */
 const ArkLifeSheet = dynamic(() => import("@/components/ark/ark-life-sheet"), {ssr: false});
@@ -88,7 +92,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -100,6 +104,20 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     showHearts?: boolean;
     /** Someone else's grid tile (owner 2026-12-11): the Ark glyph alone, no words; the full line stays its label. */
     iconOnly?: boolean;
+    /**
+     * The chat's header (the owner, 2026-12-18): the Ark glyph and the hearts, no words (the full line, the age and the
+     * upkeep warning stay its label), a small amber dot on the glyph when the upkeep is due within three days (`tile.warns`).
+     * Its sheet carries what the bar no longer does: the card's level and the zoo / upkeep line.
+     */
+    pill?: boolean;
+    /** The pill's sheet: where the level sheet's rows go in this chat (the Trial and the Power are the chat itself). */
+    levelActions?: Partial<LevelActions>;
+    /** The pill's sheet opens on "Right now" (where it is, hunger, fear, energy): the chat's needs read and its words. */
+    rightNow?: {card: ArkNeedsCard | null; stale: boolean; words: ArkCardWords; title: string};
+    /** "See it in the Ark": opens the Ark beside the chat, where the chat has one. */
+    seeInArk?: {label: string; onOpen: () => void} | null;
+    /** The pill's sheet, the radar (AROUND-ME): a dot's "Make friends" / "Run away" hands the choice to the chat, which puts the @mention in its bar. */
+    aroundMention?: (request: ArkAroundMentionRequest) => void;
     /** The card's animal's name and kind, for the sheet's words ("Revive Luna", "catch another Red Fox"). */
     name?: string;
     kind?: string;
@@ -127,23 +145,34 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const full = shown ? `${base} · ${shown.text}` : base;
     // A warning tile is the recovering tag's amber.
     const tone = shown?.warns ? "recovering" : tag.tone;
-    const body = iconOnly ? (
+    const warn = pill && Boolean(shown?.warns);
+    const glyph = (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 14h18l-2.5 5h-13Z" />
             <path d="M7 14v-4h10v4M12 10V5m0 0 4 2.5" />
         </svg>
+    );
+    const heartsView = hearts !== null ? (
+        <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
+            {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
+        </span>
+    ) : null;
+    const body = pill ? (
+        <>
+            {glyph}
+            {heartsView}
+            {warn ? <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-300 ring-2 ring-canvas-950" data-testid="ark-life-warn" /> : null}
+        </>
+    ) : iconOnly ? (
+        glyph
     ) : (
         <>
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
             <span className={shown ? "min-w-0 truncate" : compact ? "whitespace-nowrap" : "min-w-0 truncate"} data-testid={shown ? "ark-life-tile-text" : undefined}>{shown ? shown.text : compact ? tag.short : tag.text}</span>
-            {hearts !== null ? (
-                <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
-                    {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
-                </span>
-            ) : null}
+            {heartsView}
         </>
     );
-    const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tone]} ${faded ? "opacity-70" : ""}`;
+    const chrome = `relative inline-flex ${pill ? "h-8 min-w-8 justify-center" : "h-[24px]"} max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tone]} ${faded ? "opacity-70" : ""}`;
     if (!interactive) {
         return (
             <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} data-icon-only={iconOnly ? "1" : undefined} title={compact ? full : revived ?? undefined} role={iconOnly ? "img" : undefined} aria-label={iconOnly ? full : undefined}>
@@ -163,10 +192,12 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
                 }}
                 aria-haspopup="dialog"
                 aria-label={full}
+                title={pill ? full : undefined}
                 data-testid="ark-life-tag"
                 data-tone={tag.tone}
                 data-warn={shown?.warns ? "1" : undefined}
                 data-compact={compact ? "1" : undefined}
+                data-pill={pill ? "1" : undefined}
             >
                 {body}
             </button>
@@ -177,6 +208,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
                     locale={locale}
                     name={name}
                     kind={kind}
+                    chatRows={pill ? {levelActions, rightNow, seeInArk, aroundMention} : undefined}
                     onClose={() => setOpen(false)}
                     onChanged={() => {
                         const store = arkLivesStore();
@@ -193,7 +225,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
 }
 
 /** The tag for a card by its capture id: nothing until answered, nothing without the read. */
-export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded, withPlace = false, autoOpen = false, onAutoOpened}: {
+export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, iconOnly, name, kind, faded, withPlace = false, autoOpen = false, onAutoOpened}: {
     captureId: string;
     words?: ArkLifeWords;
     locale?: string;
@@ -202,6 +234,8 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     compact?: boolean;
     interactive?: boolean;
     showHearts?: boolean;
+    /** The Ark glyph alone, no words (the side menu's recent chats, owner 2026-12-18); the whole line stays its label. */
+    iconOnly?: boolean;
     name?: string;
     kind?: string;
     faded?: boolean;
@@ -218,5 +252,5 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     const shownLocale = locale ?? pathLocale;
     const place = useArkCapturePlace(withPlace && life?.status === "alive" ? captureId : null);
     const tile = withPlace && compact ? arkPlaceTile(place, life?.status, shownWords, shownLocale) : null;
-    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} autoOpen={autoOpen} onAutoOpened={onAutoOpened} /> : null;
+    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} iconOnly={iconOnly} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} autoOpen={autoOpen} onAutoOpened={onAutoOpened} /> : null;
 }

@@ -53,6 +53,23 @@ export type ArkSnapState = {
   sight: Record<string, unknown> | null;
   /// False when the drawn pose does not read as its state (asleep by its day, drawn on its feet).
   poseReads: boolean;
+  /// SNAP-ROBUST (owner 2026-12-19): what the picture shows when it is not a plain photo of the animal (the shooter's
+  /// ladder; `sight.shown` in the stored state): burrow (it, down in its burrow, through the Ark's cutaway), den (the
+  /// way into its burrow or den: it is inside), water (the surface over it), spot (its spot: it is there, hidden),
+  /// portrait (a portrait of its kind: not where it is now). Null: a photo of it.
+  shown: ArkSnapShown | null;
+};
+
+export type ArkSnapShown = "burrow" | "den" | "water" | "spot" | "portrait";
+const SHOWN: readonly ArkSnapShown[] = ["burrow", "den", "water", "spot", "portrait"];
+
+/// What a picture that is not a plain photo of it shows, as a fact for the prompt.
+const SHOWN_FACT: Record<ArkSnapShown, string> = {
+  burrow: "you, down in your burrow (the Ark's cutaway view)",
+  den: "the way into your burrow or den: you are inside it, out of sight",
+  water: "the water's surface where you are: you are under it, out of sight",
+  spot: "your spot: you are there, hidden from view",
+  portrait: "a portrait of your kind, not where you are now",
 };
 
 export type ArkSnap = {
@@ -72,8 +89,12 @@ export type ArkSnapEvent = {
   other: string | null;
 };
 
+/// LEVEL-PERKS (owner 2026-12-19; migration 20270241100000, app flag level_perks_media): the films and new photos its card's level
+/// lets the animal send in the chat today, and how many are left. Absent with the flag off: no daily count, as before.
+export type ArkSnapMedia = { level: number; filmsDay: number; photosDay: number; filmsLeft: number; photosLeft: number };
+
 /// The chat's read: let in and aboard, with its newest still (≤ 3 h) if any, and the events a clip can replay.
-export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[] };
+export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[]; media?: ArkSnapMedia };
 
 /// The ids the stream lets through this turn: the still, a new still of it, a new photo from its eyes.
 export type ArkSnapAllowed = {
@@ -138,11 +159,25 @@ export function parseArkSnap(data: unknown): ArkSnap | null {
       heightM: typeof state.height_m === "number" && Number.isFinite(state.height_m) ? Math.round(state.height_m * 10) / 10 : null,
       sight: sightOf(state.sight),
       poseReads: state.pose_reads !== false,
+      shown: shownOf(state),
     },
   };
 }
 
+/// `sight.shown` (or a top-level `shown`), when it is one of the known kinds.
+function shownOf(state: Record<string, unknown>): ArkSnapShown | null {
+  const raw = obj(state.sight).shown ?? state.shown;
+  return SHOWN.find((kind) => kind === raw) ?? null;
+}
+
 /// The sight facts as stored (bounded: a few named things, short words only).
+/** FRIENDS-TOGETHER: the kind of a friend framed with it in the photo (`in_sight` relation "your friend, in the photo"), else null. */
+function friendInPhoto(sight: Record<string, unknown> | null | undefined): string | null {
+  const things = Array.isArray(sight?.in_sight) ? sight!.in_sight as Array<{ name?: unknown; relation?: unknown }> : [];
+  const name = things.find((thing) => thing.relation === "your friend, in the photo")?.name;
+  return typeof name === "string" && name ? name : null;
+}
+
 function sightOf(value: unknown): Record<string, unknown> | null {
   const row = obj(value);
   if (!Object.keys(row).length) return null;
@@ -186,7 +221,20 @@ export function parseArkSnapOffer(data: unknown): ArkSnapOffer | null {
   const row = obj(data);
   if (row.on !== true) return null;
   const events = parseEvents(row.events);
-  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}) };
+  const media = parseMedia(row.media);
+  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}), ...(media ? { media } : {}) };
+}
+
+/// LEVEL-PERKS: the offer's `media`, or null when absent or not the documented shape (then nothing is counted).
+function parseMedia(value: unknown): ArkSnapMedia | null {
+  const row = obj(value);
+  const n = (key: string) => {
+    const v = typeof row[key] === "number" ? row[key] as number : Number(row[key]);
+    return Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+  };
+  const level = n("level"), filmsDay = n("films_day"), photosDay = n("photos_day"), filmsLeft = n("films_left"), photosLeft = n("photos_left");
+  if (level === null || filmsDay === null || photosDay === null || filmsLeft === null || photosLeft === null) return null;
+  return { level, filmsDay, photosDay, filmsLeft, photosLeft };
 }
 
 /// One plain line for a recorded event (the facts only).
@@ -314,13 +362,30 @@ export function arkSnapPrompt(
     selfie?: boolean;
     /// SHOWCASE: a reader of the words said this message is NOT a hello: the hello rules are left out.
     notGreeting?: boolean;
+    /// SNAP-FIX (owner 2026-12-19): a voice call. The words are spoken; the block is not: the call screen shows the
+    /// picture over the call as it arrives, and it lands in the chat after.
+    call?: boolean;
+    /// SNAP-ROBUST (owner 2026-12-19, "sometimes it should just send a snap, other times ask for approval"): the
+    /// "see" chip is in this turn's next_options (animal-next.ts): a picture they did not ask for is offered with it.
+    offerChip?: boolean;
+    /// Their last 3 picture offers in a day went by untapped: none offered now (one still comes whenever they ask).
+    offersMuted?: boolean;
+    /// They tap the picture offers often: the latest photo may go unasked when it is worth seeing (once a conversation).
+    likesPictures?: boolean;
   },
 ): { lines: string[]; allowed: ArkSnapAllowed; ensure: ArkSnapEnsure | null } {
   if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null };
+  // LEVEL-PERKS: today's films and new photos used up (level_perks_media on): no film or new photo is offered (the SQL refuses one
+  // anyway); a ready still is still theirs to see. With no `media`: everything as before.
+  const media = offer.media ?? null;
+  const shoot = !media || media.photosLeft > 0;
+  if (media && media.filmsLeft <= 0) turn = { ...turn, clipId: null };
+  if (!shoot) turn = { ...turn, povId: null };
   // A still whose pose does not read as its state (asleep, but drawn on its feet) is never sent as a photo of it:
   // its facts still inform the words, and its view (pov) shows where it is napping.
-  const napping = offer.snap != null && !offer.snap.state.poseReads;
-  const snap = napping ? null : offer.snap;
+  const napping = offer.snap != null && !offer.snap.state.poseReads && offer.snap.state.shown == null;
+  // SNAP-ROBUST: a portrait is never "your latest photo" (it is not where you are); it is retaken when they ask.
+  const snap = napping || offer.snap?.state.shown === "portrait" ? null : offer.snap;
   const recent = snap != null && snap.minutes <= ARK_SNAP_RETAKE_MINUTES;
   const lines: string[] = [
     "ark_snap — the Ark's own camera can show them where you really are on the Ark: a real photo (never made up, never AI).",
@@ -336,9 +401,12 @@ export function arkSnapPrompt(
     lines.push(
       `Your latest photo, taken ${arkSnapAgo(snap.minutes)}. What it shows, and nothing more:\n${
         JSON.stringify({
+          ...(snap.state.shown ? { it_shows: SHOWN_FACT[snap.state.shown] } : {}),
           you_were: snap.state.activity,
           ...(snap.state.placeWords ? { where: snap.state.placeWords } : {}),
           ...(snap.state.withYoung > 0 ? { your_young_in_it: snap.state.withYoung } : {}),
+          // (FRIENDS-TOGETHER: a friend of yours framed with you: "me and my friend the heron", its kind only.)
+          ...(friendInPhoto(snap.state.sight) ? { your_friend_in_it: friendInPhoto(snap.state.sight) } : {}),
           ...(snap.state.near.length > 0 ? { near_you: snap.state.near } : {}),
           ...(arkTime(snap.state.hour) ? { ark_time: arkTime(snap.state.hour) } : {}),
           ...(snap.state.dark ? { dark: true } : {}),
@@ -348,9 +416,19 @@ export function arkSnapPrompt(
       ...block({ snap: snap.id }),
     );
   }
-  if (!recent && !napping) {
+  if (!shoot) {
+    // LEVEL-PERKS: the day's new photos are used up (its card's level sets how many).
     lines.push(
-      `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds), put this block on its own lines instead, exactly as written:`,
+      `ark_media_today — you have sent all the new photos${media!.filmsLeft <= 0 ? " and films" : ""} you can today (${media!.photosDay}${
+        media!.filmsLeft <= 0 ? ` photos, ${media!.filmsDay} films` : ""
+      }). No new one until tomorrow; as your card levels up you can send more each day.`,
+    );
+  } else if (media && media.filmsLeft <= 0) {
+    lines.push(`ark_media_today — you have sent all the films you can today (${media.filmsDay}); photos are still fine. As your card levels up you can send more each day.`);
+  }
+  if (!recent && !napping && shoot) {
+    lines.push(
+      `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds: you if you can be seen, else where you are, e.g. the way into your burrow), put this block on its own lines instead, exactly as written:`,
       ...block({ request: turn.requestId }),
     );
   }
@@ -384,7 +462,7 @@ export function arkSnapPrompt(
   const fresh = snap != null && snap.minutes <= ARK_SNAP_AUTO_MINUTES;
   // SHOWCASE: a hello always carries the photo (the server attaches it when the words leave it out), unless the chat sent one
   // in the last 3 hours or the pose does not read. `sent` is then true: the hello rules below stay out.
-  const must = turn.selfie === true && !napping && !turn.sent;
+  const must = turn.selfie === true && !napping && !turn.sent && (shoot || fresh);
   const opening = (turn.opening ?? turn.greeting) && !turn.sent && !turn.notGreeting && !must;
   lines.push([
     "- If they ask to see you, where you are, what you look like now or for a photo, in any words or language: send one, always.",
@@ -392,9 +470,13 @@ export function arkSnapPrompt(
       ? "  But not a photo of you now (see above): your napping spot from your own eyes (the view block), or words."
       : recent
       ? "  Send the latest photo above."
+      : !shoot
+      ? snap
+        ? "  Send the latest photo above (no new one today), and say it is from a little while ago."
+        : "  No new photo today: say so in a few words of your own (more each day as your card levels up); no block."
       : snap
-      ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will take one now."
-      : "  Take one (the request block), and say you will take one now.",
+      ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will show them where you are now."
+      : "  Take one (the request block), and say you will show them where you are now.",
     ...(must
       ? [
         turn.greeting
@@ -402,7 +484,7 @@ export function arkSnapPrompt(
           : "- Their message is a hello (in any language): a photo of you goes with your answer, every time, the way a friend answers 'hey' with a selfie (the app adds it if you leave it out).",
         fresh
           ? "  It is the latest photo above (the ready block): say how you are in it in a few words of your own, from what it shows above only."
-          : "  The latest is not fresh, so a new one is being taken (the request block, the very last thing in your reply): say you'll snap them one now (\"hang on, I'll snap you one\"), never what it will show.",
+          : "  The latest is not fresh, so a new one is being taken (the request block, the very last thing in your reply): say you'll show them where you are (\"hang on, I'll show you where I am\"), never what it will show: if you are asleep, in your burrow or den, or under water, it may show only your spot.",
         "  Your words are the photo's caption: one short line, at most about 12 words. No introduction, no facts about you, no question back.",
       ]
       : []),
@@ -416,58 +498,93 @@ export function arkSnapPrompt(
           ? "  Not a photo of you now: your napping spot from your own eyes (the view block) fits, or just your words."
           : fresh
           ? "  Send the latest photo above, the way a friend answers 'hey' with a selfie: say how you are in it in a few words of your own."
-          : "  The latest is not fresh, so take a new one (the request block): say you'll snap them one (\"hang on, I'll snap you one\").",
+          : !shoot
+          ? snap ? "  Send the latest photo above (no new one today), the way a friend answers 'hey' with a selfie." : "  Just your words this time (no new photo today)."
+          : "  The latest is not fresh, so take a new one (the request block): say you'll show them where you are (\"hang on, I'll show you where I am\").",
         "  Skip it only when it would be odd: they are upset, worried or straight into something serious.",
       ].filter(Boolean)
       : []),
+    // SNAP-ROBUST (owner 2026-12-19): AUTO-SEND only when they ask to see, for a hello (above), or as an order's result;
+    // any other moment it is OFFERED first and nothing is taken until they say yes.
     turn.sent
       ? "- Otherwise: you already sent a photo in this conversation, so do not send another unless they ask."
       : must
       ? "- Any other photo of you in this conversation: only if they ask."
-      : snap
-      ? `- ${opening ? "Any other time" : "Otherwise"} send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
-      : "- Otherwise send nothing: never the request block unasked.",
+      : snap && turn.likesPictures
+      ? `- ${opening ? "Any other time" : "Otherwise"} (they love your photos) you may send the latest photo when there is something worth seeing in it (you were asleep, somewhere special, with your young or your friend, eating, near another animal) and it fits the moment: at most once in a whole conversation, never the request block unasked.`
+      : "- Otherwise never send a photo, view or film they did not ask for.",
+    ...(turn.offersMuted
+      ? ["- They have let your last few offers to show them something go by: do not offer one now; send one only when they ask."]
+      : turn.call
+      ? [
+        "- When something would be worth showing them but they did not ask, you may ask in spoken words (\"Want me to show you?\"),",
+        "  at most once in a call, and send nothing yet: if they say yes (in any words), send it in your next reply.",
+      ]
+      : turn.offerChip
+      ? [
+        "- When something would be worth showing them but they did not ask (your spot, what you see, you moving), ask softly",
+        "  in your own words (\"Want to see my spot?\") and offer it as your next thing (NEXT: see | \"Show me your spot\" in",
+        "  their words). Send no block and never say a picture is coming: a tap asks you for it, and you send it then.",
+        "  At most once in a conversation, and never instead of answering them.",
+      ]
+      : [
+        "- When something would be worth showing them but they did not ask, you may ask softly in your own words (\"Want to see",
+        "  my spot?\") and send nothing yet: if they say yes, send it then. At most once in a conversation.",
+      ]),
     ...(turn.povId
       ? [
         "- What you see (the block with \"kind\":\"pov\"): send it when they ask what you see, what you are looking at or for your view.",
         "  A photo of you shows you; your view shows what you are looking at. When what you are doing is watching something in",
         "  your sight above (your young, a hunter, prey, others of your kind), your view answers better than a photo of you.",
-        "  You may also offer it in your own words when something in your sight above is worth showing (your young, another animal",
-        "  you are watching, water, the view from high up); if they say yes, send it then. Say only what the facts above",
-        "  show; you cannot know what the new photo will show beyond them.",
+        "  You may also offer it (as above: ask first, never send it unasked) when something in your sight above is worth showing",
+        "  (your young, another animal you are watching, water, the view from high up). Say only what the facts above show; you",
+        "  cannot know what the new photo will show beyond them.",
       ]
       : []),
     ...(turn.clipId
       ? [
-        "- A film or a photo: when they ask to see you move or for a video, or when what is happening is movement (you were moving,",
-        "  hunting, playing, eating, flying, with your young), the film; when you are resting or asleep, or the place is the point,",
-        "  a photo. The same rules on when to send one hold for both; say you will film them, never what the film will show.",
+        // ARK-CLIPS (owner 2026-12-19, "does it ever send videos? … yes do it"): a film is sent when they ask for one or to see
+        // what it is doing; at a real moment it is offered (the "see" chip), never sent unasked. One block a reply.
+        "- A film (the block with \"kind\":\"clip\"): a few seconds of you right now on the Ark, filmed live. Send it, always, when",
+        "  they ask for a video, a clip or a film, to film you, to see you move, or to see what you are doing right now (in any words",
+        "  or language). A photo when they ask for a photo, a picture or a selfie, or to see where you are or what you look like.",
+        "  Worth offering (ask first, as above; never sent unasked) when something real is happening now or just happened: you are",
+        "  hunting, eating, playing or on the move, you made a new friend, your young are with you, or an order they gave you just",
+        "  finished. Say you will film them (\"hang on, I'll film it\"), never what the film will show: hidden (in your burrow, under",
+        "  water, in the leaves) it shows your spot.",
         ...(events.length
           ? [
             "- When they ask how you hunt, what you eat, how you raise your young, how you get away, or about your lesson, and a line",
-            "  above shows it: answer in a line or two, then send that event's film: it shows it better than words (say in a few words",
-            "  that it happened, when, and whether it was you or one of your kind). When they did not ask for it, offer it in a few",
-            "  words instead, and send it if they say yes. Never offer a film of something not in the lines above.",
+            "  above shows it: answer in a line or two, then offer that event's film (ask first, as above): it shows it better than",
+            "  words. When they asked to see it, send it (say in a few words that it happened, when, and whether it was you or one",
+            "  of your kind). Never offer a film of something not in the lines above.",
           ]
           : []),
       ]
       : []),
     ...(turn.povId || turn.clipId
       ? [
-        "- Showing beats telling: when a view, a film or a replay above would answer them better than more words, send it with one",
-        "  short line instead of explaining. When you do not send one but could, one of your follow-up lines may offer it in their",
-        "  words ('Show me', 'Can I see?'): a tap sends it as their message, and then you send it.",
+        "- Showing beats telling: when a view, a film or a replay above would answer them better than more words, offer it (ask",
+        "  first, as above) with one short line instead of explaining; when they asked to see, send it.",
       ]
       : []),
     "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
     "- Say it in a few words of your own, in their language. About the latest photo, say only what it shows above: never add a",
     "  place, an animal, a deed or a feeling it does not show; it is from a little while ago, so never say it is live. About a new",
-    "  one you cannot know what it will show: say only that you will take it.",
+    "  one you cannot know what it will show: say only that you will show them where you are. Never promise a photo of you,",
+    "  a selfie or your face: when you cannot be seen (in your burrow, under water, deep in the leaves) it shows your spot.",
     "- When you send the latest photo, what it shows wins over anything else you know of your Ark life (it may show you standing",
     "  when the Ark says you sleep): talk about the photo only as it shows you. Never offer a menu of things to show (a photo, your",
     "  view, a film); pick the one that fits, or none.",
     "- Your words with a photo, view or film are its caption: one short line, at most about 12 words, that points at it. Never",
     "  explain it, never add facts it does not show.",
+    ...(turn.call
+      ? [
+        "- You are on a voice call: your words are spoken aloud. A block is the one thing that is not spoken: the app shows the",
+        "  photo, view or film on the call screen as it arrives (and in the chat after). It is still allowed here, as the very",
+        "  last thing after your spoken words; say in a few spoken words that you are showing them (never read the block out).",
+      ]
+      : []),
     "- At most ONE block per reply. Copy it exactly as above: never change an id, never make one up. Never describe the block or say",
     "  'here is a photo' as a report; your words and the picture say it.",
     "- A new photo or film (a block with \"request\") always comes LAST: first your short words (the answer, a line or two at most),",
@@ -475,12 +592,12 @@ export function arkSnapPrompt(
     "  ready photo (\"snap\") may sit where it fits.",
   ].join("\n"));
   const requestId = turn.requestId.toLowerCase();
-  const ensure: ArkSnapEnsure | null = !must ? null : snap && (fresh || recent) ? { kind: "snap", id: snap.id } : !recent ? { kind: "request", id: requestId } : null;
+  const ensure: ArkSnapEnsure | null = !must ? null : snap && (fresh || recent) ? { kind: "snap", id: snap.id } : !recent && shoot ? { kind: "request", id: requestId } : null;
   return {
     lines,
     allowed: {
       snap: snap ? snap.id : null,
-      request: recent || napping ? null : requestId,
+      request: recent || napping || !shoot ? null : requestId,
       pov: turn.povId ? turn.povId.toLowerCase() : null,
       clip: turn.clipId ? turn.clipId.toLowerCase() : null,
       events: events.map((event) => event.id),
@@ -495,25 +612,57 @@ export function arkSnapPrompt(
 
 const SNAP_OPENER = "```" + ARK_SNAP_FENCE;
 
-function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
+/// The fence's form, its id read loosely: null for an id that is no UUID (a made-up "<uuid>", a cut-off one).
+function fenceShapeOf(payload: string): { kind: ArkSnapFenceKind; id: string | null; event?: string } | null {
   try {
     const parsed = obj(JSON.parse(payload.trim()));
     const keys = Object.keys(parsed).sort().join(",");
     const id = (value: unknown) => typeof value === "string" && UUID.test(value.trim()) ? value.trim().toLowerCase() : null;
-    if (keys === "snap" && id(parsed.snap)) return { kind: "snap", id: id(parsed.snap)! };
-    if (keys === "request" && id(parsed.request)) return { kind: "request", id: id(parsed.request)! };
-    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && id(parsed.request)) {
-      return { kind: parsed.kind, id: id(parsed.request)! };
+    if (keys === "snap" && typeof parsed.snap === "string") return { kind: "snap", id: id(parsed.snap) };
+    if (keys === "request" && typeof parsed.request === "string") return { kind: "request", id: id(parsed.request) };
+    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && typeof parsed.request === "string") {
+      return { kind: parsed.kind, id: id(parsed.request) };
     }
     const event = typeof parsed.event === "string" || typeof parsed.event === "number" ? String(parsed.event).trim() : "";
-    if (keys === "event,kind,request" && parsed.kind === "clip" && id(parsed.request) && /^[0-9]+$/.test(event)) {
-      return { kind: "clip", id: id(parsed.request)!, event };
+    if (keys === "event,kind,request" && parsed.kind === "clip" && typeof parsed.request === "string" && /^[0-9]+$/.test(event)) {
+      return { kind: "clip", id: id(parsed.request), event };
     }
     return null;
   } catch {
     return null;
   }
 }
+
+/// SNAP-FIX (owner 2026-12-19, "twice it said it'd show me but nothing"): words that promise a picture never go out
+/// without one. A request whose id is none this turn offered (made up, cut off, copied from an earlier reply) is the
+/// request offered for its kind; a request for a new photo of it when none may be taken (its still is from the last
+/// few minutes) is that still, or, napping, its view. Anything else (an offered id under another kind, a replay of an
+/// event not offered, a ready still with a wrong id) is taken out as before.
+export function repairArkSnapFence(
+  fence: { kind: ArkSnapFenceKind; id: string | null; event?: string },
+  allowed: ArkSnapAllowed,
+): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
+  const offered = new Set([allowed.snap, allowed.request, allowed.pov, allowed.clip].filter((id): id is string => Boolean(id)));
+  if (fence.kind === "snap") return fence.id && allowed.snap === fence.id ? { kind: "snap", id: fence.id } : null;
+  if (fence.id && offered.has(fence.id) && allowed[fence.kind] !== fence.id) return null;
+  if (fence.event && !(allowed.events ?? []).includes(fence.event)) return null;
+  const own = allowed[fence.kind];
+  if (own) return { kind: fence.kind, id: own, ...(fence.event ? { event: fence.event } : {}) };
+  if (fence.kind === "request" && allowed.snap) return { kind: "snap", id: allowed.snap };
+  if (fence.kind === "request" && allowed.pov) return { kind: "pov", id: allowed.pov };
+  return null;
+}
+
+const fenceBlock = (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) =>
+  block(
+    fence.kind === "snap"
+      ? { snap: fence.id }
+      : fence.kind === "request"
+      ? { request: fence.id }
+      : fence.event
+      ? { request: fence.id, kind: fence.kind, event: fence.event }
+      : { request: fence.id, kind: fence.kind },
+  );
 
 /// The reply as it may be shown, for the text received so far: one snap fence
 /// (any form) is kept, the first that is closed and carries an id in
@@ -597,18 +746,18 @@ export function filterArkSnapFences(
           if (!final) out.push(""); // still arriving: held
           break; // final: never closed, dropped
         }
-        const fence = fenceIdOf(lines.slice(index + 1, close).join("\n"));
-        const ok = !done && fence && allowed && allowed[fence.kind] != null && allowed[fence.kind] === fence.id &&
-          (!fence.event || (allowed.events ?? []).includes(fence.event));
-        if (ok) {
+        const shape = fenceShapeOf(lines.slice(index + 1, close).join("\n"));
+        const fence = !done && shape && allowed ? repairArkSnapFence(shape, allowed) : null;
+        if (fence) {
           done = true;
           heldIsEnsure = false;
-          const body = lines.slice(index, close + 1).map((item) => item.trim());
-          if (fence!.kind === "snap") {
+          const exact = shape!.kind === fence.kind && shape!.id === fence.id && (shape!.event ?? null) === (fence.event ?? null);
+          const body = exact ? lines.slice(index, close + 1).map((item) => item.trim()) : fenceBlock(fence);
+          if (fence.kind === "snap") {
             out.push(...body);
             held = null;
           } else held = body;
-          kept?.(fence!);
+          kept?.(fence);
         }
         index = close;
         continue;

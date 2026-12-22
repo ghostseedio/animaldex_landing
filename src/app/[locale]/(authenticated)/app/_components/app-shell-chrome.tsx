@@ -1,6 +1,9 @@
 "use client";
 
+import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
+import type {CompanionWords} from "@/lib/companion-bond";
 import {ARK_PHASE2_WORDS_EN, type ArkPhase2Words} from "@/lib/ark-phase2-words";
+import {usePathname} from "next/navigation";
 import {createContext, useContext} from "react";
 import {useCallback} from "react";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
@@ -29,6 +32,10 @@ export type AppShellChrome = {
     phase2Words?: ArkPhase2Words;
     /** 3.4 round 3: the tab bar's and Discover header's words (`companions.ark.appNav`, all 45 languages). */
     navWords?: AppNavWords;
+    /** The web-match pass (2026-12-19): what the chat, card and profile took from iOS (`companions.ark.match`, all 45 languages). */
+    matchWords?: MatchWords;
+    /** The Companions' words (names, the roster's lines): what a list of their animals needs wherever it opens. */
+    companionWords?: CompanionWords;
 };
 
 const noopChrome: AppShellChrome = {
@@ -57,6 +64,17 @@ export function useAppProfileId(): string | null {
 /** The alive tag's words, English outside the shell (the dev gallery, the tests). */
 export function useArkLifeWords(): ArkLifeWords {
     return useContext(AppShellChromeContext).lifeWords ?? ARK_LIFE_WORDS_EN;
+}
+
+/** The web-match words in the reader's language (English outside the shell: the dev gallery, the tests). */
+export function useMatchWords(): MatchWords {
+    return useContext(AppShellChromeContext).matchWords ?? MATCH_WORDS_EN;
+}
+
+/** The reader's language from the address (the app's links carry it: `/id/app/...`); English outside the app. */
+export function useShellLocale(): string {
+    const pathname = usePathname() ?? "/";
+    return pathname.match(/^\/([a-z]{2})(?=\/|$)/)?.[1] ?? "en";
 }
 
 /** 3.4 Phase 2's words in the reader's language (English where the shell has none). */

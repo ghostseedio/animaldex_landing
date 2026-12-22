@@ -11,14 +11,20 @@
  * round it, mute beside it and the red end button. Always dark, as the app's.
  */
 
-import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
-import {VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-cards";
+import type {CompanionWords} from "@/lib/companion-bond";
+import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
+import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
+import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import {callClock, callSpokenIndex, type CallSpokenWord} from "@/lib/ask-animaldex/call-events";
-import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
+import {callCopy, callSpeechLanguage, type CallCopy} from "@/lib/ask-animaldex/call-copy";
 import {WaveMeter} from "@/lib/talking-models/model-math";
 import {talkingModelSceneUrl, type TalkingModelAsset} from "@/lib/talking-models/catalog";
 
@@ -31,12 +37,15 @@ const END_RED = "#FF453A";
 const IDLE_STATE: CallState = {
     phase: "starting",
     failure: null,
+    notice: null,
     heard: "",
     said: "",
     spokenWords: [],
     timings: null,
     startedAt: Date.now(),
-    isMuted: false
+    isMuted: false,
+    media: null,
+    finished: null
 };
 
 const noSubscription = () => () => undefined;
@@ -56,6 +65,14 @@ export default function VoiceCallScreen({
     cancelAsk,
     speak,
     serverHearing = false,
+    snapContext = null,
+    closeLabel = "Close",
+    info = null,
+    copy: copyIn = null,
+    focus = false,
+    status: statusLine = null,
+    onTypeInstead = null,
+    cardWords = null,
     onClose
 }: {
     animalName: string;
@@ -68,15 +85,43 @@ export default function VoiceCallScreen({
     speak?: CallSpeak;
     /** The server's recognizer may hear them (a signed-in reader): Firefox's turns, and talking over the animal where the browser's recognizer cannot. */
     serverHearing?: boolean;
+    /**
+     * The chat's own picture context: a photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19). Left
+     * out: no pictures on this call.
+     */
+    snapContext?: AnimalChatBlockContextValue | null;
+    /** "Close", for the cross on that picture. */
+    closeLabel?: string;
+    /** The small "i" by the animal's name (iOS `AnimalCallInfoButton`): its lesson's explanation, ending on the AI notice. */
+    info?: ReactNode;
+    /** The call's words where the Ark's 45 languages have them (`callCopyWith`); the site's own two otherwise. */
+    copy?: CallCopy | null;
+    /**
+     * WEB-ARK-VOICE: voice mode as the Ark's Talk opens it: the animal, the live listening and speaking indicator, "Type
+     * instead" and the way out, nothing else (the captions are one tap away, not on).
+     */
+    focus?: boolean;
+    /** What the animal is doing now ("Heading to the water…"), under the status: a guided animal's live line. */
+    status?: (() => string | null) | null;
+    /** "Type instead": the call ends and the text bar takes over (`note` says why when it was not asked for: the microphone is off). */
+    onTypeInstead?: ((note: string | null) => void) | null;
+    /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
+    cardWords?: CompanionWords | null;
     onClose: () => void;
 }) {
-    const copy = callCopy(locale);
+    const copy = copyIn ?? callCopy(locale);
+    const copyRef = useRef(copy);
+    copyRef.current = copy;
     const t = (text: string) => text.replace("{animal}", animalName);
     const [controller, setController] = useState<VoiceCallController | null>(null);
-    const [showsCaptions, setShowsCaptions] = useState(true);
+    const [showsCaptions, setShowsCaptions] = useState(!focus);
     const [scene, setScene] = useState<string | null>(null);
     const askRef = useRef(ask);
     askRef.current = ask;
+    // The chat's words (the drawer's labels, where the site gave them): what a failed turn says on the call.
+    const labels = useAskDrawerLabels();
+    const labelsRef = useRef(labels);
+    labelsRef.current = labels;
     const cancelRef = useRef(cancelAsk);
     cancelRef.current = cancelAsk;
     const speakRef = useRef(speak);
@@ -90,8 +135,20 @@ export default function VoiceCallScreen({
             context,
             language: callSpeechLanguage(locale),
             hints: [animalName],
-            copy: callCopy(locale),
-            ask: (said, onEvent) => askRef.current(said, onEvent),
+            copy: copyRef.current,
+            // VOICE-CONTROL: a turn that failed says why on the call (the chat's own words for it), instead of a silent "Listening".
+            ask: async (said, onEvent) => {
+                const asked = Date.now();
+                const reply = await askRef.current(said, onEvent);
+                if (reply === null) {
+                    const failed = failedTurnSince(askSessionStore.all(), asked);
+                    if (failed) {
+                        const failure = callTurnFailureOf(failed, labelsRef.current);
+                        throw new CallTurnFailure(failure.message, failure.ends);
+                    }
+                }
+                return reply;
+            },
             cancelAsk: () => cancelRef.current(),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
             transcribe: serverHearing ? transcribeOnServer : null,
@@ -112,6 +169,30 @@ export default function VoiceCallScreen({
         controller?.end();
         onClose();
     }, [controller, onClose]);
+
+    // "Type instead": the call ends (it holds the microphone and the sound) and the text bar takes over.
+    const typeInstead = useCallback((note: string | null) => {
+        controller?.end();
+        onClose();
+        onTypeInstead?.(note);
+    }, [controller, onClose, onTypeInstead]);
+    // The microphone is off for this site: the call cannot hear, so it hands over to the text bar, and says why (never a dead call).
+    const micOff = state.phase === "failed" && state.failure === copy.allowMicrophone;
+    useEffect(() => {
+        if (!micOff || !onTypeInstead) return;
+        const timer = window.setTimeout(() => typeInstead(t(copy.micOffTypeNote)), 1600);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [micOff, onTypeInstead]);
+    // The animal's live line (a guided animal: "Heading to the water…"), read a couple of times a second while it is on the call.
+    const [live, setLive] = useState<string | null>(null);
+    useEffect(() => {
+        if (!statusLine) return;
+        const read = () => setLive(statusLine());
+        read();
+        const timer = window.setInterval(read, 600);
+        return () => window.clearInterval(timer);
+    }, [statusLine]);
 
     useEffect(() => {
         let cancelled = false;
@@ -150,7 +231,8 @@ export default function VoiceCallScreen({
             case "starting":
                 return copy.connecting;
             case "listening":
-                return state.heard ? copy.tapToSend : copy.listening;
+                // VOICE-CONTROL: the last turn got no answer: why, until they speak again.
+                return state.heard ? copy.tapToSend : state.notice ?? copy.listening;
             case "thinking":
                 return t(copy.thinking);
             case "speaking":
@@ -161,7 +243,7 @@ export default function VoiceCallScreen({
                 return state.failure ?? copy.recognitionStopped;
         }
     })();
-    const statusTint = state.phase === "failed" || state.phase === "voiceUsedUp"
+    const statusTint = state.phase === "failed" || state.phase === "voiceUsedUp" || (state.phase === "listening" && !state.isMuted && !state.heard && state.notice)
         ? CAUTION
         : state.phase === "listening" && !state.isMuted
             ? LIME
@@ -185,7 +267,11 @@ export default function VoiceCallScreen({
                         <ChevronDownIcon size={16} />
                     </RoundButton>
                     <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-2">
-                        <p className="max-w-full truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
+                        <div className="flex max-w-full items-center justify-center gap-1.5">
+                            <p className="min-w-0 truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
+                            {/* The "AI" tag became a small "i" (owner, 2026-12-19, as the chat's hero): the AI notice is in the sheet it opens. */}
+                            {info}
+                        </div>
                         <div className="flex items-center gap-1.5">
                             <span className="h-1.5 w-1.5 rounded-full" style={{backgroundColor: LIME, boxShadow: `0 0 6px ${LIME}`}} />
                             <LiveClock startedAt={state.startedAt} format={copy.live} />
@@ -199,11 +285,13 @@ export default function VoiceCallScreen({
                     </RoundButton>
                 </div>
 
-                {/* The animal. The floor and its shadow fade out instead of ending at an edge. */}
+                {/* The animal. The floor and its shadow fade out instead of ending at an edge.
+                    (FABLE-UX-PERF: 42% of the screen while there is room, and the one part that gives way: with captions on
+                    and a Warmup card up, a fixed 42% pushed the microphone and End off a 700 px screen, which cannot scroll.) */}
                 <div
-                    className="relative shrink-0"
+                    className="relative min-h-[96px]"
                     style={{
-                        height: "42%",
+                        flex: "0 1 42%",
                         WebkitMaskImage: "linear-gradient(to bottom, black 80%, transparent 100%)",
                         maskImage: "linear-gradient(to bottom, black 80%, transparent 100%)"
                     }}
@@ -246,13 +334,38 @@ export default function VoiceCallScreen({
                     </div>
                 </div>
 
+                {/* VOICE-PARITY (owner 2026-12-22): the step, the Warmup, a Trial offer, the order and every picture, beside the call; each
+                    closes with its own 44 px cross, and the call goes on. */}
+                <VoiceCallCards
+                    finished={state.finished}
+                    animalName={animalName}
+                    words={cardWords}
+                    context={snapContext}
+                    // (VOICE-CONTROL: a call that can take no turn has no live chips either.)
+                    busy={state.phase === "thinking" || state.phase === "starting" || state.phase === "failed" || state.phase === "voiceUsedUp"}
+                    closeLabel={closeLabel}
+                    say={(words) => controller?.sendTapped(words)}
+                />
+
                 <div className="min-h-[8px] flex-1" />
 
                 {/* Controls */}
                 <div className="flex flex-col items-center gap-1.5 pb-3">
-                    <p className="text-sm font-semibold transition-colors" style={{color: statusTint}} role="status" data-testid="animal-voice-call-status">
+                    <p className="max-w-[86%] text-center text-sm font-semibold transition-colors" style={{color: statusTint}} role="status" data-testid="animal-voice-call-status">
                         {status}
                     </p>
+                    {live ? <p className="max-w-[80%] truncate text-[13px] font-medium text-white/70" data-testid="animal-voice-call-live">{live}</p> : null}
+                    {onTypeInstead ? (
+                        <button
+                            type="button"
+                            onClick={() => typeInstead(null)}
+                            data-testid="animal-voice-call-type"
+                            className="mb-0.5 rounded-full border border-white/20 bg-white/[0.08] px-4 py-1.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                            style={state.phase === "voiceUsedUp" || state.phase === "failed" ? {borderColor: LIME, color: LIME} : undefined}
+                        >
+                            {copy.typeInstead}
+                        </button>
+                    ) : null}
                     <div className="flex w-full max-w-xl items-center">
                         <div className="flex flex-1 justify-center">
                             <RoundButton

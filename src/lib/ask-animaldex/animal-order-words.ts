@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 4be1fc813). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2.1, §8.5): the deterministic pre-parser. A short imperative in the
 // chat ("spin 10 times", "go to the river", "watch out there's a lion", "come here", "fight that bear") is read by its
@@ -234,6 +234,9 @@ function countIn(p: Prepared, doc: Doc, to: number): number | undefined {
 /// Words between a tens word and its ones word in some languages ("vinte e cinco", "veinte y cinco", "vingt et un").
 const NUMBER_JOINERS: ReadonlySet<string> = new Set(["e", "y", "et", "und", "en", "i"]);
 
+/// Words that join a bare verb of going to what is really ordered ("go and hide", "ve y descansa", "geh und trink").
+const ORDER_JOINERS: ReadonlySet<string> = new Set(["and", "then", "e", "y", "et", "und", "en", "dan", "lalu", "ve"]);
+
 function clampCount(n: number): number | undefined {
   return Number.isFinite(n) && n >= 1 ? Math.min(ORDER_COUNT_MOST, Math.round(n)) : undefined;
 }
@@ -284,6 +287,12 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
   if (!sl) {
     for (let i = begins + 1; i < doc.tokens.length; i++) {
       if (p.clauseBreaks.has(doc.tokens[i])) {
+        // VOICE-CONTROL (2026-12-22): "go and hide", "run then rest" said aloud are one order: a joining word straight after a
+        // bare verb of going (nothing ordered yet, more words to come) does not end the clause.
+        if (
+          move && move.start === begins && move.end === i && ORDER_JOINERS.has(doc.tokens[i]) && i + 1 < doc.tokens.length &&
+          !(firstAct && firstAct.start < i) && !(danger && danger.start < i)
+        ) continue;
         clauseEnd = i;
         break;
       }
@@ -488,10 +497,20 @@ export function preParseOrder(message: string, options: PreParseOptions = {}): P
   const text = (message ?? "").trim();
   if (!text || text.length > 200) return null;
   const first = lexiconCodeOf(options.language ?? null);
+  for (const lexicon of lexiconsFor(text, first)) {
+    const parsed = parseWith(prepare(lexicon), text, options);
+    // English read in a chat that has its own language is a guess ("come stai?" is not an order): never plain enough to skip the read.
+    if (parsed) return lexicon.code === "en" && first && first !== "en" ? { ...parsed, confident: false } : parsed;
+  }
+  return null;
+}
+
+/// The lexicons a message is read by, the chat's own language first (see preParseOrder).
+function lexiconsFor(text: string, first: string | null): Lexicon[] {
   const hasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/u.test(text);
   const hasCyrillic = /[\u0400-\u04ff]/u.test(text);
   const latinOnly = !hasCjk && !hasCyrillic;
-  const ranked = [...lexicons()]
+  return [...lexicons()]
     .filter((lexicon) => {
       const cyrillic = lexicon.code === "ru" || lexicon.code === "uk";
       if (latinOnly) return lexicon.code === first || lexicon.code === "en";
@@ -502,12 +521,54 @@ export function preParseOrder(message: string, options: PreParseOptions = {}): P
       return cyrillic ? hasCyrillic : false;
     })
     .sort((a, b) => rank(a.code, first) - rank(b.code, first));
-  for (const lexicon of ranked) {
-    const parsed = parseWith(prepare(lexicon), text, options);
-    // English read in a chat that has its own language is a guess ("come stai?" is not an order): never plain enough to skip the read.
-    if (parsed) return lexicon.code === "en" && first && first !== "en" ? { ...parsed, confident: false } : parsed;
+}
+
+/// The most words a message that may be an order has (longer is talk).
+const MAYBE_WORDS_MOST = 18;
+const MAYBE_CHARS_MOST = 60;
+
+/// VOICE-CONTROL (2026-12-22): whether a short message MAY be telling the animal to do something: any act, verb of going or
+/// danger word of its language anywhere in it ("hey why don't you go hide", "I think you should rest", "do you like to
+/// hide?"). Far looser than preParseOrder and never an order by itself: a live call uses it to decide whether a small model
+/// reads the sentence (call-order-read.ts), since a call has no turn read. Words only, no model.
+///
+/// `long`: the text is something the ANIMAL said (it may be several sentences): only its last 400 characters are read, and no
+/// length is too long. Used to tell whether a bare "yes" may be answering an offer to do something (saysOnlyYes).
+export function mayBeOrder(message: string, options: { language?: string | null; long?: boolean } = {}): boolean {
+  const whole = (message ?? "").trim();
+  const text = options.long ? whole.slice(-400) : whole;
+  if (!text || text.length > 400 || (!options.long && text.length > 200)) return false;
+  for (const lexicon of lexiconsFor(text, lexiconCodeOf(options.language ?? null))) {
+    const p = prepare(lexicon);
+    const doc = docOf(text, lexicon.spaceless === true);
+    if (!options.long && (doc.spaceless ? doc.text.length > MAYBE_CHARS_MOST : doc.tokens.length > MAYBE_WORDS_MOST)) continue;
+    if (bestHit(doc, p.danger) || bestHit(doc, p.moveVerbs) || bestHit(doc, p.befriend)) return true;
+    if (p.acts.some(([, phrases]) => bestHit(doc, phrases) !== null)) return true;
+    if (p.catalog.some(([, phrases]) => bestHit(doc, phrases) !== null)) return true;
   }
-  return null;
+  return false;
+}
+
+/// The most words a bare yes has ("yeah do that", "ok go on then", "yes please").
+const YES_WORDS_MOST = 6;
+
+/// VOICE-CONTROL (2026-12-22): whether a short message is nothing but its language's filler words ("yes please", "ok do that",
+/// "sure, go on"): by itself it orders nothing, but said right after the animal offered to do something it is a yes to that. A
+/// call asks its small read (call-order-read.ts, which is given the animal's last line) only then. A question ("really?", "why?")
+/// or any word that carries meaning of its own is not one. Languages written without spaces are not read (no word boundaries).
+export function saysOnlyYes(message: string, options: { language?: string | null; names?: Array<string | null | undefined> } = {}): boolean {
+  const text = (message ?? "").trim();
+  if (!text || text.length > 60 || /[?？]/.test(text)) return false;
+  const names = new Set((options.names ?? []).flatMap((n) => normalizeOrderText(n ?? "").split(" ")).filter((w) => w.length >= 2));
+  for (const lexicon of lexiconsFor(text, lexiconCodeOf(options.language ?? null))) {
+    if (lexicon.spaceless === true) continue;
+    const p = prepare(lexicon);
+    const doc = docOf(text, false);
+    if (doc.tokens.length === 0 || doc.tokens.length > YES_WORDS_MOST) continue;
+    const filler = markTokens(doc, p.fillers);
+    if (doc.tokens.every((token, i) => filler[i] || names.has(token))) return true;
+  }
+  return false;
 }
 
 function rank(code: string, first: string | null): number {

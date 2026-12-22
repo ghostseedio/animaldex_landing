@@ -150,3 +150,27 @@ test("the client opts in with intent (Animal Bond): owner chat only, before rich
     assert.equal((askTurnVisuals({...params, intent: false}).supported_visuals ?? []).includes("intent"), false);
     assert.equal((askTurnVisuals({ownerVisuals: null, richColumns: null}).supported_visuals ?? []).includes("intent"), false);
 });
+
+test("SHOWCASE / SNAP-ROBUST (2026-12-19): see, lesson, domain and chart are chips that say their words as the message", () => {
+    for (const type of ["see", "lesson", "domain", "chart"] as const) {
+        assert.deepEqual(decodeAskNext({type, label: "  Show me   your spot "}), {type, label: "Show me your spot"});
+        assert.equal(askNextSendsMessage(type), true);
+        assert.equal(askNextOpensPlace(type), false);
+        assert.deepEqual(askNextTapAction({type, label: "How does this work in music?"}, {hasArkPanel: false, arkSlug: null}), {kind: "send", text: "How does this work in music?"});
+        assert.equal(askNextTapBody({type, label: "x"}, {speciesProfileId: "sp-1", captureId: null}).type, type);
+    }
+});
+
+test("CHAT-TUNE (2026-12-19): a real order is a chip that sends its words as the message; only a chat that draws the chip and the showcase says it", () => {
+    assert.deepEqual(decodeAskNext({type: "order", label: "  Hide in the   reeds ", act: "go_to:cover"}), {type: "order", label: "Hide in the reeds"});
+    assert.equal(askNextSendsMessage("order"), true);
+    assert.equal(askNextOpensPlace("order"), false);
+    assert.deepEqual(askNextTapAction({type: "order", label: "Hide in the reeds"}, {hasArkPanel: false, arkSlug: null}), {kind: "send", text: "Hide in the reeds"});
+    assert.equal(askNextTapBody({type: "order", label: "x"}, {speciesProfileId: "sp-1", captureId: null}).type, "order");
+    const both = askTurnVisuals({ownerVisuals: null, richColumns: 36, chatBlocks: true, nextChip: true, showcase: true}).supported_visuals ?? [];
+    assert.ok(both.includes("order"));
+    assert.ok(both.indexOf("order") < both.indexOf("rich"), both.join(","));
+    for (const params of [{nextChip: true}, {showcase: true}, {nextChip: true, showcase: true, call: true}]) {
+        assert.equal((askTurnVisuals({ownerVisuals: null, richColumns: 36, chatBlocks: true, ...params}).supported_visuals ?? []).includes("order"), false, JSON.stringify(params));
+    }
+});

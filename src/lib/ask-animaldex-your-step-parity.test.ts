@@ -302,7 +302,7 @@ test("SPEC section 6, a call that takes debates: the spoken offer, the hand-over
     // A call that does not take debates keeps the old call rules: no offer, no hidden debate lines.
     const older = buildAskStreamingSystemPrompt({scope: "species", mode: "auto", animalName: "African Lion", supportedVisuals: [], call: true, stories: true});
     assert.equal(older.includes("DEBATE"), false);
-    assert.equal(older.includes("offer no Warmup, Trials or debates"), true);
+    assert.equal(older.includes("offer no Trials or debates"), true);
 });
 
 test("a call: no loop rules, the call's step rule, no cards", () => {

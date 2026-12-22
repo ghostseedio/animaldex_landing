@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 4e9ddc4a9). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 045cc8f05). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -29,14 +29,18 @@ import { type OrderVocabulary } from "@/lib/ask-animaldex/ark-orders/acts";
 import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
 import type { RawOrder } from "@/lib/ask-animaldex/ark-orders/parse";
 import { resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
-import { applyJudgeTrust, type OrdersState, orderRequestId, putOrder, type PutResult } from "@/lib/ask-animaldex/ark-orders/store";
+import { targetRowOf } from "@/lib/ask-animaldex/ark-orders/mentions";
+import { applyJudgeTrust, type OrderMoment, type OrdersState, orderRequestId, putOrder, putOrderMoment, type PutResult, temperBand } from "@/lib/ask-animaldex/ark-orders/store";
+import { temperamentOf } from "@/ark-scene/will/hash";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Resolving the order
 
 /// The judge's Order from a RawOrder: names resolved to kinds (a target, a danger's predator), the count and place kept.
 export function buildOrder(raw: RawOrder, zone: Zone | null): Order {
-  const target = raw.target ? resolveKind(raw.target, zone) : null;
+  // (lane SERVER-MENTIONS) An order aimed at a mention is judged against that animal's own kind (the server's reading of its card).
+  const aimed = raw.target_animal ? targetRowOf(raw.target_animal, zone) : null;
+  const target = aimed ?? (raw.target ? resolveKind(raw.target, zone) : null);
   const predator = raw.claim?.predator ? resolveKind(raw.claim.predator, zone) : null;
   // A warning to its group says there is a danger: it is a claim the Ark checks, named or not.
   const claim = raw.claim ?? (raw.act === "warn_group" ? { kind: "danger" as const } : undefined);
@@ -50,6 +54,11 @@ export function buildOrder(raw: RawOrder, zone: Zone | null): Order {
     ...(raw.place && act === raw.act ? { place: raw.place } : {}),
     ...(raw.biome ? { biome: raw.biome } : {}),
     ...(target ? { target_kind: target.slug, target } : raw.target ? { target_kind: raw.target.toLowerCase() } : {}),
+    ...(raw.target_animal && target ? { target_animal_id: raw.target_animal.id, target_near: raw.target_animal.near } : {}),
+    // (lane ORDER-DISTANCE, `order_reach`: the measured distance replaces the zone rule in the judge)
+    ...(raw.target_animal?.reach && target
+      ? { target_reach: { ok: raw.target_animal.reach.ok, walk_m: raw.target_animal.reach.walk_m, reach_m: raw.target_animal.reach.reach_m, distance_m: raw.target_animal.reach.distance_m } }
+      : {}),
     // (lane will-data) The named kind's own row rides on the claim: with it the judge can tell a warning that is IMPOSSIBLE for this
     // animal (a lion to a goldfish) from one that is merely unverified; an unresolved name stays unverified.
     ...(claim
@@ -103,6 +112,19 @@ export function animalStateOf(facts: ArkSelfFacts, home: Zone, awake: ((ms: numb
   };
 }
 
+/// (lane ORDER-EXPERIENCE) The judge's read of the animal when it was asked, as its order card keeps it: its temperament band (pure from
+/// its id), how fresh and fed it is, the hunters and danger kinds near it, and how many of its kind are close. Pure.
+export function orderMomentOf(animalId: string, state: AnimalState): OrderMoment {
+  return {
+    temper: temperBand(temperamentOf(animalId).bold),
+    energy: state.energy >= 0.75 ? "fresh" : state.energy >= 0.3 ? "tired" : "spent",
+    hungry: state.hunger >= 0.6,
+    hunters_here: state.hunters_here === true,
+    danger: (state.predators_near ?? []).slice(0, 2),
+    group_n: Math.max(0, Math.min(11, Math.floor(state.group_n ?? 0))),
+  };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // What the animal is told
 
@@ -139,6 +161,9 @@ export function arkOrderPromptLines(params: {
   believed?: boolean;
   sensed?: boolean;
   groupNear?: number;
+  /** (lane ORDER-EXPERIENCE, only while the story switch is on for this person) its temperament band and how many orders today. */
+  temper?: "bold" | "steady" | "shy";
+  ordersToday?: number;
 }): string[] {
   const { raw, order, voice, band } = params;
   const plan = voice.plan;
@@ -149,6 +174,18 @@ export function arkOrderPromptLines(params: {
     to: raw.place,
     habitat: raw.biome,
     at: order.target?.name ?? order.target_kind,
+    // (lane SERVER-MENTIONS) the one animal they mentioned: its public name and kind (never a person, a username or an id)
+    ...(raw.target_animal
+      ? {
+        that_animal: {
+          name: raw.target_animal.name ?? undefined,
+          kind: raw.target_animal.kindName ?? order.target?.name,
+          in_your_part_of_the_land: raw.target_animal.near,
+          // (lane ORDER-DISTANCE: how far it really is, in an animal's words, where it lives, and whether you can get there now)
+          ...(raw.target_animal.reach ? reachWords(raw.target_animal.reach) : {}),
+        },
+      }
+      : {}),
     warning: order.claim ? { danger: true, named: order.claim.predator ? (resolveKind(order.claim.predator, null)?.name ?? order.claim.predator) : undefined } : undefined,
   };
   const will = voice.decision === "accept" || voice.decision === "partial" || voice.decision === "own_way"
@@ -157,7 +194,7 @@ export function arkOrderPromptLines(params: {
       times: plan.count > 1 || plan.asked > 1 ? plan.count : undefined,
       stop_after: plan.give_up_at ?? undefined,
       go_to: plan.place,
-      toward: plan.target,
+      toward: raw.target_animal && plan.target_animal_id ? (raw.target_animal.name ?? plan.target) : plan.target,
       how: plan.kind === "turn_back" ? "go to the first sign of danger and turn back" : plan.kind === "display" ? plan.display : undefined,
       ends_with: plan.beat,
       // (lane F-BEFRIEND: it goes and says hello; whether the other animal wants to be friends is the other animal's to say, later.)
@@ -178,12 +215,35 @@ export function arkOrderPromptLines(params: {
     you_sense_the_danger_yourself: order.claim ? params.sensed : undefined,
     your_group_near: order.claim && params.believed ? params.groupNear : undefined,
     the_ark_did_not_take_it: voice.notTaken,
+    your_temperament: params.temper,
+    their_orders_to_you_today: params.temper && (params.ordersToday ?? 0) >= 2 ? params.ordersToday : undefined,
   };
   return [
     `ark_order — they asked you to do something on the Ark, and your own judgement has already settled it: the Ark acts it out now, with no button for them to press, so never offer it or ask them to confirm it. The settled decision, as data: ${
       JSON.stringify(data)
-    }. Say it the way you would, in your own voice and your own words, in one or two sentences (more only if they also asked or said something else): what you will do, or will not, and why in your own terms, from how your kind lives and how you are right now, never from these codes. Never claim more than "you_will": if it is less than they asked (stop_after), say you will stop there and why (dizzy, tired, bored) the way you would feel it; if the decision is refuse or cannot, you do not do it and you do not promise it later; if it is own_way, say what you do instead; if the_ark_did_not_take_it is set, say honestly that it cannot happen right now. Never a stage direction: no asterisks or italics, no "Spinning." as if it had happened, no sound effects; you are telling them, not performing it in the chat. Never mention numbers, scores, trust, rules, the engine or the reason codes. If "why" holds doesnt_trust or not_again, you no longer take their word or their warnings lightly: let it show plainly, without scolding or insulting them. If "why" holds no_such_danger, what they warned you of could not reach or hurt you where you live (the next code says why: it never comes near your kind, it lives somewhere else, or it could do you no harm): say from your own life and body that you are not afraid of that here, gently and never as a lesson, and do not warn anyone. If it holds judged_dangerous, say the danger from your own knowledge of your kind (what a bear, the cold or the heat would do to you). A warning you believe is one you act on: you tell your group.`,
+    }. Say it the way you would, in your own voice and your own words, in one or two sentences (more only if they also asked or said something else): what you will do, or will not, and why in your own terms, from how your kind lives and how you are right now, never from these codes. It has not happened yet: the Ark acts it out after this message, and the card under your words shows them what really happened. So say it as what you are about to do (for example, I'll go and look for something to eat), never as if it were already done and never how it turned out: no "I caught", "I found", "I ate", "I snatched", "I got there", and never invent what you find, catch or see on the way. Never claim more than "you_will": if it is less than they asked (stop_after), say you will stop there and why (dizzy, tired, bored) the way you would feel it; if the decision is refuse or cannot, you do not do it and you do not promise it later; if it is own_way, say what you do instead; if the_ark_did_not_take_it is set, say honestly that it cannot happen right now. Never a stage direction: no asterisks or italics, no "Spinning." as if it had happened, no sound effects; you are telling them, not performing it in the chat. Never mention numbers, scores, trust, rules, the engine or the reason codes. If "why" holds doesnt_trust or not_again, you no longer take their word or their warnings lightly: let it show plainly, without scolding or insulting them. If "why" holds no_such_danger, what they warned you of could not reach or hurt you where you live (the next code says why: it never comes near your kind, it lives somewhere else, or it could do you no harm): say from your own life and body that you are not afraid of that here, gently and never as a lesson, and do not warn anyone. If it holds judged_dangerous, say the danger from your own knowledge of your kind (what a bear, the cold or the heat would do to you). A warning you believe is one you act on: you tell your group.${
+      raw.target_animal
+        ? " They asked it about one animal they mentioned (that_animal): call it by its name as given there (never the @tag), from what your kind feels toward its kind; whether it is a friend or a stranger, and what it does back, is for it and the Ark to decide, so never claim how it will answer. Never mention a person, a username or an id." +
+          (raw.target_animal.reach
+            ? " that_animal also says how far away it really is (how_far) and where it lives (lives_by: its part of the land and the ground there). If you_go_over_there_first is set and you will do it, say plainly that you will head over to it where it lives and then do it (for example, I'll head over to the duck by the river), in your own words, never a distance in numbers. If too_far_for_you_to_get_to is set, it is farther than you can get to now: say so honestly in your own terms from how far it is and how your kind gets about, and do not promise to go later."
+            : "")
+        : ""
+    }${
+      params.temper
+        ? " Let your_temperament show in HOW you say it, never in what you decide: bold is sure of itself and a little cheeky, steady is plain and calm, shy is a little hesitant but willing. If their_orders_to_you_today is there, you may notice it lightly (not a complaint). Never promise how it will turn out: you do not know yet."
+        : ""
+    }`,
   ];
+}
+
+/// (lane ORDER-DISTANCE) The measured distance as the prompt's data: words only, never metres (the reply is the model's own words).
+function reachWords(r: import("./reach").MentionReach): Record<string, unknown> {
+  return {
+    how_far: r.words.replace(/_/g, " "),
+    lives_by: [r.place, r.zone].filter((x): x is string => !!x).map((x) => x.replace(/_/g, " ")).join(", ") || undefined,
+    ...(r.ok && r.walk_m > 0 ? { you_go_over_there_first: true } : {}),
+    ...(!r.ok ? { too_far_for_you_to_get_to: true } : {}),
+  };
 }
 
 /// A turn with Orders on in which nothing was ordered (a question, a story, "what can I ask you?"): `ark_no_acting`'s
@@ -208,6 +268,8 @@ export type OrderTurn = {
   note: { act: string; decision: string; reasons: string[]; from: string; engine: boolean; put: string };
   /// After the response: the judge's own trust change, once (never when the put was a replay or did not happen).
   commit: () => Promise<void>;
+  /// (lane ARK-AWARE) Judges another order for the same animal in the same state, nothing written (counter-offers: would it do THAT?).
+  judgeAlso: (raw: RawOrder) => Decision;
 };
 
 /// Judges one order and writes it. Null when the animal cannot be judged at all (no row for its kind): then nothing is
@@ -226,18 +288,26 @@ export async function runOrderTurn(params: {
   now: Date;
   /// The most the write may be waited for.
   putTimeoutMs?: number;
+  /// (lane ARK-AWARE) The person talked it round after a refusal (ark-aware/negotiate.ts coaxNudge): judged with that nudge.
+  coax?: Order["coax"];
 }): Promise<OrderTurn | null> {
   const { raw, vocabulary, facts, state } = params;
   if (!facts.animalId || facts.status !== "alive") return null;
   const profile: AnimalProfile = { ...vocabulary.profile, animalId: facts.animalId };
   const animal = animalStateOf(facts, profile.species.zone, params.awake, params.now);
-  const order = buildOrder(raw, animal.zone);
+  const order: Order = params.coax ? { ...buildOrder(raw, animal.zone), coax: params.coax } : buildOrder(raw, animal.zone);
   const decision = judgeOrder(order, profile, animal, state.trust, state.recent, state.arkDay);
   const requestId = await orderRequestId(params.turnRequestId);
   const put = await Promise.race<PutResult>([
     putOrder(params.admin, { userId: params.userId, captureId: params.captureId, requestId, order, decision, rawVerb: raw.verb }),
     new Promise<PutResult>((resolve) => setTimeout(() => resolve({ ok: false, code: "error", reason: "timeout" }), params.putTimeoutMs ?? 1500)),
   ]);
+  // (lane ORDER-EXPERIENCE) The moment it was asked, kept beside a new order for its card (the database keeps it only while the story
+  // switch is on for this person). Best effort and short: the turn's cards are read at `done`, long after this.
+  const moment = orderMomentOf(facts.animalId, animal);
+  const storyOn = put.ok && !put.replay
+    ? await putOrderMoment(params.admin, { userId: params.userId, captureId: params.captureId, requestId, moment })
+    : false;
   const voice = voiceDecisionOf(decision, put);
   const lines = arkOrderPromptLines({
     raw,
@@ -248,6 +318,7 @@ export async function runOrderTurn(params: {
     believed: decision.believed,
     sensed: decision.trust.pending_claim?.sensed,
     groupNear: animal.group_n,
+    ...(storyOn ? { temper: moment.temper, ordersToday: state.recent.orders_today } : {}),
   });
   return {
     order,
@@ -263,6 +334,7 @@ export async function runOrderTurn(params: {
       engine: voice.plan.engine === true,
       put: put.ok ? (put.replay ? "replay" : "ok") : `${put.code}/${put.reason}`,
     },
+    judgeAlso: (other: RawOrder) => judgeOrder(buildOrder(other, animal.zone), profile, animal, state.trust, state.recent, state.arkDay),
     commit: async () => {
       if (put.ok && !put.replay) {
         await applyJudgeTrust(params.admin, {

@@ -39,7 +39,10 @@ test("embed: the top overlays keep clear of the safe area and the host's top ins
 test("embed: the foot overlays (the log, the reset button) keep clear of the home indicator and the host's bottom inset", () => {
     const log = readFileSync("src/ark-scene/live/log-view.ts", "utf8");
     assert.ok(BOTTOM.test(log.match(/ARK_BOTTOM_CLEAR = "[^"]*"/)?.[0] ?? ""));
-    assert.ok(/bottom: ARK_BOTTOM_CLEAR/.test(log));
+    // (The log's foot is that clear plus the guide bar's height (0 where there is none: the embed has none): `arkLogBottom`.)
+    assert.ok(/bottom: arkLogBottom\(false\)/.test(log));
+    const layout = readFileSync("src/lib/ark-guide-bar-layout.ts", "utf8");
+    assert.ok(BOTTOM.test(layout.match(/const clear = "[^"]*"/)?.[0] ?? ""), "the log's foot keeps clear of the home indicator and the host's inset");
     assert.ok(/insetInlineStart: "12px"/.test(log), "the start side, logical: right in right-to-left");
     const ui = readFileSync("src/ark-scene/runtime/ui.ts", "utf8");
     assert.ok(BOTTOM.test(ui.match(/RESET_BOTTOM = "[^"]*"/)?.[0] ?? ""));

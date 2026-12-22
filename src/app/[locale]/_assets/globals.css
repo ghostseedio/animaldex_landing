@@ -648,8 +648,13 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
    panel         tables, diagram panels, a special section's inner blocks,
                  the debate roster rows, the call transcript box
    card          picker cards, tiles, sidebar hover rows, sheet top corners
+   inline        a card inside the conversation and the picture in it: the Ark's
+                 order, replay, story and circle cards, the return stack, the
+                 step, Trial and Warmup cards, an Ark snap's frame (cards polish,
+                 2026-12-18: the cards were too round next to the rest of the app;
+                 10, the same as Android's AnimalDexShapes.Inline)
    Every avatar and icon button is a circle (rounded-full on a square).
-   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card.
+   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card / -inline.
    The guard test (src/lib/app-design-guards.test.ts) allows nothing else
    in the chat, Talk, debates and Companions folders.
    ========================================================================== */
@@ -660,6 +665,7 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     --r-bubble-tight: 6px;
     --r-panel: 14px;
     --r-card: 16px;
+    --r-inline: 10px;
     /* The state-change curve (DECISIONS section 3): 200–280 ms, never linear. */
     --ease-spring: cubic-bezier(.2, .8, .2, 1);
 }
@@ -675,6 +681,29 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 
 @media (prefers-reduced-motion: reduce) {
     .rows-in { animation: none; }
+}
+
+/* The chat's side menu (cards polish, 2026-12-18): it slides out of the left edge, its scrim and the search field fade in;
+   reduced motion shows them at once. */
+@keyframes sideMenuIn {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+}
+@keyframes sideMenuFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes sideMenuSearchIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.side-menu-in { animation: sideMenuIn 240ms var(--ease-spring) both; }
+.side-menu-scrim-in { animation: sideMenuFade 200ms ease-out both; }
+.side-menu-search-in { animation: sideMenuSearchIn 180ms var(--ease-spring) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .side-menu-in, .side-menu-scrim-in, .side-menu-search-in { animation: none; }
 }
 
 /* /ark's island switch over the world (decision 239): on a phone the islands' names keep the room and their counts
@@ -706,6 +735,16 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 .ark-load-sheen { background: rgba(200, 250, 99, 0.2); }
 
 [data-ark-loading] [data-ark-runtime="loading"] { opacity: 0 !important; }
+/* And the live log (its LIVE chip stands in the same corner as the loading card's phone capsule: one lay on the other
+   until the opening animals were in). It comes back when the card goes. */
+[data-ark-loading] [data-ark-live="log"] { opacity: 0 !important; pointer-events: none; }
+
+/* The Ark's immersive full screen (an iPhone's Safari, where no element can go full screen: the world is fixed over
+   the page at z-80). The chat's panel, its bar and the "Asleep" notice are drawn on the page's body, under it: Talk
+   opened the chat behind the world. Above it while the world is immersive (FABLE-UX-PERF, 2026-12-22). */
+body:has([data-ark-full="immersive"]) [data-testid="ark-talk-panel"] { z-index: 82; }
+body:has([data-ark-full="immersive"]) .ark-talk-bar { z-index: 81; }
+body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"]) { z-index: 83; }
 
 /* The Talk front door's "to" line: a new animal fades in over 180 ms when
    the suggestion or a Change tap picks it (talk front door SPEC 4.3). */
@@ -1143,4 +1182,27 @@ video[src*="capture-images"],
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+}
+
+/* The Collection's pinned search and filters row (the owner, 2026-12-18, as iOS's pinned Liquid Glass bar): the grid scrolls under a
+   frosted band, the search and the controls are glass capsules. Reduce Transparency, a browser without backdrop-filter keep a solid
+   surface; the light theme has its own tints. */
+.collection-glass-bar {
+    background: linear-gradient(to bottom, rgb(var(--c-canvas-950) / 0.8), rgb(var(--c-canvas-950) / 0.62));
+}
+.collection-glass-control {
+    background: rgb(255 255 255 / 0.08);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+:root[data-theme="light"] .collection-glass-control {
+    background: rgb(0 0 0 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+@media (prefers-reduced-transparency: reduce) {
+    .collection-glass-bar { background: rgb(var(--c-canvas-950)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .collection-glass-control { background: rgb(40 44 42); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    :root[data-theme="light"] .collection-glass-control { background: rgb(228 231 226); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .collection-glass-bar { background: rgb(var(--c-canvas-950) / 0.96); }
 }

@@ -83,7 +83,8 @@ test("arkSnapPrompt: the real ids and state, the rules, and nothing without an o
   assertStringIncludes(text, "in any words or language: send one, always");
   assertStringIncludes(text, "This is your hello");
   // 40 minutes old is not fresh: a hello takes a new one.
-  assertStringIncludes(text, "hang on, I'll snap you one");
+  assertStringIncludes(text, "hang on, I'll show you where I am");
+  assert(!text.includes("snap you one"), "never promises a photo of it (SNAP-ROBUST)");
   assertEquals(old.allowed, { ...both, pov: null, clip: null, events: [] });
   // A 5-minute-old still: no request offered.
   // A reply at the start: a greeting in their message gets the fresh still; later replies get no greeting rule.
@@ -128,7 +129,10 @@ test("arkSnapPrompt: a short film (clip) when something is happening", () => {
   const turn = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, clipId: CLIP });
   const text = turn.lines.join("\n");
   assertStringIncludes(text, fence({ request: CLIP, kind: "clip" }));
-  assertStringIncludes(text, "when they ask to see you move or for a video");
+  // ARK-CLIPS (owner 2026-12-19): sent when asked for a video or what it is doing; offered (never sent) at a real moment.
+  const flat = text.replace(/\n\s+/g, " ");
+  assertStringIncludes(flat, "Send it, always, when they ask for a video, a clip or a film, to film you, to see you move, or to see what you are doing right now");
+  assertStringIncludes(flat, "Worth offering (ask first, as above; never sent unasked)");
   assertEquals(turn.allowed.clip, CLIP);
   const seen: string[] = [];
   const reply = `Watch this.\n${fence({ request: CLIP, kind: "clip" })}`;
@@ -164,7 +168,7 @@ test("arkSnapPrompt: the recorded events a film can replay, and the offer rule",
   assertStringIncludes(text, "139119: you caught and ate a Field Mouse, 20 hours ago");
   assertStringIncludes(text, '"event":"139119"');
   const flat = text.replace(/\s+/g, " ");
-  assertStringIncludes(flat, "offer it in a few words instead");
+  assertStringIncludes(flat, "then offer that event's film (ask first, as above)");
   assertStringIncludes(flat, "it shows it better than words");
   assertStringIncludes(text, "always comes LAST");
   // Showing beats telling, and the words with any picture are its caption.
@@ -202,7 +206,9 @@ test("filterArkSnapFences: one offered fence passes; others, made-up ids and unc
   const seen: string[] = [];
   assertEquals(filterArkSnapFences(asked, both, true, (f) => seen.push(`${f.kind}:${f.id}`)), `Hang on, taking one now!\n\n${fence({ request: REQ })}`);
   assertEquals(seen, [`request:${REQ}`]);
-  assertEquals(filterArkSnapFences(asked, { snap: ID, request: null }, true), "Hang on, taking one now!");
+  // SNAP-FIX: a new photo asked for when its still is from the last few minutes: that still, never a broken promise.
+  assertEquals(filterArkSnapFences(asked, { snap: ID, request: null }, true), `Hang on, taking one now!\n${fence({ snap: ID })}`);
+  assertEquals(filterArkSnapFences(asked, { snap: null, request: null }, true), "Hang on, taking one now!");
   // At most one block a reply, of either form.
   const twice = `a\n${fence({ snap: ID })}\nb\n${fence({ request: REQ })}\nc`;
   assertEquals(filterArkSnapFences(twice, both, true), `a\n${fence({ snap: ID })}\nb\nc`);
@@ -252,4 +258,69 @@ test("arkSnapFilteredSource: the stream a client gets, and the request written o
   // The request goes last, after all the words.
   assertEquals(got, `Sure, one sec!\n\n\nThere.\n\n${fence({ request: REQ })}`);
   assertEquals(requests, [`self:${REQ}`]);
+});
+
+test("filterArkSnapFences (SNAP-FIX): a promised picture keeps its block; a made-up request id is this turn's", () => {
+  const allowed = { snap: ID, request: REQ, pov: POV, clip: CLIP, events: ["139119"] };
+  const seen: string[] = [];
+  // A made-up or cut-off id: the request offered for its kind goes out (and is written).
+  assertEquals(
+    filterArkSnapFences(`One sec!\n${fence({ request: "<uuid>" })}`, allowed, true, (f) => seen.push(`${f.kind}:${f.id}`)),
+    `One sec!\n\n${fence({ request: REQ })}`,
+  );
+  assertEquals(filterArkSnapFences(`Look.\n${fence({ request: OTHER, kind: "pov" })}`, allowed, true, (f) => seen.push(`${f.kind}:${f.id}`)), `Look.\n\n${fence({ request: POV, kind: "pov" })}`);
+  assertEquals(seen, [`request:${REQ}`, `pov:${POV}`]);
+  // Napping (no still of it may go, none may be taken): a request for one is its view.
+  assertEquals(filterArkSnapFences(`Here.\n${fence({ request: OTHER })}`, { snap: null, request: null, pov: POV }, true), `Here.\n\n${fence({ request: POV, kind: "pov" })}`);
+  // Still taken out: an offered id under another kind, a replay not offered, a ready still with a wrong id.
+  assertEquals(filterArkSnapFences(`a\n${fence({ request: CLIP, kind: "pov" })}`, allowed, true), "a");
+  assertEquals(filterArkSnapFences(`a\n${fence({ request: OTHER, kind: "clip", event: "1" })}`, allowed, true), "a");
+  assertEquals(filterArkSnapFences(`a\n${fence({ snap: OTHER })}`, allowed, true), "a");
+});
+
+test("arkSnapPrompt (SNAP-FIX): on a call the block is allowed and never spoken", () => {
+  const call = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, call: true }).lines.join("\n");
+  assertStringIncludes(call, "You are on a voice call");
+  assert(!arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ }).lines.join("\n").includes("voice call"));
+});
+
+test("SNAP-ROBUST: a still that is not a plain photo of it says what it shows; a portrait is never its latest photo", () => {
+    const den = parseArkSnapOffer({on: true, snap: {...SNAP, minutes: 5, state: {...SNAP.state, sight: {light: "night", shown: "den"}}}})!;
+    assertEquals(den.snap?.state.shown, "den");
+    const text = arkSnapPrompt(den, {greeting: false, sent: false, requestId: REQ}).lines.join("\n");
+    assertStringIncludes(text, '"it_shows":"the way into your burrow or den: you are inside it, out of sight"');
+    assertStringIncludes(text, fence({snap: ID}));
+    const portrait = parseArkSnapOffer({on: true, snap: {...SNAP, minutes: 5, state: {...SNAP.state, sight: {light: "day", shown: "portrait"}}}})!;
+    const turn = arkSnapPrompt(portrait, {greeting: false, sent: false, requestId: REQ});
+    assertEquals(turn.allowed.snap, null);
+    assertEquals(turn.allowed.request, REQ);
+    assertEquals(parseArkSnapOffer({on: true, snap: {...SNAP, state: {...SNAP.state, sight: {shown: "selfie"}}}})?.snap?.state.shown, null);
+});
+
+// LEVEL-PERKS (owner 2026-12-19; migration 20270241100000): the card's level sets the films and new photos a day.
+test("LEVEL-PERKS: the day's films and photos; used up, none is offered (a ready still stays); no media, as before", () => {
+  const media = (films: number, photos: number) => ({ level: 23, films_day: 4, photos_day: 14, films_left: films, photos_left: photos });
+  const offer = parseArkSnapOffer({ ...ROW, media: media(2, 5) })!;
+  assertEquals(offer.media, { level: 23, filmsDay: 4, photosDay: 14, filmsLeft: 2, photosLeft: 5 });
+  assertEquals(parseArkSnapOffer({ ...ROW, media: { level: 3 } })!.media, undefined, "a broken media reads as none");
+  const turn = { greeting: false, sent: false, requestId: REQ, povId: POV, clipId: CLIP };
+  const plain = arkSnapPrompt(parseArkSnapOffer(ROW), turn);
+  const left = arkSnapPrompt(offer, turn);
+  assertEquals(left.lines, plain.lines, "with some left: the very same lines");
+  assertEquals(left.allowed, plain.allowed);
+  const noFilms = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 5) }), turn);
+  assertEquals(noFilms.allowed.clip, null);
+  assertEquals(noFilms.allowed.request, REQ);
+  assert(!noFilms.lines.join("\n").includes(CLIP));
+  assertStringIncludes(noFilms.lines.join("\n"), "all the films you can today (4)");
+  const none = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 0) }), turn);
+  assertEquals(none.allowed, { snap: ID, request: null, pov: null, clip: null, events: [] });
+  const text = none.lines.join("\n");
+  assert(!text.includes(REQ) && !text.includes(POV) && !text.includes(CLIP), "no new photo or film offered");
+  assertStringIncludes(text, fence({ snap: ID }));
+  assertStringIncludes(text, "all the new photos and films you can today (14 photos, 4 films)");
+  // A hello with no fresh still and nothing left: no selfie is forced (no request to make).
+  const hello = arkSnapPrompt(parseArkSnapOffer({ ...ROW, media: media(0, 0) }), { ...turn, greeting: true, selfie: true });
+  assertEquals(hello.ensure, null);
+  assertEquals(arkSnapPrompt(parseArkSnapOffer(ROW), { ...turn, greeting: true, selfie: true }).ensure, { kind: "request", id: REQ });
 });

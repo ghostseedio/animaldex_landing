@@ -1,0 +1,62 @@
+/**
+ * VOICE-CONTROL (owner 2026-12-22, the FABLE-VOICE-CONTROL audit): why a voice call's turn got no answer, in the chat's own words.
+ *
+ * A call turn is an ordinary chat turn sent behind the call screen. When it failed (the day's messages or Credits used up, offline, a
+ * timeout, the model down) the chat behind wrote the reason under their message, the call saw only "no answer" and went back to
+ * "Listening", and every next thing said failed the same way with nothing on the screen saying so. This finds that failed reply and
+ * words it as the chat does, so the call can say it.
+ *
+ * Pure, and loaded with the call screen only (nothing of it is in a page's first JS).
+ */
+import type {AskFailureKind, AskLimitNotice, AskMessage, AskThreads} from "@/lib/ask-animaldex/thread";
+
+/** The chat's words this reads (a part of the drawer's labels; none given: the stored English stands in). */
+export type CallFailureLabels = Partial<Record<
+    | "failedLimitAnon" | "failedLimitSignedIn" | "failedLimitPro" | "failedNoCredits"
+    | "errorUnavailable" | "errorEmpty" | "errorOffline" | "errorTimeout" | "errorNetwork" | "errorGeneric",
+    string
+>>;
+
+const LIMIT_LABEL: Record<AskLimitNotice, keyof CallFailureLabels> = {
+    anon: "failedLimitAnon",
+    free: "failedLimitSignedIn",
+    pro: "failedLimitPro",
+    credits: "failedNoCredits"
+};
+
+const FAILURE_LABEL: Partial<Record<AskFailureKind, keyof CallFailureLabels>> = {
+    unavailable: "errorUnavailable",
+    empty: "errorEmpty",
+    offline: "errorOffline",
+    timeout: "errorTimeout",
+    network: "errorNetwork",
+    generic: "errorGeneric"
+};
+
+/** The reply that failed since `sinceMs` (the moment the call sent the turn): the last message of a thread, the animal's, failed. */
+export function failedTurnSince(threads: AskThreads, sinceMs: number): AskMessage | null {
+    let found: AskMessage | null = null;
+    for (const messages of Object.values(threads)) {
+        const last = messages[messages.length - 1];
+        if (!last || last.role !== "assistant" || last.status !== "failed") continue;
+        const at = Date.parse(last.createdAt);
+        // (A second of grace: the placeholder is made just as the turn is sent.)
+        if (!Number.isFinite(at) || at < sinceMs - 1_000) continue;
+        if (!found || at > Date.parse(found.createdAt)) found = last;
+    }
+    return found;
+}
+
+/**
+ * What the call says for it. `ends`: the day's limit (or no Credits left): nothing more can be asked by voice either, so the call
+ * stops listening and "Type instead" shows the chat, where the way forward is. Any other failure is said and the call listens on.
+ */
+export function callTurnFailureOf(message: AskMessage, labels: CallFailureLabels | null | undefined): {message: string; ends: boolean} {
+    if (message.limitNotice) {
+        return {message: labels?.[LIMIT_LABEL[message.limitNotice]] || message.text, ends: true};
+    }
+    // Asleep: the Ark's own word for it is the reply's text, and nothing more can be said to it until it wakes.
+    if (message.failureKind === "asleep") return {message: message.text, ends: true};
+    const label = message.failureKind ? FAILURE_LABEL[message.failureKind] : undefined;
+    return {message: (label ? labels?.[label] : null) || message.text, ends: false};
+}

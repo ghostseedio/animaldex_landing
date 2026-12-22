@@ -8,6 +8,7 @@ import {useAppLocale, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
 import {arkLivesStore} from "@/components/ark/ark-life-tag";
 import {useCardXp} from "@/components/card-level/use-card-level";
+import {useCardLevelSeen} from "@/components/card-level/use-card-level-seen";
 import {LEVEL_NEON, levelProgress, levelRing, type LevelRowId} from "@/lib/card-level";
 import {fillPluralWords} from "@/lib/plural-words";
 
@@ -115,6 +116,8 @@ export default function LevelChip({captureId, xp, own, name, kind = "", compact 
     const lifeWords = useArkLifeWords();
     const locale = useAppLocale();
     const shownXp = useCardXp(captureId, xp);
+    // LEVEL-PERKS: an own card's level is seen here (the level-up moment rises once when it goes up).
+    useCardLevelSeen(captureId, shownXp, own);
     const [open, setOpen] = useState(autoOpen);
     useEffect(() => {
         if (autoOpen) onAutoOpened?.();

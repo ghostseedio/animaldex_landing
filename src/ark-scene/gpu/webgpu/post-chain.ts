@@ -23,7 +23,7 @@ import {bloom} from "three/examples/jsm/tsl/display/BloomNode.js";
 import {fxaa} from "three/examples/jsm/tsl/display/FXAANode.js";
 import {smaa} from "three/examples/jsm/tsl/display/SMAANode.js";
 import {gpuService, registerGpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/gpu/ports";
-import {DOF_MAX_SHARE, type PhotoFocus} from "@/ark-scene/photo-post";
+import {DOF_MAX_SHARE, PHOTO_FOCUS_NEAREST, type PhotoFocus} from "@/ark-scene/photo-post";
 
 type N = ShaderNodeObject<Node>;
 type T = ShaderNodeObject<TextureNode>;
@@ -202,7 +202,7 @@ class ArkNodePost implements NodePostChain {
     }
 
     setPhotoFocus(focus: PhotoFocus) {
-        this.focus.value = Math.max(focus.distance, 0.05);
+        this.focus.value = Math.max(focus.distance, PHOTO_FOCUS_NEAREST);
         this.aperture.value = Math.min(Math.max(focus.aperture, 0), 1);
     }
 

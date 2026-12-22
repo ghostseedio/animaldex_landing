@@ -160,39 +160,74 @@ export function formatVarietyLine(replies: string[], kind: TurnKind | null, rich
         "plain talk, or the one structure this answer really needs. Never the same skeleton twice in a row.";
 }
 
+/// The form an example took in a reply, by its layout alone (CHAT-TUNE, owner 2026-12-19: the 'For example,' block was always the same
+/// three 'A → B' lines): arrows (a ```text fence of lines joined by arrows or marked ✓ ✗), a boxed diagram, a table, numbered
+/// steps, a real chart, or prose (a scene, a before and after, a comparison or an analogy said in words). No words are read.
+export type ExampleForm = "arrows" | "diagram" | "table" | "steps" | "chart" | "prose";
+
+export function exampleFormOf(text: string): ExampleForm {
+    if (/```animaldex-(?:datachart|chart)/.test(text)) return "chart";
+    if (/```text/.test(text)) return onlyTinySketches(text) ? "arrows" : "diagram";
+    if (/^\|.+\|\s*$/m.test(text)) return "table";
+    if (/^\s*\d+\.\s/m.test(text)) return "steps";
+    return "prose";
+}
+
+const FORM_WORDS: Record<ExampleForm, string> = {
+    arrows: "drawn as short lines joined by arrows",
+    diagram: "drawn as a boxed diagram",
+    table: "set out in a table",
+    steps: "told as numbered steps",
+    chart: "shown as a chart",
+    prose: "told in plain words",
+};
+
 /// A build that draws rich answers (owner, 2026-12-14: ideas explained visually
-/// again): a problem, a decision or a how or why may have a tiny drawing for
-/// its 'For example,' or 'Why' paragraph (animalRichFormatRules). The rule alone
-/// was read as optional (0 of 6 real advice and how/why messages drew one), so
-/// the turn says it again, next to the question. Never for small talk, a crisis
-/// or an idea (an idea has its own line above); the animal judges the rest.
+/// again): a problem, a decision or a how or why has an example whose FORM fits
+/// what it shows (CHAT-TUNE, owner 2026-12-19: it was always three 'A → B' lines):
+/// a tiny scene, a before and after, numbered steps, a comparison or mini table,
+/// an analogy, arrow lines for a cause and its effect, or a real chart, and not
+/// the form the last example had. The rule alone was read as optional (0 of 6 real
+/// advice and how/why messages drew one), so the turn says it again, next to the
+/// question. Never for small talk, a crisis or an idea (an idea has its own line
+/// above); the animal judges the rest.
 ///
 /// `sensitive` is the turn read's flag for a topic that touches health, grief,
 /// mental health, abuse, money, faith or politics. It cannot tell a calm "how do
 /// I handle my father" from a child telling about bullies (the same flags), so it
 /// does not remove the line: it puts the animal's own check first. `columns` is
-/// the reply column's width (askRichColumns), so the sketch's lines fit it.
+/// the reply column's width (askRichColumns), so a fenced example's lines fit it.
+/// `replies`: the animal's recent replies, oldest first; the last one's example form is not repeated.
 export function sketchLine(
     kind: TurnKind | null,
     depth: "light" | "full" | null,
     rich: boolean,
     sensitive = false,
-    columns = 36
+    columns = 36,
+    replies: string[] = [],
 ): string | null {
     if (!rich || depth === "light" || kind === "crisis" || kind === "idea") return null;
     if (kind === "chat" && depth !== "full") return null;
     const limit = Math.max(16, columns - 6);
-    const how = "write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you " +
-        "could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most " + limit +
-        " characters (the screen is " + columns + " wide), so count them. Take the lines from what they asked, never from " +
-        "the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer.";
+    const last = replies.length > 0 ? exampleFormOf(replies[replies.length - 1]) : null;
+    const again = last && last !== "prose"
+        ? ` Your last reply's example was ${FORM_WORDS[last]}: this one takes a different form.`
+        : "";
+    const how = "write 'For example,' and then give it the one form that shows THIS example best: a tiny scene in one or two " +
+        "sentences, a before and after in two short lines, a numbered sequence of two to four steps, a comparison or a mini table " +
+        "(at most 2 columns, 3 rows), a one-line analogy from their everyday life, a cause and its effect as two to four short " +
+        "lines joined by arrows in a ```text fence (no box, no title), or a chart_options chart when its numbers make the point. " +
+        "Choose by what the example is, never by habit." + again + " A ```text fence is narrow. Each line at most " + limit +
+        " characters (the screen is " + columns + " wide), so count them. Take every word from what they asked, never from a " +
+        "sample in your rules. The example takes the place of the sentences that would have told it, so the reply gets no longer, " +
+        "and it stays five-year-old clear.";
     if (sensitive) {
-        return "this_reply_sketch — their message touches something sensitive, so check first. If they are upset, scared, " +
-            "grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), draw nothing: keep it plain and gentle. " +
-            "If they are calm and asking what to do, make your 'For example,' paragraph a tiny drawing: " + how;
+        return "this_reply_example — their message touches something sensitive, so check first. If they are upset, scared, " +
+            "grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), give no example in a special form: keep it plain and gentle. " +
+            "If they are calm and asking what to do, " + how;
     }
-    return "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: " +
-        how + " Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.";
+    return "this_reply_example — this answer is clearer shown than told, so " + how +
+        " Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.";
 }
 
 // ---------------------------------------------------------------------------
@@ -381,7 +416,7 @@ export function turnGuideLines(params: {
     }
     const shape = formatVarietyLine(params.replies, params.kind, params.rich === true);
     if (shape) lines.push(shape);
-    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true, params.columns);
+    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true, params.columns, params.replies);
     if (sketch) lines.push(sketch);
     const preference = params.memory ? preferenceLine(answerPreferences(params.memory)) : null;
     if (preference) lines.push(preference);

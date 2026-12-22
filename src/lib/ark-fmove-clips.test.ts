@@ -8,7 +8,7 @@ import type {RigModel} from "@/ark-scene/rig-player";
 
 /**
  * ANIM-PORT: the Roblox game's attack moves (F-moves) on the web rigs, as an additive overlay beside the v3 rig set
- * (`fmove-clips.json`, made by AnimalDex scripts/talking-models/rig/fmoves_ship.py). Behind a scene switch, default off.
+ * (`fmove-clips.json`, made by AnimalDex scripts/talking-models/rig/fmoves_ship.py). Behind a scene switch, default on since 2026-12-19 (`?fmoves=0` turns it off).
  */
 
 const FILE = "0123456789ab.fmove.bin";
@@ -62,19 +62,30 @@ test("the overlay's read: v3 and v6 rigs, fm_ names only, every clip inside its 
     assert.equal(decodeFmoveClips(null), null);
 });
 
-test("the switch is off by default; on only when asked", () => {
-    const g = globalThis as {__arkFmoves?: boolean};
+test("the switch is on by default; ?fmoves=0 turns it off, and __arkFmoves wins over the address", () => {
+    const g = globalThis as {__arkFmoves?: boolean; location?: {search?: string}};
     const was = g.__arkFmoves;
+    const wasLocation = g.location;
     try {
         delete g.__arkFmoves;
-        assert.equal(arkFmovesOn(), false);
-        g.__arkFmoves = true;
+        g.location = undefined;
+        assert.equal(arkFmovesOn(), true, "no address: on");
+        g.location = {search: ""};
         assert.equal(arkFmovesOn(), true);
+        g.location = {search: "?fmoves=0"};
+        assert.equal(arkFmovesOn(), false, "?fmoves=0 turns it off");
+        g.location = {search: "?fmoves=1"};
+        assert.equal(arkFmovesOn(), true);
+        g.__arkFmoves = true;
+        g.location = {search: "?fmoves=0"};
+        assert.equal(arkFmovesOn(), true, "the page's own switch wins");
         g.__arkFmoves = false;
+        g.location = {search: ""};
         assert.equal(arkFmovesOn(), false);
     } finally {
         if (was === undefined) delete g.__arkFmoves;
         else g.__arkFmoves = was;
+        g.location = wasLocation;
     }
 });
 

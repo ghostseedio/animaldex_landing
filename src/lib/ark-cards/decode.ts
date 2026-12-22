@@ -6,6 +6,7 @@
  * every string in the reader's language, so nothing here translates.
  */
 
+import {decodeArkSnap} from "@/lib/ark-snap";
 import type {
     ArkBeat,
     ArkCard,
@@ -19,10 +20,19 @@ import type {
     ArkNeedItem,
     ArkNeedKey,
     ArkOrderCard,
+    ArkOrderDeal,
+    ArkOrderEta,
+    ArkOrderLive,
+    ArkOrderMoment,
+    ArkOrderNotify,
+    ArkOrderPhoto,
     ArkOrderResult,
+    ArkPeril,
     ArkReplay,
     ArkStackItem,
     ArkStoryCard,
+    ArkStoryChips,
+    ArkStoryItem,
     ArkStrength,
     ArkTrackStep
 } from "@/lib/ark-cards/types";
@@ -61,7 +71,7 @@ function list(value: unknown, max: number): unknown[] {
     return Array.isArray(value) ? value.slice(0, max) : [];
 }
 
-const ACTION_TYPES = new Set(["open_ark", "play_replay", "share_replay", "send_message", "let_decide", "open_circle", "open_animal", "talk", "open_url"]);
+const ACTION_TYPES = new Set(["open_ark", "play_replay", "share_replay", "send_message", "let_decide", "open_circle", "open_animal", "talk", "open_url", "support"]);
 
 export function decodeAction(raw: unknown): ArkCardAction | null {
     if (!isRecord(raw)) return null;
@@ -79,8 +89,11 @@ export function decodeAction(raw: unknown): ArkCardAction | null {
         animalId: uuid(raw.animal_id) ?? str(raw.animal_id, 64),
         url: safeUrl(raw.url)
     };
-    // A send with nothing to send, a link with no address: no button.
+    if (action.type === "support") action.perilK = int(raw.peril_k);
+    if (action.type === "open_ark" && raw.guide === true) action.guide = true;
+    // A send with nothing to send, a link with no address, a "You've got this" for no peril: no button.
     if (action.type === "send_message" && !action.text) return null;
+    if (action.type === "support" && (action.perilK === null || action.perilK === undefined)) return null;
     if (action.type === "open_url" && !action.url) return null;
     return action;
 }
@@ -127,7 +140,7 @@ function decodeStrength(raw: unknown): ArkStrength | null {
     return {key, label, pips: pips === null ? null : Math.max(0, Math.min(8, pips)), of: of === null ? null : Math.max(1, Math.min(8, of)), glyph};
 }
 
-const MARKER_KINDS = new Set(["warning", "escape", "catch", "arrived", "hunter_left"]);
+const MARKER_KINDS = new Set(["warning", "escape", "catch", "arrived", "hunter_left", "friend"]);
 
 function decodeMarker(raw: unknown): ArkMarker | null {
     if (!isRecord(raw)) return null;
@@ -166,6 +179,86 @@ export function decodeReplay(raw: unknown): ArkReplay | null {
     };
 }
 
+/** A titled row of at most three chips ("Right now", "What changed"); null when it has no title or no readable chip. */
+export function decodeStoryChips(raw: unknown): ArkStoryChips | null {
+    if (!isRecord(raw)) return null;
+    const title = str(raw.title, 60);
+    if (!title) return null;
+    const items = list(raw.items, 3).flatMap((item): ArkStoryItem[] => {
+        if (!isRecord(item)) return [];
+        const text = str(item.text, 120);
+        return text ? [{key: str(item.key, 40) ?? "", icon: str(item.icon, 20) ?? "", text}] : [];
+    });
+    return items.length ? {title, items} : null;
+}
+
+/** An ISO time as epoch ms, or null. */
+function timeMs(value: unknown): number | null {
+    const text = str(value, 40);
+    if (!text) return null;
+    const at = Date.parse(text);
+    return Number.isFinite(at) ? at : null;
+}
+
+export function decodeOrderLive(raw: unknown): ArkOrderLive | null {
+    if (!isRecord(raw)) return null;
+    const text = str(raw.text, 200);
+    if (!text) return null;
+    return {kind: str(raw.kind, 40) ?? "", text, atMs: timeMs(raw.at), count: Math.max(0, int(raw.n) ?? 0)};
+}
+
+/** `{at, in, due}`; the template must hold its `{1}` slot (the client's own minutes go there) and both words must be there. */
+export function decodeOrderEta(raw: unknown): ArkOrderEta | null {
+    if (!isRecord(raw)) return null;
+    const atMs = timeMs(raw.at);
+    const inTemplate = str(raw.in, 120);
+    const due = str(raw.due, 120);
+    if (atMs === null || !inTemplate || !inTemplate.includes("{1}") || !due) return null;
+    return {atMs, inTemplate, due};
+}
+
+/** `{on, set, label, hint}`: only with the bell's label (its name for a screen reader). */
+export function decodeOrderNotify(raw: unknown): ArkOrderNotify | null {
+    if (!isRecord(raw)) return null;
+    const label = str(raw.label, 80);
+    if (!label) return null;
+    return {on: raw.on === true, chosen: raw.set === true, label, hint: str(raw.hint, 200)};
+}
+
+/** A positive whole number of metres under a million, or null. */
+export function decodeMetres(raw: unknown): number | null {
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 && raw < 1_000_000 ? Math.round(raw) : null;
+}
+
+function decodeMoment(raw: unknown): ArkOrderMoment | null {
+    if (!isRecord(raw)) return null;
+    const tMs = int(raw.t_ms);
+    const text = str(raw.text, 200);
+    if (tMs === null || !text) return null;
+    return {tMs: Math.max(0, tMs), kind: str(raw.kind, 40) ?? "", text, title: str(raw.title, 60) ?? text};
+}
+
+function decodeDeal(raw: unknown): ArkOrderDeal | null {
+    if (!isRecord(raw)) return null;
+    const text = str(raw.text, 300);
+    const label = str(raw.label, 80);
+    const first = str(raw.first, 240);
+    const then = str(raw.then, 240);
+    if (!text || !label || !first || !then) return null;
+    return {text, label, first, then, thenLabel: str(raw.then_label, 120) ?? then};
+}
+
+/** `{state, snap}`; a "ready" with no usable still reads as none (never an empty frame). */
+export function decodeOrderPhoto(raw: unknown): ArkOrderPhoto | null {
+    if (!isRecord(raw)) return null;
+    if (raw.state === "pending") return {state: "pending", snap: null};
+    if (raw.state === "ready") {
+        const snap = decodeArkSnap(raw.snap);
+        return snap ? {state: "ready", snap} : {state: "none", snap: null};
+    }
+    return {state: "none", snap: null};
+}
+
 const OUTCOMES = new Set(["done", "partly", "own_way", "interrupted", "refused", "cannot"]);
 
 function decodeResult(raw: unknown): ArkOrderResult | null {
@@ -177,18 +270,29 @@ function decodeResult(raw: unknown): ArkOrderResult | null {
     const hintText = isRecord(raw.hint) ? str(raw.hint.text, 300) : null;
     const hint = hintText ? {text: hintText, action: decodeAction((raw.hint as Json).action)} : null;
     const still = isRecord(raw.still) ? safeUrl(raw.still.url) : null;
+    const count = (value: unknown) => {
+        const n = int(value);
+        return n !== null && n >= 0 && n <= 10_000 ? n : null;
+    };
     return {
         outcome,
         outcomeLabel,
+        refusalKind: raw.refusal_kind === "cannot" ? "cannot" : raw.refusal_kind === "refuse" ? "refuse" : null,
         reason,
         hint,
         account: str(raw.account, 400),
+        did: count(raw.did),
+        planned: count(raw.planned),
         settledAt: str(raw.settled_at, 40),
         beats: list(raw.beats, 12).map(decodeBeat).filter((beat): beat is ArkBeat => beat !== null),
         stillUrl: still,
         replay: decodeReplay(raw.replay),
         next: str(raw.next, 80),
-        actions: decodeActions(raw.actions)
+        actions: decodeActions(raw.actions),
+        changed: decodeStoryChips(raw.changed),
+        moment: decodeMoment(raw.moment),
+        deal: decodeDeal(raw.deal),
+        photo: decodeOrderPhoto(raw.photo)
     };
 }
 
@@ -236,7 +340,14 @@ function decodeOrder(raw: Json): ArkOrderCard | null {
             createdAt: str(order.created_at, 40),
             startedAt: str(order.started_at, 40),
             layer: order.layer === "engine" ? "engine" : order.layer === "scene" ? "scene" : null,
-            theirWords: str(order.their_words, 240)
+            theirWords: str(order.their_words, 240),
+            act: str(order.act, 40),
+            // What only an open card has (a settled one says it in its result), as iOS reads it.
+            stakes: state === "result" ? null : decodeStoryChips(order.stakes),
+            live: state === "on_it" ? decodeOrderLive(order.live) : null,
+            eta: state === "result" ? null : decodeOrderEta(order.eta),
+            notify: state === "result" ? null : decodeOrderNotify(order.notify),
+            awayM: state === "result" ? null : decodeMetres(order.away_m)
         },
         state,
         title,
@@ -320,6 +431,40 @@ function decodeStackItem(raw: unknown): ArkStackItem | null {
 }
 
 const STORY_VARIANTS = new Set(["friend", "legend", "recap", "warning", "replay"]);
+const PERIL_TYPES = new Set(["predator", "flood", "food", "drought", "fire"]);
+
+/** ARK-PERIL: a warning's `peril` block (CONTRACT-PERIL.md 10.1); null when there is none. An unknown danger type reads as "other". */
+export function decodePeril(raw: unknown): ArkPeril | null {
+    if (!isRecord(raw)) return null;
+    const type = typeof raw.type === "string" && PERIL_TYPES.has(raw.type) ? raw.type as ArkPeril["type"] : "other";
+    const decideBy = typeof raw.decide_by === "string" ? Date.parse(raw.decide_by) : NaN;
+    return {
+        type,
+        k: int(raw.k),
+        decideBy: Number.isFinite(decideBy) ? decideBy : null,
+        supported: raw.supported === true,
+        outcome: str(raw.outcome, 24),
+        startedAt: isoMs(raw.started_at),
+        untilAt: isoMs(raw.until_at),
+        endedAt: isoMs(raw.ended_at),
+        // PREDATOR-LIVE: only the word "quiet" makes it quiet; absent or anything else is urgent (as before the server sent it).
+        urgency: raw.urgency === "quiet" ? "quiet" : "urgent",
+        attempt: percent(raw.attempt)
+    };
+}
+
+/** PREDATOR-LIVE: a whole percent 0-100 (the server's `attempt`); null when absent, not a number or out of range. */
+function percent(value: unknown): number | null {
+    const n = int(value);
+    return n !== null && n >= 0 && n <= 100 ? n : null;
+}
+
+/** PERIL-CARD-LIVE: an ISO time the server wrote ("2026-12-21T10:30:19Z") as ms since epoch; null when absent or not a time. */
+function isoMs(value: unknown): number | null {
+    if (typeof value !== "string" || value.length > 40) return null;
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : null;
+}
 
 function decodeStory(raw: Json, variant: ArkStoryCard["variant"]): ArkStoryCard | null {
     const meta = head(raw);
@@ -342,8 +487,13 @@ function decodeStory(raw: Json, variant: ArkStoryCard["variant"]): ArkStoryCard 
         posterUrl: safeUrl(media?.poster_url) ?? replay?.posterUrl ?? null,
         mp4Url: safeUrl(media?.mp4_url) ?? replay?.mp4Url ?? null,
         replay,
-        actions: decodeActions(raw.actions, 3)
+        // (A peril's warning carries up to 3 species acts, "You've got this", "Guide it live" and "Let it decide".)
+        actions: decodeActions(raw.actions, variant === "warning" && isRecord(raw.peril) ? 6 : 3)
     };
+    if (variant === "warning" && isRecord(raw.peril)) {
+        card.peril = decodePeril(raw.peril);
+        card.messageId = uuid(raw.message_id);
+    }
     // Nothing to say or show: no card.
     if (!card.title && card.lines.length === 0 && !card.replay) return null;
     return card;

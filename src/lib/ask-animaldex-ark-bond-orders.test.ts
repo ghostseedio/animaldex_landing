@@ -60,6 +60,8 @@ test("order replays (R1-settle): an interrupted order is told as partial by its 
     ["timeout", "took_too_long_so_i_stopped"],
     ["gone", "had_to_leave_before_finishing"],
     ["weather", "stopped_because_of_the_weather"],
+    ["smoke", "smelled_smoke_so_i_stopped_and_got_away_from_the_fire"],
+    ["fire", "a_wildfire_came_so_i_stopped_and_fled_the_flames"],
     ["engine", "did_part_of_what_you_asked"],
     ["server", "did_part_of_what_you_asked"],
     ["short", "did_part_of_what_you_asked"],
@@ -95,4 +97,12 @@ test("order replays (R1-settle): the causes parse only on the Orders event kinds
   const parsed = parseBondDiary([row("escaped", "actor", null, "predator"), row("courting", "other", "accepted", "gone"), row("order_settled", "actor", "void", "steered")]);
   assert.deepEqual(parsed.map((p) => p.reason), [null, null, "steered"]);
   assert.deepEqual(parsed.map((p) => bondDiaryWhat(p)), ["a_hunter_came_and_i_got_away", "was_courted", "could_not_do_what_you_asked_today"]);
+});
+
+test("fire and orders (SIM-EVENTS): the engine's own interrupted order_settled (smoke | fire) reads back from the diary", () => {
+  for (const [reason, what] of [["smoke", "smelled_smoke_so_i_stopped_and_got_away_from_the_fire"], ["fire", "a_wildfire_came_so_i_stopped_and_fled_the_flames"]]) {
+    const p = parseBondDiary([row("order_settled", "actor", "interrupted", reason)]);
+    assert.deepEqual(p[0].outcome, "interrupted");
+    assert.deepEqual(bondDiaryWhat(p[0]), what);
+  }
 });

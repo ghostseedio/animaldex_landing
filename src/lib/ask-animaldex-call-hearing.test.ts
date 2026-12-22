@@ -4,6 +4,7 @@ import test from "node:test";
 // Hearing a call turn without the browser's recognizer (Firefox): the turn's
 // end from the echo-cancelled microphone's level, with iOS's silence and
 // thinking-pause rules, the audio transcribed on the server.
+import {CALL_END_OF_TURN_SILENCE_MS, CALL_MID_SENTENCE_SILENCE_MS, CALL_QUESTION_SILENCE_MS} from "@/lib/ask-animaldex/call-events";
 import {
     CALL_HEARING,
     CallDownsampler,
@@ -52,7 +53,7 @@ test("nothing said for 15 s ends the listen with nothing", () => {
     assert.equal(only(actions, "transcribe").length, 0);
 });
 
-test("a finished sentence ends the turn 1.3 s into the pause", () => {
+test("a finished sentence ends the turn 0.75 s into the pause (it was 1.3 s: WEB-ARK-VOICE, so the animal answers sooner)", () => {
     const detector = new CallTurnDetector();
     feed(detector, QUIET, 0, 1_000);
     feed(detector, VOICE, 1_000, 2_200);
@@ -68,18 +69,19 @@ test("a finished sentence ends the turn 1.3 s into the pause", () => {
     const rest = feed(detector, QUIET, 2_700, 4_000);
     const [finish] = only(rest, "finish");
     assert.equal(finish.text, "I saw a fox by the river.");
-    assert.equal(finish.at, 2_200 + 1_300);
+    // (On the first 20 ms frame at or past 0.75 s.)
+    assert.ok(finish.at >= 2_200 + CALL_END_OF_TURN_SILENCE_MS && finish.at < 2_200 + CALL_END_OF_TURN_SILENCE_MS + FRAME, `${finish.at}`);
 });
 
-test("a pause mid-sentence is thinking: it waits 2.4 s", () => {
+test("a pause mid-sentence is thinking: it waits 1.7 s (it was 2.4 s)", () => {
     const detector = new CallTurnDetector();
     feed(detector, VOICE, 0, 1_000);
     const [ask] = only(feed(detector, QUIET, 1_000, 1_500), "transcribe");
     detector.transcript(ask.id, "I was wondering whether");
-    assert.equal(only(feed(detector, QUIET, 1_500, 3_000), "finish").length, 0);
-    const [finish] = only(feed(detector, QUIET, 3_000, 4_000), "finish");
+    assert.equal(only(feed(detector, QUIET, 1_500, 1_000 + CALL_MID_SENTENCE_SILENCE_MS - CALL_HEARING.frameMs), "finish").length, 0);
+    const [finish] = only(feed(detector, QUIET, 1_000 + CALL_MID_SENTENCE_SILENCE_MS - CALL_HEARING.frameMs, 4_000), "finish");
     assert.equal(finish.text, "I was wondering whether");
-    assert.equal(finish.at, 1_000 + 2_400);
+    assert.equal(finish.at, 1_000 + CALL_MID_SENTENCE_SILENCE_MS);
 });
 
 test("carrying on after a pause is the same turn, transcribed whole again", () => {
@@ -95,7 +97,7 @@ test("carrying on after a pause is the same turn, transcribed whole again", () =
     detector.transcript(second.id, "So I think the fox lives here.");
     const [finish] = only(feed(detector, QUIET, 3_100, 5_000), "finish");
     assert.equal(finish.text, "So I think the fox lives here.");
-    assert.equal(finish.at, 2_600 + 1_300);
+    assert.ok(finish.at >= 2_600 + CALL_END_OF_TURN_SILENCE_MS && finish.at < 2_600 + CALL_END_OF_TURN_SILENCE_MS + FRAME, `${finish.at}`);
 });
 
 test("a transcript that comes back after they went on does not end the turn", () => {
@@ -130,9 +132,11 @@ test("a click is not talking, and a noise that transcribes to nothing is dropped
     feed(detector, VOICE, 6_000, 7_000);
     const [next] = only(feed(detector, QUIET, 7_000, 7_500), "transcribe");
     assert.ok(next.fromMs >= 6_000 - CALL_HEARING.prerollMs, `from ${next.fromMs}`);
-    detector.transcript(next.id, "Are you there?");
-    const [finish] = only(feed(detector, QUIET, 7_500, 9_000), "finish");
+    // (A question ends the turn 450 ms into the pause: already past when its transcript comes back, so it ends then.)
+    const heard = detector.transcript(next.id, "Are you there?");
+    const [finish] = only([...heard, ...feed(detector, QUIET, 7_500, 9_000)], "finish");
     assert.equal(finish.text, "Are you there?");
+    assert.ok(CALL_QUESTION_SILENCE_MS <= 500);
 });
 
 test("a steady noise becomes the room within 3 s: it neither holds the turn open nor is transcribed again and again", () => {

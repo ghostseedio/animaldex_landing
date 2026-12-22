@@ -274,7 +274,9 @@ const TOWN_DIGESTS = {
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
     // (Motto everywhere, 2026-12-10, `render/downtown.ts`: the plaza billboard's third face reads "EVERY ANIMAL HAS A LESSON" on two
     // rows, not "TALK TO ANIMALS" (owner, commit 2d4d2569f); with that one file at its older version the digest is "fcc926b56c9ee868" again.)
-    sceneryAndBuildings: "ab98720848eb6e86",
+    // (ARK-SLOW-3: each chunk's solid in order of its pieces' size, `far-pieces.ts` orderBySize: the same triangles in a new
+    // order, with their counts and sheets; was "ab98720848eb6e86".)
+    sceneryAndBuildings: "d5686013dec57185",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
@@ -300,7 +302,8 @@ const TOWN_DIGESTS = {
     // with only the zoo's digest changed. SURFACES a05fe83b8's snag and tray solids are not in this digest: it is unchanged by them.)
     // (LOOK 12-05, the owner's crude foreground plants: the broad-leaved plants' real leaves in the chunks' leaf layers,
     // `zoo-leaves.ts`, and the grass blades' foliage normals; nothing placed changed.)
-    zoo: "faf37a7886f7e0e8",
+    // (ARK-SLOW-3: the zoo's solids ordered the same way; was "faf37a7886f7e0e8".)
+    zoo: "4fd24a4fd42435e6",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

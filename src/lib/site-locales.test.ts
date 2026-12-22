@@ -109,7 +109,9 @@ test("each Ark bundle is translated, not English carried over (a few cognates an
             ark: messages.ark ?? {},
             talkPage: Object.fromEntries(Object.entries(talk).filter(([key]) => key.startsWith("ark") || key === "animalTitleA" || key === "animalTitleAn")),
             companions: {ark: ((messages.companions ?? {}) as Messages).ark ?? {}},
-            home: {ark: ((messages.home ?? {}) as Messages).ark ?? {}}
+            home: {ark: ((messages.home ?? {}) as Messages).ark ?? {}},
+            arkGathering: messages.arkGathering ?? {},
+            arkDialogue: messages.arkDialogue ?? {}
         });
     };
     const source = ark(readJson("en.json"));
@@ -117,7 +119,9 @@ test("each Ark bundle is translated, not English carried over (a few cognates an
     for (const file of readdirSync(path.join(LOCALES, "ark")).filter((name) => name.endsWith(".json"))) {
         const local = ark(readJson(path.join("ark", file)));
         const same = Array.from(source).filter(([key, value]) => wordy(value) && local.get(key) === value).map(([key]) => key);
-        assert.ok(same.length <= 25, `${file}: ${same.length} Ark strings are still the English: ${same.slice(0, 10).join(", ")}`);
+        // 40 since the web-match-2 pass (2026-12-19): the iOS frame names ("Bronze", "Gold", "Apex Max"), "Level {level}: {value}" and the five iOS strings that are still English-only there
+        // (their bundles carry the English until iOS translates them; I18N-AUDIT) match the English in Dutch, German and French.
+        assert.ok(same.length <= 40, `${file}: ${same.length} Ark strings are still the English: ${same.slice(0, 10).join(", ")}`);
     }
 });
 

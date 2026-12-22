@@ -5,12 +5,20 @@ import Link from "@/app/[locale]/_components/link";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
+import LevelChip, {type LevelActions} from "@/components/card-level/level-chip";
+import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
+import {useArkNeeds} from "@/components/ark/use-ark-cards";
+import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
+import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkAroundArtSlug} from "@/lib/ark-around-me";
+import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
+import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
-import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {useAppShellChrome, useArkPhase2Words, useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkReleaseRefusalLine} from "@/lib/ark-release-refusal";
-import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkPlaceLine, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
 import {arkCanOfferZooReturn, arkZooReturnCredits, arkZooReturnOutcome, arkZooReturnUnavailable, markArkZooReturnUnavailable} from "@/lib/ark-zoo-return";
@@ -127,7 +135,7 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
     );
 }
 
-export default function ArkLifeSheet({life, words, locale, name, kind, startAt, initialPlace, onClose, onChanged}: {
+export default function ArkLifeSheet({life, words, locale, name, kind, startAt, initialPlace, chatRows, onClose, onChanged}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -139,6 +147,20 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     startAt?: "release";
     /** The caller's own copy of S7's place, so the sheet opens on it at once (it is read again beside). */
     initialPlace?: ArkCapturePlace | null;
+    /**
+     * Opened from the chat's header pill (the owner, 2026-12-18): the bar shows only the glyph and the hearts, so the level
+     * chip and the zoo / upkeep line, which stood in and under the bar, are rows here. `levelActions`: where the level sheet's
+     * rows go in that chat.
+     */
+    chatRows?: {
+        levelActions?: Partial<LevelActions>;
+        /** "Right now" (the owner, 2026-12-19, as iOS): the chat's needs read, last known while offline, and its words. */
+        rightNow?: {card: ArkNeedsCard | null; stale: boolean; words: ArkCardWords; title: string};
+        /** "See it in the Ark": opens the Ark beside the chat (where the chat has one). */
+        seeInArk?: {label: string; onOpen: () => void} | null;
+        /** A radar dot's "Make friends" / "Run away" (AROUND-ME): the chat puts the @mention in its message bar. Absent: the radar has no buttons. */
+        aroundMention?: (request: ArkAroundMentionRequest) => void;
+    };
     onClose: () => void;
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
@@ -222,6 +244,18 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         : null;
     const revived = arkRevivedNote(life, words, locale);
     const lines = arkSheetLines(life, place ?? null, words, locale);
+    // The line that stood under the chat's bar ("Lives in the Ark zoo · kept until Dec 16, then 8 Credits a month"), now a row here.
+    const chatLine = chatRows && living ? arkPlaceLine(place, words, locale, "dated") : null;
+    // "The grassland · Wild": the habitat the Ark's header gives, then the place the card knows.
+    // (The owner, 2026-12-19, as iOS: the drawer's "Right now" is where it is, what it is doing, its needs, who lives around it, its day
+    // and its life, wherever the drawer opens. The chat brings its own needs read; anywhere else the drawer reads them itself.)
+    const zoneLabel = useArkZoneLabel(living ? life.animalId : null, locale);
+    const activityNow = useArkActivityNow(living ? life.captureId : null, locale);
+    const ownNeeds = useArkNeeds({captureId: life.captureId, locale, enabled: living && !chatRows?.rightNow, pushed: null});
+    const matchWords = useMatchWords();
+    const shellCardWords = useAppShellChrome().companionWords?.ark.cards ?? ARK_CARD_WORDS_EN;
+    const rightNow = chatRows?.rightNow ?? {card: ownNeeds.card, stale: ownNeeds.stale, words: shellCardWords, title: matchWords.rightNow};
+    const rightNowPlace = [zoneLabel, place ? (arkIsReleased(place) ? words.zooToWild : place.place === "wild" ? words.tileWild : place.place === "zoo" ? words.tileZoo : null) : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const refusalLine = place && place.releaseAvailable === false
@@ -387,6 +421,27 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                             ) : null}
                         </p>
                         {revived ? <p className="mt-0.5 text-[13px] leading-5 text-white/55">{revived}</p> : null}
+                        {living ? (
+                            <ArkRightNow
+                                title={rightNow.title}
+                                placeText={rightNowPlace}
+                                activity={activityNow}
+                                card={rightNow.card}
+                                stale={rightNow.stale}
+                                words={rightNow.words}
+                                locale={locale}
+                                captureId={life.captureId}
+                                centreName={who}
+                                centreArt={kind || who ? arkIconUrl(arkAroundArtSlug(kind || who)) : null}
+                                onAroundMention={chatRows?.aroundMention}
+                                onSurvivalTaken={onClose}
+                            />
+                        ) : null}
+                        {chatRows && living ? (
+                            <div className="mt-3 flex items-center gap-2" data-testid="ark-life-sheet-level">
+                                <LevelChip captureId={life.captureId} xp={null} own name={who} kind={kind || who} actions={chatRows.levelActions} />
+                            </div>
+                        ) : null}
                         {done ? <p className="mt-3 text-sm font-semibold leading-5 text-primary-300" role="status">{done}</p> : null}
 
                         {lines.age ? (
@@ -401,6 +456,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
 
                         {lines.place ? (
                             <div className="mt-4 border-t border-white/10 pt-3" data-testid="ark-life-sheet-place" data-place={place?.place ?? ""}>
+                                {chatLine ? <p className="mb-1.5 text-[13px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-place-line">{chatLine}</p> : null}
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
                                 {lines.releasedOn ? <p className="text-[13px] leading-5 text-white/55" data-testid="ark-life-sheet-released">{lines.releasedOn}</p> : null}
@@ -446,6 +502,17 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                     ) : refusalLine ? <p className="mt-2 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-release-refusal">{refusalLine}</p> : null
                                 ) : null}
                             </div>
+                        ) : null}
+
+                        {chatRows?.seeInArk && living ? (
+                            <button
+                                type="button"
+                                onClick={() => { chatRows.seeInArk?.onOpen(); onClose(); }}
+                                className={`mt-4 ${SECONDARY}`}
+                                data-testid="ark-life-sheet-see-in-ark"
+                            >
+                                {chatRows.seeInArk.label}
+                            </button>
                         ) : null}
 
                         {lines.why ? (

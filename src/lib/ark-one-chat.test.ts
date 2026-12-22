@@ -15,6 +15,7 @@ import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import ArkTalkPanel from "@/components/ark/ark-talk-panel";
 import {arkTalkNow, arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
+import {arkTalkCollapsedNow, setArkTalkBubbles, setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {ARK_TALK_DOCK_MIN_WIDTH, ARK_TALK_DOCK_WIDTH, arkTalkPresentation, clampArkTalkDockWidth} from "./ark-talk-layout";
 
 (globalThis as {React?: typeof React}).React = React;
@@ -77,6 +78,42 @@ test("opening, switching animals and closing the chat never touch the Ark's stag
     closeArkTalk();
     assert.equal(arkTalkNow().target, null);
     assert.equal(arkTalkNow().stage, stage, "close");
+    setArkTalkStage(null);
+});
+
+test("SPEECH-BUBBLES: the chat hides into the Ark's bubbles and back, without touching the stage; closing shows it next time", () => {
+    const stage = {scene: () => null};
+    setArkTalkStage(stage);
+    const words = {label: "Speech bubbles", hint: "", hide: "Hide chat", open: "Open chat", placeholder: "Say something to {name}…", send: "Send"};
+    setArkTalkBubbles({words, on: true});
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkCollapsedNow(), false, "nothing to hide while no chat is open");
+    const zebra = arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false});
+    openArkTalk(zebra);
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkCollapsedNow(), true);
+    assert.equal(arkTalkNow().stage, stage);
+    setArkTalkCollapsed(false);
+    assert.equal(arkTalkCollapsedNow(), false);
+    setArkTalkCollapsed(true);
+    openArkTalk(arkTalkTargetOf({id: "a2", name: "Arctic Fox", model_slug: "arctic-fox", mine: false}));
+    assert.equal(arkTalkCollapsedNow(), false, "a Talk on another animal shows its chat");
+    // Talk nearby opens straight into the bubbles (open, then hide, in one go).
+    openArkTalk(zebra);
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkCollapsedNow(), true);
+    closeArkTalk();
+    assert.equal(arkTalkCollapsedNow(), false);
+    openArkTalk(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false}));
+    assert.equal(arkTalkCollapsedNow(), false, "a Talk opens the chat");
+    // The setting off: the chat is never hidden into bubbles.
+    setArkTalkCollapsed(true);
+    setArkTalkBubbles({words, on: false});
+    assert.equal(arkTalkCollapsedNow(), false);
+    setArkTalkCollapsed(true);
+    assert.equal(arkTalkCollapsedNow(), false);
+    closeArkTalk();
+    setArkTalkBubbles(null);
     setArkTalkStage(null);
 });
 
@@ -150,9 +187,10 @@ test("every Talk on the web Ark opens the panel; the Talk page's link is only th
     const card = code(`${ARK}/ark-animal-card.tsx`);
     // The card's Talk is a button on the web Ark; the Link is the branch with no handler (the apps' embed).
     assert.match(card, /\) : placeholder \? null : onTalkAnimal \? \(/);
-    assert.equal(count(card, "href={`/talk/${animal.model_slug}`}"), 2, "the embed's Link and the practise nudge's fallback href");
-    assert.equal(count(card, /onTalkAnimal\(animal, (true|false|!animal\.mine)\)/g), 4, "Talk itself, Talk to its kind (yours: its own card's chat), the practise nudge, the step's release block");
-    assert.equal(count(card, /onTalkAnimal\(animal, !animal\.mine\)/g), 3, "yours opens its own card's chat; only someone else's falls back to its kind");
+    // (GUIDE-MERGE: the practise nudge moved into guide mode's practice, `ark-guide-bar.tsx`.)
+    assert.equal(count(card, "href={`/talk/${animal.model_slug}`}"), 1, "the embed's Link");
+    assert.equal(count(card, /onTalkAnimal\(animal, (true|false|!animal\.mine)\)/g), 3, "Talk itself, Talk to its kind (yours: its own card's chat), the step's release block");
+    assert.equal(count(card, /onTalkAnimal\(animal, !animal\.mine\)/g), 2, "yours opens its own card's chat; only someone else's falls back to its kind");
     assert.doesNotMatch(card, /\[data-testid="ark-card-talk-itself"\] \{ display: none/, "the global hiding rule went with the dock");
 
     const release = code(`${ARK}/ark-release.tsx`);

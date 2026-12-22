@@ -25,11 +25,11 @@ type Layout = {name: string; type: string; inputs: Array<{name: string; type: st
 const withLayout = <F>(fn: unknown, layout: Layout): F => (fn as {setLayout(l: Layout): unknown}).setLayout(layout) as F;
 
 /** `sandstone.ts` NOISE: sh3 (a fract hash, no sin) and snoise3 (3D value noise over it). */
-const sh3 = withLayout<(q: N) => N>(Fn(([q]: [N]) => {
+export const sh3 = withLayout<(q: N) => N>(Fn(([q]: [N]) => {
     const p = fract(q.mul(0.3183099).add(0.1)).mul(17);
     return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
 }), {name: "arkSh3", type: "float", inputs: [{name: "q", type: "vec3"}]});
-const snoise3 = withLayout<(x: N) => N>(Fn(([x]: [N]) => {
+export const snoise3 = withLayout<(x: N) => N>(Fn(([x]: [N]) => {
     const i = floor(x);
     const f0 = fract(x);
     const f = f0.mul(f0).mul(f0.mul(-2).add(3));

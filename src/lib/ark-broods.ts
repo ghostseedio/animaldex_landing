@@ -359,7 +359,15 @@ export type ArkBroodCardLine = {
  * became of the others (who took them; the losses with no cause said as the engine records them, never a cause made
  * up). `article`: "a Grey Heron" in the reader's language.
  */
-export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | undefined, locale: string, article: (name: string) => string, arkDay: number | null = null): ArkBroodCardLine {
+export function arkBroodCardLine(
+    brood: ArkBrood,
+    words: ArkBroodWords | null | undefined,
+    locale: string,
+    article: (name: string) => string,
+    arkDay: number | null = null,
+    /** IOS-PANEL (the focus panel): a live brood's own stage line replaces the head, and what comes next leads the notes. */
+    panel: {head?: string | null; next?: string | null} = {}
+): ArkBroodCardLine {
     const w = arkBroodWords(words);
     const n = (v: number) => v.toLocaleString(locale);
     const egg = brood.stage === "egg";
@@ -380,6 +388,7 @@ export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | 
                   : fillBroodWords(whole ? w.eggsAll : w.eggs, {start: n(brood.start), left: n(left)}, {start: brood.start, left}, locale)
               : fillBroodWords(left >= brood.stage_count ? w.youngAll : w.young, {start: n(brood.stage_count), left: n(left)}, {start: brood.stage_count, left}, locale);
     const notes: string[] = [];
+    if (panel.next) notes.push(panel.next);
     if (brood.outcome === "failed" || brood.outcome === "eaten") notes.push(arkBroodLossStage(brood, brood.losses[0] ?? {stage: null, ark_day: null}) === "egg" ? w.nestFailed : w.failed);
     else if (brood.outcome === "parent_lost") notes.push(w.parentLost);
     // (Takes by the same hunter kind are one note; the losses with no cause one each kind.)
@@ -394,5 +403,5 @@ export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | 
     if (independent !== null && independent > 0) notes.unshift(fillBroodWords(w.independent, {count: n(independent)}, {count: independent}, locale));
     // (A line that begins with the hunter's name in its language begins with a capital all the same.)
     const cap = (text: string) => (text ? text.charAt(0).toLocaleUpperCase(locale) + text.slice(1) : text);
-    return {head: cap(head), notes: notes.slice(0, 3).map(cap)};
+    return {head: cap(panel.head || head), notes: notes.slice(0, 3).map(cap)};
 }

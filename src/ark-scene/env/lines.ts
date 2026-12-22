@@ -12,6 +12,7 @@ import type {ArkSnapshot} from "@/ark-scene/types";
 import {ENV_KINDS} from "@/ark-scene/env/detect";
 import {droughtItems} from "@/ark-scene/live/drought-lines";
 import {fireItems} from "@/ark-scene/live/fire-lines";
+import {FIRE_LIFE_KINDS} from "@/ark-scene/wildfire-scene";
 import {bloomItems} from "@/ark-scene/live/bloom-lines";
 
 /**
@@ -19,7 +20,8 @@ import {bloomItems} from "@/ark-scene/live/bloom-lines";
  * row of theirs is an event like any other (no generic line is said of them: their own lines are). Off: exactly as before.
  */
 export function setEnvKinds(on: boolean): void {
-    for (const kind of ENV_KINDS) {
+    // (Fire parity's two kinds are listed with the fire, not in the front door: the page's static JavaScript is at its budget.)
+    for (const kind of [...ENV_KINDS, ...FIRE_LIFE_KINDS]) {
         if (on) ARK_EVENT_KIND_SET.add(kind);
         else ARK_EVENT_KIND_SET.delete(kind);
     }

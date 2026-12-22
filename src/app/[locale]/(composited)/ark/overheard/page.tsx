@@ -8,7 +8,7 @@ import {Breadcrumbs} from "@/components/seo/text-page";
 import {arkDialogueWordsFor} from "@/data/ark-dialogues";
 import {arkSwitchOn} from "@/data/ark-talk";
 import {localeConfig} from "@/i18n";
-import {arkDialogueArtSlug, arkDialoguePair, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue} from "@/lib/ark-dialogue";
+import {arkDialogueArtSlug, arkDialogueHeading, arkDialogueSpeakerNames, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue} from "@/lib/ark-dialogue";
 import {ARK_DIALOGUES_FLAG} from "@/lib/ark-talk";
 import {ARK_PATH, arkPageImage} from "@/lib/seo/ark-pages";
 import {buildPageMetadata} from "@/lib/seo/page-metadata";
@@ -87,26 +87,27 @@ export default async function ArkOverheardPage({params}: Props) {
             </header>
             {dialogues.length ? dialogues.map((dialogue) => {
                 const names = dialogue.speakers.map((speaker) => speaker.species);
+                const called = arkDialogueSpeakerNames(dialogue, words);
                 return (
                     <article key={dialogue.id} id={dialogue.id} className="border-t border-white/10">
                         <div className="mx-auto w-full max-w-3xl px-4 py-7 md:px-8">
                             <div className="flex items-center gap-3">
                                 <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                     {names.slice(0, 2).map((species, at) => (
-                                        <span key={at} className="h-11 w-11">
+                                        <span key={at} className={`h-11 w-11 rounded-full ${dialogue.speakers[at]?.who.mine ? "ring-2 ring-primary-300" : ""}`}>
                                             <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={44} className="h-11 w-11 object-contain" />
                                         </span>
                                     ))}
                                 </span>
                                 <div className="min-w-0">
-                                    <h2 className="font-display text-xl font-extrabold leading-tight text-white">{arkDialoguePair(names, words)}</h2>
+                                    <h2 className="font-display text-xl font-extrabold leading-tight text-white">{arkDialogueHeading(dialogue, words)}</h2>
                                     <p className="text-[12.5px] text-ink-300">{dialogue.overheard ? words.labelOverheard : words.labelEvent}</p>
                                 </div>
                             </div>
                             <dl className="mt-4 space-y-2" lang="en">
                                 {dialogue.lines.map((line) => (
                                     <div key={line.n}>
-                                        <dt className={`inline font-bold ${line.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{line.species}: </dt>
+                                        <dt className={`inline font-bold ${line.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{called[line.speaker] ?? line.species}: </dt>
                                         <dd className="inline leading-7">{line.text}</dd>
                                     </div>
                                 ))}

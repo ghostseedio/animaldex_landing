@@ -1,0 +1,58 @@
+import {NextResponse} from "next/server";
+
+/**
+ * The "Try asking" ideas of the person's own Ark animal (the web-match-2 pass, 2026-12-19; iOS `ark-order-hints` read, lane ORDER-HINTS):
+ * 2-3 orders drawn from the act list THIS animal's own kind has, in the person's language, while Orders are open for them and it
+ * (the switches, the tester list, the card theirs, the animal alive and aboard, an adult account). Passed to the apps' edge function as
+ * the reader, so the web and the apps give the same ideas. Nothing is written and no model is asked. Before the function is deployed
+ * (404), closed, or on any failure the body is `{ok:false}` and the chat draws nothing of Orders (the bar keeps its words).
+ */
+
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
+import {decodeOrderHints} from "@/lib/ark-order-hints";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function json(body: unknown, status = 200) {
+    return NextResponse.json(body, {status, headers: ASK_RESPONSE_HEADERS});
+}
+
+export async function POST(request: Request) {
+    let body: Record<string, unknown>;
+    try {
+        body = await request.json() as Record<string, unknown>;
+    } catch {
+        return json({ok: false, error: "invalid_request"}, 400);
+    }
+    const capture = typeof body?.capture_id === "string" ? body.capture_id.trim().toLowerCase() : "";
+    const speciesRaw = typeof body?.species_profile_id === "string" ? body.species_profile_id.trim().toLowerCase() : "";
+    if (!UUID.test(capture) || (speciesRaw && !UUID.test(speciesRaw))) return json({ok: false, error: "invalid_request"}, 400);
+
+    const supabase = createSupabaseServerClient();
+    const url = getSupabaseUrl();
+    const apiKey = getSupabasePublicKey();
+    if (!supabase || !url || !apiKey) return json({ok: false}, 200);
+    const {data: {session}} = await supabase.auth.getSession();
+    const {data: {user}} = await supabase.auth.getUser();
+    if (!session?.access_token || !user) return json({ok: false, error: "not_authenticated"}, 401);
+
+    try {
+        const upstream = await fetch(`${url}/functions/v1/ark-order-hints`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
+            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null}),
+            cache: "no-store",
+            signal: request.signal
+        });
+        if (!upstream.ok) return json({ok: false}, 200);
+        const read = decodeOrderHints(await upstream.json().catch(() => null));
+        return json(read ? {ok: true, title: read.title, hints: read.hints, ordered: read.ordered} : {ok: false}, 200);
+    } catch {
+        return json({ok: false}, 200);
+    }
+}

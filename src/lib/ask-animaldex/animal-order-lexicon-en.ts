@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-en.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-en.ts (app commit 16be45f3c). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: English (the reference; see animal-order-lexicon.ts for the shape). Data only.
 
@@ -21,6 +21,10 @@ export const EN: Lexicon = {
     "will", "would", "should", "shall", "must", "need", "want", "about", "and", "or", "theres", "is", "are", "its", "was",
     "has", "have", "got", "from", "for", "see", "saw", "spotted", "think", "heard", "one", "behind", "toward", "towards",
     "along", "heading", "way", "right", "be", "do", "does", "doing", "go", "going", "lets", "more",
+    // VOICE-CONTROL (2026-12-22): how an order starts when it is said aloud ("um, go to the river", "alright, come here",
+    // "hey, why don't you go hide").
+    "um", "umm", "uh", "uhm", "er", "erm", "hmm", "mm", "ah", "oh", "alright", "all right", "yeah", "yes", "yep", "sure",
+    "why dont you", "why not", "how about you", "maybe", "perhaps", "kindly", "quick",
   ],
   acts: {
     spin: ["spin*", "twirl*", "whirl*", "pirouette*", "turn around", "turn round", "turn in circles", "go in circles",
@@ -44,7 +48,7 @@ export const EN: Lexicon = {
     stay: ["stay*", "stay put", "stay there", "stay here", "stand still", "stay still", "hold still", "freeze", "dont move",
       "do not move", "stand there", "stay where you are", "stay right there"],
     come: ["come*", "come here", "come to me", "come over", "come closer", "come back", "come on", "get over here",
-      "come along", "approach me", "to me"],
+      "come along", "approach me", "to me", "follow me", "come with me"],
     follow_group: ["follow the herd", "follow your herd", "follow the group", "follow the others", "stay with the herd",
       "stay with your herd", "stay with the group", "stay with the others", "stay close to the herd", "stay together",
       "keep up with the herd", "go with the herd", "go with the others", "go with the group", "go with your herd",

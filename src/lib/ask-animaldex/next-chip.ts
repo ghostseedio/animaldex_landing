@@ -12,11 +12,18 @@
  * next thing at a time.
  */
 
-export const ASK_NEXT_TYPES = ["ask", "ark", "training", "trial", "catch"] as const;
+/**
+ * `ark` is no longer offered by the server (owner 2026-12-18: no "See my place on the Ark" chip) but a stored or older reply may still
+ * carry it. `see`, `lesson`, `domain` and `chart` are the SHOWCASE / SNAP-ROBUST offers (owner 2026-12-19): a picture or film from the
+ * Ark, its lesson explained, how it works in one real area of life, one of its real charts. Each tap sends the label as the message.
+ * `order` (CHAT-TUNE, 2026-12-19) is a real order from the animal's own act list in its real state ("Hide in the reeds"): a tap sends it
+ * as their message and the normal order flow runs on it.
+ */
+export const ASK_NEXT_TYPES = ["ask", "ark", "training", "trial", "catch", "see", "lesson", "domain", "chart", "order"] as const;
 export type AskNextType = typeof ASK_NEXT_TYPES[number];
 
 /** What `done.next` carries, as the server checked it against the options it offered. */
-export type AskNext = {type: AskNextType; label: string};
+export type AskNext = {type: AskNextType; label: string; /** AWARE-FIX: an `order` chip's act id, sent with its words as `order_act`. */ act?: string};
 
 const LABEL_MAX = 80;
 
@@ -27,12 +34,13 @@ export function decodeAskNext(raw: unknown): AskNext | null {
     const type = typeof row.type === "string" ? row.type.trim().toLowerCase() : "";
     if (!(ASK_NEXT_TYPES as readonly string[]).includes(type)) return null;
     const label = typeof row.label === "string" ? row.label.replace(/\s+/g, " ").trim().slice(0, LABEL_MAX) : "";
-    return label ? {type: type as AskNextType, label} : null;
+    const act = type === "order" && typeof row.act === "string" && /^[a-z][a-z0-9_]{0,40}$/.test(row.act.trim()) ? row.act.trim() : null;
+    return label ? {type: type as AskNextType, label, ...(act ? {act} : {})} : null;
 }
 
 /** A tap sends the label as their message (the animal then answers it, with its in-chat card). */
 export function askNextSendsMessage(type: AskNextType): boolean {
-    return type === "ask" || type === "training" || type === "trial";
+    return type === "ask" || type === "training" || type === "trial" || type === "see" || type === "lesson" || type === "domain" || type === "chart" || type === "order";
 }
 
 /** The ones that open a place carry the up-right arrow: the Ark, the camera. */
@@ -71,7 +79,7 @@ export type AskNextTap =
 export const ASK_NEXT_CATCH_HREF = "/app/capture";
 
 /**
- * What a tap does: ask, training and trial send the chip's words as the
+ * What a tap does: ask, training, trial, see, lesson, domain and chart send the chip's words as the
  * person's message; ark opens the Ark on this species (the panel beside the
  * chat when there is one, else the Ark page focused on it); catch opens the
  * capture screen.

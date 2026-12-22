@@ -26,11 +26,11 @@ test("English: the live words in en.json are the ones the embed falls back to", 
     // (ark.live.steered, the named steered lines, keeps its English in `live/steered-lines.ts`, a lazy chunk's: not the page's.
     // So do the environment layer's drought, fire, crop and swarm lines, in `live/drought-lines.ts`, `live/fire-lines.ts` and
     // `live/bloom-lines.ts`, the environment's lazy chunk's.)
-    const {steered, droughtBegan, droughtEnded, fireStarted, fireSpread, fireOut, fireBurned, mastBegan, bloomBegan, superbloomBegan, mastEnded, bloomEnded, superbloomEnded, alatesFlew, mayfliesRose, ...live} = english.live as typeof english.live & Record<"steered" | "droughtBegan" | "droughtEnded" | "fireStarted" | "fireSpread" | "fireOut" | "fireBurned" | keyof typeof ARK_BLOOM_ENGLISH, unknown>;
+    const {steered, droughtBegan, droughtEnded, fireStarted, fireSpread, fireOut, fireBurned, fireWarning, fireLived, mastBegan, bloomBegan, superbloomBegan, mastEnded, bloomEnded, superbloomEnded, alatesFlew, mayfliesRose, ...live} = english.live as typeof english.live & Record<"steered" | "droughtBegan" | "droughtEnded" | keyof typeof ARK_FIRE_ENGLISH | keyof typeof ARK_BLOOM_ENGLISH, unknown>;
     assert.deepEqual(live, ARK_LIVE_ENGLISH);
     assert.deepEqual(steered, {...STEERED_LINES_ENGLISH});
     assert.deepEqual({droughtBegan, droughtEnded}, {...ARK_DROUGHT_ENGLISH});
-    assert.deepEqual({fireStarted, fireSpread, fireOut, fireBurned}, {...ARK_FIRE_ENGLISH});
+    assert.deepEqual({fireStarted, fireSpread, fireOut, fireBurned, fireWarning, fireLived}, {...ARK_FIRE_ENGLISH});
     assert.deepEqual({mastBegan, bloomBegan, superbloomBegan, mastEnded, bloomEnded, superbloomEnded, alatesFlew, mayfliesRose}, {...ARK_BLOOM_ENGLISH});
 });
 

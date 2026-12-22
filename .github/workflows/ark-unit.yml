@@ -33,6 +33,8 @@ jobs:
           # This workflow holds no Supabase credentials on purpose (any branch can dispatch it), so the database privilege
           # contract is skipped here with its reason printed; src/lib/database-privilege-contract.test.ts says how it runs.
           DATABASE_CONTRACT_OPTIONAL: "1"
+          # Tests stub Claude's API; the Gemini bridge (src/lib/gemini-bridge.ts, production default) has its own tests.
+          LLM_PROVIDER: "anthropic"
       - name: Summary
         if: always()
         run: |

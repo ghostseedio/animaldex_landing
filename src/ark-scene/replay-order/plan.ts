@@ -95,6 +95,18 @@ function nearestTo(subject: readonly ReplayPose[], poses: readonly ReplayPose[])
     return best;
 }
 
+/** (lane ORDER-DISTANCE) The file's aimed-at animal as a drawn one: its id, kind and one still pose where it was (null: none, or no place). */
+function targetDrawn(r: DecodedOrderReplay, subject: readonly ReplayPose[]): ReplayDrawn | null {
+    const t = r.target;
+    if (!t || typeof t.animal !== "string" || t.animal === r.animal) return null;
+    if (!finite(t.x) || !finite(t.z) || typeof t.slug !== "string" || !t.slug) return null;
+    const s0 = subject[0];
+    const yaw = s0 ? Math.atan2(s0.x - t.x, s0.z - t.z) : 0;
+    // (y far under any ground: the scene stands a grounded animal on its terrain, scene-watch.ts remoteAt)
+    const pose: ReplayPose = {t: 0, x: t.x, y: -1000, z: t.z, yaw, pitch: 0, roll: 0, speed: 0, mode: "ground", clip: "idle"};
+    return {id: t.animal, slug: t.slug, role: "cast", steered: false, poses: [pose], nearest: s0 ? Math.hypot(s0.x - t.x, s0.z - t.z) : 0};
+}
+
 /**
  * The plan of a decoded replay. `events`: this order's events as the server resolved them (optional; each kept only
  * inside [t0, t1]). Pure and deterministic.
@@ -117,6 +129,14 @@ export function planOrderReplay(r: DecodedOrderReplay, o: {events?: readonly Rep
         cast.push({id: c.animal, slug: c.slug, role: "cast", steered: Boolean(c.steered), poses: cp, nearest: nearestTo(poses, cp)});
     });
     cast.sort((a, b) => a.nearest - b.nearest || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    // (lane ORDER-DISTANCE) The animal the order was aimed at is always in the roster: a live one is in the cast (moved first); one with no
+    // live session (an NPC) stands still where the room found it (`target.x/z`, grounded by the scene), so the walk ends at someone.
+    const live = r.target ? cast.findIndex((c) => c.id === r.target!.animal) : -1;
+    if (live >= 0) cast.unshift(...cast.splice(live, 1));
+    else {
+        const aimed = targetDrawn(r, poses);
+        if (aimed) cast.unshift(aimed);
+    }
     const room = Math.max(0, (o.maxDrawn ?? MAX_DRAWN) - 1);
     if (cast.length > room) dropped.push(`cast: ${cast.length - room} not drawn (more than ${MAX_DRAWN} animals)`);
     const drawn = [subject, ...cast.slice(0, room)];

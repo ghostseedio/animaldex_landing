@@ -78,6 +78,11 @@ test("the Ark's English: the ark namespace plus the Talk pages' Ark keys", () =>
     assert.ok(english.has("ark.replay.summary"));
     assert.ok(english.has("talkPage.arkOpen"));
     assert.ok(english.has("talkPage.animalTitleA"));
+    // I18N-AUDIT (2026-12-19): the gathering sheet's and the overheard player's words are in every bundle too, not English-only.
+    assert.ok(english.has("arkGathering.gather"));
+    assert.ok(english.has("arkGathering.nobodyWhy"));
+    assert.ok(english.has("arkDialogue.title"));
+    assert.ok(english.has("arkDialogue.metaDescription"));
 });
 
 test("one Ark-only bundle per app language, and nothing else in the folder", () => {

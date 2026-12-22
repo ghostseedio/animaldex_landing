@@ -16,7 +16,9 @@ export const CARD_RPC = {
     circle: "voyage_animal_circle_v1",
     returnStack: "ark_return_stack_v1",
     returnStackSeen: "ark_return_stack_seen_v1",
-    switches: "ark_cards_switches_v1"
+    switches: "ark_cards_switches_v1",
+    /** ORDER-ETA: the bell on an open order (`p_order bigint, p_on boolean` -> `{ok, on}`). */
+    orderNotify: "voyage_animal_order_notify_v1"
 } as const;
 
 export type CardRpc = (name: string, args?: Record<string, unknown>) => Promise<{data: unknown; error: unknown}>;
@@ -86,6 +88,23 @@ export function createOrderReader(rpc: CardRpc, locale: string): OrderRead {
         const card = answer.cards.find((entry): entry is ArkOrderCard => entry.variant === "order" && entry.id === shown.id);
         return card ? {card, nextMs: answer.nextMs} : null;
     };
+}
+
+/**
+ * "Notify me" for one order (the bell's own tap; CONTRACT-CARDS "Order ETA"): true when the server stored it (`{ok:true}`),
+ * false for anything else (the bell then goes back to what it was). The order id is the card's numeric id; never throws.
+ */
+export async function setOrderNotify(rpc: CardRpc, orderId: string, on: boolean): Promise<boolean> {
+    const order = Number(orderId);
+    if (!Number.isSafeInteger(order) || order <= 0) return false;
+    try {
+        const {data, error} = await rpc(CARD_RPC.orderNotify, {p_order: order, p_on: on});
+        if (error) return false;
+        const row = Array.isArray(data) ? data[0] : data;
+        return Boolean(row) && typeof row === "object" && (row as {ok?: unknown}).ok === true;
+    } catch {
+        return false;
+    }
 }
 
 /** The browser's RPC as the signed-in person (null where there is no Supabase client: a fixture page, a test). */

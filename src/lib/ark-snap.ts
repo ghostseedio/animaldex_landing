@@ -18,18 +18,21 @@
  *     {"request":"<uuid>"}
  *     ```
  *
- * which draws a small "Taking a photo…" placeholder in the same 4:5 slot, asks `ark_snap_for_request_v1(p_request)` every
- * 3 s for up to 90 s (`null` or "queued": keep asking; "done": the still; "failed" or no answer in time: nothing, never an
- * error text), and the optional `ark_snap_request_v1(p_capture)` the own-animal chat fires once when it opens.
+ * which draws the developing slot (the still's own 4:5 frame and caption row: "Taking a photo…", "Still developing…" after 25 s),
+ * asks `ark_snap_for_request_v1(p_request)` every 3 s for up to 240 s (`null` or "queued": keep asking; "done": the still;
+ * "failed" or no answer in time: one quiet line, "Couldn't get a clear shot. Try again in a bit.", with "Try again" in the
+ * owner's own chat; SNAP-FIX 2026-12-19, as iOS), and the optional `ark_snap_request_v1(p_capture)` the own-animal chat fires
+ * once when it opens, and again for "Try again".
  *
  * Contract v2 (3)-(5): the request form may carry a `"kind"`: `"pov"` (a photo from the animal's own eyes: the same
  * placeholder, poll and still; the extra key changes nothing here) or `"clip"` (a short real film: the placeholder says
  * "Filming…", the poll goes up to 180 s, and the snap that comes back has `kind: "clip"` with a `video_url`, drawn as a
- * muted looping player like the Ark moments' clips). A `{"snap":id}` that reads as a clip draws the player too.
+ * muted looping player like the Ark moments' clips; ARK-CLIPS 2026-12-19: a live clip is 6 s in the still's own 4:5 frame,
+ * a tap opens it full screen with sound). A `{"snap":id}` that reads as a clip draws the player too.
  *
  * Contract v2 (6): a clip request may also carry `"event":"<voyage event id>"`, a replay of something the Ark recorded
- * (a meal, an escape, young born): drawn as any clip ("Filming…", the same player), but a replay takes minutes, so its wait
- * goes up to 300 s. The done snap carries an `event_id`, which is ignored here. Any request block is the last thing in a
+ * (a meal, an escape, young born): drawn as any clip ("Filming…", the same player, 9:16), but a replay takes minutes, so its
+ * wait goes up to 300 s. The done snap carries an `event_id`, which is ignored here. Any request block is the last thing in a
  * reply (the server moves it there), but one anywhere draws all the same: the thread lays a drawing out where it stands.
  *
  * Ark photos and positions are public, and so are snaps, so the reads need no sign-in (the public Supabase client).
@@ -54,6 +57,8 @@ export const ARK_SNAP_TAKING_EN = "Taking a photo…";
 export const ARK_SNAP_FILMING_EN = "Filming…";
 /** The clip player's sound switch, as a screen reader says it (`companions.ark.snap.sound`). */
 export const ARK_SNAP_SOUND_EN = "Sound";
+/** After 25 s of taking (iOS "Still developing…"). */
+export const ARK_SNAP_DEVELOPING_EN = "Still developing…";
 
 /** v2: the read of a still being taken, by the request the reply's fence names. */
 export const ARK_SNAP_FOR_REQUEST_RPC = "ark_snap_for_request_v1";
@@ -61,10 +66,12 @@ export const ARK_SNAP_FOR_REQUEST_RPC = "ark_snap_for_request_v1";
 export const ARK_SNAP_REQUEST_RPC = "ark_snap_request_v1";
 /** The placeholder asks every 3 s... */
 export const ARK_SNAP_POLL_MS = 3_000;
-/** ...for at most 90 s, then draws nothing. */
-export const ARK_SNAP_POLL_MAX_MS = 90_000;
-/** Filming takes longer than a still: a clip's wait goes up to 180 s. */
-export const ARK_SNAP_CLIP_POLL_MAX_MS = 180_000;
+/** ...for at most 240 s (SNAP-FIX 2026-12-19: the server's own limit is five minutes; a still that came after 2.5 minutes was dropped at 90 s), then says it missed. */
+export const ARK_SNAP_POLL_MAX_MS = 240_000;
+/** Filming takes longer than a still: a clip's wait goes up to 300 s. */
+export const ARK_SNAP_CLIP_POLL_MAX_MS = 300_000;
+/** After this long of taking, the words say it is still developing (nothing ever says "error"). */
+export const ARK_SNAP_LONG_DEVELOPING_MS = 25_000;
 /** A replay of a recorded event takes minutes: up to 300 s. */
 export const ARK_SNAP_REPLAY_POLL_MAX_MS = 300_000;
 /** A run of this many failed calls in a row (the function is missing, the network is down) ends the wait. */
@@ -89,12 +96,23 @@ export type ArkSnap = {
      * (from the animal's own eyes) or a kind a newer server adds. Stills drawn before `kind` existed read as `"self"`.
      */
     kind: "clip" | "still";
+    /**
+     * SNAP-ROBUST (2026-12-19): what the picture shows when it is not a plain photo of the animal (`state.sight.shown`, the
+     * shooter's ladder): `burrow` (it, down in its burrow), `den` (the way into its burrow or den: it is inside), `water` (the
+     * surface over it), `spot` (its spot: it is there, hidden), `portrait` (a portrait of its kind, not "now"). Null: a photo of it.
+     * Its caption says which (`arkSnapCaptionFor`).
+     */
+    shown: ArkSnapShown | null;
     /** A clip's film (H.264 + AAC, vertical) and its poster (the poster is also `imageUrl`); null for a still. */
     videoUrl: string | null;
     posterUrl: string | null;
     /** A clip's length in seconds, when the server said. */
     seconds: number | null;
 };
+
+/** What a picture shows when it is not a plain photo of the animal; the kinds this build knows. */
+export type ArkSnapShown = "burrow" | "den" | "water" | "spot" | "portrait";
+const SHOWN_KINDS = new Set<string>(["burrow", "den", "water", "spot", "portrait"]);
 
 /** The still's frame: 4:5 portrait (the shooter's 1080 x 1350). */
 export const ARK_SNAP_ASPECT = 4 / 5;
@@ -153,7 +171,7 @@ export function decodeSnapRequestEvent(input: Json): string | null {
     return text(raw, 80);
 }
 
-/** How a request is waited for: a photo (and a photo from its own eyes) 90 s, a clip 180 s, a replay of a recorded event 300 s. */
+/** How a request is waited for: a photo (and a photo from its own eyes) 240 s, a clip 300 s, a replay of a recorded event 300 s. */
 export type ArkSnapRequestMode = "clip" | "replay" | "pov";
 
 /** The mode a fence's `kind` and `event` name: an event makes it a replay, whatever the kind says; none is a photo (null). */
@@ -203,6 +221,8 @@ export function decodeArkSnap(raw: unknown, asked: string | null = null): ArkSna
     const animalId = text(row.voyage_animal_id, 80);
     const state = isRecord(row.state) ? row.state : null;
     const seconds = typeof row.seconds === "number" && Number.isFinite(row.seconds) && row.seconds > 0 && row.seconds <= 120 ? row.seconds : null;
+    const shownRaw = state ? text(isRecord(state.sight) ? state.sight.shown : null, 20) ?? text(state.shown, 20) : null;
+    const shown = shownRaw && SHOWN_KINDS.has(shownRaw.toLowerCase()) ? (shownRaw.toLowerCase() as ArkSnapShown) : null;
     return {
         id,
         captureId,
@@ -213,25 +233,134 @@ export function decodeArkSnap(raw: unknown, asked: string | null = null): ArkSna
         takenAt,
         activity: state ? text(state.activity, 40) : null,
         kind,
+        shown,
         videoUrl,
         posterUrl,
         seconds
     };
 }
 
+/** English fallback for "a moment ago" (a picture under 45 s old; iOS `ArkSnapCopy.age`). */
+export const ARK_SNAP_MOMENT_EN = "a moment ago";
+/** A picture younger than this reads "a moment ago". */
+export const ARK_SNAP_MOMENT_S = 45;
+
 /**
- * The still's honest age in the reader's language ("40 min. ago", "2 hr. ago", "yesterday"): from `taken_at`, the
- * same short style the Ark's moments use. Null without a readable time. A time in the future (a clock a little off)
- * reads as the most recent minute rather than a negative age.
+ * The still's honest age in the reader's language, the way the app says it ("a moment ago" under 45 s, "40 minutes ago", "3 hours
+ * ago", "yesterday", "2 days ago"; iOS `ArkSnapCopy.age`, the system's own relative-date words in the long style): from
+ * `taken_at`. Null without a readable time. A time in the future (a clock a little off) reads as "a moment ago" rather than a
+ * negative age. `moment` is the reader's word for "a moment ago" (English without it).
  */
-export function arkSnapAge(takenAt: string | null | undefined, locale: string, now: number = Date.now()): string | null {
-    return arkMomentAgo(takenAt ?? null, locale || "en", now);
+export function arkSnapAge(takenAt: string | null | undefined, locale: string, now: number = Date.now(), moment?: string | null): string | null {
+    if (!takenAt) return null;
+    const at = Date.parse(takenAt);
+    if (!Number.isFinite(at)) return null;
+    const seconds = Math.max(0, Math.round((now - at) / 1000));
+    if (seconds < ARK_SNAP_MOMENT_S) return moment && moment.trim() ? moment : ARK_SNAP_MOMENT_EN;
+    let format: Intl.RelativeTimeFormat;
+    try {
+        format = new Intl.RelativeTimeFormat(locale || "en", {numeric: "auto", style: "long"});
+    } catch {
+        format = new Intl.RelativeTimeFormat("en", {numeric: "auto", style: "long"});
+    }
+    if (seconds < 3600) return format.format(-Math.max(1, Math.round(seconds / 60)), "minute");
+    if (seconds < 86400) return format.format(-Math.round(seconds / 3600), "hour");
+    return format.format(-Math.round(seconds / 86400), "day");
 }
 
-/** "On the Ark · 40 min. ago": the caption template (`{age}`) filled; null without an age (no caption, never a made-up one). */
+/**
+ * When a message in the animal's chat came, the way the app says it after "From the Ark" (iOS `Date.relativeTimestamp`, owner 2026-12-21:
+ * "FROM THE ARK · 2 hours ago"): "a moment ago" under 45 s, then the browser's own relative words in the long style, in whole minutes, hours,
+ * days, then weeks, months and years once it is that old. Null without a readable time. `moment`: the reader's "a moment ago".
+ */
+export function arkMessageAge(createdAt: string | null | undefined, locale: string, now: number = Date.now(), moment?: string | null): string | null {
+    if (!createdAt) return null;
+    const at = Date.parse(createdAt);
+    if (!Number.isFinite(at)) return null;
+    const days = Math.max(0, now - at) / 86_400_000;
+    if (days < 7) return arkSnapAge(createdAt, locale, now, moment);
+    let format: Intl.RelativeTimeFormat;
+    try {
+        format = new Intl.RelativeTimeFormat(locale || "en", {numeric: "auto", style: "long"});
+    } catch {
+        format = new Intl.RelativeTimeFormat("en", {numeric: "auto", style: "long"});
+    }
+    if (days < 30) return format.format(-Math.round(days / 7), "week");
+    if (days < 365) return format.format(-Math.round(days / 30), "month");
+    return format.format(-Math.round(days / 365), "year");
+}
+
+/** "On the Ark · 40 minutes ago": the caption template (`{age}`) filled; null without an age (no caption, never a made-up one). */
 export function arkSnapCaption(template: string | null | undefined, age: string | null): string | null {
     if (!age) return null;
     return fillArkWords(template && template.includes("{age}") ? template : ARK_SNAP_CAPTION_EN, {age});
+}
+
+/** English fallbacks of the words the caption and the spoken label use (the reader's are `snap*` match words). */
+export const ARK_SNAP_PLACE_EN = "Where I am · {age}";
+export const ARK_SNAP_PORTRAIT_EN = "A portrait of my kind";
+
+/** Where it is, not it: the way into its den, the water over it, its spot (SNAP-ROBUST). */
+export function arkSnapShowsItsPlace(snap: Pick<ArkSnap, "shown">): boolean {
+    return snap.shown === "den" || snap.shown === "water" || snap.shown === "spot";
+}
+
+/** A portrait of its kind: never "now" (SNAP-ROBUST). */
+export function arkSnapIsPortrait(snap: Pick<ArkSnap, "shown">): boolean {
+    return snap.shown === "portrait";
+}
+
+/**
+ * SNAP-ROBUST: the caption says what the picture is. A photo of it (or of it down in its burrow): "On the Ark · 40 minutes ago";
+ * its place, not it (the way into its den, the water over it, its spot): "Where I am · a moment ago"; a portrait of its kind:
+ * "A portrait of my kind", no age. Null when there is no age to say (a portrait needs none).
+ */
+export function arkSnapCaptionFor(
+    snap: Pick<ArkSnap, "shown" | "takenAt">,
+    words: {caption?: string | null; place?: string | null; portrait?: string | null; moment?: string | null},
+    locale: string,
+    now: number = Date.now()
+): string | null {
+    if (arkSnapIsPortrait(snap)) return words.portrait && words.portrait.trim() ? words.portrait : ARK_SNAP_PORTRAIT_EN;
+    const age = arkSnapAge(snap.takenAt, locale, now, words.moment);
+    if (arkSnapShowsItsPlace(snap)) {
+        return age ? fillArkWords(words.place && words.place.includes("{age}") ? words.place : ARK_SNAP_PLACE_EN, {age}) : null;
+    }
+    return arkSnapCaption(words.caption, age);
+}
+
+/** The frame a picture is drawn in: 4:5, or 9:16 for a film the row says is that tall (a replay). */
+export function arkSnapDisplayAspect(snap: Pick<ArkSnap, "kind" | "width" | "height">): number {
+    return snap.kind === "clip" && snap.width > 0 && snap.height / snap.width > 1.5 ? ARK_SNAP_CLIP_ASPECT : ARK_SNAP_ASPECT;
+}
+
+/** Drawn in the tall 9:16 frame (a replay), not the photo's 4:5. */
+export function arkSnapIsTall(snap: Pick<ArkSnap, "kind" | "width" | "height">): boolean {
+    return arkSnapDisplayAspect(snap) < ARK_SNAP_ASPECT;
+}
+
+/** A film's length as a clock reads it ("0:06"); null when the row has none. */
+export function arkSnapFilmLength(seconds: number | null | undefined): string | null {
+    if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return null;
+    const whole = Math.round(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/** What a screen reader says for the block (iOS `ArkSnapCopy.spoken`): "A real photo of Luna on the Ark. On the Ark · 40 minutes ago". */
+export function arkSnapSpoken(
+    snap: Pick<ArkSnap, "shown" | "kind" | "videoUrl">,
+    animalName: string | null | undefined,
+    caption: string | null,
+    words: {photoOf?: string | null; photoOfIt?: string | null; videoOf?: string | null; videoOfIt?: string | null; placeOf?: string | null}
+): string {
+    if (arkSnapIsPortrait(snap)) return caption ?? words.photoOfIt ?? "A real photo of it on the Ark";
+    const name = animalName?.trim() ?? "";
+    const video = snap.kind === "clip" && Boolean(snap.videoUrl);
+    let who: string;
+    if (arkSnapShowsItsPlace(snap) && name) who = fillArkWords(words.placeOf ?? "A real photo of where {name} is on the Ark", {name});
+    else if (name) who = fillArkWords((video ? words.videoOf : words.photoOf) ?? (video ? "A real video of {name} on the Ark" : "A real photo of {name} on the Ark"), {name});
+    else who = (video ? words.videoOfIt : words.photoOfIt) ?? (video ? "A real video of it on the Ark" : "A real photo of it on the Ark");
+    return [who, caption].filter(Boolean).join(". ");
 }
 
 /** "Taking a photo…" in the reader's language (the template without a word falls back to English). */
@@ -479,6 +608,37 @@ export function decodeArkSnapRequestAnswer(raw: unknown): ArkSnapRequestAnswer |
     const requestId = isArkSnapId(row.request_id) ? row.request_id.trim().toLowerCase() : null;
     const snapId = isArkSnapId(row.snap_id) ? row.snap_id.trim().toLowerCase() : null;
     return {status: status as ArkSnapRequestAnswer["status"], requestId, snapId};
+}
+
+/** SNAP-FIX "Try again": what a retry's `ark_snap_request_v1` answered: a still from the last half hour already there, or a new one being taken. */
+export type ArkSnapRetry = {kind: "snap"; id: string} | {kind: "request"; id: string};
+
+/**
+ * `{status: fresh|queued, snap_id?, request_id?}` read as the block's new source (as iOS `ArkSnapRetry.decode`); null for anything
+ * else (limited, off, not aboard, unreadable): then the person is told nothing new and may tap again.
+ */
+export function decodeArkSnapRetry(raw: unknown): ArkSnapRetry | null {
+    const answer = decodeArkSnapRequestAnswer(raw);
+    if (!answer) return null;
+    if (answer.status === "fresh") {
+        if (answer.snapId) return {kind: "snap", id: answer.snapId};
+        if (answer.requestId) return {kind: "request", id: answer.requestId};
+        return null;
+    }
+    if (answer.status === "queued") return answer.requestId ? {kind: "request", id: answer.requestId} : null;
+    return null;
+}
+
+/** Asks for a new photo of the owner's own animal ("Try again"); null when it cannot (no cooldown here: a tap is a tap). Never throws. */
+export async function retryArkSnap(rpc: (captureId: string) => Promise<{data: unknown; error: unknown}>, captureId: string): Promise<ArkSnapRetry | null> {
+    const id = captureId.trim().toLowerCase();
+    if (!isArkSnapId(id)) return null;
+    try {
+        const {data, error} = await rpc(id);
+        return error ? null : decodeArkSnapRetry(data);
+    } catch {
+        return null;
+    }
 }
 
 /** A function that is not there yet (the migration is not applied), as PostgREST and Postgres say it. */

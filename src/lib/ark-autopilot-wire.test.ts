@@ -31,8 +31,8 @@ test("autopilot card: the intent's words and never a name; a steered card unchan
     assert.equal(remoteLine(d, null, "go_to_water"), "Heading to water · Walking");
     assert.equal(remoteLine(d, "@alice", "rest"), "Heading home · Walking", "even handed a name, the goal line has none");
     assert.equal(remoteLine({...d, speed: 0, clip: "idle"} as Drawn, null, "hide"), "Heading for cover · Standing");
-    assert.equal(remoteLine(d, steererName({label: "@sam", named: true})), "Steered by @sam · Walking");
-    assert.equal(remoteLine(d, null), "Steered by a player · Walking");
+    assert.equal(remoteLine(d, steererName({label: "@sam", named: true})), "Being guided by @sam · Walking");
+    assert.equal(remoteLine(d, null), "Being guided by a player · Walking");
     for (const goal of ["rest", "hide", "go_to_water", "join_group", "build_nest"] as const) assert.ok(!remoteLine(d, "@alice", goal).includes("alice"));
 });
 

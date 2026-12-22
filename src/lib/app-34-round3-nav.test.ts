@@ -57,23 +57,33 @@ test("R15: the shell draws the tab bar in D1 order with Capture the big round on
     assert.match(shell, /variant="sidebar"/);
 });
 
-test("R8: no hamburger on Discover; Talk's menu button opens the animal switcher with alive tags", () => {
+test("R8: no hamburger on Discover; Talk's hamburger opens the chat's side menu, its animals with the Ark glyph", () => {
     const discover = read(`${APP}/discover-home.tsx`);
     assert.doesNotMatch(discover, /explore-menu-button|toggleMenu|useAppShellMenuOpen/);
     assert.match(discover, /<CollectorsButton /);
     const chat = read(`${APP}/companions/companions-chat.tsx`);
     assert.match(chat, /const openSwitcher = useCallback\(\(\) => setSwitcherOpen\(true\), \[\]\);/);
-    assert.match(chat, /<AnimalSwitcher/);
+    // Cards polish (2026-12-18): the animal switcher became the chat's side menu (options on top, chats under them).
+    assert.match(chat, /<ChatSideMenu/);
+    assert.doesNotMatch(chat, /<AnimalSwitcher/);
     assert.doesNotMatch(chat, /setBottomNavHidden\(true\)/);
-    assert.match(read(`${APP}/companions/animal-switcher.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
-    assert.match(read(`${APP}/companions/companion-row.tsx`), /<ArkLifeTag captureId=\{lifeCaptureId\}[^>]*compact interactive=\{false\}/);
+    assert.match(read(`${APP}/companions/chat-side-menu.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
+    // The side menu's rows: the name alone and the glyph with no words (the owner, 2026-12-18).
+    assert.match(read(`${APP}/companions/companion-row.tsx`), /<ArkLifeTag captureId=\{lifeCaptureId\}[^>]*compact iconOnly interactive=\{false\}/);
     assert.doesNotMatch(read(`${APP}/_components/app-shell-chrome.tsx`), /toggleMenu/);
 });
 
-test("R8: Profile's top rows carry Messages, Notifications, the Ark, Missions and (C34-PROFILE) Your shop & earnings", () => {
+test("R8 (2026-12-18, as iOS): your own Profile's top bar: the Ark chip at the left, Messages and the ••• menu at the right; Notifications, Missions and your shop & earnings in the menu", () => {
     const rows = read(`${PROFILE}/profile-app-rows.tsx`);
-    for (const href of ["/app/messages", "/app/notifications", "/ark", "/app/missions", "/app/shop"]) assert.match(rows, new RegExp(`\\$\\{localePrefix\\}${href.replace(/\//g, "\\/")}\``), href);
-    assert.match(read(`${PROFILE}/profile-content.tsx`), /surface === "app" && viewer\.isOwner \? <ProfileAppRows /);
+    for (const href of ["/app/messages", "/app/notifications", "/ark", "/app/missions", "/app/shop", "/app/settings"]) assert.match(rows, new RegExp(`\\$\\{localePrefix\\}${href.replace(/\//g, "\\/")}`), href);
+    // The Ark chip first, then Messages, then the menu; Missions and the shop are in the menu, not beside it.
+    assert.ok(rows.indexOf('data-testid="profile-ark-chip"') < rows.indexOf('data-testid="profile-messages"'));
+    assert.ok(rows.indexOf('data-testid="profile-messages"') < rows.indexOf('data-testid="profile-settings-activity"'));
+    assert.ok(rows.indexOf('data-testid="profile-settings-activity"') < rows.indexOf('testId="profile-row-missions"'));
+    assert.ok(rows.indexOf('testId="profile-row-missions"') < rows.indexOf('testId="profile-row-shop"'));
+    assert.match(rows, /alive !== null && alive > 0 \? <span[^>]*>\{alive\}<\/span> : null/, "the number hides while it is unknown");
+    assert.match(read(`${PROFILE}/profile-content.tsx`), /surface === "app"\s+\? <ProfileOwnTopBar /);
+    assert.doesNotMatch(read(`${PROFILE}/profile-content.tsx`), /<ProfileAppRows/, "the four rows under the header are gone");
 });
 
 test("R9: the hidden features have no way in", () => {

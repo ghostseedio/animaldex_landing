@@ -21,14 +21,20 @@
  * A third drawing is the animal's own still from the shared Ark (ARK-SNAPS,
  * the owner, 2026-12-14): `animaldex-snap` names a real snapshot by uuid; the
  * block reads it (`ark_snap_v1`, public), shows the 4:5 still with "On the Ark ·
- * 40 min. ago" under it, and a tap opens the Ark on the animal. A snap the
- * server does not know, a failed read or a picture that will not load draws
- * nothing.
+ * 40 minutes ago" under it; a tap on the still opens it full screen and the
+ * caption opens the Ark on the animal. A photo being taken is the same frame
+ * (the developing slot), and one that did not come is one honest line with
+ * "Try again" in the owner's chat (SNAP-FIX 2026-12-19, `ark-snap-photo.tsx`).
+ * A snap the server does not know draws nothing.
+ *
+ * Also here (2026-12-19): `animaldex-around`, who lives around the animal or
+ * its day (AROUND-ME; `ArkAroundPanel` reads the Ark itself).
  *
  * The web port of `AnimalChatBlocks.swift` (AnimalDex, 2026-11-07).
  */
 
 import SurfaceBoundary from "@/components/error-boundary";
+import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {createContext, lazy, Suspense, useContext, useEffect, useMemo, useState} from "react";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
@@ -39,28 +45,26 @@ import {ASK_DIAGRAM_PANEL_STYLE} from "@/components/ask-animaldex/assistant-mark
 import {parseAnimalPowerIcon} from "@/lib/animal-power-icon";
 import type {AnimalTrial} from "@/lib/animal-trials";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
-import {askIsSpeciesArt, askSpeciesArtSlug, type AskImageSpec, type AskLoopSpec, type AskSnapSpec} from "@/lib/ask-animaldex/visuals";
+import {askIsSpeciesArt, askSpeciesArtSlug, type AskAroundSpec, type AskImageSpec, type AskLoopSpec, type AskSnapSpec} from "@/lib/ask-animaldex/visuals";
 import Link from "@/app/[locale]/_components/link";
-import ArkSnapFrame, {ArkSnapPending} from "@/components/ask-animaldex/ark-snap-frame";
-import ArkSnapClipFrame from "@/components/ask-animaldex/ark-snap-clip";
+import ArkSnapPhoto, {type ArkSnapPhotoState} from "@/components/ask-animaldex/ark-snap-photo";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import {trackEvent} from "@/lib/analytics";
+import type {ArkAroundMentionRequest} from "@/lib/ark-around-me";
 import type {OrderRead} from "@/lib/ark-cards/reads";
 import type {ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkCard} from "@/lib/ark-cards/types";
 import {
     ARK_SNAP_FOR_REQUEST_RPC,
+    ARK_SNAP_REQUEST_RPC,
     ARK_SNAP_RPC,
-    arkSnapAge,
-    arkSnapCaption,
-    arkSnapHref,
-    arkSnapLabel,
-    arkSnapPendingLabel,
     arkSnapRequestMode,
-    arkSnapSoundLabel,
     createArkSnapReader,
     createArkSnapRequestReader,
+    retryArkSnap,
     type ArkSnap,
-    type ArkSnapRequestMode
+    type ArkSnapRequestMode,
+    type ArkSnapRetry
 } from "@/lib/ark-snap";
 
 /** What a reply's pictures may show of the animal in this chat: supplied by the chat, never by the model. */
@@ -80,7 +84,21 @@ export type AnimalChatBlockContextValue = {
      * has none. Left out: read by `speciesProfileId`, as `AnimalPowerIcon` does.
      */
     powerIconSvg?: string | null;
-    /** The reader's language, for the age under a snap ("40 min. ago"); left out: English. */
+    /**
+     * The owner's own card, whose animal a missed photo can be asked for again ("Try again", SNAP-FIX 2026-12-19). Null or left
+     * out: no retry (a visit, a species chat, a gallery).
+     */
+    captureId?: string | null;
+    /** ARK-PERIL: the owner's own animal on the Ark (its voyage id), where "Guide it live" opens the Ark steering it; left out: the Ark. */
+    arkAnimalId?: string | null;
+    /** How "Try again" asks for a new photo (`ark_snap_request_v1`); left out: that. Fixtures supply their own. */
+    retrySnap?: (captureId: string) => Promise<ArkSnapRetry | null>;
+    /**
+     * AROUND-ME: a radar dot's "Make friends" / "Run away" in an `animaldex-around` block goes into this chat's message bar (nothing is
+     * sent). Null or left out: the radar offers no buttons.
+     */
+    attachMention?: ((request: ArkAroundMentionRequest) => void) | null;
+    /** The reader's language, for the age under a snap ("40 minutes ago"); left out: English. */
     locale?: string | null;
     /** The caption template with its `{age}` (`companions.ark.snap.caption`); left out: "On the Ark · {age}". */
     snapCaption?: string | null;
@@ -116,7 +134,7 @@ export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue 
 
 /** The loop's width cap: the reply column's width up to this, at 16:9. */
 const LOOP_MAX_WIDTH = 360;
-const STAGE_RADIUS = {borderRadius: "var(--r-panel)"} as const;
+const STAGE_RADIUS = {borderRadius: "var(--r-inline)"} as const;
 
 // MARK: - The Trials a loop is drawn from
 
@@ -339,41 +357,21 @@ const arkSnapReader = createArkSnapReader(async (snapId) => {
 
 const readPublicSnap = (snapId: string) => arkSnapReader.read(snapId);
 
-/** Stills proven to load, by address, for the page's lifetime (so a remount draws at once). */
-const stillsLoaded = new Set<string>();
-
 /**
- * The snap once it is read and its picture has loaded; null before, and for ever for a snap the server does not know,
- * a read that failed or a picture that will not load. The picture is loaded off screen first, so a missing still never
- * shows as a broken frame.
+ * The snap once it is read; null before, and for ever for a snap the server does not know or a read that failed (the block
+ * draws nothing then: no frame, no raw JSON). The picture itself loads inside its frame, over the sheen.
  */
-function useArkSnap(snapId: string, read: (snapId: string) => Promise<ArkSnap | null>): ArkSnap | null {
-    const [snap, setSnap] = useState<ArkSnap | null>(() => {
-        if (read !== readPublicSnap) return null;
-        const known = arkSnapReader.peek(snapId);
-        return known && stillsLoaded.has(known.imageUrl) ? known : null;
-    });
+function useArkSnap(snapId: string | null, read: (snapId: string) => Promise<ArkSnap | null>): ArkSnap | null {
+    const [snap, setSnap] = useState<ArkSnap | null>(() => (snapId && read === readPublicSnap ? arkSnapReader.peek(snapId) ?? null : null));
 
     useEffect(() => {
+        if (!snapId) {
+            setSnap(null);
+            return undefined;
+        }
         let current = true;
         void read(snapId).then((found) => {
-            if (!current) return;
-            if (!found) {
-                setSnap(null);
-                return;
-            }
-            if (stillsLoaded.has(found.imageUrl)) {
-                setSnap(found);
-                return;
-            }
-            const probe = new window.Image();
-            probe.onload = () => {
-                stillsLoaded.add(found.imageUrl);
-                if (current) setSnap(found);
-            };
-            // A picture that will not load is nothing; the next reply can try again.
-            probe.onerror = () => undefined;
-            probe.src = found.imageUrl;
+            if (current) setSnap(found);
         });
         return () => {
             current = false;
@@ -393,43 +391,32 @@ const arkSnapRequestReader = createArkSnapRequestReader(async (requestId) => {
 
 const waitForPublicSnap = (requestId: string, mode: ArkSnapRequestMode | null) => arkSnapRequestReader.read(requestId, mode);
 
+/** When each request began to be waited for, so a remount (a recycled row) keeps the "Still developing…" clock. */
+const requestStarted = new Map<string, number>();
+
 type SnapRequestOutcome = {state: "waiting"} | {state: "gone"} | {state: "done"; snap: ArkSnap};
 
+function knownOutcome(requestId: string, wait: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
+    if (wait !== waitForPublicSnap) return {state: "waiting"};
+    const known = arkSnapRequestReader.peek(requestId);
+    if (known === null) return {state: "gone"};
+    return known ? {state: "done", snap: known} : {state: "waiting"};
+}
+
 /**
- * The still a request becomes: "waiting" while the server takes the photo, the snap once it is done and its picture has
- * loaded, "gone" for good when it failed, timed out or its picture will not load (the placeholder is then removed and
- * nothing is drawn).
+ * The still a request becomes: "waiting" while the server takes the photo, the snap once it is done, "gone" when it failed or
+ * the wait (240 s, a film 300 s) ran out: the block then says it missed, with "Try again" in the owner's chat.
  */
-function useArkSnapRequest(requestId: string, mode: ArkSnapRequestMode | null, wait: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
-    const [outcome, setOutcome] = useState<SnapRequestOutcome>(() => {
-        if (wait !== waitForPublicSnap) return {state: "waiting"};
-        const known = arkSnapRequestReader.peek(requestId);
-        if (known === null) return {state: "gone"};
-        return known && stillsLoaded.has(known.imageUrl) ? {state: "done", snap: known} : {state: "waiting"};
-    });
+function useArkSnapRequest(requestId: string | null, mode: ArkSnapRequestMode | null, wait: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
+    const [outcome, setOutcome] = useState<SnapRequestOutcome>(() => (requestId ? knownOutcome(requestId, wait) : {state: "gone"}));
 
     useEffect(() => {
+        if (!requestId) return undefined;
         let current = true;
+        if (!requestStarted.has(requestId)) requestStarted.set(requestId, Date.now());
+        setOutcome(knownOutcome(requestId, wait));
         void wait(requestId, mode).then((found) => {
-            if (!current) return;
-            if (!found) {
-                setOutcome({state: "gone"});
-                return;
-            }
-            if (stillsLoaded.has(found.imageUrl)) {
-                setOutcome({state: "done", snap: found});
-                return;
-            }
-            const probe = new window.Image();
-            probe.onload = () => {
-                stillsLoaded.add(found.imageUrl);
-                if (current) setOutcome({state: "done", snap: found});
-            };
-            // A picture that will not load is nothing.
-            probe.onerror = () => {
-                if (current) setOutcome({state: "gone"});
-            };
-            probe.src = found.imageUrl;
+            if (current) setOutcome(found ? {state: "done", snap: found} : {state: "gone"});
         });
         return () => {
             current = false;
@@ -439,75 +426,115 @@ function useArkSnapRequest(requestId: string, mode: ArkSnapRequestMode | null, w
     return outcome;
 }
 
-/** The snap, drawn: the picture ("On the Ark · 40 min. ago", a tap into the Ark), or for a clip the film in the moments' player. */
-function ChatSnapStill({snap}: {snap: ArkSnap}) {
+/**
+ * A photo of the animal on the Ark, in either form of the fence (the web port of iOS `AnimalChatSnapBlock`): a finished one by its
+ * id (nothing for one the server does not know), or one being taken by its request: the developing slot (the photo's own 4:5
+ * frame and caption row), then the photo fading into it, or, when no clear shot came (the shooter failed, or nothing in the
+ * server's own five minutes), one honest line with "Try again" in the owner's own chat. A tap on the photo opens it full screen;
+ * the caption opens the Ark on the animal. `compactWidth` is the call's small card (one width for any kind).
+ */
+export function AnimalChatSnapBlock({spec, compactWidth = null, soundAllowed = true}: {spec: AskSnapSpec; compactWidth?: number | null; soundAllowed?: boolean}) {
     const context = useContext(AnimalChatBlockContext);
-    const [failed, setFailed] = useState(false);
-    const age = arkSnapAge(snap.takenAt, context?.locale || "en");
-    const caption = arkSnapCaption(context?.snapCaption, age);
-    // The engine's activity word ("asleep") is English, so the label does not carry it into another language.
-    const label = arkSnapLabel(context?.animalName, caption, null);
-    if (snap.kind === "clip") {
-        // A film that will not play is nothing, not a broken player.
-        if (failed) return null;
-        return (
-            <ArkSnapClipFrame
-                snap={snap}
-                caption={caption}
-                label={label}
-                soundLabel={arkSnapSoundLabel(context?.snapSound)}
-                href={arkSnapHref(snap)}
-                link={Link}
-                panelStyle={ASK_DIAGRAM_PANEL_STYLE}
-                onFail={() => setFailed(true)}
-            />
-        );
-    }
-    return (
-        <ArkSnapFrame
-            snap={snap}
-            caption={caption}
-            label={label}
-            href={arkSnapHref(snap)}
-            link={Link}
-            panelStyle={ASK_DIAGRAM_PANEL_STYLE}
-        />
-    );
-}
-
-/** A finished still, by its id: nothing until it is read and its picture has loaded, and nothing for ever if it is not there. */
-function ChatSnapById({snapId}: {snapId: string}) {
-    const context = useContext(AnimalChatBlockContext);
+    // A new photo asked for from the missed line ("Try again"): it replaces the reply's own.
+    const [retried, setRetried] = useState<ArkSnapRetry | null>(null);
+    const retriedId = retried?.id ?? null;
+    const snapId = retried ? (retried.kind === "snap" ? retried.id : null) : spec.snap;
+    const requestId = retried ? (retried.kind === "request" ? retried.id : null) : spec.request;
+    // A film is being made (a retry is always a photo); a replay's slot is the tall one.
+    const mode = retried ? null : arkSnapRequestMode(spec.kind, spec.event);
+    const film = mode === "clip" || mode === "replay";
     const snap = useArkSnap(snapId, context?.readSnap ?? readPublicSnap);
-    return snap ? <ChatSnapStill snap={snap} /> : null;
-}
-
-/** A still being taken (or a clip being filmed), by its request's id: "Taking a photo…" ("Filming…") in the same slot, then the still (the film), or nothing if it fails. */
-function ChatSnapByRequest({requestId, kind, event}: {requestId: string; kind: "clip" | "pov" | null; event: string | null}) {
-    const context = useContext(AnimalChatBlockContext);
-    // A clip with an event is a replay of something the Ark recorded: the same "Filming…" and player, but a longer wait.
-    const mode = arkSnapRequestMode(kind, event);
     const outcome = useArkSnapRequest(requestId, mode, context?.readSnapRequest ?? waitForPublicSnap);
-    if (outcome.state === "gone") return null;
-    if (outcome.state === "done") return <ChatSnapStill snap={outcome.snap} />;
+    const captureId = context?.captureId ?? null;
+
+    const retry = useMemo(() => {
+        if (!captureId) return null;
+        const ask = context?.retrySnap ?? ((id: string) => retryArkSnap(async (capture) => {
+            const supabase = createSupabaseBrowserClient();
+            if (!supabase) return {data: null, error: new Error("no client")};
+            const {data, error} = await supabase.rpc(ARK_SNAP_REQUEST_RPC, {p_capture: capture});
+            return {data, error};
+        }, id));
+        return async () => {
+            const next = await ask(captureId);
+            if (!next) return;
+            trackEvent("ark_snap_retried");
+            setRetried(next);
+        };
+    }, [captureId, context?.retrySnap]);
+
+    const photoWords = useMemo(
+        () => ({caption: context?.snapCaption, taking: context?.snapTaking, filming: context?.snapFilming}),
+        [context?.snapCaption, context?.snapTaking, context?.snapFilming]
+    );
+    if (!context) return null;
+    if (!snapId && !requestId) return null;
+
+    const shown = snapId ? snap : outcome.state === "done" ? outcome.snap : null;
+    const state: ArkSnapPhotoState = shown
+        ? "ready"
+        : snapId
+            ? "none"
+            : outcome.state === "gone"
+                ? "missed"
+                : "pending";
     return (
-        <ArkSnapPending
-            label={arkSnapPendingLabel(mode, {taking: context?.snapTaking, filming: context?.snapFilming})}
-            panelStyle={ASK_DIAGRAM_PANEL_STYLE}
-            clip={mode === "clip" || mode === "replay"}
+        <ArkSnapPhoto
+            // A new source is a new block (its viewer, its broken-picture flag): the retry starts clean.
+            key={retriedId ?? "reply"}
+            snap={shown}
+            state={state}
+            animalName={context.animalName}
+            locale={context.locale || "en"}
+            film={film}
+            tall={mode === "replay"}
+            words={photoWords}
+            link={Link}
+            onRetry={retry}
+            compactWidth={compactWidth}
+            soundAllowed={soundAllowed}
+            startedAt={requestId ? requestStarted.get(requestId) : undefined}
+            onViewed={(viewed) => trackEvent(viewed.kind === "clip" ? "ark_snap_clip_viewed" : "ark_snap_viewed")}
         />
     );
 }
+
+// MARK: - Around me (`animaldex-around`)
+
+/** The panel is its own chunk (the radar, its day, the atlas): a reply with none never loads it. */
+const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel").then((module) => ({default: module.ArkAroundPanel})));
 
 /**
- * The animal's own still from the Ark, in either form of the fence: a finished one by its id (nothing for one the server
- * does not know, a failed read or a still that will not load), or one being taken by its request (a placeholder, then the
- * still, or nothing). A drawn still has "On the Ark · 40 min. ago" under it and a tap into the Ark.
+ * The animal's answer to "who's around you?" / "what's your day?" (AROUND-ME 2026-12-19, iOS `AnimalChatAroundBlock`): the radar of who
+ * lives around it or its day, read from the Ark (`ArkAroundPanel` fetches itself). Only in the owner's own card chat (the context's card);
+ * anywhere else, or when the read has nothing true to say, it draws nothing. A radar dot's button puts the @mention in the message bar.
  */
-export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
-    if (spec.snap) return <ChatSnapById snapId={spec.snap} />;
-    if (spec.request) return <ChatSnapByRequest requestId={spec.request} kind={spec.kind} event={spec.event} />;
-    return null;
+export function AnimalChatAroundBlock({spec}: {spec: AskAroundSpec}) {
+    const context = useContext(AnimalChatBlockContext);
+    const captureId = context?.captureId ?? null;
+    const matchWords = useMatchWords();
+    if (!context || !captureId) return null;
+    return (
+        <div
+            role="group"
+            aria-label={spec.show === "day" ? matchWords.chatAroundDay : matchWords.chatAroundWho}
+            className="flex w-full max-w-[380px] flex-col border border-white/[0.06]"
+            style={ASK_DIAGRAM_PANEL_STYLE}
+            data-testid="chat-around"
+            data-around={spec.show}
+        >
+            <SurfaceBoundary name="chat-around" resetKey={`${captureId}:${spec.show}`}>
+                <Suspense fallback={<div className="h-[120px] animate-pulse rounded-inline bg-white/[0.04]" aria-hidden="true" />}>
+                    <ArkAroundPanelLazy
+                        captureId={captureId}
+                        focus={spec.show}
+                        centreName={context.animalName}
+                        onMention={context.attachMention ?? undefined}
+                    />
+                </Suspense>
+            </SurfaceBoundary>
+        </div>
+    );
 }
 
 // MARK: - The 3.6 Ark cards (`ark_card`)

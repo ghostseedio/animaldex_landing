@@ -96,18 +96,16 @@ export function AskAnimalFace({url, size, className = ""}: {url: string | null; 
 }
 
 /**
- * The contact card at the top of the conversation (polish pass, DESIGN.md
- * section 3): the art at 72 in a thin neon ring, the name on one line, its
- * Power on one line under it, the one positioning line, and on the owner's
- * chat the bond line. Nothing else above the first message; the count of
- * people who talked with it and "Name your…" live in the ••• menu and the
- * header. It is there before the hello, which follows as the first message.
+ * The contact card at the top of the conversation (polish pass, DESIGN.md section 3; the owner, 2026-12-18, as iOS: no avatar,
+ * just the name, cleaner, the faces stay in the side menu and the rows): the name, its lesson on one line under it with the
+ * small "i" that explains it (or the AI tag where there is no lesson), the one positioning line, and on the owner's chat the
+ * bond line. Nothing else above the first message. It is there before the hello, which follows as the first message.
  */
 export function AskAnimalHero({
     name,
     subtitle,
     aiTag = null,
-    avatarUrl,
+    avatarUrl = null,
     bondLabel,
     onBond,
     differenceLine = null
@@ -115,9 +113,10 @@ export function AskAnimalHero({
     name: string;
     /** Its Power, on one line; else how it is. */
     subtitle: string | null;
-    /** The AI tag by the subtitle (shared SPEC section 3.1), where the chat's header no longer carries it (the owner, 2026-11-06). */
+    /** What closes the lesson's line: the "i" that explains the lesson, or the AI tag where there is none (shared SPEC section 3.1). */
     aiTag?: ReactNode;
-    avatarUrl: string | null;
+    /** The chat in the app has none (the faces stay in the menu and the rows); only the public Talk pages, where it is the animal's face, draw one. */
+    avatarUrl?: string | null;
     /** "Level 4 · Working together" on the owner's chat. */
     bondLabel?: string | null;
     onBond?: () => void;
@@ -127,11 +126,13 @@ export function AskAnimalHero({
     const showsBond = Boolean(bondLabel && onBond);
     return (
         <div className="flex flex-col items-center px-6 pt-3 text-center" data-testid="contact-card">
-            <div className="relative grid h-[72px] w-[72px] place-items-center">
-                <span aria-hidden="true" className="ask-hero-glow absolute h-[88px] w-[88px] rounded-full bg-primary-400/[0.12] blur-xl" />
-                <AskAnimalFace url={avatarUrl} size={72} className="ring-1 ring-primary-400/60" />
-            </div>
-            <h2 className="mt-2 max-w-full truncate font-display text-[17px] font-semibold leading-6 text-white">{name}</h2>
+            {avatarUrl ? (
+                <div className="relative mb-2 grid h-[72px] w-[72px] place-items-center">
+                    <span aria-hidden="true" className="ask-hero-glow absolute h-[88px] w-[88px] rounded-full bg-primary-400/[0.12] blur-xl" />
+                    <AskAnimalFace url={avatarUrl} size={72} className="ring-1 ring-primary-400/60" />
+                </div>
+            ) : null}
+            <h2 className="max-w-full truncate font-display text-[24px] font-semibold leading-8 text-white">{name}</h2>
             {subtitle || aiTag ? (
                 <p className="mt-0.5 flex max-w-full items-center justify-center gap-1.5 text-[13px] leading-[18px] text-ink-300">
                     {subtitle ? <span className="min-w-0 truncate">{subtitle}</span> : null}
@@ -399,8 +400,9 @@ export function AskReplyBubbles({
                         const bubble = (
                             <div
                                 // 10 × 14 of padding on every bubble, the special one too (its outline is even on every side).
-                                className={`min-w-0 max-w-full break-words py-2.5 text-[15px] leading-6 text-white ${carries ? "ask-special w-full px-3.5" : plain ? "w-full px-0 py-1.5" : wide ? "w-full px-3.5" : "px-3.5"}`}
-                                style={plain && !carries ? undefined : {backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: radius}}
+                                className={`min-w-0 max-w-full break-words py-2.5 text-[15px] leading-6 text-white ${carries && !plain ? "ask-special w-full px-3.5" : plain ? "w-full px-0 py-1.5" : wide ? "w-full px-3.5" : "px-3.5"}`}
+                                // The chat's own (plain) draws what a reply carries as part of the message: no card, no outline (owner 2026-12-18).
+                                style={plain ? undefined : {backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: radius}}
                                 data-testid={carries ? "special-message" : undefined}
                             >
                                 {piece.isPlain
@@ -421,7 +423,7 @@ export function AskReplyBubbles({
                                             {sparkle ? <AskSparkle /> : null}
                                         </>
                                     )}
-                                {carries ? <AskSpecialSections>{specialHere}</AskSpecialSections> : null}
+                                {carries ? <AskSpecialSections blended={plain}>{specialHere}</AskSpecialSections> : null}
                             </div>
                         );
                         if (wide) {
@@ -454,7 +456,7 @@ export function AskReplyBubbles({
                         <div className="flex flex-col">
                             <div className="flex items-end">
                                 <div className="flex min-w-0 flex-1 flex-col items-start">
-                                    <AskSpecialShell>{specialHere}</AskSpecialShell>
+                                    <AskSpecialShell blended={plain}>{specialHere}</AskSpecialShell>
                                 </div>
                                 <div className="hidden w-[60px] shrink-0 items-center justify-start gap-0.5 pl-1 sm:flex">{trailing}</div>
                             </div>
@@ -472,16 +474,30 @@ export function AskReplyBubbles({
 }
 
 /** The special part of a bubble: after the animal's words, set apart by a neon hairline, one section after another. */
-function AskSpecialSections({children}: {children: ReactNode}) {
+function AskSpecialSections({children, blended = false}: {children: ReactNode; blended?: boolean}) {
+    // Blended (owner 2026-12-18): no hairline, the sections read as the rest of the message.
+    if (blended) return <div className="mt-2.5 flex flex-col gap-[11px]">{children}</div>;
     return <div className="ask-special-sections mt-[11px] flex flex-col pt-[11px]">{children}</div>;
 }
 
-/** A special message's bubble on its own: the neon outline, the wash, and what it carries. */
-export function AskSpecialShell({children, testId = "special-message"}: {children: ReactNode; testId?: string}) {
+/**
+ * A special message's bubble on its own: the neon outline, the wash, and what it carries.
+ * `blended` (the chat's own, owner 2026-12-18): no card, no fill, no outline, as the
+ * animal's plain words across the thread.
+ */
+export function AskSpecialShell({children, testId = "special-message", blended = false}: {children: ReactNode; testId?: string; blended?: boolean}) {
+    if (blended) {
+        return (
+            <div className="flex w-full min-w-0 flex-col gap-2.5 break-words px-0 py-1.5 text-[15px] leading-6 text-white" data-testid={testId}>
+                {children}
+            </div>
+        );
+    }
     return (
         <div
             className="ask-special flex w-full min-w-0 flex-col gap-2.5 break-words py-2.5 px-3.5 text-[15px] leading-6 text-white"
-            style={{backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: bubbleRadius({fromAnimal: true, groupStart: true, groupEnd: true})}}
+            // A card in the thread, not a bubble (cards polish, 2026-12-18): the inline-card radius, as the Ark's cards.
+            style={{backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: "var(--r-inline)"}}
             data-testid={testId}
         >
             {children}
@@ -494,7 +510,7 @@ export function AskSpecialShell({children, testId = "special-message"}: {childre
  * special bubble (a Warmup question, docs/your-step/INLINE.md), with room
  * beside it where a reply's controls sit, so the edges line up.
  */
-export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, children, testId}: {
+export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, blended = false, children, testId}: {
     avatarUrl: string | null;
     /** False while the next message is the animal's too (the next Warmup question): its face sits by the newest only. */
     showsFace?: boolean;
@@ -504,9 +520,21 @@ export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, ch
      * it, so it lines up with the step card in the reply above it.
      */
     plain?: boolean;
+    /**
+     * Blended into the thread (owner 2026-12-18, "Your Trial" and the Warmup): no face beside it,
+     * no card, no outline; the label, the words and the buttons laid out as a message.
+     */
+    blended?: boolean;
     children: ReactNode;
     testId?: string;
 }) {
+    if (blended) {
+        return (
+            <div className="flex min-w-0 flex-col items-start">
+                <AskSpecialShell testId={testId} blended>{children}</AskSpecialShell>
+            </div>
+        );
+    }
     if (plain) {
         return (
             <div className="flex min-w-0 flex-col items-start">
@@ -685,6 +713,8 @@ export type AskMenuItem = {
     checked?: boolean;
     /** A page of its own inside the menu (the chat's Settings): the menu stays open and shows these, with a way back. */
     submenu?: AskMenuItem[];
+    /** The side menu keeps itself open after this one (it plays or flips something right there); the dropdown always closes. */
+    keepsOpen?: boolean;
 };
 
 /**

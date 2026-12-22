@@ -91,6 +91,13 @@ export type ReplayFile = {
     cast: ReplayCast[];
     env: ReplayEnv | null;
     end: ReplayEnd;
+    /**
+     * (lane SERVER-MENTIONS, additive) The animal the order was aimed at (an @mention): its id and kind, so a viewer draws it and the
+     * subject's beats read toward it (a live one is in `cast` too). Absent for every other order. (lane ORDER-DISTANCE) `x`, `z`: where it
+     * was when the order began (m, cm-rounded; the room's live pose of it, else its atlas home), so a viewer draws an animal with no
+     * live session (an NPC) where the subject walked to.
+     */
+    target?: {animal: string; slug?: string; x?: number; z?: number};
 };
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
@@ -331,7 +338,18 @@ export type SinkAnswer = {ok: true; outcome?: string | null; replay?: string | n
 
 export interface ReplaySink {
     orderResult(sessionId: string, orderId: string, result: OrderResult, replay: ReplayUpload | null): Promise<SinkAnswer>;
+    /**
+     * (lane ORDER-EXPERIENCE, optional) One beat as it happens (`ark_live_order_beat_v1`): the owner's order card says it live, in the
+     * animal's own voice. `off` while the app switch `ark_order_story` is off. A sink without it gets no beats.
+     */
+    liveBeat?(sessionId: string, orderId: string, beat: LiveBeat): Promise<SinkAnswer>;
 }
+
+/** (lane ORDER-EXPERIENCE) A beat sent live: its kind, when (the recorder's clock, epoch ms: the file's t0 clock), its reps, a hold's act. */
+export type LiveBeat = {k: OrderWire["beat"]; at: number; n?: number; a?: string};
+/** Beats that say nothing on a card (a refusal's look, the settle) are not sent; at most `LIVE_BEATS_MAX` per order. */
+export const LIVE_BEAT_SKIP: ReadonlySet<string> = new Set(["settle", "face", "look_back"]);
+export const LIVE_BEATS_MAX = 24;
 
 export type OrderRecorderOptions = {
     island: string;
@@ -346,6 +364,8 @@ export type OrderRecorderOptions = {
 type Frame = {at: number; p: Accepted};
 type CastRec = {animal: string; slug: string; steered: boolean; frames: Frame[]; lastAt: number};
 type Rec = {
+    /** (Live beats) the last kind sent, how many, and the send chain (one at a time, in order). */
+    live: {last: string | null; sent: number; chain: Promise<void>};
     sessionId: string;
     orderId: string;
     animal: string;
@@ -361,6 +381,8 @@ type Rec = {
     superseded: boolean;
     /** The subject's last accepted pose (for the cast's distance). */
     at: Accepted;
+    /** (lane ORDER-DISTANCE) Where the animal the order is aimed at was at the start (the run's `toward`), or absent. */
+    toward?: {x: number; z: number};
 };
 
 const copy = (p: Accepted): Accepted => ({...p});
@@ -368,6 +390,8 @@ const copy = (p: Accepted): Accepted => ({...p});
 export class OrderRecorder implements OrderRecorderHooks {
     private readonly recs = new Map<string, Rec>();
     private offUntil = -Infinity;
+    /** (Live beats) after the database answers `off`, none are sent for `OFF_BACKOFF_MS`. */
+    private liveOffUntil = -Infinity;
     /** Files made, results sent, sends that failed (for /stats). */
     readonly counters = {recorded: 0, written: 0, failed: 0, off: 0, tooBig: 0};
 
@@ -382,6 +406,7 @@ export class OrderRecorder implements OrderRecorderHooks {
         const order = s.auto?.order;
         if (!order || this.recs.has(s.id) || now < this.offUntil) return;
         const rec: Rec = {
+            live: {last: null, sent: 0, chain: Promise.resolve()},
             sessionId: s.id,
             orderId: order.run.orderId,
             animal: s.animalId,
@@ -395,7 +420,8 @@ export class OrderRecorder implements OrderRecorderHooks {
             cast: new Map(),
             env: this.o.envAt?.(now) ?? null,
             superseded: false,
-            at: copy(s.motion.last)
+            at: copy(s.motion.last),
+            ...(order.run.toward ? {toward: {...order.run.toward}} : {})
         };
         this.recs.set(s.id, rec);
         this.counters.recorded++;
@@ -477,13 +503,38 @@ export class OrderRecorder implements OrderRecorderHooks {
                 ? [...rec.cast.values()].map((c) => ({animal: c.animal, slug: c.slug, steered: c.steered, track: castTracks ? encodeTrack(c.frames.filter(keep), rec.t0) : encodeTrack(c.frames.slice(0, 1), rec.t0)}))
                 : [],
             env: rec.env,
-            end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned}
+            end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned},
+            ...(plan.target_animal_id
+                ? {target: {animal: plan.target_animal_id, ...(plan.target ? {slug: plan.target} : {}), ...(rec.toward ? {x: Math.round(rec.toward.x * 100) / 100, z: Math.round(rec.toward.z * 100) / 100} : {})}}
+                : {})
         };
     }
 
     private addBeat(rec: Rec, wire: OrderWire, now: number): void {
         if (rec.beats.length >= BEATS_MAX) return;
         rec.beats.push({at: Math.round(now - rec.t0), beat: wire.beat, ...(wire.s !== undefined ? {s: wire.s} : {}), ...(wire.n !== undefined ? {n: wire.n} : {}), ...(wire.a !== undefined ? {a: wire.a} : {})});
+        this.sendLive(rec, wire, now);
+    }
+
+    /**
+     * (lane ORDER-EXPERIENCE) The beat, sent live for the owner's card: a new kind only (a repeat says nothing new), in order, one call
+     * at a time, at most `LIVE_BEATS_MAX`. It only observes: a failure or `off` changes nothing in the room or the file.
+     */
+    private sendLive(rec: Rec, wire: OrderWire, now: number): void {
+        const sink = this.o.sink;
+        if (!sink.liveBeat || now < this.liveOffUntil || LIVE_BEAT_SKIP.has(wire.beat) || rec.live.last === wire.beat || rec.live.sent >= LIVE_BEATS_MAX) return;
+        rec.live.last = wire.beat;
+        rec.live.sent++;
+        const beat: LiveBeat = {k: wire.beat, at: Math.round(now), ...(wire.n !== undefined ? {n: wire.n} : {}), ...(wire.a !== undefined ? {a: wire.a} : {})};
+        rec.live.chain = rec.live.chain.then(async () => {
+            if (now < this.liveOffUntil) return;
+            try {
+                const answer = await sink.liveBeat!(rec.sessionId, rec.orderId, beat);
+                if (!answer.ok && answer.code === "off") this.liveOffUntil = now + OFF_BACKOFF_MS;
+            } catch (error) {
+                this.o.log?.(`beat ${rec.orderId}: not sent (${(error as Error).message.slice(0, 80)})`);
+            }
+        });
     }
 
     /** Another live animal's accepted pose: kept while it is within `CAST_RADIUS_M` (its start always), at `CAST_HZ`. */

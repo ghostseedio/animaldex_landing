@@ -42,9 +42,17 @@ import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {useArkTalkOn} from "@/components/ark/ark-talk-access";
 import {arkTalkName} from "@/lib/ark-talk";
+import {arkCycleOf, arkCycleStep} from "@/lib/ark-cycle";
+import {useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import type {ArkFocusSubject} from "@/components/ark/ark-focus-sections";
 
 /** Someone else's animal's chat (`ark_talk_others`), fetched only once someone asks to. */
 const ArkTalkChat = lazy(() => import("@/components/ark/ark-talk-chat"));
+/**
+ * The focus sheet over the world (ARK-FOCUS, owner 2026-12-19, as iOS: the Ark opened from a card or chat is about that animal): its dangers, goals,
+ * lesson, rhythm, day, life so far and life. Fetched only for the app's own chat (it has the card), so the public Talk page and the Ark page never carry it.
+ */
+const ArkFocusSheet = lazy(() => import("@/components/ark/ark-focus-sheet"));
 
 const OPEN_KEY = "animaldex:ark-panel";
 const WIDTH_KEY = "animaldex:ark-panel-width";
@@ -53,7 +61,13 @@ const DEFAULT_WIDTH = 45;
 const MIN_WIDTH = 30;
 const MAX_WIDTH = 64;
 
-export type ArkPanelSubject = {slug: string | null; name: string | null; speciesProfileId: string | null};
+export type ArkPanelSubject = {
+    slug: string | null;
+    name: string | null;
+    speciesProfileId: string | null;
+    /** The reader's own card the chat is about (the app's chat only): the panel then follows that card's animal and opens its focus sheet. */
+    captureId?: string | null;
+};
 
 type ArkPanelContext = {open: boolean; toggle: () => void; show: (animal: ArkAnimal) => void; openPanel: () => void; words: TalkWords};
 const PanelContext = createContext<ArkPanelContext | null>(null);
@@ -355,6 +369,10 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
     const [focus, setFocus] = useState<Focus>(null);
     const [selected, setSelected] = useState<ArkAnimal | null>(null);
     const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, {day: "numeric", month: "short", year: "numeric"}), [locale]);
+    // The chat's own card (the app's chat): the camera follows its animal, not just the newest of its kind (owner 2026-12-19, ARK-FOCUS).
+    const ownCaptureId = subject.captureId ?? null;
+    const ownLife = useArkCaptureLife(ownCaptureId);
+    const ownAnimalId = ownLife && (ownLife.status === "alive" || ownLife.status === "recovering") ? ownLife.animalId : null;
 
     // Ark measurement (lib/ark-measure): the panel open is a visit, timed while it is on screen.
     useEffect(() => startArkSession("chat_panel"), []);
@@ -456,7 +474,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
         if (!scene || !slug || !voiceIsAbout(event, visiting ? {slug, speciesProfileId: null} : subject)) return;
         if (event.kind === "talking") scene.setTalking({slug, animalId: visiting ? visiting.animalId : focusIdRef.current, active: event.active});
         else if (event.kind === "text") scene.talkText(event.chunk);
-        else scene.talkPulse(0.9);
+        else if (event.kind === "spoken") scene.talkPulse(0.9);
     }), [subject, visiting]);
 
     // An arrival of the reader's (a step that worked, Part 2): read the Ark again so it plays its entrance, then fly to it.
@@ -486,6 +504,22 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
         const recent = recentArkArrival();
         if (recent) void arrive(recent);
     }, [ready, arrive]);
+    // The card's own animal is aboard (its life read answered after the scene mounted): fly to it, as the arrival does. Once per animal.
+    useEffect(() => {
+        const scene = sceneRef.current;
+        const current = snapshotRef.current;
+        if (!ready || !scene || !current || !ownAnimalId || focusIdRef.current?.toLowerCase() === ownAnimalId) return;
+        const own = current.animals.find((animal) => animal.id.toLowerCase() === ownAnimalId);
+        if (!own) return;
+        focusIdRef.current = own.id;
+        setFocus({kind: "aboard", animal: own});
+        autoSelecting.current = true;
+        scene.select(own.id, true);
+        // "The camera follows the animal" (iOS `follow`): until the reader drags the world.
+        scene.follow(own.id);
+        autoSelecting.current = false;
+    }, [ready, ownAnimalId, snapshot]);
+
     // Development: `window.__arkArrive()` plays an arrival of this chat's kind in the panel (a copy of a fixture animal, made the reader's).
     useEffect(() => {
         if (process.env.NODE_ENV === "production" || !ready) return;
@@ -530,6 +564,31 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
     const named = shown && !isVisitor ? founders.animals[shown.id] ?? null : null;
     const arrivedOn = shown?.arrived_at ? dateFormat.format(new Date(shown.arrived_at)) : "";
     const [beforeFounder, afterFounder] = arkTemplateParts(words.arkBroughtBy.replace("{date}", arrivedOn), "founder");
+    // The focus sheet (the app's own chat only): the animal on show, as its owner's own card's or as anyone's.
+    const ownShown = Boolean(shown && !isVisitor && ownAnimalId && shown.id.toLowerCase() === ownAnimalId);
+    const sheetSubject = useMemo<ArkFocusSubject | null>(() => (shown && !isVisitor && ownCaptureId
+        ? {
+            animalId: shown.id,
+            captureId: ownShown ? ownCaptureId : null,
+            speciesProfileId: shown.species_profile_id || null,
+            name: ownShown ? subject.name ?? shown.name : shown.name,
+            kind: shown.kind_name ?? shown.name,
+            modelSlug: shown.model_slug || null,
+            lastOfKind: shown.last_of_kind === true,
+            lone: shown.lone === true
+        }
+        : null), [shown, isVisitor, ownCaptureId, ownShown, subject.name]);
+    // The others of its kind aboard, to step through (the card's own ‹ 2 of 5 ›): the panel flies to the next and follows it.
+    const cycle = useMemo(() => (shown && !isVisitor && ownCaptureId ? arkCycleOf(snapshot, shown.id) : null), [shown, isVisitor, ownCaptureId, snapshot]);
+    const stepCycle = useCallback((step: 1 | -1) => {
+        const scene = sceneRef.current;
+        if (!cycle || !scene) return;
+        const id = arkCycleStep(cycle, step);
+        autoSelecting.current = true;
+        scene.select(id, true);
+        scene.follow(id);
+        autoSelecting.current = false;
+    }, [cycle]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -562,6 +621,11 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
                         <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
                             <p className="text-sm font-semibold text-[#3d3829]">{words.arkUnavailable}</p>
                         </div>
+                    ) : null}
+                    {sheetSubject ? (
+                        <Suspense fallback={null}>
+                            <ArkFocusSheet subject={sheetSubject} mobile={mobile} onTalk={ownShown && mobile ? onClose : null} onClose={onClose} cycle={cycle} onStep={cycle ? stepCycle : undefined} />
+                        </Suspense>
                     ) : null}
                 </div>
             </PanelSwipeBack>

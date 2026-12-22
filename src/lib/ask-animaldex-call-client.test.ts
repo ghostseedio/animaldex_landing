@@ -7,6 +7,8 @@ import test from "node:test";
 import {
     CALL_END_OF_TURN_SILENCE_MS,
     CALL_MID_SENTENCE_SILENCE_MS,
+    CALL_QUESTION_SILENCE_MS,
+    CALL_SETTLED_SILENCE_MS,
     callClipSource,
     callClock,
     callEventFrom,
@@ -57,10 +59,11 @@ test("the word being heard is the last to have started", () => {
 });
 
 test("a finished sentence ends the turn sooner than a thought in the middle", () => {
-    assert.equal(callPauseAfter("Where do you sleep?"), CALL_END_OF_TURN_SILENCE_MS);
+    assert.equal(callPauseAfter("Where do you sleep?"), CALL_QUESTION_SILENCE_MS);
+    assert.equal(callPauseAfter("I sleep in the barn."), CALL_END_OF_TURN_SILENCE_MS);
     assert.equal(callPauseAfter("Where do you"), CALL_MID_SENTENCE_SILENCE_MS);
     // A recognizer that punctuates is trusted to; one that never does marks the moment by settling.
-    assert.equal(callPauseAfter("where do you sleep", {settled: true, punctuates: false}), CALL_END_OF_TURN_SILENCE_MS);
+    assert.equal(callPauseAfter("where do you sleep", {settled: true, punctuates: false}), CALL_SETTLED_SILENCE_MS);
     assert.equal(callPauseAfter("where do you", {settled: true, punctuates: true}), CALL_MID_SENTENCE_SILENCE_MS);
     assert.equal(callClock(7.9), "0:07");
     assert.equal(callClock(750), "12:30");

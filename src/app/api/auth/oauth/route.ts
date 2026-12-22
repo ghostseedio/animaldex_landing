@@ -5,16 +5,11 @@ import {getSupabaseAuthKey, getSupabasePublicKey, getSupabaseUrl, isSupabaseJwtK
 import {getSiteUrl} from "@/lib/site";
 import {AUTH_NEXT_COOKIE} from "@/lib/auth-next";
 import {SIGNUP_TERMS_COOKIE, SIGNUP_TERMS_COOKIE_MAX_AGE, SIGNUP_TERMS_FIELD, SIGNUP_TERMS_SHOWN} from "@/lib/signup-terms";
+import {sanitizeNextPath} from "@/lib/safe-next-path";
 
 type OAuthProvider = "google" | "apple";
 
 const PROVIDERS = new Set<OAuthProvider>(["google", "apple"]);
-
-function sanitizeNextPath(value: string | null) {
-    if (!value || !value.startsWith("/") || value.startsWith("//")) return "/app";
-    if (value.startsWith("/api/") || value.startsWith("/auth/")) return "/app";
-    return value;
-}
 
 function accountErrorRedirect(request: NextRequest, nextPath: string, error: string) {
     const locale = nextPath.match(/^\/(en|id)(?:\/|$)/)?.[1] ?? "en";

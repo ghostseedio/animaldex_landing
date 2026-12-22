@@ -36,16 +36,18 @@ export async function prewarmWorld(stop: () => boolean): Promise<ArkPrewarm> {
         return result;
     };
     if (stop()) return finish();
+    // (PERF 12-05: the places worker's points for the sampler on their way, `prebuild.ts`: built with them, not before.
+    // ARK-SLOW 12-20: and the jungle with them, which the attach points' first slice reads: waited for first.)
+    while (scheduleSamplerPointsPending()) {
+        if (stop()) return finish();
+        await new Promise<void>((resolve) => setTimeout(resolve, 25));
+    }
+    if (stop()) return finish();
     await prepareAttachPoints(PREWARM_SLICE_MS);
     done.push("attach");
     if (stop()) return finish();
     wildJungle();
     done.push("jungle");
-    // (PERF 12-05: the places worker's points for it on their way, `prebuild.ts`: built with them, not before.)
-    while (scheduleSamplerPointsPending()) {
-        if (stop()) return finish();
-        await new Promise<void>((resolve) => setTimeout(resolve, 25));
-    }
     const build = worldSamplerBuild();
     for (;;) {
         if (stop()) return finish();

@@ -23,6 +23,8 @@
  * Nothing here decides anything about the Ark: it says what the server wrote and what the shared layers draw.
  */
 
+import {overheardItem, overheardText} from "@/ark-scene/live/overheard-lines";
+import {onOverheardRow} from "@/lib/ark/overheard-log-bus";
 import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
 import {huntAbandonedActs, huntAbandonedGate, huntAbandonedItems, huntAbandonedText} from "@/ark-scene/live/hunt-abandoned-lines";
 import {readArkOrdersFlag} from "@/ark-scene/orders-flag";
@@ -35,14 +37,14 @@ import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import type {ArkSeen, ArkSeenWords} from "@/ark-scene/seen";
 import {steeredItems} from "@/ark-scene/live/steered-lines";
-import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
+import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveFocus, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
 import {HuntOutcomes, caughtText, withoutEndedHunts} from "@/ark-scene/live/hunt-outcome";
 import {crisisText, recordItems} from "@/ark-scene/live/crisis-lines"; // E4 (the crisis layer)
 import {dormancyItems, dormancyText} from "@/ark-scene/live/dormancy-lines";
 import {escapeActs, escapeItems, escapeText} from "@/ark-scene/live/escape-lines";
 import {closeCallRow, closeCallText, heartsNotes, rescueItems, rescueText} from "@/ark-scene/live/hearts-lines";
 import {arkHeartsEscape, decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
-import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines"; // BROODS
+import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, freshBroodRows, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines"; // BROODS
 import {ARK_BROODS_OFF, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {arkBroodsStore} from "@/lib/ark-broods-store";
 import {cacheEventItems, cacheEventText, signatureCues, signatureEventItems, signatureEventText} from "@/ark-scene/live/signature-events"; // SIG-EVENTS: saved signature moves
@@ -51,7 +53,7 @@ import {careItems, careNotes} from "@/ark-scene/live/care-lines"; // GIFTS-CARE,
 import {forestDeathRecords, forestItems, forestText} from "@/ark-scene/live/forest-lines"; // p5 (humans)
 import {humanItems, humanText} from "@/ark-scene/live/human-lines"; // p5 (humans)
 import {releaseItems, releaseText} from "@/ark-scene/live/release-lines"; // Release to the Wild (P1-8)
-import {journeysOf, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // MATE-FINDING (decision 432)
+import {journeyItems, journeysOf, journeyText, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // MATE-FINDING (decision 432); WILD-SURVIVE-2 journeys (decision 691)
 import {isEnglish, signatureItems, signatureText} from "@/ark-scene/live/signature-lines";
 import {antItems} from "@/ark-scene/live/ant-lines";
 // The environment layer (ark-env-scene, ark-env-scene2): only its front door; its lines and looks are lazy chunks.
@@ -270,6 +272,7 @@ export class ArkLive {
     private showMe: string;
     private locale: string;
     private disposed = false;
+    private offOverheard: (() => void) | null = null;
     /** V1 (`seen/`): the casts, the watch and the marks; loaded the first time there is something for them. */
     private seen: ArkSeen | null = null;
     private seenLoading: Promise<ArkSeen | null> | null = null;
@@ -279,6 +282,8 @@ export class ArkLive {
     private broodsNow: ArkBroodsRead = ARK_BROODS_OFF;
     private broodsDue = Infinity;
     private broodsReading = false;
+    /** BROODS: the brood rows (event ids) the read has been asked again for already (`broods`). */
+    private readonly broodRowsAsked = new Set<string>();
     private readonly lineText: (line: ArkLiveLine) => string;
     /** Which rule the server runs for a heart, from the events read (`heartsRules`): null until read, or from a server that does not say (today's rule). */
     private heartsRules: ArkHeartsRules | null = null;
@@ -299,7 +304,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => overheardText(line) ?? this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? journeyText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -322,6 +327,13 @@ export class ArkLive {
         });
         this.view.lineOf = (id) => this.log.lines.find((line) => line.id === id) ?? null;
         this.timer = setInterval(() => this.tick(), 500);
+        // OVERHEARD-LOG: an ambient conversation begins over two animals (the speech layer): one row for it, the same text for anyone shown it.
+        this.offOverheard = onOverheardRow((row) => {
+            const key = `overheard:${row.id}`;
+            if (this.disposed || this.said.has(key)) return;
+            this.remember(key);
+            this.push([overheardItem(row)]);
+        });
     }
 
     private labels() {
@@ -499,8 +511,13 @@ export class ArkLive {
                 // (A scene without it: the log says it all the same.)
             }
         }
-        this.broodsDue = Math.min(this.broodsDue, performance.now() + BROODS_SOON_MS);
         const rows: Array<{id?: unknown; at?: unknown}> = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as {events?: unknown}).events) ? (raw as {events: Array<{id?: unknown; at?: unknown}>}).events : [];
+        // (FABLE-UX-PERF, 2026-12-22: the read is asked again only for a brood row not asked for before. The events read
+        // answers from its cursor inclusive, and a tick's rows share one time, so the newest tick's rows came back with
+        // every 12 s poll; with a brood's row among them, each poll asked for the whole brood read again 2.5 s later
+        // (1.9 MB for 858 broods, decoded and every brood placed anew): 77 reads in 10 minutes on the live page, where
+        // the rows change every two minutes.)
+        if (freshBroodRows(raw, this.broodRowsAsked)) this.broodsDue = Math.min(this.broodsDue, performance.now() + BROODS_SOON_MS);
         if (items.length) this.push(this.staying(items, (id) => Date.parse(String(rows.find((row) => row && `event:${String(row.id)}` === id)?.at ?? ""))));
     }
 
@@ -835,6 +852,10 @@ export class ArkLive {
         const found = mateItems(raw, from, (key) => this.said.has(key));
         for (const item of found) this.remember(item.id);
         if (found.length) this.push(found);
+        // WILD-SURVIVE-2 (decision 691): the engine's `journey` rows: a wild animal that moved (hungry, to its food; or fled, a flood, a fire, settling), said here and its trip acted below.
+        const moved = journeyItems(raw, from, (key) => this.said.has(key));
+        for (const item of moved) this.remember(item.id);
+        if (moved.length) this.push(moved);
         const trips = journeysOf(raw, from);
         if (trips.length) {
             try {
@@ -956,6 +977,15 @@ export class ArkLive {
             })
             .catch(() => {
                 // (No answer: no forestry drawn; asked again later.)
+            });
+        // INJURIES: and who is hurt (a leg, a wing, a fin or a tail: a limp), as often; a missing route or none hurt: nobody limps.
+        fetch(url.replace(/\/dormant$/, "/injured"))
+            .then((response) => (response.ok ? response.json() : {injured: []}))
+            .then((body: {injured?: unknown} | null) => {
+                if (!this.disposed && body) this.options.scene()?.setInjured?.(Array.isArray(body.injured) ? body.injured : []);
+            })
+            .catch(() => {
+                // (No answer: the limps as they were; asked again later.)
             });
         // Decision 418: and the record's carers (keepers, farmers, pet owners at work), as often.
         fetch(url.replace(/\/dormant$/, "/carers"))
@@ -1253,6 +1283,17 @@ export class ArkLive {
      * A line's tap: its animal when it is in the scene, else one of its kind (a herd's card for a herd), else its region.
      * A mating's: the pair, both framed while their mating is acted (the scene's `selectPair`), else the first alone.
      */
+    /**
+     * GATHER-LIVE (owner 2026-12-21: "a live big event in the logs and you can click on it and watch it"): a live gathering, said once
+     * in the page's words (`text`, already whole); its tap flies to the host, who stands in the circle while they talk.
+     */
+    liveGathering(item: {id: string; text: string; name: string; hostId: string; hostSpecies: string | null; zone: ArkLiveFocus["zone"]}) {
+        const key = `gathering:${item.id}`;
+        if (this.disposed || this.said.has(key)) return;
+        this.remember(key);
+        this.push([{id: key, kind: "doing", source: "seen", line: item.text, key, animal: item.name, other: null, count: 1, eggs: null, stay: 180_000, focus: {animalId: item.hostId, speciesId: item.hostSpecies, zone: item.zone}}]);
+    }
+
     focus(line: Pick<ArkLiveLine, "focus"> & Partial<Pick<ArkLiveLine, "id" | "kind">>, watched = false) {
         const scene = this.options.scene();
         if (!scene) return;
@@ -1344,6 +1385,8 @@ export class ArkLive {
         this.timer = null;
         this.seen?.dispose();
         this.seen = null;
+        this.offOverheard?.();
+        this.offOverheard = null;
         this.view.dispose();
     }
 }

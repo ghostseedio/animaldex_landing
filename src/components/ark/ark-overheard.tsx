@@ -12,7 +12,7 @@ import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import ArkDialoguePlayer from "@/components/ark/ark-dialogue-player";
 import {
     arkDialogueArtSlug,
-    arkDialoguePair,
+    arkDialogueTitle,
     arkDialogueWords,
     decodeArkDialogueList,
     type ArkDialogueSummary,
@@ -57,13 +57,13 @@ export default function ArkOverheard({animalId, locale}: {animalId: string; loca
                         >
                             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                 {item.speakers.slice(0, 2).map((species, at) => (
-                                    <span key={at} className="h-8 w-8">
+                                    <span key={at} className={`h-8 w-8 rounded-full ${item.who[at]?.mine ? "ring-2 ring-primary-300" : ""}`}>
                                         <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={32} className="h-8 w-8 object-contain" />
                                     </span>
                                 ))}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-ink-300">{words.heard} · {arkDialoguePair(item.speakers, words)}</span>
+                                <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-ink-300">{words.heard} · {arkDialogueTitle(item, words)}</span>
                                 <span lang="en" className="block truncate text-[13px] leading-snug text-ink-100">{item.firstLine}</span>
                             </span>
                             <span className="shrink-0 text-[12.5px] font-bold text-primary-300">{item.voiceState === "text_only" ? words.readIt : words.hearIt}</span>

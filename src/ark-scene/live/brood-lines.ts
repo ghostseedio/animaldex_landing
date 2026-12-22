@@ -34,6 +34,24 @@ export function isBroodRow(row: unknown): boolean {
 }
 
 /**
+ * PERF (FABLE-UX-PERF, 2026-12-22): whether the rows hold a brood's row not seen before (`asked`: the event ids seen, added
+ * to here). The events read answers from its cursor inclusive and a tick's rows share one time, so the newest tick's rows
+ * come back with every poll: the brood read (the whole Ark's broods, 1.9 MB on 12-22) is asked again only for a new row.
+ */
+export function freshBroodRows(raw: unknown, asked: Set<string>): boolean {
+    let fresh = false;
+    for (const row of rowsOf(raw)) {
+        if (!isBroodRow(row)) continue;
+        const key = String((row as Row).id);
+        if (asked.has(key)) continue;
+        if (asked.size > 4000) asked.clear();
+        asked.add(key);
+        fresh = true;
+    }
+    return fresh;
+}
+
+/**
  * Whether a row is one the brood layer acts in the brood's own place (a take, a raid held off, a recruit's hand-over),
  * so the layers that act a meal, an escape or a birth leave it alone. A brood's `mated` and `laid` (docs/ark/broods.md
  * 7.2: each carries `brood: {id}`, the laying parent as `animal`) are a pair's own, acted and said as they always were.

@@ -16,7 +16,8 @@
  *   `render/assets.ts`).
  */
 
-import {Box3, type BufferGeometry, DoubleSide, LOD, Mesh, MeshStandardMaterial, Vector3} from "three";
+import {Box3, type BufferGeometry, DoubleSide, LOD, Mesh, MeshStandardMaterial, Object3D, Vector3} from "three";
+import {TownBatch, type TownBatchPart} from "@/ark-scene/islands/town/render/batches";
 import {ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {hashText, inPoly, local, polylineLength, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -231,7 +232,46 @@ export function leafLods(near: Geo, far: Geo, material: MeshStandardMaterial, di
 
 /** A leaf level of detail's geometries freed (its material is the caller's). */
 export function disposeLeafLod(lod: LOD) {
-    for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
+    for (const level of lod.levels) (level.object as Partial<Mesh>).geometry?.dispose();
+}
+
+/**
+ * ARK-SLOW-3 (a merge with no change to the picture): the far cards of a set of leaf levels of detail drawn as one batch
+ * (one draw call, `TownBatch`) instead of a mesh each (15-26 calls with the zoo in view, each three's per-object work).
+ * Each level of detail keeps its far level as an empty stand-in that three still shows and hides by distance as before;
+ * the batch draws a cell's cards exactly while its stand-in and its level of detail are shown, the cards at the very
+ * place they were (moved by the cell's middle into the levels' parent's frame: the leaves' sway reads world positions),
+ * in the same material (its batched copy) and shadows. The batch goes into the levels' parent; null if none has cards.
+ */
+export function batchLeafFars(lods: readonly LOD[], material: MeshStandardMaterial, name: string): TownBatch | null {
+    const parts: TownBatchPart[] = [];
+    const shown: Array<{lod: LOD; stand: Object3D}> = [];
+    for (const lod of lods) {
+        const level = lod.levels[1];
+        const mesh = level?.object as Mesh | undefined;
+        if (!mesh?.isMesh) continue;
+        const geometry = mesh.geometry.clone();
+        geometry.translate(lod.position.x, lod.position.y, lod.position.z);
+        geometry.computeBoundingBox();
+        geometry.computeBoundingSphere();
+        mesh.geometry.dispose();
+        const stand = new Object3D();
+        stand.name = `${mesh.name}:stand-in`;
+        stand.visible = mesh.visible;
+        lod.remove(mesh);
+        lod.add(stand);
+        level.object = stand;
+        parts.push({chunk: parts.length, geometry});
+        shown.push({lod, stand});
+    }
+    if (!parts.length) return null;
+    const batch = new TownBatch(parts, material, `${name}:far-batch`, {castShadow: true, receiveShadow: true});
+    for (const part of parts) part.geometry.dispose();
+    // (As three draws it, the shadow pass's too: each cell's cards while its stand-in and its level of detail are shown.)
+    batch.chainBeforeRender(() => {
+        for (let i = 0; i < shown.length; i++) batch.mesh.setVisibleAt(i, shown[i].stand.visible && shown[i].lod.visible);
+    });
+    return batch;
 }
 
 // MARK: - Hedges

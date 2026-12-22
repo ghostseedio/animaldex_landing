@@ -15047,6 +15047,95 @@
    "nestingSrc": null
   },
   {
+   "slug": "asian-painted-frog",
+   "name": "Asian Painted Frog",
+   "plan": "amphibian",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "dig": [
+     {
+      "field": "traits",
+      "phrase": "Short, strong legs, better at shuffling and digging than hopping",
+      "match": "digging"
+     },
+     {
+      "field": "spotlight",
+      "phrase": "It digs and shuffles rather than hopping far",
+      "match": "digs"
+     }
+    ],
+    "call": [
+     {
+      "field": "look",
+      "phrase": "ponds and roadside puddles for loud bleating choruses",
+      "match": "choruses"
+     },
+     {
+      "field": "sexdiff",
+      "phrase": "Males are smaller and have a dark, loose throat that swells into a large vocal sac when calling; females are larger and have a pale throat",
+      "match": "calling"
+     },
+     {
+      "field": "traits",
+      "phrase": "Loud, nasal bleating call from males",
+      "match": "call"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are smaller and have a dark, loose throat that swells into a large vocal sac when calling; females are larger and have a pale throat",
+      "match": "females are larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "look",
+      "phrase": "ponds and roadside puddles for loud bleating choruses"
+     }
+    }
+   ],
+   "defaults": [],
+   "crossing": {
+    "entry": "dive",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "rule": "class Amphibia (jumps in)"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "asian-palm-civet",
    "name": "Asian Palm Civet",
    "plan": "quadruped",
@@ -17330,6 +17419,377 @@
    }
   },
   {
+   "slug": "austral-blackbird",
+   "name": "Austral Blackbird",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "flock": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day, foraging in pairs or flocks from early morning",
+      "match": "flocks"
+     },
+     {
+      "field": "sleep",
+      "phrase": "Outside the breeding season, flocks probably roost together at night in dense trees, bamboo or thickets",
+      "match": "flocks"
+     },
+     {
+      "field": "traits",
+      "phrase": "Flocks that call to one another with clear whistles",
+      "match": "flocks"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "The female probably lays about three to four blue-green eggs marked with dark spots and incubates them for around two weeks",
+      "match": "incubates"
+     }
+    ],
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Flocks that call to one another with clear whistles",
+      "match": "call"
+     },
+     {
+      "field": "spotlight",
+      "phrase": "Its voice is a mix of clear whistles and harsher notes, and it works from the ground up into the canopy",
+      "match": "whistles"
+     },
+     {
+      "field": "months",
+      "phrase": "Year-round; song and nesting mainly spring to early summer (about October to January)",
+      "match": "song"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.05,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males and females look alike, though males average slightly larger and glossier",
+      "match": "females look alike, though males average slightly larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     10,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; song and nesting mainly spring to early summer (about October to January)",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     10,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; song and nesting mainly spring to early summer (about October to January)",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Flocks that call to one another with clear whistles"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Year-round; song and nesting mainly spring to early summer (about October to January)"
+   }
+  },
+  {
+   "slug": "austral-thrush",
+   "name": "Austral Thrush",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "spear": [
+     {
+      "field": "story",
+      "phrase": "An austral thrush hops across a lawn, stops with its head cocked, then stabs down and pulls a worm out of the soil",
+      "match": "stabs"
+     }
+    ],
+    "worm_pull": [
+     {
+      "field": "basis",
+      "phrase": "then seizing earthworms and insects from the soil or from under leaves",
+      "match": "earthworms"
+     }
+    ],
+    "migration": [
+     {
+      "field": "facts",
+      "phrase": "Some southern mainland birds move north for the winter, while others stay in the same area all year",
+      "match": "move north for the winter"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "The female usually lays two to four pale blue-green eggs with reddish spots and incubates them for about two weeks",
+      "match": "incubates"
+     }
+    ],
+    "provision": [
+     {
+      "field": "offspring",
+      "phrase": "Both parents feed the chicks, which leave after about two weeks",
+      "match": "feed the chicks"
+     }
+    ],
+    "flee_cover": [
+     {
+      "field": "predators",
+      "phrase": "It flees low to cover with a harsh alarm call, and nesting birds scold and mob intruders",
+      "match": "flees low to cover"
+     }
+    ],
+    "call": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day, feeding mainly in the early morning and again in the evening, and singing from perches at dawn and dusk",
+      "match": "singing"
+     },
+     {
+      "field": "spotlight",
+      "phrase": "It works lawns, forest floors and tussock grass in short hops and pauses, and its song is a series of clear, whistled phrases",
+      "match": "song"
+     },
+     {
+      "field": "months",
+      "phrase": "Year-round; song and nesting mainly spring to summer (about September to January)",
+      "match": "song"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males and females look alike and cannot be told apart reliably in the field",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; song and nesting mainly spring to summer (about September to January)",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     1,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; song and nesting mainly spring to summer (about September to January)",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "wade_spear",
+     "weight": 7,
+     "src": {
+      "field": "story",
+      "phrase": "An austral thrush hops across a lawn, stops with its head cocked, then stabs down and pulls a worm out of the soil"
+     }
+    },
+    {
+     "id": "worm_pull",
+     "weight": 5,
+     "src": {
+      "field": "basis",
+      "phrase": "then seizing earthworms and insects from the soil or from under leaves"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "sleep",
+      "phrase": "Active by day, feeding mainly in the early morning and again in the evening, and singing from perches at dawn and dusk"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Year-round; song and nesting mainly spring to summer (about September to January)"
+   }
+  },
+  {
    "slug": "australasian-pipit",
    "name": "Australasian Pipit",
    "plan": "flying_bird",
@@ -18077,6 +18537,88 @@
    "nestingSrc": {
     "field": "months",
     "phrase": "Spring and summer"
+   }
+  },
+  {
+   "slug": "australian-lungfish",
+   "name": "Australian Lungfish",
+   "plan": "fish",
+   "zone": "river_lake",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look alike and are very hard to tell apart without a close internal examination",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "Spawning is in spring and early summer, in beds of water plants",
+     "match": "spawning"
+    },
+    "kind": "breeding"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "Spawning is in spring and early summer, in beds of water plants",
+     "match": "spawning"
+    },
+    "kind": "breeding"
+   },
+   "nest": null,
+   "recipes": [],
+   "defaults": [],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "offspring",
+    "phrase": "Spawning is in spring and early summer, in beds of water plants"
    }
   },
   {
@@ -36421,6 +36963,126 @@
    "nestingSrc": null
   },
   {
+   "slug": "blue-crab",
+   "name": "Blue Crab",
+   "plan": "crustacean",
+   "zone": "seashore",
+   "excluded": null,
+   "behaviours": {
+    "migration": [
+     {
+      "field": "offspring",
+      "phrase": "A female mates once, just after her final moult in brackish water, then migrates towards the sea mouth",
+      "match": "migrates"
+     }
+    ],
+    "sand_bury": [
+     {
+      "field": "sleep",
+      "phrase": "It often rests half-buried in sand or mud with just its eyes showing",
+      "match": "buried in sand"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [
+     "big_claw"
+    ],
+    "female": [
+     "big_claw"
+    ],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are usually larger",
+      "match": "males are usually larger"
+     },
+     {
+      "field": "sexdiff",
+      "phrase": "Males have blue claws and a narrow, T-shaped apron on the underside",
+      "match": "claws"
+     },
+     {
+      "field": "sexdiff",
+      "phrase": "Mature females have claws tipped with red-orange and a broad, rounded apron",
+      "match": "claws"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Late spring to autumn in the north; year-round in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Late spring to autumn in the north; year-round in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "bury_sand",
+     "weight": 5,
+     "src": {
+      "field": "sleep",
+      "phrase": "It often rests half-buried in sand or mud with just its eyes showing"
+     }
+    }
+   ],
+   "defaults": [],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Late spring to autumn in the north; year-round in the south"
+   }
+  },
+  {
    "slug": "blue-crane",
    "name": "Blue Crane",
    "plan": "flying_bird",
@@ -38319,6 +38981,95 @@
     "field": "months",
     "phrase": "February–May peninsula; June–September Borneo"
    }
+  },
+  {
+   "slug": "blue-skimmer-dragonfly",
+   "name": "Blue Skimmer Dragonfly",
+   "plan": "flying_insect",
+   "zone": "river_lake",
+   "excluded": null,
+   "behaviours": {
+    "hover": [
+     {
+      "field": "offspring",
+      "phrase": "After mating, the female flicks her eggs onto the water surface in flight, often with the male hovering nearby to guard her",
+      "match": "hovering"
+     },
+     {
+      "field": "facts",
+      "phrase": "The four wings can beat independently, which lets the dragonfly hover, turn sharply and fly backwards",
+      "match": "hover"
+     }
+    ],
+    "bask": [
+     {
+      "field": "diet",
+      "phrase": "Adults catch flying insects such as midges, mosquitoes, flies and small moths by darting out from a perch and seizing them in a basket of spiny legs",
+      "match": "basket"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [],
+    "defaulted": true
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "hawk_insects",
+     "weight": 5,
+     "src": {
+      "rule": "order Odonata (dragonflies hawk from a perch)"
+     }
+    },
+    {
+     "id": "bask_sun",
+     "weight": 6,
+     "src": {
+      "field": "diet",
+      "phrase": "Adults catch flying insects such as midges, mosquitoes, flies and small moths by darting out from a perch and seizing them in a basket of spiny legs"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": true,
+   "nestingMonths": [],
+   "nestingSrc": null
   },
   {
    "slug": "blue-spotted-mudskipper",
@@ -57310,6 +58061,105 @@
    }
   },
   {
+   "slug": "checkered-swallowtail",
+   "name": "Checkered Swallowtail",
+   "plan": "flying_insect",
+   "zone": "grassland",
+   "excluded": null,
+   "behaviours": {
+    "bask": [
+     {
+      "field": "facts",
+      "phrase": "On cool mornings it basks with its wings spread flat to warm its flight muscles before it takes off",
+      "match": "basks"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look very much alike in colour and pattern",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round in the tropics; summer in cooler areas",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round in the tropics; summer in cooler areas",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "bask_sun",
+     "weight": 6,
+     "src": {
+      "field": "facts",
+      "phrase": "On cool mornings it basks with its wings spread flat to warm its flight muscles before it takes off"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Year-round in the tropics; summer in cooler areas"
+   }
+  },
+  {
    "slug": "cheetah",
    "name": "Cheetah",
    "plan": "quadruped",
@@ -58363,6 +59213,157 @@
    "nestingSrc": {
     "field": "story",
     "phrase": "The Chilean Swallow nests in tree holes and under roofs in Chile and Patagonia"
+   }
+  },
+  {
+   "slug": "chimney-swift",
+   "name": "Chimney Swift",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "flock": [
+     {
+      "field": "look",
+      "phrase": "In late summer and autumn, stand near a tall old chimney, school or factory at dusk and watch the flock circle before dropping inside",
+      "match": "flock"
+     },
+     {
+      "field": "basis",
+      "phrase": "then gather at dusk in flocks that circle and drop into a chimney or hollow tree",
+      "match": "flocks"
+     }
+    ],
+    "migration": [
+     {
+      "field": "sleep",
+      "phrase": "often with many others in the late-summer and autumn gatherings before migration",
+      "match": "migration"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "Both parents incubate for roughly three weeks and feed the chicks balls of insects; the young leave the nest after about four weeks",
+      "match": "incubate"
+     }
+    ],
+    "provision": [
+     {
+      "field": "offspring",
+      "phrase": "Both parents incubate for roughly three weeks and feed the chicks balls of insects; the young leave the nest after about four weeks",
+      "match": "feed the chicks"
+     },
+     {
+      "field": "facts",
+      "phrase": "Extra adults sometimes help a breeding pair feed their chicks, which is unusual in a small bird",
+      "match": "feed their chicks"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [],
+    "defaulted": true
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September in the north; March to October in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September in the north; March to October in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "aerial_hawk",
+     "weight": 6,
+     "src": {
+      "rule": "family Apodidae (hawks insects in continuous flight)"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "May to September in the north; March to October in the south"
    }
   },
   {
@@ -64567,6 +65568,116 @@
    "nestingSrc": {
     "field": "months",
     "phrase": "Year-round in the tropics; summer further north"
+   }
+  },
+  {
+   "slug": "common-bottlenose-dolphin",
+   "name": "Common Bottlenose Dolphin",
+   "plan": "fish",
+   "zone": "open_ocean",
+   "excluded": null,
+   "behaviours": {
+    "chase_fish": [
+     {
+      "field": "diet",
+      "phrase": "It hunts alone, in pods that herd schools into tight balls, or by driving fish onto mudbanks, and in a few places works with local fishers",
+      "match": "herd schools"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Each dolphin develops its own signature whistle, which other dolphins use to identify and call it",
+      "match": "whistle"
+     },
+     {
+      "field": "spotlight",
+      "phrase": "Pods are loose, changing groups, and members recognise one another by their whistles",
+      "match": "whistles"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are somewhat longer and heavier than females, but the two look alike from a distance",
+      "match": "males are somewhat longer and heavier"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; summer in cooler waters",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; summer in cooler waters",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "chase_fish",
+     "weight": 6,
+     "src": {
+      "field": "diet",
+      "phrase": "It hunts alone, in pods that herd schools into tight balls, or by driving fish onto mudbanks, and in a few places works with local fishers"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Each dolphin develops its own signature whistle, which other dolphins use to identify and call it"
+     }
+    }
+   ],
+   "defaults": [],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Year-round; summer in cooler waters"
    }
   },
   {
@@ -75975,6 +77086,81 @@
    "nestingSrc": null
   },
   {
+   "slug": "coromandel-marsh-dart",
+   "name": "Coromandel Marsh Dart",
+   "plan": "flying_insect",
+   "zone": "river_lake",
+   "excluded": null,
+   "behaviours": {
+    "ambush": [
+     {
+      "field": "sd",
+      "phrase": "The Coromandel Marsh Dart is a small dragonfly that primarily employs a sit-and-wait predation strategy",
+      "match": "sit-and-wait"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": "female",
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "females are duller and more olive or greenish-yellow",
+      "match": "duller"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "hawk_insects",
+     "weight": 5,
+     "src": {
+      "rule": "order Odonata (dragonflies hawk from a perch)"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "corsac-fox",
    "name": "Corsac Fox",
    "plan": "quadruped",
@@ -82652,6 +83838,76 @@
     "field": "months",
     "phrase": "Mainly late summer and autumn in Britain; year-round in warm regions"
    }
+  },
+  {
+   "slug": "dark-winged-fungus-gnat",
+   "name": "Dark-winged Fungus Gnat",
+   "plan": "flying_insect",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "swarm": [
+     {
+      "field": "sd",
+      "phrase": "Adults emerge when humidity and substrate conditions favour egg survival, then rapidly locate mates, swarm, and lay eggs near fungal-rich, damp media",
+      "match": "swarm"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [],
+    "defaulted": true
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "swarm",
+     "weight": 6,
+     "src": {
+      "field": "sd",
+      "phrase": "Adults emerge when humidity and substrate conditions favour egg survival, then rapidly locate mates, swarm, and lay eggs near fungal-rich, damp media"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
   },
   {
    "slug": "darkling-beetle",
@@ -90947,6 +92203,172 @@
    "hovers": false,
    "nestingMonths": [],
    "nestingSrc": null
+  },
+  {
+   "slug": "dunlin",
+   "name": "Dunlin",
+   "plan": "flying_bird",
+   "zone": "seashore",
+   "excluded": null,
+   "behaviours": {
+    "probe": [
+     {
+      "field": "diet",
+      "phrase": "It probes soft mud with rapid stitching strokes or picks from the surface, working along the water's edge",
+      "match": "probes soft mud"
+     },
+     {
+      "field": "sd",
+      "phrase": "Dunlins are small shorebirds that feed on invertebrates in intertidal mudflats, using a fine-tipped bill to probe soft sediments",
+      "match": "bill to probe"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "gather in dense flocks on higher ground or beaches, resting, preening, and minimizing movement to conserve energy",
+      "match": "preening"
+     }
+    ],
+    "flock": [
+     {
+      "field": "sleep",
+      "phrase": "At high tide, when the mud is covered, flocks pack onto beaches, saltmarsh and shingle banks to roost, often standing on one leg",
+      "match": "flocks"
+     },
+     {
+      "field": "traits",
+      "phrase": "Dense flocks that wheel and twist in unison",
+      "match": "flocks"
+     },
+     {
+      "field": "facts",
+      "phrase": "Very large numbers winter or refuel on the Wadden Sea in north-west Europe, one of the best-known dunlin sites",
+      "match": "large numbers "
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "Both parents incubate for about three weeks",
+      "match": "incubate"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.05,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Females average slightly larger and longer-billed than males, but the overlap is large, so the two are hard to separate in the field",
+      "match": "females average slightly larger and longer"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Autumn to spring on coasts; summer on northern breeding grounds",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Autumn to spring on coasts; summer on northern breeding grounds",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "probe_feed",
+     "weight": 5,
+     "src": {
+      "field": "diet",
+      "phrase": "It probes soft mud with rapid stitching strokes or picks from the surface, working along the water's edge"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "gather in dense flocks on higher ground or beaches, resting, preening, and minimizing movement to conserve energy"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Autumn to spring on coasts; summer on northern breeding grounds"
+   }
   },
   {
    "slug": "duroc-pig",
@@ -107441,6 +108863,103 @@
    "hovers": false,
    "nestingMonths": [],
    "nestingSrc": null
+  },
+  {
+   "slug": "false-wolf-spider",
+   "name": "False Wolf Spider",
+   "plan": "arachnid",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "ambush": [
+     {
+      "field": "diet",
+      "phrase": "It runs down or ambushes prey at night and kills it with venom",
+      "match": "ambushes"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "sd",
+      "phrase": "often freezing for long periods and then creeping a little closer",
+      "match": "freezing"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Females are larger and heavier; males are slimmer, with longer legs and swollen palps at the front",
+      "match": "females are larger and heavier"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Late summer to autumn",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Late summer to autumn",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [],
+   "defaults": [],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Late summer to autumn"
+   }
   },
   {
    "slug": "fan-horned-beetle",
@@ -132578,6 +134097,137 @@
    "nestingSrc": null
   },
   {
+   "slug": "green-and-golden-bell-frog",
+   "name": "Green and Golden Bell Frog",
+   "plan": "amphibian",
+   "zone": "wetland",
+   "excluded": null,
+   "behaviours": {
+    "bask": [
+     {
+      "field": "basis",
+      "phrase": "The Green and Golden Bell Frog frequently basks in sunlight to regulate its body temperature and boost its energy levels",
+      "match": "basks"
+     }
+    ],
+    "hibernation": [
+     {
+      "field": "sleep",
+      "phrase": "In cooler months it shelters under rocks, logs and dense vegetation and is largely dormant in winter",
+      "match": "dormant in winter"
+     }
+    ],
+    "call": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day in warm weather, unlike most frogs, and also calls at night",
+      "match": "calls"
+     },
+     {
+      "field": "look",
+      "phrase": "At dusk after rain in spring and summer, listen for the deep growling chorus",
+      "match": "chorus"
+     },
+     {
+      "field": "sexdiff",
+      "phrase": "Calling males have a loose vocal sac under the throat, and breeding males gain rough dark pads on the thumbs",
+      "match": "calling"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Females are larger than males",
+      "match": "females are larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "the female lays hundreds to a few thousand eggs in a floating",
+     "match": "lays"
+    },
+    "kind": "nesting"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "the female lays hundreds to a few thousand eggs in a floating",
+     "match": "lays"
+    },
+    "kind": "nesting"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "bask_sun",
+     "weight": 6,
+     "src": {
+      "field": "basis",
+      "phrase": "The Green and Golden Bell Frog frequently basks in sunlight to regulate its body temperature and boost its energy levels"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "sleep",
+      "phrase": "Active by day in warm weather, unlike most frogs, and also calls at night"
+     }
+    }
+   ],
+   "defaults": [],
+   "crossing": {
+    "entry": "dive",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "rule": "class Amphibia (jumps in)"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "offspring",
+    "phrase": "the female lays hundreds to a few thousand eggs in a floating"
+   }
+  },
+  {
    "slug": "green-anole",
    "name": "Green Anole",
    "plan": "lizard",
@@ -134634,6 +136284,106 @@
    "nestingSrc": null
   },
   {
+   "slug": "green-tortoise-beetle",
+   "name": "Green Tortoise Beetle",
+   "plan": "insect",
+   "zone": "grassland",
+   "excluded": null,
+   "behaviours": {
+    "hibernation": [
+     {
+      "field": "habitat",
+      "phrase": "Adults overwinter in leaf litter, moss and the bases of grass tussocks",
+      "match": "overwinter in leaf litter"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look alike",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "In spring and early summer females lay small batches of eggs on the leaves of the host plant, covered with a hardened secretion",
+     "match": "lay"
+    },
+    "kind": "nesting"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "In spring and early summer females lay small batches of eggs on the leaves of the host plant, covered with a hardened secretion",
+     "match": "lay"
+    },
+    "kind": "nesting"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "offspring",
+    "phrase": "In spring and early summer females lay small batches of eggs on the leaves of the host plant, covered with a hardened secretion"
+   }
+  },
+  {
    "slug": "green-tree-python",
    "name": "Green Tree Python",
    "plan": "legless",
@@ -135589,6 +137339,108 @@
    "hovers": false,
    "nestingMonths": [],
    "nestingSrc": null
+  },
+  {
+   "slug": "grey-dagger-moth",
+   "name": "Grey Dagger Moth",
+   "plan": "flying_insect",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "freeze": [
+     {
+      "field": "traits",
+      "phrase": "Lies flat on bark with wings folded over the body",
+      "match": "lies flat"
+     },
+     {
+      "field": "predators",
+      "phrase": "The adult's main defence is to lie still and look like bark",
+      "match": "lie still"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look alike in colour and pattern",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "May to September"
+   }
   },
   {
    "slug": "grey-field-slug",
@@ -141379,6 +143231,95 @@
    "hovers": false,
    "nestingMonths": [],
    "nestingSrc": null
+  },
+  {
+   "slug": "hickory-tussock-moth",
+   "name": "Hickory Tussock Moth",
+   "plan": "flying_insect",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look alike, though males usually have broader, more feathery antennae and slimmer bodies, while females are plumper with eggs",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Adults June to July; caterpillars August to October",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Adults June to July; caterpillars August to October",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan flying_insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Adults June to July; caterpillars August to October"
+   }
   },
   {
    "slug": "hieroglyphic-cicada",
@@ -182480,6 +184421,183 @@
    }
   },
   {
+   "slug": "monk-parakeet",
+   "name": "Monk Parakeet",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "flock": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day, feeding in flocks in the morning and late afternoon and resting in shade at midday",
+      "match": "flocks"
+     },
+     {
+      "field": "diet",
+      "phrase": "Flocks forage in fields and gardens and visit bird feeders, and in parts of South America they eat crops such as maize and sunflower",
+      "match": "flocks"
+     },
+     {
+      "field": "spotlight",
+      "phrase": "this stocky parakeet of southern South America lives in noisy flocks and feeds on seeds",
+      "match": "flocks"
+     }
+    ],
+    "nest_build": [
+     {
+      "field": "traits",
+      "phrase": "Huge communal stick nests",
+      "match": "stick nests"
+     },
+     {
+      "field": "facts",
+      "phrase": "It is one of very few parrots that build their own nest of sticks, rather than using a hole in a tree or bank",
+      "match": "build their own nest"
+     },
+     {
+      "field": "facts",
+      "phrase": "Nests built on electricity pylons can cause faults, so utilities remove or move them in some cities",
+      "match": "nests built"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "The female incubates for about three weeks, and the chicks fledge at around six weeks, fed by both parents and sometimes by extra helpers",
+      "match": "incubates"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males and females look alike, and the sexes cannot be told apart by plumage",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; nest building and breeding mainly in spring and summer",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "Year-round; nest building and breeding mainly in spring and summer",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": {
+    "materials": [
+     "twigs"
+    ],
+    "kind": "cavity",
+    "src": [
+     {
+      "field": "traits",
+      "phrase": "Huge communal stick nests",
+      "match": "stick nests"
+     },
+     {
+      "field": "facts",
+      "phrase": "It is one of very few parrots that build their own nest of sticks, rather than using a hole in a tree or bank",
+      "match": "build their own nest"
+     },
+     {
+      "field": "facts",
+      "phrase": "Nests built on electricity pylons can cause faults, so utilities remove or move them in some cities",
+      "match": "nests built"
+     }
+    ]
+   },
+   "recipes": [
+    {
+     "id": "nest_build",
+     "weight": 6,
+     "src": {
+      "field": "traits",
+      "phrase": "Huge communal stick nests"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "Year-round; nest building and breeding mainly in spring and summer"
+   }
+  },
+  {
    "slug": "monkey-tailed-skink",
    "name": "Monkey-tailed Skink",
    "plan": "lizard",
@@ -189686,6 +191804,119 @@
    "nestingSrc": {
     "field": "months",
     "phrase": "Spring and summer when food is more abundant."
+   }
+  },
+  {
+   "slug": "north-american-porcupine",
+   "name": "North American Porcupine",
+   "plan": "quadruped",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "courtship": [
+     {
+      "field": "facts",
+      "phrase": "In courtship a male stands upright and sprays the female with urine before mating",
+      "match": "courtship"
+     }
+    ],
+    "display": [
+     {
+      "field": "story",
+      "phrase": "raises its quills and warns with a rattle and a clatter of its teeth",
+      "match": "raises its quills"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Maximizes weapon delivery speed and surface contact against an aggressor attempting to bypass the static posterior display",
+      "match": "display"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [],
+    "defaulted": true
+   },
+   "mating": {
+    "months": [
+     3,
+     4,
+     5
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "a female gives birth in spring to a single young",
+     "match": "birth"
+    },
+    "kind": "nesting"
+   },
+   "nesting": {
+    "months": [
+     3,
+     4,
+     5
+    ],
+    "src": {
+     "field": "offspring",
+     "phrase": "a female gives birth in spring to a single young",
+     "match": "birth"
+    },
+    "kind": "nesting"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "court_display",
+     "weight": 4,
+     "src": {
+      "field": "facts",
+      "phrase": "In courtship a male stands upright and sprays the female with urine before mating"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    3,
+    4,
+    5
+   ],
+   "nestingSrc": {
+    "field": "offspring",
+    "phrase": "a female gives birth in spring to a single young"
    }
   },
   {
@@ -232680,6 +234911,150 @@
    "nestingSrc": null
   },
   {
+   "slug": "rough-legged-buzzard",
+   "name": "Rough-legged Buzzard",
+   "plan": "flying_bird",
+   "zone": "grassland",
+   "excluded": null,
+   "behaviours": {
+    "hover": [
+     {
+      "field": "look",
+      "phrase": "In winter, scan open fields, saltmarsh, coastal dunes and moorland edges for a large hawk hovering over one spot, or perched on a post or low bush",
+      "match": "hovering"
+     },
+     {
+      "field": "diet",
+      "phrase": "It hunts by hovering into the wind over open ground or by watching from a post and dropping onto prey",
+      "match": "hovering"
+     },
+     {
+      "field": "traits",
+      "phrase": "Hovering flight over open ground",
+      "match": "hovering"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "The female incubates for about a month while the male brings food, and the chicks fledge after roughly six weeks",
+      "match": "incubates"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Females are larger and heavier than males",
+      "match": "females are larger and heavier"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     1,
+     2,
+     3,
+     6,
+     7,
+     8,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "November to March in winter areas; June to August on tundra",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     1,
+     2,
+     3,
+     6,
+     7,
+     8,
+     11,
+     12
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "November to March in winter areas; June to August on tundra",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "hover_drop",
+     "weight": 6,
+     "src": {
+      "field": "look",
+      "phrase": "In winter, scan open fields, saltmarsh, coastal dunes and moorland edges for a large hawk hovering over one spot, or perched on a post or low bush"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": true,
+   "nestingMonths": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    8,
+    11,
+    12
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "November to March in winter areas; June to August on tundra"
+   }
+  },
+  {
    "slug": "rougheye-rockfish",
    "name": "Rougheye Rockfish",
    "plan": "fish",
@@ -235521,6 +237896,81 @@
     "field": "months",
     "phrase": "Year-round; kids mostly in spring in temperate regions"
    }
+  },
+  {
+   "slug": "sabertooth-longhorn-beetle",
+   "name": "Sabertooth Longhorn Beetle",
+   "plan": "insect",
+   "zone": "rainforest",
+   "excluded": null,
+   "behaviours": {
+    "dig": [
+     {
+      "field": "sd",
+      "phrase": "Growth is slow and can take years, powered by a steady trickle of energy from the very material they are excavating",
+      "match": "excavating"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.2,
+    "male": [
+     "antlers"
+    ],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males have much longer, curved, toothed jaws that sweep forward like antlers, and are usually the larger sex",
+      "match": "males have much longer"
+     },
+     {
+      "field": "sexdiff",
+      "phrase": "Males have much longer, curved, toothed jaws that sweep forward like antlers, and are usually the larger sex",
+      "match": "antlers"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
   },
   {
    "slug": "sable-antelope",
@@ -258399,6 +260849,95 @@
    }
   },
   {
+   "slug": "spotted-lady-beetle",
+   "name": "Spotted Lady Beetle",
+   "plan": "insect",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "female",
+    "sizeRatio": 1.05,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Females are usually slightly larger and rounder, and sexing needs a close look at the underside of the abdomen",
+      "match": "females are usually slightly larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September in the north; longer in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nesting": {
+    "months": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "src": {
+     "field": "months",
+     "phrase": "May to September in the north; longer in the south",
+     "match": "months"
+    },
+    "kind": "seen"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 1,
+     "src": {
+      "default": "plan insect: cleans its antennae and legs"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "nestingSrc": {
+    "field": "months",
+    "phrase": "May to September in the north; longer in the south"
+   }
+  },
+  {
    "slug": "spotted-lanternfish",
    "name": "Spotted Lanternfish",
    "plan": "fish",
@@ -260733,6 +263272,56 @@
     "field": "months",
     "phrase": "May to October"
    }
+  },
+  {
+   "slug": "star-barnacle",
+   "name": "Star Barnacle",
+   "plan": "other",
+   "zone": "seashore",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "hermaphrodite",
+    "maleShare": 0,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Each individual is a hermaphrodite, with both male and female parts, so there are no separate sexes to tell apart",
+      "match": "hermaphrodite"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [],
+   "defaults": [],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "none",
+    "src": {
+     "default": "no crossing style"
+    }
+   },
+   "posture": null,
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
   },
   {
    "slug": "star-nosed-mole",
@@ -289854,6 +292443,119 @@
    "nestingSrc": null
   },
   {
+   "slug": "white-throated-magpie",
+   "name": "White-throated Magpie",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "flock": [
+     {
+      "field": "sociality",
+      "phrase": "Lives in flocks",
+      "match": "flocks"
+     }
+    ],
+    "incubate": [
+     {
+      "field": "offspring",
+      "phrase": "and incubates them for roughly two to three weeks",
+      "match": "incubates"
+     }
+    ],
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Loud, varied calls given by groups",
+      "match": "calls"
+     },
+     {
+      "field": "story",
+      "phrase": "When a white-throated magpie-jay sees a hawk or a snake near its group, it gives a loud call, and the others join in and mob the intruder together",
+      "match": "call"
+     },
+     {
+      "field": "basis",
+      "phrase": "White-throated magpies are known for their loud calls, which serve to alert their group to potential threats",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.05,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "The sexes look alike in plumage, and males average slightly larger with a longer tail",
+      "match": "males average slightly larger with a longer"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Loud, varied calls given by groups"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "white-throated-needletail",
    "name": "White-throated Needletail",
    "plan": "flying_bird",
@@ -297689,6 +300391,135 @@
    "hovers": false,
    "nestingMonths": [],
    "nestingSrc": null
+  },
+  {
+   "slug": "yucatan-jay",
+   "name": "Yucatan Jay",
+   "plan": "flying_bird",
+   "zone": "woodland",
+   "excluded": null,
+   "behaviours": {
+    "flock": [
+     {
+      "field": "sociality",
+      "phrase": "Lives in flocks",
+      "match": "flocks"
+     }
+    ],
+    "nest_build": [
+     {
+      "field": "offspring",
+      "phrase": "It builds a cup nest of sticks in a tree or dense scrub, and the young are fed by the parents, probably with help from other group members",
+      "match": "builds a cup nest"
+     }
+    ],
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Loud, harsh calls from small groups",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": null,
+    "sizeRatio": 1,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males and females look alike, and no consistent difference between the sexes has been described",
+      "match": "alike"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": {
+    "materials": [
+     "twigs"
+    ],
+    "kind": "cup",
+    "src": [
+     {
+      "field": "offspring",
+      "phrase": "It builds a cup nest of sticks in a tree or dense scrub, and the young are fed by the parents, probably with help from other group members",
+      "match": "builds a cup nest"
+     }
+    ]
+   },
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Loud, harsh calls from small groups"
+     }
+    },
+    {
+     "id": "nest_build",
+     "weight": 6,
+     "src": {
+      "field": "offspring",
+      "phrase": "It builds a cup nest of sticks in a tree or dense scrub, and the young are fed by the parents, probably with help from other group members"
+     }
+    },
+    {
+     "id": "preen_stretch",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: preens and stretches"
+     }
+    },
+    {
+     "id": "bathe",
+     "weight": 2,
+     "src": {
+      "default": "plan flying_bird: bathes at the water's edge"
+     }
+    }
+   ],
+   "defaults": [
+    "preen_stretch",
+    "bathe"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "preen",
+    "src": {
+     "default": "plan flying_bird: wades in, preens after"
+    }
+   },
+   "posture": {
+    "value": "tuck",
+    "src": {
+     "default": "plan flying_bird: head tucked"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [
+    4,
+    5,
+    6
+   ],
+   "nestingSrc": {
+    "default": "no nesting months stored: northern spring (April to June) for a bird"
+   }
   },
   {
    "slug": "zander",

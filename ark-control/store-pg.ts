@@ -19,12 +19,13 @@
  */
 
 import postgres from "postgres";
-import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, OrderClaim, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {AutopilotClaim, Beat, BehaviourResult, EndReason, GatherReport, HeartbeatResult, OrderClaim, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import {readGatherClaims, type GatherClaim} from "@/ark-control/gathering-live";
 import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
 import {ORDER_DECISIONS, readOrderPlan} from "@/ark-control/order-plans";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
-import type {OrderResult, ReplaySink, ReplayUpload, SinkAnswer} from "@/ark-control/order-recorder";
+import type {LiveBeat, OrderResult, ReplaySink, ReplayUpload, SinkAnswer} from "@/ark-control/order-recorder";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** A call with no answer by then is cancelled (above the role's 8 s statement timeout, so the server's answer comes first). */
@@ -215,10 +216,27 @@ export function readOrderClaims(r: unknown): OrderClaim[] {
             speciesProfileId: typeof row.species_profile_id === "string" && UUID.test(row.species_profile_id) ? row.species_profile_id : null,
             decision,
             layer: row.layer,
-            plan
+            plan,
+            // (lane SERVER-MENTIONS, app 20270226130000: where the animal the plan is aimed at lives; absent on every other row)
+            ...(readClaimTarget(row.target) ? {target: readClaimTarget(row.target)!} : {})
         });
     }
     return out;
+}
+
+/** (lane SERVER-MENTIONS) A claim row's `target` ({animal_id, species_profile_id, slot, slot_rank, zone, slug}), or null when absent or bad. */
+export function readClaimTarget(t: unknown): OrderClaim["target"] | null {
+    if (!isObj(t) || typeof t.animal_id !== "string" || !UUID.test(t.animal_id)) return null;
+    const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : null);
+    const word = (v: unknown, re: RegExp) => (typeof v === "string" && re.test(v) ? v : null);
+    return {
+        animalId: t.animal_id.toLowerCase(),
+        speciesProfileId: typeof t.species_profile_id === "string" && UUID.test(t.species_profile_id) ? t.species_profile_id : null,
+        slot: int(t.slot),
+        slotRank: int(t.slot_rank),
+        zone: word(t.zone, /^[a-z_]{1,24}$/),
+        slug: word(t.slug, /^[a-z0-9][a-z0-9_-]{0,59}$/)
+    };
 }
 
 /**
@@ -296,6 +314,24 @@ export class PgStore implements Store, ReplaySink {
         return readOrderClaims(r);
     }
 
+    /** Live gatherings (lane GATHER-LIVE): claim this island's fresh gatherings (each once). A failed call throws. */
+    async gatheringClaim(island: IslandId, limit: number): Promise<GatherClaim[]> {
+        const r = await this.one("ark_live_gathering_claim_v1", "select public.ark_live_gathering_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(10, Math.floor(limit)))]);
+        return readGatherClaims(r);
+    }
+
+    /** Live gatherings: arrivals, members that could not come, the end (`ark_live_gathering_report_v1`). A failed call throws. */
+    async gatheringReport(gatheringId: string, report: GatherReport): Promise<void> {
+        await this.one("ark_live_gathering_report_v1", "select public.ark_live_gathering_report_v1($1::uuid, $2::jsonb) as r", [gatheringId, new Json(report)]);
+    }
+
+    /** Live gatherings: the circle's times of those being acted (`ark_live_gathering_state_v1`). A failed call throws. */
+    async gatheringState(ids: string[]): Promise<Array<{gatheringId: string; status: string | null; circleFrom: number | null; circleTo: number | null; waitS: number}>> {
+        const r = await this.one("ark_live_gathering_state_v1", "select public.ark_live_gathering_state_v1(array(select jsonb_array_elements_text($1::jsonb))::uuid[]) as r", [new Json(ids.slice(0, 20))]);
+        const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && Number.isFinite(Number(v)) ? Number(v) : null);
+        return (Array.isArray(r) ? r : []).flatMap((x) => (isObj(x) && typeof x.gathering_id === "string" ? [{gatheringId: x.gathering_id, status: str(x.status) ?? null, circleFrom: n(x.circle_from), circleTo: n(x.circle_to), waitS: n(x.wait_s) ?? 90}] : []));
+    }
+
     /**
      * Order replays (lane R1): the order session's real result (did, how it ended) and its replay file (base64 of the
      * gzip, its SHA-256) for the order row. The database checks the session holds this order. A failed call throws.
@@ -303,6 +339,16 @@ export class PgStore implements Store, ReplaySink {
     async orderResult(sessionId: string, orderId: string, result: OrderResult, replay: ReplayUpload | null): Promise<SinkAnswer> {
         const r = await this.one("ark_live_order_result_v1", "select public.ark_live_order_result_v1($1::uuid, $2::bigint, $3::jsonb, $4::text, $5::text) as r", [sessionId, orderId, new Json(result), replay?.base64 ?? null, replay?.sha256 ?? null]);
         return readOrderResult(r);
+    }
+
+    /**
+     * (lane ORDER-EXPERIENCE) One beat of an order session as it happens, for the owner's card (`ark_live_order_beat_v1`; `off` while
+     * the app switch `ark_order_story` is off). The database checks the session holds this order. A failed call throws.
+     */
+    async liveBeat(sessionId: string, orderId: string, beat: LiveBeat): Promise<SinkAnswer> {
+        const r = await this.one("ark_live_order_beat_v1", "select public.ark_live_order_beat_v1($1::uuid, $2::bigint, $3::jsonb) as r", [sessionId, orderId, new Json(beat)]);
+        if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_order_beat_v1: not its shape");
+        return r.ok ? {ok: true} : {ok: false, code: (str(r.code) ?? "refused").slice(0, 40)};
     }
 
     /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */

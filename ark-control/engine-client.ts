@@ -3,7 +3,7 @@
  * envelope's `v` and `voyage` added here, and every failure (a non-200, a transport error, a timeout, an answer that is
  * not the endpoint's shape) turned into `{ok: false, code: "not_now"}`, so a player only ever sees the five codes.
  *
- * Timeouts: `/v1/session-check` waits at most 4 s (lane PC-LIVE-SERVER's scope; refusing a start is always safe). An act
+ * Timeouts: `/v1/session-check` waits at most `CHECK_TIMEOUT_MS` (14.5 s: past engine-live's cold-cache load; refusing a start is always safe). An act
  * (`/v1/hunt`, `/v1/bond`, `/v1/move`) waits until its `notAfter` (the room's deadline; engine-live starts no put at or
  * after it) plus `ACT_ANSWER_GRACE_MS`: a put engine-live began just before the deadline still needs its after-commit
  * sync (live-intents §6, about 4 s), and the room shows an act engine-live reports even after its own give-up
@@ -29,7 +29,13 @@ import {CHALLENGE_RESULTS, CONTEST_SYSTEMS, ENGINE_MOVES, HUNT_RESULTS, MAX_HOST
 import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
 import {ARK_ZONES, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
-export const CHECK_TIMEOUT_MS = 4_000;
+/**
+ * A session check waits this long: a check that finds engine-live's cache dropped (the first press after a quiet quarter hour)
+ * waits there for the full world load, 8 to 10 s (engine-live COLD_CHECK_SYNC_MS, ends by its CHECK_DEADLINE_MS of 13 s). At 4 s the
+ * first Guide press after idle always ended "Not just now", while the load it started finished moments later (2026-12-20).
+ * Refusing a start is still always safe: an engine that does not answer ends the start at this wait.
+ */
+export const CHECK_TIMEOUT_MS = 14_500;
 /** How long past an act's `notAfter` its answer is still waited for (a put begun just before it, then its sync). */
 export const ACT_ANSWER_GRACE_MS = 6_000;
 /** The longest any act is waited for, whatever its `notAfter` says. */

@@ -50,6 +50,7 @@ import {buildReef} from "@/ark-scene/reef-render";
 import {FishView} from "@/ark-scene/fish-render";
 import {ChunkedInstances} from "@/ark-scene/streaming/instances";
 import type {ChunkGrid} from "@/ark-scene/streaming/chunks";
+import {FAR_LEVEL_ON, farChunks, withFarBand} from "@/ark-scene/far-level";
 
 // MARK: - Building blocks
 
@@ -348,6 +349,16 @@ const shrubBlobs = (): Blob[] => randomBlobs(seeded(441), 5, 0.42, 0.48, 0.38, 0
 
 function shrub(): BufferGeometry {
     return canopy(shrubBlobs(), 0, true, SHRUB_LEAFY);
+}
+
+/**
+ * ARK-SLOW 12-21 (`far-level.ts`): the shrub past ~80 m, ~60 triangles: the same five lumps as leaf cards only, fewer and
+ * bigger (6 cards a lump of 1.1x the near card's size against ~18, a little nearer the middle, so the clump reads as dense
+ * as the near one's with its dark heart), the same alpha-cut leaf look and colours. A few pixels across at that distance, where the near one's dark heart never shows.
+ */
+const SHRUB_FAR_LEAFY = {core: 0.5, cards: 0.75, size: 1.1, reach: 0.95};
+export function shrubFar(): BufferGeometry {
+    return canopy(shrubBlobs(), 0, false, SHRUB_FAR_LEAFY);
 }
 
 /**
@@ -917,6 +928,19 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
     const tint = new Color();
     const shadowCasters: InstancedMesh[] = [];
     let triangles = 0;
+    // ARK-SLOW 12-21: the meshes with a far level, and which chunks each level holds now (`far-level.ts` farChunks).
+    const farPairs: Array<{near: ChunkedInstances; far: ChunkedInstances; farTriangles: number}> = [];
+    const farNear = new Uint8Array(grid ? grid.columns * grid.rows : 0);
+    const farFar = new Uint8Array(grid ? grid.columns * grid.rows : 0);
+    let decorDrawn: ((chunk: number) => boolean) | null = null;
+    let farAt: {x: number; y: number; z: number} | null = null;
+    const applyFar = () => {
+        const drawn = decorDrawn;
+        for (const pair of farPairs) {
+            pair.near.setDrawn(drawn ? (c) => farNear[c] === 1 && drawn(c) : (c) => farNear[c] === 1);
+            pair.far.setDrawn(drawn ? (c) => farFar[c] === 1 && drawn(c) : (c) => farFar[c] === 1);
+        }
+    };
 
     for (const shape of SHAPES) {
         const own = items.filter((item) => item.kind === shape.kind && item.variant % variantCount(shape.kind) === shape.variant);
@@ -954,6 +978,26 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
         if (extra.length) fillMeshes.push({mesh, base: own.length, extra: extra.length, triangles: perInstance, chunked: byChunk});
         meshes.push(mesh);
         materials.push(material);
+        // ARK-SLOW 12-21: the shrubs' far level (`far-level.ts`): the same instances, a cheap shape past ~80 m, dissolved
+        // into the full one over the band. Its own kind (`shrub-far`): never a camera occluder or a perch for an insect.
+        if (shape.kind === "shrub" && FAR_LEVEL_ON && byChunk && grid) {
+            withFarBand(material, "near");
+            const farMaterial = withFarBand(foliageMaterial(shape.wind, shape.windHeight, shape.doubleSide, true), "far");
+            const farGeometry = shrubFar();
+            farGeometry.setAttribute("arkTint", new InstancedBufferAttribute(tints.slice(), 3));
+            const far = new InstancedMesh(farGeometry, farMaterial, mine.length);
+            far.userData.kind = "shrub-far";
+            far.instanceMatrix.array.set(mesh.instanceMatrix.array);
+            far.computeBoundingSphere();
+            far.receiveShadow = true;
+            if (shape.shadow) shadowCasters.push(far);
+            const farChunked = new ChunkedInstances(far, grid, mine.length, mine.length, ["arkTint"]);
+            chunked.push(farChunked);
+            if (extra.length) fillMeshes.push({mesh: far, base: own.length, extra: extra.length, triangles: farGeometry.getAttribute("position").count / 3, chunked: farChunked});
+            farPairs.push({near: byChunk, far: farChunked, farTriangles: farGeometry.getAttribute("position").count / 3});
+            meshes.push(far);
+            materials.push(farMaterial);
+        }
     }
 
     // Grass.
@@ -1016,7 +1060,7 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
             for (const mesh of shadowCasters) mesh.castShadow = on;
         },
         hideKinds: (kinds) => {
-            for (const mesh of meshes) if (kinds.has(mesh.userData.kind)) mesh.visible = false;
+            for (const mesh of meshes) if (kinds.has(mesh.userData.kind) || (mesh.userData.kind === "shrub-far" && kinds.has("shrub"))) mesh.visible = false;
         },
         setFill: (fraction) => {
             for (const entry of fillMeshes) {
@@ -1029,12 +1073,29 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
             fish.setTier(Math.max(fraction, 0.35), 0.5 + 0.5 * fraction);
         },
         update: (camera) => {
+            // ARK-SLOW 12-21: the far level's chunks again once the camera has moved 4 m (the band is 20 m deep).
+            if (farPairs.length && grid) {
+                const p = camera.position;
+                if (!farAt || Math.hypot(p.x - farAt.x, p.y - farAt.y, p.z - farAt.z) > 4) {
+                    farAt = {x: p.x, y: p.y, z: p.z};
+                    farChunks(grid, p.x, p.y, p.z, farNear, farFar);
+                    applyFar();
+                }
+            }
             camera.getWorldDirection(seaView);
             reef.update(camera.position);
             fish.update(camera.position, seaView);
         },
         setDrawn: (decor, grassDrawn) => {
-            for (const entry of chunked) entry.setDrawn(entry === grassChunked ? grassDrawn : decor);
+            decorDrawn = decor;
+            const paired = new Set<ChunkedInstances>(farPairs.flatMap((pair) => [pair.near, pair.far]));
+            for (const entry of chunked) if (!paired.has(entry)) entry.setDrawn(entry === grassChunked ? grassDrawn : decor);
+            if (farPairs.length && farAt) applyFar();
+            else for (const pair of farPairs) {
+                // (Before the first update: both levels everywhere; the dissolve still gives each plant one of them.)
+                pair.near.setDrawn(decor);
+                pair.far.setDrawn(decor);
+            }
         },
         chunked,
         get triangles() {

@@ -75,6 +75,13 @@ export type ArkHeartsWords = {
     escapeLivesOne: string;
     escapeLivesOther: string;
     escapeLivesNone: string;
+    /**
+     * An animal that is recovering with no heart left spent its LAST one on this fall: it still comes back, and its next one is
+     * final. Said in place of "No lives left" (which contradicts "Recovering · returns …": owner 2026-12-21, "why are these
+     * animals returning"). `lastUsed` for lives, `escapeLastUsed` while a heart is a survived attack.
+     */
+    lastUsed: string;
+    escapeLastUsed: string;
     escapeNote: string;
     escapeNoteOld: string;
     recoveringWounded: string;
@@ -107,6 +114,8 @@ export const ARK_HEARTS_ENGLISH: ArkHeartsWords = {
     escapeLivesOne: "1 heart in the Ark",
     escapeLivesOther: "{n} hearts in the Ark",
     escapeLivesNone: "No hearts left in the Ark",
+    lastUsed: "Last life used: its next death on the Ark is final",
+    escapeLastUsed: "Last heart used: its next catch or hungry spell on the Ark is final",
     escapeNote: "Each heart lets your animal survive one attack or one hungry spell in the Ark. Hearts can't hold back old age.",
     escapeNoteOld: "Each heart lets your animal survive one attack or one hungry spell in the Ark. A heart also brings it back from old age as a young adult.",
     recoveringWounded: "Lying up, wounded · returns {when}",
@@ -131,6 +140,7 @@ export function arkHeartsWords(raw: Partial<ArkHeartsWords> | null | undefined, 
     out.livesOne = out.escapeLivesOne;
     out.livesOther = out.escapeLivesOther;
     out.livesNone = out.escapeLivesNone;
+    out.lastUsed = out.escapeLastUsed;
     out.note = arkHeartsVariant(rules, out.note, out.escapeNote, out.escapeNoteOld);
     out.recoveringByCause = {eaten: out.recoveringWounded, starved: out.recoveringCare, deforested: out.recoveringHome};
     return out;
@@ -206,6 +216,20 @@ export function arkLivesText(hearts: number, words: ArkHeartsWords, locale = "en
     if (n <= 0) return words.livesNone;
     if (n === 1) return words.livesOne;
     return fillArkWords(words.livesOther, {n: n.toLocaleString(locale)});
+}
+
+/**
+ * What an animal's lives row says: "2 lives in the Ark", "No lives left in the Ark"; but an animal that is RECOVERING with no heart
+ * left spent its last one to come back, so it says that, and that its next death is final (never "No lives left" beside
+ * "Recovering · returns …": it is returning). The rule: a death spends a heart and the animal recovers; at 0 hearts the death is
+ * final (docs/ark/HEARTS-LIVES-DESIGN.md §1, hearts-escape.md).
+ */
+export function arkLivesRowText(entry: Pick<ArkAnimalHearts, "hearts" | "status">, words: ArkHeartsWords, locale = "en"): string {
+    // FABLE-AWARENESS (2026-12-22): the same for an animal that is PRESENT with no heart left (back from that last recovery; 87 living
+    // animals on that day). The row is only ever drawn for a living animal (present or recovering), and a living animal is on its last
+    // life, not out of lives: "No lives left in the Ark" beside one read as if it were dead, and the chat animal says "my last life".
+    if ((entry.status === "recovering" || entry.status === "present") && clampArkHearts(entry.hearts) <= 0) return words.lastUsed;
+    return arkLivesText(entry.hearts, words, locale);
 }
 
 /** "Recovering · returns tomorrow"; with a heart a survived attack, what it survived: "Lying up, wounded · returns tomorrow". */

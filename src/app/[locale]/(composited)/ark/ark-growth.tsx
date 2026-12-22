@@ -8,11 +8,13 @@ import {setPhotoProGate, setPhotoTracker} from "@/ark-scene/photo-pro";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import type {ArkWords} from "@/lib/ark-words";
 import type {trackArk} from "@/lib/ark-measure-client";
+import ArkSpeechHost from "@/components/ark/ark-speech-host";
 
 /**
  * GROWTH's part of the Ark page, one component loaded after the page (the page's first JavaScript stays in its budget,
  * `ark-page-weight.test.ts`): the clip button (item 3), the one Pro offer showing under it (item 4) with photo mode's
- * gate and counts (lane LOOK's `photo-pro.ts` seam), and the installable Ark's service worker (item 5).
+ * gate and counts (lane LOOK's `photo-pro.ts` seam), and the installable Ark's service worker (item 5). And SPEECH-BUBBLES'
+ * part (`ark-speech-host.tsx`: the "Speech bubbles" setting, Talk nearby).
  */
 
 
@@ -54,12 +56,14 @@ type Props = {
     words?: ArkWords | null;
     /** /ark's More menu: a new number starts a clip (the button shows only while it films). */
     clipAsk?: number;
+    /** The reader is signed in (the page's own read): voice mode on Talk needs an account (the call's replies are the reader's own). */
+    signedIn?: boolean;
 };
 
 /** The clip button, and the one Pro offer showing (steering's daily limit from the scene's control notes, photo mode,
  * anyone's `openArkProOffer`)
  * after it in the Ark's stack: one line and a button, never a wall. */
-export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words, clipAsk}: Props) {
+export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words, clipAsk, signedIn = false}: Props) {
     const [offer, setOffer] = useState<ArkProOfferReason | null>(null);
     setArkProOfferWords(words?.proOffer);
     // The steering HUD and the steered cards in the reader's language (`ark.steer`, English key by key where absent).
@@ -76,6 +80,8 @@ export default function ArkGrowth({scene, subject, locale, fixture, glass, track
         <>
             <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} ask={clipAsk} />
             {offer ? <ArkProOffer reason={offer} locale={locale} onClose={() => setOffer(null)} /> : null}
+            {/* SPEECH-BUBBLES (owner 2026-12-19): the setting's words for the chat and the scene, and Talk nearby. */}
+            <ArkSpeechHost scene={scene} signedIn={signedIn} words={words?.bubbles} talk={words?.simple?.talk ?? "Talk"} activity={words?.activity ?? null} asleepWords={words?.activity?.sleeping && words?.card?.wakes ? {asleep: words.activity.sleeping, wakes: words.card.wakes} : null} />
         </>
     );
 }

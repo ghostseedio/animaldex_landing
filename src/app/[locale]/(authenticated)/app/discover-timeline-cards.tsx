@@ -34,12 +34,16 @@ import { getAbsoluteUrl } from "@/lib/site";
 import { formatAppShortDate } from "@/lib/app-dates";
 import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
-import ArkAboardChip from "@/components/ark/ark-aboard-chip";
+import {ArkAboardGlyph, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
+import {useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {mentionToken} from "@/lib/ark-mention";
+import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import LevelChip from "@/components/card-level/level-chip";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import {keepingPosterIndexedCount} from "@/lib/poster-indexed-counts";
 
 /**
  * The posts' words (`appHome`). `DiscoverTimelineCard`, `MediaCarousel` and
@@ -865,6 +869,15 @@ function FeedRailButton({
 }
 
 /** iOS `bubble.left.and.bubble.right.fill`: two speech bubbles, filled. */
+function AtIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.6" />
+      <path d="M15.6 8.4v4.8a2.3 2.3 0 0 0 4.6 0V12A8.2 8.2 0 1 0 17 18.6" />
+    </svg>
+  );
+}
+
 function TalkIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
@@ -913,15 +926,24 @@ function SoundToggle() {
 /** iOS `topOverlay`. */
 function FeedTopOverlay({
   collector,
+  captureId,
   activityLabel,
   peerCollectors,
   showsSoundToggle,
 }: {
   collector: DiscoverCollectorRef;
+  captureId: string;
   activityLabel: string;
   peerCollectors: DiscoverCollectorRef[];
   showsSoundToggle: boolean;
 }) {
+  const match = useMatchWords();
+  const shellLocale = useShellLocale();
+  // How many species the poster has indexed, by their username (the owner, 2026-12-18, as iOS): it rides in the feed's own read, so
+  // a post that did not get it (null) shows the username alone; the username shortens first, never the count.
+  const indexedText = collector.indexedCount != null && collector.indexedCount > 0
+    ? match.indexed.replace("{count}", new Intl.NumberFormat(shellLocale).format(collector.indexedCount))
+    : null;
   const avatar = collector.avatarUrl ? (
     <img
       src={collector.avatarUrl}
@@ -936,22 +958,34 @@ function FeedTopOverlay({
 
   return (
     <div className="flex items-start gap-3">
-      <div className="pointer-events-auto flex max-w-[190px] min-w-0 items-center gap-2.5 [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.55))]">
+      <div className="pointer-events-auto flex max-w-[200px] min-w-0 items-center gap-2.5 [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.55))]">
         {collector.href ? <Link href={collector.href} className="shrink-0">{avatar}</Link> : avatar}
         <div className="min-w-0">
           <p className="truncate text-xs font-bold text-white">
             {collector.href ? <Link href={collector.href}>{collector.name}</Link> : collector.name}
           </p>
           {collector.username ? (
-            <p className="truncate text-[11px] font-semibold text-white/[0.78]">@{collector.username}</p>
+            <p className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-white/[0.78]" data-testid="feed-poster-line">
+              <span className="min-w-0 truncate">@{collector.username}</span>
+              {indexedText ? (
+                <>
+                  <span aria-hidden="true" className="shrink-0">·</span>
+                  <span className="shrink-0 whitespace-nowrap" data-testid="feed-poster-indexed">{indexedText}</span>
+                </>
+              ) : null}
+            </p>
           ) : null}
         </div>
       </div>
 
-      <div className="ml-auto flex max-w-[124px] flex-col items-end gap-1.5">
-        <span className="rounded-full bg-black/[0.42] px-[9px] py-1.5 text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary-200">
-          {activityLabel}
-        </span>
+      <div className="ml-auto flex max-w-[154px] flex-col items-end gap-1.5">
+        {/* The Ark glyph alone (full colour aboard, grey not aboard) left of the index number; drawn only once the server has answered, so the number keeps its place. */}
+        <div className="flex items-center gap-1.5">
+          <ArkAboardGlyph captureId={captureId} />
+          <span className="rounded-full bg-black/[0.42] px-[9px] py-1.5 text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary-200">
+            {activityLabel}
+          </span>
+        </div>
         <DiscoverPeerCapturersAvatarStack collectors={peerCollectors} />
         {showsSoundToggle ? <SoundToggle /> : null}
       </div>
@@ -970,8 +1004,6 @@ function FeedBottomOverlay({item, isOwn = false, titleHref}: {item: DiscoverCapt
         <Link href={titleHref} className="pointer-events-auto flex flex-col">
           <h3 className="line-clamp-2 text-[17px] font-semibold leading-tight text-white">{item.animalName}</h3>
         </Link>
-        {/* The "Aboard the Ark" chip (lib/ark-aboard.ts) sits beside the chips when it fits and under them when it does
-            not: its own link, never inside the chips' (a tap opens the Ark on the animal, the chips open the post). */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {/* C34-LEVELS: the card's level, in the slot that showed a level before (the reader's own post opens its steps; anyone else's, the general sheet). */}
           <span className="pointer-events-auto inline-flex">
@@ -982,7 +1014,7 @@ function FeedBottomOverlay({item, isOwn = false, titleHref}: {item: DiscoverCapt
               <CapturePostChipRow item={item} />
             </Link>
           ) : null}
-          <ArkAboardChip captureId={item.captureId} />
+          {/* The "Aboard the Ark" mark is not here any more (the owner, 2026-12-18): it sits left of the index number up top. */}
         </div>
       </div>
       {item.learnedPrinciple ? (
@@ -1103,9 +1135,10 @@ function CaptureCard({
           if (siblings.length <= 1) return;
           const seed = activeItemRef.current;
           rememberEndorsement(seed);
+          // (The seed's poster, in the strip too: the post's own copy has the count the ranking copy may lack, as iOS `enrichDiscoverRankingItem`.)
           const seedFirst = [
             seed,
-            ...siblings.filter((sibling) => sibling.captureId !== seed.captureId)
+            ...siblings.filter((sibling) => sibling.captureId !== seed.captureId).map((sibling) => keepingPosterIndexedCount(sibling, seed))
           ];
           setRankedItems(mergeKnownEndorsementState(seedFirst, knownEndorsementsRef.current));
           setRankedHint(true);
@@ -1149,7 +1182,7 @@ function CaptureCard({
         for (const entry of nextItems) {
           if (seen.has(entry.captureId)) continue;
           seen.add(entry.captureId);
-          merged.push(entry);
+          merged.push(keepingPosterIndexedCount(entry, item));
         }
         return mergeKnownEndorsementState(merged, knownEndorsementsRef.current);
       });
@@ -1213,6 +1246,20 @@ function CaptureCard({
   }, [rankedItems, activeItem.collector]);
 
   const isOwnPost = Boolean(viewerUserId && activeItem.collector.userId && viewerUserId === activeItem.collector.userId);
+  // "@ Mention": the post's card, as the token's animal ("Luna the Gray Wolf" is the post's name; its Ark animal when it is aboard).
+  const match = useMatchWords();
+  const mentionFlow = useMentionFlow();
+  const aboardAnimalId = useArkAboardAnimal(activeItem.captureId);
+  const beginMention = () => mentionFlow.begin({
+    displayName: activeItem.animalName,
+    mention: {
+      token: mentionToken(null, activeItem.animalName),
+      captureId: activeItem.captureId,
+      arkAnimalId: aboardAnimalId,
+      speciesProfileId: activeItem.speciesProfileId,
+      owner: isOwnPost ? "own" : "other"
+    }
+  });
   // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
   // 3.4 R9: trades hidden (no Offer on a post).
   const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
@@ -1281,6 +1328,7 @@ function CaptureCard({
       <div className="pointer-events-none absolute inset-0 flex flex-col px-4 pb-[calc(var(--app-tabbar-h,0px)+0.875rem)] pt-[calc(var(--app-hud-top,0px)+0.875rem)] [@media(max-height:760px)]:px-2.5 [@media(max-height:760px)]:pb-[calc(var(--app-tabbar-h,0px)+0.5rem)] [@media(max-height:760px)]:pt-[calc(var(--app-hud-top,0px)+0.5rem)]">
         <FeedTopOverlay
           collector={activeItem.collector}
+          captureId={activeItem.captureId}
           activityLabel={activityLabel}
           peerCollectors={peerCollectors}
           showsSoundToggle={Boolean(activeAssetIsVideo)}
@@ -1292,6 +1340,12 @@ function CaptureCard({
           <FeedBottomOverlay item={activeItem} isOwn={isOwnPost} titleHref={discoverCaptureTitleHref(activeItem, viewerUserId)} />
           {/* iOS `actionRail` order: Talk, Gift, Offer, Share, Info (3.2: no battle Compare). */}
           <div className="flex w-[46px] shrink-0 flex-col items-center gap-1 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:gap-0.5">
+            {viewerUserId && activeItem.speciesProfileId ? (
+              // "@ Mention" (the owner, 2026-12-18, as iOS): an @ icon above Talk; a tap asks which of their animals should mention this one.
+              <FeedRailButton label={match.mention} onClick={beginMention}>
+                <AtIcon />
+              </FeedRailButton>
+            ) : null}
             {canTalk ? (
               // iOS `showsSpeakPill` (784c9b44): talk to someone else's animal,
               // at the top of the rail above Gift; its card opens with the chat.
@@ -1336,6 +1390,7 @@ function CaptureCard({
       </div>
     </article>
     {showsInfo ? <PostInformation item={activeItem} locale={locale} isOwn={isOwnPost} onClose={() => setShowsInfo(false)} /> : null}
+    {mentionFlow.picker}
     </>
   );
 }

@@ -1,0 +1,387 @@
+{
+ "version": 2,
+ "mode": "film-first",
+ "film": {
+  "title": "Home Alone",
+  "why": "A smug kid who wants everyone gone defends his house from two bumbling burglars, and the scary neighbour he feared is the one who saves him."
+ },
+ "feeling": "funny, then touching: you laugh at the little guy, you ache for him when he loses everything, and you leave warm",
+ "coreConflict": "A small loner who wants everything to himself must defend his home from two thieves; the neighbour he fears most is the one who saves him.",
+ "animalSwap": "A chipmunk caching seeds in the Ark's wild woodland; a robin and a junco that really raid its caches; the Common Buzzard everyone fears, which hunts the wood's small birds.",
+ "episodeKey": "film-first:home-alone",
+ "shape": {
+  "id": "film-first",
+  "family": "Home Alone"
+ },
+ "title": "Home Alone (in the woods)",
+ "logline": "So basically a chipmunk who wanted the whole wood to himself gets robbed by two little birds, and the scary hawk he's been hiding from is the one who chases them off, the end.",
+ "hookText": "He wanted the whole wood to himself.",
+ "zone": "woodland",
+ "island": "wild",
+ "eventIds": [
+  168853,
+  177129,
+  154058,
+  179799,
+  189773,
+  189370
+ ],
+ "model": "film-first (owner's method)",
+ "cast": [
+  {
+   "key": "c0",
+   "name": "Eastern Chipmunk",
+   "role": "lead",
+   "speciesId": "0452aadd-5014-4b30-a41d-55773b6613cd",
+   "individual": "9fb0756a-f216-4bda-a134-5540c37382a7",
+   "count": 1,
+   "owners": [],
+   "voice": {
+    "provider": "elevenlabs",
+    "voiceId": null,
+    "archetype": "small_forager",
+    "fallbackGoogle": null,
+    "cast": "TX3LPaxmHKxFdv7VOQHJ"
+   },
+   "performance": "a young, cocky chipmunk, quick and a bit full of himself, scared underneath"
+  },
+  {
+   "key": "c1",
+   "name": "European Robin",
+   "role": "foe",
+   "speciesId": "f31c79b2-a355-482c-bd93-039ce352d597",
+   "individual": "1cf04caa-b513-434e-945a-8d4983ffb8a3",
+   "count": 1,
+   "owners": [],
+   "voice": {
+    "provider": "elevenlabs",
+    "voiceId": null,
+    "archetype": "songbird",
+    "fallbackGoogle": null,
+    "cast": "cjVigY5qzO86Huf0OWal"
+   },
+   "performance": "a smooth, sly little robin, pleased with himself"
+  },
+  {
+   "key": "c2",
+   "name": "Common Buzzard",
+   "role": "ally",
+   "speciesId": "9064b7e7-4441-4820-bcf2-bd5cdc678eba",
+   "individual": "f020a8ec-d61a-4a1a-b31e-387a5e8198f3",
+   "count": 2,
+   "owners": [],
+   "voice": {
+    "provider": "elevenlabs",
+    "voiceId": null,
+    "archetype": "raptor",
+    "fallbackGoogle": null,
+    "cast": "nPczCjzI2devNBz1zQrb"
+   },
+   "performance": "a big old buzzard, deep, slow and dry, unbothered, kind underneath"
+  }
+ ],
+ "beats": [
+  {
+   "filmBeat": "setup",
+   "feel": "amused, fond (he is small and proud; we like him)",
+   "cue": "playful",
+   "whatHappens": "Morning in the woodland. Tiny chipmunk, cheeks stuffed, burying seeds; he glances up at the sky, then goes back to work.",
+   "eventId": 168853,
+   "fn": "skill",
+   "worldMs": 1797491700000,
+   "light": "golden morning",
+   "camera": "close",
+   "focus": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": false,
+   "sfx": [
+    "seeds"
+   ],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "Ahh. Nobody around.",
+     "direction": [
+      "sighs"
+     ]
+    },
+    {
+     "speaker": "c0",
+     "text": "...Nobody big, anyway.",
+     "direction": [],
+     "pause": 0.6
+    },
+    {
+     "speaker": "c0",
+     "text": "Whole wood. All mine.",
+     "direction": [
+      "chuckles"
+     ],
+     "pause": 0.5
+    }
+   ]
+  },
+  {
+   "filmBeat": "inciting incident",
+   "feel": "sly suspense (we know something he doesn't)",
+   "cue": "sneaky",
+   "whatHappens": "On a low branch, a robin watches him work; a junco hops in beside it.",
+   "eventId": 177129,
+   "fn": "theft",
+   "worldMs": 1797588480000,
+   "light": null,
+   "camera": "two",
+   "focus": {
+    "key": "c1",
+    "animalId": "1cf04caa-b513-434e-945a-8d4983ffb8a3"
+   },
+   "with": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "marker": null,
+   "slowmo": false,
+   "sfx": [],
+   "lines": [
+    {
+     "speaker": "c1",
+     "text": "Psst. See the stripy one?",
+     "direction": [
+      "whispers"
+     ]
+    }
+   ]
+  },
+  {
+   "filmBeat": "rising tension",
+   "feel": "uneasy",
+   "cue": "uneasy",
+   "whatHappens": "He stops mid-dig, looks round, and buries a second stash somewhere new.",
+   "eventId": 179799,
+   "fn": "skill",
+   "worldMs": 1797607080000,
+   "light": null,
+   "camera": "single",
+   "focus": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": false,
+   "sfx": [
+    "seeds"
+   ],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "Somebody's watching me. Okay. Little piles. Lots of little piles.",
+     "direction": [
+      "nervous"
+     ],
+     "pause": 0.5
+    }
+   ]
+  },
+  {
+   "filmBeat": "misread",
+   "feel": "dread",
+   "cue": "dread",
+   "whatHappens": "Slow push-in, low, up to the big buzzard on its high branch. Cut to the chipmunk pressed flat to the ground.",
+   "eventId": 189773,
+   "fn": "perch",
+   "worldMs": 1797678300000,
+   "light": null,
+   "camera": "low",
+   "focus": {
+    "key": "c2",
+    "animalId": "f020a8ec-d61a-4a1a-b31e-387a5e8198f3"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": false,
+   "sfx": [
+    "heartbeat"
+   ],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "That's him. The big one. He eats everybody.",
+     "direction": [
+      "whispers"
+     ],
+     "pause": 0.5
+    }
+   ]
+  },
+  {
+   "filmBeat": "betrayal",
+   "feel": "the low point: helpless, small, robbed",
+   "cue": "low",
+   "whatHappens": "The robin drops to the leaf litter and digs out his seeds. He bursts out, too small to stop it.",
+   "eventId": 177129,
+   "fn": "theft",
+   "worldMs": 1797588600000,
+   "light": null,
+   "camera": "two",
+   "focus": {
+    "key": "c1",
+    "animalId": "1cf04caa-b513-434e-945a-8d4983ffb8a3"
+   },
+   "with": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "marker": "CACHES RAIDED: 2",
+   "slowmo": false,
+   "sfx": [
+    "seeds"
+   ],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "Hey! Hey- those are MINE!",
+     "direction": [
+      "shouting"
+     ]
+    },
+    {
+     "speaker": "c1",
+     "text": "Were yours.",
+     "direction": [
+      "laughs"
+     ],
+     "pause": 0.12
+    },
+    {
+     "speaker": "c0",
+     "text": "That was... all of it.",
+     "direction": [
+      "sad"
+     ],
+     "pause": 0.8
+    }
+   ]
+  },
+  {
+   "filmBeat": "climax",
+   "feel": "shock, then awe",
+   "cue": "awe",
+   "whatHappens": "Silence. Wide: the buzzard drops off its perch toward the small birds; they burst into the trees. Slow motion on the drop.",
+   "eventId": 189370,
+   "fn": "escape",
+   "worldMs": 1797675709110,
+   "light": null,
+   "camera": "wide",
+   "focus": {
+    "key": "c2",
+    "animalId": "efe1076a-0356-4f3b-b340-a5f316bd1c51"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": true,
+   "sfx": [
+    "wingbeats"
+   ],
+   "lines": [
+    {
+     "speaker": "c1",
+     "text": "Uh... uh-oh.",
+     "direction": [
+      "nervous"
+     ],
+     "pause": 0
+    }
+   ]
+  },
+  {
+   "filmBeat": "resolution",
+   "feel": "relief, then laughter",
+   "cue": "warm",
+   "whatHappens": "Golden light. The chipmunk back on his seeds, looking up; the buzzard settles on its perch again.",
+   "eventId": 168853,
+   "fn": "skill",
+   "worldMs": 1797529200000,
+   "light": "golden hour",
+   "camera": "two",
+   "focus": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": false,
+   "sfx": [],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "Uh... thanks... neighbour?",
+     "direction": [],
+     "pause": 0.8
+    },
+    {
+     "speaker": "c2",
+     "text": "Keep your seeds, little one... I'm here for the birds.",
+     "direction": [
+      "sighs"
+     ],
+     "pause": 0.7
+    },
+    {
+     "speaker": "c0",
+     "text": "Ha... fair.",
+     "direction": [
+      "chuckles"
+     ],
+     "pause": 0.3
+    }
+   ]
+  },
+  {
+   "filmBeat": "reflection",
+   "feel": "warm, a little wistful",
+   "cue": "tender",
+   "whatHappens": "A held, quiet close-up: the chipmunk alone with his seeds as the light goes soft.",
+   "eventId": 168853,
+   "fn": "skill",
+   "worldMs": 1797531120000,
+   "light": "dusk",
+   "camera": "close",
+   "focus": {
+    "key": "c0",
+    "animalId": "9fb0756a-f216-4bda-a134-5540c37382a7"
+   },
+   "with": null,
+   "marker": null,
+   "slowmo": false,
+   "sfx": [],
+   "lines": [
+    {
+     "speaker": "c0",
+     "text": "Funny. You spend all year hiding from the wrong one.",
+     "direction": [
+      "softly"
+     ],
+     "pause": 0.8
+    }
+   ]
+  }
+ ],
+ "turnBeat": 5,
+ "music": {
+  "before": "sneaky",
+  "after": "warm"
+ },
+ "endCue": "tender",
+ "end": {
+  "motto": "Every animal has a lesson.",
+  "species": "Eastern Chipmunk",
+  "lessonName": "Reserves",
+  "lessonLine": "Build buffers before winter comes."
+ },
+ "disclosure": "Inspired by real Ark behaviour · voices imagined"
+}

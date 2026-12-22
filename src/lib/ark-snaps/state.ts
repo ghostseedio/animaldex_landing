@@ -77,19 +77,35 @@ export type ArkSnapState = {
     sight?: ArkSnapSight;
 };
 
-export type ArkSnapRelation = "your young" | "your kind" | "you hunt it" | "hunts you";
-export type ArkSnapSight = {in_sight?: Array<{name: string; distance_m: number; relation?: ArkSnapRelation}>; water?: boolean; light: "day" | "dusk" | "night"};
+/** FRIENDS-TOGETHER: "your friend" (a friend tie of the Ark, `voyage_ties`), "your friend, in the photo" when it is framed with it. */
+export type ArkSnapRelation = "your young" | "your kind" | "you hunt it" | "hunts you" | "your friend" | "your friend, in the photo";
+/**
+ * SNAP-ROBUST (owner 2026-12-19: a promised picture always arrives, and is honest): what the picture shows when it is not
+ * a plain photo of the animal (absent: it is). Kept in `sight` (a key `ark_snap_record_v1` already takes):
+ *   burrow    it, down in its burrow, through the scene's cutaway;
+ *   den       the way into its burrow or den, where it is (it has gone in, out of sight);
+ *   water     the water's surface over it (it is under);
+ *   spot      its spot, from a little way back (it is there, hidden by the leaves or the rocks);
+ *   portrait  a portrait of its kind (its own rig) at the Ark's landing: not where it is now.
+ */
+export type ArkSnapShown = "burrow" | "den" | "water" | "spot" | "portrait";
+export type ArkSnapSight = {in_sight?: Array<{name: string; distance_m: number; relation?: ArkSnapRelation}>; water?: boolean; light: "day" | "dusk" | "night"; shown?: ArkSnapShown};
 
 /**
  * What was in its sight, from the scene's `ahead` list and the Ark's own relations: its young (by id), its kind, and the
  * food links between its kind and theirs (`voyage_food_links`). The thing worth looking at (`lookAt`): its young, then a
  * hunter or prey, then any animal within 12 m; null: where it faces.
  */
-export function arkSnapSight(about: ArkSnapAbout & {species?: string}, options: {young: string[]; hunts: string[]; huntedBy: string[]; dark: number}): {sight: ArkSnapSight; lookAt: string | null} {
+export function arkSnapSight(about: ArkSnapAbout & {species?: string}, options: {young: string[]; hunts: string[]; huntedBy: string[]; dark: number; /** FRIENDS-TOGETHER: its friends drawn near it now, and which of them are framed with it. */ friends?: Array<{id: string; name: string; d: number; framed?: boolean}>}): {sight: ArkSnapSight; lookAt: string | null} {
+    const friends = options.friends ?? [];
+    const friendOf = (id: string) => friends.find((f) => f.id === id);
     const relationOf = (thing: {id: string; species: string}): ArkSnapRelation | undefined =>
-        options.young.includes(thing.id) ? "your young" : options.huntedBy.includes(thing.species) ? "hunts you" : options.hunts.includes(thing.species) ? "you hunt it" : about.species && thing.species === about.species ? "your kind" : undefined;
-    const things = (about.ahead ?? []).slice(0, 5).map((thing) => ({thing, relation: relationOf(thing)}));
-    const rank = (r: ArkSnapRelation | undefined) => (r === "your young" ? 0 : r === "hunts you" || r === "you hunt it" ? 1 : r === "your kind" ? 2 : 3);
+        options.young.includes(thing.id) ? "your young" : friendOf(thing.id) ? (friendOf(thing.id)!.framed ? "your friend, in the photo" : "your friend") : options.huntedBy.includes(thing.species) ? "hunts you" : options.hunts.includes(thing.species) ? "you hunt it" : about.species && thing.species === about.species ? "your kind" : undefined;
+    const ahead = (about.ahead ?? []).slice(0, 5);
+    // (A friend near it that is not ahead of it is still in its world: listed after what it sees, at most two.)
+    const extra = friends.filter((f) => !ahead.some((thing) => thing.id === f.id)).slice(0, 2).map((f) => ({id: f.id, name: f.name, species: "", d: f.d}));
+    const things = [...ahead, ...extra].map((thing) => ({thing, relation: relationOf(thing)}));
+    const rank = (r: ArkSnapRelation | undefined) => (r === "your young" ? 0 : r === "your friend, in the photo" || r === "your friend" ? 0.5 : r === "hunts you" || r === "you hunt it" ? 1 : r === "your kind" ? 2 : 3);
     const worth = [...things].filter(({thing, relation}) => relation || thing.d <= 12).sort((a, b) => rank(a.relation) - rank(b.relation) || a.thing.d - b.thing.d)[0];
     return {
         sight: {

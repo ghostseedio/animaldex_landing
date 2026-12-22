@@ -166,7 +166,16 @@ COPY data/ark/signature-holds.json ./data/ark/signature-holds.json
 RUN mkdir -p /out \
   && (npx playwright-core install --with-deps --only-shell chromium \
       || echo "ark-world-data: no Chromium; pages build the world as before")
-RUN (node scripts/build-ark-bundle.mjs && node scripts/ark-world-data.mjs && cp public/ark/ark-world-*.json /out/) \
+# ARK-SLOW (2026-12-20): also today's stable Google Chrome. The file's name carries the engine's math, and Playwright's
+# pinned Chromium (153 on 12-20, math 13d47ad23a02ad) is not what visitors run: stable Chrome 159 asks for its own math's
+# file (12a993cb389277) and got a 404, so every current Chrome built the jungle and the walk grid on the page. Both
+# files are shipped (older and newer Chromes each find theirs); a failed install or run only leaves that one out.
+RUN npx playwright-core install --with-deps chrome \
+  || echo "ark-world-data: no stable Chrome; only Playwright's Chromium's file"
+RUN node scripts/build-ark-bundle.mjs \
+  && (node scripts/ark-world-data.mjs || echo "ark-world-data: Playwright's Chromium skipped") \
+  && ([ ! -x /opt/google/chrome/chrome ] || ARK_CHROMIUM=/opt/google/chrome/chrome node scripts/ark-world-data.mjs || echo "ark-world-data: stable Chrome skipped") \
+  && (cp public/ark/ark-world-*.json /out/ 2>/dev/null || true) \
   || echo "ark-world-data: skipped; pages build the world as before"
 
 # -----------------------------------------------------------------------------

@@ -544,24 +544,26 @@ export default function CollectionCatalog({
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-white/45">
-                <span>{fillCatalogWords(words.catalogSummary, {indexed: indexedCount, breeds: breedCount, found: discovered, left: remaining})}</span>
-                <span>
-                    {appliedFilters.contentMode === "animals"
-                        ? fillCatalogWords(words.shownAnimals, {n: filteredAnimals.length})
-                        : appliedFilters.contentMode === "powers"
-                            ? fillCatalogWords(words.shownPowers, {n: powerFacets.length})
-                            : appliedFilters.contentMode === "systemDynamics"
-                                ? fillCatalogWords(words.shownSystems, {n: systemDynamicsCount})
-                                : appliedFilters.contentMode === "binders"
-                                    ? words.binders
-                                    : fillCatalogWords(words.shownLessons, {n: lessonFacets.length})}
-                </span>
-            </div>
-
-            <div className="sticky top-0 z-20 space-y-3 border border-white/[0.08] bg-[#0d0d0d]/90 p-3 backdrop-blur-xl lg:bg-[#121212]/90">
-                <label className="flex items-center gap-3 border border-white/10 bg-black/50 px-4 py-3 focus-within:border-primary-400/40">
-                    <AppIcon name="search" className="h-5 w-5 shrink-0 text-white/35" />
+            {/* The search and filters row is pinned and frosted (the owner, 2026-12-18, as iOS's pinned Liquid Glass bar): the grid scrolls
+                under it; the search is a glass capsule, the filters and the list / grid switch are glass controls, the catalog line and the
+                count sit on the glass. Reduced transparency and the light theme keep a solid band (the `.collection-glass-bar` rules). */}
+            <div className="collection-glass-bar sticky top-0 z-20 -mx-4 space-y-2.5 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10" data-testid="collection-glass-bar">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-white/55 light:text-black/55">
+                    <span>{fillCatalogWords(words.catalogSummary, {indexed: indexedCount, breeds: breedCount, found: discovered, left: remaining})}</span>
+                    <span>
+                        {appliedFilters.contentMode === "animals"
+                            ? fillCatalogWords(words.shownAnimals, {n: filteredAnimals.length})
+                            : appliedFilters.contentMode === "powers"
+                                ? fillCatalogWords(words.shownPowers, {n: powerFacets.length})
+                                : appliedFilters.contentMode === "systemDynamics"
+                                    ? fillCatalogWords(words.shownSystems, {n: systemDynamicsCount})
+                                    : appliedFilters.contentMode === "binders"
+                                        ? words.binders
+                                        : fillCatalogWords(words.shownLessons, {n: lessonFacets.length})}
+                    </span>
+                </div>
+                <label className="collection-glass-control flex h-12 items-center gap-3 rounded-full px-4 backdrop-blur-xl focus-within:ring-2 focus-within:ring-primary-400/60">
+                    <AppIcon name="search" className="h-5 w-5 shrink-0 text-white/45 light:text-black/45" />
                     <input
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
@@ -570,37 +572,39 @@ export default function CollectionCatalog({
                                 setAppliedQuery(query.trim());
                             }
                         }}
-                        className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
+                        className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/40 light:text-black light:placeholder:text-black/40"
                         placeholder={searchPlaceholder}
+                        aria-label={searchPlaceholder}
                     />
                     {query ? (
-                        <button type="button" onClick={() => setQuery("")} aria-label={words.clearSearch}>
-                            <AppIcon name="close" className="h-4 w-4 text-white/35" />
+                        <button type="button" onClick={() => setQuery("")} aria-label={words.clearSearch} className="grid h-8 w-8 shrink-0 place-items-center rounded-full">
+                            <AppIcon name="close" className="h-4 w-4 text-white/45 light:text-black/45" />
                         </button>
                     ) : null}
                 </label>
 
-                <p className="text-xs text-white/40">{matchedSummary}</p>
+                <p className="text-xs text-white/50 light:text-black/50">{matchedSummary}</p>
 
-                <div className="flex gap-3">
+                <div className="flex gap-2.5">
                     <button
                         type="button"
                         onClick={openFilters}
-                        className={`flex min-h-11 flex-1 items-center gap-2 border px-4 py-3 text-sm font-black transition ${activeFilters ? "border-primary-400 bg-primary-400 text-black" : "border-white/10 bg-black/40 text-white"}`}
+                        className={`flex h-11 flex-1 items-center gap-2 rounded-full px-4 text-sm font-bold backdrop-blur-xl transition ${activeFilters ? "bg-primary-400 text-black" : "collection-glass-control text-white light:text-black"}`}
                     >
                         <AppIcon name="filter" />
                         {words.filters}
                         {activeFilters ? <span className="ml-auto h-2 w-2 rounded-full bg-black" /> : null}
                     </button>
                     {appliedFilters.contentMode === "animals" ? (
-                        <div className="flex border border-white/10 bg-black/40 p-1">
+                        <div className="collection-glass-control flex items-center gap-0.5 rounded-full p-1 backdrop-blur-xl">
                             {(["grid", "list"] as Layout[]).map((item) => (
                                 <button
                                     key={item}
                                     type="button"
                                     aria-label={item === "grid" ? words.layoutGrid : words.layoutList}
+                                    aria-pressed={layout === item}
                                     onClick={() => setLayout(item)}
-                                    className={`p-2.5 transition ${layout === item ? "bg-primary-400 text-black" : "text-white/45 hover:text-white"}`}
+                                    className={`grid h-9 w-10 place-items-center rounded-full transition ${layout === item ? "bg-primary-400 text-black" : "text-white/55 hover:text-white light:text-black/55 light:hover:text-black"}`}
                                 >
                                     <AppIcon name={item} />
                                 </button>

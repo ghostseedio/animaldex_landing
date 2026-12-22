@@ -10,7 +10,10 @@
 
 import {drawBeeHomes} from "@/ark-scene/bee-homes-draw";
 import {townBeeHomes} from "@/ark-scene/islands/town/bee-homes";
-import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
+import {BackSide, Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
+import {FarSwitch} from "@/ark-scene/far-switch";
+import {FarPieces, orderBySize, type FarPiecesBatch} from "@/ark-scene/islands/town/render/far-pieces";
+
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, TOWN_SURFACES, townHeight, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
@@ -35,7 +38,7 @@ import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
 import {townLandmarks} from "@/ark-scene/islands/town/render/landmarks";
-import {foliageMaterial, leafLods, leafMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
+import {batchLeafFars, disposeLeafLod, foliageMaterial, leafLods, leafMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
 import {LEAF_NEAR} from "@/ark-scene/islands/town/render/zoo-leaves";
 import {primeTownTrees, townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townGroundMaterial, townPavingMaterial} from "@/ark-scene/islands/town/render/surfaces";
@@ -46,6 +49,10 @@ import {buildingProxy, triangleProxy} from "@/ark-scene/islands/town/render/soli
 import {loadTownTextures} from "@/ark-scene/islands/town/render/textures";
 import {setZooPools} from "@/ark-scene/islands/town/render/penguin-pool";
 import {gpuPort} from "@/ark-scene/gpu/ports";
+
+/** ARK-SLOW 12-21: the far ground past this many metres from every ground tile, the full one again nearer than the second. */
+export const TOWN_GROUND_FAR = 650;
+export const TOWN_GROUND_NEAR = 620;
 
 export type TownTier = "high" | "medium" | "low";
 
@@ -195,10 +202,12 @@ function groundRegion(c0: number, c1: number, r0: number, r1: number): GroundGri
 }
 
 /** One chunk's ground tile: the grid's vertices inside the chunk (shared edges), indexed, with normals from the whole grid. */
-export function groundTile(grid: GroundGrid, key: number): BufferGeometry | null {
-    const per = TOWN_GRID.segments;
-    const col0 = (key % TOWN_GRID.columns) * per;
-    const row0 = Math.floor(key / TOWN_GRID.columns) * per;
+export function groundTile(grid: GroundGrid, key: number, stride = 1): BufferGeometry | null {
+    // (ARK-SLOW 12-21: `stride` 2 is the far ground, every other vertex of the same grid, a quarter of the triangles;
+    // each kept vertex has the very height, normal, colour and surfaces it has in the full tile.)
+    const per = TOWN_GRID.segments / stride;
+    const col0 = (key % TOWN_GRID.columns) * TOWN_GRID.segments;
+    const row0 = Math.floor(key / TOWN_GRID.columns) * TOWN_GRID.segments;
     const n = per + 1;
     const step = (TOWN_HALF * 2) / TOWN_SEGMENTS;
     const positions = new Float32Array(n * n * 3);
@@ -214,8 +223,8 @@ export function groundTile(grid: GroundGrid, key: number): BufferGeometry | null
     let highest = -Infinity;
     for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-            const row = row0 + r;
-            const column = col0 + c;
+            const row = row0 + r * stride;
+            const column = col0 + c * stride;
             const i = at(row, column);
             const j = r * n + c;
             const h = grid.heights[i];
@@ -417,7 +426,22 @@ export function townBuildData(zooOpen: readonly string[] = launchEnclosures(), s
     took("buildings");
     const zoo = buildZooScenery(zooLayout(zooOpen, plan));
     took("zoo");
+    // ARK-SLOW-3: each chunk's solid in order of its pieces' size, for the far view (`far-pieces.ts`), here in the worker.
+    orderSolids([...perChunk.values()].map((c) => c.solid), [...scenery.chunks.values()].map((c) => c.solid), [...zoo.chunks.values()].map((c) => c.solid));
+    took("farOrder");
     return {grid, scenery, perChunk, zoo, zooOpen: [...zooOpen], trees: townTrees(plan)};
+}
+
+/** Every chunk solid put in order of piece size once (a building chunk's solid is its scenery chunk's own). */
+function orderSolids(...lists: Geo[][]) {
+    const seen = new Set<Geo>();
+    for (const list of lists) {
+        for (const geo of list) {
+            if (!geo || seen.has(geo) || !geo.triangles) continue;
+            seen.add(geo);
+            orderBySize(geo);
+        }
+    }
 }
 
 /** `vehicles`: the car models already read (null: proxies only); left out, they are read from `VEHICLE_FILE`. */
@@ -509,6 +533,17 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // (The join's reveal leaves it to the town: its batches are let in one at a time, `setRevealed`.)
     batchRoot.userData.townChunks = true;
     root.add(batchRoot);
+    // ARK-SLOW 12-21 (the owner: "the town drawn in less detail from across the strait", `far-switch.ts`): the ground in two
+    // sets of batches, the full grid near and every other vertex far (a quarter of the triangles; ~0.37 M fewer), the far
+    // set drawn while the camera is more than TOWN_GROUND_FAR m from every ground tile, the near one again within
+    // TOWN_GROUND_NEAR m. Each set's batches stream and join as the ground's did.
+    const groundNear = new Group();
+    groundNear.name = "town:ground-near";
+    const groundFar = new Group();
+    groundFar.name = "town:ground-far";
+    groundFar.visible = false;
+    batchRoot.add(groundNear, groundFar);
+    const groundBox = new Box3();
     const batches: Array<{batch: TownBatch; band: number; order: number}> = [];
     const bandParts = new TownBandParts();
     /** Each chunk's lit windows: where its panes (or its glass) are in their batch's `aLit`, and its windows. */
@@ -536,8 +571,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         let maxY = 0;
         if (tile) {
             bandParts.add("ground", key, tile);
+            const farTile = groundTile(grid, key, 2);
+            if (farTile) bandParts.add("groundFar", key, farTile);
             has = true;
             tile.computeBoundingBox();
+            if (tile.boundingBox!.max.y > -2) groundBox.union(tile.boundingBox!);
             minY = Math.min(minY, tile.boundingBox!.min.y);
             maxY = Math.max(maxY, tile.boundingBox!.max.y);
             if (tile.boundingBox!.max.y > 0.2) content[key] = 1;
@@ -547,7 +585,10 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         const bc = perChunk.get(key);
         const add = (geo: Geo | undefined, layer: ChunkLayer | null, extra = false) => {
             if (!geo || geo.triangles === 0) return null;
+            // (ARK-SLOW-3: the far view's order, `far-pieces.ts`: done in the worker already when it built the town.)
+            if (layer === "solid") orderBySize(geo);
             const geometry = geo.toGeometry(extra);
+            if (layer === "solid" && geo.farSizes) geometry.userData.farSizes = geo.farSizes;
             if (layer) bandParts.add(layer, key, geometry);
             has = true;
             triangles += geo.triangles;
@@ -619,11 +660,40 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
                     });
                 }
                 batches.push({batch, band, order});
-                batchRoot.add(batch.mesh);
+                (layer.name === "ground" ? groundNear : batchRoot).add(batch.mesh);
                 yield;
+            }
+            // (ARK-SLOW 12-21: the far ground's batches with the ground's, let in at the ground's step.)
+            if (layer.name === "ground") {
+                const far = bandParts.take("groundFar");
+                for (const parts of far.length ? underVertices(far, 65_536) : []) {
+                    const batch = new TownBatch(parts, layer.material, "ground-far", {castShadow: layer.castShadow, receiveShadow: layer.receiveShadow, release: layer.release});
+                    batch.mesh.userData.band = band;
+                    batch.chainBeforeRender(askTextures);
+                    batches.push({batch, band, order});
+                    groundFar.add(batch.mesh);
+                    yield;
+                }
             }
         }
     }
+    if (!groundBox.isEmpty()) {
+        const farSwitch = new FarSwitch(groundBox, TOWN_GROUND_FAR, TOWN_GROUND_NEAR, (far) => {
+            groundNear.visible = !far;
+            groundFar.visible = far;
+        }, "town:ground-far-switch");
+        batchRoot.add(farSwitch);
+        batchRoot.children.splice(batchRoot.children.indexOf(farSwitch), 1);
+        batchRoot.children.unshift(farSwitch);
+    }
+    // ARK-SLOW-3 (the same approval, `far-pieces.ts`): each chunk's solid drawn without its pieces under a pixel at its
+    // distance, from FAR_PIECES_FROM m away. Before the batches.
+    const solidBatches: FarPiecesBatch[] = batches.filter(({batch}) => batch.mesh.name === "solid").map(({batch}) => batch);
+    const bufferHeight = () => (seenRenderer ? seenRenderer.getContext().drawingBufferHeight : 1080);
+    const farPieces = new FarPieces(() => solidBatches, () => true, bufferHeight, "town:far-pieces");
+    batchRoot.add(farPieces);
+    batchRoot.children.splice(batchRoot.children.indexOf(farPieces), 1);
+    batchRoot.children.splice(groundBox.isEmpty() ? 0 : 1, 0, farPieces);
 
     let drawn: ((chunk: number) => boolean) | null = null;
     // The buildings' near detail, by chunk round the camera (lane GB).
@@ -644,6 +714,8 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     const zooRoot = new Group();
     zooRoot.name = "town:zoo";
     root.add(zooRoot);
+    // ARK-SLOW-3: the zoo's solids short from across the water too (`far-pieces.ts`).
+    zooRoot.add(new FarPieces(() => zooBatches.filter((batch) => batch.mesh.name === "zoo:solid"), () => true, bufferHeight, "town:zoo-far-pieces"));
     /**
      * Its decals, solids, glass and foliage as batches (one instance a chunk); its nets as two (their back faces, then their
      * front faces, sharing one geometry: as three's two passes draw a two-sided transparent mesh); its pools a mesh.
@@ -657,6 +729,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // LOOK (12-05): the habitats' broad leaves (`zoo-leaves.ts`), a level of detail a 24 m cell, each in its chunk.
     const zooLeafMaterial = leafMaterial(false);
     let zooLeaves: Array<{key: number; lod: LOD}> = [];
+    let zooLeafFars: TownBatch | null = null;
     let zooOpenNow: readonly string[] = options.zooOpen ?? launchEnclosures();
     let assetsMade = false;
     const buildZoo = (open: readonly string[]) => {
@@ -670,10 +743,12 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         zooRocks?.dispose();
         zooRocks = null;
         for (const {lod} of zooLeaves) {
-            for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
+            disposeLeafLod(lod);
             zooRoot.remove(lod);
         }
         zooLeaves = [];
+        zooLeafFars?.dispose();
+        zooLeafFars = null;
         // ZOO-PENGUINS: the penguin pools' cuts in the ground and their rocks' waterline (`render/penguin-pool.ts`).
         setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
@@ -688,7 +763,10 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             const list: Array<[Geo, string]> = [[c.decal, "decal"], [c.solid, "solid"], [c.glass, "glass"], [c.net, "net"], ...(c.foliage ? [[c.foliage, "foliage"] as [Geo, string]] : [])];
             for (const [geo, name] of list) {
                 if (!geo.triangles) continue;
+                // (ARK-SLOW-3: the far view's order, `far-pieces.ts`: done in the worker for the launch set.)
+                if (name === "solid") orderBySize(geo);
                 const geometry = geo.toGeometry(name === "decal" || name === "foliage" || name === "net");
+                if (name === "solid" && geo.farSizes) geometry.userData.farSizes = geo.farSizes;
                 // (SIG4: the solid's ground-cover patches, ground to the seat pass: `TownBatch`, `seat/trigrid.ts`.)
                 if (geo.sheets?.length) geometry.userData.seatGround = Uint32Array.from(geo.sheets);
                 if (name === "glass") geometry.setAttribute("aLit", new BufferAttribute(new Float32Array(geo.pos.length / 3), 1));
@@ -704,6 +782,9 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             }
             // (Not `release`d: from the worker its arrays are typed, of a fixed length; the chunk is let go below.)
         });
+        // ARK-SLOW-3: the cells' far cards in one draw (`batchLeafFars`: each shown exactly as its level of detail says).
+        zooLeafFars = batchLeafFars(zooLeaves.map(({lod}) => lod), zooLeafMaterial, "zoo:leaves");
+        if (zooLeafFars) zooRoot.add(zooLeafFars.mesh);
         const rockRecords: number[] = [];
         zoo.chunks.forEach((c) => {
             if (c.solid.rocks) for (let i = 0; i < c.solid.rocks.length; i++) rockRecords.push(c.solid.rocks[i]);

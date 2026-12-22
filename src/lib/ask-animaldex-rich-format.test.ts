@@ -108,7 +108,8 @@ test("a heading's emoji is never an animal: it sits next to the species icon art
     // 2026-12-11 (C34-LESSONSRV): refreshed from the edge-function commit that says "lesson", not "Power".
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
     // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
-    assert.equal(fixture.source.commit, "a9f719874");
+    // 2026-12-19 (CHAT-TUNE): refreshed from the commit where the example takes the form that fits, not three fixed 'A → B' lines.
+    assert.equal(fixture.source.commit, "421224362");
 });
 
 test("text_columns is clamped as the server clamps it", () => {
@@ -176,7 +177,9 @@ test("more pictures (2026-11-07): rich mode's drawing rule is the server's, and 
 test("tiny sketches (2026-12-14): the five-part answer's example or why may be a drawing, and the turn says it again, as the server does", async () => {
     const {sketchLine, turnGuideLines, replyShape, formatVarietyLine} = await import("./ask-animaldex/reply-guards");
     const rules = animalRichFormatRules(36).join("\n");
-    assert.ok(rules.includes("- A tiny sketch in place of sentences."));
+    // CHAT-TUNE (2026-12-19): the example takes the form that fits; the fixed three-line template is gone.
+    assert.ok(rules.includes("- Your example takes the form that shows it best."));
+    assert.equal(rules.includes("push him → he digs in"), false);
     assert.ok(rules.includes("Never in small talk, a hello, or when they are\n  upset or grieving."));
     assert.ok(rules.includes("a diagram or a sketch counts as your one drawing"));
     assert.ok(animalRichFormatRules(40).some((line) => line.startsWith("  - Every line of a sketch or a diagram, borders included, fits in 40 characters.")));
@@ -187,7 +190,7 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.equal(sketchLine("problem", "full", true, false, 72), sketches.sketchLine72);
     assert.ok(sketches.sketchLine.includes("Each line at most 30 characters (the screen is 36 wide)"));
     assert.ok(sketches.sketchLine72.includes("Each line at most 66 characters (the screen is 72 wide)"));
-    assert.ok(sketchLine("chat", "full", true)?.startsWith("this_reply_sketch — "));
+    assert.ok(sketchLine("chat", "full", true)?.startsWith("this_reply_example — "));
     // Not for small talk, a crisis, an idea, a plain build, or when the read says it is hard.
     assert.equal(sketchLine("chat", "light", true), null);
     assert.equal(sketchLine("chat", null, true), null);
@@ -195,14 +198,14 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.equal(sketchLine("idea", "full", true), null);
     assert.equal(sketchLine("problem", "full", false), null);
     // A sensitive topic keeps the line with the animal's own check first (the server's wording, word for word).
-    assert.ok(sketches.sketchLineSensitive.startsWith("this_reply_sketch — their message touches something sensitive, so check first."));
-    assert.ok(sketches.sketchLineSensitive.includes("draw nothing: keep it plain and gentle"));
+    assert.ok(sketches.sketchLineSensitive.startsWith("this_reply_example — their message touches something sensitive, so check first."));
+    assert.ok(sketches.sketchLineSensitive.includes("give no example in a special form: keep it plain and gentle"));
     assert.equal(sketchLine("chat", "light", true, true), null);
     const plain = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict"});
-    assert.equal(plain.some((line) => line.startsWith("this_reply_sketch")), false);
+    assert.equal(plain.some((line) => line.startsWith("this_reply_example")), false);
     const rich = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict", rich: true});
-    assert.deepEqual(rich.filter((line) => !line.startsWith("this_reply_sketch")), plain);
-    assert.equal(rich.filter((line) => line.startsWith("this_reply_sketch")).length, 1);
+    assert.deepEqual(rich.filter((line) => !line.startsWith("this_reply_example")), plain);
+    assert.equal(rich.filter((line) => line.startsWith("this_reply_example")).length, 1);
     // A reply whose only fences are tiny sketches is plain for the next turn; a boxed diagram is still a diagram.
     const sketch = "Dig one spot.\n\nFor example, this week:\n```text\none goal → one patch\ntell no one → no noise\n```\n\nWhat is under it?";
     assert.equal(replyShape(sketch), "plain");
@@ -211,14 +214,37 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.equal(replyShape("```text\na → b\nb → c\nc → d\nd → e\ne → f\n```"), "diagram");
 });
 
+test("the last example's form is read by its layout and not repeated, as the server does (CHAT-TUNE 2026-12-19)", async () => {
+    const {exampleFormOf, sketchLine, turnGuideLines} = await import("./ask-animaldex/reply-guards");
+    const arrows = "Dig one spot.\n\nFor example, this week:\n```text\none goal → one patch\ntell no one → no noise\n```\n\nWhat is under it?";
+    const steps = "Start small.\n\nFor example:\n1. Ask one question\n2. Listen\n3. Write it down";
+    const table = "Two ways.\n\n| Quiet | Loud |\n| --- | --- |\n| Fish stay | Fish leave |";
+    const scene = "Wait.\n\nFor example, you sit by the pond, and the fish forget you are there.";
+    const chart = 'Look.\n\n```animaldex-datachart\n{"of":"stats"}\n```';
+    assert.deepEqual(
+        [arrows, steps, table, scene, chart, "┌─┐\n```text\n┌─┐\n│a│\n└─┘\n```"].map(exampleFormOf),
+        ["arrows", "steps", "table", "prose", "chart", "diagram"],
+    );
+    const after = (reply: string) => sketchLine("problem", "full", true, false, 36, ["an older reply", reply]) as string;
+    assert.ok(after(arrows).includes("Your last reply's example was drawn as short lines joined by arrows: this one takes a different form."));
+    assert.ok(after(steps).includes("told as numbered steps"));
+    for (const reply of [scene, "Hi!"]) assert.equal(after(reply).includes("Your last reply's example"), false);
+    const line = sketchLine("problem", "full", true) as string;
+    for (const form of ["tiny scene", "before and after", "numbered sequence", "mini table", "analogy", "joined by arrows", "chart_options"]) {
+        assert.ok(line.includes(form), form);
+    }
+    const guide = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: ["x", arrows], depth: "full", rich: true});
+    assert.ok(guide.some((l) => l.startsWith("this_reply_example") && l.includes("joined by arrows: this one takes a different form")));
+});
+
 test("the sketch line's numbers follow the reply column, and a sensitive read puts the animal's check first", async () => {
     const {turnGuideLines} = await import("./ask-animaldex/reply-guards");
     const lines = turnGuideLines({kind: "problem", hasTake: true, message: "x", replies: [], depth: "full", rich: true, sensitive: true, columns: 44});
-    const sketch = lines.filter((line) => line.startsWith("this_reply_sketch"));
+    const sketch = lines.filter((line) => line.startsWith("this_reply_example"));
     assert.equal(sketch.length, 1);
     assert.ok(sketch[0].includes("so check first."));
     assert.ok(sketch[0].includes("Each line at most 38 characters (the screen is 44 wide)"));
     // No columns given: the default phone width.
     const plain = turnGuideLines({kind: "problem", hasTake: true, message: "x", replies: [], depth: "full", rich: true});
-    assert.ok(plain.some((line) => line.startsWith("this_reply_sketch") && line.includes("(the screen is 36 wide)")));
+    assert.ok(plain.some((line) => line.startsWith("this_reply_example") && line.includes("(the screen is 36 wide)")));
 });

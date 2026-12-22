@@ -104,6 +104,7 @@ export async function renderPublicVideoPage({route, params}: {route: PublicVideo
             lines={content.lines}
             powerLine={content.powerLine}
             jsonLd={jsonLd}
+            locale={params.locale}
         >
             <GetAppButton label={words.videoPage.getApp} />
             {content.arkHref ? <Link href={content.arkHref} className={VIDEO_SECONDARY_ACTION}>{words.videoPage.seeInArk}</Link> : null}

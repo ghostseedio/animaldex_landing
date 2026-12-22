@@ -27,6 +27,8 @@ export type ArkMoment = {
     partner?: ArkMomentRef;
     young?: number;
     eggs?: boolean;
+    /** IOS-PANEL: young that left a brood (the day they are on their own, not their hatching or birth: those have their own moments). */
+    fromBrood?: boolean;
     first?: boolean;
     distance?: number;
     prey?: string;
@@ -53,7 +55,9 @@ export type ArkMoment = {
 export const ARK_MOMENT_KINDS = [
     "arrived", "born", "young", "mated", "dated", "moved_in", "parted", "went_to_mate", "meal", "ate_cache", "ate_dung",
     "cache_stolen", "cache_rehidden", "escaped", "signature", "eggs_collected", "grown_up", "grew_old", "returned_to_care",
-    "moved_zoo", "rehomed", "revived", "close_call", "rescued", "died"
+    "moved_zoo", "rehomed", "revived", "close_call", "rescued", "died",
+    // IOS-PANEL: a brood's laying, hatching and birth (`voyage_animal_moments_v1`, migration 20270273100000).
+    "laid", "hatched", "gave_birth"
 ] as const;
 export type ArkMomentKind = (typeof ARK_MOMENT_KINDS)[number];
 
@@ -103,6 +107,7 @@ function decodeMoment(value: unknown): ArkMoment | null {
         partner: ref(value.partner),
         young: count(value.young),
         eggs: yes(value.eggs),
+        fromBrood: yes(value.from_brood),
         first: yes(value.first),
         distance: count(value.distance),
         prey: text(value.prey),
@@ -166,6 +171,12 @@ export const ARK_LIFE_SO_FAR_ENGLISH = {
     youngMany: "Had {n} young",
     hatchedOne: "One of its eggs hatched",
     hatchedMany: "{n} of its eggs hatched",
+    /** IOS-PANEL: a brood's laying and birth are moments of their own; young that left a brood say the day they are on their own. */
+    laidOne: "Laid one egg",
+    laidMany: "Laid {n} eggs",
+    gaveBirthOne: "Gave birth to one young one",
+    gaveBirthMany: "Gave birth to {n} young",
+    youngOnTheirOwn: "Now on their own: {n}",
     mated: "Mated",
     matedWith: "Mated with {partner}",
     matedFirst: "First mating",
@@ -255,8 +266,22 @@ export function arkMomentText(moment: ArkMoment, options: {self?: string | null;
             return moment.source === "step" ? w.arrivedStep : w.arrivedCapture;
         case "born":
             return moment.fromEgg ? w.hatched : w.born;
+        case "laid": {
+            const n = Math.max(1, moment.count ?? 1);
+            return n === 1 ? w.laidOne : fill(w.laidMany, {n});
+        }
+        case "hatched": {
+            const n = Math.max(1, moment.count ?? 1);
+            return n === 1 ? w.hatchedOne : fill(w.hatchedMany, {n});
+        }
+        case "gave_birth": {
+            const n = Math.max(1, moment.count ?? 1);
+            return n === 1 ? w.gaveBirthOne : fill(w.gaveBirthMany, {n});
+        }
         case "young": {
-            const n = moment.count ?? 1;
+            const n = Math.max(1, moment.count ?? 1);
+            // A brood's young, on the day they are on their own (the hatching or birth has its own moment).
+            if (moment.fromBrood) return fill(w.youngOnTheirOwn, {n});
             if (moment.fromEgg) return n === 1 ? w.hatchedOne : fill(w.hatchedMany, {n});
             return n === 1 ? w.youngOne : fill(w.youngMany, {n});
         }
@@ -338,6 +363,9 @@ export function arkMomentTone(moment: ArkMoment): "start" | "family" | "food" | 
         case "born":
             return "start";
         case "young":
+        case "laid":
+        case "hatched":
+        case "gave_birth":
         case "mated":
         case "dated":
         case "moved_in":

@@ -58,9 +58,10 @@ import {
     type SenseSwitches
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
-import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
+import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, ringSearch, standable, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
-import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {allArrived, gatherInput, newGatherRun, ringRadius, slotPoint, type GatherClaim, type GatherRun, type GatherWord} from "@/ark-control/gathering-live";
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
@@ -160,7 +161,18 @@ export interface Store {
      * `start`, as the autopilot claim does. Absent (an older store, or the function not applied): no orders acted.
      */
     orderClaim?(island: IslandId, limit: number): Promise<OrderClaim[]>;
+    /**
+     * Live gatherings (lane GATHER-LIVE): `ark_live_gathering_claim_v1` (this island's fresh gatherings, each once),
+     * `ark_live_gathering_report_v1` (arrivals, members that could not come, the end) and `ark_live_gathering_state_v1` (the
+     * circle's times). Absent (an older store, or the functions not applied): no gatherings acted.
+     */
+    gatheringClaim?(island: IslandId, limit: number): Promise<GatherClaim[]>;
+    gatheringReport?(gatheringId: string, report: GatherReport): Promise<void>;
+    gatheringState?(ids: string[]): Promise<Array<{gatheringId: string; status: string | null; circleFrom: number | null; circleTo: number | null; waitS: number}>>;
 }
+
+/** What the room tells the database of a gathering (`ark_live_gathering_report_v1`). */
+export type GatherReport = {placed?: Record<string, {from: [number, number]; slot: [number, number]}>; arrived?: Record<string, number>; missing?: Array<{animal_id: string; why: string}>; all_arrived?: boolean; ended?: boolean};
 
 export type {OrderClaim} from "@/ark-control/order-plans";
 
@@ -172,7 +184,13 @@ export type AutopilotClaim = {intentId: string; intent: AutopilotIntent; userId:
  * session (lane orders-scene) has `order` (its script's run, its layer, when its beat began) in place of an intent's plan:
  * `intent` null, `plan` null.
  */
-export type AutoState = {intentId: string; intent: AutopilotIntent | null; plan: AutoPlan | null; mover: MoverState; seq: number; refused: boolean; order?: {run: OrderRun; layer: "engine" | "scene"; at: number}};
+export type AutoState = {intentId: string; intent: AutopilotIntent | null; plan: AutoPlan | null; mover: MoverState; seq: number; refused: boolean; order?: {run: OrderRun; layer: "engine" | "scene"; at: number}; gather?: GatherRun};
+
+/** A live gathering being acted (lane GATHER-LIVE): its claim, its sessions, who arrived, who is missing, the database's word. */
+type LiveGathering = {claim: GatherClaim; sessions: Set<string>; arrived: Set<string>; missing: Set<string>; allAt: number | null; word: GatherWord; ended: boolean};
+/** How often the circle's times are read while a gathering is acted (ms), and a gathering session's bound (s). */
+const GATHER_STATE_MS = 2_000;
+const GATHER_LIMIT_S = 1_200;
 
 /** The anonymous label every autopilot session carries (investigation §3): never the owner's. */
 export const AUTOPILOT_LABEL = "Voyager";
@@ -234,6 +252,11 @@ export type RoomOptions = {
     autopilot?: boolean;
     /** Launches pause while this says no (the egress meter past 80 % of the month's cap). Absent: open. */
     autopilotOpen?: () => boolean;
+    /**
+     * (lane SERVER-MENTIONS) Where a claimed order's TARGET animal is drawn (an animal the room has no live session for: its atlas home from
+     * the claim's `target`), or null. Absent: only a target live in this room is found; an order aimed at anyone else is acted as before.
+     */
+    orderTargetAt?: (target: OrderClaimTarget) => {x: number; z: number} | null;
     /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
     autopilotHome?: (claim: Pick<AutopilotClaim, "slot" | "slotRank" | "speciesProfileId">, facts: AnimalFacts) => {x: number; z: number} | null;
     /** Shared by the process's rooms (as `userSessions`): each live autopilot session's cancel, by session id. */
@@ -245,6 +268,12 @@ export type RoomOptions = {
      * frames). Shares the autopilot's gate (`autopilotOpen`), home and cancels.
      */
     orders?: boolean;
+    /**
+     * Live gatherings (lane GATHER-LIVE): on (`ARK_CONTROL_GATHERINGS=1`), the room claims this island's fresh gatherings every
+     * `AUTOPILOT_POLL_MS` and walks their animals to the ring, holds them there while they talk, and walks them home
+     * (`gathering-live.ts`). These sessions hold no database lock and no person's quota. Absent or false: none (byte-identical).
+     */
+    gatherings?: boolean;
     /** Order replays (lane R1, `order-recorder.ts`): watches order sessions' accepted poses and beats; never sends or changes anything. */
     orderRecorder?: OrderRecorderHooks;
 };
@@ -517,6 +546,12 @@ export class Room {
     /** Orders: when the store was last asked for claims, and whether a claim is out. */
     private orderPolledAt = 0;
     private orderClaiming = false;
+    /** Live gatherings: the claim's clock, a claim or state read out, and the gatherings being acted (by id). */
+    private gatherPolledAt = 0;
+    private gatherClaiming = false;
+    private gatherStatedAt = 0;
+    private gatherStating = false;
+    private readonly gatherings = new Map<string, LiveGathering>();
     /** Animal Bond autopilot: when the store was last asked for claims, whether a claim is out, and the cancels. */
     private autoPolledAt = 0;
     private autoClaiming = false;
@@ -1117,6 +1152,11 @@ export class Room {
         this.npc.delete(s.id);
         this.threatAskAt.delete(s.id);
         if (reason === "lost") return;
+        // (A gathering's session: no lock, no row. It walked home first, so viewers join its schedule again.)
+        if (s.auto?.gather) {
+            this.gatherLeft(s);
+            return;
+        }
         // The closing beat (decision 554): M2 keeps the lock's pose as the animal's rest when the session ends, and the
         // heartbeat writes that pose only every 10 s. So the last accepted pose goes to the lock just before the end, and
         // the kept rest is exactly where the player left it. (It cannot block the end: a failed beat is only logged.)
@@ -1323,12 +1363,219 @@ export class Room {
         return true;
     }
 
+    // MARK: Live gatherings (lane GATHER-LIVE; `gathering-live.ts`)
+
+    /** Every `AUTOPILOT_POLL_MS`: this island's fresh gatherings, each started; every 2 s the circle's times of those being acted. */
+    private pollGatherings(now: number): void {
+        const store = this.o.store;
+        if (store.gatheringState && this.gatherings.size && !this.gatherStating && now - this.gatherStatedAt >= GATHER_STATE_MS) {
+            this.gatherStatedAt = now;
+            this.gatherStating = true;
+            void store
+                .gatheringState(Array.from(this.gatherings.keys()))
+                .then((rows) => {
+                    for (const r of Array.isArray(rows) ? rows : []) this.gatherWord(r, this.o.now());
+                })
+                .catch((error) => this.o.log?.(`gathering state failed: ${(error as Error).message}`))
+                .finally(() => {
+                    this.gatherStating = false;
+                });
+        }
+        if (!store.gatheringClaim || this.gatherClaiming || now - this.gatherPolledAt < AUTOPILOT_POLL_MS) return;
+        this.gatherPolledAt = now;
+        if (this.o.autopilotOpen && !this.o.autopilotOpen()) return;
+        if (this.autoRoom() < 2) return;
+        this.gatherClaiming = true;
+        void store
+            .gatheringClaim(this.island, 2)
+            .then(async (claims) => {
+                for (const c of Array.isArray(claims) ? claims : []) await this.startGathering(c);
+            })
+            .catch((error) => this.o.log?.(`gathering claim failed: ${(error as Error).message}`))
+            .finally(() => {
+                this.gatherClaiming = false;
+            });
+    }
+
+    /** The database's word on one gathering: the circle's end once set; called off if it failed, or the words never came. */
+    private gatherWord(r: {gatheringId: string; status: string | null; circleFrom: number | null; circleTo: number | null; waitS: number}, now: number): void {
+        const g = this.gatherings.get(r.gatheringId);
+        if (!g) return;
+        if (r.circleTo !== null && Number.isFinite(r.circleTo)) g.word = {circleTo: r.circleTo, off: false};
+        else if (r.status === "failed" || r.status === "done") g.word = {circleTo: null, off: true};
+        else if (g.allAt !== null && now - g.allAt > Math.max(10, r.waitS) * 1000) g.word = {circleTo: null, off: true};
+    }
+
+    /** One claimed gathering: every member that can be walked gets a session; the rest are reported missing at once. */
+    async startGathering(c: GatherClaim): Promise<void> {
+        if (c.island !== this.island || this.gatherings.has(c.gatheringId)) return;
+        const g: LiveGathering = {claim: c, sessions: new Set(), arrived: new Set(), missing: new Set(), allAt: null, word: {circleTo: null, off: false}, ended: false};
+        this.gatherings.set(c.gatheringId, g);
+        // The ring is sized from the bodies the room will draw: each member's kind checked first.
+        const checks = await Promise.all(c.members.map(async (m) => {
+            if (this.byAnimal.has(m.animalId) || this.isPending(m.animalId)) return {m, why: "busy" as const};
+            try {
+                const check = await this.o.engine.sessionCheck({...this.envelope(c.gatheringId, m.animalId), minutes: CHECK_MINUTES});
+                if (!check.ok || check.move === "sessile" || !controllable(check.slug) || check.enclosure !== null || check.area !== null) return {m, why: "cannot" as const};
+                return {m, check, a: abilitiesOf(check.slug)};
+            } catch {
+                return {m, why: "cannot" as const};
+            }
+        }));
+        const able = checks.filter((x): x is {m: GatherClaim["members"][number]; check: SessionCheck; a: Abilities} => "check" in x && !!x.check);
+        const r = ringRadius(able.map((x) => x.a.D), able.length);
+        const missing: Array<{animal_id: string; why: string}> = checks.filter((x) => !("check" in x)).map((x) => ({animal_id: x.m.animalId, why: (x as {why: string}).why}));
+        const placed: NonNullable<GatherReport["placed"]> = {};
+        const r2 = (v: number) => Math.round(v * 100) / 100;
+        for (const x of able) {
+            const at = await this.openGatherSession(c, x.m, x.check, x.a, r);
+            if (!at) missing.push({animal_id: x.m.animalId, why: "cannot"});
+            else placed[x.m.animalId] = {from: [r2(at.from.x), r2(at.from.z)], slot: [r2(at.slot.x), r2(at.slot.z)]};
+        }
+        for (const one of missing) g.missing.add(one.animal_id);
+        // Your animal could not come: nothing to gather round. Everyone already walking goes home.
+        const host = c.members.find((m) => m.isYou);
+        if ((host && g.missing.has(host.animalId)) || g.sessions.size < 2) g.word = {circleTo: null, off: true};
+        if (missing.length || Object.keys(placed).length) this.gatherSend(c.gatheringId, {placed, ...(missing.length ? {missing} : {})});
+        if (g.sessions.size === 0) this.gatherEnd(g);
+    }
+
+    /** A gathering member's session: the engine's check passed; no lock, no ticket, no person's quota (`gathering-live.ts`). */
+    private async openGatherSession(c: GatherClaim, m: GatherClaim["members"][number], check: SessionCheck, a: Abilities, ringR: number): Promise<{from: {x: number; z: number}; slot: {x: number; z: number}} | null> {
+        const facts = this.factsOf(m.animalId, check, {x: 0, z: 0});
+        const home = (this.o.homeOf ?? defaultHomeOf)(facts, a);
+        const kept = this.keptRest(m.animalId);
+        const claim = {slot: m.slot, slotRank: m.slotRank, speciesProfileId: m.speciesProfileId};
+        let start: WirePose | null = null;
+        for (const at of [kept, this.o.autopilotHome?.(claim, facts) ?? null, home]) {
+            if (!at) continue;
+            const pose = this.plausibleStart({x: at.x, y: this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
+            if (pose && pose.mode === "ground") {
+                start = pose;
+                break;
+            }
+        }
+        if (!start) return null;
+        const want = slotPoint(c.meet, m.angle, ringR);
+        const slot = ringSearch(want, 6, (x, z) => standable(a, facts, this.o.terrain.cell(x, z))) ?? want;
+        start = {...start, yaw: facingGoal(start, slot)};
+        const now = this.o.now();
+        const idx = this.freeIdx.pop() ?? this.nextIdx++;
+        const ctx = {a, facts, terrain: this.o.terrain, sig: null};
+        const sessionId = uuid();
+        const kind = check.kind ?? null;
+        const s: Session = {
+            id: sessionId,
+            // (No person: the gathering's id stands in, so no person's one-session rule or quota is touched.)
+            userId: `gathering:${c.gatheringId}:${m.animalId}`,
+            animalId: m.animalId,
+            slug: check.slug,
+            idx,
+            label: AUTOPILOT_LABEL,
+            named: false,
+            facts,
+            home: {zone: check.zone, area: check.area},
+            a,
+            motion: newMotion(start, now),
+            rangeAt: {x: start.x, z: start.z},
+            meters: freshMeters(),
+            check,
+            startedAt: now,
+            dayUsedAtStart: 0,
+            dayLimit: GATHER_LIMIT_S,
+            sessionLimit: GATHER_LIMIT_S,
+            clientId: null,
+            disconnectedAt: null,
+            resumeToken: randomToken(),
+            lastSeq: 0,
+            engineSeq: 0,
+            inflight: null,
+            strikeClipUntil: 0,
+            run: null,
+            ranAt: 0,
+            plainClip: "idle",
+            narrateAt: 0,
+            lastMeterAt: 0,
+            flags: 0,
+            lastBeatOkAt: now,
+            kind,
+            behaviourAt: {},
+            behaviourPuts: [],
+            sleeper: sleeperOf({id: m.animalId, species_profile_id: m.speciesProfileId, kind_species_profile_id: kind}, this.o.activityOf?.(check.slug) ?? null),
+            auto: {intentId: c.gatheringId, intent: null, plan: null, mover: startMover(start, ctx), seq: 0, refused: false, gather: newGatherRun(c.gatheringId, m.animalId, start, slot, c.meet, a.walk)},
+        };
+        this.sessions.set(s.id, s);
+        this.byAnimal.set(s.animalId, s.id);
+        this.autoCancels.set(s.id, (reason) => this.release(s, reason));
+        const trail = new PoseTrail();
+        trail.push({x: start.x, y: start.y, z: start.z, at: now});
+        this.trails.set(s.id, trail);
+        this.gatherings.get(c.gatheringId)?.sessions.add(s.id);
+        this.counters.starts++;
+        this.refreshAreas();
+        return {from: {x: start.x, z: start.z}, slot};
+    }
+
+    /** A member reached its place: told once; when every member still in it has, the database is told all are there. */
+    private gatherArrived(g: LiveGathering, animalId: string, now: number): void {
+        g.arrived.add(animalId);
+        const report: GatherReport = {arrived: {[animalId]: now}};
+        const runs = Array.from(g.sessions, (id) => this.sessions.get(id)?.auto?.gather).filter((r): r is GatherRun => !!r);
+        if (g.allAt === null && allArrived(runs)) {
+            g.allAt = now;
+            report.all_arrived = true;
+        }
+        this.gatherSend(g.claim.gatheringId, report);
+    }
+
+    /** A member's session ended: before the circle ended, it is missing (a person took it, its walk failed); the last one ends it. */
+    private gatherLeft(s: Session): void {
+        const id = s.auto?.gather?.gatheringId;
+        const g = id ? this.gatherings.get(id) : undefined;
+        if (!g) return;
+        g.sessions.delete(s.id);
+        const run = s.auto!.gather!;
+        if (run.phase !== "done" && run.phase !== "back" && !g.word.off) {
+            g.missing.add(s.animalId);
+            this.gatherSend(g.claim.gatheringId, {missing: [{animal_id: s.animalId, why: "left"}]});
+            const host = g.claim.members.find((m) => m.isYou);
+            if ((host && host.animalId === s.animalId) || g.sessions.size < 2) g.word = {circleTo: null, off: true};
+        }
+        if (g.sessions.size === 0) this.gatherEnd(g);
+    }
+
+    private gatherEnd(g: LiveGathering): void {
+        if (g.ended) return;
+        g.ended = true;
+        this.gatherings.delete(g.claim.gatheringId);
+        this.gatherSend(g.claim.gatheringId, {ended: true});
+    }
+
+    private gatherSend(gatheringId: string, report: GatherReport): void {
+        const send = this.o.store.gatheringReport;
+        if (!send) return;
+        void send.call(this.o.store, gatheringId, report).catch((error: Error) => this.o.log?.(`gathering report failed: ${error.message}`));
+    }
+
     // MARK: Orders (lane orders-scene; `order-plans.ts`)
 
     /** An order session's wire beat (its run's step, from when it began). */
     private orderWireOf(s: Session): OrderWire {
         const o = s.auto!.order!;
         return wireOrder(o.run, o.at);
+    }
+
+    /**
+     * (lane SERVER-MENTIONS) Where the animal an order is aimed at is now: its live pose when it has a session in this room (steered or
+     * acting an order of its own), else `orderTargetAt` from the claim's `target`; null: not known (the plan is acted as before).
+     */
+    private orderToward(c: OrderClaim): {x: number; z: number} | null {
+        const id = c.plan.target_animal_id;
+        if (!id || id === c.animalId) return null;
+        const sid = this.byAnimal.get(id);
+        const s = sid ? this.sessions.get(sid) : undefined;
+        if (s) return {x: s.motion.last.x, z: s.motion.last.z};
+        return c.target && this.o.orderTargetAt ? this.o.orderTargetAt(c.target) : null;
     }
 
     /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
@@ -1377,7 +1624,8 @@ export class Room {
         this.userSessions.set(c.userId, {island: this.island, sessionId});
         try {
             return await this.openAuto(c, sessionId, ({start, a, facts, home}) => {
-                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw});
+                const toward = this.orderToward(c);
+                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, ...(toward ? {toward} : {})});
                 if (!steps || !steps.length) {
                     this.o.log?.(`order: nothing to act (${c.plan.kind})`);
                     return null;
@@ -1385,7 +1633,7 @@ export class Room {
                 // (A walk starts facing its goal; anything else turns from where it stands.)
                 const first = steps[0];
                 const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from), layer: c.layer, at: 0}})};
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from, toward), layer: c.layer, at: 0}})};
             });
         } finally {
             this.letGo(sessionId);
@@ -1399,7 +1647,18 @@ export class Room {
     private stepAuto(s: Session, now: number): boolean {
         const auto = s.auto!;
         let input: ControlInput;
-        if (auto.order) {
+        if (auto.gather) {
+            const g = this.gatherings.get(auto.gather.gatheringId);
+            const word: GatherWord = g ? g.word : {circleTo: null, off: true};
+            const step = gatherInput(auto.gather, s.motion.last, auto.refused, now, word);
+            auto.gather = step.run;
+            input = step.input;
+            if (g && step.run.arrivedTick !== null && !g.arrived.has(s.animalId)) this.gatherArrived(g, s.animalId, now);
+            if (step.run.phase === "done") {
+                void this.release(s, "player");
+                return true;
+            }
+        } else if (auto.order) {
             const step = orderInput(auto.order.run, s.motion.last, auto.refused);
             auto.order.run = step.run;
             input = step.input;
@@ -2107,6 +2366,8 @@ export class Room {
         const dt = 0.1;
         for (const s of Array.from(this.sessions.values())) {
             if (s.auto && this.stepAuto(s, now)) continue;
+            // (A gathering's session has no lock and no person's quota: the room's own bound ends it, `gathering-live.ts`.)
+            if (s.auto?.gather) continue;
             const p = s.motion.last;
             const cell = this.o.terrain.cell(p.x, p.z);
             const suit = suitability(s.a, s.home, cell);
@@ -2163,6 +2424,7 @@ export class Room {
         this.stepOffers(now);
         if (this.o.autopilot) this.pollAutopilot(now);
         if (this.o.orders) this.pollOrders(now);
+        if (this.o.gatherings) this.pollGatherings(now);
         if (!this.beating && now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;
             if (this.sessions.size) void this.heartbeatRound();
@@ -2187,7 +2449,7 @@ export class Room {
                 const beats: Beat[] = [];
                 for (const id of ids.slice(i, i + HEARTBEAT_BATCH)) {
                     const s = this.sessions.get(id);
-                    if (s) beats.push(this.beatOf(s));
+                    if (s && !s.auto?.gather) beats.push(this.beatOf(s));
                 }
                 if (!beats.length) continue;
                 const sentAt = this.o.now();

@@ -68,6 +68,9 @@ export const ARK_ACTIVITIES = [
     "feeding",
     "birthing",
     "toMate",
+    // (WILD-SURVIVE-2, decision 691: a journey the engine recorded, hungry (toFood) or any other reason (travelling).)
+    "toFood",
+    "travelling",
     "about"
 ] as const;
 export type ArkActivityKey = typeof ARK_ACTIVITIES[number];
@@ -704,6 +707,8 @@ export const ARK_ACTIVITY_ENGLISH: ArkActivityWords = {
     feeding: "at feeding time",
     birthing: "giving birth",
     toMate: "on its way to its mate",
+    toFood: "on its way to where its food is",
+    travelling: "on the move to a new home",
     about: "out and about",
     tag: "Now",
     tagNote: "Happening now on the Ark’s shared clock, the same for everyone. Solid lines are the Ark’s record.",

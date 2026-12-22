@@ -231,7 +231,8 @@ test("diary line: the rules 1-7, her/his/their human only, thin lists say so", (
   assert(line.includes("found a partner"));
   const [empty] = bondDiaryPromptLines([], { species: "Lion", now: NOW });
   assert(empty.includes('"entries":[]'));
-  const many = parseBondDiary(Array.from({ length: 15 }, (_, i) => row({ at: `2026-12-13T0${i % 10}:${10 + i}:00Z` })));
+  // (FABLE-AWARENESS: fifteen different lines; the same line fifteen times is one line, see ask-animaldex-ark-bond-digest.test.ts.)
+  const many = parseBondDiary(Array.from({ length: 15 }, (_, i) => row({ at: `2026-12-13T0${i % 10}:${10 + i}:00Z`, other_kind: `Lion ${String.fromCharCode(65 + i)}` })));
   assert(bondDiaryPromptLines(many, { species: "Lion", now: NOW })[0].includes('"more_not_shown":3'));
 });
 

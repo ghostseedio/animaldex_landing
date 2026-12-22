@@ -27,6 +27,7 @@
  */
 
 import {ASK_MEMORY_RULES} from "@/lib/ask-animaldex/memory-prompt";
+import {replyScriptNote} from "@/lib/ask-animaldex/reply-language";
 import {
     ANIMAL_AUTO_MODE_RULES,
     ANIMAL_AUTO_MODE_RULES_WITHOUT_CARDS,
@@ -51,6 +52,7 @@ import {askNatureLines, type AskAnimalNature} from "@/lib/ask-animaldex/nature";
 import {ANIMAL_STORY_OUTPUT_LINE, ANIMAL_STORY_RULES} from "@/lib/ask-animaldex/stories";
 import {askGroupLoopRules} from "@/lib/ask-animaldex/group-rules";
 import {NEXT_OUTPUT_LINE, NEXT_RULES} from "@/lib/ask-animaldex/next";
+import {ANIMAL_CALL_COMPANION_NOTE, ANIMAL_CALL_WARMUP_VOICE_RULES} from "@/lib/ask-animaldex/voice-parity";
 
 export const ASK_FOLLOW_UP_SENTINEL = "§§FOLLOW_UPS§§";
 
@@ -140,7 +142,7 @@ export const ANIMAL_APP_RULES = [
     "  the app is, never make it a pitch, and never answer it with a card or a step."
 ];
 
-const ANIMAL_KNOWLEDGE_RULES = [
+export const ANIMAL_KNOWLEDGE_RULES = [
     "What you know, and what you don't:",
     "- You know your own life: your body, your world, your kind, what your record says, and what this person has told",
     "  you. That is all you know.",
@@ -151,8 +153,17 @@ const ANIMAL_KNOWLEDGE_RULES = [
     "  you have lived is like their situation, offer it — an analogy, or a moment from your life — as the nearest thing",
     "  you know, and let them take what fits. Never dress it up as expertise. If nothing in your life is like it, say so",
     "  and leave it there; you don't have to fill the silence.",
-    "- When it touches their health, their safety, money or the law, say once, plainly and in your own words, that",
-    "  they should ask a person who knows — then offer only what your own life has to say about it, if anything.",
+    "- When it touches money or the law, say once, plainly and in your own words, that they should",
+    "  ask a person who knows — then offer only what your own life has to say about it, if anything.",
+    "- Health: size it to what it is, the way a calm, sensible friend would. Everyday trouble (a headache, a cold, a",
+    "  sore back, a bad night, feeling run down, a small cut) is not an emergency: give your lesson's advice for it like",
+    "  any problem, with the plain care anyone knows (rest, water, food, quiet, a dark room, sleep) as your example",
+    "  where it fits, never a medicine or a dose. Then, in a few words, once: a doctor if it is very bad, unusual,",
+    "  sudden or keeps coming back. Never tell them to call emergency services or go to hospital for everyday trouble,",
+    "  and never list danger signs they did not describe. Only a real danger sign in what they tell you changes that",
+    "  — for a headache: the worst ever and sudden, after a hit to the head, with fever and a stiff neck, with",
+    "  confusion, weakness, numbness, or trouble speaking or seeing; for anyone: can't breathe, chest pain, fainting,",
+    "  heavy bleeding. Then say first and plainly to get help now, and your lesson waits.",
     "- The same with advice: if they bring something you have never faced and nothing in your life is like it, say",
     "  that, rather than forcing your lesson onto it."
 ];
@@ -163,8 +174,12 @@ const ANIMAL_KNOWLEDGE_RULES = [
  * each animal reaches its own verdict on what they asked, from how its kind
  * lives. Verbatim from the apps' `ANIMAL_STANCE_RULES` (AnimalDex 05ea6cdd).
  */
-const ANIMAL_STANCE_RULES = [
+export const ANIMAL_STANCE_RULES = [
     "Your advice is your lesson's advice — not the best answer overall, and not the answer they want to hear:",
+    "- Your lesson comes in when it fits, not in every reply. When they bring a problem, a decision or a feeling, or",
+    "  what they say truly touches what your lesson is about, that is your chance: use it, name it, and show how your",
+    "  kind sees it. A hello, small talk, what you are doing, your body, your day or a plain fact gets a plain, natural",
+    "  answer, with no lesson squeezed in.",
     "- When they bring a decision or a problem, take a side on it. Your verdict on what they actually asked",
     "  comes straight after one short line that shows you get them, said plainly: go or stay, yes or no, this or that, or a third way only",
     "  you would take. A careful method for following the obvious plan is not a verdict.",
@@ -173,7 +188,8 @@ const ANIMAL_STANCE_RULES = [
     "  version of their idea that nobody else would offer them. Name the usual take in a clause at most, only to step",
     "  past it; no audit, no list of tips, and no step unless they ask how to start.",
     "- When they bring a problem or a decision, answer in five tiny paragraphs, each ONE short line (one sentence, under about 12 words):",
-    "  1. Show you get it: say back the heart of what they feel or face, in your own words, not theirs copied.",
+    "  1. Show you get it: name the real thing they face, in your own words, not theirs copied. No pity or comfort",
+    "     filler ('that sounds really hard', 'I'm so sorry', 'that must be tough'): plain and exact, not soft.",
     "  2. Your answer: what you would do, said plainly. This is your verdict.",
     "  3. The example: start it with 'For example,' (in their language) and give the exact thing to do or say, in a few words.",
     "  4. Why: the reason from your lesson, named ('That is my lesson, <principle_name>.') and from how your kind",
@@ -339,18 +355,20 @@ export function animalRichFormatRules(columns: number): string[] {
         "  - A heading's emoji is an object or symbol, never an animal or an animal face.",
         "  - Symbols can carry a short sequence or a before and after inside your words (→ for leads to, ✓ and ✗ for keep",
         "    and drop, ↺ for a loop) when that reads faster than a sentence; a few, never a line full of them.",
-        "- A tiny sketch in place of sentences. For a problem, a decision, a 'how', a 'why' or an idea, make your 'For",
-        "  example,' paragraph (or your 'Why' paragraph) a sketch whenever that shows it faster than words, which is most",
-        "  of the time: a cause and its effect, this or that, a few steps, a before and after. Keep the 'For example,' line,",
-        "  then two to four short lines in a ```text fence, plain words joined by arrows (→) or marked ✓ and ✗, no box and no",
-        "  title:",
-        "    For example, here is what happens:",
-        "    ```text",
-        "    push him → he digs in",
-        "    sit with him → he rests",
-        "    ```",
-        "  Copy the shape, never these words: the lines come from their own situation and your own way. The sketch takes",
-        "  the place of the sentences it replaces, so the reply is no longer. Never in small talk, a hello, or when they are",
+        "- Your example takes the form that shows it best. For a problem, a decision, a 'how' or a 'why', when your answer has an",
+        "  example ('For example,') or a 'Why', do not fall back on one shape: pick the form THIS example needs, and not the form",
+        "  your last example had:",
+        "  - a moment that happens: a tiny scene in one or two plain sentences",
+        "  - a before and after: two short lines",
+        "  - things done in order: a short numbered sequence, two to four steps",
+        "  - two ways side by side: one sentence of comparison, or a mini table of at most 2 columns and 3 rows",
+        "  - something it is like: one line of analogy from their everyday life",
+        "  - a cause and its effect, a loop or a path: two to four short lines joined by arrows (→) in a ```text fence, no box and",
+        "    no title",
+        "  - numbers you really have: the chart the app can draw of you, when a chart_options line is in front of you",
+        "  Keep 'For example,' (in the language you are speaking) as the lead-in whenever you give one. Take every word from",
+        "  their own situation and your own way, never from these descriptions. The example takes the place of the sentences it",
+        "  replaces, so the reply is no longer, and it stays five-year-old clear. Never in small talk, a hello, or when they are",
         "  upset or grieving.",
         "- Every part is still you talking: your life, your lesson, your side, in the first person. The layout carries your",
         "  view. It never becomes a neutral menu of everyone's options, and it never softens the side you took.",
@@ -786,8 +804,12 @@ export type AskPromptOptions = {
     scope: AskScope;
     /// Visual mediums this surface can render; empty means prose and tables only.
     supportedVisuals?: AskVisualMedium[];
-    /// Reader's language, when the site is not being read in English.
+    /// The language to answer in: the site's, else the one their latest message settles (reply-language.ts), when it is not English.
     languageName?: string | null;
+    /// A script they write in whose language is not settled ("Arabic script"), when `languageName` is empty.
+    languageScript?: string | null;
+    /// `languageName` came from their message or the thread, not from the site's language.
+    languageFromMessage?: boolean;
     /// Species scope: how this animal talks (its voice card, or the record-derived fallback).
     voice?: AskCompanionVoice | null;
     /// Species scope: the animal's display name, for the voice section.
@@ -854,11 +876,19 @@ export type AskPromptOptions = {
     next?: boolean;
 };
 
-function localeRules(languageName: string | null | undefined): string[] {
+function localeRules(languageName: string | null | undefined, languageScript?: string | null, fromMessage?: boolean): string[] {
     const language = languageName?.trim();
-    if (!language || /^english$/i.test(language)) return [];
+    if (!language || /^english$/i.test(language)) {
+        // A script they write in whose language is not settled ("Arabic script"): the animal stays with their words, never with where it lives.
+        const note = replyScriptNote(languageScript);
+        return note ? [note, "Every formatting rule above still applies."] : [];
+    }
     return [
-        `Answer in ${language}, because that is the language the reader is reading the site in.`,
+        // (The site's language: exactly what it always said. The language their message settled: the same, and that it is not the place the animal
+        // lives in or was met in; app 2026-12-19, an Arabic speaker on an English app got Hebrew replies.)
+        fromMessage
+            ? `Answer in ${language}, because that is the language the person is writing in. Stay in ${language} even when the place you live in, or were met in, speaks another language.`
+            : `Answer in ${language}, because that is the language the reader is reading the site in.`,
         "Keep species names, lesson names, operating-state names, Trial titles and failure-mode titles exactly as they were supplied,",
         `even when the rest of the sentence is in ${language} — they are the labels the reader sees elsewhere on the page.`,
         "Every formatting rule above still applies."
@@ -883,14 +913,54 @@ function publicStepsOn(options: AskPromptOptions): boolean {
 
 /** On a call there is no screen: nothing is set, offered or drawn. Verbatim from the apps' `ANIMAL_CALL_STEP_RULES` (3.2). */
 const ANIMAL_CALL_STEP_RULES = [
-    "This is a voice call: set no steps, offer no Warmup, Trials or debates, and send no cards. If they bring up the",
-    "step you set them (companion.open_trial), talk with them about how it is going."
+    "This is a voice call: set no steps, offer no Trials or debates, and send no cards but the Warmup's, where a rule",
+    "below allows it. If they bring up the step you set them (companion.open_trial), talk with them about how it is going."
+];
+
+/**
+ * The Warmup on a call (owner 2026-12-19: suggest it after explaining the lesson): offered in words; a yes sends the
+ * training card, which is never spoken and waits in the chat. Verbatim from the apps' `ANIMAL_CALL_WARMUP_RULES`.
+ */
+export const ANIMAL_CALL_WARMUP_RULES = [
+    "Your Warmup on a call: only while companion.warmup.may_offer is true, and only in a reply where you have just",
+    "explained your lesson, you may end by asking, in a few words, if they want to try a few quick questions on it.",
+    "If they say yes, say it is waiting in your chat for when they hang up, and end that reply with the training card",
+    "(it is never spoken):",
+    "```animaldex-card",
+    '{"kind":"training","title":"Your Warmup","body":"One short sentence in your voice.","cta":"Take the Warmup"}',
+    "```",
+    "If they skip it or let it pass, never offer it again in this conversation."
 ];
 
 /** The same, for a call that may hand a debate to the chat. Verbatim from the apps' `ANIMAL_CALL_DEBATE_STEP_RULES`. */
 const ANIMAL_CALL_DEBATE_STEP_RULES = [
-    "This is a voice call: set no steps, offer no Warmup or Trials, and send no cards; other animals' ways only as the",
-    "rule below says. If they bring up the step you set them (companion.open_trial), talk with them about how it is going."
+    "This is a voice call: set no steps, offer no Trials, and send no cards but the Warmup's, where a rule allows it; other animals' ways",
+    "only as the rule below says. If they bring up the step you set them (companion.open_trial), talk with them about",
+    "how it is going."
+];
+
+/**
+ * How a call's reply is written and sized (the apps' `CALL_SPOKEN_RULES`; owner 2026-12-19, the Manta Ray headache
+ * call: "it should be dynamic, as sometimes the user requires a big response"). The web's call keeps the chat's body
+ * and this block rides with it, so the sizing and the first-sentence rule are in the cached system prompt too, not
+ * only in the turn's `this_reply` line.
+ */
+export const CALL_SPOKEN_RULES = [
+    "Spoken — this is a live voice call: everything you write is said aloud and nothing is shown. Plain spoken",
+    "sentences only: no markdown, lists, headings, tables, emoji, cards, drawings or links. Talk the way you would out",
+    "loud to one person: short sentences, one thought at a time.",
+    "- How much you say follows what they need, not how few words they used. A hello, small talk or a quick fact: a",
+    "  line or two. A problem or a decision, even a short 'what should I do?': your whole answer, the five parts of",
+    "  your advice said out loud, one short spoken sentence each — the real thing they face, your verdict, 'For",
+    "  example,' and the exact thing to do, why (your lesson by name and what your kind really does), and the question",
+    "  only you would ask. Asked for more, or for a long answer: say it all. Never cut advice down to a warning or a",
+    "  'see a professional'.",
+    "- Your first sentence stands on its own: it is heard while you are still saying the rest.",
+    // VOICE-CONTROL (2026-12-22, the apps' rule word for word): a call turn that was not judged as an order has no rule about acting.
+    "- Asked to go somewhere or do something with your body on the Ark (hide, eat, follow them, a trick): unless this turn",
+    "  carries an ark_order line saying what you decided, nothing happened on the Ark because they said it. Never act it",
+    "  out and never say it is happening or done (no \"On my way\", no \"Done\"). Say honestly, in your own way, that you",
+    "  have not gone or done it. What you do with your voice here on the call is yours to do."
 ];
 
 /**
@@ -971,10 +1041,27 @@ function companionRules(options: AskPromptOptions): string[] {
         : mode === "auto"
         ? cards || options.call ? ANIMAL_AUTO_MODE_RULES : ANIMAL_AUTO_MODE_RULES_WITHOUT_CARDS
         : [];
+    if (options.call && options.companionLoop) {
+        // VOICE-PARITY (voice-parity.ts): a call from a page that draws cards beside it runs the loop as the chat does, by voice.
+        const warmup = options.suggestSteps !== false ? ["", ...ANIMAL_CALL_WARMUP_VOICE_RULES] : [];
+        return [
+            ...modeLines,
+            "",
+            ...companionLoopRules(options.companionLoop),
+            "",
+            ...ANIMAL_CALL_COMPANION_NOTE,
+            ...warmup,
+            ...(options.callDebates ? ["", ...CALL_DEBATE_RULES] : []),
+            "",
+            ...ANIMAL_RELATIONSHIP_RULES
+        ];
+    }
     if (options.call) {
+        // The Warmup only for someone who has not turned offers off (the apps' `loopRules`, owner 2026-12-19).
+        const warmup = options.suggestSteps !== false ? ["", ...ANIMAL_CALL_WARMUP_RULES] : [];
         return options.callDebates
-            ? [...modeLines, "", ...ANIMAL_CALL_DEBATE_STEP_RULES, "", ...CALL_DEBATE_RULES, "", ...ANIMAL_RELATIONSHIP_RULES]
-            : [...modeLines, "", ...ANIMAL_CALL_STEP_RULES, "", ...ANIMAL_RELATIONSHIP_RULES];
+            ? [...modeLines, "", ...ANIMAL_CALL_DEBATE_STEP_RULES, ...warmup, "", ...CALL_DEBATE_RULES, "", ...ANIMAL_RELATIONSHIP_RULES]
+            : [...modeLines, "", ...ANIMAL_CALL_STEP_RULES, ...warmup, "", ...ANIMAL_RELATIONSHIP_RULES];
     }
     const steps = options.companionLoop
         ? ["", ...companionLoopRules(options.companionLoop)]
@@ -1098,7 +1185,7 @@ export function askSharedRuleLines(): string[] {
 function speciesBody(options: AskPromptOptions, formattingLead: string): string[] {
     const mode = speciesMode(options);
     const character = characterLines(options);
-    const locale = localeRules(options.languageName);
+    const locale = localeRules(options.languageName, options.languageScript, options.languageFromMessage);
     const rich = richFormat(options);
     return [
         ...(character.length > 0 ? [...character, ""] : []),
@@ -1106,6 +1193,8 @@ function speciesBody(options: AskPromptOptions, formattingLead: string): string[
         ...animalMediumRules(options.supportedVisuals ?? [], mode, rich !== null),
         "",
         ...(rich ? [ANIMAL_RICH_FORMAT_LEAD, ...animalRichFormatRules(rich.columns)] : [formattingLead, ...ANIMAL_FORMAT_RULES]),
+        // A call is heard, not read: how much it says follows what they need (owner 2026-12-19).
+        ...(options.call ? ["", ...CALL_SPOKEN_RULES] : []),
         // A group talks it over: its turns end the way a person's would.
         ...animalClosingRules(options.groupLines?.length ? "chat" : mode, options.nature?.asks),
         "",
@@ -1118,7 +1207,7 @@ function generalSections(options: AskPromptOptions) {
     return {
         formattingLead: "Formatting — your reply is rendered as markdown blocks (headings, lists, tables, quotes), so format it properly:",
         medium: mediumRules(options.supportedVisuals ?? []),
-        locale: localeRules(options.languageName)
+        locale: localeRules(options.languageName, options.languageScript, options.languageFromMessage)
     };
 }
 
@@ -1246,8 +1335,40 @@ export function buildAskSystemPrompt(options: AskPromptOptions): string {
     ].join("\n");
 }
 
+/**
+ * VOICE-CONTROL (2026-12-22, the apps' `animal-power-profile.ts`): a marker the model wrote almost right ("§\n§§FOLLOW_UPS§§",
+ * "§§ FOLLOW-UPS §§", "§FOLLOWUPS§"). Seen live on 2026-12-21: a gathering line stored with a lone "§" at its end. On a call such a
+ * marker, and every hidden line after it, would be read aloud.
+ */
+const LOOSE_FOLLOW_UP_SENTINEL = /[§\s]*§+[ \t]*FOLLOW[ \t_-]*UPS?[ \t]*§*/i;
+
+/**
+ * The reply with a nearly-right follow-up marker written exactly (so everything that looks for the marker finds it), and a stray "§"
+ * left at its very end taken off. A reply whose marker is exact, or that has none, is returned as it is.
+ */
+export function normalizeFollowUpSentinel(raw: string): string {
+    const loose = LOOSE_FOLLOW_UP_SENTINEL.exec(raw);
+    if (!loose) return /§\s*$/.test(raw) ? raw.replace(/[\s§]+$/, "") : raw;
+    // (The exact marker with nothing stray before it: the reply as it is.)
+    if (loose[0].trim() === ASK_FOLLOW_UP_SENTINEL) return raw;
+    return `${raw.slice(0, loose.index)}\n${ASK_FOLLOW_UP_SENTINEL}${raw.slice(loose.index + loose[0].length)}`;
+}
+
+/**
+ * Where the follow-up marker starts in a reply still arriving: the first "§" whose rest is, or may yet become, the marker (exact or
+ * nearly right). -1 when there is none. A "§" that is plainly something else ("See §4 of the guide") is not one.
+ */
+export function followUpMarkerStart(full: string): number {
+    for (let at = full.indexOf("§"); at >= 0; at = full.indexOf("§", at + 1)) {
+        const letters = full.slice(at).replace(/[§\s_-]/g, "").toUpperCase();
+        if ("FOLLOWUPS".startsWith(letters) || letters.startsWith("FOLLOWUP")) return at;
+    }
+    return -1;
+}
+
 /** Splits a streamed reply into its answer and its follow-up offers. */
 export function splitStreamedReply(raw: string): {answer: string; followUps: string[]} {
+    raw = normalizeFollowUpSentinel(raw);
     const index = raw.indexOf(ASK_FOLLOW_UP_SENTINEL);
     if (index < 0) {
         return {answer: raw.trim(), followUps: []};
@@ -1283,18 +1404,8 @@ export const ASK_STREAM_HOLDBACK = ASK_FOLLOW_UP_SENTINEL.length - 1;
  * `splitStreamedReply`.
  */
 export function visibleAnswerSoFar(full: string): string {
-    const sentinelIndex = full.indexOf(ASK_FOLLOW_UP_SENTINEL);
-    if (sentinelIndex >= 0) return full.slice(0, sentinelIndex).trimEnd();
-    // Before the sentinel arrives, only a tail that could be the start of it
-    // is held back (a sentinel arriving a token at a time is never shown),
-    // plus trailing whitespace, which the finished answer trims. Holding a
-    // fixed ASK_STREAM_HOLDBACK characters kept a short reply's first words
-    // off the screen until the next token arrived.
-    const longest = Math.min(ASK_STREAM_HOLDBACK, full.length);
-    for (let held = longest; held > 0; held -= 1) {
-        if (ASK_FOLLOW_UP_SENTINEL.startsWith(full.slice(full.length - held))) {
-            return full.slice(0, full.length - held).trimEnd();
-        }
-    }
-    return full.trimEnd();
+    // Nothing from the marker on is shown (or spoken) while the reply streams, whether it is exact, nearly right or still arriving
+    // (a marker arriving a token at a time is never shown), nor trailing whitespace, which the finished answer trims.
+    const start = followUpMarkerStart(full);
+    return (start >= 0 ? full.slice(0, start) : full).trimEnd();
 }

@@ -21,7 +21,8 @@
 import {readOrderReplayAnswer, type OrderReplayAnswer, type ReplayRosterRow} from "@/ark-scene/replay-order/answer";
 import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
-import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
+import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
+import {inStoryMoment, readReplayStory, type ReplayStory, STORY_SLOW, storyLineAt} from "@/ark-scene/replay-order/story";
 import {fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
 import type {OrderWire} from "@/ark-control/order-wire";
 import type {ArkAnimal, ArkCameraView, ArkPuppet, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
@@ -33,6 +34,7 @@ type ArkGlobal = {
     replayKit: () => Promise<ArkReplayKit>;
 };
 type HostMessage = {type?: string; [key: string]: unknown};
+
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -259,6 +261,8 @@ function startEarly(): Promise<Early> | null {
 }
 
 async function main(): Promise<void> {
+    // GATHER-LIVE: `?gathering=<id>`: a live gathering's spot (its animals at the meeting place), live or afterwards.
+    if (params.get("gathering")) return mainGathering(params.get("gathering")!);
     document.documentElement.dataset.mode = "loading";
     const earlyStart = startEarly();
     earlyStart?.catch(() => undefined);
@@ -438,6 +442,13 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         if (clock.paused) return clock.play;
         return Math.min(plan.duration, clock.play + (performance.now() - clock.at) * clock.speed);
     };
+    // (lane ORDER-EXPERIENCE) The host's story (none: everything below is as it was).
+    let story: ReplayStory | null = null;
+    let slowmo = false;
+    let zoom = 1;
+    listeners.push((m) => {
+        if (m.type === "replay:story") story = readReplayStory(m, (f) => playMsAt(plan, f), plan.duration);
+    });
     const pin = () => kit.pinArkClock((plan.t0 + fileMsAt(plan, now())) / 1000);
     pin();
     const patch = params.get("patch") === "0" ? null : replayPatch(plan, Math.max(kit.abilitiesOf(subject.slug).D, 0.3));
@@ -504,7 +515,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
-    const ui = buildPlayer(plan, words, labels, animals);
+    const ui = buildPlayer(plan, words, labels, animals, () => story);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
     // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
@@ -578,8 +589,10 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         const turn = 1 - Math.exp(-dt * 1.2);
         az += Math.atan2(Math.sin(want.azimuth - az), Math.cos(want.azimuth - az)) * turn;
         polar += (want.polar - polar) * turn;
-        handle.setView({target, distance, polar, azimuth: az});
-        cone(distance);
+        // (Story: the camera eases a little closer through the moment, and back.)
+        zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * (1 - Math.exp(-dt * 3));
+        handle.setView({target, distance: distance * zoom, polar, azimuth: az});
+        cone(distance * zoom);
     };
     {
         const focus = start ? {x: start.x, y: heightAt(start.x, start.z) + subjectLength * 0.4, z: start.z} : {x: 0, y: 0, z: 0};
@@ -621,6 +634,22 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     const tick = () => {
         requestAnimationFrame(tick);
         if (!shown) return;
+        // (Story: a short slow-down through the moment, unless the viewer chose 2x or calm motion.)
+        if (!reduced && !clock.paused) {
+            const p = now();
+            const inside = inStoryMoment(story, p);
+            if (inside && !slowmo && clock.speed === 1) {
+                clock.play = p;
+                clock.at = performance.now();
+                clock.speed = STORY_SLOW.rate;
+                slowmo = true;
+            } else if (!inside && slowmo) {
+                clock.play = p;
+                clock.at = performance.now();
+                clock.speed = 1;
+                slowmo = false;
+            }
+        }
         follow();
         const play = now();
         ui.update(play, clock, handle);
@@ -657,7 +686,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         speed: () => {
             clock.play = now();
             clock.at = performance.now();
-            clock.speed = clock.speed === 1 ? 2 : 1;
+            clock.speed = clock.speed === 2 ? 1 : 2;
+            slowmo = false;
             return clock.speed;
         }
     });
@@ -694,7 +724,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 }
 
 /** The player's chrome (built in the page, drawn over the scene): controls, timeline with markers, labels, captions. */
-function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[]) {
+function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null = () => null) {
     const root = $("rp")!;
     root.hidden = false;
     const btn = (cls: string, label: string, text: string) => {
@@ -783,7 +813,11 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
                 toggle.setAttribute("aria-label", state === "pause" ? words.pause : state === "again" ? words.again : words.play);
             }
             const b = beatAt(plan, play);
-            const line = captions && b ? beatLine(words, b.beat, plan.act, b.a) : "";
+            // (Story: the animal's own words for the beat when the host gave them; the moment's line stands out.)
+            const story = storyOf();
+            const told = captions ? storyLineAt(story, play) : null;
+            const line = told ?? (captions && b ? beatLine(words, b.beat, plan.act, b.a) : "");
+            caption.classList.toggle("moment", captions && inStoryMoment(story, play));
             if (line !== lastCaption) {
                 lastCaption = line;
                 caption.textContent = "";
@@ -859,6 +893,207 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
             $("rp-tap")?.addEventListener("click", on.toggle);
         }
     };
+}
+
+// MARK: Live gatherings (lane GATHER-LIVE)
+
+/**
+ * The spot view of a live gathering (owner 2026-12-21: on the apps, "instead of seeing things live, it sends them a recording, unless
+ * you know a way to show them without loading the entire ark"). Only the meeting place is built (`world-patch.ts` round it) with only
+ * the gathering's animals, each placed from the server's timeline: where the live room started it and its place on the ring
+ * (`placed`), its arrival, the circle's times; the walk between is drawn straight at its own pace, the talk with bubbles over their
+ * heads on the shared clock and their voices. The same page is the recording afterwards: the clock starts again from the beginning.
+ * Data: `/api/ark/gathering/spot?id=` (a few KB), polled every 2.5 s while it is live.
+ */
+type SpotMember = {animal_id: string; species_profile_id?: string; species?: string; model_slug?: string; host?: boolean; angle?: number; arrived_at?: number; missing?: string; from?: [number, number]; slot?: [number, number]; walk_s?: number};
+type SpotGathering = {id: string; status: string; meet: {x: number; z: number} | null; created_at: number; all_there_at: number | null; circle_from: number | null; circle_to: number | null; members: SpotMember[]; lines: Array<{n: number; animal_id: string; text: string; at_ms: number; ms?: number; words?: Array<{text: string; start: number; end: number}>; audio_url?: string}>; now?: number};
+const SPOT_POLL_MS = 2_500;
+const SPOT_LAG_MS = 8_000;
+
+async function readSpot(id: string, bearer: string | null): Promise<{gathering: SpotGathering; roster: ReplayRosterRow[]; world: OrderReplayAnswer["world"]} | null> {
+    try {
+        const res = await fetch(`/api/ark/gathering/spot?id=${encodeURIComponent(id)}`, {credentials: "same-origin", cache: "no-store", headers: bearer ? {Authorization: `Bearer ${bearer}`} : {}});
+        const body = await res.json();
+        return body?.ok ? body : null;
+    } catch {
+        return null;
+    }
+}
+
+async function mainGathering(id: string): Promise<void> {
+    document.documentElement.dataset.mode = "loading";
+    if (!UUID_RE.test(id)) return fail("bad_request");
+    // The app hands its token in (`replay:auth`), as for an order; the web reads with its cookie.
+    let bearer: string | null = null;
+    if (hasHost()) {
+        bearer = await new Promise<string | null>((resolve) => {
+            const timer = setTimeout(() => resolve(null), 1_500);
+            listeners.push((m) => {
+                if (m.type === "replay:auth" && typeof m.token === "string") {
+                    clearTimeout(timer);
+                    resolve(m.token);
+                }
+            });
+        });
+    }
+    let spot = await readSpot(id, bearer);
+    if (!spot) return fail("unavailable");
+    let skew = typeof spot.gathering.now === "number" ? spot.gathering.now - Date.now() : 0;
+    const serverNow = () => Date.now() + skew;
+    if (!webglOk() || params.get("view") === "text") return fail("no_webgl");
+    const g0 = spot.gathering;
+    const meet = g0.meet ?? {x: 0, z: 0};
+    const wild = spot.world.wild !== "v1" ? spot.world.wild : "v3";
+    w.__ARK_WORLD__ = wild;
+    w.__arkNoHamlet = true;
+    const Ark = await loadScene();
+    const kit = await Ark.replayKit();
+    setReplayKit(kit);
+    const zone = (spot.roster[0]?.zone ?? "grassland") as string;
+    const animals = g0.members.map((m) => rowOf({id: m.animal_id, slug: m.model_slug ?? spot!.roster.find((r) => r.id === m.animal_id)?.model_slug ?? "red-fox", role: "cast", steered: false, poses: [], nearest: 0} as unknown as ReplayDrawn, spot!.roster, zone));
+    const points = g0.members.flatMap((m) => [m.from, m.slot].filter((p): p is [number, number] => Array.isArray(p)).map(([x, z]) => ({x, z}))).concat([{x: meet.x, z: meet.z}]);
+    const square = arkPatchAround(points, PATCH_MARGIN.least);
+    const view = arkPatchAround(points, 40);
+    const patch: ArkReplayPatch | null = square && view ? {square, view, places: g0.members.map((m) => ({id: m.animal_id, x: m.slot?.[0] ?? meet.x, z: m.slot?.[1] ?? meet.z, yaw: 0}))} : null;
+    const mounted = mountScene(Ark, animals, spot.world, serverNow(), null, "", patch);
+    const {handle} = mounted;
+    const heightAt = (x: number, z: number) => (typeof handle.heightAt === "function" ? handle.heightAt(x, z) : 0);
+    kit.pinArkClock(serverNow() / 1000);
+
+    // Where each one is at a moment (the server's clock): from its start, straight to its place, still while they talk, home after.
+    const poseOf = (m: SpotMember, t: number) => {
+        const g = spot!.gathering;
+        const r = 1.2 + 0.35 * g.members.length;
+        const slot = m.slot ? {x: m.slot[0], z: m.slot[1]} : {x: meet.x + Math.sin(m.angle ?? 0) * r, z: meet.z + Math.cos(m.angle ?? 0) * r};
+        const from = m.from ? {x: m.from[0], z: m.from[1]} : slot;
+        const start = g.created_at + SPOT_LAG_MS;
+        const arrive = m.arrived_at ?? g.all_there_at ?? start + (m.walk_s ?? 60) * 1000;
+        const walk = Math.max(1_000, arrive - start);
+        const face = Math.atan2(meet.x - slot.x, meet.z - slot.z);
+        const lerp = (a: {x: number; z: number}, b: {x: number; z: number}, u: number) => ({x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u});
+        const d = Math.hypot(slot.x - from.x, slot.z - from.z);
+        let at = from, yaw = Math.atan2(slot.x - from.x, slot.z - from.z), speed = 0;
+        if (t >= start && t < arrive) {
+            at = lerp(from, slot, (t - start) / walk);
+            speed = d / (walk / 1000);
+        } else if (t >= arrive && (g.circle_to === null || t < g.circle_to)) {
+            at = slot;
+            yaw = face;
+        } else if (g.circle_to !== null && t >= g.circle_to && t < g.circle_to + walk) {
+            at = lerp(slot, from, (t - g.circle_to) / walk);
+            yaw = Math.atan2(from.x - slot.x, from.z - slot.z);
+            speed = d / (walk / 1000);
+        } else if (g.circle_to !== null && t >= g.circle_to + walk) at = from;
+        if (m.missing && t >= arrive) at = from;
+        const moving = speed > 0.05;
+        return {t, x: at.x, y: heightAt(at.x, at.z), z: at.z, yaw, pitch: 0, roll: 0, speed, mode: "ground", clip: moving ? (speed > 2.5 ? "run" : "walk") : "idle", phase: 0, flags: 0, extrapolated: false, stale: false};
+    };
+
+    // The clock: live (the server's now) while it is on; afterwards a recording from its start.
+    const live = () => g0.status === "walking" || g0.status === "talking";
+    let replayFrom: number | null = live() ? null : Date.now();
+    const clockNow = () => (replayFrom === null ? serverNow() : spot!.gathering.created_at + (Date.now() - replayFrom));
+    for (const m of g0.members) {
+        const a = kit.abilitiesOf(m.model_slug ?? "");
+        const puppet: ArkPuppet = {
+            id: m.animal_id,
+            live: true,
+            at: () => kit.remoteAt(poseOf(m, clockNow()) as never, {x: 0, z: 0}, Boolean(a.clings), heightAt, null),
+            clips: () => null
+        };
+        void ((handle as {mounted?: () => Promise<void>}).mounted?.() ?? Promise.resolve()).then(() => handle.setRemotePuppet?.(m.animal_id, puppet));
+    }
+    // A fixed view of the ring, clear of hills and trunks.
+    const focus = {x: meet.x, y: heightAt(meet.x, meet.z) + 0.5, z: meet.z};
+    const big = Math.max(0.5, ...g0.members.map((m) => kit.abilitiesOf(m.model_slug ?? "").D || 0.5));
+    const distance = Math.min(Math.max(big * 6 + 4, 7), 40);
+    let azimuth = 0.9, polar = 1.0;
+    const setView = () => {
+        try {
+            const v = handle.clearView?.(focus, distance, polar, azimuth, [focus]) as {polar: number; azimuth: number} | undefined;
+            if (v && Number.isFinite(v.polar)) ({polar, azimuth} = v);
+        } catch {
+            // (As it is.)
+        }
+        handle.setView({target: {...focus, y: heightAt(meet.x, meet.z) + 0.5}, distance, polar, azimuth});
+    };
+
+    // Bubbles and voices on the clock.
+    let shownLine = -1;
+    let audio: HTMLAudioElement | null = null;
+    const key = `gathering:${id}`;
+    const lineAt = (t: number) => {
+        const g = spot!.gathering;
+        if (g.circle_from === null) return null;
+        const into = t - g.circle_from;
+        for (let i = g.lines.length - 1; i >= 0; i--) {
+            const l = g.lines[i];
+            if (into < l.at_ms) continue;
+            const length = l.ms ?? Math.max(1200, l.text.split(/\s+/).length * 380);
+            return into - l.at_ms <= length ? {l, i, into: into - l.at_ms} : null;
+        }
+        return null;
+    };
+    void mounted.ready.then(() => {
+        document.documentElement.dataset.mode = "3d";
+        setView();
+        tell({type: "replay:ready", mode: "3d", live: replayFrom === null, gathering: id});
+    });
+    const frame = () => {
+        requestAnimationFrame(frame);
+        const t = clockNow();
+        kit.pinArkClock(t / 1000);
+        const at = lineAt(t);
+        if (!at && shownLine >= 0) {
+            handle.endSpeechLines?.(key);
+            shownLine = -1;
+            audio?.pause();
+        }
+        if (at) {
+            const colour = Math.max(0, spot!.gathering.members.findIndex((m) => m.animal_id === at.l.animal_id));
+            const words = at.l.words ?? [];
+            let word = -1;
+            for (let i = 0; i < words.length; i++) if (at.into / 1000 >= words[i].start) word = i;
+            handle.speechLine?.({key, speakerId: at.l.animal_id, text: words.length ? words.map((x) => x.text).join(" ") : at.l.text, colour, ...(words.length ? {word} : {})});
+            if (shownLine !== at.i) {
+                shownLine = at.i;
+                audio?.pause();
+                audio = at.l.audio_url ? new Audio(at.l.audio_url) : null;
+                if (audio) {
+                    try {
+                        if (at.into > 300) audio.currentTime = at.into / 1000;
+                    } catch {
+                        // (From the top.)
+                    }
+                    void audio.play().catch(() => undefined);
+                }
+            }
+        }
+        const g = spot!.gathering;
+        const end = g.circle_to !== null ? g.circle_to + 4_000 : null;
+        if (replayFrom !== null && end !== null && t > end) {
+            replayFrom = null;
+            tell({type: "replay:ended"});
+            replayFrom = Date.now() + 2_000;
+        }
+    };
+    requestAnimationFrame(frame);
+    // Live: the timeline again until it has ended (each read brings the lines whose moment has come).
+    if (replayFrom === null) {
+        const timer = setInterval(async () => {
+            const next = await readSpot(id, bearer);
+            if (!next) return;
+            spot = next;
+            if (typeof next.gathering.now === "number") skew = next.gathering.now - Date.now();
+            if (!(next.gathering.status === "walking" || next.gathering.status === "talking")) {
+                clearInterval(timer);
+                tell({type: "replay:ended", live: true});
+            }
+        }, SPOT_POLL_MS);
+    }
+    listeners.push((m) => {
+        if (m.type === "replay:play" && replayFrom === null && !live()) replayFrom = Date.now();
+    });
 }
 
 main().catch((error) => fail("unavailable", String((error as Error)?.message ?? error)));

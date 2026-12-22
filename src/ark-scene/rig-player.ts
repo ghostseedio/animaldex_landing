@@ -165,6 +165,8 @@ export type RigModel = {
     driveClips?: string[];
     /** ANIM-PORT: the F-move clips appended (`addFmoveClips`), as the Power clips are. */
     fmoveClips?: string[];
+    /** ANIM-CLIPS: the strike, graze or sleep the rig lacked, appended (`addActClips`) under the web's own names. */
+    actClips?: string[];
     /** ARK-ANIM round 3: the posed lie's check (`locomotion/lie-pose.ts`), when the rig was a candidate; its clips are in `clips` when it passed. */
     posedLie?: {ok: boolean; reason: string | null; belly: number; sink: number} | null;
     /** Lane BAKEOFF (the skin pass): skinned with dual quaternions (rig.json `"skin": "dq"`; the shader's ARK_DQ). */
@@ -867,6 +869,20 @@ export class RigLibrary {
         const names = this.appendClips(model, bin, clips);
         if (!names) return false;
         model.fmoveClips = names;
+        return true;
+    }
+
+    /**
+     * ANIM-CLIPS: a species' strike, graze or sleep from the Roblox game's clips (`act-clips.json` beside the v3 set;
+     * `act-clips.ts`), appended as the F-moves are, under the web's own names: only a name the rig has no clip of (a rig's
+     * own is never shadowed), only on the rig file they were converted for (its set, v3 or v6, and its version).
+     */
+    addActClips(slug: string, set: number, rig: string, bin: ArrayBuffer, clips: ReadonlyArray<RigClip & {name: string; row: number; rows: number}>): boolean {
+        const model = this.models.get(slug);
+        if (!model || (set !== 3 && set !== 6) || model.set !== set || model.version !== rig || model.actClips) return false;
+        const names = this.appendClips(model, bin, clips);
+        if (!names) return false;
+        model.actClips = names;
         return true;
     }
 

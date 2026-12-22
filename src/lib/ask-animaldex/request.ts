@@ -181,7 +181,7 @@ function isMissingFunction(error: {code?: string; message?: string} | null): boo
 export async function takeAskTurn(
     request: Request,
     viewer: AskViewer,
-    options: {requestId?: string | null; payWithCredits?: boolean} = {}
+    options: {requestId?: string | null; payWithCredits?: boolean; message?: ReadonlyArray<string | null | undefined>} = {}
 ): Promise<AskAllowance> {
     if (!viewer.signedIn || !viewer.client || !viewer.userId) {
         return localAllowance(request, viewer, true);
@@ -190,12 +190,20 @@ export async function takeAskTurn(
     const service = createSupabaseServiceClient();
     if (service) {
         const requestId = options.requestId ?? newRequestId();
-        const {data, error} = await service.rpc("take_animal_chat_turn_v2", {
+        const args = {
             p_user_id: viewer.userId,
             p_surface: "web",
             p_request_id: requestId,
             p_allow_credits: options.payWithCredits === true
-        });
+        };
+        // What the message is: a repeat of an id is a free retry only for the same message. Three different
+        // questions sent with one id used to cost one message. A database before migration 20270285400000 has no
+        // such argument and says so; the turn is then taken the old way.
+        const fingerprint = options.message ? await askMessageFingerprint(options.message).catch(() => null) : null;
+        let {data, error} = await service.rpc("take_animal_chat_turn_v2", fingerprint ? {...args, p_fingerprint: fingerprint} : args);
+        if (error && fingerprint) {
+            ({data, error} = await service.rpc("take_animal_chat_turn_v2", args));
+        }
         if (!error && data && typeof data === "object") {
             const allowance = allowanceFromRow(data as AllowanceRow, "v2");
             return {...allowance, requestId: allowance.requestId ?? requestId};
@@ -212,6 +220,13 @@ export async function takeAskTurn(
         return localAllowance(request, viewer, true);
     }
     return allowanceFromRow(data as AllowanceRow, "v1");
+}
+
+/** A fingerprint of one message (who it is to, what was asked), made here and never taken from the reader. */
+export async function askMessageFingerprint(parts: ReadonlyArray<string | null | undefined>): Promise<string> {
+    const text = parts.map((part) => (part ?? "").trim()).join("\u001f");
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function newRequestId(): string {

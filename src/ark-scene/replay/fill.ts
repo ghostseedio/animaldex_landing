@@ -44,7 +44,9 @@ export function arkBodiesSpan(view: ArkCameraView, bodies: readonly Body[], aspe
             const p = {x: body.x + along.x * half * a + along.z * side * b, y: body.y + tall * c, z: body.z + along.z * half * a - along.x * side * b};
             const v = {x: p.x - eye.x, y: p.y - eye.y, z: p.z - eye.z};
             const depth = v.x * fwd.x + v.y * fwd.y + v.z * fwd.z;
-            if (depth < 0.02) return null;
+            // (Behind the lens, or within 2 cm of it; CLIP-MACRO: a tiny one's macro view is a centimetre or two off, so
+            // the margin is a fifth of the view's distance there.)
+            if (depth < Math.min(0.02, view.distance * 0.2)) return null;
             const sx = (v.x * right.x + v.y * right.y + v.z * right.z) / (depth * wide);
             const sy = (v.x * up.x + v.y * up.y + v.z * up.z) / (depth * tan);
             x0 = Math.min(x0, sx);

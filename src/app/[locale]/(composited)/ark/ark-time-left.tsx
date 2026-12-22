@@ -11,6 +11,7 @@ import {arkTimeLeftFetch, readArkTimeLeftFacts, type ArkTimeLeftFetch} from "@/l
 import {arkReleasedEntry, useArkReleased} from "@/lib/ark-release-read";
 import {arkReleaseTimeLeftHook} from "@/lib/ark-release-time-left";
 import ArkSex from "@/app/[locale]/(composited)/ark/ark-sex";
+import {ArkOldAgeNote, ArkSurvivalNote} from "@/components/ark/ark-survival-card";
 
 /**
  * Release to the Wild (AnimalDex P1-8, behind the server's `release_to_wild`): a released animal's wild skill, and on the
@@ -52,6 +53,16 @@ type Props = {
     heartsRules?: ArkHeartsRules | null;
     /** With `release`: the Ark's page opens a step's chat in its own panel (`ark-release.tsx`); absent: the Talk page's link. */
     onTalk?: (() => void) | null;
+    /**
+     * SURVIVAL-ODDS: the reader's own animal's card, where the Ark's around read is loaded for it: the server's "Chance of surviving the next Ark
+     * day" line and its "Do a Trial" button under the estimate (the same number as the app; the estimate's own heart is its own model, a
+     * longer horizon, and is not changed). Absent (someone else's animal, no card id known): nothing is added.
+     */
+    survivalCaptureId?: string | null;
+    /** SURVIVAL-ALL: someone else's animal (no card id): its chance of reaching old age, numbers only, no button. */
+    survivalAnimalId?: string | null;
+    /** SURVIVAL-ODDS: the page's own way to open this animal's chat (the card's Talk), so "Do a Trial" can open it and send. */
+    talkAnimal?: ((animal: ArkAnimal, kindOnly?: boolean) => void) | null;
 };
 
 /**
@@ -59,9 +70,16 @@ type Props = {
  * page's static JavaScript, which is budgeted): the estimate, or with `release` the Release to the Wild block. The card
  * wraps each in its own Suspense.
  */
-export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, heartsRules = null, onTalk = null, ...rest}: Props) {
+export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, heartsRules = null, onTalk = null, survivalCaptureId = null, survivalAnimalId = null, talkAnimal = null, ...rest}: Props) {
     if (sex) return <ArkSex animals={[rest.animal]} words={rest.words.sex} locale={rest.locale} />;
-    if (!release) return <ArkTimeLeftPanel snapshot={snapshot} {...rest} />;
+    if (!release) {
+        return (
+            <>
+                <ArkTimeLeftPanel snapshot={snapshot} {...rest} />
+                {survivalCaptureId ? <ArkSurvivalNote captureId={survivalCaptureId} locale={rest.locale} openChat={talkAnimal ? () => talkAnimal(rest.animal, false) : null} /> : survivalAnimalId ? <ArkOldAgeNote animalId={survivalAnimalId} locale={rest.locale} /> : null}
+            </>
+        );
+    }
     // Carers (AnimalDex decision 418): who feeds a kept animal (a pet its owner, a farm animal the farmer, a zoo animal a
     // keeper), under its status; here, in the card's lazy block, because the page's static JavaScript is budgeted. Only
     // while the carers are drawn (the server's switch): with it off the card is exactly as before.

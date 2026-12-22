@@ -70,7 +70,7 @@
  * while the server's switch is off.
  */
 
-import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
+import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
 import {memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import dynamic from "next/dynamic";
@@ -79,10 +79,14 @@ import {usePathname, useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
-import ArkPlaceLine from "@/components/ark/ark-place-line";
-import LevelChip from "@/components/card-level/level-chip";
+import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
+import PastConversationsSheet, {usePastConversations} from "@/components/ask-animaldex/past-conversations";
+import {addMentionIdea, mentionToken, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
+import type {ArkAroundMentionRequest} from "@/lib/ark-around-me";
+import {takePendingMention} from "@/lib/ark-mention-handoff";
+import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
-import {arkIsReleased} from "@/lib/ark-capture-place";
+import {arkIsReleased, arkPlaceTile} from "@/lib/ark-capture-place";
 import {readCardLevel} from "@/lib/card-level-client";
 import {arkChatLocked} from "@/lib/ark-capture-lives";
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
@@ -90,9 +94,11 @@ import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
-import {emitAnimalVoice} from "@/lib/ark/animal-voice";
+import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
+import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
+import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
-import {askThreadKey, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
+import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
 import {askThinkingPhases} from "@/lib/ask-animaldex/thinking-phases";
 import {WILD_PROFILE_PATH, isWildProfileFollowUp} from "@/lib/ask-animaldex/wild-profile";
 import {getLocalePath} from "@/lib/site";
@@ -230,6 +236,11 @@ import {
 } from "@/components/ask-animaldex/ask-messenger";
 import {ASK_SUGGESTION_FRESHNESS_MS, askLabelledIndices, askReplyPieces, askTimeLabel} from "@/lib/ask-animaldex/thread-layout";
 import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessages} from "@/lib/ask-animaldex/animal-messages";
+import {usePerilCards} from "@/components/ask-animaldex/use-peril-cards";
+import {AnimalPostActions, AnimalPostLabel, AnimalPostReportedLine} from "@/components/ask-animaldex/animal-post-block";
+import {AnimalPostEntryCard} from "@/components/ask-animaldex/animal-post-entry";
+import {AnimalPostSettingsRows} from "@/components/ask-animaldex/animal-post-settings";
+import {useAnimalPostFriends, useAnimalPostHidden} from "@/components/ask-animaldex/use-animal-post";
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
 import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
@@ -238,7 +249,7 @@ import SurfaceBoundary from "@/components/error-boundary";
 import ArkCircleBand from "@/components/ark/ark-circle-band";
 import {ArkReturnStack} from "@/components/ark/ark-return-stack";
 import {useArkCircle, useArkNeeds, useArkReturnStack} from "@/components/ark/use-ark-cards";
-import BondNeeds from "@/components/companions/bond-needs";
+import {useArkChatRequests} from "@/components/ark/use-ark-chat-requests";
 import {newestStoredCard, threadArkCards} from "@/lib/ark-cards/decode";
 import type {ArkCard} from "@/lib/ark-cards/types";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
@@ -246,11 +257,27 @@ import {askIntentAfterPut, askIntentCanTap, askIntentShown, resolveAskIntent, ty
 import {publishAskIntentAck} from "@/lib/ask-animaldex/intent-ack-publish";
 import {AskLitPlainText} from "@/components/ask-animaldex/ask-messenger";
 import {askReplyWords} from "@/lib/ask-animaldex/spoken-words";
-import {AskChatOptions, AskSoundCreditsPanel, AskVoiceIcon} from "@/components/ask-animaldex/ask-chat-audio";
+import {AskChatOptions, AskChatSpeaker, AskSettingsIcon, AskSoundCreditsPanel, AskVoiceIcon, buildAskChatMenu} from "@/components/ask-animaldex/ask-chat-audio";
+import type {AskUsageLabels} from "@/components/ask-animaldex/ask-usage";
 import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
+import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
+import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
+import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
+import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+// ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
+// the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
+import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
+import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
+import {noteAwareOrder} from "@/components/ark/ark-aware-store";
+import type {AwareChip} from "@/lib/ark-aware";
+import {AwareCelebration} from "@/components/ask-animaldex/aware-sparkle";
+import {arkGuidedWire, requestArkGuide} from "@/lib/ark-guide";
+import {addCardXp} from "@/lib/card-level-client";
+import {ORDER_HINTS_MOST, orderHintsShown} from "@/lib/ark-order-hints";
+import {mentionChoiceSendText, mentionChoicesMention, type MentionChoice, type MentionChoices} from "@/lib/ark-mention-choices";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
 import type {DebateEdit, DebateHost} from "@/components/debates/debate-sheet";
 import {fetchDebate, noteDebateChanged, useMyDebates} from "@/components/debates/use-debates";
@@ -263,10 +290,12 @@ import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
 import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictation-views";
+import {ArkTalkHideButton} from "@/components/ark/ark-talk-bar";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {useArkGatheringOn} from "@/components/ark/ark-gathering-access";
+import {arkTalkNow, openArkTalk} from "@/components/ark/ark-talk-store";
 import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 
 /**
@@ -278,10 +307,13 @@ import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 const LIVE_HISTORY_INTERVAL_MS = 4000;
 
 const DebateSetup = dynamic(() => import("@/components/debates/debate-sheet"));
+// USAGE-CLARITY: the ring in the message field's corner (and the usage panel): loaded apart, the first JS has no room for it.
+const AskUsageRing = dynamic(() => import("@/components/ask-animaldex/ask-usage"), {ssr: false});
 const DebateThread = dynamic(() => import("@/components/debates/debate-thread"));
 const DebateQuietSection = dynamic(() => import("@/components/debates/debate-thread").then((module) => module.DebateQuietSection));
 const BondPanel = dynamic(() => import("@/components/companions/bond-panel"));
 const AnimalNameSheet = dynamic(() => import("@/components/companions/name-sheet"));
+const AnimalPostSheet = dynamic(() => import("@/components/ask-animaldex/animal-post-sheet"));
 const ArkGatheringSheet = dynamic(() => import("@/components/ark/ark-gathering-sheet"), {ssr: false});
 const StepReportComposer = dynamic(() => import("@/components/companions/step-views").then((module) => module.StepReportComposer));
 
@@ -350,6 +382,8 @@ export type AskDrawerLabels = {
     creditsOut: string;
     /** To the website's Credits page. */
     creditsGet: string;
+    /** The usage chip under the message bar and its panel (USAGE-CLARITY). */
+    usage: AskUsageLabels;
     limitCreditsBundle: string;
     limitCreditsShort: string;
     creditsFooterBundle: string;
@@ -516,7 +550,7 @@ export type AskArkTalk = {
     /** Replies can be heard (`ark_talk_voices`). */
     voices: boolean;
     /** It would not take a turn and will not on a retry: the card for why. */
-    onUnavailable: (reason: ArkTalkReason) => void;
+    onUnavailable: (reason: ArkTalkReason, backInHours?: number | null) => void;
 };
 
 /**
@@ -586,6 +620,16 @@ export type AskConversationPage = {
             label: string;
             items: Array<{key: "camera" | "library"; label: string; accept?: string; capture?: "environment"; href?: string}>;
             onFile: (key: "camera" | "library", file: File) => void;
+        } | null;
+        /**
+         * The chat's side menu (the owner, 2026-12-18): the header's hamburger at the top left opens it, an edge swipe on a
+         * touch screen too, and the animal's pill in the composer. It holds their animals' chats only (Recents, Gone, a
+         * search); the chat's own options are the ⋯ popover at the top right, beside New conversation. The page owns whether
+         * it is open and what its list is.
+         */
+        menu?: {
+            open: boolean;
+            render: () => React.ReactNode;
         } | null;
     } | null;
 };
@@ -924,10 +968,10 @@ function AskConversation({
         // The context read names the species; an Ark animal stays the one they tapped.
         subject: subject.ark ? {...resolvedSubject, ark: subject.ark} : resolvedSubject,
         locale,
-        onArkUnavailable: (reason) => {
+        onArkUnavailable: (reason, backInHours) => {
             if (!arkTalk) return null;
             if (arkTalkPassing(reason)) return reason === "cooling_down" ? arkTalk.words.coolingDown : arkTalk.words.retry;
-            arkTalk.onUnavailable(reason);
+            arkTalk.onUnavailable(reason, backInHours);
             return null;
         },
         // A reply may draw one of the animal's Trial loops or a picture (the
@@ -1080,13 +1124,37 @@ function AskConversation({
     // shows here without a refresh (the owner, 2026-11-10: "it should update in
     // real-time both ways"); the ticks are set below, past `animalTalking`.
     const [historySyncTick, setHistorySyncTick] = useState(0);
+    /**
+     * "New conversation" (the owner, 2026-12-18, as iOS): the server puts the old one away, and until it has, and for a read that began
+     * before the person started over, the account's thread must not merge back into the empty one.
+     */
+    const startedOverAtRef = useRef(0);
+    const archivingRef = useRef(false);
+    /** Their earlier conversations with this animal (the owner's own animal only), and whether a sheet of them is open. */
+    const [pastReload, setPastReload] = useState(0);
+    const [showingPast, setShowingPast] = useState(false);
+    /**
+     * "@ Mention" (CONTRACT-MENTIONS; the web-match pass, 2026-12-19): the animals tagged in the message bar, the ideas under it, and the
+     * server's note when the two cannot meet now. A chat opened from a card's or a post's "@ Mention" takes what that hand-off holds,
+     * once; the chat of that animal is the one that is on screen, on its own card.
+     */
+    const [mentions, setMentions] = useState<ArkMention[]>([]);
+    const [mentionHints, setMentionHints] = useState<ArkMentionHint[]>([]);
+    const [mentionNote, setMentionNote] = useState<string | null>(null);
+    const [mentionTick, setMentionTick] = useState(0);
+    useEffect(() => {
+        const onSwitch = () => setMentionTick((value) => value + 1);
+        window.addEventListener(COMPANIONS_SWITCH_EVENT, onSwitch);
+        return () => window.removeEventListener(COMPANIONS_SWITCH_EVENT, onSwitch);
+    }, []);
     useEffect(() => {
         if (!historyKey) return;
         let cancelled = false;
+        const startedAt = Date.now();
         void fetch(`/api/ask/history?thread=${encodeURIComponent(historyKey)}`, {headers: {Accept: "application/json"}})
             .then((response) => (response.ok ? response.json() as Promise<{available?: boolean; messages?: unknown}> : null))
             .then((payload) => {
-                if (cancelled || !payload?.available) return;
+                if (cancelled || !payload?.available || archivingRef.current || startedOverAtRef.current > startedAt) return;
                 const rows = normalizeServerChatRows(payload.messages);
                 transformThread((current) => mergeServerThread(current, rows) ?? current);
             })
@@ -1243,6 +1311,20 @@ function AskConversation({
         };
     }, [animalSpeciesId, transformThread, words.ark.arrivedLine]);
 
+    // ARK-PERIL: a danger's warning card ("You've got this", "Guide it live") joins the animal's own message that told it.
+    usePerilCards({captureId: lifeCaptureId, locale, enabled: ownerChat && animalMessagesSettled, transformThread});
+
+    // ANIMAL-POST (owner idea 2026-12-19): notes a friend's animal carried here (`ark_post`) show "From the Ark" with the friend and
+    // their actions, and the one the person reported is drawn no more; the entry "Send a message through <Name>" is offered only when
+    // the server lists friends their animal could write to (anything else: nothing of the feature is drawn).
+    const animalPostIds = useMemo(
+        () => messages.flatMap((message) => (message.arkMessage?.kind === "ark_post" && message.animalMessageId ? [message.animalMessageId] : [])),
+        [messages]
+    );
+    const animalPostHidden = useAnimalPostHidden(animalPostIds);
+    const animalPost = useAnimalPostFriends(ownerChat && arkLife?.status === "alive" ? lifeCaptureId : null);
+    const [showingAnimalPost, setShowingAnimalPost] = useState(false);
+
     /** "Mute messages from Luna" / "Let Luna message you", back as it was if that fails. */
     const toggleAnimalMuted = useCallback(() => {
         if (!animalSpeciesId || animalMuted === null) return;
@@ -1349,6 +1431,22 @@ function AskConversation({
     // (not while the voice loads, so its opening call is not cut short).
     // On a call the animal's voice is the call's; the thread stays quiet.
     const [onCall, setOnCall] = useState(false);
+    // WEB-ARK-VOICE: why the call handed over to the keyboard ("The microphone is off for this site…"), until they type or a while passes.
+    const [typeNote, setTypeNote] = useState<string | null>(null);
+    // A chat with an Ark animal that falls asleep (the page's speech host reads the scene): its state in place of the message bar.
+    const arkAsleep = useArkTalkAsleep();
+    const asleepLine = arkTalk || page?.dockClose ? arkAsleep : null;
+    useEffect(() => {
+        if (!typeNote) return;
+        const timer = window.setTimeout(() => setTypeNote(null), 12_000);
+        return () => window.clearTimeout(timer);
+    }, [typeNote]);
+    const typeInstead = useCallback((note: string | null) => {
+        // The hidden chat's bar (the chat out of sight) takes the cursor; else this open chat's own line does.
+        if (requestAnimalType(note)) return;
+        setTypeNote(note);
+        window.setTimeout(() => composerRef.current?.focus(), 60);
+    }, []);
     // Its sounds are fetched once the reader starts typing (so they are decoded
     // before a fast reply's first word), with the first message sent, or as the
     // hello starts typing; never as the chat opens (WEB-42).
@@ -1403,9 +1501,24 @@ function AskConversation({
         () => askNextChipMessageId(messages, {sending: isSending, typingId: pacer.revealing ? pacer.messageId : null}),
         [messages, isSending, pacer.revealing, pacer.messageId]
     );
+    // SHOWCASE: the choices under the reply to a bare @mention follow the same rule (newest finished reply, nothing after it, typed out).
+    const mentionChoicesId = useMemo(() => {
+        const newest = messages[messages.length - 1];
+        if (isSending || !newest || newest.role !== "assistant" || newest.status !== "complete" || !newest.mentionChoices) return null;
+        return pacer.revealing && pacer.messageId === newest.id ? null : newest.id;
+    }, [messages, isSending, pacer.revealing, pacer.messageId]);
     // Tell anything beside the chat (the Ark panel) that it is talking, what appears, and each word heard.
     const voiceSubject = useMemo(() => ({slug: resolvedSubject.slug ?? null, speciesProfileId: context?.speciesProfileId ?? null}), [resolvedSubject.slug, context?.speciesProfileId]);
     const voiceTalking = messenger && (animalTalking || speech.isPlaying);
+    // VOICE-WAIT (owner 2026-12-21): the reply being typed will be heard (the voice is on and its clip is asked for, or about to
+    // be), so the Ark's bubble waits for the voice instead of starting on the silent clock and restarting when the voice comes.
+    // Declared before `talking`, so it is told before the bubble starts. Not on a call (the call's voice is the call's).
+    const voiceWaiting = messenger && voicesOn && !onCall && speech.autoplay && !speech.automaticPaused && !speech.isPlaying
+        && (animalTalking || speech.phase.kind === "loading");
+    useEffect(() => {
+        if (!messenger) return;
+        emitAnimalVoice({kind: "voicewait", on: voiceWaiting, ...voiceSubject});
+    }, [messenger, voiceWaiting, voiceSubject]);
     useEffect(() => {
         if (!messenger) return;
         emitAnimalVoice({kind: "talking", active: voiceTalking, ...voiceSubject});
@@ -1420,9 +1533,15 @@ function AskConversation({
         shownRef.current = {id, length: text.length};
         if (id && text.length > from) emitAnimalVoice({kind: "text", chunk: text.slice(from), ...voiceSubject});
     }, [messenger, pacer.messageId, pacer.visibleText, voiceSubject]);
+    // (SPEECH-BUBBLES: with the word being said and the reply's words, so the Ark's bubble lights the same word.)
+    const spokenId = speech.cursor?.messageId ?? null;
+    const spokenText = useMemo(() => {
+        const message = spokenId ? messages.find((one) => one.id === spokenId) : null;
+        return message ? askReplyWordsOf(message.text).join(" ") : null;
+    }, [spokenId, messages]);
     useEffect(() => {
-        if (messenger && speech.isPlaying && speech.cursor) emitAnimalVoice({kind: "spoken", ...voiceSubject});
-    }, [messenger, speech.isPlaying, speech.cursor, voiceSubject]);
+        if (messenger && speech.isPlaying && speech.cursor) emitAnimalVoice({kind: "spoken", word: speech.cursor.word, text: spokenText ?? undefined, ...voiceSubject});
+    }, [messenger, speech.isPlaying, speech.cursor, spokenText, voiceSubject]);
     // The open thread follows their other devices: read again every few
     // seconds while this tab is on screen, and at once when it comes back.
     // Never while the animal is answering here (the merge would leave that
@@ -1554,7 +1673,8 @@ function AskConversation({
     }, []);
     const onThreadScroll = useCallback(() => {
         const scroller = scrollRef.current;
-        if (!scroller || !messenger) return;
+        if (!scroller) return;
+        if (!messenger) return;
         const distance = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
         sticksToBottom.current = distance < 72;
         setShowsLatest(distance > 160);
@@ -1641,15 +1761,23 @@ function AskConversation({
     const dictationStop = dictation.stop;
     const dictationActive = dictation.active;
 
-    const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean) => void) | null>(null);
-    const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false) => {
+    const gatedSubmitRef = useRef<((question: string, source: "form" | "chip" | "followup", passed?: boolean, extraMentions?: readonly ArkMention[]) => void) | null>(null);
+    // ARK-AWARE: a Warmup the animal offered by itself can be answered aloud (typed or dictated words go to the server's `hear`, not the chat).
+    const awareHearRef = useRef<((said: string) => boolean) | null>(null);
+    const awareCelebrateRef = useRef<(() => void) | null>(null);
+    const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false, extraMentions: readonly ArkMention[] = []) => {
         // The reader may talk over the animal's greeting (it keeps what it
         // had said); any other reply in flight has to finish or be stopped.
         if (!question.trim() || (isSending && greetingState !== "loading")) return;
+        if (source === "form" && awareHearRef.current?.(question)) {
+            setComposer("");
+            if (composerRef.current) composerRef.current.style.height = "";
+            return;
+        }
         // The gate first (SPEC 3.1): their words stay in the composer until it is passed.
         if (!passed && !aiGate.ready) {
             void aiGate.request().then((allowed) => {
-                if (allowed) gatedSubmitRef.current?.(question, source, true);
+                if (allowed) gatedSubmitRef.current?.(question, source, true, extraMentions);
             });
             return;
         }
@@ -1679,9 +1807,27 @@ function AskConversation({
         speech.stop();
         speech.prime();
         noteFunnelMessage(source === "form" ? "typed" : "suggested");
-        void send(question);
-    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate]);
+        // The tags still in the words go with the message (one per card); the ideas under the bar are done with.
+        const tagged = mentionsToSend([...mentions, ...extraMentions], question);
+        if (mentions.length > 0) {
+            setMentions([]);
+            setMentionHints([]);
+            setMentionNote(null);
+        }
+        // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
+        if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
+        void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
+    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject]);
     gatedSubmitRef.current = submit;
+    // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
+    useEffect(() => {
+        if (!page || !messenger) return;
+        return onAnimalSayRequest((text) => {
+            if (isSending && greetingState !== "loading") return false;
+            submit(text, "form");
+            return true;
+        });
+    }, [page, messenger, submit, isSending, greetingState]);
 
     // 3.6 Ark cards (lane WEB-CARDS): the owner's own animal's chat only. A card's own button sends the person's message
     // (a hint's "spin 2 times", a warning's "Freeze in the grass"); the Circle opens in place on the Bond screen; the needs strip
@@ -1691,7 +1837,7 @@ function AskConversation({
     const arkNeeds = useArkNeeds({captureId: arkCardCaptureId, locale, enabled: Boolean(arkCardCaptureId), pushed: pushedNeeds});
     const arkCircle = useArkCircle({captureId: arkCardCaptureId, locale, open: showingBond && ownerChat});
     const [circleExpanded, setCircleExpanded] = useState(false);
-    const arkReturnStack = useArkReturnStack({locale, enabled: Boolean(arkCardCaptureId)});
+    const arkReturnStack = useArkReturnStack({locale, enabled: Boolean(arkCardCaptureId), captureId: arkCardCaptureId});
     const sendFromCard = useCallback((text: string) => submit(text, "chip"), [submit]);
     const focusComposer = useCallback(() => {
         setShowingBond(false);
@@ -1866,8 +2012,23 @@ function AskConversation({
     // The animal's face is its icon art, never a capture photo.
     const faceUrl = speaksAsAnimal ? avatarUrl : photoUrl;
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
+    // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
+    // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    const orderHints = useOrderHints({
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
+        sentCount: messages.filter((message) => message.role === "user").length
+    });
+    // An order's card has come back in this chat: the person knows how to ask.
+    const orderGiven = useMemo(
+        () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
+        [messages]
+    );
     // Concise (the owner, 2026-11-06): "Say 'hey' to Luna".
-    const placeholder = messenger && animalName && !(aboutTrial && !hasConversation)
+    const placeholder = orderHints && animalName && !aboutTrial
+        ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
+        : messenger && animalName && !(aboutTrial && !hasConversation)
         ? labels.sayHey.replace("{name}", nickname ?? animalName)
         : hasConversation
         ? (speaksAsAnimal && animalName
@@ -1940,11 +2101,7 @@ function AskConversation({
             : labels.creditsFooter)
             .replace("{cost}", String(quota.creditCost ?? quota.creditOverflow?.cost ?? 1))
             .replace("{balance}", String(quota.creditBalance ?? quota.creditOverflow?.balance ?? "…"))
-        : quota.remaining !== null && quota.limit !== null
-            ? labels.remaining
-                .replace("{remaining}", String(quota.remaining))
-                .replace("{limit}", String(quota.limit))
-            : null;
+        : null;
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
     const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
@@ -1982,6 +2139,22 @@ function AskConversation({
         : ownerName && animalName
             ? labels.ownersAnimal.replace("{owner}", ownerName).replace("{animal}", animalName)
             : persona?.tagline ?? (nickname ? animalName : labels.inOwnWords);
+    // What the "i" beside the lesson's name explains (the owner, 2026-12-18, as iOS): this animal's own lesson, from what the chat
+    // already holds; none on an Ark visit, where the line under the name is the visit's, nor with no lesson named.
+    const lessonName = hints.principleName?.trim() || null;
+    const lessonTopic: ChatLessonTopic | null = lessonName && !arkTalk
+        ? {
+            name: lessonName,
+            animalName: animalName ?? null,
+            archetype: hints.archetypeName?.trim() || null,
+            domains: hints.domains.slice(0, 8),
+            failureModes: hints.failureModes.slice(0, 4),
+            behavior: hints.frequencyBehavior?.trim() || null,
+            fullHref: ownerChat && resolvedSubject.captureId
+                ? `/app/capture/${encodeURIComponent(resolvedSubject.captureId)}?tab=learn`
+                : resolvedSubject.slug ? `/animals/${encodeURIComponent(resolvedSubject.slug)}` : null
+        }
+        : null;
     // Under the name in the header: typing while it answers, else how it is.
     const headerStatus = ownerName && animalName
         ? labels.ownersAnimal.replace("{owner}", ownerName).replace("{animal}", animalName)
@@ -2043,12 +2216,14 @@ function AskConversation({
      * carries it, then as it resolves. A cleared thread starts it again.
      */
     const [shownStep, setShownStep] = useState<{threadKey: string; step: AskCompanionStepSet | null}>(() => ({threadKey, step: null}));
+    /** The open step's id when the person started a new conversation: its card is not drawn again for that step (iOS, 2026-12-18). */
+    const [stepLetGo, setStepLetGo] = useState<string | null>(null);
     useEffect(() => {
         setShownStep((current) => {
-            const step = askThreadStep({shown: current.threadKey === threadKey ? current.step : null, openStep, messages});
+            const step = askThreadStep({shown: current.threadKey === threadKey ? current.step : null, openStep: openStep && openStep.id === stepLetGo ? null : openStep, messages});
             return current.threadKey === threadKey && current.step === step ? current : {threadKey, step};
         });
-    }, [threadKey, openStep, messages]);
+    }, [threadKey, openStep, stepLetGo, messages]);
     const threadStep = shownStep.threadKey === threadKey ? shownStep.step : null;
     /**
      * "I did it": the message bar's report mode, its field focused, the thread
@@ -2167,6 +2342,47 @@ function AskConversation({
         return null;
     }, [messages, arkStepResults]);
     const arkPanel = useArkPanelControl();
+    // The side menu comes out with a swipe right anywhere on the chat, on a touch screen (the owner, 2026-12-18: "if the user
+    // swipes it pulls out the drawer"; iOS: anywhere on the chat, sideways scrollers keep their own drag). Not while it is open,
+    // nor while the Ark panel is over the chat (its own swipes), not from a field, a frame or a row that scrolls sideways, and only
+    // a mostly horizontal drag: a scroll never opens it.
+    const openRootMenuRef = useRef<(() => void) | null>(null);
+    openRootMenuRef.current = rootSwitcher && !rootSwitcher.menu?.open && !arkPanel?.open ? rootSwitcher.onOpen : null;
+    const hasRootBar = Boolean(rootSwitcher);
+    useEffect(() => {
+        const node = panelRef.current;
+        if (!hasRootBar || !node) return;
+        let start: {x: number; y: number} | null = null;
+        const onStart = (event: TouchEvent) => {
+            const touch = event.touches[0];
+            start = touch && openRootMenuRef.current && !startsInSideScroller(event.target, node) ? {x: touch.clientX, y: touch.clientY} : null;
+        };
+        const onMove = (event: TouchEvent) => {
+            const touch = event.touches[0];
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (dx >= MENU_SWIPE_PX && Math.abs(dy) < dx * 0.6) {
+                start = null;
+                openRootMenuRef.current?.();
+            } else if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
+                start = null;
+            }
+        };
+        const onEnd = () => {
+            start = null;
+        };
+        node.addEventListener("touchstart", onStart, {passive: true});
+        node.addEventListener("touchmove", onMove, {passive: true});
+        node.addEventListener("touchend", onEnd, {passive: true});
+        node.addEventListener("touchcancel", onEnd, {passive: true});
+        return () => {
+            node.removeEventListener("touchstart", onStart);
+            node.removeEventListener("touchmove", onMove);
+            node.removeEventListener("touchend", onEnd);
+            node.removeEventListener("touchcancel", onEnd);
+        };
+    }, [hasRootBar]);
     // Chat-is-Ark (decision 438): in the card's own thread, once the animal it brought aboard has died on the Ark for
     // good, one quiet line where it happened in the thread (never a stored message: the clients draw it).
     const arkDeath = useArkCardDeath({enabled: ownerChat, captureId: ownerChat ? resolvedSubject.captureId ?? null : null});
@@ -2330,9 +2546,14 @@ function AskConversation({
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
+        // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
+        if (outcome.result.passed && lifeCaptureId) {
+            if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
+            awareCelebrateRef.current?.();
+        }
         sticksToBottom.current = true;
         warmupTimers.current.push(window.setTimeout(() => submitRef.current(warmupResultMessage(outcome.result, words), "chip"), 600));
-    }, [transformThread, training, setTraining, words]);
+    }, [transformThread, training, setTraining, words, lifeCaptureId]);
     /** A choice tapped: kept on the question, and after a beat the next question appears; the last one sends the answers. */
     const answerWarmup = useCallback((messageId: string, choice: number) => {
         const item = messages.find((message) => message.id === messageId)?.warmup;
@@ -2409,6 +2630,46 @@ function AskConversation({
             : training.completed
                 ? "passed"
                 : trainingCanStart(training) ? "offer" : "hidden";
+    // ARK-AWARE: the look's sink in this thread, the chips under its lines and under a reply (`done.aware`), the Warmup answered aloud.
+    const awareChat = useAwareChat({
+        enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && Boolean(lifeCaptureId),
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        animalId: arkLife?.animalId ?? null,
+        animalName: nickname ?? animalName ?? "",
+        slug: resolvedSubject.slug ?? null,
+        messages,
+        transformThread,
+        updateMessage,
+        submit: (question, source) => submit(question, source),
+        composer,
+        dictationActive,
+        onCall,
+        animalBusy: animalTalking || speech.isPlaying,
+        speak: (messageId, text) => speech.speakAutomatically(messageId, text),
+        stopSpeech: speech.stop,
+        startWarmup: () => {
+            if (!training || !trainingCanStart(training)) return false;
+            startWarmup(null);
+            return true;
+        },
+        openWarmup: openWarmupItem ? {messageId: messages.find((message) => message.warmup === openWarmupItem)?.id ?? "", prompt: openWarmupItem.prompt, choices: openWarmupItem.choices} : null,
+        answerWarmup,
+        guideTo: () => {
+            const own = arkLife?.animalId;
+            if (!own) return;
+            // (GUIDE-MERGE: the Ark's page starts guiding it; no Ark page here, the Ark is opened on it, guiding.)
+            if (!requestArkGuide({kind: "start", animalId: own})) router.push(`${getLocalePath(locale, "/ark")}?focus=${encodeURIComponent(own)}&guide=1`);
+        }
+    });
+    awareHearRef.current = awareChat.hear;
+    awareCelebrateRef.current = awareChat.celebrate;
+    // The chips under the newest finished message (an animal's own line, or the reply to what the person pointed at): one row, nothing after it.
+    const awareChipsId = useMemo(() => {
+        const newest = messages[messages.length - 1];
+        if (isSending || !newest || newest.role !== "assistant" || newest.status !== "complete" || !newest.aware) return null;
+        return pacer.revealing && pacer.messageId === newest.id ? null : newest.id;
+    }, [messages, isSending, pacer.revealing, pacer.messageId]);
 
     // "{name}'s Trials", inside the animal's message: one of them can be their step.
     const captionLanguage = useTrialMotionCaptionLanguage();
@@ -2766,6 +3027,8 @@ function AskConversation({
         updateMessage(message.id, {next: undefined});
         const action = askNextTapAction(offered, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
         if (action.kind === "send") {
+            // AWARE-FIX: an order chip's act goes with its words (`order_act`): the server takes the order path from it.
+            if (offered.type === "order" && offered.act) noteAwareOrder(offered.act);
             submit(action.text, "chip");
         } else if (action.kind === "ark" && action.panel && arkPanel) {
             arkPanel.openPanel();
@@ -2774,6 +3037,19 @@ function AskConversation({
         } else if (action.kind === "catch") {
             router.push(getLocalePath(locale, action.href));
         }
+    };
+    /**
+     * A choice under the reply to a bare @mention was tapped (SHOWCASE 2026-12-19, iOS `openMentionChoice`): the row is gone, and the
+     * words go as their next message WITH the mention, so the server aims the order (or the question) at that animal: the normal
+     * order path (its judge, the reach, the order card). "Tell me about it" asks the animal to describe that animal its way.
+     */
+    const openMentionChoice = (message: AskMessage, choice: MentionChoice) => {
+        const choices = message.mentionChoices;
+        if (!choices) return;
+        trackEvent("chat_mention_choice_tapped", {kind: choice.kind, act: choice.kind === "order" ? choice.act : "", surface: "web"});
+        updateMessage(message.id, {mentionChoices: undefined});
+        const text = mentionChoiceSendText(choice, choices, words.ark.match.mentionChoiceTellMessage);
+        if (text.trim()) submit(text, "chip", false, [mentionChoicesMention(choices)]);
     };
     /**
      * Animal Bond: the intent chip was tapped. It goes to the Ark through our
@@ -2821,8 +3097,8 @@ function AskConversation({
         ? message.intentChip ?? null
         : null);
 
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent};
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent, openMentionChoice, awareChip: awareChat.onChip, awareSeen: awareChat.onSeen};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2836,6 +3112,9 @@ function AskConversation({
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
         onNext: (message) => rowClosuresRef.current.openNext(message),
         onIntent: (message) => rowClosuresRef.current.tapIntent(message),
+        onMentionChoice: (message, choice) => rowClosuresRef.current.openMentionChoice(message, choice),
+        onAwareChip: (message, chip) => rowClosuresRef.current.awareChip(message, chip),
+        onAwareSeen: (message, choice) => rowClosuresRef.current.awareSeen(message, choice),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
     }), []);
     // Under the first real-problem reply on the public Talk chat, once: why to sign up (one object, so the row stays memoised).
@@ -2985,7 +3264,7 @@ function AskConversation({
             className={threadStepAt === 0 ? "" : messages[threadStepAt - 1].role === "assistant" ? "pt-1.5" : "pt-3.5"}
             data-testid="thread-step"
         >
-            <AskSpecialBubble avatarUrl={faceUrl}>{stepSection(threadStep, false)}</AskSpecialBubble>
+            <AskSpecialBubble avatarUrl={faceUrl} blended>{stepSection(threadStep, false)}</AskSpecialBubble>
             {arkThread?.withThreadStep.map(arkReveal)}
         </div>
     ) : null;
@@ -3214,13 +3493,60 @@ function AskConversation({
         : null;
     const publicTalk = publicTalkChat;
 
+    /**
+     * AROUND-ME (the web-match pass, 2026-12-19): a radar dot's "Make friends" / "Run away" (the Ark drawer's and the chat's `animaldex-around`
+     * block): the words and the mention go into the message bar over nothing already typed, with the ideas the two kinds can do about each
+     * other under it. Nothing is sent: sending is the normal Orders path (iOS `attachAroundMention`).
+     */
+    const attachAroundMention = (request: ArkAroundMentionRequest) => {
+        if (!ownerChat || composer.trim() !== "") return;
+        const token = mentionToken(request.name, request.kindName ?? request.name ?? "Animal");
+        const mention: ArkMention = {token, captureId: request.captureId, arkAnimalId: null, speciesProfileId: request.speciesProfileId, owner: request.isOwn ? "own" : "other"};
+        const lead = fillWords(request.action === "flee" ? words.ark.match.mentionFlee : words.ark.match.mentionFriends, {token});
+        setMentions([mention]);
+        setMentionHints([]);
+        setMentionNote(null);
+        setComposer(`${lead} `);
+        requestAnimationFrame(() => composerRef.current?.focus());
+        trackEvent("around_mention_filled");
+        const actor = resolvedSubject.captureId ?? null;
+        if (!actor) return;
+        void fetch("/api/ask/mention-suggestions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({actor_capture_id: actor, target_capture_id: mention.captureId, token})
+        })
+            .then((response) => (response.ok ? response.json() as Promise<{ok?: boolean; hints?: ArkMentionHint[]; note?: string | null}> : null))
+            .then((payload) => {
+                if (!payload?.ok) return;
+                setMentionHints(Array.isArray(payload.hints) ? payload.hints : []);
+                setMentionNote(typeof payload.note === "string" ? payload.note : null);
+            })
+            .catch(() => undefined);
+    };
+    // The Ark focus panel's buttons ("Give an order", an order idea, a danger's or a dot's "Run away") ask this chat of its own card to do
+    // something; nothing is sent without a tap (`use-ark-chat-requests.ts`). While no chat listens, the panel draws no order buttons.
+    useArkChatRequests(ownerChat ? lifeCaptureId : null, {
+        order: focusComposer,
+        // "Practise its Power" in the panel: the chat is already open, so it is the message bar.
+        talk: focusComposer,
+        idea: (text) => {
+            setComposer(text);
+            requestAnimationFrame(() => composerRef.current?.focus());
+        },
+        // SURVIVAL-ODDS: the survival card's "Do a Trial" sends the server's own words as the person's message.
+        send: sendFromCard,
+        mention: attachAroundMention
+    });
+    // What a reply's pictures may show of this chat's animal; the call screen gets the same (a photo the animal sends on a call).
+    const blockContextValue: AnimalChatBlockContextValue = {speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, captureId: lifeCaptureId, arkAnimalId: ownerChat ? arkLife?.animalId ?? null : null, attachMention: ownerChat ? attachAroundMention : null, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer};
     // The thread itself: the bond, the memory or the sound credits in its place when open.
     // The reply's own pictures (animal-chat-blocks): the animal this chat is
     // with, for a Trial loop or its Power's icon inside a reply. Trials and
     // the icon are read by the blocks themselves, once a species. A snap (its
     // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer}}>
+        <AnimalChatBlockContext.Provider value={blockContextValue}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">
@@ -3333,22 +3659,24 @@ function AskConversation({
                                     </SurfaceBoundary>
                                 </div>
                             ) : null}
-                            {ownerChat && arkNeeds.card ? (
-                                <div className="sticky top-0 z-10 bg-canvas-950" data-testid="chat-needs">
-                                    <SurfaceBoundary name="ark-needs-strip" resetKey={arkNeeds.card.id}>
-                                        <BondNeeds card={arkNeeds.card} words={words.ark.cards} locale={locale} stale={arkNeeds.stale} onTalk={() => requestAnimationFrame(() => composerRef.current?.focus())} />
-                                    </SurfaceBoundary>
-                                </div>
-                            ) : null}
+                            {/* The needs strip (Peckish · Calm · Rested) no longer draws over the thread (iOS 2026-12-19): its rows live only in the Ark drawer's Right now section. */}
                             <AskAnimalHero
                                 // An empty chat at the tab's root greets with the app's own words for the time of day, under the
                                 // animal's face, as the Claude app does (the owner, 2026-11-06); the animal's name is the line under it.
                                 name={rootSwitcher && messages.length === 0 ? greetingLine(labels, rootSwitcher.personName ?? null) : speakerName}
                                 // Its Power on one line under the name (DESIGN.md section 3); how it is, when it has none.
                                 subtitle={arkTalk ? arkTalkHeaderLine(arkTalk.open, arkTalk.words) : rootSwitcher && messages.length === 0 ? speakerName : (hints.principleName?.trim() || heroSubtitle)}
-                                // No AI badge in the input (the owner, 2026-11-06): the tag sits by the name here at the tab's root.
-                                aiTag={rootSwitcher ? <AiTag label={labels.aiTagLabel} linksToSafety /> : null}
-                                avatarUrl={faceUrl}
+                                // The small "i" that explains the lesson, the AI notice in its sheet (the owner, 2026-12-18, as iOS); where the
+                                // chat has no lesson to explain, the AI tag (the owner, 2026-11-06: no AI badge in the input, the tag sits by the name).
+                                aiTag={rootSwitcher ? (lessonTopic ? (
+                                    <ChatLessonInfo
+                                        topic={lessonTopic}
+                                        label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic.name})}
+                                        closeLabel={labels.close}
+                                        moreLabel={labels.openOnCard}
+                                        aiNotice={labels.aiNotice}
+                                    />
+                                ) : <AiTag label={labels.aiTagLabel} linksToSafety />) : null}
                                 // Only before there is a level: once the header shows "Gray Wolf · Level 4",
                                 // the card does not say it again (owner, 2026-11-06).
                                 bondLabel={ownerChat && chipBond && chipBond.level == null ? bondChip(chipBond, labels) : null}
@@ -3379,6 +3707,10 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
+                            {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
+                                <AnimalPostEntryCard data={animalPost.friends} name={speakerName} words={words.ark.post} onOpen={() => setShowingAnimalPost(true)} />
+                            ) : null}
                             {publicChat && talkWords ? (
                                 <TalkCapabilities
                                     name={speakerName}
@@ -3397,7 +3729,10 @@ function AskConversation({
                                 {/* The AI tag beside the name is the notice (owner, 2026-11-06: "drop both"). */}
                                 {debateBlocks("top")}
                                 {arkDeathAnchor === null ? arkDeathLine : null}
-                                {messages.flatMap((message, index) => index < drawnFrom ? [] : [
+                                {messages.flatMap((message, index) => index < drawnFrom ? [] : message.animalMessageId && animalPostHidden.has(message.animalMessageId) ? [
+                                    // ANIMAL-POST: a carried note the person reported stays as one quiet line (iOS `ArkAnimalPostHiddenLine`).
+                                    <AnimalPostReportedLine key={message.id} text={words.ark.post.reportedLabel} />
+                                ] : [
                                     // The open step no reply here carries, where the conversation picks up.
                                     index === threadStepAt ? threadStepMessage : null,
                                     <div
@@ -3411,9 +3746,14 @@ function AskConversation({
                                             />
                                         ) : null}
                                         {message.role === "assistant" && message.arkMessage ? (
-                                            // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
-                                            // "From the Ark" (Ark Lite on the animal) and the stat chip.
-                                            <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} />
+                                            message.arkMessage.kind === "ark_post" ? (
+                                                // ANIMAL-POST: a note a friend's animal carried here, with "From the Ark" and the friend.
+                                                <AnimalPostLabel messageId={message.animalMessageId ?? null} fromArk={lifeWords.fromArk} words={words.ark.post} createdAt={message.createdAt} locale={locale} moment={words.ark.match.snapMoment} />
+                                            ) : (
+                                                // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
+                                                // "From the Ark" (Ark Lite on the animal) and the stat chip.
+                                                <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} createdAt={message.createdAt} moment={words.ark.match.snapMoment} />
+                                            )
                                         ) : null}
                                         <AnimalMessageRow
                                             message={message}
@@ -3435,6 +3775,8 @@ function AskConversation({
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
                                             nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
+                                            aware={message.id === awareChipsId ? message.aware ?? null : null}
                                             intent={shownIntent(message)}
                                             locale={locale}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
@@ -3453,6 +3795,15 @@ function AskConversation({
                                             // Steps and debates need an animal of their own, captured in the app (W13, JRN-6).
                                             askAnotherSignUp={message.id === firstRealProblemId ? signUpOffer : null}
                                         />
+                                        {message.role === "assistant" && message.arkMessage?.kind === "ark_post" ? (
+                                            <AnimalPostActions
+                                                messageId={message.animalMessageId ?? null}
+                                                captureId={lifeCaptureId}
+                                                name={speakerName}
+                                                words={words.ark.post}
+                                                onOpenDirect={(userId) => router.push(getLocalePath(locale, `/app/messages/${encodeURIComponent(userId)}`))}
+                                            />
+                                        ) : null}
                                         {arkBlocks(message)}
                                         {arkArrivalBlock(message)}
                                         {debateBlocks(message.id)}
@@ -3593,9 +3944,292 @@ function AskConversation({
         </AnimalChatBlockContext.Provider>
     );
 
+    const mentionActorCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
+    useEffect(() => {
+        if (!rootSwitcher || !ownerChat || !companionSpeciesProfileId) return;
+        const taken = takePendingMention(companionSpeciesProfileId);
+        if (!taken) return;
+        const {mention, hints} = taken.opening;
+        setMentions([mention]);
+        setMentionHints(hints);
+        setMentionNote(null);
+        setComposer(`${mention.token} `);
+        requestAnimationFrame(() => composerRef.current?.focus());
+        // What the two kinds can do about each other (their own species data, in the person's language), or why they cannot meet now.
+        const actor = mentionActorCaptureId ?? taken.captureId;
+        if (!actor) return;
+        let cancelled = false;
+        void fetch("/api/ask/mention-suggestions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({actor_capture_id: actor, target_capture_id: mention.captureId, token: mention.token})
+        })
+            .then((response) => (response.ok ? response.json() as Promise<{ok?: boolean; hints?: ArkMentionHint[]; note?: string | null}> : null))
+            .then((payload) => {
+                if (cancelled || !payload?.ok) return;
+                setMentionHints(Array.isArray(payload.hints) ? payload.hints : []);
+                setMentionNote(typeof payload.note === "string" ? payload.note : null);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+        // The hand-off is taken once, when this animal's chat is on screen (or the tab switches to it).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rootSwitcher, ownerChat, companionSpeciesProfileId, mentionTick]);
+    const pastThreadKey = ownerChat && context?.signedIn ? historyKey : null;
+    const past = usePastConversations(pastThreadKey, pastReload, words.ark.match);
+    /**
+     * "New conversation" is a true fresh start (the owner, 2026-12-18, as iOS): the open step's card, the Life Sim rows, the draft,
+     * dictation, the voice, the debate being set up and the Warmup's checks do not carry over; the server's copy of the old
+     * conversation is put away (not deleted) so "Past conversations" can bring it back.
+     */
+    const startNewConversation = () => {
+        speech.stop();
+        sounds.stop();
+        startedOverAtRef.current = Date.now();
+        if (pastThreadKey) {
+            archivingRef.current = true;
+            void fetch("/api/ask/history", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "archive", thread: pastThreadKey})})
+                .catch(() => undefined)
+                .finally(() => {
+                    archivingRef.current = false;
+                    setPastReload((value) => value + 1);
+                });
+        }
+        clear();
+        if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
+        // The open step's card does not come back with the new hello (it is still the server's step: the bar's own button keeps it).
+        setStepLetGo(openStep?.id ?? null);
+        setShownStep({threadKey, step: null});
+        setComposer("");
+        void dictationStop();
+        setDebateSheet(null);
+        leaveDebateEdit();
+        setReporting(null);
+        setReportSheet(false);
+        setShowingMemory(false);
+        setShowingBond(false);
+        setShowingPast(false);
+        setWarmupChecking(new Set());
+        setWarmupErrors({});
+        setConfirmingClear(false);
+        composerRef.current?.focus();
+    };
+    /** An earlier conversation brought back: the server swapped the two, so what it now holds for this animal is the thread. */
+    const reopenPast = (rows: unknown[]) => {
+        speech.stop();
+        sounds.stop();
+        startedOverAtRef.current = Date.now();
+        clear();
+        transformThread((current) => mergeServerThread(current, normalizeServerChatRows(rows)) ?? current);
+        setStepLetGo(openStep?.id ?? null);
+        setShownStep({threadKey, step: null});
+        setComposer("");
+        void dictationStop();
+        setDebateSheet(null);
+        leaveDebateEdit();
+        setReporting(null);
+        setReportSheet(false);
+        setWarmupChecking(new Set());
+        setWarmupErrors({});
+        setShowingPast(false);
+        setPastReload((value) => value + 1);
+        sticksToBottom.current = true;
+    };
+    // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
+    // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
+    // anywhere else the ••• dropdown, with New conversation as its row.
+    const chatExtraItems: AskMenuItem[] = [
+        // The top of the menu: four things a newcomer understands at a glance
+        // (design pass, 2026-11-06, as iOS). Each shows only once it applies.
+        // "Name your Gray Wolf" while it has no name.
+        ...(nameTitle ? [{
+            label: nameTitle,
+            icon: <PencilIcon />,
+            onSelect: () => setShowingNameSheet(true)
+        }] : []),
+        // "See its card" (the owner, 2026-12-18, as iOS): the animal's own card, from the tab's ⋯.
+        ...(rootSwitcher && ownerChat && resolvedSubject.captureId ? [{
+            label: labels.openOnCard,
+            icon: <CardIcon />,
+            onSelect: () => router.push(getLocalePath(locale, `/app/capture/${encodeURIComponent(resolvedSubject.captureId ?? "")}`))
+        }] : []),
+        // "Past conversations" (the owner, 2026-12-18): only once an earlier one exists, on their own animal's chat, and not on a
+        // server without the feature (the count is then unknown).
+        ...(rootSwitcher && (past.countForMenu ?? 0) > 0 ? [{
+            label: words.ark.match.pastConversations,
+            icon: <PastIcon />,
+            onSelect: () => setShowingPast(true)
+        }] : []),
+        ...(rootSwitcher ? [] : [{
+            label: labels.newConversation,
+            icon: <PencilIcon />,
+            // A chat holding only the hello can start over too, and the
+            // fresh hello brings the animal's call again (AnimalDex 46809a93).
+            disabled: messages.length === 0,
+            onSelect: () => setConfirmingClear(true)
+        }]),
+        // 3.2 Debates: once its Power is earned, and while the server has them on.
+        ...(debatesOffered ? [{
+            label: words.debate.start,
+            icon: <DebateIcon />,
+            onSelect: () => openDebateSheet(null)
+        }] : []),
+        ...(gatheringsOffered ? [{
+            label: arkGatheringButtons(locale).gather,
+            icon: <ReferralIcon />,
+            // GATHER-LIVE: in the Ark's chat panel the gathering takes the panel, like any chat; elsewhere its sheet.
+            onSelect: () => {
+                const ark = arkTalkNow().target;
+                if (ark && hostCaptureId) openArkTalk({animalId: ark.animalId, name: ark.name, modelSlug: ark.modelSlug, gathering: {captureId: hostCaptureId}});
+                else setGatheringKind("gather");
+            }
+        }] : []),
+        // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
+        ...(askAnotherAnimal && page ? [{
+            label: page.words.askAnother,
+            icon: <ReferralIcon />,
+            onSelect: () => askAnotherAnimal(askAnotherProblem())
+        }] : []),
+        // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
+        ...(animalPost.friends && lifeCaptureId ? [{
+            label: fillWords(words.ark.post.menuSend, {name: speakerName}),
+            icon: <MailIcon />,
+            onSelect: () => setShowingAnimalPost(true)
+        }] : [])
+    ];
+    const chatSettingsItems: AskMenuItem[] = [
+        // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
+        ...(rootSwitcher && voicesOn ? [{
+            label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
+            icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
+            onSelect: () => speech.setAutoplay(!speech.autoplay),
+            keepsOpen: true
+        }] : []),
+        // Under Settings: its messages, what it remembers, what you are working on.
+        // "Mute messages from Luna" / "Let Luna message you" (AnimalDex 51293f02).
+        ...(animalMuted === null ? [] : [{
+            label: (animalMuted ? labels.unmuteAnimal : labels.muteAnimal)
+                .replace("{name}", nickname ?? labels.theAnimal.replace("{animal}", animalName ?? "")),
+            icon: <BellIcon />,
+            onSelect: toggleAnimalMuted,
+            keepsOpen: true
+        }]),
+        // A plain row that opens it, as iOS's menu (the owner, 2026-11-10: a
+        // switch here read as turning memory off); its Back closes it.
+        ...(context?.signedIn && !arkTalk ? [{
+            label: labels.memoryOpen,
+            icon: <MemoryIcon />,
+            onSelect: openMemory
+        }] : []),
+        // What the two of you are working on, and letting it go.
+        ...(ownerChat && companionLoop?.focus ? [{
+            label: labels.notThisAnyMore,
+            detail: labels.workingOn.replace("{focus}", companionLoop.focus),
+            icon: <CloseIcon />,
+            onSelect: clearCompanionFocus
+        }] : [])
+    ];
+    const chatMenuHandlers = {
+        onHearCall: () => {
+            speech.stop();
+            sounds.playCall();
+        },
+        onCredits: () => {
+            setShowingMemory(false);
+            setShowingBond(false);
+            setShowingSoundCredits(true);
+        }
+    };
+    // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
+    // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
+    const rootMenu = rootSwitcher && messenger
+        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, ...chatMenuHandlers})
+        : null;
+    const rootMenuItems: AskMenuItem[] = rootMenu
+        ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
+        : [];
+    // At the tab's root the bar has no fill: the thread runs under it, and a soft fade of the canvas keeps its words from
+    // colliding with the icons once something scrolls under (the owner, 2026-12-18).
+    const rootBar = Boolean(rootSwitcher);
+    // "Upkeep in 2 days" / "Leaves in 2 days": only the warning, which the pill shows as an amber dot (and says in its label).
+    const chatUpkeepWarning = useMemo(() => {
+        const tile = arkLife ? arkPlaceTile(chatPlace, arkLife.status, lifeWords, locale) : null;
+        return tile?.warns ? tile : null;
+    }, [arkLife, chatPlace, lifeWords, locale]);
+
     const body = (
         <>
-                <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage && page?.switcher ? "py-3" : onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
+                {rootBar && rootSwitcher ? (
+                    // The tab's root bar (the owner, 2026-12-18, as iOS): no bar behind it at all, the thread runs under the glass buttons;
+                    // the hamburger at the left (a dot while another animal has something unread), the Ark pill centred (the glyph and
+                    // the hearts), New conversation and the ⋯ options at the right. No paw, no avatar, no AI tag, no speaker here.
+                    <header
+                        className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-3 [&>*]:pointer-events-auto"
+                        data-testid="chat-top-bar"
+                    >
+                        <div className="flex min-w-0 items-center justify-start">
+                            <button
+                                type="button"
+                                onClick={rootSwitcher.onOpen}
+                                aria-label={page?.words.openChats}
+                                title={page?.words.openChats}
+                                aria-haspopup="dialog"
+                                aria-expanded={rootSwitcher.menu?.open === true}
+                                className={`relative ${ROOT_ICON_BUTTON}`}
+                                data-testid="talk-menu"
+                            >
+                                <MenuIcon />
+                                {rootSwitcher.othersUnread > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-400 ring-2 ring-canvas-950" data-testid="talk-menu-unread" /> : null}
+                            </button>
+                        </div>
+                        <div className="flex min-w-0 items-center justify-center">
+                            {arkLife ? (
+                                // 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). The Ark glyph and
+                                // the hearts alone; its sheet carries "Right now" (where it is, hunger, fear, energy), the card's level and the
+                                // zoo / upkeep line, and an amber dot says an upkeep is due soon.
+                                <ArkLifeTagView
+                                    life={arkLife}
+                                    words={lifeWords}
+                                    locale={locale}
+                                    compact
+                                    pill
+                                    tile={chatUpkeepWarning}
+                                    name={speakerName}
+                                    kind={animalName ?? speakerName}
+                                    released={arkIsReleased(chatPlace)}
+                                    levelActions={{talk: () => undefined, training: () => { if (training?.speciesProfileId) startWarmup(null); }}}
+                                    rightNow={ownerChat ? {card: arkNeeds.card, stale: arkNeeds.stale, words: words.ark.cards, title: words.ark.match.rightNow} : undefined}
+                                    aroundMention={ownerChat ? attachAroundMention : undefined}
+                                    seeInArk={arkPanel ? {label: words.ark.arrivalSee, onOpen: arkPanel.openPanel} : null}
+                                />
+                            ) : page?.headerAccessory ?? null}
+                        </div>
+                        <div className="flex min-w-0 items-center justify-end gap-2">
+                            {messenger ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmingClear(true)}
+                                    // A chat holding only the hello can start over too (it has the hello in it): disabled only when empty.
+                                    disabled={messages.length === 0}
+                                    aria-label={labels.newConversation}
+                                    title={labels.newConversation}
+                                    className={`${ROOT_ICON_BUTTON} disabled:pointer-events-none disabled:opacity-35`}
+                                    data-testid="chat-new-conversation"
+                                >
+                                    <NewConversationIcon />
+                                </button>
+                            ) : null}
+                            {rootMenuItems.length > 0 ? (
+                                <AskMenu label={labels.chatOptions} items={rootMenuItems} align="right" buttonClassName={ROOT_ICON_BUTTON}>
+                                    <MoreIcon />
+                                </AskMenu>
+                            ) : null}
+                        </div>
+                    </header>
+                ) : (
+                <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
                     {(arkTalk || page?.dockClose) && page ? (
                         // An Ark animal's chat in the Ark's panel: back to where they were, at every width.
                         <button
@@ -3609,17 +4243,16 @@ function AskConversation({
                             <CloseIcon />
                         </button>
                     ) : onPage && page ? (
-                        // Below 1024 px: on Talk the animal switcher (3.4 round 3, R8: their animals with their alive tags,
-                        // no app menu any more); elsewhere the page's own list.
+                        // Below 1024 px: the page's own list of chats.
                         <button
                             type="button"
                             onClick={page.onMenu}
-                            aria-label={page.switcher ? page.switcher.label : page.words.openChats}
-                            title={page.switcher ? page.switcher.label : page.words.openChats}
-                            className={`-ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors lg:hidden ${page.switcher ? "bg-white/10 text-white backdrop-blur-xl hover:bg-white/15" : "text-ink-200 hover:bg-white/8 hover:text-white active:bg-white/12"}`}
+                            aria-label={page.words.openChats}
+                            title={page.words.openChats}
+                            className="-ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-200 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12 lg:hidden"
                             data-testid="talk-menu"
                         >
-                            {page.switcher ? <SwitchAnimalsIcon /> : <MenuIcon />}
+                            <MenuIcon />
                         </button>
                     ) : (
                         // Sheet grabber. Decorative on mobile only; the sheet is
@@ -3654,30 +4287,29 @@ function AskConversation({
                             else its temperament. "Not this any more" is in the ••• menu. */}
                         <div className="min-w-0 flex-1">
                             <p className="flex min-w-0 items-center gap-1.5">
-                                {onPage && page?.switcher ? (
-                                    // Nothing in the middle at the tab's root (the owner, 2026-11-06, after the Claude app): the
-                                    // name and the switch live in the composer's pill, with the AI tag.
-                                    <span className="flex-1" />                                ) : (
-                                    <span className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white">
-                                        {messenger ? speakerName : animalName ?? labels.title}
-                                    </span>
-                                )}
+                                <span className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white">
+                                    {messenger ? speakerName : animalName ?? labels.title}
+                                </span>
                                 {/* SPEC 3.1: the AI tag, always visible in the chat's header. */}
                                 <AiTag label={labels.aiTagLabel} linksToSafety />
-                                {/* C34-LEVELS: "Lv 12" and its ring, beside the alive tag (the Trial and the Power are this chat: those rows just close the sheet). */}
-                                {lifeCaptureId ? (
-                                    <LevelChip
-                                        captureId={lifeCaptureId}
-                                        xp={null}
-                                        own
+                                {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). The Ark glyph and the hearts
+                                    alone (the owner, 2026-12-18); its sheet carries the card's level (C34-LEVELS: the Trial and the Power are this chat, those
+                                    rows just close the sheet) and the zoo / upkeep line (C34-UPKEEPUI), and an amber dot says an upkeep is due soon. */}
+                                {arkLife ? (
+                                    <ArkLifeTagView
+                                        life={arkLife}
+                                        words={lifeWords}
+                                        locale={locale}
+                                        className="ml-0.5"
+                                        compact
+                                        pill
+                                        tile={chatUpkeepWarning}
                                         name={speakerName}
                                         kind={animalName ?? speakerName}
-                                        className="ml-0.5"
-                                        actions={{talk: () => undefined, training: () => { if (training?.speciesProfileId) startWarmup(null); }}}
+                                        released={arkIsReleased(chatPlace)}
+                                        levelActions={{talk: () => undefined, training: () => { if (training?.speciesProfileId) startWarmup(null); }}}
                                     />
                                 ) : null}
-                                {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). */}
-                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact name={speakerName} kind={animalName ?? speakerName} released={arkIsReleased(chatPlace)} /> : null}
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>
@@ -3718,12 +4350,11 @@ function AskConversation({
                                 // Whose it is, or its temperament once it has spoken, as in the app's header.
                                 <p className="truncate text-[11px] leading-4 text-ink-400">{headerStatus}</p>
                             ) : null}
-                            {/* C34-UPKEEPUI: where it lives and what it costs, with its date (S7), on the owner's own chat; a tap opens the tag's sheet. */}
-                            {arkLife && lifeCaptureId ? <ArkPlaceLine captureId={lifeCaptureId} life={arkLife} variant="header" words={lifeWords} locale={locale} name={speakerName} kind={animalName ?? speakerName} className="mt-0.5" /> : null}
+                            {/* C34-UPKEEPUI: where it lives and what it costs, with its date (S7), is a row of the tag's sheet now (the owner, 2026-12-18). */}
                         </div>
                     </div>
                     {/* One icon at the tab's root (the owner, 2026-11-06): memory lives in the ••• menu there. */}
-                    {speaksAsAnimal && context?.signedIn && !messenger && !(onPage && page?.switcher) ? (
+                    {speaksAsAnimal && context?.signedIn && !messenger ? (
                         <button
                             type="button"
                             onClick={showingMemory ? () => setShowingMemory(false) : openMemory}
@@ -3735,7 +4366,7 @@ function AskConversation({
                             <MemoryIcon />
                         </button>
                     ) : null}
-                    {messenger || (onPage && page?.switcher) ? null : <button
+                    {messenger ? null : <button
                         type="button"
                         onClick={() => setConfirmingClear(true)}
                         disabled={!hasConversation}
@@ -3745,9 +4376,10 @@ function AskConversation({
                     >
                         <PencilIcon />
                     </button>}
+                    {(arkTalk || page?.dockClose) && page ? <ArkTalkHideButton /> : null}
                     {onPage && page?.headerAccessory ? page.headerAccessory : null}
                     {messenger ? (
-                        <span className={onPage && page?.switcher ? "[&>div>button]:h-9 [&>div>button]:w-9 [&>div>button]:bg-white/10 [&>div>button]:text-white [&>div>button]:backdrop-blur-xl" : ""}>
+                        <span>
                         <AskChatOptions
                             labels={labels}
                             voiceAvailable={voicesOn}
@@ -3756,78 +4388,10 @@ function AskConversation({
                             bank={sounds.bank}
                             soundsOn={sounds.soundsOn}
                             onSounds={sounds.setSoundsOn}
-                            onHearCall={() => {
-                                speech.stop();
-                                sounds.playCall();
-                            }}
-                            onCredits={() => {
-                                setShowingMemory(false);
-                                setShowingBond(false);
-                                setShowingSoundCredits(true);
-                            }}
-                            extraItems={[
-                                // The top of the menu: four things a newcomer understands at a glance
-                                // (design pass, 2026-11-06, as iOS). Each shows only once it applies.
-                                // "Name your Gray Wolf" while it has no name.
-                                ...(nameTitle ? [{
-                                    label: nameTitle,
-                                    icon: <PencilIcon />,
-                                    onSelect: () => setShowingNameSheet(true)
-                                }] : []),
-                                {
-                                    label: labels.newConversation,
-                                    icon: <PencilIcon />,
-                                    // A chat holding only the hello can start over too, and the
-                                    // fresh hello brings the animal's call again (AnimalDex 46809a93).
-                                    disabled: messages.length === 0,
-                                    onSelect: () => setConfirmingClear(true)
-                                },
-                                // 3.2 Debates: once its Power is earned, and while the server has them on.
-                                ...(debatesOffered ? [{
-                                    label: words.debate.start,
-                                    icon: <DebateIcon />,
-                                    onSelect: () => openDebateSheet(null)
-                                }] : []),
-                                ...(gatheringsOffered ? [{
-                                    label: arkGatheringButtons(locale).gather,
-                                    icon: <ReferralIcon />,
-                                    onSelect: () => setGatheringKind("gather")
-                                }, {
-                                    label: arkGatheringButtons(locale).ask,
-                                    icon: <DebateIcon />,
-                                    onSelect: () => setGatheringKind("ask")
-                                }] : []),
-                                // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
-                                ...(askAnotherAnimal && page ? [{
-                                    label: page.words.askAnother,
-                                    icon: <ReferralIcon />,
-                                    onSelect: () => askAnotherAnimal(askAnotherProblem())
-                                }] : [])
-                            ]}
-                            settingsItems={[
-                                // Under Settings: its messages, what it remembers, what you are working on.
-                                // "Mute messages from Luna" / "Let Luna message you" (AnimalDex 51293f02).
-                                ...(animalMuted === null ? [] : [{
-                                    label: (animalMuted ? labels.unmuteAnimal : labels.muteAnimal)
-                                        .replace("{name}", nickname ?? labels.theAnimal.replace("{animal}", animalName ?? "")),
-                                    icon: <BellIcon />,
-                                    onSelect: toggleAnimalMuted
-                                }]),
-                                // A plain row that opens it, as iOS's menu (the owner, 2026-11-10: a
-                                // switch here read as turning memory off); its Back closes it.
-                                ...(context?.signedIn && !arkTalk ? [{
-                                    label: labels.memoryOpen,
-                                    icon: <MemoryIcon />,
-                                    onSelect: openMemory
-                                }] : []),
-                                // What the two of you are working on, and letting it go.
-                                ...(ownerChat && companionLoop?.focus ? [{
-                                    label: labels.notThisAnyMore,
-                                    detail: labels.workingOn.replace("{focus}", companionLoop.focus),
-                                    icon: <CloseIcon />,
-                                    onSelect: clearCompanionFocus
-                                }] : [])
-                            ]}
+                            onHearCall={chatMenuHandlers.onHearCall}
+                            onCredits={chatMenuHandlers.onCredits}
+                            extraItems={chatExtraItems}
+                            settingsItems={chatSettingsItems}
                         />
                         </span>
                     ) : null}
@@ -3879,28 +4443,22 @@ function AskConversation({
                         </button>
                     )}
                 </header>
+                )}
 
                 {confirmingClear ? (
-                    <div className="shrink-0 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                    <div className={`shrink-0 border-b border-white/10 bg-white/[0.03] px-4 py-3 ${rootBar ? "mt-[3.75rem]" : ""}`}>
                         <p className="text-sm font-semibold text-ink-100">{labels.clearConfirm}</p>
                         <p className="mt-1 text-xs leading-5 text-ink-300">
-                            {animalName
-                                ? labels.clearConfirmBodyAnimal.replace("{animal}", animalName)
-                                : labels.clearConfirmBodyGeneral}
+                            {past.countForMenu !== null
+                                ? words.ark.match.newConversationBody
+                                : animalName
+                                    ? labels.clearConfirmBodyAnimal.replace("{animal}", animalName)
+                                    : labels.clearConfirmBodyGeneral}
                         </p>
                         <div className="mt-2.5 flex gap-2">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    speech.stop();
-                                    sounds.stop();
-                                    clear();
-                                    if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
-                                    // A step still open shows again after the new hello; one already resolved goes with the thread.
-                                    setShownStep({threadKey, step: null});
-                                    setConfirmingClear(false);
-                                    composerRef.current?.focus();
-                                }}
+                                onClick={startNewConversation}
                                 className="rounded-full bg-primary-400 px-3.5 py-1.5 text-xs font-bold text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
                             >
                                 {labels.clearConfirmAction}
@@ -3916,8 +4474,9 @@ function AskConversation({
                     </div>
                 ) : null}
 
+                <AwareCelebration moment={awareChat.celebration} />
                 <div ref={scrollRef} onScroll={onThreadScroll} className={`flex-1 overflow-y-auto overscroll-contain ${onPage ? "" : "px-4 py-4"}`}>
-                    {onPage ? <div className={`${column} flex min-h-full flex-col px-4 py-4`}>{threadContent}</div> : threadContent}
+                    {onPage ? <div className={`${column} flex min-h-full flex-col px-4 py-4 ${rootBar ? "pt-[4.5rem]" : ""}`}>{threadContent}</div> : threadContent}
                 </div>
 
                 <div className={`relative shrink-0 border-t border-white/10 ${onPage ? "pb-4 pt-3" : "px-4 pb-4 pt-3"}`}>
@@ -4057,7 +4616,64 @@ function AskConversation({
                                     <p className="text-[15px] font-semibold leading-6 text-white">{labels.under13Title}</p>
                                     <p className="mt-0.5 text-[13px] leading-5 text-ink-300">{labels.under13Body}</p>
                                 </div>
-                            ) : <form
+                            ) : asleepLine ? (
+                                // WEB-ARK-VOICE (owner 2026-12-21): a sleeping Ark animal takes no message and no call: its state stands where the bar was.
+                                <div className="border border-white/10 bg-white/[0.035] px-4 py-3 text-left" role="status" data-testid="ark-talk-asleep">
+                                    <p className="text-[15px] font-semibold leading-6 text-white">{asleepLine}</p>
+                                </div>
+                            ) : <>
+                            {typeNote ? (
+                                <p role="status" className="mb-1.5 px-1 text-[13px] leading-5 text-ink-300" data-testid="ask-type-note">{typeNote}</p>
+                            ) : null}
+                            {orderHints && !reporting && !debateEdit && !onCall && !quota.reached && !animalTalking && !mentionChoicesId && orderHintsShown({
+                                hints: orderHints.read.hints,
+                                barIsEmpty: composer.trim() === "",
+                                hasMention: mentions.length > 0,
+                                messagesSent: orderHints.sent,
+                                orderGiven
+                            }) ? (
+                                // "Try asking" (ORDER-HINTS): 2-3 orders this animal could be given; a tap sends the words as a normal message.
+                                <OrderHintsRow
+                                    title={orderHints.read.title}
+                                    hints={orderHints.read.hints.slice(0, ORDER_HINTS_MOST)}
+                                    onPick={(hint) => {
+                                        trackEvent("order_hint_tapped", {hint: hint.id, surface: "web"});
+                                        submit(hint.words, "chip");
+                                    }}
+                                />
+                            ) : null}
+                            {mentions.length > 0 && !reporting && !debateEdit ? (
+                                // The ideas under the message bar (the tag is already in it): tap one to add its words; or, when the two animals
+                                // cannot meet now, the server says why, in words (CONTRACT-MENTIONS "hints").
+                                <div className="mb-2 px-2" data-testid="mention-hints">
+                                    {mentionHints.length === 0 && mentionNote ? (
+                                        <p className="text-[12px] leading-4 text-white/60" role="status">{mentionNote}</p>
+                                    ) : (
+                                        <>
+                                            <p role="heading" aria-level={3} className="mb-1.5 text-[11px] font-semibold leading-4 text-white/45">{words.ark.match.mentionTry}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {mentionHints.map((hint) => (
+                                                    <button
+                                                        key={hint.id}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setComposer(addMentionIdea(hint.words, composer, mentions));
+                                                            requestAnimationFrame(() => composerRef.current?.focus());
+                                                        }}
+                                                        title={words.ark.match.mentionAdds}
+                                                        aria-label={`${hint.words}. ${words.ark.match.mentionAdds}`}
+                                                        className="min-h-8 rounded-full bg-white/[0.06] px-2.5 py-1 text-left text-[12px] font-semibold leading-4 text-white transition-colors hover:bg-white/10"
+                                                        data-testid="mention-hint"
+                                                    >
+                                                        {hint.words}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            ) : null}
+                            <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     if (debateEdit) saveDebateEdit();
@@ -4121,7 +4737,14 @@ function AskConversation({
                                     placeholder={fieldPlaceholder}
                                     readOnly={reporting?.sending === true}
                                     onChange={(event) => {
-                                        setComposer(event.target.value);
+                                        // A tag is one piece: deleting into it takes it, typing inside it drops the mention (the words stay).
+                                        const edited = reconcileMentions(composer, event.target.value, mentions);
+                                        if (edited.mentions.length !== mentions.length) setMentions(edited.mentions);
+                                        if (edited.mentions.length === 0 && mentions.length > 0) {
+                                            setMentionHints([]);
+                                            setMentionNote(null);
+                                        }
+                                        setComposer(edited.text);
                                         const node = event.target;
                                         node.style.height = "auto";
                                         // One to six lines, as the app's composer does.
@@ -4139,7 +4762,10 @@ function AskConversation({
                                     onFocus={() => setComposerFocused(true)}
                                     onBlur={() => setComposerFocused(false)}
                                 />
-                                {messenger && animalName && !arkTalk && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
+                                {context?.signedIn || quota.remaining !== null ? (
+                                    <AskUsageRing labels={labels.usage} signedIn={context?.signedIn === true} quota={quota} focused={composerFocused} getCreditsHref={CREDITS_HREF} />
+                                ) : null}
+                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
@@ -4157,6 +4783,31 @@ function AskConversation({
                                             sounds.stop();
                                         }}
                                         onCallChange={setOnCall}
+                                        // WEB-ARK-VOICE (owner 2026-12-21): on the Ark the call is VOICE MODE, opened by Talk (and the hidden chat's
+                                        // waveform): the age check and the AI consent come first (never under the call screen), and "Type instead"
+                                        // (or a microphone that is off) hands the cursor to the text line, with the reason.
+                                        beforeOpen={() => aiGate.request()}
+                                        onTypeInstead={typeInstead}
+                                        arkFocus={Boolean(arkTalk || page?.dockClose)}
+                                        // GUIDE (owner 2026-12-21: "voice control as well, giving orders and seeing them act on them live"): while this
+                                        // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
+                                        asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
+                                        status={() => arkGuidedWire(resolvedSubject.captureId ?? null).guided?.doing ?? null}
+                                        // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
+                                        // explains its lesson with the AI notice in the sheet (as the chat's hero), or is the AI notice alone.
+                                        snapContext={blockContextValue}
+                                        // VOICE-PARITY: the step, the Warmup and a Trial offer beside the call, in the reader's words.
+                                        cardWords={ownerChat ? words : null}
+                                        closeLabel={words.ark.match.snapClose}
+                                        info={(
+                                            <ChatLessonInfo
+                                                topic={lessonTopic ? {...lessonTopic, fullHref: null} : null}
+                                                label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic?.name ?? animalName})}
+                                                closeLabel={labels.close}
+                                                moreLabel={labels.openOnCard}
+                                                aiNotice={labels.aiNotice}
+                                            />
+                                        )}
                                     />
                                 ) : null}
                                 {messenger && dictation.available && !debateEdit && !showStop ? (
@@ -4192,15 +4843,13 @@ function AskConversation({
                                         {showStop ? <StopIcon /> : reporting?.sending ? <span aria-hidden="true" className="text-sm font-black">…</span> : <ArrowUpIcon />}
                                     </button>
                                 )}
-                            </form>}
+                            </form>
+                            </>}
                         </>
                     )}
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">
-                        {/* The count is there when it matters: the last few of a free budget, or what
-                            each message costs while paying with Credits. Not after every reply (a counter
-                            is noise, and its arrival moved the message bar on phones); a Pro budget is
-                            large enough that a meter reads as stingy (as in the apps). */}
-                        {remainingCopy && (quota.paying || (!quota.isPro && quota.remaining !== null && quota.remaining <= ASK_REMAINING_SHOWN_FROM)) ? <span>{remainingCopy}</span> : null}
+                        {/* While paying with Credits, what each message costs. What is left today is the ring in the field's corner. */}
+                        {quota.paying && remainingCopy ? <span>{remainingCopy}</span> : null}
                         {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
                         <span className="min-w-0">{labels.disclaimer}</span>
                     </p>
@@ -4249,6 +4898,27 @@ function AskConversation({
                         onSaved={() => undefined}
                         onClose={() => setShowingNameSheet(false)}
                     />
+                ) : null}
+                {showingAnimalPost && animalPost.friends && lifeCaptureId ? (
+                    <AnimalPostSheet
+                        captureId={lifeCaptureId}
+                        name={speakerName}
+                        words={words.ark.post}
+                        data={animalPost.friends}
+                        placement="panel"
+                        onSettings={animalPost.setSettings}
+                        onSent={animalPost.noteSent}
+                        onClose={() => setShowingAnimalPost(false)}
+                        // The server said "off": nothing of the feature stays.
+                        onOff={() => {
+                            setShowingAnimalPost(false);
+                            animalPost.reload();
+                        }}
+                    />
+                ) : null}
+                {rootSwitcher?.menu?.open ? rootSwitcher.menu.render() : null}
+                {showingPast && pastThreadKey ? (
+                    <PastConversationsSheet api={past} words={words.ark.match} locale={locale} onReopened={reopenPast} onClose={() => setShowingPast(false)} />
                 ) : null}
                 {gatheringKind && hostCaptureId ? (
                     <ArkGatheringSheet target={{captureId: hostCaptureId}} name={speakerName} locale={locale} initialKind={gatheringKind} onClose={() => setGatheringKind(null)} />
@@ -4380,6 +5050,11 @@ type AskRowActions = {
     onNext: (message: AskMessage) => void;
     /** Animal Bond: the intent chip under a reply was tapped. */
     onIntent: (message: AskMessage) => void;
+    /** SHOWCASE: a choice under the reply to a bare @mention was tapped (`mention-choices-row.tsx`). */
+    onMentionChoice: (message: AskMessage, choice: MentionChoice) => void;
+    /** ARK-AWARE: a chip under the animal's own line or under a reply to what the person pointed at, and a "which one?" choice. */
+    onAwareChip: (message: AskMessage, chip: AwareChip) => void;
+    onAwareSeen: (message: AskMessage, choice: AwareSeenChoice) => void;
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
@@ -4387,8 +5062,6 @@ type AskRowActions = {
 const IDLE_PHASE: AskSpeechPhase = {kind: "idle"};
 const NO_ARK_CARDS: ArkCard[] = [];
 const NO_PHASES: string[] = [];
-/** "N of M messages left today" shows under the message bar from this many left, not before (DESIGN.md section 3). */
-const ASK_REMAINING_SHOWN_FROM = 5;
 
 const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase = null,
@@ -4417,6 +5090,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     signInHref,
     reportable = false,
     nextOffer = null,
+    mentionChoices = null,
+    aware = null,
     resolvesFollowUp = false,
     intent = null,
     locale
@@ -4427,6 +5102,10 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
+    /** What it could do about the animal they @mentioned alone, while it shows (the newest finished reply only; SHOWCASE). */
+    mentionChoices?: MentionChoices | null;
+    /** ARK-AWARE: the chips under the animal's own line or under this reply, while they show (the newest finished message only). */
+    aware?: AskAwareRow | null;
     /** Animal Bond: the intent chip this reply shows, if any. */
     intent?: AskIntentChip | null;
     locale: string;
@@ -4475,7 +5154,12 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const onResolveFollowUp = resolvesFollowUp ? (resolution: AskFollowUpResolution) => actions.onResolveFollowUp(message, resolution) : undefined;
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
-    const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    // (ARK-AWARE: its chips are this reply's one offer, as the mention choices are: no next chip beside them.)
+    const nextChip = nextOffer && !aware ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    const awareRow = aware && (aware.chips.length > 0 || aware.seenChoices.length > 0)
+        ? <AwareChipsRow chips={aware.chips} seenChoices={aware.seenChoices} window={aware.line?.window ?? null} onChip={(chip) => actions.onAwareChip(message, chip)} onSeen={(choice) => actions.onAwareSeen(message, choice)} />
+        : null;
+    const mentionRow = mentionChoices ? <MentionChoicesRow choices={mentionChoices} onPick={(choice) => actions.onMentionChoice(message, choice)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
     // 3.6 Ark cards (the order card, the Circle link, a friend, a warning): kept with the reply, drawn under it.
     const arkCardList = message.arkCards?.length ? threadArkCards(message.arkCards) : NO_ARK_CARDS;
@@ -4620,7 +5304,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || intentChip || arkCardList.length) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || mentionRow || awareRow || intentChip || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
@@ -4661,6 +5345,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             {event}
                             {intentChip}
                             {nextChip}
+                            {mentionRow}
+                            {awareRow}
                             {askAnother ? (
                                 <div className="flex flex-col items-start gap-1.5" data-testid="ask-another">
                                     <button
@@ -4988,6 +5674,7 @@ function AskNextChip({next, onTap}: {next: AskNext; onTap: () => void}) {
             data-next-type={next.type}
         >
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary-300/40 bg-primary-400/[0.08] px-3.5 py-1.5 text-[12px] font-semibold leading-[18px] text-primary-200 transition-colors group-hover/next:border-primary-300/65 group-hover/next:bg-primary-400/[0.14] group-active/next:bg-primary-400/[0.2]">
+                <NextChipIcon type={next.type} />
                 <span className="min-w-0 break-words">{next.label}</span>
                 {askNextOpensPlace(next.type) ? <ArrowUpRightIcon /> : null}
             </span>
@@ -5377,6 +6064,8 @@ function AskMemoryPanel({
                             onChange={(value) => onSetPreference({animalMessagesEnabled: value})}
                         />
                     ) : null}
+                    {/* ANIMAL-POST: three switches, only where the feature is theirs. */}
+                    <AnimalPostSettingsRows words={labels.companions.ark.post} failed={labels.prefFailed} />
                     {settings?.shareJourney !== null && settings?.shareJourney !== undefined ? (
                         <PreferenceRow
                             title={labels.prefVisitors}
@@ -5521,6 +6210,7 @@ const CopyIcon = () => icon(<path d="M7.5 7.5V5.2A1.2 1.2 0 0 1 8.7 4h6.1A1.2 1.
 const CheckIcon = () => icon(<path d="M4.5 10.5l3.5 3.5 7.5-8" />, 2.4);
 const ShareIcon = () => icon(<path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4.5 12v2.8A1.2 1.2 0 0 0 5.7 16h8.6a1.2 1.2 0 0 0 1.2-1.2V12" />);
 const ReferralIcon = () => icon(<path d="M5 15V9.5A3.5 3.5 0 0 1 8.5 6H15m0 0-3-3m3 3-3 3" />);
+const MailIcon = () => icon(<path d="M3.5 5.5h13v9h-13Zm.4.4L10 10.6l6.1-4.7" />);
 const RefreshIcon = () => icon(<path d="M15.5 10a5.5 5.5 0 1 1-1.9-4.2M15.5 4v3h-3" />);
 const BellIcon = () => icon(<path d="M6 13.5V9a4 4 0 0 1 8 0v4.5l1.3 1.5H4.7ZM8.5 16.5a1.6 1.6 0 0 0 3 0" />);
 const FlagIcon = () => icon(<path d="M5 17V3.8m0 0h8.5l-1.6 3.1 1.6 3.1H5" />);
@@ -5535,12 +6225,35 @@ const AttachIcon = () => (
         <path d="M18.5 3v6M15.5 6h6" />
     </svg>
 );
+const PastIcon = () => icon(<path d="M4 10a6 6 0 1 0 1.8-4.3M4 4v3h3M10 6.6V10l2.4 1.4" />);
+const CardIcon = () => icon(<path d="M5.5 3.5h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Zm2.2 9.2h4.6M7.7 10h4.6" />);
+const SpeakerOnIcon = () => icon(<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5Zm10-1.5a4.5 4.5 0 0 1 0 7" />);
+const SpeakerOffMenuIcon = () => icon(<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5Zm10.5.5 3.5 3m0-3-3.5 3" />);
 const SpeakerSmallIcon = () => icon(<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5Zm10-1.5a4.5 4.5 0 0 1 0 7" />);
 const ExpandIcon = () => icon(<path d="M11.5 4H16v4.5M16 4l-5 5M8.5 16H4v-4.5M4 16l5-5" />);
-/** Talk's animal switcher (R8): two animals trading places. */
-const SwitchAnimalsIcon = () => (
-    <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 7h11.5m0 0-3-3m3 3-3 3M16 13H4.5m0 0 3-3m-3 3 3 3" />
+/** Whether a touch began in something that keeps its own sideways drag: a field, a frame, or a row that scrolls across. */
+function startsInSideScroller(target: EventTarget | null, root: HTMLElement): boolean {
+    for (let element = target instanceof Element ? target : null; element && element !== root; element = element.parentElement) {
+        if (element.matches("input, textarea, select, iframe, [data-no-menu-swipe]")) return true;
+        if (element.scrollWidth > element.clientWidth + 1) {
+            const overflowX = window.getComputedStyle(element).overflowX;
+            if (overflowX === "auto" || overflowX === "scroll") return true;
+        }
+    }
+    return false;
+}
+
+/** How far right a swipe must go, anywhere on the chat, to pull the side menu out (as iOS: sideways scrollers keep their own drag). */
+const MENU_SWIPE_PX = 56;
+
+/** The root bar's round glass buttons (the ••• at the left, the speaker and New conversation at the right): icons over the thread, no bar. */
+const ROOT_ICON_BUTTON = "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white backdrop-blur-xl transition-colors hover:bg-white/15";
+
+/** New conversation (the owner, 2026-12-18): a page and a pen, its own button at the top right of the tab's root. */
+const NewConversationIcon = () => (
+    <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10.5 4H6A2 2 0 0 0 4 6v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9.5" />
+        <path d="m15.7 3.6-6.3 6.3-.6 2.7 2.7-.6 6.3-6.3a1.2 1.2 0 0 0 0-1.7l-.4-.4a1.2 1.2 0 0 0-1.7 0Z" />
     </svg>
 );
 const MenuIcon = () => (

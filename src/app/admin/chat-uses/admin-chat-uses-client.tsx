@@ -32,6 +32,11 @@ const NEXT_TYPES: Record<string, string> = {
     training: "Training (Warmup)",
     trial: "Your Trial",
     catch: "Catch one",
+    see: "A picture or film from the Ark",
+    lesson: "Its lesson explained",
+    domain: "How it works in an area of life",
+    chart: "One of its charts",
+    order: "A real order to give it (Ark)",
 };
 
 function pct(part: number, whole: number) {

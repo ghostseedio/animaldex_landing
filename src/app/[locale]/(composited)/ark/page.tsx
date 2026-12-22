@@ -104,7 +104,7 @@ import {arkPageSummary} from "@/lib/ark-page-summary";
  * The page stays dynamic for its query (`?focus=` cards, `?lang=`), but its render is cheap.
  */
 
-type Props = {params: {locale: string}; searchParams: {rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; logDays?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
+type Props = {params: {locale: string}; searchParams: {rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; guide?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; logDays?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
 
 type FixtureMode = "full" | "early" | "grow" | "sizes" | "micro" | "layers" | "herd1000" | "herd5" | "placeholder" | "eggs";
 
@@ -572,6 +572,7 @@ export default async function ArkPage({params, searchParams}: Props) {
             rigBase={rigOverride(searchParams)}
             focus={typeof searchParams.focus === "string" ? searchParams.focus.slice(0, 120) : null}
             follow={searchParams.follow === "1"}
+            guide={searchParams.guide === "1"}
             arrival={searchParams.arrival === "1"}
             island={searchParams.island === "wild" || searchParams.island === "town" ? searchParams.island : null}
             fixtureLife={fixtureLife}

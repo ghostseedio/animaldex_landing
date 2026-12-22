@@ -209,7 +209,10 @@ def _anthropic_key():
 # (daily.sh sets it), else session. Kling/ElevenLabs are not LLM steps and keep their own caps.
 SESSION_MODEL = os.environ.get("AC_SESSION_MODEL", "claude-opus-5-5")
 SESSION_EFFORT = os.environ.get("AC_SESSION_EFFORT", "high")
-CLAUDE_BIN = os.environ.get("AC_CLAUDE_BIN", "/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin/claude")
+# The CLI moved to ~/.local/bin on 2026-12-21 (native install); the old nvm path stays as a fallback.
+CLAUDE_BIN = os.environ.get("AC_CLAUDE_BIN") or next(
+    (p for p in ("/Users/lennybeadle/.local/bin/claude", "/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin/claude") if os.path.exists(p)),
+    "claude")
 _backend_logged = set()
 
 

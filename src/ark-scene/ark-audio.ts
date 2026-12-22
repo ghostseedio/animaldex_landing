@@ -114,6 +114,8 @@ const KEEP_BUFFERS = 28;
  * far below a bird's song at that distance, so the bed is lowered a little and ducks under each clear call). */
 export const BED_LEVEL = 0.4;
 const CALL_LEVEL = 0.9;
+/** The scene's level while a spoken conversation plays over it (DIALOGUE-VOICES: the animal sounds stay, under the voices). */
+export const SPEECH_UNDER = 0.3;
 /** The synthesised steps and splashes sit under the calls. */
 const FX_LEVEL = 0.7;
 
@@ -161,6 +163,8 @@ export class ArkAudio {
     private on = false;
     private hidden = false;
     private volume: number;
+    /** DIALOGUE-VOICES: a spoken conversation is playing over the scene: calls and beds sit under it. */
+    private underSpeech = false;
     private tier: ArkSoundTier;
     private readonly fetcher: NonNullable<ArkAudioOptions["fetch"]>;
     private readonly manifests = new Map<string, ArkSoundManifest | null>();
@@ -278,6 +282,13 @@ export class ArkAudio {
         if (!on) this.sleepSoon();
     }
 
+    /** DIALOGUE-VOICES (owner 2026-12-21: "keep the animal sounds"): lowers the whole scene (calls, beds, steps) under a spoken line. */
+    setUnderSpeech(under: boolean) {
+        if (this.underSpeech === under) return;
+        this.underSpeech = under;
+        this.applyMaster();
+    }
+
     setVolume(volume: number) {
         this.volume = Math.min(Math.max(Number.isFinite(volume) ? volume : 0.7, 0), 1);
         this.applyMaster();
@@ -303,7 +314,7 @@ export class ArkAudio {
 
     private applyMaster() {
         if (!this.ctx || !this.master) return;
-        const target = this.on && !this.hidden ? this.volume : 0;
+        const target = this.on && !this.hidden ? this.volume * (this.underSpeech ? SPEECH_UNDER : 1) : 0;
         const at = this.ctx.currentTime;
         this.master.gain.cancelScheduledValues?.(at);
         this.master.gain.setTargetAtTime(target, at, 0.12);

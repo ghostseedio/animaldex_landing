@@ -33,6 +33,11 @@ export type ArkTalkTarget = {
     own?: boolean;
     /** With `own`: the species ids the card may carry (the animal's own and its kind's), to find the card among the reader's. */
     speciesProfileIds?: string[];
+    /**
+     * GATHER-LIVE (owner 2026-12-21: "the group chat ui should open up on the right like normal chat does"): the reader's own animal
+     * gathering the animals near it, in this panel (`ark-gathering-sheet.tsx` docked). `captureId`: its card, when that is what is known.
+     */
+    gathering?: {captureId?: string | null};
 };
 
 /**
@@ -71,8 +76,19 @@ export function setArkTalkStage(next: ArkTalkStage | null) {
     emit();
 }
 
-export function openArkTalk(next: ArkTalkTarget) {
-    set(next);
+/**
+ * WEB-ARK-VOICE (owner 2026-12-21: "it should be default voice-voice mode when clicking talk"; "if animals are sleeping, they
+ * shouldn't allow talking"): the page's lazy speech host installs ONE hook (`ark-talk-voice.ts`, which carries all of it, so the
+ * page's first JavaScript, capped, carries none) that sees every Talk: it refuses an animal that sleeps (and says so), or starts
+ * voice mode inside the click (the call's sound made and the microphone asked for: browsers allow both only inside a gesture).
+ * It answers false to refuse the opening. (A chat closing is seen by the host, which watches the target.)
+ */
+export type ArkTalkHook = (target: ArkTalkTarget, voice: boolean) => boolean;
+/** (An object, not a setter: the page's first JavaScript is capped to the byte.) */
+export const arkTalkHook: {run: ArkTalkHook | null} = {run: null};
+
+export function openArkTalk(next: ArkTalkTarget, voice = true) {
+    if (!arkTalkHook.run || arkTalkHook.run(next, voice)) set(next);
 }
 
 export function closeArkTalk() {

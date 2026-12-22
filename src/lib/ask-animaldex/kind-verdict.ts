@@ -115,6 +115,8 @@ export type AskTurnRead = {
      * own object, kept as written. Only asked, and only ever present, when `AskKindVerdictInput.order` is set.
      */
     order?: Record<string, unknown>;
+    /** (the apps' lane ARK-AWARE) While a refusal is being negotiated: the read's `coax` (`ark-aware/negotiate.ts` coaxFrom), kept as written. Only with Orders asked. */
+    coax?: Record<string, unknown>;
     verdict: AskKindVerdict | null;
 };
 
@@ -183,6 +185,16 @@ export type AskKindVerdictOrder = {
     acts: string;
     /** The place ids an order may name. */
     places: readonly string[];
+    /**
+     * (the apps' lane SERVER-MENTIONS) The `@tags` of other animals the message mentions (`ark-orders/mentions.ts`; checked to be in the
+     * text). Absent or empty: the order lines are what they were, byte for byte.
+     */
+    mentions?: readonly string[];
+    /**
+     * (the apps' lane ARK-AWARE) Extra order lines: the animals on the person's screen (`ark-aware/seen.ts` seenReadLines) and an open
+     * negotiation (`negotiate.ts` coaxReadLines). Absent or empty: the order lines are what they were, byte for byte.
+     */
+    extra?: readonly string[];
 };
 
 /** Extra room the answer needs when it may carry an order (about 45 tokens at its word limits). */
@@ -351,7 +363,11 @@ export function askOrderPromptLines(order: AskKindVerdictOrder): string[] {
         "\"danger\": the predator's name or true if they warn of a danger, \"tone\": kind, neutral, harmful (it would hurt or",
         "endanger the animal) or testing (probing or joking)}. Questions, hellos and ideas are not orders: no \"order\" key.",
         `ACTS: ${clip(order.acts, 1400)}`,
-        `PLACES: ${order.places.join(", ")}`
+        `PLACES: ${order.places.join(", ")}`,
+        ...(order.mentions && order.mentions.length > 0
+            ? [`MENTIONS: ${order.mentions.join(", ")} (each one animal on the Ark: an order aimed at one puts its tag in "target"; a warning about one puts its tag in "danger")`]
+            : []),
+        ...(order.extra && order.extra.length > 0 ? order.extra : [])
     ];
 }
 
@@ -406,7 +422,8 @@ export function parseAskTurnRead(
     const order = options.order && raw.order && typeof raw.order === "object" && !Array.isArray(raw.order)
         ? {order: raw.order as Record<string, unknown>}
         : {};
-    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, ...order, verdict});
+    const coax = options.order && raw.coax && typeof raw.coax === "object" && !Array.isArray(raw.coax) ? {coax: raw.coax as Record<string, unknown>} : {};
+    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, ...order, ...coax, verdict});
     // Safety is decided per message, never inherited, and must be said.
     if (raw.safety !== false || kind === null || kind === "chat") return read(null);
     const field = (key: string, max: number) => (typeof raw[key] === "string" ? clip(raw[key] as string, max) : "");

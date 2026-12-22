@@ -6,7 +6,9 @@
  * may ask for longer, never for faster. It stops when the order and its replay are decided, backs off after a failed read,
  * waits for the network when offline, and remembers the last read per order (so a remount, or a reload with no
  * connection, draws the card as it was). A card only moves forward: a read older than what is shown (a lower `seq`) is
- * ignored. It never gives up silently: ten minutes open is "Still on it".
+ * ignored. It never gives up silently: ten minutes open is "Still on it". While the card shows the beat it is doing now
+ * (`order.live`) it stays at 3 s, and a settled order whose outcome photo is being taken is read every 5 s (lane ORDER-EXPERIENCE,
+ * ORDER-ETA). `poke` reads at once (after the bell's tap).
  */
 
 import {useCallback, useEffect, useRef, useState} from "react";
@@ -77,7 +79,7 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
     /** The card is on screen. */
     active: boolean;
     now?: () => number;
-}): {card: ArkOrderCard; net: OrderNet; retry: () => void} {
+}): {card: ArkOrderCard; net: OrderNet; retry: () => void; poke: () => void} {
     const [card, setCard] = useState<ArkOrderCard>(() => {
         const last = typeof window === "undefined" ? null : cachedOrder(initial.order.orderId);
         return last && isNewerOrderCard(initial, last) ? last : initial;
@@ -94,6 +96,9 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
         failures.current = 0;
         setTick((n) => n + 1);
     }, []);
+    /** Reads again at once (set while the watch runs). */
+    const wakeNow = useRef<(() => void) | null>(null);
+    const poke = useCallback(() => wakeNow.current?.(), []);
 
     useEffect(() => {
         if (!read || !active) return undefined;
@@ -118,6 +123,8 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
                 sinceOrderMs: sinceOrder(),
                 settled,
                 replay: current.result?.replay?.state ?? null,
+                live: current.state === "on_it" && Boolean(current.order.live),
+                photo: current.result?.photo?.state ?? null,
                 sinceSettledMs: settled && settledAt.current !== null ? now() - settledAt.current : 0
             };
         };
@@ -163,6 +170,7 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
             if (timer) clearTimeout(timer);
             run();
         };
+        wakeNow.current = wake;
         const onVisible = () => {
             if (!document.hidden) wake();
         };
@@ -172,6 +180,7 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
         window.addEventListener("offline", onOffline);
         return () => {
             cancelled = true;
+            wakeNow.current = null;
             if (timer) clearTimeout(timer);
             document.removeEventListener("visibilitychange", onVisible);
             window.removeEventListener("online", wake);
@@ -179,5 +188,5 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
         };
     }, [read, active, tick, now]);
 
-    return {card, net, retry};
+    return {card, net, retry, poke};
 }

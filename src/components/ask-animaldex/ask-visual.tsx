@@ -10,13 +10,16 @@
  * line pointing into it. A loop and an image are the chat animal's own
  * (`animal-chat-blocks.tsx`): its kind doing it, its Power's icon or another
  * species' art, drawn only where the chat supplies the animal. A snap is its
- * real still from the shared Ark, read by its id.
+ * real still from the shared Ark, read by its id. A datachart is one of its real
+ * charts (the server filled the numbers); an around block is the radar of who
+ * lives around it or its day, read from the Ark.
  */
 
 import Image from "next/image";
 import {askVisualSpokenSummary, type AskVisual} from "@/lib/ask-animaldex/visuals";
 import AskVisualChart from "@/components/ask-animaldex/ask-visual-chart";
-import {AnimalChatImageBlock, AnimalChatLoopBlock, AnimalChatSnapBlock} from "@/components/ask-animaldex/animal-chat-blocks";
+import {AnimalChatAroundBlock, AnimalChatImageBlock, AnimalChatLoopBlock, AnimalChatSnapBlock} from "@/components/ask-animaldex/animal-chat-blocks";
+import AnimalChatDataChart from "@/components/ask-animaldex/animal-chat-data-chart";
 
 function VisualFrame({title, summary, children}: {
     title: string | null;
@@ -189,5 +192,9 @@ export default function AskVisualView({visual, photoUrl, photoAlt}: {
             return <AnimalChatImageBlock spec={visual.spec} />;
         case "snap":
             return <AnimalChatSnapBlock spec={visual.spec} />;
+        case "datachart":
+            return <AnimalChatDataChart chart={visual.chart} />;
+        case "around":
+            return <AnimalChatAroundBlock spec={visual.spec} />;
     }
 }

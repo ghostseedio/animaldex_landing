@@ -42,6 +42,10 @@ export type CallCopy = {
     dictationDenied: string;
     dictationFailed: string;
     transcribing: string;
+    /** WEB-ARK-VOICE: voice mode's way out to the keyboard ("Type instead"), and why it is offered when the microphone is off. */
+    typeInstead: string;
+    /** The microphone is off for this site: the call stops and the text bar takes over (names the animal). */
+    micOffTypeNote: string;
 };
 
 const EN: CallCopy = {
@@ -76,7 +80,9 @@ const EN: CallCopy = {
     dictationPrimer: "Let {name} hear you: AnimalDex uses speech recognition to turn your voice into text.",
     dictationDenied: "The microphone is off for this site. Turn it on in your browser's site settings to dictate.",
     dictationFailed: "Couldn't hear that. Try again.",
-    transcribing: "Turning your words into text…"
+    transcribing: "Turning your words into text…",
+    typeInstead: "Type instead",
+    micOffTypeNote: "The microphone is off for this site, so voice mode can't hear you. You can type to {animal} instead."
 };
 
 const ID: CallCopy = {
@@ -111,11 +117,29 @@ const ID: CallCopy = {
     dictationPrimer: "Biarkan {name} mendengarmu: AnimalDex memakai pengenalan suara untuk mengubah suaramu menjadi teks.",
     dictationDenied: "Mikrofon mati untuk situs ini. Nyalakan di pengaturan situs browsermu untuk mendikte.",
     dictationFailed: "Suaramu tidak terdengar. Coba lagi.",
-    transcribing: "Mengubah kata-katamu menjadi teks…"
+    transcribing: "Mengubah kata-katamu menjadi teks…",
+    typeInstead: "Ketik saja",
+    micOffTypeNote: "Mikrofon mati untuk situs ini, jadi mode suara tidak bisa mendengarmu. Kamu bisa mengetik ke {animal}."
 };
 
 export function callCopy(locale: string): CallCopy {
     return locale.toLowerCase().startsWith("id") ? ID : EN;
+}
+
+/**
+ * The call's words for a reader of any of the Ark's 45 languages (WEB-ARK-VOICE): the site's own two (`callCopy`) with the Ark's
+ * locale file's `ark.bubbles.call` laid over them, key by key (the apps' call strings, from the iOS catalog, where the app
+ * has them). A key the locale lacks stays in English (Indonesian for Indonesian).
+ */
+export function callCopyWith(locale: string, own: Partial<CallCopy> | null | undefined): CallCopy {
+    const base = callCopy(locale);
+    if (!own || typeof own !== "object") return base;
+    const out: CallCopy = {...base};
+    for (const key of Object.keys(base) as Array<keyof CallCopy>) {
+        const value = own[key];
+        if (typeof value === "string" && value.trim()) out[key] = value;
+    }
+    return out;
 }
 
 /** The recognizer's language for the site's locale: the reader's own English where they read in English. */

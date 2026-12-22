@@ -853,10 +853,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md" data-ark-steer-card="">
                         <span className="flex items-center gap-1.5">
                             <span className="font-semibold">{steering.name}</span>
-                            <span className="bg-amber-300/90 px-1 text-[9.5px] font-bold uppercase tracking-wide text-black" title={PRACTICE_NOTE} data-ark-practice-tag="">
-                                Practice
-                            </span>
-                            <button type="button" className="pointer-events-auto ml-auto flex h-5 w-5 items-center justify-center border border-white/25 text-[11px] font-bold text-white/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label="Player controls" aria-expanded={help} onClick={() => setHelp((now) => !now)} data-testid="ark-steer-help">
+                            {/* (GUIDE-MERGE: no Practice tag here: guide mode's bar has the "Practice · doesn't count" toggle.) */}
+                            <button type="button" className="pointer-events-auto ml-auto flex h-5 w-5 items-center justify-center border border-white/25 text-[11px] font-bold text-white/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label={HUD_WORDS.panel.controls} aria-expanded={help} onClick={() => setHelp((now) => !now)} data-testid="ark-steer-help">
                                 ?
                             </button>
                         </span>
@@ -909,16 +907,16 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         })()}
                         {touch && jumps && !hud?.aloft && !hud?.water ? (
                             <button type="button" className={`${chip} bg-white/25`} onClick={() => (jumpPressed.current = true)}>
-                                Jump
+                                {HUD_WORDS.buttons.jump}
                             </button>
                         ) : null}
                         {touch && hud?.canFly ? (
                             <button type="button" className={`${chip} bg-sky-400/40`} onClick={() => (flyPressed.current = true)}>
-                                {hud.aloft ? "Land" : "Fly"}
+                                {hud.aloft ? HUD_WORDS.buttons.land : HUD_WORDS.buttons.takeoff}
                             </button>
                         ) : null}
                         {touch && (hud?.water || hud?.aloft)
-                            ? ([["Up", 1], ["Down", -1]] as const).map(([label, way]) => (
+                            ? ([[HUD_WORDS.buttons.up, 1], [HUD_WORDS.buttons.down, -1]] as const).map(([label, way]) => (
                                   <button key={label} type="button" className={`${chip} bg-sky-400/40`} onPointerDown={() => (depthHeld.current = way)} onPointerUp={() => (depthHeld.current = 0)} onPointerCancel={() => (depthHeld.current = 0)} onPointerLeave={() => (depthHeld.current = 0)}>
                                       {label}
                                   </button>
@@ -926,7 +924,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             : null}
                         {touch ? (
                             <button type="button" className={`${chip} bg-white/25`} onPointerDown={() => (runHeld.current = true)} onPointerUp={() => (runHeld.current = false)} onPointerCancel={() => (runHeld.current = false)} onPointerLeave={() => (runHeld.current = false)}>
-                                Run
+                                {HUD_WORDS.buttons.run}
                             </button>
                         ) : null}
                     </div>
@@ -937,7 +935,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             onPointerMove={stickMove}
                             onPointerUp={stickUp}
                             onPointerCancel={stickUp}
-                            aria-label="Steering stick"
+                            aria-label={HUD_WORDS.stick}
                         >
                             <span className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/80 shadow" style={{transform: `translate(calc(-50% + ${knob?.x ?? 0}px), calc(-50% + ${knob?.y ?? 0}px))`}} />
                         </div>
@@ -952,26 +950,22 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 // (A newcomer owning nothing has no launcher: the owner, 12-05, UI clean-up: "Try steering" removed, the card's
                 // "Steer" is the way in. Its toast (why that one can't be steered) still shows at the bottom middle.)
                 <div className={trialFirst ? TRIAL_SPOT : "absolute left-3 top-40 flex flex-col items-start gap-2"}>
-                    {trialFirst ? null : (
-                        <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open} data-testid="ark-practice-launcher">
-                            {open ? "Close" : "Practice"}
-                        </button>
-                    )}
+                    {/* (GUIDE-MERGE, owner 2026-12-19: no Practice launcher: the card's one "Guide {name}" is the way in, its practice a toggle there.) */}
                     {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
                     {open ? (
                         <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
                             {trial && !animals.length ? (
-                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Try steering any animal near you. Only you see it: nothing is sent or recorded.</p>
+                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">{HUD_WORDS.panel.tryAny}</p>
                             ) : (
-                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Practice: steer one of your animals. Nothing here affects the shared Ark.</p>
+                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">{HUD_WORDS.panel.mine}</p>
                             )}
-                            {trial && !animals.length ? null : <p className="px-2 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-white/60">Yours</p>}
-                            {choices.length && choices.every((c) => c.reason) ? <p className="px-2 pb-2 text-[12px] text-amber-200">None of yours can be steered right now: each one says why. Tap one off screen to fly to it.</p> : null}
+                            {trial && !animals.length ? null : <p className="px-2 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-white/60">{HUD_WORDS.panel.yours}</p>}
+                            {choices.length && choices.every((c) => c.reason) ? <p className="px-2 pb-2 text-[12px] text-amber-200">{HUD_WORDS.panel.noneNow}</p> : null}
                             {choices.map((c) => (
                                 <ChoiceRow key={c.id} c={c} onChoose={choose} />
                             ))}
-                            <p className="px-2 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-white/60">Nearby</p>
-                            {nearby.length ? nearby.map((c) => <ChoiceRow key={c.id} c={c} onChoose={choose} />) : <p className="px-2 pb-1 text-[12px] text-white/70">No land animals drawn near the camera: move closer to some.</p>}
+                            <p className="px-2 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-white/60">{HUD_WORDS.panel.nearby}</p>
+                            {nearby.length ? nearby.map((c) => <ChoiceRow key={c.id} c={c} onChoose={choose} />) : <p className="px-2 pb-1 text-[12px] text-white/70">{HUD_WORDS.panel.noneNear}</p>}
                         </div>
                     ) : null}
                 </div>

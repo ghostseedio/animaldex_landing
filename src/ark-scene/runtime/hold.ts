@@ -23,6 +23,8 @@
  * `userData.arkNoHold` on it or on one of its parents (the talking model, which stands in for the animal's own).
  */
 
+import {programState} from "@/ark-scene/runtime/load";
+
 /** An object (or a parent of it, four up at most) that must be drawn the frame it is shown. */
 function noHold(object: object): boolean {
     let at = object as {userData?: {arkNoHold?: boolean}; parent?: object | null} | null | undefined;
@@ -109,11 +111,16 @@ export class ShaderHold {
         const program = this.renderer.properties.get(material)?.currentProgram ?? null;
         const held = this.holding.get(material);
         if (program) {
-            let ready = true;
-            try {
-                ready = typeof program.isReady !== "function" || program.isReady() === true;
-            } catch {
-                ready = true;
+            // (ARK-SLOW-3: what a warm-up knows first, `programState`: asking a program that a warm-up still waits for is
+            // a round trip that waits behind its compiles.)
+            const known = programState(program);
+            let ready = known === "ready";
+            if (known === null) {
+                try {
+                    ready = typeof program.isReady !== "function" || program.isReady() === true;
+                } catch {
+                    ready = true;
+                }
             }
             if (ready) {
                 // (One held material a frame: its first draw reads the whole program back from the driver, uniform by

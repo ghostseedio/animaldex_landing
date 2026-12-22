@@ -9,14 +9,9 @@ import {FIRST_TOUCH_COOKIE} from "@/lib/first-touch";
 import {AUTH_EVENT_COOKIE, AUTH_EVENT_COOKIE_OPTIONS, authEventFor, authMethodFromProvider, serializeAuthEvent} from "@/lib/auth-analytics";
 import {recordWebFunnelSignup} from "@/lib/web-funnel-server";
 import {isSignupFromTermsScreen, parseSignupTermsCookie, recordSignupTermsWithin, SIGNUP_TERMS_COOKIE} from "@/lib/signup-terms";
+import {sanitizeNextPath} from "@/lib/safe-next-path";
 
 export const dynamic = "force-dynamic";
-
-function sanitizeNextPath(value: string | null) {
-    if (!value || !value.startsWith("/") || value.startsWith("//")) return "/app";
-    if (value.startsWith("/api/") || value.startsWith("/auth/")) return "/app";
-    return value;
-}
 
 function accountPathFor(nextPath: string) {
     const locale = nextPath.match(/^\/(en|id)(?:\/|$)/)?.[1];

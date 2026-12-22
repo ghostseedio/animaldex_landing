@@ -127,7 +127,7 @@ export class SeaCavesView {
     #ifdef FOG_EXP2
         float caveFog = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
     #else
-        float caveFog = smoothstep(fogNear, fogFar, vFogDepth);
+        float caveFog = fogNear < 0.0 ? 1.0 - exp(-fogNear * fogNear * vFogDepth * vFogDepth) : smoothstep(fogNear, fogFar, vFogDepth); // (ARK-SLOW 12-21: under-fog.ts)
     #endif
     #ifdef USE_COLOR_ALPHA
         caveFog *= vColor.a;

@@ -5,7 +5,7 @@
  * kick and a buffalo's horn hook at a threat, a stag's antler push and a stallion's rearing strike in a contest, a
  * python's coil strike and a monitor's tail whip, a crocodile's death roll with its catch.
  *
- * Behind the scene switch (`fmove-pick.ts` arkFmovesOn, default off): the scene imports this only when it is on. Lazy:
+ * Behind the scene switch (`fmove-pick.ts` arkFmovesOn, default ON since 2026-12-19, `?fmoves=0` turns it off): the scene imports this only when it is on. Lazy:
  * the list when an attack beat is first played near the camera, then a species' bin on its first such beat. Appended to
  * the rig (`RigLibrary.addFmoveClips`) only on the very rig file the clips were converted for (its set and version, the
  * same bones); otherwise, and while anything is missing, the beat plays as today.

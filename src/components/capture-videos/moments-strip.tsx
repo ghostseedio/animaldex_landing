@@ -3,6 +3,7 @@
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {createPortal} from "react-dom";
 import Link from "@/app/[locale]/_components/link";
+import ClipCaptions from "@/components/ark-moments/clip-captions-lazy";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {isArkPro, onArkProChange, readArkPro} from "@/ark-scene/pro-gate";
@@ -185,15 +186,16 @@ export default function MomentsStrip({captureId, className = "", onLessonWatched
                 })}
             </ul>
             {openedProof ? <ProofOverlay proof={openedProof} words={words} locale={locale} onClose={closeProof} onExpired={refresh} /> : null}
-            {opened && open ? <MomentsOverlay video={opened} access={open.access} words={words} onClose={close} onExpired={refresh} onLessonWatched={onLessonWatched} /> : null}
+            {opened && open ? <MomentsOverlay video={opened} access={open.access} words={words} locale={locale} onClose={close} onExpired={refresh} onLessonWatched={onLessonWatched} /> : null}
         </section>
     );
 }
 
-function MomentsOverlay({video, access, words, onClose, onExpired, onLessonWatched}: {
+function MomentsOverlay({video, access, words, locale, onClose, onExpired, onLessonWatched}: {
     video: CaptureVideo;
     access: CaptureVideoAccess;
     words: ArkMomentsWords;
+    locale: string;
     onClose: () => void;
     onExpired: () => void;
     onLessonWatched?: () => void;
@@ -275,30 +277,34 @@ function MomentsOverlay({video, access, words, onClose, onExpired, onLessonWatch
                         </div>
                     </div>
                 ) : (
-                    <video
-                        key={video.playUrl}
-                        src={video.playUrl}
-                        poster={video.posterUrl ?? undefined}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="max-h-[62vh] w-full rounded-2xl bg-black object-contain"
-                        data-testid="moments-video"
-                        onTimeUpdate={(event) => {
-                            // The card's lesson video played to 80 %: `watched_lesson_video` (once; the server also keeps it once).
-                            if (video.kind !== "lesson" || watchedRef.current || !onLessonWatched) return;
-                            const element = event.currentTarget;
-                            if (!videoWatchedEnough(element.currentTime, element.duration)) return;
-                            watchedRef.current = true;
-                            onLessonWatched();
-                        }}
-                        onError={() => {
-                            // A signed URL (a lesson or uploaded video) can run out while the page stays open: read again, once.
-                            if (expiredOnce.current) return;
-                            expiredOnce.current = true;
-                            onExpired();
-                        }}
-                    />
+                    <div className="relative">
+                        <video
+                            key={video.playUrl}
+                            src={video.playUrl}
+                            poster={video.posterUrl ?? undefined}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="max-h-[62vh] w-full rounded-2xl bg-black object-contain"
+                            data-testid="moments-video"
+                            onTimeUpdate={(event) => {
+                                // The card's lesson video played to 80 %: `watched_lesson_video` (once; the server also keeps it once).
+                                if (video.kind !== "lesson" || watchedRef.current || !onLessonWatched) return;
+                                const element = event.currentTarget;
+                                if (!videoWatchedEnough(element.currentTime, element.duration)) return;
+                                watchedRef.current = true;
+                                onLessonWatched();
+                            }}
+                            onError={() => {
+                                // A signed URL (a lesson or uploaded video) can run out while the page stays open: read again, once.
+                                if (expiredOnce.current) return;
+                                expiredOnce.current = true;
+                                onExpired();
+                            }}
+                        />
+                        {/* CLIP-CAPTIONS-UI: a voiced Ark clip's captions (nothing for a clip without caption files). */}
+                        {video.kind === "moment" || video.kind === "story" ? <ClipCaptions key={video.playUrl} videoUrl={video.playUrl} locale={locale} /> : null}
+                    </div>
                 )}
                 <div className="min-w-0 px-1">
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">{captureVideoKindLabel(video.kind, words)}</p>

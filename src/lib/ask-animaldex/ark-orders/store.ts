@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 9eccc6afa). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit df2502311). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -188,6 +188,54 @@ export async function putOrder(
   } catch (error) {
     console.warn("order put unavailable", error instanceof Error ? error.message : String(error));
     return { ok: false, code: "error", reason: "exception" };
+  }
+}
+
+/// (lane ORDER-EXPERIENCE) What the animal was like and what was around it when it was asked: the judge's own read, kept beside the
+/// order so its card can say "Right now: a lion is near · I'm tired today" and speak in its own temperament. No user id, no words.
+export type OrderMoment = {
+  temper: "bold" | "steady" | "shy";
+  energy: "fresh" | "tired" | "spent";
+  hungry: boolean;
+  hunters_here: boolean;
+  danger: string[];
+  group_n: number;
+};
+
+/// The temperament band from the engine's boldness (ark-will/hash.ts temperamentOf, the scene's own): about one in five each way.
+export function temperBand(bold: number): OrderMoment["temper"] {
+  return bold > 0.33 ? "bold" : bold < -0.33 ? "shy" : "steady";
+}
+
+/// Writes the order's moment (ark_order_moment_put_v1; the database keeps it only while ark_order_story is on for this person and
+/// answers `off` otherwise). Best effort: never throws, never blocks longer than `timeoutMs`.
+/// True when the database kept it (the story switch is on for this person): the turn may then let the animal's temperament show.
+export async function putOrderMoment(
+  admin: OrdersAdmin,
+  params: { userId: string; captureId: string; requestId: string; moment: OrderMoment },
+  timeoutMs = 600,
+): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(admin.rpc("ark_order_moment_put_v1", {
+        p_user: params.userId,
+        p_capture: params.captureId,
+        p_request: params.requestId,
+        p_moment: params.moment,
+      })).then((answer) => {
+        if (answer?.error) console.warn("ark_order_moment_put_v1 failed", answer.error.message);
+        return (answer?.data as { ok?: unknown } | null)?.ok === true;
+      }),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      }),
+    ]);
+  } catch (error) {
+    console.warn("order moment unavailable", error instanceof Error ? error.message : String(error));
+    return false;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

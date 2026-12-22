@@ -175,7 +175,7 @@ export function ArkCircleLink({card, onOpen}: {
 }) {
     const open = card.actions.find((action) => action.type === "open_circle");
     return (
-        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2.5" style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14}} data-testid="circle-card">
+        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2.5" style={{borderRadius: "var(--r-inline)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14}} data-testid="circle-card">
             <p className="m-0 text-[13px] font-semibold leading-5 text-white">{card.title}</p>
             {card.faces.length ? (
                 <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">

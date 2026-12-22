@@ -15,6 +15,8 @@
 
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import type {MentionChoices} from "@/lib/ark-mention-choices";
+import type {AwareDone, AwareLessonKind, AwareQuizWords, AwareWindow} from "@/lib/ark-aware";
 import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {storedArkCards} from "@/lib/ark-cards/decode";
 
@@ -62,7 +64,7 @@ export type AskMessage = {
     animalMessageId?: string;
     /**
      * 3.4 Companions C5: a message about its real Ark life (`ark_story`) or its last one (`ark_farewell`); its animal and
-     * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`).
+     * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`). Also `ark_peril` (a danger) and `ark_post` (a note a friend's animal carried).
      */
     arkMessage?: AskArkMessage;
     /**
@@ -72,6 +74,17 @@ export type AskMessage = {
      * like the apps' disk cache keeps it.
      */
     next?: AskNext;
+    /**
+     * SHOWCASE (2026-12-19): what the animal could do about the animal they @mentioned alone (`done.mention_choices`,
+     * `ark-mention-choices.ts`): one row under the newest finished reply, gone once a choice is tapped. Not kept past the page.
+     */
+    mentionChoices?: MentionChoices;
+    /**
+     * ARK-AWARE (the apps' lane ARK-AWARE, SPEC `~/AnimalDex-work/ark-aware/SPEC.md`): the chips under this reply (`done.aware`: which animal
+     * on screen, "lead me closer", a counter-offer) or under the animal's own line (`line`: it spoke up by itself). One row under the newest
+     * finished message, gone once a chip is used or the person moves on. Not kept past the page.
+     */
+    aware?: AskAwareRow;
     /** Animal Bond: the intent the animal offered here, and what became of it (`intent-chip.ts`). */
     intentChip?: AskIntentChip;
     /**
@@ -111,6 +124,11 @@ export type AskMessage = {
     warmup?: AskWarmupItem;
 };
 
+/** ARK-AWARE: the row of chips under a message; `line` when the animal said it unprompted (its topic, for Skip; a lesson's words). */
+export type AskAwareRow = AwareDone & {
+    line?: {id: string; topic: string; lesson?: AwareLessonKind; quizWords?: AwareQuizWords; insist?: string; window?: AwareWindow};
+};
+
 /** One Warmup question in the thread (iOS `AnimalWarmupItem`). */
 export type AskWarmupItem = {
     /** The reply that offered it: one run per offer. */
@@ -132,7 +150,9 @@ export type AskWarmupItem = {
 };
 
 /** Why a reply failed, when it was not the day's limit. */
-export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic";
+export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic"
+    // VOICE-CONTROL (2026-12-22): its Ark animal is asleep (the server's 409 `animal_asleep`): the reply's text is the Ark's own word for it.
+    | "asleep";
 
 /** The three answers to a check-in: done, not now, or stop asking. */
 export type AskFollowUpResolution = "done" | "not_now" | "stopped";
@@ -174,11 +194,12 @@ export function askThreadKey(subject: {scope: "species" | "general"; slug?: stri
     return "general";
 }
 
-export type AskArkMessage = {kind: "ark_story" | "ark_farewell"};
+/** `ark_post` (ANIMAL-POST): a note a friend's animal carried to this chat; its friend and actions are read by its `animalMessageId` (`ark_animal_post_meta_v1`). */
+export type AskArkMessage = {kind: "ark_story" | "ark_farewell" | "ark_peril" | "ark_post"};
 
 function arkMessageField(raw: unknown): Pick<AskMessage, "arkMessage"> {
     const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell")) return {};
+    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell" && row.kind !== "ark_peril" && row.kind !== "ark_post")) return {};
     return {arkMessage: {kind: row.kind}};
 }
 

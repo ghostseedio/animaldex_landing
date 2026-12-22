@@ -5,7 +5,7 @@ import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {healHeart} from "@/components/debates/use-debates";
-import {ARK_HEARTS_MAX, arkCanRestoreHeart, arkLivesText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
+import {ARK_HEARTS_MAX, arkCanRestoreHeart, arkLivesRowText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import {fillArkWords} from "@/lib/ark-words";
 import {ArkHeartIcons} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
 import {useArkLifeKnown} from "@/lib/ark-life-known";
@@ -61,12 +61,14 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
                         <>
                             <ArkHeartIcons hearts={entry.hearts} />
                             <span className="sr-only">{fillArkWords(words.label, {n: entry.hearts})}</span>
-                            <span className="font-semibold text-ink-100">{arkLivesText(entry.hearts, words, locale)}</span>
+                            <span className="font-semibold text-ink-100" data-testid="ark-card-lives-text">{arkLivesRowText(entry, words, locale)}</span>
                         </>
                     )}
                     {entry.status === "recovering" ? (
                         <span data-testid="ark-card-recovering" className="rounded-full bg-[#2a3350] px-2 py-0.5 text-[11.5px] font-semibold text-[#c9d6ff]">{arkRecoveringText(entry, now, words, locale)}</span>
                     ) : null}
+                    {/* (On the owner's own card the hearts are in the header: its last-life line follows the chip here.) */}
+                    {heartsInHeader && entry.status === "recovering" && entry.hearts <= 0 ? <span className="font-semibold text-ink-100" data-testid="ark-card-lives-text">{words.lastUsed}</span> : null}
                 </p>
             ) : null}
             {canRestore ? (

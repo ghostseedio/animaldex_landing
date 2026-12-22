@@ -15,9 +15,18 @@ import {zoneCapacities} from "@/ark-scene/map/capacity";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkWorldDataCachePut, arkWorldDataEncode, arkWorldDataFile, arkWorldDataVersion, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
 import {scheduleSamplerPoints, worldSampler} from "@/ark-scene/world-sampler";
-import {navCellsNow} from "@/ark-scene/behaviour-nav";
+import {navCellsNow, navGridBuild, primeNavCells} from "@/ark-scene/behaviour-nav";
+import {wildJungle} from "@/ark-scene/islands/wild/jungle";
+import {arkWildWorld} from "@/ark-scene/world";
 
-type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string; scheduleSampler?: boolean; cacheWorldData?: boolean};
+/**
+ * `withSchedule` (ARK-SLOW 12-20): the schedule world first, in this same worker, then the places. Before, a second
+ * instance (`scheduleSampler`) built the behaviour sampler and its walk grid for the page while this one built the very
+ * same world again for placement's walk mask (with no world data file: every Apple Silicon, Android and iOS visitor):
+ * two whole builds at once, a phone's cores shared with the page. Now it is built once: the points, then the cells, then
+ * the places, placement asking the grid already made from those cells.
+ */
+type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string; scheduleSampler?: boolean; withSchedule?: boolean; cacheWorldData?: boolean};
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<Job>) => void) | null; postMessage: (data: unknown) => void; location: {href: string}};
 
@@ -37,26 +46,40 @@ scope.onmessage = async (event) => {
     let primed = worldData.get(islands);
     if (!primed) worldData.set(islands, (primed = loadArkWorldData(scope.location.href)));
     const data = await primed;
-    if (event.data.scheduleSampler === true) {
+    if (event.data.scheduleSampler === true || event.data.withSchedule === true) {
         // PERF 12-05: a second instance asked beside the places one for the behaviour sampler's points alone
         // (`world-sampler.ts` scheduleSamplerPoints), for the page's schedule world, which then makes none of them.
         // Then the wild walk grid's cells for that sampler (`behaviour-nav.ts` navCellsNow): a second message, its arrays moved.
+        const alone = event.data.scheduleSampler === true;
         let began = Date.now();
+        let pointsOk = true;
         try {
-            scope.postMessage({scheduleSamplerPoints: scheduleSamplerPoints(), ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}});
+            const points = scheduleSamplerPoints();
+            // (ARK-SLOW: and the jungle the sampler was just built from, for the page's own builds: same engine, same
+            // numbers, as the world data file's; ~1.5 s of an M3's main thread, several of a phone's, in one piece.)
+            scope.postMessage({scheduleSamplerPoints: points, ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}, ...(alone || !arkWildWorld() ? {} : {jungle: wildJungle()})});
         } catch (error) {
             scope.postMessage({scheduleSamplerPoints: null, error: String(error), ms: Date.now() - began});
-            return;
+            pointsOk = false;
         }
-        began = Date.now();
-        try {
-            const cells = navCellsNow(worldSampler());
-            const moved = [cells.walk.buffer, cells.steep.buffer, cells.depth.buffer, cells.height.buffer, ...(cells.clear ? [cells.clear.buffer] : [])];
-            (scope.postMessage as (data: unknown, transfer: Transferable[]) => void)({navCells: cells, ms: Date.now() - began}, moved);
-        } catch (error) {
-            scope.postMessage({navCells: null, error: String(error), ms: Date.now() - began});
+        if (pointsOk) {
+            began = Date.now();
+            try {
+                const sampler = worldSampler();
+                const cells = navCellsNow(sampler);
+                // (With the places to come: the grid placement asks is made here from a copy of these very cells, as the
+                // page makes its own from them, `navGridBuild`; the originals are moved to the page.)
+                if (!alone) {
+                    primeNavCells(structuredClone(cells));
+                    navGridBuild(sampler).run();
+                }
+                const moved = [cells.walk.buffer, cells.steep.buffer, cells.depth.buffer, cells.height.buffer, ...(cells.clear ? [cells.clear.buffer] : [])];
+                (scope.postMessage as (data: unknown, transfer: Transferable[]) => void)({navCells: cells, ms: Date.now() - began}, moved);
+            } catch (error) {
+                scope.postMessage({navCells: null, error: String(error), ms: Date.now() - began});
+            }
         }
-        return;
+        if (alone) return;
     }
     const started = Date.now();
     const places = Array.from(placeAnimals(event.data.animals).entries());

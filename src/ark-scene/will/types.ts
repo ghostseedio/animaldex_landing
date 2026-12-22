@@ -141,7 +141,11 @@ export interface SpeciesRow {
 /** How the user spoke (the turn read's judgement of intent). */
 export type Tone = "kind" | "neutral" | "harmful" | "testing";
 
-export type MovementAct = "go_to" | "go_to_biome" | "follow_group" | "stay" | "come" | "explore" | "wander_off";
+/**
+ * `follow` (lane SERVER-MENTIONS, 2026-12-18): follow ANOTHER animal, a mentioned individual ("follow @Duck"). A switched act: listed for
+ * the parse only when the message carries a mention (vocab.ts VocabularyOptions.mentions), so every prompt without one is unchanged.
+ */
+export type MovementAct = "go_to" | "go_to_biome" | "follow_group" | "stay" | "come" | "explore" | "wander_off" | "follow";
 /** Moving by its own body's means (capability from its locomotion flags). */
 export type LocomotionAct = "run" | "climb" | "swim" | "fly" | "dig" | "dive";
 export type StateAct = "rest" | "sleep" | "hide" | "flee" | "eat" | "drink" | "groom" | "call" | "look_out";
@@ -191,8 +195,30 @@ export interface Order {
   target_kind?: string;
   /** The target's species row (the caller fills it: speciesRow(target_kind)); risk uses it when present. */
   target?: SpeciesRow;
+  /**
+   * (lane SERVER-MENTIONS, 2026-12-18; CONTRACT-MENTIONS.md) The order is aimed at ONE individual: a `@mention` the server resolved from
+   * the card the person picked (voyage_animals.id, never a user or card id). The caller has already checked it is on the Ark, alive and
+   * on the asker's island (an unreachable one makes no order at all); `target` is then that individual's kind. Absent: as before (a
+   * kind, "the nearest of that kind").
+   */
+  target_animal_id?: string;
+  /** With target_animal_id: the individual lives in the asker's own zone right now (false: elsewhere in its region). */
+  target_near?: boolean;
+  /**
+   * (lane ORDER-DISTANCE, 2026-12-19; `order_reach`) With target_animal_id: the real distance on the Ark (ark-orders/reach.ts): `ok` within
+   * its reach in an order's window (it travels there first), `walk_m` the walk. Present: it replaces target_near's zone rule and the
+   * kinds' region rule for this individual. Absent: as before.
+   */
+  target_reach?: { ok: boolean; walk_m: number; reach_m: number; distance_m: number };
   claim?: DangerClaim;
   tone: Tone;
+  /**
+   * (lane ARK-AWARE, 2026-12-19) The person talked it round after it declined (ark-aware/negotiate.ts coaxNudge): `boost` 0..0.3 on its
+   * appeal; `guided` (they offered to guide it round a danger) lowers how risky it SEES it (R̂ × 0.75) while the real risk R is below 0.6.
+   * Never touches a hard limit (cannot, the measured reach, its body): those are decided before appeal. Not in the draw's hash (the same
+   * order the same day keeps its draw: only its willingness moved). Absent: as before.
+   */
+  coax?: { boost: number; guided?: boolean; kind?: "reason" | "encouragement" | "promise" };
 }
 
 // ------------------------------------------------------------------------------------------------------- the animal now
@@ -338,7 +364,10 @@ export type RefuseReason =
   | "not_interested"
   | "doesnt_trust" // T < 0.35
   | "not_again" // a warning from a user it no longer believes
-  | "no_such_danger"; // a warning about a kind that could not meet or hurt it here (a lion to a goldfish)
+  | "no_such_danger" // a warning about a kind that could not meet or hurt it here (a lion to a goldfish)
+  | "not_its_prey" // (lane SERVER-MENTIONS) hunt / chase a mentioned animal its kind does not eat
+  | "too_far_away" // (lane SERVER-MENTIONS) the mentioned animal lives in another part of its land: it would have to travel first
+  | "too_far_to_reach"; // (lane ORDER-DISTANCE) measured: farther than it can travel in an order's window
 
 export type PartialReason =
   | "dizzy" // spin / roll / circle past its give-up point
@@ -391,6 +420,13 @@ export interface Plan {
   zone?: Zone;
   /** fight / approach / hunt: the target kind's slug. */
   target?: string;
+  /**
+   * (lane SERVER-MENTIONS) The individual it acts toward (Order.target_animal_id, passed through): befriend, approach, follow, play, flee,
+   * hunt, warn_group, fight. The engine reads it behind voyage_config `order_targets` (off: ignored); the scene walks toward it.
+   */
+  target_animal_id?: string;
+  /** (lane ORDER-DISTANCE) The walk to that animal first (m), when it was measured and it must travel; the scene budgets its walk by it. */
+  travel_m?: number;
   /** fight accepted: the FightBack act it does instead of a real fight (threaten / mock charge / mob). */
   display?: "threaten" | "mock_charge" | "mob";
   /** Ran to the first danger beat, then turned back (lost nerve). */

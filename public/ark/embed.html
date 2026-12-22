@@ -483,6 +483,30 @@
  *   {type: "ark:talking", talking: {slug, animalId, active}}     an animal starts or stops talking (its full talking model stands in)
  *   {type: "ark:talk-text", chunk}                               more of its reply as it is typed: the jaw says it
  *   {type: "ark:talk-pulse", level}                              the reply heard aloud: its loudness now, 0…1
+ *   {type: "ark:in-view?", except?}                              ARK-AWARE (2026-12-19): the animals in view right now, answered with
+ *                                                                {type: "ark:in-view", animals: [{id, x, y, distance, activity}]}
+ *                                                                (at most 12, nearest first: x, y 0…1 of the view at the animal's middle;
+ *                                                                distance in metres from the animal `except` (the person's own), else
+ *                                                                from the camera; activity = the scene's short word, when known). Ask it
+ *                                                                right before sending a chat message to the person's own animal.
+ *   {type: "ark:bubbles", enabled, chat}                         SPEECH-BUBBLES (2026-12-19): enabled = the person's "Speech bubbles"
+ *                                                                setting (default on: animals' conversations over their heads);
+ *                                                                chat = the chat with the talking animal is out of sight (the phone's
+ *                                                                Ark over the chat, a call): its reply shows over its head, word by
+ *                                                                word, and the person's own messages rise from the foot (default off)
+ *   {type: "ark:said", text}                                     the person's own message as it is sent (shown only with enabled && chat)
+ *   {type: "ark:refocus", id?, label, hold?}                     REFOCUS (2026-12-20): the "Back to {name}" chip. label = its translated words
+ *                                                                with {name} in them (no chip until it is sent: the embed has no English
+ *                                                                words of its own); id = the animal the person is with (the chat's), else the
+ *                                                                one selected or followed; hold = a chat is open (the idle Watch stays off).
+ *                                                                Send it when the chat opens, switches animal or closes (id null, hold false).
+ *                                                                REFOCUS (2026-12-21): the chip is the chat's animal's alone, while the chat is open, even when the
+ *                                                                director (Watch) holds the camera elsewhere or the animal is not in the scene yet (the other island's
+ *                                                                before the town has joined). Optional: name and icon (its name and icon url, shown while the scene has
+ *                                                                none), where (what it is doing in the app's words, "Asleep": said instead of an arrow while it is asleep
+ *                                                                out of sight). A chat opening on an animal flies the camera to it unless it is in sight.
+ *   {type: "ark:talk-word", word, text?}                         the reply heard aloud: the word being said (-1 between) of text (its
+ *                                                                spoken words, one space apart; sent with the first word of a reply)
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
  *   {type: "ark:herd", key}                                      a herd (a very popular species): fly to it, or null to clear
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
@@ -530,6 +554,8 @@
  * "animals" | "done", progress 0…1 from real steps only: src/lib/ark-loading.ts),
  * {type: "ark:pins", pins: [{id, x, y}]} for ark:pins: x, y 0…1 of the view at the animal's top, only animals drawn now, in front
  * of the camera and inside the view (one that is not is left out: the host hides its pin),
+ * {type: "ark:in-view", animals: [{id, x, y, distance, activity?}]} in answer to ark:in-view? (ARK-AWARE: the animals on screen, nearest first,
+ * at most 12; the host sends them as `visible_animals` with its next chat message to the person's own animal),
  * and {type: "ark:tier", tier, lite} through webkit.messageHandlers.ark,
  * (Realistic kills: the hunting read's meals are acted in the world and the newest hunt or meal under way shows as a chip
  * drawn in the page, top start under --ark-inset-top like the sound button; a tap flies there. No host message.)
@@ -932,6 +958,7 @@ window.AnimalDexArkStart = function () {
       snapshot: snapshot,
       modelBase: models,
       talkingBase: talking,
+      speechLocale: lang,
       iconUrl: function (slug) { return iconFor(slug); },
       mineOnly: params.get("mine") === "1",
       reducedMotion: motion.matches,
@@ -1015,6 +1042,8 @@ window.AnimalDexArkStart = function () {
   function mounted(snapshot) {
     for (var held in runtimeHeld) scene.receive(runtimeHeld[held]);
     runtimeHeld = {};
+    if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
+    if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     if (hunting && scene.setHunting) scene.setHunting(hunting);
     // Realistic kills: the meals under way (the read's, with the event log's records) and the marker chip, in the page.
     if (hunting && Ark.arkSyncMeals) Ark.arkSyncMeals(scene, hunting, {snapshot: snapshot});
@@ -1222,6 +1251,9 @@ window.AnimalDexArkStart = function () {
 
   // The runtime's messages (ark:visible, ark:power) may come before the scene is up: the latest of each waits for it.
   var runtimeHeld = {};
+  // SPEECH-BUBBLES: the host's latest ark:bubbles, for a scene that comes up after it.
+  var bubblesHeld = null;
+  var refocusHeld = null;
   // (And whether the host shows the panel: while it says it is covered, the Ark is not read again either.)
   var hostVisible = true;
   // (And a focus link (ark:select) sent before the first snapshot is read: the latest waits for the mount.)
@@ -1274,6 +1306,15 @@ window.AnimalDexArkStart = function () {
       if (pinIds.length && !pinTimer) pinTimer = setTimeout(tellPins, 0);
       return;
     }
+    // ARK-AWARE: the animals in view for the host's chat request (answered at once; none when the scene is not up or covered).
+    if (message.type === "ark:in-view?") {
+      var answer = {type: "ark:in-view", animals: []};
+      try {
+        if (scene && hostVisible && Ark.inViewForHost) answer = Ark.inViewForHost(scene, {ownId: typeof message.except === "string" ? message.except : null});
+      } catch (x) { answer = {type: "ark:in-view", animals: []}; }
+      tell(answer);
+      return;
+    }
     if (message.type === "ark:activity") { activity(); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }
     if (message.type === "ark:visible" || message.type === "ark:power") {
@@ -1315,6 +1356,18 @@ window.AnimalDexArkStart = function () {
     else if (scene && message.type === "ark:talking") scene.setTalking(message.talking || null);
     else if (scene && message.type === "ark:talk-text") scene.talkText(String(message.chunk || ""));
     else if (scene && message.type === "ark:talk-pulse") scene.talkPulse(Number(message.level) || 0);
+    // SPEECH-BUBBLES (2026-12-19): the setting and whether the chat is out of sight; kept until the scene is up.
+    else if (message.type === "ark:bubbles") {
+      bubblesHeld = {enabled: message.enabled !== false, chat: message.chat === true};
+      if (scene && scene.setBubbles) scene.setBubbles(bubblesHeld);
+    }
+    // REFOCUS (2026-12-20): the "Back to {name}" chip's animal and words, and the idle Watch held while a chat is open; kept until the scene is up.
+    else if (message.type === "ark:refocus") {
+      refocusHeld = {id: typeof message.id === "string" && message.id ? message.id : null, label: typeof message.label === "string" && message.label ? message.label : null, hold: message.hold === true, name: typeof message.name === "string" && message.name ? message.name : null, icon: typeof message.icon === "string" && message.icon ? message.icon : null, where: typeof message.where === "string" && message.where ? message.where : null};
+      if (scene && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
+    }
+    else if (scene && message.type === "ark:said" && scene.said) scene.said(String(message.text || ""));
+    else if (scene && message.type === "ark:talk-word" && scene.talkWord) scene.talkWord(Number(message.word), typeof message.text === "string" ? message.text : null);
     else if (live && message.type === "ark:herd") live.selectHerd(message.key || null);
     // The host's own Full 3D control (D2: its own warning sheet, then "Open anyway"): {type: "ark:view", view: "3d"|"lite"}.
     else if (message.type === "ark:view" && message.view === "3d" && liteAble) open3d();

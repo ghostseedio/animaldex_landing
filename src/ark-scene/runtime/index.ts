@@ -23,7 +23,7 @@ import {refreshPeriod, RenderGovernor, type ArkPower, type ArkRenderMode} from "
 import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/runtime/hold";
 import {castEye} from "@/ark-scene/runtime/cast-eye";
 import {InputBudget} from "@/ark-scene/runtime/input-budget";
-import {FrameBudget, LoadPlanner, warmFogVariants, warmShaders} from "@/ark-scene/runtime/load";
+import {compileClipping, forgetPending, FrameBudget, glMark, lastProgramId, LoadPlanner, primePrograms, settlePrograms, warmedPrograms, warmFogVariants, warmParts, warmShaders, type ClipCompileRenderer, type GlMark, type WarmProgram} from "@/ark-scene/runtime/load";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
 import {parsePowerMessage, parseVisibleMessage, watchBrowserPower} from "@/ark-scene/runtime/power";
 import {RuntimeUi} from "@/ark-scene/runtime/ui";
@@ -170,6 +170,16 @@ const FOG_WARM_SOON_MS = 12;
 
 /** The shader warm-up's synchronous share per frame (ms). */
 const WARM_SLICE_MS = 30;
+/**
+ * How long the first frame waits for the scene's programs at most (some driver leaves a program unreported: the real
+ * backfill's desktop waited out 5 s for it), and a tier change's (ARK-SLOW-3: the picture held while the page answers
+ * is better than drawing with programs still compiling, a frame frozen on the driver with the whole page).
+ */
+const FIRST_WARM_LIMIT_MS = 1500;
+const REWARM_LIMIT_MS = 4000;
+/** A tier change's read-ahead of its materials' programs once compiled (`primePrograms`): ms a frame, and at most this long. */
+const WARM_PRIME_MS = 12;
+const WARM_PRIME_LIMIT_MS = 600;
 
 /** Rule E applies from this many animals aboard (the snapshot's size: the same for every viewer). */
 const RULE_E_FROM = 1000;
@@ -215,6 +225,16 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
     let mountSteps: Array<() => boolean> = [];
     let warmPending: Array<Promise<"ready" | "timeout" | "failed">> = [];
     let warmLimit = 5000;
+    /** The spread warm-up's state (WebGL): the programs it waits for, the materials it compiled, its first program, its limit. */
+    let warmPrograms: ReturnType<typeof warmedPrograms> = new Set();
+    let warmMaterials = new Set<object>();
+    let warmSince = -1;
+    let warmUntil = 0;
+    let warmFailed = false;
+    let warmMark: GlMark | null = null;
+    /** A tier change's warm-up, its compiles over: the materials' own programs to read ahead, and until when. */
+    let warmPrime: Array<WarmProgram> | null = null;
+    let warmPrimeUntil = 0;
     let drawn = 0;
     let skipped = 0;
     let evicted = 0;
@@ -510,16 +530,93 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
             // The first frame (and the first after a tier change, whose shadows and finish are new shader variants)
             // waits for the scene's shaders, compiled in parallel: the last picture stays up meanwhile, and the page
             // keeps answering. Never longer than the warm-up's own limit.
-            if (shaders === "pending") {
-                // The scene's parts are handed to the compiler a few per frame (its synchronous part is ~160 ms for
-                // everything on a throttled phone), then the frame waits for the parallel compiles to finish.
+            if (shaders === "pending" && process.env.ARK_GPU !== "webgpu") {
+                // ARK-SLOW-3 (12-21): the scene's parts are handed to the compiler a slice a frame (all at once, 211
+                // programs after a tier drop were one 160-230 ms frame on the M3 Max, more on a phone), then every program
+                // they made is waited for without ever waiting on the driver (`settlePrograms`: compiles over are read
+                // ahead within a budget), the last picture staying up and the page answering. The limit counts from
+                // the last slice given out, as the single warm-up's did: the first frame's as before, a tier change's
+                // longer (drawing before its programs are in waits on the driver inside a frame, the page frozen with the
+                // picture: up to 8 s measured under a busy GPU).
+                const nowMs = performance.now();
                 if (!warming) {
                     warming = true;
-                    // (The whole scene in one call: compiled part by part, one part's promise could wait out the limit,
-                    // which held the first frame back 5 s on the real backfill. The call's own task is ~160 ms on a phone.)
+                    warmQueue = warmParts(ctx.scene);
+                    warmPrograms = new Set();
+                    warmSince = lastProgramId(ctx.renderer);
+                    warmMaterials = new Set();
+                    warmLimit = firstFrameMs === null ? FIRST_WARM_LIMIT_MS : REWARM_LIMIT_MS;
+                    // (Given out within the limit too: past it, the slices go on without waiting for the driver.)
+                    warmUntil = nowMs + warmLimit;
+                }
+                if (warmMark && !warmMark.done() && nowMs <= warmUntil) {
+                    // (The driver still working through the last slice's compiles: nothing more given or asked of it yet,
+                    // `glMark`; each slice waits for the one before, so the GPU's process is never far behind the page.)
+                } else if (warmQueue.length) {
+                    const target = ctx.renderTarget();
+                    const previous = ctx.renderer.getRenderTarget();
+                    if (target) ctx.renderer.setRenderTarget(target);
+                    const primed = {key: null as string | null};
+                    try {
+                        while (warmQueue.length && performance.now() - nowMs < WARM_SLICE_MS) {
+                            const compiled = compileClipping(ctx.renderer as unknown as ClipCompileRenderer, warmQueue.shift()!, ctx.camera as Camera, ctx.scene, primed);
+                            if (compiled) compiled.forEach((material) => warmMaterials.add(material));
+                            else warmFailed = true;
+                        }
+                    } catch {
+                        // (A part let go meanwhile, a lost context: the frame draws what it has, as the limit would.)
+                        warmQueue = [];
+                        warmFailed = true;
+                    }
+                    ctx.renderer.setRenderTarget(previous);
+                    if (!warmQueue.length) {
+                        warmPrograms = warmedPrograms(ctx.renderer, warmMaterials, warmSince);
+                        // (The limit for the compiles themselves from the last given out, as a single warm-up's was.)
+                        warmUntil = performance.now() + warmLimit;
+                    }
+                    warmMark?.dispose();
+                    warmMark = glMark(ctx.renderer);
+                } else if (warmPrime && nowMs <= warmPrimeUntil && !primePrograms(warmPrime, WARM_PRIME_MS)) {
+                    // (Compiles over: the materials' own programs read ahead a slice a frame, so the first frame drawn
+                    // does not read a hundred of them at once; a short while at most.)
+                } else if (warmPrime || settlePrograms(warmPrograms) || nowMs > warmUntil) {
+                    if (!warmPrime && nowMs <= warmUntil && firstFrameMs !== null) {
+                        // (A tier change: the frames are not drawn yet anyway.)
+                        warmPrime = [];
+                        warmMaterials.forEach((material) => {
+                            const program = (ctx.renderer.properties.get(material) as {currentProgram?: WarmProgram}).currentProgram;
+                            if (program) warmPrime!.push(program);
+                        });
+                        warmPrimeUntil = Math.min(warmUntil, nowMs + WARM_PRIME_LIMIT_MS);
+                        skipped++;
+                        return "skip";
+                    }
+                    // ("timeout" as before: a material's own program still compiling; another kind of object's left over is not.)
+                    let late = false;
+                    if (warmPrograms.size) warmMaterials.forEach((material) => {
+                        const program = (ctx.renderer.properties.get(material) as {currentProgram?: object | null}).currentProgram;
+                        if (program && warmPrograms.has(program)) late = true;
+                    });
+                    shaders = warmFailed ? "failed" : late ? "timeout" : "ready";
+                    warming = false;
+                    warmMark?.dispose();
+                    warmMark = null;
+                    warmPrime = null;
+                    warmFailed = false;
+                    forgetPending(warmPrograms);
+                    warmPrograms = new Set();
+                    warmMaterials = new Set();
+                }
+                skipped++;
+                return "skip";
+            }
+            if (shaders === "pending") {
+                // WEBGPU: the node renderer's own parallel compile of the whole scene (`gpu/webgpu/warm.ts`), awaited.
+                if (!warming) {
+                    warming = true;
                     warmQueue = [ctx.scene];
                     warmPending = [];
-                    warmLimit = 1500; // (Some driver leaves a program unreported: the real backfill's desktop waited out 5 s for it.)
+                    warmLimit = 1500;
                 }
                 if (warmQueue.length) {
                     const target = ctx.renderTarget();

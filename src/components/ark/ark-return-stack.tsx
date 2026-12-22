@@ -11,6 +11,10 @@
  * `onSeen` fires once, when the stack is finished or dismissed (the server then does not offer these items again). Nothing
  * to show: no stack, and the chat is never delayed for it. A chat chunk only: the Ark page's own "while you were away" is
  * untouched, so nothing enters the page's static bundle.
+ *
+ * STACK-FIX (owner, 2026-12-21): in an animal's chat the stack holds only that animal's items (`lib/ark-cards/return-stack.ts`); the
+ * cross-animal catch-up is the chat drawer's "While you were away" dialog (`ark-return-stack-dialog.tsx`), whose cards each carry their
+ * own "Talk to {name}" (`itemTalk`) and which has no shared closing "Talk to" (`hideLastTalk`).
  */
 
 import React, {useCallback, useEffect, useRef, useState} from "react";
@@ -18,11 +22,11 @@ import {ArkIcon} from "@/components/ark/ark-card-icons";
 import ArkCardFace from "@/components/ark/ark-card-face";
 import {arkMomentAgo} from "@/lib/ark-moments";
 import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
-import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
+import type {ArkReturnStackCard, ArkStackItem} from "@/lib/ark-cards/types";
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1";
 
-export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = "en", now = Date.now(), startAt = 0, onSeen, onClose, onTalk}: {
+export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = "en", now = Date.now(), startAt = 0, onSeen, onClose, onTalk, itemTalk = null, hideLastTalk = false, ariaLabel}: {
     card: ArkReturnStackCard;
     name: string;
     words?: ArkCardWords;
@@ -35,6 +39,12 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
     onClose: () => void;
     /** The last card's move: the chat with the keyboard up. */
     onTalk: () => void;
+    /** Each card's own "Talk to {name}" (the drawer's stack, where the cards are about different animals); `can` says whether that animal's chat can be opened. */
+    itemTalk?: {can: (item: ArkStackItem) => boolean; go: (item: ArkStackItem) => void} | null;
+    /** The closing card draws no "Talk to" (the cards named their own animals). */
+    hideLastTalk?: boolean;
+    /** The region's name for a screen reader, when the server's sentence for the whole offer is not it. */
+    ariaLabel?: string;
 }) {
     const items = card.items;
     const total = items.length;
@@ -76,16 +86,18 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
     const last = index >= total;
     const item = last ? null : items[index]!;
     const when = item?.at ? arkMomentAgo(item.at, locale, now) : null;
-    const talk = card.last.actions.find((action) => action.type === "talk");
+    const talk = hideLastTalk ? undefined : card.last.actions.find((action) => action.type === "talk");
+    const itemName = item?.animal?.name ?? name;
+    const canTalkToItem = Boolean(item && itemTalk?.can(item));
 
     return (
         <section
             ref={root}
             role="region"
             aria-roledescription="carousel"
-            aria-label={card.a11y || fillCardWords(words.stack.label, {name})}
+            aria-label={ariaLabel || card.a11y || fillCardWords(words.stack.label, {name})}
             className="relative flex w-full flex-col gap-2 overflow-hidden"
-            style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 12}}
+            style={{borderRadius: "var(--r-inline)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 12}}
             data-testid="return-stack"
             data-index={index}
         >
@@ -109,6 +121,16 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
                         </div>
                         <p aria-hidden="true" className="m-0 text-[15px] font-semibold leading-[21px] text-white">{item.text}</p>
                         <p aria-hidden="true" className="m-0 text-[11px] leading-4 text-ink-400">{[item.animal?.name ?? name, when].filter(Boolean).join(" · ")}</p>
+                        {canTalkToItem ? (
+                            <div>
+                                <button type="button" onClick={() => {
+                                    markSeen();
+                                    itemTalk!.go(item);
+                                }} className={`inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold text-primary-400 ${FOCUS}`} data-testid="return-item-talk">
+                                    {fillCardWords(words.stack.talkTo, {name: itemName})}<ArkIcon.chevron size={12} />
+                                </button>
+                            </div>
+                        ) : null}
                     </>
                 ) : (
                     <p className="m-0 font-display text-[22px] font-extrabold uppercase leading-6 tracking-wide text-white">{card.last.text}</p>

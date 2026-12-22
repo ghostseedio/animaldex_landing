@@ -263,6 +263,8 @@ export type ArkLifeWords = {
     placeLineHome: string;
     placeLineFarm: string;
     placeLineWild: string;
+    /** The Ark line on a card whose animal the Ark moved into zoo care (its kind's last wild animal died; no upkeep while it lasts). */
+    placeLineCare: string;
     /** "free for {days} days" (a plural on `days`). */
     freeForDays: string;
     /** "{credits} Credits a month" (a plural on `credits`). */
@@ -417,6 +419,7 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     placeLineHome: "Lives at home in the Ark",
     placeLineFarm: "Lives on a farm in the Ark",
     placeLineWild: "Lives in the wild · finds its own food",
+    placeLineCare: "In the zoo's care · its kind ran out in the wild",
     freeForDays: "{days, plural, one {free for # day} other {free for # days}}",
     creditsPerMonth: "{credits, plural, one {# Credit a month} other {# Credits a month}}",
     creditsEveryDays: "{credits} Credits every {days} days",
@@ -645,10 +648,11 @@ export function isAnimalGoneResponse(status: number, body: unknown): boolean {
 
 // MARK: Story and farewell messages (C5)
 
-export type ArkMessageKind = "ark_story" | "ark_farewell";
+/** `ark_peril` (ARK-PERIL): it is in danger now, or how that danger ended; its warning card comes from `ark_peril_cards_v1`. */
+export type ArkMessageKind = "ark_story" | "ark_farewell" | "ark_peril";
 
 export function arkMessageKind(kind: unknown): ArkMessageKind | null {
-    return kind === "ark_story" || kind === "ark_farewell" ? kind : null;
+    return kind === "ark_story" || kind === "ark_farewell" || kind === "ark_peril" ? kind : null;
 }
 
 export type ArkStatGain = {stat: "dominance" | "speed" | "size" | "intelligence"; points: number};

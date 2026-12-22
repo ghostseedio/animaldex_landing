@@ -458,6 +458,7 @@ export default function DebateThread({
                         participant={debate.participants.find((participant) => participant.seat === turn.seat) ?? null}
                         text={turn.text}
                         words={words}
+                        translateKey={`debate-turn#${debate.id.toLowerCase()}#${index}`}
                     />
                 </div>
             ))}

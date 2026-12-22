@@ -8,6 +8,8 @@ import {
     arkDayToTime,
     arkHeartsForScene,
     arkHeartsWhen,
+    arkHeartsWords,
+    arkLivesRowText,
     arkLivesText,
     arkRecoveringAnimals,
     arkTrueArrivals,
@@ -54,6 +56,22 @@ test("lives: 3, 1 and none; restore below 3 only", () => {
     assert.equal(arkCanRestoreHeart({hearts: 3}), false);
     assert.equal(arkCanRestoreHeart({hearts: 2}), true);
     assert.equal(arkCanRestoreHeart(null), false);
+});
+
+test("a recovering animal with no heart left says its last life was used and its next death is final, never \"No lives left\" beside \"returns\"", () => {
+    // The rule (docs/ark/HEARTS-LIVES-DESIGN.md §1): a death spends a heart and the animal recovers; at 0 hearts the death is final.
+    // So 0 hearts and recovering is the animal that spent its LAST heart on this fall: it returns, and its next death is final.
+    const recovering = {hearts: 0, status: "recovering" as const};
+    assert.equal(arkLivesRowText(recovering, ARK_HEARTS_ENGLISH), "Last life used: its next death on the Ark is final");
+    assert.doesNotMatch(arkLivesRowText(recovering, ARK_HEARTS_ENGLISH), /No lives left/);
+    // Present with none left, or recovering with some left: the plain count, as before.
+    // (FABLE-AWARENESS: a living animal with no heart left is on its last life, never "No lives left".)
+    assert.equal(arkLivesRowText({hearts: 0, status: "present"}, ARK_HEARTS_ENGLISH), "Last life used: its next death on the Ark is final");
+    assert.equal(arkLivesRowText({hearts: 2, status: "recovering"}, ARK_HEARTS_ENGLISH), "2 lives in the Ark");
+    assert.equal(arkLivesRowText({hearts: 1, status: "recovering"}, ARK_HEARTS_ENGLISH), "1 life in the Ark");
+    // While a heart is a survived attack: the heart words, and a catch or a hungry spell is what is final.
+    const hearts = arkHeartsWords(null, {hearts: true, escape: true, oldAge: "final"});
+    assert.equal(arkLivesRowText(recovering, hearts), "Last heart used: its next catch or hungry spell on the Ark is final");
 });
 
 test("an Ark day is 14/365 of a real day after the voyage's start (1 real day of recovery is 26.07 Ark days)", () => {

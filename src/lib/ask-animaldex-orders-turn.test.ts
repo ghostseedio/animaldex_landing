@@ -20,6 +20,10 @@ import {requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
 import {DEFAULT_CHAT_ROUTING, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
 import {askReplyLengthFor} from "@/lib/ask-animaldex/reply-length";
 import {trustAfterClaim} from "@/ark-scene/will/trust";
+import {temperamentOf} from "@/ark-scene/will/hash";
+import {temperBand} from "@/lib/ask-animaldex/ark-orders/store";
+import {parseMentionRead, type MentionRead} from "@/lib/ask-animaldex/ark-orders/mentions";
+import {askOrderPromptLines} from "@/lib/ask-animaldex/kind-verdict";
 import type {TrustState} from "@/ark-scene/will/types";
 import {orderIdentityInputs} from "./ask-animaldex-orders-identity.fixture";
 
@@ -31,7 +35,7 @@ const CAPTURE = "cccccccc-0000-4000-8000-000000000001";
 type Call = {name: string; args: Record<string, unknown>};
 
 /** The database as the Ark wiring sees it: the switches, the card's facts, the judge's state, the put and the trust write. */
-function fakeDb(opts: {facts: Record<string, unknown>; trust?: Partial<TrustState>; put?: Record<string, unknown>; allowed?: boolean; flags?: Record<string, boolean>}) {
+function fakeDb(opts: {facts: Record<string, unknown>; trust?: Partial<TrustState>; put?: Record<string, unknown>; allowed?: boolean; flags?: Record<string, boolean>; story?: boolean}) {
     const calls: Call[] = [];
     const trust = {trust: 0.6, false_alarms: 0, true_alarms: 0, harmful: 0, false_streak: 0, gained_today: 0, gained_on: null, ...opts.trust};
     const admin: ArkChatAdmin = {
@@ -59,6 +63,11 @@ function fakeDb(opts: {facts: Record<string, unknown>; trust?: Partial<TrustStat
                     });
                 case "apply_animal_order_trust_v1":
                     return Promise.resolve({data: {ok: true, applied: 0}, error: null});
+                // (lane ORDER-EXPERIENCE) The moment: kept only while the story switch is on for this person (else `ok: false`, or no function).
+                case "ark_order_moment_put_v1":
+                    return opts.story === undefined
+                        ? Promise.resolve({data: null, error: {message: `Could not find the function public.${name}`}})
+                        : Promise.resolve({data: {ok: opts.story}, error: null});
                 default:
                     return Promise.resolve({data: null, error: {message: `Could not find the function public.${name}`}});
             }
@@ -134,10 +143,16 @@ async function turn(params: {
     noRead?: boolean;
     /** The depth the model reads the turn at (default light). */
     depth?: "light" | "full";
+    /** (lane ORDER-EXPERIENCE) The story switch for this person: true keeps the moment; false answers `off`; absent: the function is missing. */
+    story?: boolean;
+    /** (the apps' lane SERVER-MENTIONS) What the database answered for the cards the message mentions (the route's read). */
+    mentions?: MentionRead | null;
 }) {
     resetCaches();
-    const {admin, calls} = fakeDb({facts: params.facts, trust: params.trust, put: params.put, allowed: params.allowed, flags: params.flags});
-    const vocabulary = vocabularyOf(params.slug)!;
+    const {admin, calls} = fakeDb({facts: params.facts, trust: params.trust, put: params.put, allowed: params.allowed, flags: params.flags, story: params.story});
+    // (@mention orders: with a mention the act `follow` joins the vocabulary and the read is told the tags, as the route does.)
+    const tags = params.mentions?.targets.map((target) => target.token) ?? [];
+    const vocabulary = vocabularyOf(params.slug, tags.length > 0 ? {mentions: true} : {})!;
     let modelCalls = 0;
     let prompt = "";
     const fetchImpl = ((_url: unknown, init?: RequestInit) => {
@@ -150,7 +165,7 @@ async function turn(params: {
         : await requestAskTurnRead({
             key: "k",
             model: "claude-haiku-5-5",
-            input: {...orderIdentityInputs.plain, message: params.message, ...(params.allowed === false ? {} : {order: orderAskFor(vocabulary)!})},
+            input: {...orderIdentityInputs.plain, message: params.message, ...(params.allowed === false ? {} : {order: orderAskFor(vocabulary, tags)!})},
             fetchImpl
         });
     const chatRead: ArkChatRead = read ? {...(read.ark ? {ark: true as const} : {}), safety: read.safety, ...(read.order ? {order: read.order} : {}), depth: read.depth ?? null} : null;
@@ -164,7 +179,7 @@ async function turn(params: {
         read: chatRead,
         now: NOW,
         visuals: ["rich", "intent"],
-        orders: {vocabulary, message: params.message, language: null, names: ["Luna", "Animal"], requestId: params.requestId ?? "req-1"}
+        orders: {vocabulary, message: params.message, language: null, names: ["Luna", "Animal"], requestId: params.requestId ?? "req-1", ...(params.mentions ? {mentions: {read: params.mentions}} : {})}
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
     resetCaches();
@@ -581,21 +596,175 @@ test("orders are only in the owner's own card thread, never on a hello, a call, 
 test("the stream route wires Orders: the gate, the quick read, the order question, the router, the length, the snap and the timing line", async () => {
     const {readFileSync} = await import("node:fs");
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
-    // Only the owner's own card thread, signed in, never a hello, a call, a report, a Trial or an emergency.
+    // Only the owner's own card thread, signed in, never a hello, a report, a Trial or an emergency; a call only when its words alone
+    // read as an order on a page that draws cards beside the call (VOICE-PARITY), never while practice-guiding.
     assert.ok(route.includes("service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&"));
-    assert.ok(route.includes("!isGreeting && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
+    assert.ok(route.includes("!isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
+    // VOICE-CONTROL (2026-12-22): a call turn is asked whenever its words MAY be an order, never while practice-guiding, and a small
+    // model reads the sentence unless the words are already plain (`call-order-read.ts`).
+    assert.ok(route.includes('const callMayOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice";'));
+    assert.ok(route.includes('const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}) ||'));
+    assert.ok(route.includes('(Boolean(callLastLine) && saysOnlyYes(question ?? "", {language: askLanguageName(body.locale)}) &&'));
+    assert.ok(route.includes("isCall && callSaysOrder && ordersGate && !callWordsOrder?.confident"));
+    assert.ok(route.includes("...(isCall ? {callRead: callOrderReadPending} : {})"));
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
-    assert.ok(route.includes("quickOrder?.confident && ordersGate"));
+    // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
+    // (AWARE-FIX: a chip that is an order carries its act, `order_act`, and needs no read either.)
+    assert.ok(route.includes("(chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0"));
     assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null))"));
-    assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary)!} : {})"));
+    assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags, awareLines)!} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
     // The reply: a short one from the small model, no snap block, notes on the timing line.
     assert.ok(route.includes("depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})"));
     assert.ok(route.includes("...(orderOnly ? {orderOnly: true} : {}),"));
     assert.ok(route.includes("&& !orderOnly,"));
-    assert.ok(route.includes("|| orderOnly;"));
+    assert.ok(route.includes("|| orderOnly || arkChat?.orderTurn === true;"));
     assert.equal((route.match(/\.\.\.orderTimingFields/g) ?? []).length, 2);
     // The chip path (the old INTENT line) stays for 3.5 clients: still read from arkChat.intents.
     assert.ok(route.includes("const bondIntents: BondIntentName[] = arkChat?.intents ?? [];"));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (lane ORDER-EXPERIENCE, ported by hand from the edge's ark-orders-turn.test.ts) The moment it was asked is written beside a new
+// order, from the judge's own read: never a user's words or ids; and, while the story is on, the reply is told its temperament.
+
+test("order story: a new order writes its moment (temperament band, energy, danger kinds, group), once, after the put", async () => {
+    const run = await turn({
+        slug: "plains-zebra",
+        message: "watch out, a lion!",
+        order: {act: "warn_group", verb: "watch out", claim: {kind: "danger", predator: "African Lion"}, tone: "neutral"},
+        facts: selfFacts({zone: "grassland", hunters: [["African Lion", 1]], near: ["african-lion", "spotted-hyena", "leopard"], group: 4, energy: "tired"}),
+        story: true
+    });
+    const names = run.calls.map((c) => c.name);
+    const at = names.indexOf("ark_order_moment_put_v1");
+    assert.ok(at > names.indexOf("voyage_animal_order_put_v1"), "after the put");
+    assert.equal(names.filter((n) => n === "ark_order_moment_put_v1").length, 1);
+    const call = run.calls[at];
+    assert.deepEqual(Object.keys(call.args).sort(), ["p_capture", "p_moment", "p_request", "p_user"]);
+    const moment = call.args.p_moment as Record<string, unknown>;
+    assert.deepEqual(Object.keys(moment).sort(), ["danger", "energy", "group_n", "hungry", "hunters_here", "temper"]);
+    assert.ok(["bold", "steady", "shy"].includes(String(moment.temper)));
+    assert.equal(moment.energy, "tired");
+    assert.equal(moment.hunters_here, true);
+    assert.deepEqual(moment.danger, ["african-lion", "spotted-hyena"]);
+    assert.equal(moment.group_n, 4);
+    assert.equal(call.args.p_request, run.calls.find((c) => c.name === "voyage_animal_order_put_v1")!.args.p_request);
+});
+
+test("order story: a replayed put (a retried turn) writes no second moment", async () => {
+    const run = await turn({
+        slug: "sea-otter",
+        message: "spin 3 times",
+        order: {act: "spin", verb: "spin", count: 3, tone: "kind"},
+        facts: selfFacts({zone: "seashore"}),
+        put: {replay: true},
+        story: true
+    });
+    assert.equal(run.calls.filter((c) => c.name === "ark_order_moment_put_v1").length, 0);
+});
+
+test("order story: the temperament bands split the engine's boldness about one in five each way", () => {
+    const counts = {bold: 0, steady: 0, shy: 0};
+    for (let i = 0; i < 4000; i++) counts[temperBand(temperamentOf(`00000000-0000-4000-8000-${String(i).padStart(12, "0")}`).bold)]++;
+    assert.ok(counts.bold > 600 && counts.bold < 1200, JSON.stringify(counts));
+    assert.ok(counts.shy > 600 && counts.shy < 1200, JSON.stringify(counts));
+    assert.equal(temperBand(0.5), "bold");
+    assert.equal(temperBand(-0.5), "shy");
+    assert.equal(temperBand(0), "steady");
+});
+
+test("order story: with the story on, the reply is told its temperament (how it says it, never what it decides); off or missing, the lines are unchanged", async () => {
+    const base = {slug: "sea-otter", message: "spin 3 times", order: {act: "spin", verb: "spin", count: 3, tone: "kind"}, facts: selfFacts({zone: "seashore"})};
+    // Off for this person (the database answers `ok: false`) and the function missing (not migrated): both are the plain turn.
+    const off = await turn({...base, story: false});
+    const missing = await turn(base);
+    const on = await turn({...base, story: true});
+    assert.equal(off.result.orderNotes.order_decision, on.result.orderNotes.order_decision, "the story never changes the decision");
+    assert.equal(missing.result.orderNotes.order_decision, on.result.orderNotes.order_decision);
+    const offData = orderData(off.result.lines);
+    const onData = orderData(on.result.lines);
+    assert.equal(offData.your_temperament, undefined);
+    assert.equal(orderData(missing.result.lines).your_temperament, undefined);
+    assert.ok(["bold", "steady", "shy"].includes(String(onData.your_temperament)));
+    assert.equal(off.result.lines.join("\n").includes("your_temperament show"), false);
+    assert.equal(missing.result.lines.join("\n"), off.result.lines.join("\n"), "a missing function is a quiet failure");
+    assert.ok(on.result.lines.join("\n").includes("Let your_temperament show in HOW you say it, never in what you decide"));
+    const {your_temperament: _t, ...rest} = onData;
+    assert.deepEqual(rest, offData, "nothing else in the data changes");
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (the apps' lane SERVER-MENTIONS, ported by hand) An order aimed at a mentioned animal is aimed at THAT animal; one the asker cannot
+// reach now makes no order and the animal says so; the read is told the tags, and `follow` joins the acts only with a mention.
+
+const ME = "aaaaaaaa-0000-4000-8000-000000000001";
+const CAP_LION = "22222222-2222-4222-8222-222222222222";
+const ANIMAL_LION = "44444444-4444-4444-8444-444444444444";
+
+const mentionRead = (over: Record<string, unknown> = {}, actor: Record<string, unknown> = {}): MentionRead =>
+    parseMentionRead({
+        ok: true,
+        actor: {animal_id: ME, island: "wild", zone: "grassland", slug: "plains-zebra", ...actor},
+        targets: [{capture_id: CAP_LION, state: "here", own: false, name: "King the Lion", kind_name: "African Lion", slug: "african-lion", animal_id: ANIMAL_LION, zone: "grassland", same_zone: true, ...over}]
+    }, [{token: "@KingTheLion", captureId: CAP_LION}])!;
+
+test("@mention: the read is told the tags and `follow` joins the acts, only with a mention", () => {
+    const withTags = askOrderPromptLines(orderAskFor(vocabularyOf("plains-zebra", {mentions: true}), ["@KingTheLion"])!).join("\n");
+    assert.ok(withTags.includes('MENTIONS: @KingTheLion (each one animal on the Ark: an order aimed at one puts its tag in "target"; a warning about one puts its tag in "danger")'));
+    assert.ok(/ACTS: .*follow/.test(withTags));
+    const plain = askOrderPromptLines(orderAskFor(vocabularyOf("plains-zebra"))!).join("\n");
+    assert.equal(plain.includes("MENTIONS:"), false);
+    assert.equal(/ACTS: [^\n]*\bfollow \(/.test(plain), false);
+    assert.deepEqual(orderAskFor(vocabularyOf("plains-zebra"), []), orderAskFor(vocabularyOf("plains-zebra")), "no tags: the question is what it was");
+});
+
+test("@mention: 'run away from @KingTheLion' is aimed at that lion (the plan and the put carry it), named by its public name", async () => {
+    const run = await turn({
+        slug: "plains-zebra",
+        message: "run away from @KingTheLion",
+        order: {act: "flee", verb: "run away from", target: "@KingTheLion", tone: "neutral"},
+        facts: selfFacts({zone: "grassland"}),
+        mentions: mentionRead()
+    });
+    const data = orderData(run.result.lines);
+    assert.equal((data.they_asked as Record<string, unknown>).act ?? "flee", "flee");
+    const put = run.calls.find((c) => c.name === "voyage_animal_order_put_v1")!;
+    assert.equal(put.args.p_act, "flee");
+    assert.equal((put.args.p_plan as Record<string, unknown>).target_animal_id, ANIMAL_LION);
+    const text = run.result.lines.join("\n");
+    assert.ok(text.includes("King the Lion"));
+    for (const id of [ANIMAL_LION, CAP_LION]) assert.equal(text.includes(id), false, "no id in the prompt");
+    assert.ok(run.prompt.includes("MENTIONS: @KingTheLion"));
+});
+
+test("@mention: an animal the asker cannot reach now makes no order, and the animal is told why", async () => {
+    for (const state of ["other_island", "gone", "kept"]) {
+        const run = await turn({
+            slug: "plains-zebra",
+            message: "run away from @KingTheLion",
+            order: {act: "flee", verb: "run away from", target: "@KingTheLion", tone: "neutral"},
+            facts: selfFacts({zone: "grassland"}),
+            mentions: mentionRead({state, animal_id: null})
+        });
+        assert.equal(run.calls.some((c) => c.name === "voyage_animal_order_put_v1"), false, state);
+        const text = run.result.lines.join("\n");
+        assert.ok(text.includes("ark_mention_out_of_reach"), state);
+        assert.ok(text.includes("King the Lion"));
+        assert.equal(text.includes("ark_order — "), false);
+        assert.deepEqual(run.result.orderNotes.mention, {state, act: "flee"});
+        // Orders are on and nothing was ordered: the animal is told it decides (as for a question).
+        assert.equal(run.result.orderNotes.orders_open, true);
+    }
+});
+
+test("@mention: another animal's read, or no mention, leaves the order what it was", async () => {
+    const plain = await turn({slug: "plains-zebra", message: "spin 3 times", order: {act: "spin", verb: "spin", count: 3, tone: "kind"}, facts: selfFacts({zone: "grassland"})});
+    const elsewhere = await turn({
+        slug: "plains-zebra", message: "spin 3 times", order: {act: "spin", verb: "spin", count: 3, tone: "kind"}, facts: selfFacts({zone: "grassland"}),
+        mentions: mentionRead({}, {animal_id: "bbbbbbbb-1111-4111-8111-111111111111"})
+    });
+    assert.deepEqual(elsewhere.result.lines, plain.result.lines);
+    assert.equal(elsewhere.result.orderNotes.mention, undefined);
 });

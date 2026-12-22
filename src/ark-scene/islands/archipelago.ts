@@ -251,6 +251,9 @@ export function mountArchipelago(el: HTMLElement, options: ArkArchipelagoOptions
                 near = island;
                 options.onIsland?.(island, flying);
             },
+            // (The "Back to {name}" chip's tap on an animal the scene does not hold yet, a town animal before the town has
+            // joined: picked as any pick of one is, held until the town is in, then flown to across the strait.)
+            onRefocusMissing: (id) => own.select!(id),
             onTier: (next, lite) => {
                 tier = next;
                 options.onTier?.(next, lite);

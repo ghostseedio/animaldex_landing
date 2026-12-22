@@ -16,14 +16,18 @@
  * route, from the reader's spoken replies (iOS `speakAnimalChatReply`).
  */
 
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
+import type {CompanionWords} from "@/lib/companion-bond";
 import dynamic from "next/dynamic";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {primeCallAudio} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
-import {callCopy} from "@/lib/ask-animaldex/call-copy";
+import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
+import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
+import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
+import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
     loadTalkingModelManifest,
@@ -32,7 +36,8 @@ import {
     type TalkingModelAsset
 } from "@/lib/talking-models/catalog";
 
-const VoiceCallScreen = dynamic(() => import("@/components/ask-animaldex/voice-call/voice-call-screen"), {ssr: false});
+const loadVoiceCallScreen = () => import("@/components/ask-animaldex/voice-call/voice-call-screen");
+const VoiceCallScreen = dynamic(loadVoiceCallScreen, {ssr: false});
 
 type Send = (question: string, options?: {onCallEvent?: (frame: Record<string, unknown>) => void}) => Promise<string | null>;
 
@@ -48,7 +53,16 @@ export default function AskVoiceCallButton({
     send,
     stop,
     onOpen,
-    onCallChange
+    onCallChange,
+    snapContext = null,
+    closeLabel,
+    info = null,
+    beforeOpen = null,
+    onTypeInstead = null,
+    status = null,
+    asText = null,
+    arkFocus = false,
+    cardWords = null
 }: {
     threadKey: string;
     animalName: string;
@@ -68,6 +82,30 @@ export default function AskVoiceCallButton({
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
     onCallChange?: (open: boolean) => void;
+    /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
+    cardWords?: CompanionWords | null;
+    /** The chat's own picture context: a photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19). */
+    snapContext?: AnimalChatBlockContextValue | null;
+    /** "Close", for the cross on that picture. */
+    closeLabel?: string;
+    /** The small "i" by the animal's name on the call (its lesson's explanation, or the AI notice alone). */
+    info?: ReactNode;
+    /**
+     * Asked before a call opens (the age check and the AI consent, which come before any message, SPEC 3.1: asked here rather than
+     * under the call screen on its first turn). False: no call; the chat stays as it is.
+     */
+    beforeOpen?: (() => Promise<boolean>) | null;
+    /** "Type instead" on the call (or the microphone off): the chat's line takes the cursor; `note` says why when it was not asked for. */
+    onTypeInstead?: ((note: string | null) => void) | null;
+    /** What the animal is doing now (a guided animal's "Heading to the water…"), read while the call is up. */
+    status?: (() => string | null) | null;
+    /**
+     * Its person is guiding this animal: what they say is an ORDER, so it goes the way a typed one does (the server's orders path
+     * and the order card, the page acting it) and the answer is spoken as one clip, not a call's turn (a call turn takes no orders).
+     */
+    asText?: (() => boolean) | null;
+    /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
+    arkFocus?: boolean;
 }) {
     const [asset, setAsset] = useState<TalkingModelAsset | null>(null);
     const [open, setOpen] = useState(false);
@@ -77,6 +115,8 @@ export default function AskVoiceCallButton({
         onCallChangeRef.current?.(open);
     }, [open]);
     useEffect(() => () => onCallChangeRef.current?.(false), []);
+    const asTextRef = useRef(asText);
+    asTextRef.current = asText;
     const nameKey = names.filter(Boolean).join("|");
 
     useEffect(() => {
@@ -104,6 +144,8 @@ export default function AskVoiceCallButton({
         if (last && last.role === "user" && said.startsWith(last.text.trim())) {
             askSessionStore.replace(threadKey, thread.slice(0, -1));
         }
+        // (A guided animal: its person's words are an order: the typed path, whose reply is then spoken whole.)
+        if (asTextRef.current?.()) return send(said);
         return send(said, {onCallEvent: onEvent});
     }, [threadKey, send]);
 
@@ -137,8 +179,43 @@ export default function AskVoiceCallButton({
         stop(replying?.text);
     }, [threadKey, stop]);
 
+    // The Ark's words for the call (45 languages) lie over the site's own two.
+    const arkCall = useArkTalkBubbles()?.words.call;
+    const copy = callCopyWith(locale, arkCall);
+
+    const openRef = useRef<() => Promise<boolean>>(async () => false);
+    openRef.current = async () => {
+        if (!asset || disabled || open) return false;
+        // Sound may only start from a gesture: the call's audio starts here (the Ark's Talk did it in its own click already).
+        primeCallAudio();
+        onOpen?.();
+        if (beforeOpen && !(await beforeOpen())) return false;
+        setOpen(true);
+        return true;
+    };
+    // The Ark's Talk and the hidden chat's waveform open it from outside (`requestAnimalCall`), once the chat has this button.
+    const ready = Boolean(asset);
+    useEffect(() => {
+        if (!ready) return;
+        return onAnimalCallRequest(() => {
+            if (disabledRef.current || openedRef.current) return false;
+            void openRef.current();
+            return true;
+        });
+    }, [ready]);
+    const disabledRef = useRef(disabled);
+    disabledRef.current = disabled;
+    const openedRef = useRef(open);
+    openedRef.current = open;
+    // Its code is fetched while the reader looks at the chat, so the click finds it ready (three.js and the model viewer are heavy).
+    useEffect(() => {
+        if (!ready) return;
+        const idle = (window as unknown as {requestIdleCallback?: (run: () => void) => number}).requestIdleCallback;
+        if (idle) idle(() => void loadVoiceCallScreen());
+        else void loadVoiceCallScreen();
+    }, [ready]);
+
     if (!asset) return null;
-    const copy = callCopy(locale);
     // "Call Luna": the call beside the mic (the mic only dictates, DECISIONS section 9).
     const label = copy.call.replace("{animal}", animalName);
 
@@ -146,12 +223,7 @@ export default function AskVoiceCallButton({
         <>
             <button
                 type="button"
-                onClick={() => {
-                    // Sound may only start from a gesture: the call's audio starts here.
-                    primeCallAudio();
-                    onOpen?.();
-                    setOpen(true);
-                }}
+                onClick={() => void openRef.current()}
                 disabled={disabled}
                 aria-label={label}
                 title={label}
@@ -170,9 +242,18 @@ export default function AskVoiceCallButton({
                         cancelAsk={cancelAsk}
                         speak={speak}
                         serverHearing={serverHearing}
+                        snapContext={snapContext}
+                        closeLabel={closeLabel}
+                        info={info}
+                        copy={copy}
+                        focus={arkFocus}
+                        status={status}
+                        onTypeInstead={onTypeInstead}
+                        cardWords={cardWords}
                         onClose={() => setOpen(false)}
                     />,
-                    document.body
+                    // (In the Ark's full screen only what is inside its frame is drawn.)
+                    document.fullscreenElement ?? document.body
                 )
                 : null}
         </>

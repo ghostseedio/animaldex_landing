@@ -182,6 +182,14 @@ export function gtaoLeavesOut(object: Object3D): boolean {
     return Boolean((object as InstancedMesh).isInstancedMesh && (object as InstancedMesh).geometry?.getAttribute("arkRigA"));
 }
 
+/** LONGFORM-2: every pixel made finite (a NaN or an infinity reads black), before the bloom spreads it (`ArkPost.build`). */
+const FiniteShader = {
+    name: "ArkFinite",
+    uniforms: {tDiffuse: {value: null}},
+    vertexShader: "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D tDiffuse;\nvarying vec2 vUv;\nvoid main() {\n\tvec4 c = texture2D(tDiffuse, vUv);\n\tbvec4 bad = equal(floatBitsToUint(c) & uvec4(0x7f800000u), uvec4(0x7f800000u));\n\tgl_FragColor = any(bad.rgb) ? vec4(0.0, 0.0, 0.0, 1.0) : bad.a ? vec4(c.rgb, 1.0) : c;\n}"
+};
+
 /** The bloom's strength (high tier), as it was before lane LOOK; a low sun adds to it (`SUN_GLOW`). */
 const BLOOM_STRENGTH = 0.22;
 
@@ -270,6 +278,12 @@ export class ArkPost {
                 });
             };
             composer.addPass(gtao);
+            // (LONGFORM-2: a pixel that is not a number reaches here from a material's shading too: a traveller's palm's
+            // leaves beside the lens on the v3 jungle sets did, on an Apple GPU. The bloom's blurs and mips then spread
+            // the one NaN into solid black rectangles across half the frame (the story films' "black blocks"; the same view
+            // without the palm, or without this tier's chain, is clean). So the picture is made finite before the bloom:
+            // such a pixel reads black, alone. Its bits are read, not isnan: Metal's fast math folds isnan away.)
+            composer.addPass(new ShaderPass(FiniteShader));
             this.bloom = new UnrealBloomPass(new Vector2(this.width, this.height), BLOOM_STRENGTH, 0.55, 0.92);
             composer.addPass(this.bloom);
         }

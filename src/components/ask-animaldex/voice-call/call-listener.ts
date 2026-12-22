@@ -105,6 +105,8 @@ export class CallListener implements CallHearing {
     /** What earlier recognition sessions of this turn heard (the browser ends one now and then). */
     private carried = "";
     private punctuates = false;
+    /** The recognizer has settled the words heard so far (its last result was final). */
+    private settledSeen = false;
 
     constructor(private readonly microphone: CallMicrophone) {}
 
@@ -154,6 +156,7 @@ export class CallListener implements CallHearing {
         this.dropping = false;
         this.transcript = "";
         this.carried = "";
+        this.settledSeen = false;
         return new Promise<string | null>((resolve, reject) => {
             this.resolve = resolve;
             this.reject = reject;
@@ -183,9 +186,14 @@ export class CallListener implements CallHearing {
             const settled = event.results.length === 0 || event.results[event.results.length - 1].isFinal;
             const heard = joinHeard([carried, ...transcripts]);
             if (/[.?!…,]/.test(text)) this.punctuates = true;
-            if (heard && heard !== this.transcript) {
+            // WEB-ARK-VOICE: the recognizer SETTLING what it has already shown (Chrome's last interim and its final are the same words) is
+            // news too: the turn's pause is asked again, now as a settled sentence's, not left at the open thought's.
+            const changed = heard !== this.transcript;
+            const justSettled = settled && !this.settledSeen;
+            if (heard && (changed || justSettled)) {
                 this.transcript = heard;
-                onPartial(heard);
+                this.settledSeen = settled;
+                if (changed) onPartial(heard);
                 this.arm(callPauseAfter(heard, {settled, punctuates: this.punctuates}), true);
             }
         };
