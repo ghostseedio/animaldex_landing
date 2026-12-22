@@ -728,6 +728,16 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+/* Who is aboard, open on a phone: a band as wide as the screen, solid, so the names read over any part of the world (and no
+   blur of the moving world behind a list this size). */
+@media (max-width: 767px) {
+    #ark-aboard > .ark-glass:not(button) {
+        background: #0e140e;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
 /* The Ark's loading screen (lib/ark-loading.ts): the part of the bar the work going on now will fill is a still tint
    (never progress of its own; a moving sheen there cost the scene 0.5 s to its first frame on the phone profile, and
    the stage's dot pulsing slowly is all that needs to move). While the loading card shows, the scene's own quiet loading
