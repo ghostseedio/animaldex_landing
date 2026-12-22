@@ -191,19 +191,28 @@ function deepest(set: ColliderSet, body: ResolveBody, x: number, z: number, y: n
  * a frame while it moves, 145 to 195 ms of a frame on /ark). What it could meet at all (its kind, gap, height and what it
  * is on: the same wherever it stands) is worked out once; each place is then measured against those near it alone. The
  * same answer to the bit: something met is within its radius, so within the whole reach `deepest` looks round first. That
- * needs a true distance, which a flared trunk's foot need not be: one of those met asks `deepest` itself.
+ * needs a true distance, which a flared trunk's foot need not be: one of those met is measured from the middle too, as
+ * `deepest`'s first look does, and asked of `deepest` itself where that look would not see it. (Those last: dearest.)
  */
 function clearRound(set: ColliderSet, body: ResolveBody, pose: ResolvePose, cx: number, cz: number, far: number): (x: number, z: number) => boolean {
-    const solid = set.near(cx, cz, far + body.half + body.radius + 0.05).filter((c) => !c.soft && bodyMeets(c, body.radius) && spansCollider(c, pose.y, body.height) && !exempt(c, pose.attached, pose.fixed));
+    const whole = body.half + body.radius;
+    const flared = (c: Collider) => c.shape === "circle" && Boolean(c.cone?.flare);
+    const solid = set
+        .near(cx, cz, far + whole + 0.05)
+        .filter((c) => !c.soft && bodyMeets(c, body.radius) && spansCollider(c, pose.y, body.height) && !exempt(c, pose.attached, pose.fixed))
+        .sort((a, b) => Number(flared(a)) - Number(flared(b)));
     const spine = spinePoints(body, 0, 0, pose.yaw);
     return (x, z) => {
-        for (const [ox, oz] of spine) {
-            const px = x + ox;
-            const pz = z + oz;
-            for (const c of solid) {
-                const reach = c.reach + body.radius;
+        for (const c of solid) {
+            const reach = c.reach + body.radius;
+            for (const [ox, oz] of spine) {
+                const px = x + ox;
+                const pz = z + oz;
                 if (Math.abs(px - c.cx) > reach || Math.abs(pz - c.cz) > reach || body.radius - colliderDistance(c, px, pz) <= 0.002) continue;
-                return c.shape === "circle" && c.cone?.flare ? !deepest(set, body, x, z, pose.y, pose.yaw, pose.attached, pose.fixed) : false;
+                if (!flared(c)) return false;
+                const seen = c.reach + whole;
+                if (Math.abs(x - c.cx) <= seen && Math.abs(z - c.cz) <= seen && colliderDistance(c, x, z) < whole + 0.01) return false;
+                return !deepest(set, body, x, z, pose.y, pose.yaw, pose.attached, pose.fixed);
             }
         }
         return true;

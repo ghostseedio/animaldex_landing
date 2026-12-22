@@ -6,6 +6,8 @@
  */
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {setNoHamlet} from "@/ark-scene/no-hamlet";
+import {setArkWorld} from "@/ark-scene/world";
 import {ColliderSet, colliderSetFor, type Collider} from "@/ark-scene/collide/colliders";
 import {bodyClear, inKeep, intoKeep, keepBoxOf, keepGrow, pushOut, type KeepBox, type ResolveBody, type ResolvePose} from "@/ark-scene/collide/resolve";
 
@@ -58,6 +60,9 @@ function ringBefore(set: ColliderSet, body: ResolveBody, pose: ResolvePose, keep
 
 test("a wedged body's way out is the same to the bit as asking everything at every place", () => {
     const random = seeded(1223);
+    // (The live world: v3, its wild island without the hamlet.)
+    setArkWorld("v3");
+    setNoHamlet(true);
     const world = colliderSetFor(null);
     const fields: Array<{set: ColliderSet; at: () => {x: number; z: number; y: number}}> = [];
     for (const n of [150, 500]) fields.push({set: new ColliderSet(crowded(random, n, 20), "t"), at: () => ({x: (random() * 2 - 1) * 22, z: (random() * 2 - 1) * 22, y: random() * 1.5})});
@@ -65,6 +70,13 @@ test("a wedged body's way out is the same to the bit as asking everything at eve
     fields.push({set: world, at: () => {
         const c = world.list[Math.floor(random() * world.list.length)];
         return {x: c.cx + (random() * 2 - 1) * (c.reach + 0.5), z: c.cz + (random() * 2 - 1) * (c.reach + 0.5), y: c.y0 + 0.2};
+    }});
+    // (And beside its flared trunks alone, whose foot is measured another way.)
+    const flared = world.list.filter((c) => c.shape === "circle" && c.cone?.flare);
+    assert.ok(flared.length > 10);
+    fields.push({set: world, at: () => {
+        const c = flared[Math.floor(random() * flared.length)];
+        return {x: c.cx + (random() * 2 - 1) * c.reach, z: c.cz + (random() * 2 - 1) * c.reach, y: c.y0 + 0.2};
     }});
     let searched = 0;
     let none = 0;
