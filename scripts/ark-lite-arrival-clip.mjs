@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/**
+ * Lane ARRIVAL-SCENE: "Watch it arrive" on Ark Lite, as the apps open it on a phone (`view=lite`, the page told of the
+ * animal while still hidden, then shown), recorded and measured. As `ark-see-it-clip.mjs`, with a local copy of the public
+ * Ark under public/ark-local/.
+ *
+ *   node scripts/ark-lite-arrival-clip.mjs --animal <animal id> [--name cat] [--label Pip] [--at <ISO time>] [--out <dir>]
+ *
+ * `--warm <s>`: how long the page knows before it is shown (0: told as it is shown); `--throttle <n>`: the CPU slowed n
+ * times, `--mbps <n>`: the link (with 60 ms of latency). `--off`: the switch off. Prints when it first moved after the page was
+ * shown, what it downloaded, the JS heap before and with the stage, and its frame times. Run it through heavy.sh.
+ */
+import {createReadStream, existsSync, mkdirSync, statSync, writeFileSync} from "node:fs";
+import {createServer} from "node:http";
+import {spawnSync} from "node:child_process";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const arg = (name, fallback) => {
+    const at = process.argv.indexOf(`--${name}`);
+    return at >= 0 && process.argv[at + 1] ? process.argv[at + 1] : fallback;
+};
+const id = arg("animal", "");
+const name = arg("name", "lite");
+const label = arg("label", "");
+const warm = Number(arg("warm", "0"));
+const throttle = Number(arg("throttle", "1"));
+const mbps = Number(arg("mbps", "0"));
+const seconds = Number(arg("seconds", "9"));
+const out = path.resolve(arg("out", "/tmp/ark-lite-arrival"));
+const at = arg("at", "");
+const on = !process.argv.includes("--off");
+mkdirSync(out, {recursive: true});
+const TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".css": "text/css"};
+const publicDir = path.join(root, "public");
+const server = createServer((request, response) => {
+    const url = new URL(request.url ?? "/", "http://localhost");
+    if (url.pathname === "/api/feature-flags") return void response.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({flags: {ark_arrival_scene: on}}));
+    const file = path.join(publicDir, decodeURIComponent(url.pathname));
+    if (!file.startsWith(publicDir) || !existsSync(file) || !statSync(file).isFile()) return void response.writeHead(404).end();
+    response.writeHead(200, {"content-type": TYPES[path.extname(file)] ?? "application/octet-stream"});
+    createReadStream(file).pipe(response);
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const {chromium} = await import("playwright-core");
+const browser = await chromium.launch({channel: "chrome", headless: true, args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--enable-precise-memory-info"]});
+const context = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
+const page = await context.newPage();
+const errors = [];
+const told = [];
+page.on("pageerror", (error) => errors.push(error.message));
+page.on("console", (line) => line.type() === "warning" && line.text().includes("lite") && errors.push(line.text()));
+await page.exposeFunction("__toldHost", (message) => told.push({at: Date.now(), ...message}));
+await page.addInitScript(`window.AndroidArk = {postMessage: function (text) { window.__toldHost(JSON.parse(text)); }};${at ? `(() => { const shift = ${Date.parse(at)} - Date.now(); const now = Date.now.bind(Date); Date.now = () => now() + shift; window.__arkClockSyncOff = true; })();` : ""}`);
+const cdp = await context.newCDPSession(page);
+await cdp.send("Network.enable");
+const files = new Map();
+cdp.on("Network.responseReceived", (e) => files.set(e.requestId, {url: e.response.url, bytes: 0}));
+cdp.on("Network.loadingFinished", (e) => files.get(e.requestId) && (files.get(e.requestId).bytes = e.encodedDataLength));
+await page.goto(`http://127.0.0.1:${server.address().port}/ark/embed.html?snapshot=/ark-local/live.json&hud=0&lang=en&view=lite`, {waitUntil: "domcontentloaded"});
+await page.waitForFunction(() => Boolean(window.AnimalDexArkHost) && document.querySelector(".arkl-region"), null, {timeout: 120_000});
+const send = (message) => page.evaluate((x) => window.AnimalDexArkHost.send(x), message);
+await page.waitForTimeout(1500);
+const heap = async () => {
+    await cdp.send("HeapProfiler.collectGarbage");
+    return Math.round((await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0)) / 1e5) / 10;
+};
+const heapBefore = await heap();
+if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", {rate: throttle});
+if (mbps) await cdp.send("Network.emulateNetworkConditions", {offline: false, latency: 60, downloadThroughput: (mbps * 1e6) / 8, uploadThroughput: 125_000});
+const before = new Set(files.keys());
+await send({type: "ark:visible", visible: false});
+const ask = {type: "ark:select", id, closeUp: true, follow: true, arrival: true, ...(label ? {name: label} : {})};
+if (warm) {
+    await send(ask);
+    await page.waitForTimeout(warm * 1000);
+}
+const early = await page.evaluate(() => Boolean(document.querySelector(".arkl-stage")));
+const frames = [];
+cdp.on("Page.screencastFrame", (frame) => {
+    frames.push({at: frame.metadata.timestamp, data: Buffer.from(frame.data, "base64")});
+    cdp.send("Page.screencastFrameAck", {sessionId: frame.sessionId}).catch(() => undefined);
+});
+if (throttle === 1) await cdp.send("Page.startScreencast", {format: "jpeg", quality: 90, maxWidth: 780, maxHeight: 1520, everyNthFrame: 1});
+await page.evaluate(() => {
+    window.__ms = [];
+    let last = performance.now();
+    const step = (now) => {
+        window.__ms.push([Math.round(now - last), Boolean(document.querySelector(".arkl-stage.on"))]);
+        last = now;
+        requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+});
+const shown = Date.now();
+await send({type: "ark:visible", visible: true});
+if (!warm) await send(ask);
+await page.waitForTimeout(seconds * 1000);
+if (throttle === 1) await cdp.send("Page.stopScreencast");
+const answer = told.find((m) => m.type === "ark:arrival");
+const ms = (await page.evaluate(() => window.__ms)).filter((row) => row[1]).map((row) => row[0]).sort((a, b) => a - b);
+const loaded = [...files].filter(([key]) => !before.has(key)).map(([, file]) => file).filter((file) => /talking-models/.test(file.url));
+await page.screenshot({path: path.join(out, `${name}-end.png`)});
+const heapWith = await heap();
+await context.close();
+await browser.close();
+server.close();
+let mp4 = null;
+if (frames.length > 2) {
+    const dir = path.join(out, `frames-${name}`);
+    mkdirSync(dir, {recursive: true});
+    const list = [];
+    frames.forEach((frame, i) => {
+        const file = path.join(dir, `f${String(i).padStart(5, "0")}.jpg`);
+        writeFileSync(file, frame.data);
+        list.push(`file '${file}'`, `duration ${frames[i + 1] ? Math.max(frames[i + 1].at - frame.at, 0.001).toFixed(4) : "0.5"}`);
+    });
+    writeFileSync(path.join(dir, "list.txt"), list.join("\n"));
+    mp4 = path.join(out, `${name}.mp4`);
+    spawnSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-an", mp4], {stdio: "ignore"});
+}
+console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, errors, mp4}));

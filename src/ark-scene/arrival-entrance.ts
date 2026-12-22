@@ -8,9 +8,10 @@
  * where its real schedule has it at that moment, and the real schedule then carries on. Only this page draws it; nothing
  * is sent anywhere and nobody else's Ark changes.
  *
- * It is never faked: an animal already on its way somewhere is simply watched coming (`own`), and one that is asleep,
- * housed, tiny, fixed, up a tree, in a real event, or with no clear way in has no entrance here (`reason`): the scene
- * then uses the plain one (`arrival-wait.ts`).
+ * It plays again its coming aboard, which really happened, and ends in its true state: one asleep now comes in too, then
+ * lies down where it really sleeps (the owner, 2026-12-22). An animal already on its way somewhere is simply watched coming
+ * (`own`), and one that is housed, tiny, fixed, up a wall, in a real event, or with no clear way in has no entrance here
+ * (`reason`): the scene then uses the plain one (`arrival-wait.ts`).
  *
  * Pure: the world, its schedule and the camera in, the plan out; `ArrivalEntrance` plays it through the scene's own hooks.
  */
@@ -18,7 +19,7 @@
 import {ARRIVAL_WAIT_SECONDS} from "@/ark-scene/arrival-wait";
 import {pathLength, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {groundLengthsPerSecond, groundRunFactor, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
-import {airLeg, airPaces, basePoseOnTrip, bodyRadiusOf, maxSlopeOf, TURN_RATE, type ArkDoing, type Leg, type ScheduleAnimal, type ScheduleWorld, type Spot, type Trip, type TripPose} from "@/ark-scene/behaviour-schedule";
+import {airLeg, airPaces, basePoseOnTrip, bodyRadiusOf, climbFoot, maxSlopeOf, TURN_RATE, type ArkDoing, type Leg, type ScheduleAnimal, type ScheduleWorld, type Spot, type Trip, type TripPose} from "@/ark-scene/behaviour-schedule";
 import {bodyMeets, colliderDistance, spansCollider} from "@/ark-scene/collide/colliders";
 import {inKeep} from "@/ark-scene/collide/resolve";
 
@@ -79,7 +80,6 @@ export type EntranceFacts = {
     scheduled: boolean;
     /** Something real is happening to it now: a hunt, a meal, an order. */
     busy: boolean;
-    asleep: boolean;
     /** In a den, a burrow, a tank or a cage, on a plant or a wall, up a tree, on a host. */
     housed: boolean;
     trueLength: number;
@@ -93,7 +93,6 @@ export function entranceRefusal(f: EntranceFacts): string | null {
     if (f.reducedMotion) return "reduced motion";
     if (!f.scheduled) return "off its schedule";
     if (f.busy) return "a real event";
-    if (f.asleep) return "asleep";
     if (f.housed) return "housed";
     if (f.fixed) return "fixed";
     if (f.insect || f.trueLength < ENTRANCE_TINY) return "tiny";
@@ -117,8 +116,10 @@ export type EntranceInput = {
     others?: ReadonlyArray<{x: number; z: number; r: number}>;
 };
 
+type Way = "ground" | "water" | "air" | "climb";
+
 export type EntrancePlan = {
-    way: "ground" | "water" | "air" | "own";
+    way: Way | "own";
     /** Its way in; null for one watched on its own way. */
     trip: Trip | null;
     /** When it is first drawn, when it is at its place, and when its own day has it again (s, the shared clock). */
@@ -161,15 +162,16 @@ export function planEntrance(input: EntranceInput): EntrancePlan | {reason: stri
         break;
     }
     if (!place) return {reason: "on its way, always in the picture"};
-    if (place.doing === "sleep") return {reason: "asleep"};
     const ground = world.sampler.heightAt(place.x, place.z);
     const depth = world.nav.depthAt(place.x, place.z);
     const wet = depth > 0.02 && place.y <= ground + depth + 0.05;
     const flyer = (profile.move === "fly" || profile.moves.includes("fly")) && !animal.keep && !animal.room;
     const raised = !wet && place.y - ground > 0.12;
-    const ways: Array<"ground" | "water" | "air"> = [];
+    const ways: Way[] = [];
     if (flyer) ways.push("air");
     if (!raised && place.ny >= 0.7) ways.push(wet ? "water" : "ground");
+    // (Up on a rock, a wall or a tree: on foot to its foot, then up it, as its own trips go there.)
+    else if (!flyer && !wet) ways.push("climb");
     if (!ways.length) return {reason: "raised"};
     const view = input.viewAt(place);
     for (const way of ways) {
@@ -199,11 +201,12 @@ function own(input: EntranceInput, body: number): EntrancePlan | null {
     return null;
 }
 
-function wayIn(input: EntranceInput, way: "ground" | "water" | "air", place: DayPose, view: EntranceView, body: number): EntrancePlan | null {
+function wayIn(input: EntranceInput, way: Way, place: DayPose, view: EntranceView, body: number): EntrancePlan | null {
     const {world, animal, profile, from, height} = input;
     const radius = bodyRadiusOf(animal, profile.slug);
     const slope = maxSlopeOf(animal);
-    const to: Spot = {x: place.x, y: place.y, z: place.z, nx: place.nx, ny: place.ny, nz: place.nz, point: way === "air" ? input.point?.(place) ?? null : null, yaw: place.yaw};
+    const to: Spot = {x: place.x, y: place.y, z: place.z, nx: place.nx, ny: place.ny, nz: place.nz, point: way === "air" || way === "climb" ? input.point?.(place) ?? null : null, yaw: place.yaw};
+    if (way === "climb") return climbIn(input, place, to, view, body);
     const pace = way === "water" ? swimSpeedOf(profile, animal.length) : profile.creep ?? groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
     const runs = way === "ground" ? groundRunFactor(profile) : 1;
     const paces = way === "air" ? airPaces(profile, animal.length) : null;
@@ -246,15 +249,51 @@ function wayIn(input: EntranceInput, way: "ground" | "water" | "air", place: Day
             const y = way === "ground" ? floor : Math.max(floor + 0.05, place.y);
             leg = {mode: way, from: {x: a.x, y, z: a.z, nx: 0, ny: 1, nz: 0, point: null}, to, path, length, seconds: length / speed, beat: way === "water" ? "swim" : speed > pace ? "run" : "walk", look: Math.min(Math.max(Math.min(animal.length * 2.5, speed * 1.2), 0.15), 1.5)};
         }
-        const trip = tripOf(leg, place.yaw, 0, ENTRANCE_STAND);
+        const trip = tripOf([leg], place.yaw, 0, ENTRANCE_STAND);
         const seen = comesIn(view, (t) => basePoseOnTrip(world, trip, t), trip.arrive, Math.min(trip.arrive, way === "air" ? FLIGHT_MOST : ENTRANCE_MOST), body, height);
         if (seen === null) continue;
         if (way === "air" && !clearFlight(world, trip, seen, radius, height, view)) continue;
         // Set on the clock: first drawn at `from`, a moment before it comes into the picture.
         const start = from - Math.max(seen - ENTRANCE_LEAD, 0);
-        const set = handOver(input, leg, start, place);
+        const set = handOver(input, [leg], start, place);
         if (!set) continue;
         return {way, trip: set, showAt: from, stopAt: set.arrive, endAt: set.end, at: place, pull: way === "air" ? FLIGHT_PULL : 1};
+    }
+    return null;
+}
+
+/** Up to a raised place: over the ground to the foot of what it is on, then up it. Null when neither its walk nor its run is quick enough. */
+function climbIn(input: EntranceInput, place: DayPose, to: Spot, view: EntranceView, body: number): EntrancePlan | null {
+    const {world, animal, profile, from, height} = input;
+    const foot = climbFoot(world, profile, animal, to);
+    if (!foot) return null;
+    const radius = bodyRadiusOf(animal, profile.slug);
+    const slope = maxSlopeOf(animal);
+    const walk = profile.creep ?? groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
+    const up = Math.hypot(to.x - foot.x, to.z - foot.z) + Math.abs(to.y - foot.y);
+    const straight = Math.atan2(to.x - foot.x, to.z - foot.z);
+    const runs = groundRunFactor(profile);
+    for (const speed of runs < 1.3 ? [walk] : [walk, walk * runs]) {
+        const climb: Leg = {mode: "surface", from: foot, to, path: [foot, to], length: up, seconds: up / (speed * 0.6), beat: "climb", ...(profile.surface ? {headFirst: true} : {})};
+        for (const d of [0, 25, -25, 50, -50, 80, -80, 120, -120]) {
+            const heading = straight + (d * Math.PI) / 180;
+            // (Its walk starts out of the picture; when its climb alone already does, a short way before the foot.)
+            for (const far of [Math.max(animal.length, 0.4), speed * 2.5, speed * 5]) {
+                const a = {x: foot.x - Math.sin(heading) * far, z: foot.z - Math.cos(heading) * far};
+                if (!world.nav.fits(a.x, a.z, radius, slope)) continue;
+                const path = world.nav.path(a, foot, "walk", 0.5, 300, slope, radius);
+                const last = path[path.length - 1];
+                const length = pathLength(path);
+                if (path.length < 2 || Math.hypot(last.x - foot.x, last.z - foot.z) > 0.01 || length > far * 1.35 || !clearWay(input, path, radius)) continue;
+                const ground: Leg = {mode: "ground", from: {x: a.x, y: world.sampler.heightAt(a.x, a.z), z: a.z, nx: 0, ny: 1, nz: 0, point: null}, to: foot, path, length, seconds: length / speed, beat: speed > walk ? "run" : "walk", look: Math.min(Math.max(Math.min(animal.length * 2.5, speed * 1.2), 0.15), 1.5)};
+                const legs = [ground, climb];
+                const trip = tripOf(legs, place.yaw, 0, ENTRANCE_STAND);
+                const seen = comesIn(view, (t) => basePoseOnTrip(world, trip, t), trip.arrive, Math.min(trip.arrive, ENTRANCE_MOST), body, height);
+                if (seen === null) continue;
+                const set = handOver(input, legs, from - Math.max(seen - ENTRANCE_LEAD, 0), place);
+                if (set) return {way: "climb", trip: set, showAt: from, stopAt: set.arrive, endAt: set.end, at: place, pull: 1};
+            }
+        }
     }
     return null;
 }
@@ -264,23 +303,26 @@ function wayIn(input: EntranceInput, way: "ground" | "water" | "air", place: Day
  * turned by then to the very way it then faces. (Its day may bring it there a little later than this did: it stands and
  * looks about until then.) Null when its day never has it there in that time.
  */
-function handOver(input: EntranceInput, leg: Leg, start: number, place: DayPose): Trip | null {
+function handOver(input: EntranceInput, legs: Leg[], start: number, place: DayPose): Trip | null {
+    const leg = legs[legs.length - 1];
+    const travel = legs.reduce((sum, one) => sum + one.seconds, 0);
     const path = leg.path ?? [leg.from, leg.to];
     const before = path[path.length - 2] ?? leg.from;
     const came = Math.atan2(leg.to.x - before.x, leg.to.z - before.z);
     const near = Math.max(0.05, input.animal.length * 0.25);
     for (let stand = ENTRANCE_STAND; stand < ENTRANCE_STAND + Math.PI / TURN_RATE + 2.5; stand += 0.1) {
-        const then = input.real(start + leg.seconds + stand);
+        const then = input.real(start + travel + stand);
         if (then.aloft || Math.hypot(then.x - place.x, then.y - place.y, then.z - place.z) > near) continue;
-        if (Math.max(Math.abs(wrap(then.yaw - came)) / TURN_RATE, 0.8) <= stand) return tripOf(leg, then.yaw, start, stand);
+        if (Math.max(Math.abs(wrap(then.yaw - came)) / TURN_RATE, 0.8) <= stand) return tripOf(legs, then.yaw, start, stand);
     }
     return null;
 }
 
 /** The trip: its leg, then it turns to face as its real day has it and looks about, until its day takes it back. */
-function tripOf(leg: Leg, yaw: number, start: number, stand: number): Trip {
-    const to = leg.to;
-    const arrive = start + leg.seconds;
+function tripOf(legs: Leg[], yaw: number, start: number, stand: number): Trip {
+    const leg = legs[0];
+    const to = legs[legs.length - 1].to;
+    const arrive = start + legs.reduce((sum, one) => sum + one.seconds, 0);
     return {
         slot: 0,
         doing: "wander",
@@ -292,9 +334,9 @@ function tripOf(leg: Leg, yaw: number, start: number, stand: number): Trip {
         to,
         finish: to,
         path: leg.path,
-        legs: [leg],
+        legs,
         stay: [{at: 0, beat: leg.mode === "water" ? "pause" : "scan", x: to.x, z: to.z, yaw}],
-        length: leg.length,
+        length: legs.reduce((sum, one) => sum + one.length, 0),
         cruise: leg.cruise ?? 0,
         running: leg.beat === "run",
         shadow: null,
@@ -372,6 +414,9 @@ export type EntranceHost<E> = {
     ease: (entry: E, plan: EntrancePlan) => void;
 };
 
+/** What became of it, once: coming in now, the plain entrance, or nothing to see (too late, taken, or another chosen). */
+export type EntranceTold = (state: "started" | "plain" | "none") => void;
+
 /** The camera's last small move to where it waits (s). */
 export const ENTRANCE_SETTLE = 0.7;
 /** After it has stopped, its name up, before the camera eases back (s). */
@@ -385,7 +430,7 @@ export const SMOOTH_FRAMES = 10;
 export const SMOOTH_FRAME = 0.08;
 export const SMOOTH_WAIT = 4;
 
-type Run<E> = {id: string; entry: E; asked: number; last: number; smooth: number; could: number | null; plan: EntrancePlan | null; shown: boolean; stopped: boolean; eased: boolean; camera: boolean};
+type Run<E> = {id: string; entry: E; asked: number; last: number; smooth: number; could: number | null; plan: EntrancePlan | null; shown: boolean; stopped: boolean; eased: boolean; camera: boolean; told: EntranceTold | null};
 
 /** One entrance at a time: the one the person came to watch. Costs one null check a frame while there is none. */
 export class ArrivalEntrance<E> {
@@ -396,10 +441,11 @@ export class ArrivalEntrance<E> {
     constructor(private readonly host: EntranceHost<E>) {}
 
     /** It is to come in now. `now`: s, the page's clock. */
-    begin(id: string, now: number): void {
+    begin(id: string, now: number, told: EntranceTold | null = null): void {
         this.end();
         const entry = this.host.find(id);
-        if (entry) this.run = {id, entry, asked: now, last: now, smooth: 0, could: null, plan: null, shown: false, stopped: false, eased: false, camera: true};
+        if (entry) this.run = {id, entry, asked: now, last: now, smooth: 0, could: null, plan: null, shown: false, stopped: false, eased: false, camera: true, told};
+        else told?.("none");
     }
 
     /** The view is the entrance's: nothing else follows, clears or refits it. */
@@ -429,7 +475,10 @@ export class ArrivalEntrance<E> {
         this.run = null;
         if (!r) return;
         if (r.shown) this.host.release(r.entry);
-        else this.host.plain(r.entry, true);
+        else {
+            this.host.plain(r.entry, true);
+            r.told?.("none");
+        }
     }
 
     /** Each frame, before the animals are posed. `now`: s, the page's clock; `epoch`: s, the shared clock. */
@@ -451,6 +500,7 @@ export class ArrivalEntrance<E> {
                     this.reason = body ? "its day is not known yet" : "its model did not come";
                     this.run = null;
                     this.host.plain(r.entry, !body);
+                    r.told?.(body ? "plain" : "none");
                 }
                 return;
             }
@@ -464,6 +514,7 @@ export class ArrivalEntrance<E> {
                 this.reason = plan.reason;
                 this.run = null;
                 this.host.plain(r.entry, false);
+                r.told?.("plain");
                 return;
             }
             this.reason = null;
@@ -475,6 +526,7 @@ export class ArrivalEntrance<E> {
             if (epoch < plan.showAt) return;
             r.shown = true;
             this.host.show(r.entry, plan);
+            r.told?.("started");
         }
         if (epoch >= plan.stopAt) r.stopped = true;
         if (!r.eased && epoch >= plan.stopAt + ENTRANCE_NAMED) {

@@ -853,7 +853,7 @@ export function bodyReachOf(animal: ScheduleAnimal, slug: string): number {
  * climb to the spot crosses nothing but what it climbs (the spot's own tree or rock: `collide/attach.ts` hostOf),
  * searched outwards; else the nearest walkable ground. The same for the walk check and the trip.
  */
-function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
+export function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
     const bodyR = bodyRadiusOf(animal, profile.slug);
     const host = hostOf(p.point);
     const own = (c: Collider) => ofHost(c, host) || colliderDistance(c, p.x, p.z) < 0.4;

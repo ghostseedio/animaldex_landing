@@ -81,7 +81,7 @@ export type SpeciesModel = {
 type Wanted = "far" | "near";
 
 /** Plain float attributes, the node's transform baked in: quantised attributes can't take it. */
-function plainGeometry(source: BufferGeometry, matrix: Matrix4): BufferGeometry {
+export function plainGeometry(source: BufferGeometry, matrix: Matrix4): BufferGeometry {
     const geometry = new BufferGeometry();
     const normalMatrix = new Matrix3().getNormalMatrix(matrix);
     const position = source.getAttribute("position");

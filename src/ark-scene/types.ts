@@ -1242,7 +1242,7 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Keep an animal out of sight until `arrive` (the recorder's new arrival); `entrance`: for its own way in (`arrival-entrance.ts`), however late its entry or its day comes in. */
     hold: (id: string, entrance?: boolean) => void;
     /** A held animal comes aboard now, with the entrance it has in a replay. */
-    arrive: (id: string, entrance?: boolean) => void;
+    arrive: (id: string, entrance?: boolean, told?: (state: "started" | "plain" | "none") => void) => void;
     /**
      * Hearts are lives (behind the server's `ark_hearts`): an animal back from recovering (its `revived` event) walks
      * out of its den, burrow or roost at its home spot, from the first frame it is aboard. Optional: an older scene

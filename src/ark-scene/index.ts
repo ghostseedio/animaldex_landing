@@ -13241,7 +13241,7 @@ const walkOf = (slug: string): number => {
      */
     let entranceHeld: string | null = null;
     /** Its day is known. (One with no schedule at all, once the worlds are built, is settled: its `plan` then says so.) */
-    const entranceSettled = (entry: Entry): boolean => Boolean(world) && (entry.sched ? entry.sched.wired : !townIds.has(entry.animal.id));
+    const entranceSettled = (entry: Entry): boolean => Boolean(world) && (entry.sched ? Boolean(entry.sched.wired) : !townIds.has(entry.animal.id));
     const holdForEntrance = (id: string) => {
         entranceHeld = id;
         const entry = findEntry(id);
@@ -13424,9 +13424,9 @@ const walkOf = (slug: string): number => {
                 reducedMotion,
                 scheduled: scheduled(entry),
                 busy: Boolean(hunting.active && hunting.pose(entry.animal, epoch, entry.length, heightAt, () => at)),
-                asleep: at.doing === "sleep" || at.doing === "to_roost" || (entry.denIn ?? 0) > 0.05,
                 // (Moved off its schedule's own place too: a kitten at heel, a cat up on a wall, out of the rain.)
-                housed: Boolean(entry.place.micro || entry.place.canopy || entry.place.burrow || entry.place.hamlet || entry.riding || (plain as {ranged?: boolean}).ranged) || Math.hypot(place.x - plain.x, place.y - plain.y, place.z - plain.z) > 0.05,
+                // (Down in its den: nothing of it to see there.)
+                housed: Boolean(entry.place.micro || entry.place.canopy || entry.place.burrow || entry.place.hamlet || entry.riding || (entry.denIn ?? 0) > 0.05 || (plain as {ranged?: boolean}).ranged) || Math.hypot(place.x - plain.x, place.y - plain.y, place.z - plain.z) > 0.05,
                 trueLength: entry.trueLength,
                 insect: plan === "insect" || plan === "arthropod" || airPaces(own.profile, entry.length).kind === "insect",
                 fixed: own.profile.move === "sessile" || Boolean(own.profile.creep)
@@ -20452,19 +20452,23 @@ const walkOf = (slug: string): number => {
             toldStatus = "";
             statusAt = 0;
         },
-        arrive: (id, entrance) => {
+        arrive: (id, entrance, told) => {
             entranceHeld = null;
             const entry = findEntry(id);
-            if (!entry) return;
+            if (!entry) {
+                told?.("none");
+                return;
+            }
             if (entrance && !options.recording) {
                 arrived = null;
-                arrivalEntrance.begin(id, performance.now() / 1000);
+                arrivalEntrance.begin(id, performance.now() / 1000, told ?? null);
                 return;
             }
             // As a replay's arrival: on the ground first (a flyer then takes to the air), with the entrance's grow and ripple.
             entry.held = false;
             entry.air = 0;
             entry.arrivedAt = elapsedNow();
+            told?.("plain");
         },
         attachIsland: (isl: ArkIslandScene, snapshot: ArkSnapshot, joined?: () => void) => {
             // Decision 153: the town built off the first frame joins the one world now (its meshes, sea floor, ground,

@@ -12,11 +12,11 @@ import {sceneSampler} from "@/ark-scene/world-sampler";
 
 /** "Watch it arrive" (lane ARRIVAL-SCENE): the way in is the animal's own way of moving, ends at its real pose, and is never faked. */
 
-const facts: EntranceFacts = {scheduled: true, busy: false, asleep: false, housed: false, trueLength: 0.5, insect: false, fixed: false};
+const facts: EntranceFacts = {scheduled: true, busy: false, housed: false, trueLength: 0.5, insect: false, fixed: false};
 
 test("an animal that has no honest way in keeps the plain entrance", () => {
     assert.equal(entranceRefusal(facts), null);
-    for (const [key, value] of [["reducedMotion", true], ["scheduled", false], ["busy", true], ["asleep", true], ["housed", true], ["fixed", true], ["insect", true], ["trueLength", 0.01]] as const) {
+    for (const [key, value] of [["reducedMotion", true], ["scheduled", false], ["busy", true], ["housed", true], ["fixed", true], ["insect", true], ["trueLength", 0.01]] as const) {
         assert.ok(entranceRefusal({...facts, [key]: value}), key);
     }
 });
@@ -43,7 +43,7 @@ test("the camera eases back only as far as a real neighbour needs, and little wi
 });
 
 const world = scheduleWorld(sceneSampler());
-/** Noon for the day's own, dusk for those that sleep through it. */
+/** The hour of its day: each comes in awake and asleep. */
 let hour = 12;
 const hoursAt = () => hour;
 const DAY = Math.floor(Date.UTC(2026, 10, 11) / 1000);
@@ -76,14 +76,14 @@ function plansOf(slug: string, zone: ArkZone): Array<{plan: EntrancePlan | {reas
 }
 
 const CASES: Array<{slug: string; zone: ArkZone; way: string; fastest: number; hour?: number}> = [
-    {slug: "red-deer", zone: "forest", way: "ground", fastest: 9, hour: 7},
-    {slug: "european-robin", zone: "forest", way: "air", fastest: 20},
+    {slug: "red-deer", zone: "woodland", way: "ground", fastest: 9, hour: 7},
+    {slug: "european-robin", zone: "woodland", way: "air", fastest: 20},
     {slug: "walking-catfish", zone: "river_lake", way: "water", fastest: 4, hour: 21},
     {slug: "sand-lizard", zone: "grassland", way: "ground", fastest: 4}
 ];
 
-for (const c of CASES) {
-    test(`a ${c.slug} comes in by ${c.way}: from out of the picture, without a jump, to its real pose`, () => {
+for (const c of [...CASES, ...CASES.map((one) => ({...one, hour: one.hour === 21 ? 12 : 1, asleep: true}))]) {
+    test(`a ${c.slug}${"asleep" in c ? " asleep now" : ""} comes in by ${c.way}: from out of the picture, without a jump, to its real pose`, () => {
         hour = c.hour ?? 12;
         const made = plansOf(c.slug, c.zone).flatMap(({plan, input: i}) => ("way" in plan && plan.trip ? [{plan, trip: plan.trip, i}] : []));
         assert.ok(made.some(({plan}) => plan.way === c.way), `ways: ${made.map((m) => m.plan.way).join(",") || "none"}`);
@@ -200,11 +200,11 @@ test("a town animal whose day is not known in time has the plain entrance at its
 });
 
 test("no way in: the plain entrance; something real, or another chosen: its own day at once", () => {
-    const none = player({reason: "asleep"});
+    const none = player({reason: "tiny"});
     none.start();
     none.run(0, 1);
     assert.deepEqual(none.calls, ["plain"]);
-    assert.equal(none.entrance.reason, "asleep");
+    assert.equal(none.entrance.reason, "tiny");
     const taken = player(plan);
     taken.start();
     taken.run(0, 1.5);
@@ -226,4 +226,25 @@ test("the switch: only a clear yes is on", async () => {
     assert.equal(await readArkArrivalSceneFlag(answer({flags: {}})), false);
     assert.equal(await readArkArrivalSceneFlag(answer({}, false)), false);
     assert.equal(await readArkArrivalSceneFlag((async () => Promise.reject(new Error("offline"))) as unknown as typeof fetch), false);
+});
+
+test("up on a rock (a basking gecko): on foot to its foot, then up it, to where it really is", () => {
+    hour = 7;
+    let climbed = 0;
+    for (let slot = 0; slot < 6; slot++) {
+        const i = input("leopard-gecko", "desert", slot, DAY + 25200);
+        const still = [3, 4.5, 6].map((t) => i.real(i.from + t)).find((p) => !p.moving);
+        if (!still) continue;
+        const top = {...still, y: still.y + 0.3};
+        const plan = planEntrance({...i, real: () => top});
+        if (!("way" in plan) || !plan.trip) continue;
+        assert.equal(plan.way, "climb");
+        climbed++;
+        assert.ok(plan.stopAt - plan.showAt <= ENTRANCE_MOST + 1);
+        const first = basePoseOnTrip(world, plan.trip, plan.showAt);
+        assert.ok(outOfView(i.viewAt(top), {x: first.x, y: first.y + i.height / 2, z: first.z}, i.animal.length * 0.3));
+        const last = basePoseOnTrip(world, plan.trip, plan.endAt - 0.001);
+        assert.ok(Math.hypot(last.x - top.x, last.y - top.y, last.z - top.z) < 0.03);
+    }
+    assert.ok(climbed > 0, "none climbed");
 });
