@@ -756,6 +756,15 @@ body:has([data-ark-full="immersive"]) [data-testid="ark-talk-panel"] { z-index: 
 body:has([data-ark-full="immersive"]) .ark-talk-bar { z-index: 81; }
 body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"]) { z-index: 83; }
 
+/* The hidden chat's bar stands at the foot of the window, and on a phone it lay over an open card's own buttons (Talk, Guide, the
+   next of its kind). The card makes room for it there. The card's height then holds the bar's, so what stands on the card
+   (the live log, the guide bar) no longer adds it: `lib/ark-guide-bar-layout.ts`. */
+:root { --ark-talk-foot: var(--ark-talk-bar-h, 0px); }
+@media (max-width: 767px) {
+    :has(> [data-testid="ark-animal-card"]) { --ark-talk-bar-h: 0px; }
+    [data-testid="ark-animal-card"] > div { padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--ark-talk-foot)); }
+}
+
 /* The Talk front door's "to" line: a new animal fades in over 180 ms when
    the suggestion or a Change tap picks it (talk front door SPEC 4.3). */
 @keyframes frontDoorFade {
