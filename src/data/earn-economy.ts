@@ -27,7 +27,7 @@ export const earnFacts = {
     /** Virtual Wildlife Guides: a place with this many wild species, and a public photo, becomes a guide. */
     guideMinSpecies: 3,
     payoutSlaDays: 14,
-    starterCredits: 10,
+    starterCredits: 40,
     referralInviterCredits: 5,
     referralInviteeCredits: 3,
     firstWildSpeciesCredits: 1,
