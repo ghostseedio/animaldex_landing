@@ -18,6 +18,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build, transform} from "esbuild";
 import {stampEmbedGpuDefault, stampEmbedVersion} from "./ark-embed-stamp.mjs";
+import {precompressArk} from "./ark-precompress.mjs";
 import {webgpuThreePlugin} from "./ark-webgpu-three-plugin.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -202,6 +203,8 @@ for (const d of lazyData) {
     copyFileSync(path.join(root, "src/ark-scene", d.json), path.join(root, "public/ark", d.out));
     console.log(`public/ark/${d.out}: ${(statSync(path.join(root, "public/ark", d.out)).size / 1024).toFixed(0)} KB (beside the scene's bundle)`);
 }
+// Brotli copies of the big scripts for the server to send (the image's build only; elsewhere leftovers are removed).
+await precompressArk(path.join(root, "public/ark"), process.env.ARK_STAMP_EMBED === "1");
 // The apps' Ark page (`embed.html`) loads its panel and card from these two (ARK-SIMPLE): built here, by `prebuild` (so
 // `npm run build` and the Dockerfile's image both make them), never committed. A missing or empty one fails the build
 // rather than shipping an app Ark with no panel or card.
