@@ -278,6 +278,20 @@ test("the switch: only a clear yes is on", async () => {
     assert.equal(await readArkArrivalSceneFlag((async () => Promise.reject(new Error("offline"))) as unknown as typeof fetch), false);
 });
 
+test("on its real way through: watched as it is only when it stays in the picture until the camera is with it", () => {
+    hour = 12;
+    const i = input("red-deer", "woodland", 0, DAY + 43200);
+    const still = i.real(i.from);
+    // (Past at a steady pace, and one that comes in and stops.)
+    const at = (x: number, moving: boolean): DayPose => ({...still, x: still.x + x, moving, aloft: false});
+    const fixed = {...i, viewAt: () => viewOf(still, 3.5 + i.animal.length * 2)};
+    const speed = 4;
+    const through = planEntrance({...fixed, real: (t) => at((t - i.from - 3) * speed, true)});
+    assert.ok(!("way" in through) || through.way !== "own", "gone before its name shows");
+    const stays = planEntrance({...fixed, real: (t) => at(Math.min((t - i.from - 3) * speed, 0), t < i.from + 3)});
+    assert.ok("way" in stays && stays.way === "own");
+});
+
 test("up on a rock (a basking gecko): on foot to its foot, then up it, to where it really is", () => {
     hour = 7;
     let climbed = 0;

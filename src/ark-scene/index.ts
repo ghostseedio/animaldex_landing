@@ -1993,7 +1993,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let hostInset = {bottom: 0, top: 0};
     /** However high the app's panel: the animal has at least this share of the view's height to itself (never a dot). */
     const HOST_CLEAR_LEAST = 0.2;
-    const HOST_FOOT = 24;
+    const HOST_FOOT = 48;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
