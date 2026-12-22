@@ -20460,7 +20460,8 @@ const walkOf = (slug: string): number => {
             applyViewInset();
             // (Lower than it was, or gone: eased back to its plain close look, unless the reader has the view.)
             const entry = framedOnGround && selectedId === framedOnGround && !arrivalEntrance.holdsCamera() ? findEntry(selectedId) : null;
-            if (!entry || hostInset.bottom > before || flight || followId !== entry.animal.id) return;
+            const flying = Boolean(flight);
+            if (!entry || hostInset.bottom > before || flying || followId !== entry.animal.id) return;
             const aim = () => new Vector3().copy(selectAim(middleNow(entry), entry.drawnHeight) as Vector3);
             const plain = closeLook(entry);
             if (camera.position.distanceTo(controls.target) <= plain) return;
