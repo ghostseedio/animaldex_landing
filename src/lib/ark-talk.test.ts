@@ -127,6 +127,16 @@ test("out of messages answers as the web's own 429, with the Credits offer as th
     });
 });
 
+test("a sleeping animal answers as asleep with when it wakes, never as a failure", async () => {
+    const response = await forwardArkTalkTurn(TURN, upstream(jsonReply({error: "animal_asleep", reason: "asleep", wakes_at: "2026-12-14T05:40:00Z", wakes_in_minutes: 400, extra: "dropped"}, 409)).options);
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), {error: "animal_asleep", reason: "asleep", wakes_at: "2026-12-14T05:40:00Z", wakes_in_minutes: 400});
+    const dormant = await forwardArkTalkTurn(TURN, upstream(jsonReply({error: "animal_asleep", reason: "dormant", wakes_at: null, wakes_in_minutes: null}, 409)).options);
+    assert.deepEqual(await dormant.json(), {error: "animal_asleep", reason: "dormant", wakes_at: null, wakes_in_minutes: null});
+    // Any other 409 is still a failure.
+    assert.equal((await forwardArkTalkTurn(TURN, upstream(jsonReply({error: "something_else"}, 409)).options)).status, 502);
+});
+
 test("a refusal, the age gate and a failure each answer as themselves", async () => {
     for (const reason of ["not_here", "not_now", "cooling_down", "retry"]) {
         const response = await forwardArkTalkTurn(TURN, upstream(jsonReply({ok: true, result: null, reason})).options);
