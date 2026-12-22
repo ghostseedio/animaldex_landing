@@ -46,7 +46,7 @@ const server = createServer((request, response) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const {chromium} = await import("playwright-core");
 const browser = await chromium.launch({channel: "chrome", headless: true, args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--enable-precise-memory-info"]});
-const context = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
+const context = await browser.newContext({viewport: {width: 390, height: Number(arg("tall", "760"))}, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
 const page = await context.newPage();
 const errors = [];
 const told = [];
@@ -60,9 +60,33 @@ await cdp.send("Network.enable");
 const files = new Map();
 cdp.on("Network.responseReceived", (e) => files.set(e.requestId, {url: e.response.url, bytes: 0}));
 cdp.on("Network.loadingFinished", (e) => files.get(e.requestId) && (files.get(e.requestId).bytes = e.encodedDataLength));
-await page.goto(`http://127.0.0.1:${server.address().port}/ark/embed.html?snapshot=/ark-local/live.json&hud=0&lang=en&view=lite`, {waitUntil: "domcontentloaded"});
+// (`--no-height`: a web view whose stylesheets' `vh` is 0, or a stage that cannot open: `ark:arrival` must say none.)
+if (process.argv.includes("--no-height")) await page.addInitScript("document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.arkl-stage.on{height:0 !important}'; document.head.append(s); });");
+const openedAt = Date.now();
+await page.goto(`http://127.0.0.1:${server.address().port}/ark/embed.html?snapshot=/ark-local/live.json&hud=0&lang=en&view=lite${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "105")}` : ""}`, {waitUntil: "domcontentloaded"});
 await page.waitForFunction(() => Boolean(window.AnimalDexArkHost) && document.querySelector(".arkl-region"), null, {timeout: 120_000});
 const send = (message) => page.evaluate((x) => window.AnimalDexArkHost.send(x), message);
+
+// `--panel <px>`: an app's panel over the page's foot, that tall, and its bar over the top (`--bar <px>`), drawn plainly for the
+// film, with what the app says of it (`ark:inset`); `--panel-then <px>`: that tall `--panel-after <s>` later, moved as the app does.
+const panel = Number(arg("panel", "0"));
+const bar = Number(arg("bar", panel ? "105" : "0"));
+const setPanel = async (px) => {
+    await page.evaluate(([tall, top]) => {
+        const make = (key, css) => {
+            const old = document.getElementById(key);
+            if (old) return old;
+            const el = document.createElement("div");
+            el.id = key;
+            el.style.cssText = css;
+            document.body.appendChild(el);
+            return el;
+        };
+        make("film-bar", `position:fixed;left:12px;right:12px;top:${top - 40}px;height:34px;border-radius:17px;background:rgba(20,30,20,.62);z-index:99`);
+        make("film-panel", "position:fixed;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#12291b;transition:height .38s ease-out;z-index:99").style.height = `${tall}px`;
+    }, [px, bar]);
+    await send({type: "ark:inset", bottom: px});
+};
 await page.waitForTimeout(1500);
 const heap = async () => {
     await cdp.send("HeapProfiler.collectGarbage");
@@ -73,6 +97,7 @@ if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", {rate: thrott
 if (mbps) await cdp.send("Network.emulateNetworkConditions", {offline: false, latency: 60, downloadThroughput: (mbps * 1e6) / 8, uploadThroughput: 125_000});
 const before = new Set(files.keys());
 await send({type: "ark:visible", visible: false});
+if (panel) await setPanel(panel);
 const ask = {type: "ark:select", id, closeUp: true, follow: true, arrival: true, ...(label ? {name: label} : {})};
 const waitReady = async () => {
     for (let i = 0; process.argv.includes("--wait-ready") && i < 100 && !told.some((m) => m.type === "ark:ready"); i++) await page.waitForTimeout(100);
@@ -135,4 +160,4 @@ if (frames.length > 2) {
     mp4 = path.join(out, `${name}.mp4`);
     spawnSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-an", mp4], {stdio: "ignore"});
 }
-console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, ready: told.filter((m) => m.type === "ark:ready").map((m) => m.view ?? "3d"), arrivals: told.filter((m) => m.type === "ark:arrival").map((m) => `${m.view} ${m.state}`), visitor: told.filter((m) => m.type === "ark:visitor-id").map((m) => m.id), can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, heldBeforeMs: held, errors, mp4}));
+console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, ready: told.filter((m) => m.type === "ark:ready").map((m) => m.view ?? "3d"), arrivals: told.filter((m) => m.type === "ark:arrival").map((m) => `${m.view} ${m.state}`), visitor: told.filter((m) => m.type === "ark:visitor-id").map((m) => m.id), can: told.find((m) => m.type === "ark:can")?.arrival ?? null, canMs: (told.find((m) => m.type === "ark:can")?.at ?? 0) - openedAt, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, heldBeforeMs: held, errors, mp4}));

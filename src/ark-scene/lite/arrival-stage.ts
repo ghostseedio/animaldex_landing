@@ -33,6 +33,8 @@ export type LiteStageOptions = {
     reducedMotion: boolean;
     /** Lite is really on the screen (the host shows it, the page is not hidden). */
     visible: () => boolean;
+    /** How much of the page's foot the app's panel covers (px, `ark:inset`). */
+    covered?: () => number;
     /** The person has moved on (scrolled down, opened something): it is not opened over that. */
     busy: () => boolean;
     /** Opens the stage at the top of Lite (it is drawn already). */
@@ -42,6 +44,28 @@ export type LiteStageOptions = {
 
 /** The longest Lite waits for it once it is on the screen (s): after that, Lite as it is. */
 export const LITE_STAGE_WAIT = 5;
+/** It is open for real, and the host may be told so, once this much of it is on the screen (px); not within this long (s): it never was. */
+export const LITE_STAGE_SEEN = 40;
+const LITE_STAGE_OPENS = 2;
+/**
+ * The stage's picture: `clear` px of it below what the app draws over the page's top (`top`, the safe area and its bar), which
+ * its sky runs on under. From the window's own height: `vh` is 0 in some of Android's web views. Never 0 itself.
+ */
+export function liteStageHeight(view: number, top: number, covered: number): {top: number; clear: number} {
+    const tall = view > 0 ? view : 640;
+    const above = Math.min(Math.max(top, 0), tall * 0.3);
+    const free = tall - Math.max(covered, 0) - above;
+    return {top: Math.round(above), clear: Math.round(Math.max(Math.min(300, tall * 0.52, free), 150))};
+}
+/** What the app and the phone cover at the page's top (px): the safe area's and the bar's, as the page's own styles add them. */
+function topCover(): number {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:calc(env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))";
+    document.body.appendChild(probe);
+    const px = probe.getBoundingClientRect().height;
+    probe.remove();
+    return px;
+}
 /** How long it goes on breathing there (s): then it holds still. */
 const LITE_STAGE_ALIVE = 90;
 
@@ -205,7 +229,7 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
 
 const CSS = `
 .arkl-stage{position:relative;overflow:hidden;height:0;margin:calc(-16px - env(safe-area-inset-top,0px) - var(--ark-inset-top,0px)) -16px 0;transition:height .4s cubic-bezier(.2,.8,.2,1),margin-bottom .4s}
-.arkl-stage.on{height:min(300px,52vh);margin-bottom:18px}
+.arkl-stage.on{height:var(--arkl-stage-h,300px);margin-bottom:18px}
 .arkl-stage canvas{position:absolute;left:0;top:0;width:100%;display:block}
 .arkl-stage .nm{position:absolute;left:50%;transform:translate(-50%,4px);max-width:80%;padding:5px 12px;border-radius:999px;background:rgba(14,20,14,.78);color:#fffcf4;font-weight:700;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s,transform .3s}
 .arkl-stage .nm.on{opacity:1;transform:translate(-50%,0)}
@@ -320,10 +344,13 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const wide = box.max.x - box.min.x;
 
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
-        const width = Math.max(Math.min(window.innerWidth, 544), 240);
-        const height = Math.min(300, Math.round(window.innerHeight * 0.52));
+        const width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
+        const {top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0);
+        const whole = above + height;
         const aspect = width / height;
         const camera = new PerspectiveCamera(26, aspect, 0.05, 60);
+        // (Framed in the clear part; the sky above it drawn too.)
+        if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
         const tanV = Math.tan((camera.fov * Math.PI) / 360);
         const heading = -0.95; // from the left, a little toward the camera
         const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
@@ -347,7 +374,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const css = document.createElement("style");
         css.textContent = CSS;
         const canvas = document.createElement("canvas");
-        canvas.style.height = `${height}px`;
+        stage.style.setProperty("--arkl-stage-h", `${whole}px`);
+        canvas.style.height = `${whole}px`;
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", options.name);
         const label = document.createElement("div");
@@ -359,7 +387,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
         const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
         const low = water ? `#${deep.clone().lerp(new Color(WATER.deep), 0.35).getHexString()}` : `#${new Color(palette.ground[0]).lerp(new Color(palette.sky), 0.25).getHexString()}`;
-        stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} 42%,${low} 60%)`;
+        stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
 
         shut = () => stage.remove();
         const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: "low-power"});
@@ -368,7 +396,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             renderer.forceContextLoss();
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(width, height, false);
+        renderer.setSize(width, whole, false);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = PCFSoftShadowMap;
         const scene = new Scene();
@@ -423,21 +451,34 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         if (disposed) return null;
         draw(plan.stopAt, 0);
         head.set(0, box.max.y, 0).project(camera);
-        label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * height) - 44, 10)}px`;
+        label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * whole) - 44, above + 10)}px`;
 
         let t = 0;
         let last = 0;
         let frame = 0;
         let seen = true;
+        let opened = false;
+        let opening = 0;
         const sight = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((rows) => (seen = rows[rows.length - 1].isIntersecting));
         const step = (now: number) => {
             if (disposed) return;
             frame = requestAnimationFrame(step);
-            if (!options.visible() || !seen) {
+            if (!options.visible() || (opened && !seen)) {
                 last = 0;
                 return;
             }
             const dt = last ? (now - last) / 1000 : 0;
+            // (Nothing begins, and nothing is said of it, before the stage is really there to see.)
+            if (!opened) {
+                last = now;
+                opening += dt;
+                if (stage.getBoundingClientRect().height < LITE_STAGE_SEEN) {
+                    if (opening > LITE_STAGE_OPENS) end();
+                    return;
+                }
+                opened = true;
+                tell("started");
+            }
             // (Once it has settled, half the frames are plenty.)
             if (last && t > plan!.doneAt + 1 && dt < 0.03) return;
             last = now;
@@ -457,7 +498,6 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 step(now);
             });
             undo.push(() => cancelAnimationFrame(frame), () => sight?.disconnect());
-            tell("started");
         };
     }
     return end;

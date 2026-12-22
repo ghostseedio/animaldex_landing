@@ -495,8 +495,8 @@ export type EntranceHost<E> = {
     stopped?: (entry: E) => void;
     /** Its real day has it again. */
     release: (entry: E) => void;
-    /** The plain entrance (its grow and ring), or, too late for one, simply there. */
-    plain: (entry: E, late: boolean) => void;
+    /** The plain entrance (its grow and ring), or, too late for one, simply there. `camera`: the view is still ours, so it goes to where the animal really is. */
+    plain: (entry: E, late: boolean, camera?: boolean) => void;
     /** The camera eases back a little, on it, and stays with it. */
     ease: (entry: E, plan: EntrancePlan) => void;
 };
@@ -586,7 +586,7 @@ export class ArrivalEntrance<E> {
                     // not known yet: the plain one, at its home place.)
                     this.reason = body ? "its day is not known yet" : "its model did not come";
                     this.run = null;
-                    this.host.plain(r.entry, !body);
+                    this.host.plain(r.entry, !body, r.camera);
                     r.told?.(body ? "plain" : "none");
                 }
                 return;
@@ -600,7 +600,7 @@ export class ArrivalEntrance<E> {
             if ("reason" in plan) {
                 this.reason = plan.reason;
                 this.run = null;
-                this.host.plain(r.entry, false);
+                this.host.plain(r.entry, false, r.camera);
                 r.told?.("plain");
                 return;
             }

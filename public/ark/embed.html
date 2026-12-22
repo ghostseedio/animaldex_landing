@@ -95,6 +95,12 @@
 <!-- The scene's code: fetched from the start, run only once the page has painted (the script at the foot): a script
      tag here or in the body held WebKit's first paint (the apps' iOS panel) for the whole ~1.6 MB download. -->
 <script>
+  // An app is showing it: its switches are asked for at once, beside the Ark's own code (`arrival-flag.ts` takes the answer).
+  if ((window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ark) || window.AndroidArk) {
+    try { window.__arkFlags = fetch("/api/feature-flags", {headers: {Accept: "application/json"}}); window.__arkFlags.catch(function () {}); } catch (x) { window.__arkFlags = null; }
+  }
+</script>
+<script>
   // The Ark's code by this page's deploy (decision 360): the CDN lets a phone keep ./ark-scene.js for 4 hours, and a
   // new page with the old code broke Ark Lite (2026-11-15: setFounders missing, an empty page). This page is never
   // cached, so each deploy asks for its own code and workers; the same code's stay cached. Since 2026-11-17 the versioned
@@ -527,6 +533,7 @@
  *                                                                a week back, clamped): answered with ark:day below; a newer request
  *                                                                replaces one still being worked out (docs/ark/ITS-DAY-CONTRACT.md)
  * On Lite, to Android's app alone, once and while the server plays arrivals: {type: "ark:ready", view: "lite"} (`liteReady`).
+ * From the host: {type: "ark:inset", bottom: px}: how far its own panel covers the page's foot, before ark:select and at each change (0: gone).
  * To the host, of an arrival: {type: "ark:can", arrival: {"3d", lite}} once, while the server plays them, and what became of each,
  * {type: "ark:arrival", id, view, state: "started" | "plain" | "none"}. None starts while the host says the panel is hidden.
  * To the host: {type: "ark:selected", animal, founders, status}, where founders is that animal's named founders and shared story
@@ -976,6 +983,7 @@ window.AnimalDexArkStart = function () {
         return words && words.herd && words.herd.badge ? fill(words.herd.badge, {count: number}) : number;
       },
       onSelect: function (animal) {
+        if (raisedFor && animal && animal.id !== raisedFor) raise(null);
         if (hud) hud.setSelected(animal ? animal.id : null);
         if (ui) ui.setSelected(animal || null);
         var live = scene || mounting;
@@ -1259,6 +1267,26 @@ window.AnimalDexArkStart = function () {
     }, function () {});
   }
   if (hasHost()) askArrivals();
+  // The app's own panel over the page's foot ({type: "ark:inset", bottom: px}). An animal watched as it comes in is framed
+  // clear of it, for as long as the panel is up on that animal; any other view is as it ever was.
+  var hostBottom = 0;
+  var raisedFor = null;
+  function hostTop() {
+    // (The safe area, the app's bar and the page's own row of chips under it.)
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:calc(46px + env(safe-area-inset-top, 0px) + var(--ark-inset-top, 0px))";
+    document.body.appendChild(probe);
+    var px = probe.getBoundingClientRect().height;
+    probe.remove();
+    return px;
+  }
+  // (Its panel all the way up leaves nothing to see it in: not played, still owed.)
+  function panelHides() { return hostBottom > 0 && window.innerHeight > 0 && window.innerHeight - hostBottom - hostTop() < 60; }
+  function raise(id) {
+    raisedFor = id || null;
+    var live = scene || mounting;
+    if (live && live.setHostInset) live.setHostInset(raisedFor ? hostBottom : 0, hostTop());
+  }
   // Android's app holds everything it has to say until `ark:ready`, which only the 3D Ark said: on Lite it never named the
   // animal. So Lite, once it has the Ark and can act an arrival out, says it too, to that app alone (iOS takes `ark:ready`
   // for the 3D scene, and names the animal with the snapshot). The 3D Ark, opened after it, says it again as ever.
@@ -1278,12 +1306,14 @@ window.AnimalDexArkStart = function () {
     if (!animal) return;
     // (Never again if the 3D Ark is opened afterwards.)
     selectHeld = Object.assign({}, message, {arrival: false});
+    if (panelHides()) { toldArrival(message.id, "lite")("none"); return; }
     lite.arrive({
       animal: animal,
       name: calledName(message),
       modelBase: models,
       reducedMotion: motion.matches,
       visible: function () { return hostVisible; },
+      covered: function () { return hostBottom; },
       told: toldArrival(message.id, "lite")
     });
   }
@@ -1296,6 +1326,12 @@ window.AnimalDexArkStart = function () {
   }
   function seeIt(target, message) {
     var id = message.id || null;
+    if (message.arrival && arrivalsOn && panelHides()) {
+      toldArrival(id, "3d")("none");
+      message = Object.assign({}, message, {arrival: false});
+      raise(id);
+    } else if (message.arrival && arrivalsOn) raise(id);
+    else if (raisedFor && raisedFor !== id) raise(null);
     var animal = null;
     if (id && shown && shown.animals) {
       for (var i = 0; i < shown.animals.length; i++) if (shown.animals[i].id === id) { animal = shown.animals[i]; break; }
@@ -1388,6 +1424,12 @@ window.AnimalDexArkStart = function () {
       }
       if (scene && scene.receive) scene.receive(message);
       else runtimeHeld[message.type] = message;
+      return;
+    }
+    if (message.type === "ark:inset") {
+      var covers = Number(message.bottom);
+      hostBottom = covers > 0 && isFinite(covers) ? Math.min(Math.round(covers), 4000) : 0;
+      if (raisedFor) raise(raisedFor);
       return;
     }
     // (With two islands the world's handle takes the scene's messages while it mounts and passes them on once it is up.)

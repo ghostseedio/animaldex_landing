@@ -281,6 +281,23 @@ test("with the scene's own entrance switched on the animal comes in the way it m
     assert.deepEqual(await run(true, Number.MAX_SAFE_INTEGER), [undefined], "given up on the camera: simply aboard");
 });
 
+test("the host hears `plain` only of one that could be seen: behind the loading card, or never landed on, it is still owed", async () => {
+    for (const {on, covered, flightHeldFor, state} of [
+        {on: false, covered: true, flightHeldFor: 0, state: "none"},
+        {on: false, covered: false, flightHeldFor: 0, state: "plain"},
+        {on: true, covered: true, flightHeldFor: 0, state: "none"},
+        {on: true, covered: false, flightHeldFor: Number.MAX_SAFE_INTEGER, state: "none"}
+    ]) {
+        const r = staged({flightHeldFor});
+        const told: string[] = [];
+        r.scene.arrive = (_, __, tell) => tell?.("plain");
+        arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(on), () => covered, () => false, (one) => void told.push(one));
+        await later();
+        r.time.advance(ARK_SEE_IT_HOLD_MAX_MS + 2_000);
+        assert.deepEqual(told, [state], JSON.stringify({on, covered}));
+    }
+});
+
 test("the scene's own entrance waits for the loading card to go", async () => {
     const r = staged();
     let covered = true;

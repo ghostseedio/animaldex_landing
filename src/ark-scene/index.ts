@@ -177,7 +177,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, hostCover, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -1988,6 +1988,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** The card's own height at the foot (`setViewInset`), and that plus what the page draws over the top: the view's covered part. */
     let insetBottom = 0;
     let insetCovered = 0;
+    /** The page's own card (`setViewInset`), and the app's panel over the page while it is on (`setHostInset`): the higher one counts. */
+    let pageInset: {bottom: number; top: number | undefined} = {bottom: 0, top: 0};
+    let hostInset = {bottom: 0, top: 0};
+    /** However high the app's panel: the animal has at least this share of the view's height to itself (never a dot). */
+    const HOST_CLEAR_LEAST = 0.2;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
@@ -3361,6 +3366,12 @@ const walkOf = (slug: string): number => {
     const tripFor = (holder: Sched, key: "trip" | "lead", profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkAnimal["activity"], epoch: number): Trip => {
         // (LOCATION M4: the running trip while it lasts, else the next, chained from it: `plan-hold.ts`'s rule.)
         let trip = holder[key];
+        // (Coming in now: asked where it is at another moment, its real day answers, and it stays on its way in. The answer
+        // used to be put in its place, and it stood where its day had it, half its way in not seen.)
+        if (key === "trip" && entranceKept && entranceKept.sched === holder && trip !== entranceKept.trip && !planRunning(trip, epoch)) {
+            const day = {trip: entranceKept.trip, lead: null} as unknown as Sched;
+            return tripFor(day, "trip", profile, animal, activity, epoch);
+        }
         if (!planRunning(trip, epoch)) {
             // Part C: a zoo animal's feeding time takes it to its enclosure's station (its home for those slots), on the
             // island clock; a feeding's first and last slot start where the slot before ended, for every viewer alike.
@@ -3526,6 +3537,13 @@ const walkOf = (slug: string): number => {
                     own.animal.prey = moved.prey;
                 }
                 if (kept.has(e)) continue;
+                // (Coming in now (`arrival-entrance.ts`): it finishes; what starts again is the day it is given back to.)
+                if (entranceKept && entranceKept.sched === own) {
+                    entranceKept.trip = null;
+                    entranceKept.lead = null;
+                    entranceLaidOut++;
+                    continue;
+                }
                 // LOCATION M4 (`plan-hold.ts`): one on its way keeps the trip it began to its end; its new home, group or
                 // range take effect from its next trip, which starts where this one finishes (a re-layout dropped it, and
                 // the fresh plan's first pose was up to 78 m off in an hour's simulation). Dev A/B: `__arkPlanFixOff`.
@@ -13350,10 +13368,28 @@ const walkOf = (slug: string): number => {
      */
     const cardFit = (entry: Entry): number => {
         if (insetCovered <= 0 || height <= 0) return 0;
-        return fitAboveCard(entry.length, entry.drawnHeight, width / Math.max(height, 1), (height - insetCovered) / height, FOV);
+        // (Over the app's panel by its body's own height: not drawn yet, `drawnHeight` is its icon's, a metre for a robin and a deer alike.)
+        return fitAboveCard(entry.length, hostInset.bottom > 0 ? entranceTall(entry) : entry.drawnHeight, width / Math.max(height, 1), Math.max((height - insetCovered) / height, hostInset.bottom > 0 ? HOST_CLEAR_LEAST : 0), FOV);
     };
     /** The animal last framed on the ground by a selection (until the reader moves the view): refitted when a card opens. */
     let framedOnGround: string | null = null;
+    /** What covers the view now: the page's card or the app's panel, whichever reaches higher. */
+    const applyViewInset = () => {
+        const before = insetCovered;
+        const hosted = hostCover(hostInset.bottom, hostInset.top + SELECTION_BARS_ROOM, height);
+        const host = hosted > pageInset.bottom;
+        const bottomPixels = host ? hosted : pageInset.bottom;
+        const topPixels = host ? hostInset.top : pageInset.top;
+        // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
+        // is framed below it, the box clear of the page's chips.)
+        const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
+        pageTop = Math.max(0, topPixels ?? 0);
+        insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
+        // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
+        insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
+        insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
+        if (insetCovered > before + 1) refitAboveCard();
+    };
     /** A card that opened (or grew) after the flight: back out until the animal fits above it, the flight still aiming at it. */
     const refitAboveCard = () => {
         const entry = framedOnGround && selectedId === framedOnGround ? findEntry(selectedId) : null;
@@ -13376,6 +13412,8 @@ const walkOf = (slug: string): number => {
     /** The view it is watched from, and how far over its schedule's own height it is drawn (its depth in the water). */
     let entranceLook: {view: CloseView; lift: number} = {view: {distance: 1, polar: 1, azimuth: 0}, lift: 0};
     let entrancePlanMs = 0;
+    /** Re-layouts that found one coming in, for the checks. */
+    let entranceLaidOut = 0;
     /** Its real day at a time, the trips it is on left as they are. */
     let entranceNext: {id: string; of: Trip | null; trip: Trip | null} | null = null;
     const realPoseAt = (entry: Entry, epoch: number, read: (entry: Entry, epoch: number) => DayPose = sharedBase) => {
@@ -13409,6 +13447,10 @@ const walkOf = (slug: string): number => {
         const tanV = Math.tan((FOV * Math.PI) / 360);
         return {eye: new Vector3().setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(target), target, tanV, tanH: tanV * (width / Math.max(height, 1))};
     };
+    /** Its close look (`select`). */
+    const closeLook = (entry: Entry): number => Math.max(entry.length < 0.3 ? meetDistance(entry.length, width / Math.max(height, 1), FOV) : 3.5 + entry.length * 2, cardFit(entry));
+    /** The view the camera landed at; over the app's panel at the distance its body, which has come since, fits above it from. */
+    const entranceLanded = (entry: Entry): CloseView => (hostInset.bottom > 0 ? {...viewNow(), distance: closeLook(entry)} : viewNow());
     /** The view asked for, or the nearest one round it from which it is seen whole (as `stepClearView` finds one for an animal that is drawn). */
     const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView, budget = 20, close = false): CloseView => {
         const began = performance.now();
@@ -13416,7 +13458,7 @@ const walkOf = (slug: string): number => {
         sight.near(look, asked.distance + entry.length);
         let best = asked;
         let least = 6;
-        for (const view of closeUpViews(asked, asked.distance)) {
+        for (const view of closeUpViews(asked, close ? asked.distance * 0.55 : asked.distance)) {
             const blocked = blockedFrom(entry, look, view, Math.min(least, 4), close);
             if (blocked < least) {
                 least = blocked;
@@ -13439,11 +13481,13 @@ const walkOf = (slug: string): number => {
         const rest = stands(from + 3);
         const height = entranceTall(entry);
         entranceLook.lift = 0;
-        entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), viewNow(), 30, true);
+        entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), entranceLanded(entry), 90, true);
+        // (Behind its plant or its sofa from everywhere tried: the plain entrance, not a film of the plant.)
+        if (blockedFrom(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), entranceLook.view, 3, true) > 1) return {reason: "no clear view of it"};
         const others: Array<{x: number; z: number; r: number}> = [];
         for (const e of allEntries()) if (e !== entry && e.middle && !e.held && Math.abs(e.middle.y - rest.base) < 2 && Math.hypot(e.middle.x - rest.x, e.middle.z - rest.z) < 8) others.push({x: e.middle.x, z: e.middle.z, r: bodyShape(e.animal.model_slug, e.length).radius});
         const tried = (view: CloseView, after: number) => planRoomEntrance({profile, length: entry.length, height, from: from + after, real: stands, viewAt: (p) => entranceView(entranceAim(entry, p), view), free: (x, z) => Boolean(island?.roomFree(id, x, z, entry.length * 0.3)), others});
-        const landed = viewNow();
+        const landed = entranceLanded(entry);
         // (The camera glides round to another view: s more.)
         const glides = (view: CloseView) => Math.abs(Math.atan2(Math.sin(view.azimuth - landed.azimuth), Math.cos(view.azimuth - landed.azimuth))) * 0.7;
         const first = tried(entranceLook.view, glides(entranceLook.view));
@@ -13451,7 +13495,7 @@ const walkOf = (slug: string): number => {
         // (Seen down the length of its room, or into a corner, it has nowhere to come in from: another clear view that has, the camera gliding round to it.)
         const look = entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z});
         const began = performance.now();
-        for (const view of closeUpViews(landed, landed.distance)) {
+        for (const view of closeUpViews(landed, landed.distance * 0.55)) {
             if (performance.now() - began > 30) break;
             if (blockedFrom(entry, look, view, 1, true) > 0) continue;
             const plan = tried(view, glides(view));
@@ -13497,7 +13541,7 @@ const walkOf = (slug: string): number => {
             entranceLook.lift = !at.aloft && !raised && Math.abs(body.base - at.y) > 0.1 ? body.base - at.y : 0;
             // The view the camera landed at, or the nearest clear one round its place there; for a flyer clear from as far back
             // as it is watched from (never from inside a crown).
-            const landed = viewNow();
+            const landed = entranceLanded(entry);
             const aim = entranceAim(entry, place);
             let pull = 1;
             entranceLook.view = clearViewOf(entry, aim, landed);
@@ -13512,7 +13556,7 @@ const walkOf = (slug: string): number => {
             }
             // (Hidden from everywhere tried, a roost deep in a crown: a longer look once, then the plain entrance rather than a film of leaves.)
             if (pull === 1 && blockedFrom(entry, aim, entranceLook.view, 3) > 2) {
-                entranceLook.view = clearViewOf(entry, aim, landed, 60);
+                entranceLook.view = clearViewOf(entry, aim, landed, 90);
                 if (blockedFrom(entry, aim, entranceLook.view, 3) > 2) return {reason: "no clear view of it"};
             }
             const others: Array<{x: number; z: number; r: number}> = [];
@@ -13566,10 +13610,21 @@ const walkOf = (slug: string): number => {
             entranceKept = null;
             refreshState(entry);
         },
-        plain: (entry, late) => {
+        plain: (entry, late, camera) => {
             entry.held = false;
             entry.air = 0;
             entry.arrivedAt = late ? null : elapsedNow();
+            // (The view waited at its home place; its day may have it elsewhere, out of the picture, where it is never drawn
+            // and so never followed: the view goes to where it really is.)
+            const id = entry.animal.id;
+            if (!camera || selectedId !== id) return;
+            const view = viewNow();
+            const aim = () => new Vector3().copy(selectAim(middleNow(entry), entranceTall(entry)) as Vector3);
+            const to = aim();
+            if (to.distanceTo(controls.target) < Math.max(entry.length, 0.05) * 0.5) return;
+            const seen = clearViewOf(entry, to, view);
+            fly(to, seen.distance, Math.min(0.6 + to.distanceTo(controls.target) * 0.05, 1.6), seen.polar, seen.azimuth);
+            if (flight) flight.aim = () => (selectedId === id ? aim() : null);
         },
         ease: (entry, plan) => {
             const near: Array<{x: number; y: number; z: number; r: number}> = [];
@@ -13580,7 +13635,8 @@ const walkOf = (slug: string): number => {
             // (From its close look; one that flew in is watched from further off already.)
             const close = {...view, distance: view.distance / plan.pull};
             // (One that flew in was watched from further off: the camera comes nearer to it.)
-            const far = close.distance * (plan.pull > 1 ? EASE_LEAST : easeBack(entranceView(controls.target.clone(), close), near));
+            // (Over the app's panel it is as far off already as it reads.)
+            const far = close.distance * (hostInset.bottom > 0 ? 1 : plan.pull > 1 ? EASE_LEAST : easeBack(entranceView(controls.target.clone(), close), near));
             // (Never back behind a leaf or a wall.)
             const look = aim();
             sight.near(look, Math.max(far, view.distance) + entry.length);
@@ -18334,7 +18390,7 @@ const walkOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {entrance: () => ({state: arrivalEntrance.state(), reason: arrivalEntrance.reason, planMs: entrancePlanMs}), day: (id: string) => { const e = findEntry(id); return e ? {sched: Boolean(e.sched), wired: e.sched?.wired ?? null, town: Boolean(townWorld), island: island?.scheduled(id) ?? null, held: island?.held(id) ?? null, kept: island?.kept(id) ?? null, onIt: onSchedule(e.place, e.animal.model_slug) && onBehaviourSchedule(e.animal.model_slug), spacing: Boolean(spacing)} : null; }, drawnAt: (id: string) => { const e = findEntry(id); return e?.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z, yaw: e.yawNow ?? null, level: e.level, rig: e.rig?.now.name ?? null, moving: Boolean(e.sched?.pose?.moving), aloft: Boolean(e.sched?.pose?.aloft)} : null; }, camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {entrance: () => ({state: arrivalEntrance.state(), reason: arrivalEntrance.reason, planMs: entrancePlanMs, laidOut: entranceLaidOut, onTrip: Boolean(entranceKept && entranceKept.sched.trip !== entranceKept.trip)}), day: (id: string) => { const e = findEntry(id); return e ? {sched: Boolean(e.sched), wired: e.sched?.wired ?? null, town: Boolean(townWorld), island: island?.scheduled(id) ?? null, held: island?.held(id) ?? null, kept: island?.kept(id) ?? null, onIt: onSchedule(e.place, e.animal.model_slug) && onBehaviourSchedule(e.animal.model_slug), spacing: Boolean(spacing)} : null; }, drawnAt: (id: string) => { const e = findEntry(id); return e?.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z, yaw: e.yawNow ?? null, level: e.level, rig: e.rig?.now.name ?? null, moving: Boolean(e.sched?.pose?.moving), aloft: Boolean(e.sched?.pose?.aloft)} : null; }, camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
         // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
         // solids within 0.4 m of it at its height, and what is between it and the steered one.)
         /** PC-FEEL (owner 12-03, the lost follow): the view's input state, a probe (pointers held, a flight, what it follows, the steered one). */
@@ -20394,16 +20450,22 @@ const walkOf = (slug: string): number => {
             talking.lastActive = talking.pulseAt;
         },
         setViewInset: (bottomPixels, topPixels = 0) => {
-            const before = insetCovered;
-            // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
-            // is framed below it, the box clear of the page's chips.)
-            const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
-            pageTop = Math.max(0, topPixels ?? 0);
-            insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
-            // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
-            insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
-            insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
-            if (insetCovered > before + 1) refitAboveCard();
+            pageInset = {bottom: bottomPixels, top: topPixels};
+            applyViewInset();
+        },
+        setHostInset: (bottomPixels, topPixels) => {
+            const before = hostInset.bottom;
+            hostInset = {bottom: Math.max(0, bottomPixels), top: Math.max(0, topPixels)};
+            if (before === hostInset.bottom) return;
+            applyViewInset();
+            // (Lower than it was, or gone: eased back to its plain close look, unless the reader has the view.)
+            const entry = framedOnGround && selectedId === framedOnGround && !arrivalEntrance.holdsCamera() ? findEntry(selectedId) : null;
+            if (!entry || hostInset.bottom > before || flight || followId !== entry.animal.id) return;
+            const aim = () => new Vector3().copy(selectAim(middleNow(entry), entry.drawnHeight) as Vector3);
+            const plain = closeLook(entry);
+            if (camera.position.distanceTo(controls.target) <= plain) return;
+            fly(aim(), plain, reducedMotion ? 0 : 0.9);
+            if (flight) flight.aim = () => (selectedId === entry.animal.id ? aim() : null);
         },
         setViewTop: (topPixels) => {
             chromeTop = Math.max(0, topPixels);

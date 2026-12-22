@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
+import {hostCover} from "@/ark-scene/runtime/camera";
 
 const html = readFileSync("public/ark/embed.html", "utf8");
 const BOTTOM = /env\(safe-area-inset-bottom, 0px\)\s*\+\s*var\(--ark-inset-bottom, 0px\)/;
@@ -49,4 +50,14 @@ test("embed: the foot overlays (the log, the reset button) keep clear of the hom
     assert.ok(/bottom: RESET_BOTTOM/.test(ui));
     assert.ok(/next > 0 \? `\$\{12 \+ next\}px` : RESET_BOTTOM/.test(ui), "over a tap band the band keeps the safe area; without one the button does");
     assert.ok(/insetInlineEnd: "12px"/.test(ui), "the end side, logical");
+});
+
+test("the app's panel (ark:inset): the watched animal keeps a clear part of the view, however high the panel", () => {
+    assert.equal(hostCover(0, 270, 844), 0);
+    assert.equal(hostCover(200, 270, 844), 200);
+    for (const bottom of [473, 740, 4000]) assert.ok(844 - 270 - hostCover(bottom, 270, 844) >= 100, `${bottom}`);
+    assert.ok(hostCover(4000, 9000, 300) >= 0);
+    assert.ok(/message\.type === "ark:inset"/.test(html));
+    assert.equal((html.match(/if \([^\n]*panelHides\(\)\)/g) ?? []).length, 2, "nothing to see it in, in either view: not played, still owed");
+    assert.ok(/raise\(null\)/.test(html), "another animal: the plain framing again");
 });

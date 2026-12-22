@@ -72,6 +72,14 @@ export function fitAboveCard(length: number, height: number, aspect: number, vis
     return Math.min(Math.max(tall, wide), CAMERA_RANGE.far);
 }
 
+/**
+ * How much of the view's foot the app's panel (`ark:inset`) is taken to cover, px: as told, but the animal always keeps at
+ * least an eighth of the view between it and `top` (what covers the top, with the bars box's room), however high the panel.
+ */
+export function hostCover(bottom: number, top: number, height: number): number {
+    return Math.max(0, Math.min(bottom, height - Math.min(top, height * 0.6) - height * 0.125));
+}
+
 /** `rank` (0–1, forest fill only): drawn, and so an obstacle, only under the tier's fill share. */
 type Ellipsoid = {kind: "ellipsoid"; x: number; y: number; z: number; rx: number; ry: number; rz: number; solid: boolean; rank?: number};
 type Capsule = {kind: "capsule"; x: number; z: number; y0: number; y1: number; r: number; rank?: number};

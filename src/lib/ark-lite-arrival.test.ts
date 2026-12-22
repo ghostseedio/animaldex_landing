@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {liteStageHeight} from "@/ark-scene/lite/arrival-stage";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {LITE_ARRIVAL_MOST, liteArrival, stageRows, type LiteArrivalIn, type StageClips} from "@/ark-scene/lite/arrival-plan";
@@ -72,4 +74,14 @@ test("a clip's rows: its first at the start, its closing one at the end", () => 
     assert.deepEqual(stageRows({row: 10, rows: 5}, 0), [10, 11, 0]);
     assert.deepEqual(stageRows({row: 10, rows: 5}, 1), [14, 14, 0]);
     assert.deepEqual(stageRows({row: 10, rows: 5}, 0.625), [12, 13, 0.5]);
+});
+
+test("the stage's height: never 0 in a web view whose vh is 0, clear of the app's bar and its panel", () => {
+    assert.deepEqual(liteStageHeight(800, 0, 0), {top: 0, clear: 300});
+    assert.deepEqual(liteStageHeight(844, 105, 473), {top: 105, clear: 266}, "an iPhone: under the bar, over the half-open panel");
+    assert.ok(liteStageHeight(0, 0, 0).clear >= 150);
+    assert.ok(liteStageHeight(844, 105, 800).clear >= 150, "a panel all the way up: still a stage");
+    const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
+    assert.ok(!/\d(vh|dvh|svh)\b/.test(stage), "no viewport units");
+    assert.ok(stage.indexOf("height < LITE_STAGE_SEEN") > 0 && stage.indexOf("height < LITE_STAGE_SEEN") < stage.indexOf('tell("started")'), "`started` only once it is there to see");
 });

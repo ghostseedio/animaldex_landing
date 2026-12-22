@@ -86,12 +86,33 @@ cast.on("Page.screencastFrame", (frame) => {
 });
 let casting = false;
 page.on("pageerror", (error) => errors.push(error.message));
-await page.exposeFunction("__toldHost", (message) => told.push({at: Date.now() - startedAt, type: message.type, id: message.animal?.id}));
+await page.exposeFunction("__toldHost", (message) => told.push({at: Date.now() - startedAt, type: message.type, id: message.animal?.id, state: message.state}));
 // (The Android bridge, as the app's WebView has it: the page tells the host through it.)
 await page.addInitScript("window.AndroidArk = {postMessage: function (text) { window.__toldHost(JSON.parse(text)); }};");
-await page.goto(`${base}/ark/embed.html?snapshot=${snapshotPath}&hud=0&lang=en${arg("query", "")}`, {waitUntil: "domcontentloaded"});
+await page.goto(`${base}/ark/embed.html?snapshot=${snapshotPath}&hud=0&lang=en${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "105")}` : ""}${arg("query", "")}`, {waitUntil: "domcontentloaded"});
 await page.waitForFunction(() => Boolean(window.AnimalDexArkHost), null, {timeout: 120_000});
 const send = (message) => page.evaluate((x) => window.AnimalDexArkHost.send(x), message);
+
+// `--panel <px>`: an app's panel over the page's foot, that tall, and its bar over the top (`--bar <px>`), drawn plainly for the
+// film, with what the app says of it (`ark:inset`); `--panel-then <px>`: that tall `--panel-after <s>` later, moved as the app does.
+const panel = Number(arg("panel", "0"));
+const bar = Number(arg("bar", panel ? "105" : "0"));
+const setPanel = async (px) => {
+    await page.evaluate(([tall, top]) => {
+        const make = (key, css) => {
+            const old = document.getElementById(key);
+            if (old) return old;
+            const el = document.createElement("div");
+            el.id = key;
+            el.style.cssText = css;
+            document.body.appendChild(el);
+            return el;
+        };
+        make("film-bar", `position:fixed;left:12px;right:12px;top:${top - 40}px;height:34px;border-radius:17px;background:rgba(20,30,20,.62);z-index:99`);
+        make("film-panel", "position:fixed;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#12291b;transition:height .38s ease-out;z-index:99").style.height = `${tall}px`;
+    }, [px, bar]);
+    await send({type: "ark:inset", bottom: px});
+};
 // The scene up (the wild island at least) and its first frames drawn: the apps send their selection when the page says ready.
 await page.waitForFunction(() => Boolean(window.__arkScene), null, {timeout: 600_000});
 await page.evaluate(() => window.__arkScene.mounted());
@@ -117,7 +138,13 @@ else await cast.send("Page.startScreencast", {format: "jpeg", quality: 88, maxWi
 casting = true;
 await page.waitForTimeout(1500);
 const message = {type: "ark:select", id: animalId, closeUp: true, ...(mode === "arrival" ? {follow: true, arrival: true, ...(arg("label", "") ? {name: arg("label", "")} : {})} : mode === "follow" ? {follow: true} : {})};
+if (panel) await setPanel(panel);
 await send(message);
+if (arg("panel-then", "")) {
+    await page.waitForFunction(() => window.__arkDebug?.entrance?.().state?.shown, null, {timeout: 120_000, polling: 50}).catch(() => undefined);
+    await page.waitForTimeout(Number(arg("panel-after", "7")) * 1000);
+    await setPanel(Number(arg("panel-then", "0")));
+}
 if (touch) {
     await page.waitForFunction(() => window.__arkDebug?.entrance?.().state?.shown, null, {timeout: 120_000, polling: 50});
     await page.waitForTimeout(touch * 1000);
@@ -174,4 +201,4 @@ if (frames.length > 2) {
 }
 const told_ = seen.filter((s) => s.e).at(-1)?.e;
 const during = seen.filter((s) => shownAt && s.wall > shownAt && s.wall < shownAt + 6000).map((s) => s.ms).sort((a, b) => a - b);
-console.log(JSON.stringify({name, way: seen.find((s) => s.e?.state?.way)?.e.state.way ?? null, reason: told_?.reason ?? null, planMs: told_?.planMs ?? null, shownAt: shownAt && shownAt - startedAt - selectAt, frameMs: during.length ? {n: during.length, p50: during[during.length >> 1], p95: during[Math.floor(during.length * 0.95)], max: during.at(-1)} : null, mp4, frames: frames.length, selectAt, selection, errors, told: told.filter((m) => m.type === "ark:selected" || m.type === "ark:ready").slice(0, 6), stills: stills.length}));
+console.log(JSON.stringify({name, way: seen.find((s) => s.e?.state?.way)?.e.state.way ?? null, reason: told_?.reason ?? null, planMs: told_?.planMs ?? null, shownAt: shownAt && shownAt - startedAt - selectAt, frameMs: during.length ? {n: during.length, p50: during[during.length >> 1], p95: during[Math.floor(during.length * 0.95)], max: during.at(-1)} : null, mp4, frames: frames.length, selectAt, selection, errors, told: told.filter((m) => m.type === "ark:selected" || m.type === "ark:ready" || m.type === "ark:arrival" || m.type === "ark:can").slice(0, 6), stills: stills.length}));

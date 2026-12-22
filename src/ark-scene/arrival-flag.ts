@@ -11,10 +11,18 @@ export const ARK_ARRIVAL_SCENE_FLAG = "ark_arrival_scene";
 let asked: Promise<boolean> | null = null;
 /** The page's own answer: a yes is kept, so an arrival chosen later knows it at once; a no (or no answer) is asked again next time. */
 export function arkArrivalSceneOn(): Promise<boolean> {
-    return (asked ??= readArkArrivalSceneFlag().then((on) => {
+    return (asked ??= readArkArrivalSceneFlag(early()).then((on) => {
         if (!on) asked = null;
         return on;
     }));
+}
+
+/** The embed asks at its very start, before this code has come (`embed.html`): that answer, once. */
+function early(): typeof fetch {
+    const page = globalThis as {__arkFlags?: Promise<Response> | null};
+    const first = page.__arkFlags;
+    page.__arkFlags = null;
+    return first ? () => first : fetch;
 }
 
 export function readArkArrivalSceneFlag(get: typeof fetch = fetch): Promise<boolean> {

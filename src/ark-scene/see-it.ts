@@ -151,7 +151,8 @@ export function arkSeeIt(
     const tell: ArkArrivalTold = (state) => {
         if (heard) return;
         heard = true;
-        told?.(state);
+        // (Behind the loading card or a hidden page nobody saw it: it is still owed.)
+        told?.(state === "plain" && (covered() || hidden()) ? "none" : state);
     };
     if (!plan.act) {
         if (ask.arrival) tell("none");
@@ -185,7 +186,7 @@ export function arkSeeIt(
             // (The camera never landed: simply aboard, as before.)
             if (late) {
                 scene.arrive?.(id);
-                tell("plain");
+                tell("none");
             } else scene.arrive?.(id, entrance || undefined, tell, ask.name ?? null);
         };
         const look = () => {

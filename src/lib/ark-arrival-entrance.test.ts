@@ -116,7 +116,7 @@ test("one too slow to come in within its time (a tortoise) keeps the plain entra
 
 function player(plan: EntrancePlan | {reason: string}) {
     const calls: string[] = [];
-    const now = {entry: {id: "a"} as {id: string} | null, free: true, ready: true, settled: true};
+    const now = {entry: {id: "a"} as {id: string} | null, free: true, ready: true, settled: true, moved: false};
     const host: EntranceHost<{id: string}> = {
         find: () => now.entry,
         free: () => now.free,
@@ -126,7 +126,10 @@ function player(plan: EntrancePlan | {reason: string}) {
         wait: () => void calls.push("wait"),
         show: () => void calls.push("show"),
         release: () => void calls.push("release"),
-        plain: (_, late) => void calls.push(late ? "there" : "plain"),
+        plain: (_, late, camera) => {
+            calls.push(late ? "there" : "plain");
+            now.moved = Boolean(camera);
+        },
         ease: () => void calls.push("ease")
     };
     const entrance = new ArrivalEntrance(host);
@@ -197,6 +200,18 @@ test("a town animal whose day is not known in time has the plain entrance at its
     p.entrance.begin("a", 0);
     p.run(0, ARRIVAL_WAIT_SECONDS + 1);
     assert.deepEqual(p.calls, ["plain"]);
+});
+
+test("the plain entrance: the view goes to where it really is, unless the person has it", () => {
+    const p = player({reason: "no clear way in"});
+    p.start();
+    p.run(0, 1);
+    assert.equal(p.now.moved, true);
+    const theirs = player({reason: "no clear way in"});
+    theirs.entrance.begin("a", -0.5);
+    theirs.entrance.touched();
+    theirs.run(-0.45, 1);
+    assert.deepEqual([theirs.calls, theirs.now.moved], [["plain"], false]);
 });
 
 test("no way in: the plain entrance; something real, or another chosen: its own day at once", () => {
