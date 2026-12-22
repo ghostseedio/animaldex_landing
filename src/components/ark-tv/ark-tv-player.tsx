@@ -189,18 +189,28 @@ function FilePlayer({config, words}: {config: ArkTvConfig; words: ArkTvPlayerWor
             setCue(null);
             return;
         }
+        const read = () => {
+            const video = videoRef.current;
+            if (!video) return;
+            const next = cueAt(cues, video.currentTime);
+            setCue((previous) => (previous === next ? previous : next));
+        };
+        read();
+        // (FABLE-UX-PERF: every frame only while the film plays. Paused, the loop ran for the life of the page; now the
+        // caption is read once, and again at each seek.)
+        if (!playing) {
+            const video = videoRef.current;
+            video?.addEventListener("seeked", read);
+            return () => video?.removeEventListener("seeked", read);
+        }
         let frame = 0;
         const tick = () => {
-            const video = videoRef.current;
-            if (video) {
-                const next = cueAt(cues, video.currentTime);
-                setCue((previous) => (previous === next ? previous : next));
-            }
+            read();
             frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(frame);
-    }, [cues]);
+    }, [cues, playing]);
 
     useEffect(() => {
         const onChange = () => setFullscreen(document.fullscreenElement === boxRef.current);
