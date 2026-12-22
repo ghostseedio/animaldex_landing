@@ -89,14 +89,17 @@ page.on("pageerror", (error) => errors.push(error.message));
 await page.exposeFunction("__toldHost", (message) => told.push({at: Date.now() - startedAt, type: message.type, id: message.animal?.id, state: message.state}));
 // (The Android bridge, as the app's WebView has it: the page tells the host through it.)
 await page.addInitScript("window.AndroidArk = {postMessage: function (text) { window.__toldHost(JSON.parse(text)); }};");
-await page.goto(`${base}/ark/embed.html?snapshot=${snapshotPath}&hud=0&lang=en${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "105")}` : ""}${arg("query", "")}`, {waitUntil: "domcontentloaded"});
+if (Number(arg("panel", "0"))) await cast.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, topMax: 59, bottom: 34, bottomMax: 34}});
+await page.goto(`${base}/ark/embed.html?snapshot=${snapshotPath}&hud=0&lang=en${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "46")}` : ""}${arg("query", "")}`, {waitUntil: "domcontentloaded"});
 await page.waitForFunction(() => Boolean(window.AnimalDexArkHost), null, {timeout: 120_000});
 const send = (message) => page.evaluate((x) => window.AnimalDexArkHost.send(x), message);
 
 // `--panel <px>`: an app's panel over the page's foot, that tall, and its bar over the top (`--bar <px>`), drawn plainly for the
 // film, with what the app says of it (`ark:inset`); `--panel-then <px>`: that tall `--panel-after <s>` later, moved as the app does.
 const panel = Number(arg("panel", "0"));
-const bar = Number(arg("bar", panel ? "105" : "0"));
+const bar = Number(arg("bar", panel ? "46" : "0"));
+// (An iPhone's own safe area above the bar.)
+const notch = panel ? 59 : 0;
 const setPanel = async (px) => {
     await page.evaluate(([tall, top]) => {
         const make = (key, css) => {
@@ -110,7 +113,7 @@ const setPanel = async (px) => {
         };
         make("film-bar", `position:fixed;left:12px;right:12px;top:${top - 40}px;height:34px;border-radius:17px;background:rgba(20,30,20,.62);z-index:99`);
         make("film-panel", "position:fixed;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#12291b;transition:height .38s ease-out;z-index:99").style.height = `${tall}px`;
-    }, [px, bar]);
+    }, [px, bar + notch]);
     await send({type: "ark:inset", bottom: px});
 };
 // The scene up (the wild island at least) and its first frames drawn: the apps send their selection when the page says ready.

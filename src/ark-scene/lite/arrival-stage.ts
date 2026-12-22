@@ -22,6 +22,7 @@ import {rigBasesFrom} from "@/ark-scene/rig-clips";
 import {islandHours} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {displayLength} from "@/ark-scene/sizes";
+import {topCover} from "@/ark-scene/top-cover";
 import type {ArkAnimal, ArkZone} from "@/ark-scene/types";
 
 export type LiteStageState = "started" | "none";
@@ -56,15 +57,6 @@ export function liteStageHeight(view: number, top: number, covered: number): {to
     const above = Math.min(Math.max(top, 0), tall * 0.3);
     const free = tall - Math.max(covered, 0) - above;
     return {top: Math.round(above), clear: Math.round(Math.max(Math.min(300, tall * 0.52, free), 150))};
-}
-/** What the app and the phone cover at the page's top (px): the safe area's and the bar's, as the page's own styles add them. */
-function topCover(): number {
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:calc(env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))";
-    document.body.appendChild(probe);
-    const px = probe.getBoundingClientRect().height;
-    probe.remove();
-    return px;
 }
 /** How long it goes on breathing there (s): then it holds still. */
 const LITE_STAGE_ALIVE = 90;

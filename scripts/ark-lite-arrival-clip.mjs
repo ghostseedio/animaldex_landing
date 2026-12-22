@@ -35,11 +35,15 @@ const on = !process.argv.includes("--off");
 mkdirSync(out, {recursive: true});
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".css": "text/css"};
 const publicDir = path.join(root, "public");
+// (`--ark-dir <dir>`: another build's public/ark, to compare; `--cold`: shown at once, as it opens, told of the animal the moment it can be: the wait from the page's very start, and where it goes.)
+const arkDir = arg("ark-dir", "");
+const cold = process.argv.includes("--cold");
 const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (url.pathname === "/api/feature-flags") return void response.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({flags: {ark_arrival_scene: on}}));
-    const file = path.join(publicDir, decodeURIComponent(url.pathname));
-    if (!file.startsWith(publicDir) || !existsSync(file) || !statSync(file).isFile()) return void response.writeHead(404).end();
+    const wanted = decodeURIComponent(url.pathname);
+    const file = arkDir && wanted.startsWith("/ark/") ? path.join(arkDir, wanted.slice(5)) : path.join(publicDir, wanted);
+    if (!(file.startsWith(publicDir) || (arkDir && file.startsWith(arkDir))) || !existsSync(file) || !statSync(file).isFile()) return void response.writeHead(404).end();
     response.writeHead(200, {"content-type": TYPES[path.extname(file)] ?? "application/octet-stream"});
     createReadStream(file).pipe(response);
 });
@@ -62,15 +66,22 @@ cdp.on("Network.responseReceived", (e) => files.set(e.requestId, {url: e.respons
 cdp.on("Network.loadingFinished", (e) => files.get(e.requestId) && (files.get(e.requestId).bytes = e.encodedDataLength));
 // (`--no-height`: a web view whose stylesheets' `vh` is 0, or a stage that cannot open: `ark:arrival` must say none.)
 if (process.argv.includes("--no-height")) await page.addInitScript("document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.arkl-stage.on{height:0 !important}'; document.head.append(s); });");
+if (Number(arg("panel", "0"))) await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, topMax: 59, bottom: 34, bottomMax: 34}});
 const openedAt = Date.now();
-await page.goto(`http://127.0.0.1:${server.address().port}/ark/embed.html?snapshot=/ark-local/live.json&hud=0&lang=en&view=lite${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "105")}` : ""}`, {waitUntil: "domcontentloaded"});
+if (cold) {
+    if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", {rate: throttle});
+    if (mbps) await cdp.send("Network.emulateNetworkConditions", {offline: false, latency: 60, downloadThroughput: (mbps * 1e6) / 8, uploadThroughput: 125_000});
+}
+await page.goto(`http://127.0.0.1:${server.address().port}/ark/embed.html?snapshot=/ark-local/live.json&hud=0&lang=en&view=lite${Number(arg("panel", "0")) ? `&insetTop=${arg("bar", "46")}` : ""}`, {waitUntil: "domcontentloaded"});
 await page.waitForFunction(() => Boolean(window.AnimalDexArkHost) && document.querySelector(".arkl-region"), null, {timeout: 120_000});
 const send = (message) => page.evaluate((x) => window.AnimalDexArkHost.send(x), message);
 
 // `--panel <px>`: an app's panel over the page's foot, that tall, and its bar over the top (`--bar <px>`), drawn plainly for the
 // film, with what the app says of it (`ark:inset`); `--panel-then <px>`: that tall `--panel-after <s>` later, moved as the app does.
 const panel = Number(arg("panel", "0"));
-const bar = Number(arg("bar", panel ? "105" : "0"));
+const bar = Number(arg("bar", panel ? "46" : "0"));
+// (An iPhone's own safe area above the bar.)
+const notch = panel ? 59 : 0;
 const setPanel = async (px) => {
     await page.evaluate(([tall, top]) => {
         const make = (key, css) => {
@@ -84,9 +95,20 @@ const setPanel = async (px) => {
         };
         make("film-bar", `position:fixed;left:12px;right:12px;top:${top - 40}px;height:34px;border-radius:17px;background:rgba(20,30,20,.62);z-index:99`);
         make("film-panel", "position:fixed;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#12291b;transition:height .38s ease-out;z-index:99").style.height = `${tall}px`;
-    }, [px, bar]);
+    }, [px, bar + notch]);
     await send({type: "ark:inset", bottom: px});
 };
+if (cold) {
+    const up = Date.now();
+    await send({type: "ark:visible", visible: true});
+    await send({type: "ark:select", id, closeUp: true, follow: true, arrival: true});
+    for (let i = 0; i < 300 && !told.some((m) => m.type === "ark:arrival"); i++) await page.waitForTimeout(50);
+    const end = told.find((m) => m.type === "ark:arrival");
+    console.log(JSON.stringify({name, cold, throttle, mbps, liteUpMs: up - openedAt, canMs: (told.find((m) => m.type === "ark:can")?.at ?? 0) - openedAt, answerMs: end ? end.at - openedAt : null, afterLiteUpMs: end ? end.at - up : null, state: end?.state ?? null, errors}));
+    await browser.close();
+    server.close();
+    process.exit(0);
+}
 await page.waitForTimeout(1500);
 const heap = async () => {
     await cdp.send("HeapProfiler.collectGarbage");
