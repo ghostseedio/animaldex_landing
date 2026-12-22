@@ -1,6 +1,6 @@
 import {NextResponse, type NextRequest} from "next/server";
 import {arkVoyageReadOf, readArkVoyage, readArkVoyageAnonymousRaw, type ArkVoyageRead} from "@/data/ark-voyage";
-import {arkPickEncoding, createArkEncodedBodyCache, type ArkEncodedBody} from "@/lib/ark-encoded-body";
+import {arkCompress, arkPickEncoding, createArkEncodedBodyCache, type ArkEncodedBody} from "@/lib/ark-encoded-body";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {readArkIconAliases} from "@/data/ark-icon-aliases";
 import {getSpeciesArtworkIndex} from "@/data/species-artwork-index";
@@ -51,7 +51,11 @@ export async function GET(request: NextRequest) {
         // (The listing beside the read, never after it: cached in the server for 30 minutes, it costs the read nothing.)
         const [read, artwork] = await Promise.all([readArkVoyage(), getSpeciesArtworkIndex().catch(() => null)]);
         if (!read.available) return NextResponse.json({available: false}, {status: 503, headers: {"Cache-Control": "no-store"}});
-        return NextResponse.json(await payloadOf(read, artwork), {headers: {"Cache-Control": "private, no-store"}});
+        // Their own bytes, compressed here for this one request and held nowhere: left to the CDN's on-the-fly
+        // compression the same answer was ~340 KB on the wire, against ~192 KB brotli'd here (2026-12-23).
+        const json = Buffer.from(JSON.stringify(await payloadOf(read, artwork)));
+        const encoding = arkPickEncoding(request.headers.get("accept-encoding"));
+        return jsonBytes(encoding ? await arkCompress(json, encoding) : json, encoding, {"Cache-Control": "private, no-store", Vary: "Accept-Encoding"});
     }
     // Anonymous: the same bytes for everyone while the shared read holds the same answer (encoded and compressed once).
     const [raw, artwork] = await Promise.all([readArkVoyageAnonymousRaw(), getSpeciesArtworkIndex().catch(() => null)]);
@@ -71,11 +75,15 @@ export async function GET(request: NextRequest) {
     const headers: Record<string, string> = {"Cache-Control": ANONYMOUS_CACHE, ETag: body.etag, Vary: "Accept-Encoding"};
     if (arkEtagMatches(request.headers.get("if-none-match"), body.etag)) return new NextResponse(null, {status: 304, headers});
     const encoding = arkPickEncoding(request.headers.get("accept-encoding"));
-    const bytes = encoding === "br" ? body.br : encoding === "gzip" ? body.gzip : body.json;
-    if (encoding) headers["Content-Encoding"] = encoding;
-    headers["Content-Type"] = "application/json";
-    headers["Content-Length"] = String(bytes.length);
-    return new NextResponse(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length), {status: 200, headers});
+    return jsonBytes(encoding === "br" ? body.br : encoding === "gzip" ? body.gzip : body.json, encoding, headers);
+}
+
+/** A JSON answer already encoded (`encoding`, or none). */
+function jsonBytes(bytes: Buffer, encoding: "br" | "gzip" | null, headers: Record<string, string>) {
+    return new NextResponse(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length), {
+        status: 200,
+        headers: {...headers, ...(encoding ? {"Content-Encoding": encoding} : {}), "Content-Type": "application/json", "Content-Length": String(bytes.length)}
+    });
 }
 
 const ANONYMOUS_CACHE = "public, max-age=0, s-maxage=30, stale-while-revalidate=300";

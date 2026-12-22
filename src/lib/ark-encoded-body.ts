@@ -7,6 +7,12 @@ const gz = promisify(gzip);
 /** One response body, encoded once: its JSON bytes, gzip and brotli of them, and its validator. */
 export type ArkEncodedBody = {json: Buffer; gzip: Buffer; br: Buffer; etag: string};
 
+/** One body compressed as `encoding` (the same settings for the shared anonymous body and a signed-in reader's own). */
+export function arkCompress(json: Buffer, encoding: "br" | "gzip"): Promise<Buffer> {
+    // Brotli at quality 5: about gzip's time, a smaller body (11 takes seconds on 4.7 MB).
+    return encoding === "br" ? brotli(json, {params: {[constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: json.length}}) : gz(json, {level: 6});
+}
+
 /**
  * The anonymous `/api/ark/voyage` answer is ~4.7 MB of JSON, the same for everyone while the shared read holds it
  * (`data/ark-voyage.ts`). Decoding, encoding and compressing it per request is what made 10 concurrent visitors
@@ -27,8 +33,7 @@ export function createArkEncodedBodyCache() {
                 body: (async () => {
                     const {payload, etag} = await build();
                     const json = Buffer.from(JSON.stringify(payload));
-                    // Brotli at quality 5: about gzip's time, a smaller body (11 takes seconds on 4.7 MB).
-                    const [g, b] = await Promise.all([gz(json, {level: 6}), brotli(json, {params: {[constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: json.length}})]);
+                    const [g, b] = await Promise.all([arkCompress(json, "gzip"), arkCompress(json, "br")]);
                     return {json, gzip: g, br: b, etag};
                 })()
             };
