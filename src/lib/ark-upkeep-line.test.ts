@@ -63,8 +63,6 @@ test("Pro: upkeep free, on every surface, with no price and no date", () => {
     assert.equal(line(pro, "reveal"), "Lives in the Ark zoo · upkeep free with Pro");
     assert.equal(line(pro, "dated"), "Lives in the Ark zoo · upkeep free with Pro");
     assert.equal(line({...pro, upkeepCredits: 0, pro: false}, "dated"), "Lives in the Ark zoo · upkeep free with Pro");
-    // Upkeep switched off (no price at all): a Pro owner hears nothing about upkeep either.
-    assert.equal(line({...pro, upkeepCredits: null}, "dated"), "Lives in the Ark zoo");
 });
 
 test("wild; at home; on a farm", () => {
@@ -204,10 +202,10 @@ test("every one of the 45 bundles has the upkeep words, placeholders kept, plura
     }
 });
 
-test("the paywall sentence: Pro's monthly Credits detail says nothing of upkeep (switched off), in English and Indonesian", () => {
+test("the paywall sentence: Pro's monthly Credits detail says upkeep is free with Pro, in English and Indonesian", () => {
     const en = bundle("en.json").appCredits;
     const id = bundle("id.json").appCredits;
-    assert.equal(en.benefitCreditsDetail, "Revives keep your animals alive in the Ark. Added every month, and unused Credits carry over.");
+    assert.equal(en.benefitCreditsDetail, "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added every month, and unused Credits carry over.");
     assert.ok(id.benefitCreditsDetail.length > 40 && !id.benefitCreditsDetail.includes("{cost}"));
     assert.ok(!en.benefitCreditsDetail.includes("{cost}"));
 });

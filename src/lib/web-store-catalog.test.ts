@@ -102,8 +102,8 @@ test("Pro's benefits promise only what a buyer gets: no Instagram Import, and 42
 });
 
 test("Pro leads with what payers do (R6): captures, then keeping animals alive, then talk, voice and videos", () => {
-    assert.deepEqual(WEB_STORE_PRO_BENEFITS.map((benefit) => benefit.key), ["captures", "credits", "messages", "voice", "videos"]);
-    assert.deepEqual(webStoreProBenefits("pro_annual").map((benefit) => benefit.key), ["captures", "credits", "messages", "voice", "videos"]);
+    assert.deepEqual(WEB_STORE_PRO_BENEFITS.map((benefit) => benefit.key), ["captures", "credits", "upkeep", "messages", "voice", "videos"]);
+    assert.deepEqual(webStoreProBenefits("pro_annual").map((benefit) => benefit.key), ["captures", "credits", "upkeep", "messages", "voice", "videos"]);
     assert.equal(PRO_MONTHLY_CREDITS, 42, "the server's pro_monthly_credit_amount()");
     assert.match(WEB_STORE_PRODUCTS.pro_upgrade.detail, /^Unlimited captures, 42 Credits every month/);
     assert.match(WEB_STORE_PRODUCTS.pro_annual.detail, /^Unlimited captures, 42 Credits every month/);

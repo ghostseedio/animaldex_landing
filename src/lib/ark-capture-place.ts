@@ -217,8 +217,7 @@ export function arkIsReleased(place: Pick<ArkCapturePlace, "place" | "releasedFr
 
 /** Pro, or an owner whose upkeep S7 says is nothing: it costs them nothing. */
 export function arkUpkeepIsFree(place: Pick<ArkCapturePlace, "upkeepCredits" | "pro">): boolean {
-    // No price at all means upkeep is switched off: nobody is told it is a Pro benefit.
-    return place.upkeepCredits !== null && (place.upkeepCredits === 0 || place.pro);
+    return place.upkeepCredits === 0 || place.pro;
 }
 
 /** "8 Credits a month", or "8 Credits every 14 days" when the period is not a month. */
@@ -245,7 +244,7 @@ export function arkPlaceLine(place: ArkCapturePlace | null | undefined, words: A
     // The Ark moved it into the zoo (its kind's last wild animal died): say why, and no price while the care runs.
     if (arkInCare(place)) return words.placeLineCare;
     const prefix = arkPlacePrefix(place.area, words);
-    if (arkUpkeepIsFree(place)) return `${prefix} · ${words.upkeepFreeWithPro}`;
+    if (arkUpkeepIsFree(place) && (place.upkeepCredits !== null || place.pro)) return `${prefix} · ${words.upkeepFreeWithPro}`;
     if (place.upkeepCredits === null) return prefix;
     const price = arkPlacePrice(place.upkeepCredits, place.upkeepPeriodDays, words, locale);
     if (moment === "dated" && place.upkeepDueAt) {
@@ -267,7 +266,7 @@ export type ArkZooHome = "pro" | "choose" | "kept" | "none";
  */
 export function arkZooHome(place: ArkCapturePlace | null | undefined, now = Date.now()): ArkZooHome {
     if (!place || place.place !== "zoo" || place.area !== "zoo") return "none";
-    if (arkUpkeepIsFree(place)) return "pro";
+    if (arkUpkeepIsFree(place) && (place.upkeepCredits !== null || place.pro)) return "pro";
     if (place.upkeepCredits === null) return "none";
     if (place.upkeepRenews === true) return "kept";
     return place.upkeepDueAt && Date.parse(place.upkeepDueAt) > now ? "choose" : "none";
