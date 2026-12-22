@@ -262,3 +262,30 @@ test("before the scene is up (it answers no selection) nothing is queued; the fo
     time.advance(1_000);
     assert.equal(calls.filter((call) => call.startsWith("follow")).length, 1);
 });
+
+test("with the scene's own entrance switched on the animal comes in the way it moves; off, or never landed, as before", async () => {
+    const run = async (on: boolean, flightHeldFor: number) => {
+        const r = staged({flightHeldFor});
+        const asked: Array<boolean | undefined> = [];
+        r.scene.arrive = (_, entrance) => void asked.push(entrance);
+        arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(on));
+        await later();
+        r.time.advance(ARK_SEE_IT_HOLD_MAX_MS + 2_000);
+        return asked;
+    };
+    assert.deepEqual(await run(true, 0), [true]);
+    assert.deepEqual(await run(false, 0), [undefined]);
+    assert.deepEqual(await run(true, Number.MAX_SAFE_INTEGER), [undefined], "given up on the camera: simply aboard");
+});
+
+test("the scene's own entrance waits for the loading card to go", async () => {
+    const r = staged();
+    let covered = true;
+    arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(true), () => covered);
+    await later();
+    r.time.advance(20_000);
+    assert.ok(!r.calls.includes(`arrive:${wolf.id}`), "never behind it");
+    covered = false;
+    r.time.advance(500);
+    assert.ok(r.calls.includes(`arrive:${wolf.id}`));
+});

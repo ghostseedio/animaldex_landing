@@ -1,0 +1,16 @@
+/**
+ * Lane ARRIVAL-SCENE: the page's read of the app switch `ark_arrival_scene` (app_feature_flags, `/api/feature-flags`), as
+ * `orders-flag.ts` reads `ark_orders`. Asked only when an arrival is to be acted out (`see-it.ts`), so a page that never
+ * plays one never asks. Anything but a clear yes is off: the plain entrance, exactly as before.
+ */
+
+import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
+
+export const ARK_ARRIVAL_SCENE_FLAG = "ark_arrival_scene";
+
+export function readArkArrivalSceneFlag(get: typeof fetch = fetch): Promise<boolean> {
+    return get("/api/feature-flags", {headers: {Accept: "application/json"}})
+        .then((response) => (response.ok ? (response.json() as Promise<{flags?: unknown}>) : null))
+        .then((payload) => isAppFeatureOn(decodeAppFeatureFlags(payload?.flags), ARK_ARRIVAL_SCENE_FLAG))
+        .catch(() => false);
+}

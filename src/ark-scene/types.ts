@@ -1239,10 +1239,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * how many are in; null when no flight is held. The embed's loading card stays up meanwhile (`lib/ark-loading.ts`).
      */
     flightHeld?: () => {steps: number; done: number} | null;
-    /** Keep an animal out of sight until `arrive` (the recorder's new arrival). */
-    hold: (id: string) => void;
+    /** Keep an animal out of sight until `arrive` (the recorder's new arrival); `entrance`: for its own way in (`arrival-entrance.ts`), however late its entry or its day comes in. */
+    hold: (id: string, entrance?: boolean) => void;
     /** A held animal comes aboard now, with the entrance it has in a replay. */
-    arrive: (id: string) => void;
+    arrive: (id: string, entrance?: boolean) => void;
     /**
      * Hearts are lives (behind the server's `ark_hearts`): an animal back from recovering (its `revived` event) walks
      * out of its den, burrow or roost at its home spot, from the first frame it is aboard. Optional: an older scene

@@ -3579,7 +3579,7 @@ function stepOut(world: ScheduleWorld, from: Spot, to: Spot): NavPoint[] | null 
     return [from, out, to];
 }
 
-function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, route: NavPoint[], height: number, beat: ArkBeat, opts: {pace?: number; run: number; ski: number}, bodyR: number): Leg {
+export function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, route: NavPoint[], height: number, beat: ArkBeat, opts: {pace?: number; run: number; ski: number}, bodyR: number): Leg {
     const flat = Math.max(routeLength(route), 0.01);
     let run = opts.run;
     if (run > 0) {
