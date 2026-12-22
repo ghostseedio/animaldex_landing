@@ -179,10 +179,23 @@ test("after its final death the kind speaks as kin, and for 3 days the hello car
     assert.match(older.lines[1], /one of your kind that they brought aboard ate recently/, "as kin (A2), never its own");
 });
 
-test("a call reads nothing", async () => {
-    const result = await linesFor(ON, {call: true});
-    assert.deepEqual(result.lines, []);
-    assert.deepEqual(result.calls, []);
+test("a call reads only its own Ark animal, and says it in the call's short lines", async () => {
+    // (FABLE-AWARENESS: a call read nothing, so on a call the animal knew nothing of its own Ark life.)
+    const result = await linesFor(ON, {call: true}, {read: {ark: true, safety: false}});
+    assert.deepEqual(heads(result.lines), ["ark_self"]);
+    assert.ok(result.lines[0].includes('"how_am_i"'));
+    assert.equal(result.lines[0].includes("exactly where you wander"), false, "not the typed chat's long rules");
+    const fns = result.calls.map((call) => call.fn);
+    assert.ok(fns.includes("voyage_chat_self_facts_v1"));
+    for (const never of ["voyage_chat_self_facts_v2", "voyage_ark_kin_facts_v1", "voyage_chat_mention_facts_v1", "voyage_step_thrive_facts_v1", "voyage_animal_orders_state_v1"]) {
+        assert.equal(fns.includes(never), false, never);
+    }
+    assert.equal(fns.some((fn) => fn.startsWith("voyage_claim")), false);
+    assert.equal(result.noted.self, "call_self", "never \"self\": the chat-only parts gated on it stay off");
+    assert.deepEqual(result.intents, []);
+    // A species thread's call (no card): nothing, as before.
+    const species = await linesFor(ON, {call: true, captureId: null});
+    assert.deepEqual(species.lines, []);
 });
 
 test("the web's turn read asks its Ark question only when told to, and keeps a true answer", () => {

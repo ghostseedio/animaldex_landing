@@ -849,13 +849,15 @@ export async function POST(request: Request) {
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
     const arkReadsPending = ownerSpeciesIdPending.then((ownerSpeciesId) =>
-        ownerSpeciesId && viewer.userId && service && personalise && !aboutTrial && (!isCall || callSaysOrder)
+        // (FABLE-AWARENESS: a call that is not an order reads its Ark animal too, as a call: `ark-chat.ts` then reads only the self
+        // facts and what happened lately, and gives the call's short lines.)
+        ownerSpeciesId && viewer.userId && service && personalise && !aboutTrial
             ? startArkChatReads(service, {
                 userId: viewer.userId,
                 speciesProfileId: ownerSpeciesId,
                 captureId: subject.captureId ?? null,
                 greeting: isGreeting,
-                call: false
+                call: isCall && !callSaysOrder
             }, smallTalk ? null : kindVerdict, ordersGate)
             : null
     );
@@ -1005,7 +1007,7 @@ export async function POST(request: Request) {
             speciesProfileId: ownerSpeciesId,
             captureId: subject.captureId ?? null,
             greeting: isGreeting,
-            call: false,
+            call: isCall && !callSaysOrder,
             // A hello the model writes: another animal sent them, or the day's free hello was taken.
             speaks: Boolean(referral || greetingTaken === true),
             focusSensitive: (loop.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,

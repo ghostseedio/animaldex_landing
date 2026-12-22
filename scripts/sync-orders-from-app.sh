@@ -10,6 +10,8 @@
 #   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   ark-together-chain.ts (friends together: the help chain, which ark-bond.ts imports) -> src/lib/ask-animaldex/ark-together-chain.ts
+#   ark-self-recent.ts, ark-injuries.ts, ark-ecology/injury-effects.ts (lane FABLE-AWARENESS: `ark_my_recent`, its open injuries)
+#                                          -> src/lib/ask-animaldex/{ark-self-recent,ark-injuries,ark-injury-effects}.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
 #   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
 #                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
@@ -63,6 +65,9 @@ ALIASES = [
     (re.compile(r"^ark-ecology/search\.ts$"), lambda m: "@/ark-scene/senses"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^(ark-chat-self|ark-chat-mention|ark-kin-activity|ark-bond|ark-together-chain)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
+    # (lane FABLE-AWARENESS, 2026-12-22: what happened to the animal lately, and the injuries read it tells its open injuries from)
+    (re.compile(r"^(ark-self-recent|ark-injuries)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
+    (re.compile(r"^ark-ecology/injury-effects\.ts$"), lambda m: "@/lib/ask-animaldex/ark-injury-effects"),
 ]
 
 
@@ -111,6 +116,11 @@ for name in ["chat", "seen", "negotiate", "strings"]:
 lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"
 # Friends together (app 9717c9a58): the help chain's closed words and the chat's chain facts, which ark-bond.ts imports.
 lib_files["ark-together-chain.ts"] = "src/lib/ask-animaldex/ark-together-chain.ts"
+# What happened to it lately (lane FABLE-AWARENESS: the app's CHAT-ARK-MEMORY line `ark_my_recent`, which the web chat never had), with
+# the two pure injury modules it reads its open injuries through.
+lib_files["ark-self-recent.ts"] = "src/lib/ask-animaldex/ark-self-recent.ts"
+lib_files["ark-injuries.ts"] = "src/lib/ask-animaldex/ark-injuries.ts"
+lib_files["ark-ecology/injury-effects.ts"] = "src/lib/ask-animaldex/ark-injury-effects.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
 for f in sorted(os.listdir(SRC)):
     if re.fullmatch(r"animal-order-lexicon[\w-]*\.ts", f):
