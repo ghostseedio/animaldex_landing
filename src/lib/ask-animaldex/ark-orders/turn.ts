@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit b1187afa5). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 045cc8f05). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //

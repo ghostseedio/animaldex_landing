@@ -123,6 +123,7 @@ export function askErrorMessage(error: unknown): string {
 
 /** Which of `askErrorMessage`'s reasons it was, so the drawer can say it in the reader's language. */
 export function askFailureKind(error: unknown): AskFailureKind {
+    if (error instanceof AskAsleepError) return "asleep";
     if (error instanceof AskUnavailableError) return "unavailable";
     if (error instanceof AskEmptyError) return "empty";
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
@@ -217,6 +218,11 @@ export class AskArkUnavailableError extends Error {
     }
 }
 export class AskEmptyError extends Error {}
+/**
+ * VOICE-CONTROL (2026-12-22): the reader's own card's Ark animal is asleep, dormant or lying up (the chat route's 409 `animal_asleep`,
+ * as the apps): no turn was taken. Its message is the Ark's own word for it in the reader's language ("Asleep").
+ */
+export class AskAsleepError extends Error {}
 
 type StreamEvent = {
     /** The animal's pace, first in every species reply and again on `done`. */
@@ -692,6 +698,8 @@ export function useAskThread(params: {
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
                 if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
+                const refusal = payload as {error?: unknown; word?: unknown};
+                if (refusal.error === "animal_asleep") throw new AskAsleepError(typeof refusal.word === "string" && refusal.word ? refusal.word : "Asleep");
             }
             if (response.status === 429) {
                 const payload = await response.json().catch(() => ({})) as {
@@ -863,7 +871,7 @@ export function useAskThread(params: {
                 else drop();
             } else {
                 settle(
-                    askErrorMessage(error),
+                    error instanceof AskAsleepError ? error.message : askErrorMessage(error),
                     [],
                     true,
                     undefined,

@@ -47,6 +47,8 @@ export type CallState = {
     phase: CallPhase;
     /** Why the call stopped, when it did. */
     failure: string | null;
+    /** VOICE-CONTROL: why the last turn got no answer (offline, a timeout), while the call listens on; gone with the next turn. */
+    notice: string | null;
     /** What they are saying, as it is heard. */
     heard: string;
     /** What the animal said last. */
@@ -69,8 +71,24 @@ export type CallState = {
     finished: {reply: string; done: Record<string, unknown> | null} | null;
 };
 
-/** Sends what they said as a chat turn; call frames go to `onEvent`; resolves with the answer's text, or null. */
+/**
+ * Sends what they said as a chat turn; call frames go to `onEvent`; resolves with the answer's text, or null (stopped, nothing to say).
+ * VOICE-CONTROL (2026-12-22): a turn that FAILED rejects with a `CallTurnFailure`, so the call says why instead of going back to
+ * "Listening" with the reason hidden in the chat behind it.
+ */
 export type CallAsk = (said: string, onEvent: (frame: Record<string, unknown>) => void) => Promise<string | null>;
+
+/**
+ * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
+ * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
+ * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
+ */
+export class CallTurnFailure extends Error {
+    constructor(message: string, readonly ends: boolean) {
+        super(message);
+        this.name = "CallTurnFailure";
+    }
+}
 
 /** The whole reply's voice as one clip (the chat's spoken reply), for a turn whose voice did not stream. */
 export type CallSpeak = (reply: string, signal: AbortSignal) => Promise<CallClip>;
@@ -95,6 +113,7 @@ export class VoiceCallController {
     private state: CallState = {
         phase: "starting",
         failure: null,
+        notice: null,
         heard: "",
         said: "",
         spokenWords: [],
@@ -117,6 +136,8 @@ export class VoiceCallController {
     private turnHeard = false;
     private turn: CallTimings = {firstSound: null, reply: 0};
     private talkedOver = false;
+    /** This turn's reply was taken back when they talked over it (they carried on before it spoke): nothing of it is kept. */
+    private carriedOn = false;
     /** VOICE-PARITY: this turn's `done` frame, and a choice tapped on a card, sent as their next turn. */
     private turnDone: Record<string, unknown> | null = null;
     private tapped: string | null = null;
@@ -211,6 +232,17 @@ export class VoiceCallController {
         this.microphone.stop();
         // Nothing plays until the next call wakes it (in its own click).
         void this.params.context.suspend().catch(() => undefined);
+    }
+
+    /** Nothing listens any more (the call cannot take another turn): a listen in progress gives up with nothing. */
+    private stopHearing() {
+        this.nextTurn = null;
+        this.nextHearing = null;
+        for (const hearing of [this.browserHearing, this.serverHearing]) {
+            hearing?.cancelTurn();
+            hearing?.stop();
+        }
+        this.microphone.stop();
     }
 
     /** The cross on the picture over the call. */
@@ -320,7 +352,7 @@ export class VoiceCallController {
             if (!turnWords || turnWords.length < 2) continue;
             this.lastUtterance = turnWords;
             await this.answer(turnWords);
-            if (this.state.phase === "voiceUsedUp") return;
+            if (this.state.phase === "voiceUsedUp" || this.state.phase === "failed") return;
         }
     }
 
@@ -342,7 +374,7 @@ export class VoiceCallController {
             if (this.cancelled) return;
             this.lastUtterance = line;
             await this.answer(line);
-            if (this.state.phase === "voiceUsedUp") return;
+            if (this.state.phase === "voiceUsedUp" || this.state.phase === "failed") return;
         }
         if (!this.cancelled) this.set({phase: "listening", heard: ""});
     }
@@ -363,22 +395,26 @@ export class VoiceCallController {
 
     private async speakAnswer(utterance: string) {
         this.animalWords = [];
-        this.set({phase: "thinking", spokenWords: []});
+        this.set({phase: "thinking", spokenWords: [], notice: null});
         this.turn = {firstSound: null, reply: 0};
         this.turnVoice = null;
         this.turnHeard = false;
         this.talkedOver = false;
+        this.carriedOn = false;
         this.replyDone = false;
         this.turnDone = null;
         const sent = performance.now();
         const asking = this.params.ask(utterance, (frame) => {
-            if (this.cancelled || this.talkedOver) return;
+            if (this.cancelled) return;
             // VOICE-PARITY: the turn's last frame: the Warmup by voice moves on; the cards come with the reply.
+            // (VOICE-CONTROL: also when they talked over the animal once it was speaking: the reply stands, so its order card, its step
+            // and the Warmup's next question must not be lost with its voice.)
             if (frame.done === true) {
                 this.turnDone = frame;
                 voiceWarmup.apply(decodeVoiceWarmup(frame.warmup_voice));
                 return;
             }
+            if (this.talkedOver) return;
             const event = callEventFrom(frame);
             if (!event) return;
             switch (event.kind) {
@@ -402,15 +438,31 @@ export class VoiceCallController {
             }
         });
         this.listenWhileAnswering();
-        const reply = await asking.catch(() => null);
+        let failure: CallTurnFailure | null = null;
+        const reply = await asking.catch((error) => {
+            if (error instanceof CallTurnFailure) failure = error;
+            return null;
+        });
         this.replyDone = true;
-        // They talked over it: it has stopped, and the next listen catches up.
-        if (this.talkedOver || this.cancelled) return;
+        if (this.cancelled) return;
+        // They talked over it: its voice has stopped, and the next listen catches up. A reply that had begun to be heard stands in the
+        // chat, so what it brought (the order's card, a step, a picture) still goes to the strip.
+        if (this.talkedOver) {
+            if (reply && !this.carriedOn) this.set({finished: {reply, done: this.turnDone}});
+            return;
+        }
         this.turn = {...this.turn, reply: (performance.now() - sent) / 1000};
         this.set({timings: this.turn});
         if (!reply) {
             this.voice.stop();
-            this.set({said: this.params.copy.ellipsis});
+            const failed = failure as CallTurnFailure | null;
+            // VOICE-CONTROL: said on the call, in the chat's own words; the day's limit ends the listening (the loop sees "failed").
+            if (failed?.ends) {
+                this.stopHearing();
+                this.set({phase: "failed", failure: failed.message, said: "", spokenWords: []});
+            } else {
+                this.set({said: this.params.copy.ellipsis, spokenWords: [], notice: failed?.message ?? null});
+            }
             return;
         }
         this.set({said: askReplyWordsOf(reply).join(" ")});
@@ -490,10 +542,14 @@ export class VoiceCallController {
             // Before the animal said anything, and while its answer was still coming: a pause, not the end.
             // (An answer already whole stands in the thread, spoken or not.)
             this.carriesOn = phase === "thinking" && !this.turnHeard && !this.replyDone;
+            this.carriedOn = this.carriesOn;
             this.talkedOver = true;
             this.clipRequest?.abort();
             this.voice.stop();
-            this.params.cancelAsk();
+            // VOICE-CONTROL: only a reply that is taken back (they carried on before it spoke) is cancelled. Once it was speaking the
+            // reply stands, so its stream is left to finish: cancelling it lost the turn's last frame (the order's card, the step it
+            // set, the Warmup's next question), and the server never wrote what the reply had set.
+            if (this.carriesOn) this.params.cancelAsk();
             this.set({phase: "listening"});
         });
         if (hearing === this.hearing) {

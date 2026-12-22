@@ -955,7 +955,12 @@ export const CALL_SPOKEN_RULES = [
     "  example,' and the exact thing to do, why (your lesson by name and what your kind really does), and the question",
     "  only you would ask. Asked for more, or for a long answer: say it all. Never cut advice down to a warning or a",
     "  'see a professional'.",
-    "- Your first sentence stands on its own: it is heard while you are still saying the rest."
+    "- Your first sentence stands on its own: it is heard while you are still saying the rest.",
+    // VOICE-CONTROL (2026-12-22, the apps' rule word for word): a call turn that was not judged as an order has no rule about acting.
+    "- Asked to go somewhere or do something with your body on the Ark (hide, eat, follow them, a trick): unless this turn",
+    "  carries an ark_order line saying what you decided, nothing happened on the Ark because they said it. Never act it",
+    "  out and never say it is happening or done (no \"On my way\", no \"Done\"). Say honestly, in your own way, that you",
+    "  have not gone or done it. What you do with your voice here on the call is yours to do."
 ];
 
 /**
@@ -1330,8 +1335,40 @@ export function buildAskSystemPrompt(options: AskPromptOptions): string {
     ].join("\n");
 }
 
+/**
+ * VOICE-CONTROL (2026-12-22, the apps' `animal-power-profile.ts`): a marker the model wrote almost right ("§\n§§FOLLOW_UPS§§",
+ * "§§ FOLLOW-UPS §§", "§FOLLOWUPS§"). Seen live on 2026-12-21: a gathering line stored with a lone "§" at its end. On a call such a
+ * marker, and every hidden line after it, would be read aloud.
+ */
+const LOOSE_FOLLOW_UP_SENTINEL = /[§\s]*§+[ \t]*FOLLOW[ \t_-]*UPS?[ \t]*§*/i;
+
+/**
+ * The reply with a nearly-right follow-up marker written exactly (so everything that looks for the marker finds it), and a stray "§"
+ * left at its very end taken off. A reply whose marker is exact, or that has none, is returned as it is.
+ */
+export function normalizeFollowUpSentinel(raw: string): string {
+    const loose = LOOSE_FOLLOW_UP_SENTINEL.exec(raw);
+    if (!loose) return /§\s*$/.test(raw) ? raw.replace(/[\s§]+$/, "") : raw;
+    // (The exact marker with nothing stray before it: the reply as it is.)
+    if (loose[0].trim() === ASK_FOLLOW_UP_SENTINEL) return raw;
+    return `${raw.slice(0, loose.index)}\n${ASK_FOLLOW_UP_SENTINEL}${raw.slice(loose.index + loose[0].length)}`;
+}
+
+/**
+ * Where the follow-up marker starts in a reply still arriving: the first "§" whose rest is, or may yet become, the marker (exact or
+ * nearly right). -1 when there is none. A "§" that is plainly something else ("See §4 of the guide") is not one.
+ */
+export function followUpMarkerStart(full: string): number {
+    for (let at = full.indexOf("§"); at >= 0; at = full.indexOf("§", at + 1)) {
+        const letters = full.slice(at).replace(/[§\s_-]/g, "").toUpperCase();
+        if ("FOLLOWUPS".startsWith(letters) || letters.startsWith("FOLLOWUP")) return at;
+    }
+    return -1;
+}
+
 /** Splits a streamed reply into its answer and its follow-up offers. */
 export function splitStreamedReply(raw: string): {answer: string; followUps: string[]} {
+    raw = normalizeFollowUpSentinel(raw);
     const index = raw.indexOf(ASK_FOLLOW_UP_SENTINEL);
     if (index < 0) {
         return {answer: raw.trim(), followUps: []};
@@ -1367,18 +1404,8 @@ export const ASK_STREAM_HOLDBACK = ASK_FOLLOW_UP_SENTINEL.length - 1;
  * `splitStreamedReply`.
  */
 export function visibleAnswerSoFar(full: string): string {
-    const sentinelIndex = full.indexOf(ASK_FOLLOW_UP_SENTINEL);
-    if (sentinelIndex >= 0) return full.slice(0, sentinelIndex).trimEnd();
-    // Before the sentinel arrives, only a tail that could be the start of it
-    // is held back (a sentinel arriving a token at a time is never shown),
-    // plus trailing whitespace, which the finished answer trims. Holding a
-    // fixed ASK_STREAM_HOLDBACK characters kept a short reply's first words
-    // off the screen until the next token arrived.
-    const longest = Math.min(ASK_STREAM_HOLDBACK, full.length);
-    for (let held = longest; held > 0; held -= 1) {
-        if (ASK_FOLLOW_UP_SENTINEL.startsWith(full.slice(full.length - held))) {
-            return full.slice(0, full.length - held).trimEnd();
-        }
-    }
-    return full.trimEnd();
+    // Nothing from the marker on is shown (or spoken) while the reply streams, whether it is exact, nearly right or still arriving
+    // (a marker arriving a token at a time is never shown), nor trailing whitespace, which the finished answer trims.
+    const start = followUpMarkerStart(full);
+    return (start >= 0 ? full.slice(0, start) : full).trimEnd();
 }

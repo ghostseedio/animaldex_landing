@@ -167,6 +167,7 @@ import {
     buildAskStreamingSystemBlocks,
     buildAskSystemPrompt,
     splitStreamedReply,
+    normalizeFollowUpSentinel,
     visibleAnswerSoFar,
     askRichColumns,
     type AskConversationTurn,
@@ -183,7 +184,9 @@ import {
     type AskProviderName
 } from "@/lib/ask-animaldex/providers";
 import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
-import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
+import {mayBeOrder, preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
+import {arkAsleepBody, arkSleepGateOn, readArkTalkBlock, type ArkTalkBlock} from "@/lib/ask-animaldex/ark-talk-block";
+import {CALL_ORDER_READ_FEATURE, CALL_ORDER_READ_MS, readCallOrder, type CallOrderRead} from "@/lib/ask-animaldex/call-order-read";
 import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed, type OrdersAdmin} from "@/lib/ask-animaldex/ark-orders/gate";
@@ -417,6 +420,15 @@ export async function POST(request: Request) {
         const taken = ratePending ? await ratePending.catch(() => null) : null;
         if (taken?.allowed) await refundAskTurn(viewer, taken);
     };
+    // VOICE-CONTROL (2026-12-22, `ark-talk-block.ts`; the apps' VOICE-LIVE sleep gate, owner 2026-12-21: "if animals are sleeping, they
+    // shouldn't allow talking"): the reader's own card's Ark animal asleep, dormant or lying up takes no turn, typed or by voice, here as
+    // in the apps. Read from the first moment beside the others (the read itself checks the card is theirs); an emergency is never
+    // stopped by it. A species chat with no card is not asked; Talk to another's animal went to the edge above, which has its own gate.
+    const sleepBlockPending: Promise<ArkTalkBlock | null> = service && viewer.userId && subject.captureId && arkSleepGateOn() &&
+            !ASK_CRISIS_PATTERN.test(question ?? "")
+        ? readArkTalkBlock(service as unknown as Parameters<typeof readArkTalkBlock>[0], {userId: viewer.userId, captureId: subject.captureId, locale: typeof body.locale === "string" ? body.locale : null})
+        : Promise.resolve(null);
+    sleepBlockPending.catch(() => undefined);
 
     if (availableAskProviders({animalVoice: true}).length === 0) {
         // No key configured is an outage, not an empty answer. Returning a
@@ -539,6 +551,12 @@ export async function POST(request: Request) {
             ...(rate.creditOverflow ? {creditOverflow: rate.creditOverflow} : {})
         }, 429);
     }
+    // VOICE-CONTROL: asleep (or dormant, or lying up): no model, the message goes back, the page says so.
+    const sleepBlock = await sleepBlockPending.catch(() => null);
+    if (sleepBlock) {
+        await refund();
+        return askJson(arkAsleepBody(sleepBlock), 409);
+    }
     const ownsCapture = Boolean(card && viewer.userId && card.ownerId === viewer.userId);
     // On someone else's card the animal is theirs.
     const isVisit = Boolean(card && viewer.userId && card.ownerId !== viewer.userId);
@@ -598,8 +616,14 @@ export async function POST(request: Request) {
     // Orders (`ark-orders/`, behind ark_orders and its tester list): asked only in the owner's own card thread, never on a hello,
     // a report on a step, a call, a Trial or an emergency. Off for this account, nothing below differs from before.
     // (VOICE-PARITY: a call turn only when its words alone read as an order, and never while practice-guiding.)
-    const callSaysOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice" &&
-        preParseOrder(question ?? "", {language: askLanguageName(body.locale), knownKind: isKindName}) !== null;
+    // VOICE-CONTROL (the apps' `call-order-read.ts`, owner 2026-12-22): said aloud, an order is rarely a plain imperative ("hey, why don't
+    // you go hide", "I think you should rest now", "go hunting"). A call turn is asked whenever its words MAY be an order (an act, a verb of
+    // going or a danger word anywhere in a short sentence), and a small model then reads that one sentence (below).
+    const callMayOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice";
+    const callWordsOrder: PreParse | null = callMayOrder
+        ? preParseOrder(question ?? "", {language: askLanguageName(body.locale), knownKind: isKindName})
+        : null;
+    const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}));
     const ordersGate: Promise<boolean> | null = service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&
             !isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
         ? ordersAllowed(service, viewer.userId)
@@ -672,6 +696,21 @@ export async function POST(request: Request) {
         ).catch(() => null)
         : Promise.resolve(null);
     orderVocabularyPending.catch(() => undefined);
+    // VOICE-CONTROL: the call's order read, started now beside the loads (only with Orders on for this account; plain words need none).
+    // It reads the kind's own acts, so "go hunting" or "play" said to a kind that hunts or plays is an order too.
+    const callOrderReadPending: Promise<CallOrderRead | null> | null = isCall && callSaysOrder && ordersGate && !callWordsOrder?.confident
+        ? orderVocabularyPending.then((vocabulary) => vocabulary
+            ? readCallOrder({
+                vocabulary,
+                message: question ?? "",
+                animalName: verdictSpecies?.name ?? null,
+                lastAnimalLine: sentHistory.filter((turn) => turn.role === "assistant" && typeof turn.content === "string").at(-1)?.content ?? null
+            }, {
+                ask: (prompt) => askFastJSON({prompt, feature: CALL_ORDER_READ_FEATURE, timeoutMs: CALL_ORDER_READ_MS, maxTokens: 160})
+            })
+            : null
+        ).catch(() => null)
+        : null;
     const startKindVerdict = (verdictSpecies: NonNullable<typeof basePacket.species>, orderAsk: Promise<OrderVocabulary | null> | null) => Promise.all([
             companionPending,
             // Started with the record (heldStancesEarly); the same read.
@@ -1016,7 +1055,7 @@ export async function POST(request: Request) {
             visuals: body.supported_visuals,
             // Orders (`ark-orders/`): only with the gate on for this account, in the owner's own card thread.
             ...(ordersGate && orderVocabulary
-                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID(), ...(chipAct ? {chipAct} : {}), ...(orderBefriend ? {befriend: true} : {}), ...(orderMentions ? {mentions: orderMentions} : {}), ...(awarePrep ? {aware: {prep: awarePrep, atlas: orderReachAtlas, level: orderReachLevel}} : {})}}
+                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID(), ...(isCall ? {callRead: callOrderReadPending} : {}), ...(chipAct ? {chipAct} : {}), ...(orderBefriend ? {befriend: true} : {}), ...(orderMentions ? {mentions: orderMentions} : {}), ...(awarePrep ? {aware: {prep: awarePrep, atlas: orderReachAtlas, level: orderReachLevel}} : {})}}
                 : {})
         }).catch(() => null)
         : null;
@@ -1940,7 +1979,8 @@ export async function POST(request: Request) {
                 // The story line and the companion lines come out before the
                 // follow-ups are read, so they are never shown and never
                 // become chips.
-                const told = extractAskOwnStory(full);
+                // (VOICE-CONTROL: a marker the model wrote almost right is read as the marker, so nothing after it is shown or spoken.)
+                const told = extractAskOwnStory(normalizeFollowUpSentinel(full));
                 // Animal Bond: the INTENT line, only when this turn offered intents.
                 const intented = bondIntents.length > 0 ? extractIntentLine(told.raw, bondIntents) : {raw: told.raw, intent: null};
                 // The NEXT line (`next.ts`) is taken out wherever it landed, and kept only when it is one of this

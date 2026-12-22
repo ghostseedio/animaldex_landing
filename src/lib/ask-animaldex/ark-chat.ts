@@ -34,6 +34,7 @@ import {BOND_ENGINE_OFF, type BondConfigAdmin, bondActingPromptLines, bondClient
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 import {bondAwakeAt} from "@/lib/ask-animaldex/ark-bond-sleep";
 import {preParseOrder} from "@/lib/ask-animaldex/animal-order-words";
+import {callOrderOf, type CallOrderRead} from "@/lib/ask-animaldex/call-order-read";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
 import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse";
@@ -210,6 +211,12 @@ export type ArkChatOrders = {
     requestId: string;
     /** (AWARE-FIX) The request's `order_act`, cleaned (`chip-order.ts orderActFromRequest`): a chip that is an order; null: none. */
     chipAct?: string | null;
+    /**
+     * VOICE-CONTROL (the apps' `call-order-read.ts`): present only on a live call. The small model's read of a sentence that may be an order
+     * (null: plain words already, so none was asked). On a call plain words need no read; else a read that answered decides (an order of the
+     * kind's own acts, or talk), and only when it gave no answer in time do the words stand in. Absent: a typed turn, exactly what it was.
+     */
+    callRead?: Promise<CallOrderRead | null> | null;
     /** Friendship (`ark-orders/befriend.ts`): the chat offers the act `befriend` (the vocabulary then lists it). Absent or false: the words are read as they were. */
     befriend?: boolean;
     /**
@@ -313,7 +320,16 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             const fromWords = !fromChip && !turn.read && !fromRead
                 ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary, befriend: turn.orders.befriend === true})
                 : null;
-            let raw: RawOrder | null = fromChip ?? fromRead ?? fromWords?.order ?? null;
+            // VOICE-CONTROL: on a call the small read of the sentence decides unless the words are already plain (the edge does the same).
+            const onCall = turn.orders.callRead !== undefined;
+            const callRead = onCall && !fromChip && !fromWords?.confident && turn.orders.callRead
+                ? await turn.orders.callRead.catch(() => null)
+                : null;
+            const callOrder = onCall && !fromChip ? callOrderOf(fromWords, callRead) : null;
+            if (callOrder && (turn.orders.callRead || callOrder.order)) {
+                orderNotes = {...orderNotes, call_order: {from: callOrder.from, order: callOrder.order?.act ?? null, words: fromWords?.order.act ?? null, read: callRead ? (callRead.order?.act ?? "talk") : null}};
+            }
+            let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : fromWords?.order) ?? null;
             // @mention orders (`ark-orders/mentions.ts`; the edge does the same, in the same order): an order aimed at a mentioned animal is
             // aimed at THAT animal; one the asker cannot reach now (not aboard, gone, the other island, a fence) makes no order, and the
             // animal says so honestly. Only the card's own Ark animal's read counts.

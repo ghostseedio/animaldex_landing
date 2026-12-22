@@ -16,7 +16,10 @@ import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-mode
 import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-cards";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
-import {VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
+import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";
@@ -34,6 +37,7 @@ const END_RED = "#FF453A";
 const IDLE_STATE: CallState = {
     phase: "starting",
     failure: null,
+    notice: null,
     heard: "",
     said: "",
     spokenWords: [],
@@ -114,6 +118,10 @@ export default function VoiceCallScreen({
     const [scene, setScene] = useState<string | null>(null);
     const askRef = useRef(ask);
     askRef.current = ask;
+    // The chat's words (the drawer's labels, where the site gave them): what a failed turn says on the call.
+    const labels = useAskDrawerLabels();
+    const labelsRef = useRef(labels);
+    labelsRef.current = labels;
     const cancelRef = useRef(cancelAsk);
     cancelRef.current = cancelAsk;
     const speakRef = useRef(speak);
@@ -128,7 +136,19 @@ export default function VoiceCallScreen({
             language: callSpeechLanguage(locale),
             hints: [animalName],
             copy: copyRef.current,
-            ask: (said, onEvent) => askRef.current(said, onEvent),
+            // VOICE-CONTROL: a turn that failed says why on the call (the chat's own words for it), instead of a silent "Listening".
+            ask: async (said, onEvent) => {
+                const asked = Date.now();
+                const reply = await askRef.current(said, onEvent);
+                if (reply === null) {
+                    const failed = failedTurnSince(askSessionStore.all(), asked);
+                    if (failed) {
+                        const failure = callTurnFailureOf(failed, labelsRef.current);
+                        throw new CallTurnFailure(failure.message, failure.ends);
+                    }
+                }
+                return reply;
+            },
             cancelAsk: () => cancelRef.current(),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
             transcribe: serverHearing ? transcribeOnServer : null,
@@ -211,7 +231,8 @@ export default function VoiceCallScreen({
             case "starting":
                 return copy.connecting;
             case "listening":
-                return state.heard ? copy.tapToSend : copy.listening;
+                // VOICE-CONTROL: the last turn got no answer: why, until they speak again.
+                return state.heard ? copy.tapToSend : state.notice ?? copy.listening;
             case "thinking":
                 return t(copy.thinking);
             case "speaking":
@@ -222,7 +243,7 @@ export default function VoiceCallScreen({
                 return state.failure ?? copy.recognitionStopped;
         }
     })();
-    const statusTint = state.phase === "failed" || state.phase === "voiceUsedUp"
+    const statusTint = state.phase === "failed" || state.phase === "voiceUsedUp" || (state.phase === "listening" && !state.isMuted && !state.heard && state.notice)
         ? CAUTION
         : state.phase === "listening" && !state.isMuted
             ? LIME
@@ -318,7 +339,8 @@ export default function VoiceCallScreen({
                     animalName={animalName}
                     words={cardWords}
                     context={snapContext}
-                    busy={state.phase === "thinking" || state.phase === "starting"}
+                    // (VOICE-CONTROL: a call that can take no turn has no live chips either.)
+                    busy={state.phase === "thinking" || state.phase === "starting" || state.phase === "failed" || state.phase === "voiceUsedUp"}
                     closeLabel={closeLabel}
                     say={(words) => controller?.sendTapped(words)}
                 />
@@ -327,7 +349,7 @@ export default function VoiceCallScreen({
 
                 {/* Controls */}
                 <div className="flex flex-col items-center gap-1.5 pb-3">
-                    <p className="text-sm font-semibold transition-colors" style={{color: statusTint}} role="status" data-testid="animal-voice-call-status">
+                    <p className="max-w-[86%] text-center text-sm font-semibold transition-colors" style={{color: statusTint}} role="status" data-testid="animal-voice-call-status">
                         {status}
                     </p>
                     {live ? <p className="max-w-[80%] truncate text-[13px] font-medium text-white/70" data-testid="animal-voice-call-live">{live}</p> : null}

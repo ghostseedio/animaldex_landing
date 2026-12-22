@@ -11,6 +11,7 @@
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   ark-together-chain.ts (friends together: the help chain, which ark-bond.ts imports) -> src/lib/ask-animaldex/ark-together-chain.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
+#   call-order-read.ts (VOICE-CONTROL: the read of an order said on a call) -> src/lib/ask-animaldex/
 #   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
 #                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
@@ -112,6 +113,8 @@ lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"
 # Friends together (app 9717c9a58): the help chain's closed words and the chat's chain facts, which ark-bond.ts imports.
 lib_files["ark-together-chain.ts"] = "src/lib/ask-animaldex/ark-together-chain.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
+# VOICE-CONTROL (2026-12-22): the small read of an order said on a call (the route asks it; ark-chat.ts takes its answer).
+lib_files["call-order-read.ts"] = "src/lib/ask-animaldex/call-order-read.ts"
 for f in sorted(os.listdir(SRC)):
     if re.fullmatch(r"animal-order-lexicon[\w-]*\.ts", f):
         lib_files[f] = f"src/lib/ask-animaldex/{f}"

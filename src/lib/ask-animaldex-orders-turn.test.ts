@@ -600,7 +600,12 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     // read as an order on a page that draws cards beside the call (VOICE-PARITY), never while practice-guiding.
     assert.ok(route.includes("service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&"));
     assert.ok(route.includes("!isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)"));
-    assert.ok(route.includes('const callSaysOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice" &&'));
+    // VOICE-CONTROL (2026-12-22): a call turn is asked whenever its words MAY be an order, never while practice-guiding, and a small
+    // model reads the sentence unless the words are already plain (`call-order-read.ts`).
+    assert.ok(route.includes('const callMayOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice";'));
+    assert.ok(route.includes('const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}));'));
+    assert.ok(route.includes("isCall && callSaysOrder && ordersGate && !callWordsOrder?.confident"));
+    assert.ok(route.includes("...(isCall ? {callRead: callOrderReadPending} : {})"));
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
     // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
