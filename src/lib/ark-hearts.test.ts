@@ -65,7 +65,8 @@ test("a recovering animal with no heart left says its last life was used and its
     assert.equal(arkLivesRowText(recovering, ARK_HEARTS_ENGLISH), "Last life used: its next death on the Ark is final");
     assert.doesNotMatch(arkLivesRowText(recovering, ARK_HEARTS_ENGLISH), /No lives left/);
     // Present with none left, or recovering with some left: the plain count, as before.
-    assert.equal(arkLivesRowText({hearts: 0, status: "present"}, ARK_HEARTS_ENGLISH), "No lives left in the Ark");
+    // (FABLE-AWARENESS: a living animal with no heart left is on its last life, never "No lives left".)
+    assert.equal(arkLivesRowText({hearts: 0, status: "present"}, ARK_HEARTS_ENGLISH), "Last life used: its next death on the Ark is final");
     assert.equal(arkLivesRowText({hearts: 2, status: "recovering"}, ARK_HEARTS_ENGLISH), "2 lives in the Ark");
     assert.equal(arkLivesRowText({hearts: 1, status: "recovering"}, ARK_HEARTS_ENGLISH), "1 life in the Ark");
     // While a heart is a survived attack: the heart words, and a catch or a hungry spell is what is final.
