@@ -225,7 +225,10 @@ export function arkLivesText(hearts: number, words: ArkHeartsWords, locale = "en
  * final (docs/ark/HEARTS-LIVES-DESIGN.md §1, hearts-escape.md).
  */
 export function arkLivesRowText(entry: Pick<ArkAnimalHearts, "hearts" | "status">, words: ArkHeartsWords, locale = "en"): string {
-    if (entry.status === "recovering" && clampArkHearts(entry.hearts) <= 0) return words.lastUsed;
+    // FABLE-AWARENESS (2026-12-22): the same for an animal that is PRESENT with no heart left (back from that last recovery; 87 living
+    // animals on that day). The row is only ever drawn for a living animal (present or recovering), and a living animal is on its last
+    // life, not out of lives: "No lives left in the Ark" beside one read as if it were dead, and the chat animal says "my last life".
+    if ((entry.status === "recovering" || entry.status === "present") && clampArkHearts(entry.hearts) <= 0) return words.lastUsed;
     return arkLivesText(entry.hearts, words, locale);
 }
 
