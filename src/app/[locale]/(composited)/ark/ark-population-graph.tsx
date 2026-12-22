@@ -194,7 +194,7 @@ export function ArkPopulationGraph({name, icon, history, series, stats, period, 
                 <div className="px-3.5 pt-1.5 text-[11.5px] leading-snug">
                     <p className="text-white/75">{arkKindWholeText(where, words, locale)}</p>
                     {here ? <p className="font-semibold text-[#c8fa63]">{here}</p> : null}
-                    {arkKindRuleShown(where) ? <p className="text-white/45">{words.breedsSamePlace}</p> : null}
+                    {arkKindRuleShown(where) ? <p className="text-white/70">{words.breedsSamePlace}</p> : null}
                 </div>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-1 pt-2">
@@ -250,7 +250,7 @@ export function ArkPopulationGraph({name, icon, history, series, stats, period, 
                 ) : null}
             </div>
             <p className="px-3.5 pb-0.5 text-[10.5px] leading-snug text-white/55">{words.riseFall}{stats.rehomed + stats.toMarket + stats.movedZoo > 0 ? ` ${words.riseFallKept}` : ""}</p>
-            <p className="px-3.5 text-[10.5px] text-white/45">
+            <p className="px-3.5 text-[10.5px] text-white/70">
                 {[
                     fromRecord ? fillArkWords(words.recordStarts, {date: arkGraphDate(history.firstAt, locale, history)}) : null
                 ].filter(Boolean).join(" · ")}
@@ -258,7 +258,7 @@ export function ArkPopulationGraph({name, icon, history, series, stats, period, 
             <dl className="grid grid-cols-4 gap-1 px-3.5 pb-1 pt-2.5 text-center">
                 {([["now", words.now, stats.now], ["change", words.change, said.count], ["peak", words.peak, stats.peak], ["low", words.low, stats.low]] as const).map(([id, term, value]) => (
                     <div key={id} className="rounded-lg bg-white/[0.05] px-1 py-1.5">
-                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-white/45">{term}</dt>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-white/70">{term}</dt>
                         <dd className="text-[13px] font-bold tabular-nums" style={id === "change" ? {color} : undefined}>{typeof value === "number" ? number(value) : value}</dd>
                     </div>
                 ))}
@@ -374,7 +374,7 @@ export function ArkHudControls({mode, onMode, period, onPeriod, ctx = null}: {mo
                     <p className="truncate font-bold">{where.name}</p>
                     <p className="text-white/75">{arkKindWholeText(where, words, locale)}</p>
                     {here ? <p className="font-semibold text-[#c8fa63]">{here}</p> : null}
-                    {arkKindAlone(where) ? <p className="text-white/45">{words.breedsSamePlace}</p> : null}
+                    {arkKindAlone(where) ? <p className="text-white/70">{words.breedsSamePlace}</p> : null}
                 </div>
             ) : null}
         </>
