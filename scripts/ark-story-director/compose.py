@@ -772,6 +772,8 @@ def main(rd):
     env = lowpass(env, 8)
     n = int(total * SR)
     music = np.pad(music, (0, max(0, n - len(music))))[:n]
+    if os.environ.get("ADX_SCORE") != "1":  # owner 12-22: the synthesised pulse is annoying; no built-in score unless ADX_SCORE=1
+        music = np.zeros(n)
     duck = 1 - 0.45 * env[:n]
     mix = mix_voice[:n] * 1.0 + music * duck * 0.9 + sfx[:n] * (1 - 0.35 * env[:n])
     mix = mix / max(1e-6, np.abs(mix).max()) * 0.9
