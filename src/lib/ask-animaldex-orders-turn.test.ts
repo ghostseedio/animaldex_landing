@@ -603,7 +603,8 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     // VOICE-CONTROL (2026-12-22): a call turn is asked whenever its words MAY be an order, never while practice-guiding, and a small
     // model reads the sentence unless the words are already plain (`call-order-read.ts`).
     assert.ok(route.includes('const callMayOrder = callCards && Boolean(question) && guidedFromRequest(body.guided)?.mode !== "practice";'));
-    assert.ok(route.includes('const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}));'));
+    assert.ok(route.includes('const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}) ||'));
+    assert.ok(route.includes('(Boolean(callLastLine) && saysOnlyYes(question ?? "", {language: askLanguageName(body.locale)}) &&'));
     assert.ok(route.includes("isCall && callSaysOrder && ordersGate && !callWordsOrder?.confident"));
     assert.ok(route.includes("...(isCall ? {callRead: callOrderReadPending} : {})"));
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
