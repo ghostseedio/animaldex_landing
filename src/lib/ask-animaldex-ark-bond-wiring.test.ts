@@ -58,9 +58,13 @@ test("bond_diary on: an asked turn reads the diary and tells it in place of ark_
     assert.equal(text.includes("ark_my_history — "), false);
 });
 
-test("bond_diary on: no diary read unless they asked about the Ark; a failed read keeps the history", async () => {
+test("bond_diary on: the diary is told only when they asked about the Ark; a failed read keeps the history", async () => {
+    // (FABLE-AWARENESS: the diary is still READ on every turn, by `ark_my_recent`, for what happened to it lately; the whole diary
+    // line is given only on an asked turn.)
     const notAsked = await linesFor({app_feature_flags_v1: {bond_diary: true}, voyage_animal_diary_v1: DIARY}, {safety: false});
-    assert.equal(notAsked.calls.includes("voyage_animal_diary_v1"), false);
+    assert.equal(notAsked.lines.some((line) => line.startsWith("ark_my_diary — ")), false);
+    assert.equal(notAsked.calls.filter((fn) => fn === "voyage_animal_diary_v1").length, 1, "the recent read's, once");
+    assert.ok(notAsked.lines.some((line) => line.startsWith("ark_my_recent — ") && line.includes("was_courted")), "what happened lately is in every turn");
     const failed = await linesFor({app_feature_flags_v1: {bond_diary: true}}, {ark: true, safety: false});
     assert.ok(failed.lines.some((line) => line.startsWith("ark_my_history — ")));
 });

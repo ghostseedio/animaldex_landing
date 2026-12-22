@@ -33,6 +33,7 @@ import {type BondProfileAdmin, type BondTone, bondTonePromptLines, loadBondTone}
 import {BOND_ENGINE_OFF, type BondConfigAdmin, bondActingPromptLines, bondClientDrawsIntent, type BondIntentName, bondIntentPromptLines, bondOfferedIntents, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 import {bondAwakeAt} from "@/lib/ask-animaldex/ark-bond-sleep";
+import {type ArkRecent, type ArkRecentAdmin, arkRecentPromptLines, loadArkRecent} from "@/lib/ask-animaldex/ark-self-recent";
 import {preParseOrder} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
@@ -83,7 +84,39 @@ export type ArkChatReads = {
     orders: Promise<boolean>;
     /** Orders: the judge's state (trust, today's counts, the Ark day), read beside the facts when on. */
     ordersState: Promise<OrdersState | null>;
+    /**
+     * FABLE-AWARENESS (the apps' CHAT-ARK-MEMORY, `ark-self-recent.ts`): its open injuries, the notable diary rows of the last 48 h and the
+     * Ark notes it sent, on every owner turn in its card thread but a hello, while bond_diary is on. The web chat never read this: asked
+     * "how's your face" after a fight, the web animal denied it (the apps' 12-21 bug, still open here).
+     */
+    recent: Promise<ArkRecent | null>;
 };
+
+/**
+ * The recent read also reads a table (the notes it sent). A stub admin that has only `rpc` (tests) gets an empty table,
+ * so the read still answers from the diary and the injuries.
+ */
+function recentAdmin(admin: ArkChatAdmin): ArkRecentAdmin {
+    if (typeof (admin as unknown as {from?: unknown}).from === "function") return admin as unknown as ArkRecentAdmin;
+    const empty = {data: [] as unknown, error: null};
+    const query: Record<string, unknown> = {then: (resolve: (value: typeof empty) => unknown) => Promise.resolve(empty).then(resolve)};
+    for (const method of ["eq", "gte", "order", "limit"]) query[method] = () => query;
+    return {rpc: (fn, args) => admin.rpc(fn, args), from: () => ({select: () => query as never})};
+}
+
+function startRecentRead(admin: ArkChatAdmin, turn: ArkChatTurn, bond: Promise<BondFlags>, self: Promise<ArkSelfFacts | null>): Promise<ArkRecent | null> {
+    if (!turn.captureId || turn.greeting) return none();
+    return bond.then((flags) =>
+        flags.bond_diary
+            ? loadArkRecent(recentAdmin(admin), {
+                userId: turn.userId,
+                captureId: turn.captureId!,
+                animalId: self.then((facts) => (facts?.status === "alive" || facts?.status === "recovering" ? facts.animalId : null), () => null),
+                now: new Date()
+            })
+            : null
+    );
+}
 
 const none = <T>() => Promise.resolve(null as T | null);
 
@@ -112,9 +145,17 @@ export function startArkChatReads(
     ordersGate: Promise<boolean> | null = null
 ): ArkChatReads {
     if (turn.call) {
+        // FABLE-AWARENESS (the edge's callSelfThread): a voice call in a card's thread reads its Ark animal and what happened to it
+        // lately, and nothing else of the chat's reads (no orders, intents, kin or meal). Before, a call read nothing, so on a
+        // call the animal knew nothing of its own Ark life.
+        const callBond: Promise<BondFlags> = turn.captureId ? loadBondFlags(admin).catch(() => BOND_FLAGS_OFF) : Promise.resolve(BOND_FLAGS_OFF);
+        const callSelf: Promise<ArkSelfFacts | null> = turn.captureId
+            ? loadArkSelfEnabled(admin).then((on) => (on ? loadArkSelfFacts(admin, {userId: turn.userId, captureId: turn.captureId!}) : null)).catch(() => null)
+            : none();
+        const callRecent = startRecentRead(admin, turn, callBond, callSelf).catch(() => null);
         return {
-            meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none(),
-            orders: Promise.resolve(false), ordersState: none()
+            meal: none(), step: none(), kin: none(), self: callSelf, bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none(),
+            orders: Promise.resolve(false), ordersState: none(), recent: callRecent
         };
     }
     const ids = {userId: turn.userId, speciesProfileId: turn.speciesProfileId};
@@ -151,8 +192,10 @@ export function startArkChatReads(
             ? bond.then((flags) => (flags.bond_profile ? loadBondTone(admin as unknown as BondProfileAdmin, {userId: turn.userId, captureId: turn.captureId!}) : null))
             : none(),
         orders,
-        ordersState: turn.captureId ? orders.then((on) => (on ? loadOrdersState(admin, {userId: turn.userId, captureId: turn.captureId!}) : null)) : none()
+        ordersState: turn.captureId ? orders.then((on) => (on ? loadOrdersState(admin, {userId: turn.userId, captureId: turn.captureId!}) : null)) : none(),
+        recent: none()
     };
+    reads.recent = startRecentRead(admin, turn, bond, reads.self.catch(() => null));
     // Each is awaited only when the turn needs it: none may reject unheard.
     for (const read of Object.values(reads)) read.catch(() => undefined);
     return {
@@ -164,7 +207,8 @@ export function startArkChatReads(
         diary: reads.diary.catch(() => null),
         tone: reads.tone.catch(() => null),
         orders: reads.orders.catch(() => false),
-        ordersState: reads.ordersState.catch(() => null)
+        ordersState: reads.ordersState.catch(() => null),
+        recent: reads.recent.catch(() => null)
     };
 }
 
@@ -173,7 +217,7 @@ export type ArkChatLines = {
     /** After the reply: a question about the Ark spends the day's one Ark reference, if nothing has yet. */
     afterReply: (() => Promise<void>) | null;
     /** For the timing line: which Ark lines went in. */
-    noted: {self: string | null; meal: boolean; kin: "greeting" | "asked" | null; step: boolean};
+    noted: {self: string | null; meal: boolean; kin: "greeting" | "asked" | null; step: boolean; /** FABLE-AWARENESS: `ark_my_recent` went in. */ recent?: boolean};
     /** Animal Bond (`ark-bond-intent.ts`): the intents this turn offered (an INTENT line naming one becomes `done.intent_chip`); [] when off. */
     intents: BondIntentName[];
     /** Animal Bond's post-filter runs this turn: any Bond switch is on (CONTRACT: bond_guard, or any other). */
@@ -249,6 +293,26 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     const lines: string[] = [];
     const noted: ArkChatLines["noted"] = {self: null, meal: false, kin: null, step: false};
     const audience = "owner" as const;
+    // FABLE-AWARENESS (the edge's callSelfThread block): a voice call in the card's thread. Only the identity, the state and what
+    // happened lately, in the call's short lines, or, once its life there has ended, that its kind speaks as kin. Nothing chat-only.
+    if (turn.call) {
+        const callFacts = await reads.self;
+        const callMode = arkSelfMode(callFacts, {audience, call: false, captureThread: Boolean(turn.captureId)});
+        if (callMode) {
+            const callQuiet = turn.focusSensitive || turn.read?.safety === true;
+            lines.push(...arkSelfPromptLines(callFacts, {mode: callMode, greeting: false, asked: false, quiet: callQuiet, now: turn.now, call: true}));
+            if (callMode === "self" && !callQuiet) {
+                const recentLines = arkRecentPromptLines(await reads.recent, turn.now, {call: true});
+                lines.push(...recentLines);
+                noted.recent = recentLines.length > 0;
+            }
+            noted.self = `call_${callMode}`;
+        }
+        return {
+            lines, afterReply: null, noted, intents: [], bondGuard: false, bondProfile: false, orderOnly: false, orderNotes: {},
+            orderRequestId: null, orderChoices: [], awareDone: null, orderTurn: false, orderEmptyAnswer: null
+        };
+    }
     // Captures + thrive: facts and a principle, only in the capture regime with animals aboard.
     const step = arkStepThrivePromptLines(turn.greeting ? null : await reads.step, {
         audience,
@@ -276,6 +340,15 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             ...(arkBond ? {bond: arkBond} : {})
         }));
         noted.self = selfMode;
+        // FABLE-AWARENESS (the apps' CHAT-ARK-MEMORY): what happened to it lately and how it is because of it, on every turn but a
+        // hello or a quiet one, with what they asked it to do lately and what came of it (the orders state this turn already reads).
+        if (selfMode === "self" && !turn.greeting && !(turn.focusSensitive || turn.read?.safety === true)) {
+            const recentRead = await reads.recent;
+            const recentOrders = recentRead ? (await reads.ordersState)?.orders ?? null : null;
+            const recentLines = arkRecentPromptLines(recentRead ? {...recentRead, orders: recentOrders} : recentRead, turn.now);
+            lines.push(...recentLines);
+            noted.recent = recentLines.length > 0;
+        }
     }
     // Animal Bond (bond_profile): one tone line, only while the animal speaks as itself and the turn is not quiet.
     if (selfMode === "self" && bondFlags.bond_profile && !(turn.focusSensitive || turn.read?.safety === true)) {

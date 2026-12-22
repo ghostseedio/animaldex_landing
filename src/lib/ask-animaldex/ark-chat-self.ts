@@ -70,6 +70,8 @@ export type ArkSelfWhat =
     | "was_caught"
     | "was_swatted"
     | "grew_old"
+    | "died_unknown"
+    | "close_call"
     | "starved"
     | "came_back_young"
     | "life_ended"
@@ -89,6 +91,10 @@ const WHATS: ArkSelfWhat[] = [
     "was_caught",
     "was_swatted",
     "grew_old",
+    // (FABLE-AWARENESS, 2026-12-22: the app's list had these two and this copy did not, so such an entry was dropped from the animal's
+    // own history. Age risk: a death by its clock the engine cannot call old age; with hearts_escape, a close call it pulled through.)
+    "died_unknown",
+    "close_call",
     "starved",
     "came_back_young",
     "life_ended",
@@ -100,7 +106,7 @@ const WHATS: ArkSelfWhat[] = [
 ];
 
 /// Deaths that spent a heart (or the last one) and the returns after them.
-const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "starved", "came_back_young", "life_ended"]);
+const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "died_unknown", "close_call", "starved", "came_back_young", "life_ended"]);
 
 export type ArkSelfEntry = {
     eventId: string;
@@ -164,7 +170,44 @@ export type ArkSelfFacts = {
     /// Friendship (voyage_chat_self_facts_v2 while the app flag ark_ties_facts and the engine's ties are on): its strongest living friend
     /// on the Ark, its KIND as people say it (never an animal, an owner or a user). Absent: the facts are exactly what they were.
     bestFriend?: ArkSelfBestFriend;
+    /// FABLE-AWARENESS (voyage_chat_self_facts_v1 20270286100000; each absent on an older read, and then nothing is said of it):
+    /// its live brood, its life's events (not the meals), the season where it lives, whether its next hunt is due, and what it is
+    /// resting away from the Ark after.
+    nest?: ArkSelfNest;
+    life?: ArkSelfEntry[];
+    seasonHere?: string;
+    huntDue?: boolean;
+    recoverCause?: "was_caught" | "starved" | "was_swatted";
 };
+
+/// Its live brood (voyage_broods): eggs and young are a brood, never animals of their own until they are independent.
+export type ArkSelfNest = {
+    stage: "carried" | "egg" | "young";
+    count: number;
+    startedWith: number | null;
+    care: "nest" | "follow" | "carry" | "guard" | "none" | null;
+    hold: "sit" | "guard" | null;
+    /// Ark days at this stage, and until the next one (the eggs hatch, the young are on their own).
+    sinceDays: number | null;
+    nextInDays: number | null;
+};
+
+export function parseArkSelfNest(raw: unknown): ArkSelfNest | null {
+    const row = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+    const stage = (["carried", "egg", "young"] as const).find((item) => item === row?.stage);
+    const n = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+    const count = n(row?.count);
+    if (!row || !stage || !count) return null;
+    return {
+        stage,
+        count: Math.min(100000, Math.floor(count)),
+        startedWith: n(row.started_with) != null ? Math.min(100000, Math.floor(n(row.started_with)!)) : null,
+        care: (["nest", "follow", "carry", "guard", "none"] as const).find((item) => item === row.care) ?? null,
+        hold: row.hold === "sit" || row.hold === "guard" ? row.hold : null,
+        sinceDays: n(row.since_days),
+        nextInDays: n(row.next_in_days),
+    };
+}
 
 export type ArkSelfBestFriend = { name: string; sinceDays: number | null; sharedEscapes: number | null };
 
@@ -280,6 +323,9 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const bond = parseBondSelfExtras(row);
     const orders = parseArkSelfOrdersExtras(row);
     const bestFriend = parseArkSelfBestFriend(row);
+    const nest = parseArkSelfNest(row.nest);
+    const season = text(row.season_here);
+    const cause = text(row.recover_cause);
     return {
         enabled: true,
         aboard: true,
@@ -341,6 +387,15 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         ...(bond ? { bond } : {}),
         ...(orders ? { orders } : {}),
         ...(bestFriend ? { bestFriend } : {}),
+        ...(nest && status === "alive" ? { nest } : {}),
+        ...(Array.isArray(row.life) ? { life: row.life.flatMap(parseEntry) } : {}),
+        ...(season && /^[a-z_]{1,20}$/.test(season) ? { seasonHere: season } : {}),
+        ...(row.hunt_due === true && status === "alive" ? { huntDue: true } : {}),
+        ...(status === "recovering" && cause
+            ? (cause === "eaten" ? { recoverCause: "was_caught" as const } : cause === "starved" ? { recoverCause: "starved" as const }
+                // (died_old is left unsaid: the record may hold no cause for it, and then it is not old age.)
+                : cause === "swatted" ? { recoverCause: "was_swatted" as const } : {})
+            : {}),
     };
 }
 
@@ -400,10 +455,17 @@ export function arkHowAmI(facts: ArkSelfFacts, now: Date): ArkHowAmI | null {
     const hours = arkIslandHours(now);
     const awake = facts.activity ? arkKindAwake(facts.activity, hours) : null;
     const needs: Record<string, string> = {};
-    if (s.hunger) needs.hunger = s.hunger;
+    // (FABLE-AWARENESS: "not_tracked" read to a model as "nobody knows", and it guessed ("A little, yes"). The engine writes a hungry
+    // row whenever an animal goes hungry, so none on record is the record saying it has not gone hungry.)
+    if (s.hunger) needs.hunger = s.hunger === "not_tracked" ? "no_hunger_on_record" : s.hunger;
     if (awake != null) needs.rest = awake ? "awake" : "asleep";
     if (s.safety) needs.safety = s.safety;
-    needs.family = s.youngRecent > 0 || s.eggsWaiting > 0 ? "raising_young" : "not_now";
+    // (FABLE-AWARENESS: its live brood. A kind that leaves its eggs or young to themselves (care none) has them, but is not busy with them.)
+    const nest = facts.status === "alive" ? facts.nest ?? null : null;
+    const tending = Boolean(nest && nest.care !== "none");
+    needs.family = nest
+        ? (nest.stage === "carried" ? "expecting_young" : nest.stage === "egg" ? (tending ? "looking_after_eggs" : "has_eggs") : tending ? "raising_young" : "has_young")
+        : s.youngRecent > 0 || s.eggsWaiting > 0 ? "raising_young" : "not_now";
     if (facts.age.stage) needs.age = facts.age.stage;
     if (s.health) needs.health = s.health;
     if (s.season) needs.season = s.season;
@@ -423,6 +485,9 @@ export function arkHowAmI(facts: ArkSelfFacts, now: Date): ArkHowAmI | null {
     } else if (s.safety === "wary") {
         mood = "watchful";
         because.push(s.caughtHereLately > 0 ? "one_of_my_kind_was_caught_here_lately" : "hunters_live_here_and_hunting_has_started");
+    } else if (nest && tending) {
+        mood = "busy";
+        because.push(nest.stage === "carried" ? "young_on_the_way" : nest.stage === "egg" ? `eggs_i_look_after:${nest.count}` : `young_i_look_after:${nest.count}`);
     } else if (s.youngRecent > 0 || s.eggsWaiting > 0) {
         mood = "busy";
         if (s.eggsWaiting > 0) because.push(`eggs_of_mine_waiting:${s.eggsWaiting}`);
@@ -456,8 +521,13 @@ export function arkWhereAmI(facts: ArkSelfFacts, now: Date): Record<string, unkn
         ...(place ? { place } : {}),
         ...(facts.place.area && AREAS[facts.place.area] ? { kept_in: AREAS[facts.place.area] } : {}),
         ark_time: arkTimeOfDay(hours),
+        // (FABLE-AWARENESS: the season of the place it lives in, when the Ark keeps seasons there.)
+        ...(facts.seasonHere ? { season_here: facts.seasonHere } : {}),
         ...(awake != null && facts.status === "alive" ? { awake } : {}),
+        // (The "Right now" line's own rule, ark-activity.ts: awake, and its next hunt is due.)
+        ...(awake === true && facts.status === "alive" && facts.huntDue ? { doing_now: "out_hunting" } : {}),
         status: facts.status === "recovering" ? "resting_away_from_the_ark" : "on_the_ark",
+        ...(facts.status === "recovering" && facts.recoverCause ? { resting_after: facts.recoverCause } : {}),
         ...(facts.status === "recovering" && facts.returnsAt ? { back: inWords(facts.returnsAt, now) } : {}),
     };
 }
@@ -468,6 +538,81 @@ function inWords(at: string, now: Date): string {
     if (!Number.isFinite(hours) || hours <= 1) return "within the hour";
     if (hours < 36) return `in about ${Math.round(hours)} hours`;
     return `in about ${Math.round(hours / 24)} days`;
+}
+
+/// What is routine in the record, not its life's story: the meals it caught, going hungry and being fed, a step that helped.
+const ROUTINE_WHATS = new Set<ArkSelfWhat>(["caught", "went_hungry", "was_fed", "step_helped"]);
+
+/// Real days as words, for how long ago something of its life was.
+function realDaysAgo(at: string, now: Date): string {
+    const days = (now.getTime() - Date.parse(at)) / 86_400_000;
+    if (!Number.isFinite(days) || days < 1.5) return arkMealAgo(at, now);
+    return `about ${Math.round(days)} days ago`;
+}
+
+/// FABLE-AWARENESS (2026-12-22). Its life on the Ark so far, newest first, for a question about it: when it came aboard, its
+/// partners, eggs and young, each time it was caught, starved or grew weak and came back. From the read's `life` (its life's
+/// events, not its meals) when the read sends it, else from the record's newest entries with the meals left out.
+///   - one death is one line: the record holds it twice (the hunter's meal row and its own eaten row); the one that names the
+///     hunter is kept;
+///   - it came aboard once: a later arrival row (a move within the Ark) is not a second coming aboard;
+///   - the same thing again and again (a dragonfly's ten pairings) is one line with `times`.
+/// Before, a hunter's history was its eight newest meals, and with the diary on (bond_diary) the history was not given at all:
+/// asked "when did you come aboard?" or "have you ever been caught?", the animal had nothing to answer from.
+export function arkLifeForPrompt(facts: ArkSelfFacts, now: Date, limit = 6): Array<Record<string, unknown>> {
+    const source = (facts.life ?? facts.history.entries).filter((entry) => !ROUTINE_WHATS.has(entry.what));
+    const kept: ArkSelfEntry[] = [];
+    for (const entry of source) {
+        const last = kept[kept.length - 1];
+        const near = last && Math.abs(Date.parse(last.at) - Date.parse(entry.at)) < 10 * 60_000;
+        if (last && near && last.what === entry.what && PAST_DEATHS.has(entry.what)) {
+            if (!last.by && entry.by) kept[kept.length - 1] = entry;
+            continue;
+        }
+        kept.push(entry);
+    }
+    // (Newest first: the oldest came_aboard is the last one in the list.)
+    const firstAboard = kept.map((entry) => entry.what).lastIndexOf("came_aboard");
+    const lines: Array<{ entry: ArkSelfEntry; n: number; oldest: string }> = [];
+    kept.forEach((entry, index) => {
+        if (entry.what === "came_aboard" && index !== firstAboard) return;
+        const last = lines[lines.length - 1];
+        if (last && last.entry.what === entry.what && (last.entry.by ?? null) === (entry.by ?? null) && (last.entry.with ?? null) === (entry.with ?? null)) {
+            last.n += 1;
+            last.oldest = entry.at;
+            return;
+        }
+        lines.push({ entry, n: 1, oldest: entry.at });
+    });
+    const species = facts.species ?? "your kind";
+    // (The coming aboard is always kept: it is the one line every life has.)
+    const aboard = lines.find((line) => line.entry.what === "came_aboard");
+    const shown = lines.slice(0, limit);
+    if (aboard && !shown.includes(aboard)) shown[shown.length - 1] = aboard;
+    return shown.map(({ entry, n, oldest }) => ({
+        when: realDaysAgo(entry.at, now),
+        what: entry.what,
+        ...(n > 1 ? { times: n, first: realDaysAgo(oldest, now) } : {}),
+        ...(entry.what === "paired" ? { with: entry.with && entry.sameKind === false ? entry.with : `another ${species}` } : {}),
+        ...(entry.what === "eggs_laid" && entry.count && n === 1 ? { eggs: entry.count } : {}),
+        ...((entry.what === "was_caught" || entry.what === "was_swatted") && entry.by ? { by: entry.by } : {}),
+        ...(entry.what === "came_back_young" && entry.heartsLeft != null && n === 1 ? { hearts_left: entry.heartsLeft } : {}),
+        ...(entry.what === "came_aboard" && facts.fromPhoto ? { from_their_photo_of: facts.fromPhoto } : {}),
+    }));
+}
+
+/// The ark_my_life line (given beside the diary on an asked turn), or [] when the record holds nothing of its life.
+export function arkLifePromptLines(facts: ArkSelfFacts, now: Date): string[] {
+    const life = arkLifeForPrompt(facts, now);
+    if (life.length === 0) return [];
+    const hasPastDeaths = life.some((line) => PAST_DEATHS.has(line.what as ArkSelfWhat));
+    return [
+        `ark_my_life — your whole life on the Ark so far, newest first, from the Ark's record (times: it happened that many times, the first one at "first"${
+            facts.revives > 0 ? `; you have come back to the Ark ${facts.revives} ${facts.revives === 1 ? "time" : "times"} in all` : ""
+        }):\n${JSON.stringify(life)}\nUse it only for a question about your past there (when you came aboard, your partners, eggs and young, what has happened to you before): only the part they asked about, in the first person and your own words, never as a list. Mates are "another ${facts.species ?? "animal"}"; never who brought any animal.${
+            hasPastDeaths ? " The times you were caught, starved or grew weak were yours and you came back each time: tell them only if their question is about them, gently and plainly." : ""
+        }`,
+    ];
 }
 
 /// The record, newest first, a litter or a clutch's hatchings on one line.
@@ -515,6 +660,8 @@ export type ArkSelfLineTurn = {
     /// social and energy needs and the loneliness rule in place of "never lonely"); `diaryLines`: bond_diary's
     /// ark_my_diary, given in place of ark_my_history on an asked turn (null: the read failed, keep the history).
     bond?: ArkSelfBond | null;
+    /// FABLE-AWARENESS: a voice call. The same facts, the rules in a few words (a call's prompt stays small and its answers short).
+    call?: boolean;
 };
 
 export type ArkSelfBond = { needs2: boolean; diaryLines: string[] | null };
@@ -551,6 +698,29 @@ const SELF_RULES = SELF_RULE_LIST.join(" ");
 /// bond_needs_v2: the same rules with loneliness allowed about Ark company only, always with its way out.
 const SELF_RULES_BOND_NEEDS = [SELF_RULE_LIST[0], BOND_FEELINGS_RULE, ...SELF_RULE_LIST.slice(2)].join(" ");
 
+/// FABLE-AWARENESS: the rules of ark_self for a voice call, in a few words (the same principles as SELF_RULE_LIST).
+const SELF_RULES_CALL =
+    "Only from these facts; what they do not hold you do not know, so say so. Never invent an Ark moment. Feelings are about your Ark life only, never that you miss or need them, and never ask them for anything. Hunters are only what lives near you. Your lives or a past death only if they ask, gently.";
+
+/// What hearts 0 means, as the fact's own words (given only then).
+export const LAST_LIFE = "alive_and_on_my_last_life_no_spare_hearts_my_next_death_there_is_final_never_say_no_lives_left";
+
+/// Its live brood as state facts (counts and closed words).
+function nestForPrompt(nest: ArkSelfNest): Record<string, unknown> {
+    const lost = nest.startedWith != null && nest.startedWith > nest.count ? nest.startedWith - nest.count : 0;
+    // (One Ark day is 14/365 of a real day: about 55 real minutes.)
+    const realHours = nest.nextInDays != null ? nest.nextInDays * 24 * 14 / 365 : null;
+    const soon = realHours == null ? null : realHours <= 1 ? "within the hour" : realHours < 36 ? `in about ${Math.round(realHours)} hours` : `in about ${Math.round(realHours / 24)} days`;
+    return {
+        [nest.stage === "carried" ? "young_on_the_way" : nest.stage === "egg" ? "eggs" : "young"]: nest.count,
+        ...(lost > 0 ? { [nest.stage === "egg" ? "eggs_that_did_not_make_it" : "that_did_not_make_it"]: lost } : {}),
+        ...(nest.care && nest.stage !== "carried"
+            ? { care: nest.care === "none" ? "they_look_after_themselves" : nest.hold === "sit" ? "i_sit_on_the_nest" : nest.hold === "guard" || nest.care === "guard" ? "i_guard_them" : nest.care === "carry" ? "i_carry_them" : nest.care === "follow" ? "they_follow_me" : "i_look_after_them_at_the_nest" }
+            : {}),
+        ...(soon ? { [nest.stage === "egg" ? "hatch" : nest.stage === "carried" ? "born" : "on_their_own"]: soon } : {}),
+    };
+}
+
 /// The facts and principles for this turn, never words to say. [] with no
 /// mode, so every other turn is unchanged.
 export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLineTurn): string[] {
@@ -561,7 +731,7 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         const died = facts.died;
         const data = JSON.stringify({
             its_life_on_the_ark_ended: died?.at ? arkMealAgo(died.at, turn.now) : "recently",
-            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : "its_last_heart_ran_out",
+            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : died?.kind === "died_unknown" ? "cause_not_known" : "its_last_heart_ran_out",
             ...((died?.kind === "eaten" || died?.kind === "swatted") && died.by ? { by: died.by } : {}),
             ...(died?.realDaysAboard != null ? { real_days_aboard: Math.max(1, Math.round(died.realDaysAboard)) } : {}),
             lives_on_the_ark: died?.lives ?? 1,
@@ -590,7 +760,10 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
     const state = {
         ...(how ? { how_am_i: how } : {}),
         where_am_i: arkWhereAmI(facts, turn.now),
-        ...(facts.hearts != null ? { hearts: facts.hearts } : {}),
+        // (FABLE-AWARENESS: no spare heart is not "no lives left": it is alive, on its last life. The apps said "No lives left" beside a
+        // living animal until HEARTS-LAST-USED; a bare 0 gave a model the same words. Said in the fact itself, only when it is so.)
+        ...(facts.hearts != null ? { hearts: facts.hearts, ...(facts.hearts === 0 ? { last_life: LAST_LIFE } : {}) } : {}),
+        ...(facts.status === "alive" && facts.nest ? { my_brood: nestForPrompt(facts.nest) } : {}),
         ...(facts.state && facts.state.hunterKindsHere > 0
             ? {
                 hunters_here: facts.state.huntersHere.map(([name]) => name),
@@ -609,11 +782,19 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
             }
             : {}),
     };
+    if (turn.call) {
+        return [
+            `${identity} How you are there right now, true and theirs to know:\n${JSON.stringify(state)}\nUse it only when they ask about the Ark or how you are; say it in your own words, a little at a time. ${SELF_RULES_CALL}`,
+        ];
+    }
     const lines = [
         `${identity} How you are there right now, true and theirs to know:\n${JSON.stringify(state)}\nUse it only when their message is about the Ark or about how you are (a "how are you" is); otherwise it is background and you do not bring it up. Say it in your own words, only what fits what they asked, never as a report or a list; "how_am_i.because" are the reasons for your mood. ${selfRules}`,
     ];
     if (turn.asked && turn.bond?.diaryLines) {
         lines.push(...turn.bond.diaryLines);
+        // FABLE-AWARENESS: the diary is its last day; its life before that (when it came aboard, partners, eggs, the times it came back)
+        // is given beside it, where the diary used to replace it.
+        lines.push(...arkLifePromptLines(facts, turn.now));
     } else if (turn.asked) {
         const history = arkHistoryForPrompt(facts, turn.now);
         if (history.length > 0) {
