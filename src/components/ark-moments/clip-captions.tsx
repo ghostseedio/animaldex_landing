@@ -32,6 +32,7 @@ import {
     wordsSaid,
     type ClipCaptions
 } from "@/lib/ark-clip-captions";
+import {CaptionsIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import type {ArkClipCaptionWords} from "@/lib/ark-clip-caption-words";
 
 // ---------------------------------------------------------------------------------------------- the toggle's memory
@@ -272,7 +273,9 @@ export default function ClipCaptionsOverlay({videoUrl, locale, videoRef, positio
             }
             data-testid="clip-captions-toggle"
         >
-            CC
+            {/* (FABLE-UX: the captions mark the voice screen uses, filled while on, not the letters "CC": one sign for captions
+                on clips, the call and the apps.) */}
+            <CaptionsIcon size={18} filled={enabled} />
         </button>
     ) : null;
 

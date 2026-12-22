@@ -608,8 +608,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         </div>
                     {text?.log.length ? (
                         <div className="min-w-0">
-                            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-400">{words.card.logTitle}</p>
-                            <ol data-testid="ark-card-log" aria-label={words.card.logTitle} tabIndex={0} className="mt-1 max-h-[2.9rem] overflow-y-auto overscroll-contain pr-1 outline-none focus-visible:ring-1 focus-visible:ring-primary-300 md:max-h-[6.2rem]">
+                            {/* (FABLE-UX: no "ITS LOG" heading over it: dated lines under an animal are its log; the list keeps the name.) */}
+                            <ol data-testid="ark-card-log" aria-label={words.card.logTitle} tabIndex={0} className="max-h-[2.9rem] overflow-y-auto overscroll-contain pr-1 outline-none focus-visible:ring-1 focus-visible:ring-primary-300 md:max-h-[6.2rem]">
                                 {text.log.map((line) => (
                                     <li key={line.id} data-source={line.source} className="flex min-w-0 items-center gap-2 py-[2px] text-[12.5px] leading-snug">
                                         <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${line.source === "record" ? "bg-primary-300" : "bg-white/25"}`} />
