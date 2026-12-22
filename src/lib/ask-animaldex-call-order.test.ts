@@ -4,7 +4,7 @@ import test from "node:test";
 
 // VOICE-CONTROL, web (owner 2026-12-22; the apps' `call-order-read.ts` and its test): orders said aloud on a live call are understood, and a
 // follow-up marker the model wrote almost right is never shown or spoken.
-import {mayBeOrder, preParseOrder} from "@/lib/ask-animaldex/animal-order-words";
+import {mayBeOrder, preParseOrder, saysOnlyYes} from "@/lib/ask-animaldex/animal-order-words";
 import {vocabularyOf} from "@/lib/ask-animaldex/ark-orders/acts";
 import {callOrderOf, callOrderReadPrompt, parseCallOrderRead, readCallOrder} from "@/lib/ask-animaldex/call-order-read";
 import {
@@ -95,4 +95,13 @@ test("a follow-up marker written almost right is still the marker (never shown, 
 test("a call's spoken rules say nothing happens on the Ark without an ark_order line", () => {
     const rules = CALL_SPOKEN_RULES.join("\n");
     assert.equal(rules.includes("unless this turn") && rules.includes("ark_order line") && rules.includes("Never act it"), true);
+});
+
+test("a bare yes is only filler words; an animal's line that offers to do something may be an order, however long", () => {
+    for (const said of ["yes", "Yeah, do that.", "ok go on then", "yes please"]) assert.equal(saysOnlyYes(said, {language: "English"}), true, said);
+    for (const said of ["really?", "why", "no thanks", "tell me more", "", "hide"]) assert.equal(saysOnlyYes(said, {language: "English"}), false, said);
+    const offer = "The morning was cold and the frost held on the reeds for a long time. I watched the heron for an hour and it never moved once, not even when the wind came. " +
+        "I could go down to the water and drink now, if you like.";
+    assert.equal(mayBeOrder(offer, {language: "English", long: true}), true);
+    assert.equal(mayBeOrder(offer, {language: "English"}), false);
 });

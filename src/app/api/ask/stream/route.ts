@@ -184,7 +184,7 @@ import {
     type AskProviderName
 } from "@/lib/ask-animaldex/providers";
 import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
-import {mayBeOrder, preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
+import {mayBeOrder, preParseOrder, saysOnlyYes, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import {arkAsleepBody, arkSleepGateOn, readArkTalkBlock, type ArkTalkBlock} from "@/lib/ask-animaldex/ark-talk-block";
 import {CALL_ORDER_READ_FEATURE, CALL_ORDER_READ_MS, readCallOrder, type CallOrderRead} from "@/lib/ask-animaldex/call-order-read";
 import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
@@ -625,7 +625,14 @@ export async function POST(request: Request) {
     const callWordsOrder: PreParse | null = callMayOrder
         ? preParseOrder(question ?? "", {language: askLanguageName(body.locale), knownKind: isKindName})
         : null;
-    const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}));
+    // (A bare yes, "yeah do that", right after the animal offered to do something is asked too: the read is given what it said.)
+    const callLastLine = callMayOrder
+        ? (Array.isArray(body.history) ? body.history as Array<{role?: unknown; content?: unknown} | null> : [])
+            .filter((turn) => turn?.role === "assistant" && typeof turn.content === "string").at(-1)?.content as string | undefined ?? null
+        : null;
+    const callSaysOrder = callMayOrder && (callWordsOrder !== null || mayBeOrder(question ?? "", {language: askLanguageName(body.locale)}) ||
+        (Boolean(callLastLine) && saysOnlyYes(question ?? "", {language: askLanguageName(body.locale)}) &&
+            mayBeOrder(callLastLine ?? "", {language: askLanguageName(body.locale), long: true})));
     const ordersGate: Promise<boolean> | null = service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&
             !isGreeting && (!isCall || callSaysOrder) && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
         ? ordersAllowed(service, viewer.userId)
@@ -706,7 +713,7 @@ export async function POST(request: Request) {
                 vocabulary,
                 message: question ?? "",
                 animalName: verdictSpecies?.name ?? null,
-                lastAnimalLine: sentHistory.filter((turn) => turn.role === "assistant" && typeof turn.content === "string").at(-1)?.content ?? null
+                lastAnimalLine: callLastLine
             }, {
                 ask: (prompt) => askFastJSON({prompt, feature: CALL_ORDER_READ_FEATURE, timeoutMs: CALL_ORDER_READ_MS, maxTokens: 160})
             })
