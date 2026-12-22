@@ -133,7 +133,7 @@ export function FirstStoryTab() {
               <tr>
                 <TH>Measure</TH>
                 <TH>Baseline (live)</TH>
-                <TH>Brief's baseline</TH>
+                <TH>Brief baseline</TH>
                 <TH>Since the switch</TH>
                 <TH>Target</TH>
               </tr>
