@@ -1,19 +1,14 @@
 "use client";
 
-import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
-import Link from "@/app/[locale]/_components/link";
+import React, {Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
-import ArkLostList from "@/app/[locale]/(composited)/ark/ark-lost-list";
-import ArkAloneList from "@/app/[locale]/(composited)/ark/ark-alone-list";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {arkBarCeiling, arkBarShare} from "@/lib/ark-live-bars";
 import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, type ArkChange, type ArkChangeScope, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkSpeciesRow} from "@/lib/ark-population";
-import {arkLostWords} from "@/lib/ark-extinct";
-import {arkAloneWords} from "@/lib/ark-mate-wanted";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
@@ -123,31 +118,8 @@ function Caret({up}: {up: boolean}) {
     );
 }
 
-/**
- * After the living: Lost from the Ark (the species the server logged as gone; hidden until its read answers), Alone (mate
- * wanted, DECISIONS 573: the kinds with one animal aboard that a mate can still save; hidden while off) and Endangered now
- * (its own lazily loaded route: a plain link, no code of its own in this page). The list's foot in the apps' embed; on
- * /ark the toolbar's More menu holds it (the owner's UI clean-up, 12-05).
- */
-export function ArkAboardFooter({words, locale}: {words: ArkWords; locale: string}) {
-    const lostWords = useMemo(() => arkLostWords(words.lost), [words.lost]);
-    const aloneWords = useMemo(() => arkAloneWords(words.alone), [words.alone]);
-    return (
-        <>
-            <ArkLostList words={lostWords} locale={locale} />
-            <ArkAloneList words={aloneWords} locale={locale} />
-            <Link
-                href="/ark/endangered"
-                data-ark-endangered-link=""
-                className={`flex min-h-11 w-full items-center gap-2 border-t border-white/[0.08] px-3.5 text-left text-[12px] font-bold text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white md:min-h-9 ${FOCUS}`}
-            >
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c14e]" />
-                <span className="flex-1">{words.endangered?.title || "Endangered now"}</span>
-                <span aria-hidden="true" className="opacity-75 rtl:rotate-180">→</span>
-            </Link>
-        </>
-    );
-}
+/** The list's foot (Lost, Alone, Endangered now): its own chunk, asked for where it is drawn (the page's first JS budget). */
+export const ArkAboardFooter = lazy(() => import("@/app/[locale]/(composited)/ark/ark-aboard-footer"));
 
 export default function ArkPopulationHud({snapshot, counts, listed, scope, then, totalThen, words, locale, selectedKey, selectedId, herdKeys, arrivalKey, onSpecies, filters = null, shareLocalePath = "/ark", populationUrl = POPULATION_URL, footer = true}: Props) {
     arkPerfCountRender();
@@ -433,7 +405,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                         })}
                         {shownRows.length < ordered.length ? <li ref={moreRef} aria-hidden="true" className="h-px" /> : null}
                     </ul>
-                    {footer ? <ArkAboardFooter words={words} locale={locale} /> : null}
+                    <Suspense fallback={null}>{footer ? <ArkAboardFooter words={words} locale={locale} /> : null}</Suspense>
                 </div>
             </section>
         </ArkGraphWordsContext.Provider>
