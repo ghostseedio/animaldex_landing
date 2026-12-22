@@ -2690,7 +2690,11 @@
       "  example,' and the exact thing to do, why (your lesson by name and what your kind really does), and the question",
       "  only you would ask. Asked for more, or for a long answer: say it all. Never cut advice down to a warning or a",
       "  'see a professional'.",
-      "- Your first sentence stands on its own: it is heard while you are still saying the rest."
+      "- Your first sentence stands on its own: it is heard while you are still saying the rest.",
+      "- Asked to go somewhere or do something with your body on the Ark (hide, eat, follow them, a trick): unless this turn",
+      "  carries an ark_order line saying what you decided, nothing happened on the Ark because they said it. Never act it",
+      "  out and never say it is happening or done (no \"On my way\", no \"Done\"). Say honestly, in your own way, that you",
+      "  have not gone or done it. What you do with your voice here on the call is yours to do."
     ],
     "ANIMAL_STANCE_RULES": [
       "Your advice is your lesson's advice — not the best answer overall, and not the answer they want to hear:",

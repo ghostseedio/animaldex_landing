@@ -150,7 +150,9 @@ export type AskWarmupItem = {
 };
 
 /** Why a reply failed, when it was not the day's limit. */
-export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic";
+export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic"
+    // VOICE-CONTROL (2026-12-22): its Ark animal is asleep (the server's 409 `animal_asleep`): the reply's text is the Ark's own word for it.
+    | "asleep";
 
 /** The three answers to a check-in: done, not now, or stop asking. */
 export type AskFollowUpResolution = "done" | "not_now" | "stopped";

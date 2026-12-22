@@ -13,6 +13,7 @@
 #   ark-self-recent.ts, ark-injuries.ts, ark-ecology/injury-effects.ts (lane FABLE-AWARENESS: `ark_my_recent`, its open injuries)
 #                                          -> src/lib/ask-animaldex/{ark-self-recent,ark-injuries,ark-injury-effects}.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
+#   call-order-read.ts (VOICE-CONTROL: the read of an order said on a call) -> src/lib/ask-animaldex/
 #   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
 #                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
@@ -122,6 +123,8 @@ lib_files["ark-self-recent.ts"] = "src/lib/ask-animaldex/ark-self-recent.ts"
 lib_files["ark-injuries.ts"] = "src/lib/ask-animaldex/ark-injuries.ts"
 lib_files["ark-ecology/injury-effects.ts"] = "src/lib/ask-animaldex/ark-injury-effects.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
+# VOICE-CONTROL (2026-12-22): the small read of an order said on a call (the route asks it; ark-chat.ts takes its answer).
+lib_files["call-order-read.ts"] = "src/lib/ask-animaldex/call-order-read.ts"
 for f in sorted(os.listdir(SRC)):
     if re.fullmatch(r"animal-order-lexicon[\w-]*\.ts", f):
         lib_files[f] = f"src/lib/ask-animaldex/{f}"
