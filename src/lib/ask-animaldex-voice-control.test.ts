@@ -112,3 +112,113 @@ test("the call: a failed turn is said, a limit ends the listening, and a talked-
     assert.equal(button.includes("call-turn-failure"), false);
     assert.equal(button.includes('voice-call-controller"') && !/import type[^;]*voice-call-controller/.test(button) && /import \{[^}]*\} from "@\/components\/ask-animaldex\/voice-call\/voice-call-controller"/.test(button), false);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// VOICE-CONTROL: the web's call answers on Gemini 3.5 Flash and speaks with Google Chirp, as the apps' calls do.
+import {callAnswerModel} from "@/lib/ask-animaldex/call-models";
+import {CALL_GOOGLE_VOICES, callTtsMode, googleCallKey, googleCallVoice, modelledWords, synthesiseGoogleSentence, withoutWavHeader} from "@/lib/ask-animaldex/call-voice-google";
+import {CallVoiceStream, type CallVoice} from "@/lib/ask-animaldex/call-voice-stream";
+import {ARK_STORY_GOOGLE_VOICES} from "@/lib/ark-clips/story-voice";
+import {geminiModelFor, thinkingLevelFor} from "@/lib/gemini-bridge";
+
+test("a call's answer is written by Gemini 3.5 Flash with minimal thinking (never Flash-Lite), as in the apps", () => {
+    assert.equal(callAnswerModel({}), "gemini-3.5-flash");
+    assert.equal(callAnswerModel({ANIMAL_CALL_GEMINI_MODEL: "gemini-3.8-flash"}), "gemini-3.8-flash");
+    assert.equal(callAnswerModel({LLM_PROVIDER: "anthropic"}), "claude-haiku-5-5");
+    assert.equal(callAnswerModel({CLAUDE_ANIMAL_CALL_MODEL: "claude-sonnet-5-5", LLM_PROVIDER: "gemini"}), "claude-sonnet-5-5");
+    // The bridge keeps a named Gemini model and gives 3.5 Flash its lowest thinking for a call (thinking off).
+    assert.equal(geminiModelFor(callAnswerModel({}), () => undefined), "gemini-3.5-flash");
+    assert.equal(thinkingLevelFor({thinking: {type: "disabled"}, output_config: {effort: "low"}}, "gemini-3.5-flash"), "minimal");
+    assert.equal(thinkingLevelFor({thinking: {type: "disabled"}}, "gemini-3.8-flash"), "low");
+    assert.equal(thinkingLevelFor({thinking: {type: "disabled"}}, "gemini-3.5-flash-lite"), "minimal");
+});
+
+test("a call's Google voice: the archetype's Chirp voice in the page's language; ElevenLabs when asked for or with no key", () => {
+    // The same voice per archetype as the Ark's moment clips (their table holds the full en-US name).
+    assert.deepEqual(Object.fromEntries(Object.entries(CALL_GOOGLE_VOICES).map(([key, name]) => [key, `en-US-Chirp3-HD-${name}`])), ARK_STORY_GOOGLE_VOICES);
+    assert.deepEqual(googleCallVoice("swift_hunter", "en"), {name: "en-US-Chirp3-HD-Rasalgethi", locale: "en-US"});
+    assert.deepEqual(googleCallVoice("waterbird", "id"), {name: "id-ID-Chirp3-HD-Aoede", locale: "id-ID"});
+    assert.deepEqual(googleCallVoice("bear", "pt-BR"), {name: "pt-BR-Chirp3-HD-Fenrir", locale: "pt-BR"});
+    assert.deepEqual(googleCallVoice("bear", null), {name: "en-US-Chirp3-HD-Fenrir", locale: "en-US"});
+    // A language Chirp does not speak, or an archetype it has no voice for: none (the call is ElevenLabs').
+    assert.equal(googleCallVoice("bear", "ms"), null);
+    assert.equal(googleCallVoice("unknown_key", "en"), null);
+    assert.equal(callTtsMode(undefined), "google");
+    assert.equal(callTtsMode("ElevenLabs"), "elevenlabs");
+    assert.equal(googleCallKey({GOOGLE_TTS_API_KEY: " k "}), "k");
+    assert.equal(googleCallKey({GOOGLE_TTS_API_KEY: "k", ARK_CALL_TTS: "elevenlabs"}), null);
+    assert.equal(googleCallKey({}), null);
+});
+
+const wav = (samples: number) => {
+    const pcm = new Uint8Array(samples * 2).fill(7);
+    const header = new Uint8Array(44);
+    header.set([0x52, 0x49, 0x46, 0x46], 0);
+    header.set([0x64, 0x61, 0x74, 0x61], 36);
+    new DataView(header.buffer).setUint32(40, pcm.length, true);
+    const all = new Uint8Array(44 + pcm.length);
+    all.set(header, 0);
+    all.set(pcm, 44);
+    return all;
+};
+
+test("a Chirp sentence: the WAV header is taken off, the words are modelled from its length, a busy answer is asked once more", async () => {
+    assert.equal(withoutWavHeader(wav(2400)).length, 4800);
+    assert.deepEqual(modelledWords("Hi there.", 1000).map((word) => word.text), ["Hi", "there."]);
+    assert.equal(modelledWords("Hi there.", 1000)[0].start, 0);
+    const body = JSON.stringify({audioContent: Buffer.from(wav(24_000)).toString("base64")});
+    let asked = 0;
+    const once = await synthesiseGoogleSentence({
+        text: "The reeds are quiet tonight.", voice: {name: "en-US-Chirp3-HD-Aoede", locale: "en-US"}, apiKey: "k", speakingRate: 1, signal: new AbortController().signal,
+        fetchImpl: (async () => { asked += 1; return asked === 1 ? new Response("busy", {status: 503}) : new Response(body); }) as typeof fetch
+    });
+    assert.equal(asked, 2);
+    assert.equal(once?.pcm.length, 48_000);
+    assert.equal(once?.words.map((word) => word.text).join(" "), "The reeds are quiet tonight.");
+    assert.equal(once?.words.at(-1)!.end <= 1, true);
+    // A refusal of the request itself is not asked again; two failures give the sentence up.
+    for (const [status, tries] of [[400, 1], [500, 2]] as const) {
+        let count = 0;
+        const none = await synthesiseGoogleSentence({
+            text: "Hello.", voice: {name: "en-US-Chirp3-HD-Aoede", locale: "en-US"}, apiKey: "k", speakingRate: 1, signal: new AbortController().signal,
+            fetchImpl: (async () => { count += 1; return new Response("no", {status}); }) as typeof fetch
+        });
+        assert.equal(none, null);
+        assert.equal(count, tries);
+    }
+});
+
+test("a call on a Chirp voice streams the sentence's audio and its words; nothing asks ElevenLabs", async () => {
+    const voice: CallVoice = {
+        voiceKey: "waterbird", label: "Waterbird", google: {name: "en-US-Chirp3-HD-Aoede", locale: "en-US"}, elevenlabsVoiceId: "", model: "en-US-Chirp3-HD-Aoede",
+        settings: {speed: 1, stability: 0.5, similarity_boost: 0.7, style: 0.1} as CallVoice["settings"], rate: 1, pace: "measured"
+    };
+    const urls: string[] = [];
+    const audio: number[] = [];
+    const words: string[] = [];
+    const body = JSON.stringify({audioContent: Buffer.from(wav(12_000)).toString("base64")});
+    const stream = new CallVoiceStream(voice, "google-key", (event) => {
+        if (typeof event.audio === "string") audio.push(Buffer.from(event.audio, "base64").length);
+        if (Array.isArray(event.words)) words.push(...(event.words as Array<{text: string}>).map((word) => word.text));
+    }, (async (url: RequestInfo | URL) => { urls.push(String(url)); return new Response(body); }) as typeof fetch);
+    stream.say("I keep to the reeds.");
+    await stream.finish();
+    assert.equal(urls.length, 1);
+    assert.equal(urls[0].startsWith("https://texttospeech.googleapis.com/v1/text:synthesize?key=google-key"), true);
+    assert.equal(audio.reduce((sum, bytes) => sum + bytes, 0), 24_000);
+    // The first piece is half as long, so the voice starts sooner.
+    assert.equal(audio[0], 2400);
+    assert.deepEqual(words, ["I", "keep", "to", "the", "reeds."]);
+    assert.equal(stream.spoke, true);
+});
+
+test("the call voice setup: a Chirp voice takes none of the day's spoken replies and is voiced with Google's key", () => {
+    const setup = readFileSync("src/lib/ask-animaldex/call-voice.ts", "utf8");
+    const voiced = readFileSync("src/lib/ask-animaldex/call-voice-stream.ts", "utf8");
+    const chirp = setup.indexOf("if (early?.google) return {voice: early, allowed: true, allowance: null, refund: () => Promise.resolve()};");
+    assert.equal(chirp > 0 && chirp < setup.indexOf('service.rpc("take_animal_chat_speech"'), true);
+    assert.equal(setup.includes("const google = googleCallKey() ? googleCallVoice(voiceKey, params.locale) : null;"), true);
+    assert.equal(setup.includes("const model = callAnswerModel();"), true);
+    assert.equal(voiced.includes("const apiKey = value.voice?.google ? options.googleKey ?? null : options.apiKey;"), true);
+    assert.equal(readFileSync("src/app/api/ask/stream/route.ts", "utf8").includes('locale: typeof body.locale === "string" ? body.locale : null,\n            signal: request.signal'), true);
+});

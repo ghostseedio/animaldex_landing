@@ -25,6 +25,8 @@ import {
     type SpeechAlignment,
     type SpeechSettings
 } from "@/lib/ask-animaldex/call-speech";
+import type {CallSpokenWord} from "@/lib/ask-animaldex/call-events";
+import {synthesiseGoogleSentence, type CallGoogleVoice} from "@/lib/ask-animaldex/call-voice-google";
 
 const CALL_OUTPUT_FORMAT = "pcm_24000";
 const ELEVENLABS_TIMEOUT_MS = 20_000;
@@ -32,6 +34,8 @@ const ELEVENLABS_TIMEOUT_MS = 20_000;
 export type CallVoice = {
     voiceKey: string;
     label: string | null;
+    /** VOICE-CONTROL (`call-voice-google.ts`): the call speaks with this Google Chirp 3 HD voice (then `elevenlabsVoiceId` is empty). */
+    google?: CallGoogleVoice;
     elevenlabsVoiceId: string;
     model: string;
     settings: SpeechSettings;
@@ -47,6 +51,8 @@ type Utterance = {
     chunks: Uint8Array[];
     /** Every character's timing, from the start of this sentence's audio. */
     alignment: SpeechAlignment;
+    /** A Google voice: the sentence's words, modelled from its length (Chirp gives no word times). */
+    words?: CallSpokenWord[];
     done: boolean;
     failed: boolean;
     wake: (() => void) | null;
@@ -124,7 +130,7 @@ export class CallVoiceStream {
             }
             if (this.aborted) break;
             this.queue.shift();
-            const words = utterance.alignment.characters.length > 0 ? spokenWords(utterance.alignment) : [];
+            const words = utterance.words ?? (utterance.alignment.characters.length > 0 ? spokenWords(utterance.alignment) : []);
             if (words.length > 0) {
                 const at = (seconds: number) => Math.round((startsAt + seconds) * 1000) / 1000;
                 this.send({words: words.map((word) => ({text: word.text, start: at(word.start), end: at(word.end)}))});
@@ -142,7 +148,37 @@ export class CallVoiceStream {
         this.sentAny = true;
     }
 
+    /** VOICE-CONTROL: one sentence from Google Chirp 3 HD, handed on in tenth-of-a-second pieces (the first half as long, so the voice starts sooner). */
+    private async synthesiseGoogle(text: string, google: CallGoogleVoice, utterance: Utterance): Promise<void> {
+        try {
+            const spoken = await synthesiseGoogleSentence({
+                text, voice: google, apiKey: this.apiKey, speakingRate: this.voice.settings.speed || 1, signal: this.abort.signal, fetchImpl: this.fetchImpl
+            });
+            if (!spoken) {
+                utterance.failed = true;
+                return;
+            }
+            utterance.words = spoken.words;
+            const piece = CALL_SAMPLE_RATE * 2 / 10;
+            let at = 0;
+            let size = piece / 2;
+            while (at < spoken.pcm.length) {
+                const end = Math.min(spoken.pcm.length, at + size);
+                utterance.chunks.push(spoken.pcm.slice(at, end));
+                at = end;
+                size = piece;
+            }
+        } catch (error) {
+            if (!this.aborted) console.warn("[ask-animaldex] call voice (google)", error instanceof Error ? error.message : String(error));
+            utterance.failed = utterance.chunks.length === 0;
+        } finally {
+            utterance.done = true;
+            utterance.wake?.();
+        }
+    }
+
     private async synthesise(text: string, previousText: string, utterance: Utterance): Promise<void> {
+        if (this.voice.google) return await this.synthesiseGoogle(text, this.voice.google, utterance);
         const wake = () => utterance.wake?.();
         try {
             const response = await this.fetchImpl(
@@ -267,7 +303,7 @@ export type CallSpeaker = {
 export function callSpeaker(
     ready: Promise<CallVoiceSetup>,
     send: CallEventSink,
-    options: {apiKey: string | null; fetchImpl?: typeof fetch}
+    options: {apiKey: string | null; googleKey?: string | null; fetchImpl?: typeof fetch}
 ): CallSpeaker {
     const sentences = new SpokenSentences();
     const waiting: string[] = [];
@@ -288,7 +324,9 @@ export function callSpeaker(
             void refundIfSilent();
             return;
         }
-        if (!value.voice || !value.allowed || !options.apiKey) {
+        // (VOICE-CONTROL: a Chirp voice is voiced with Google's key, any other with ElevenLabs'.)
+        const apiKey = value.voice?.google ? options.googleKey ?? null : options.apiKey;
+        if (!value.voice || !value.allowed || !apiKey) {
             send({
                 call_voice: {
                     available: false,
@@ -301,7 +339,7 @@ export function callSpeaker(
         send({
             call_voice: {available: true, rate: value.voice.rate, sample_rate: CALL_SAMPLE_RATE, label: value.voice.label}
         });
-        stream = new CallVoiceStream(value.voice, options.apiKey, send, options.fetchImpl);
+        stream = new CallVoiceStream(value.voice, apiKey, send, options.fetchImpl);
         for (const sentence of waiting.splice(0)) stream.say(sentence);
     });
     const say = (list: string[]) => {
