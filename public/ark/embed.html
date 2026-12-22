@@ -526,6 +526,7 @@
  *   {type: "ark:day", id, from, to, request?}                    an animal's day over [from, to) (epoch ms; at most a day long, at most
  *                                                                a week back, clamped): answered with ark:day below; a newer request
  *                                                                replaces one still being worked out (docs/ark/ITS-DAY-CONTRACT.md)
+ * On Lite, to Android's app alone, once and while the server plays arrivals: {type: "ark:ready", view: "lite"} (`liteReady`).
  * To the host, of an arrival: {type: "ark:can", arrival: {"3d", lite}} once, while the server plays them, and what became of each,
  * {type: "ark:arrival", id, view, state: "started" | "plain" | "none"}. None starts while the host says the panel is hidden.
  * To the host: {type: "ark:selected", animal, founders, status}, where founders is that animal's named founders and shared story
@@ -1043,6 +1044,9 @@ window.AnimalDexArkStart = function () {
   // The scene is up: the held runtime messages, the hunting read, the HUD and the sound button.
   function mounted(snapshot) {
     for (var held in runtimeHeld) scene.receive(runtimeHeld[held]);
+    if (sceneHeld.mine) scene.setMineOnly(Boolean(sceneHeld.mine.value));
+    if (sceneHeld.visitor) tell({type: "ark:visitor-id", id: scene.setVisitor(sceneHeld.visitor.visitor || null)});
+    sceneHeld = {};
     runtimeHeld = {};
     if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
     if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
@@ -1255,8 +1259,19 @@ window.AnimalDexArkStart = function () {
     }, function () {});
   }
   if (hasHost()) askArrivals();
+  // Android's app holds everything it has to say until `ark:ready`, which only the 3D Ark said: on Lite it never named the
+  // animal. So Lite, once it has the Ark and can act an arrival out, says it too, to that app alone (iOS takes `ark:ready`
+  // for the 3D scene, and names the animal with the snapshot). The 3D Ark, opened after it, says it again as ever.
+  var liteReadyTold = false;
+  function liteReady() {
+    if (liteReadyTold || !arrivalsOn || !liteArrives || !liteShown || scene || mounting || !shown || !shown.animals) return;
+    if (!(window.AndroidArk && window.AndroidArk.postMessage)) return;
+    liteReadyTold = true;
+    tell({type: "ark:ready", view: "lite"});
+  }
   // On Lite: the animal comes in on Lite's own small stage (the 3D Ark is not built). Once the switch and the Ark are read.
   function liteArrival() {
+    liteReady();
     var message = selectHeld;
     if (!arrivalsOn || !liteArrives || !liteShown || !lite || !lite.arrive || !message || !message.arrival || !message.id || !shown || !shown.animals) return;
     var animal = shown.animals.filter(function (one) { return one.id === message.id; })[0];
@@ -1294,6 +1309,8 @@ window.AnimalDexArkStart = function () {
 
   // The runtime's messages (ark:visible, ark:power) may come before the scene is up: the latest of each waits for it.
   var runtimeHeld = {};
+  // (And what Lite was told that only the 3D Ark can do: the reader's own only, a visitor.)
+  var sceneHeld = {};
   // SPEECH-BUBBLES: the host's latest ark:bubbles, for a scene that comes up after it.
   var bubblesHeld = null;
   var refocusHeld = null;
@@ -1389,13 +1406,16 @@ window.AnimalDexArkStart = function () {
           takePush(message);
         });
     }
-    else if (live && message.type === "ark:mine") live.setMineOnly(Boolean(message.value));
+    // (Said to Lite: kept for the 3D Ark, should it be opened.)
+    else if (message.type === "ark:mine") { if (live) live.setMineOnly(Boolean(message.value)); else sceneHeld.mine = message; }
+    else if (!live && message.type === "ark:visitor") sceneHeld.visitor = message;
     else if (message.type === "ark:select") {
       if (message.arrival) askArrivals();
       var onLite = Boolean(message.arrival && liteShown && arrivalsOn && liteArrives);
       if (live && !onLite) seeIt(live, message);
       else {
-        selectHeld = message;
+        // (Named again before it could come in: it still has its arrival.)
+        selectHeld = selectHeld && selectHeld.arrival && !message.arrival && selectHeld.id === message.id ? Object.assign({}, message, {arrival: true, name: message.name || selectHeld.name}) : message;
         liteArrival();
         // (The 3D Ark is up behind Lite: chosen there too, already aboard.)
         if (live) { seeIt(live, Object.assign({}, message, {arrival: false})); selectHeld = null; }

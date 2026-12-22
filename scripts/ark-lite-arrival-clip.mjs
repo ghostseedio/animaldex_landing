@@ -7,7 +7,8 @@
  *   node scripts/ark-lite-arrival-clip.mjs --animal <animal id> [--name cat] [--label Pip] [--at <ISO time>] [--out <dir>]
  *
  * `--warm <s>`: how long the page knows before it is shown (0: told as it is shown); `--throttle <n>`: the CPU slowed n
- * times, `--mbps <n>`: the link (with 60 ms of latency). `--off`: the switch off. Prints when it first moved after the page was
+ * times, `--wait-ready`: as Android's app already out does, nothing is said of the animal before the page's `ark:ready`;
+ * `--ios`: the iOS bridge instead; `--open3d`: then the 3D Ark is opened in the same page. `--mbps <n>`: the link (with 60 ms of latency). `--off`: the switch off. Prints when it first moved after the page was
  * shown, what it downloaded, the JS heap before and with the stage, and its frame times. Run it through heavy.sh.
  */
 import {createReadStream, existsSync, mkdirSync, statSync, writeFileSync} from "node:fs";
@@ -52,7 +53,8 @@ const told = [];
 page.on("pageerror", (error) => errors.push(error.message));
 page.on("console", (line) => line.type() === "warning" && line.text().includes("lite") && errors.push(line.text()));
 await page.exposeFunction("__toldHost", (message) => told.push({at: Date.now(), ...message}));
-await page.addInitScript(`window.AndroidArk = {postMessage: function (text) { window.__toldHost(JSON.parse(text)); }};${at ? `(() => { const shift = ${Date.parse(at)} - Date.now(); const now = Date.now.bind(Date); Date.now = () => now() + shift; window.__arkClockSyncOff = true; })();` : ""}`);
+const bridge = process.argv.includes("--ios") ? "window.webkit = {messageHandlers: {ark: {postMessage: function (message) { window.__toldHost(message); }}}};" : "window.AndroidArk = {postMessage: function (text) { window.__toldHost(JSON.parse(text)); }};";
+await page.addInitScript(`${bridge}${at ? `(() => { const shift = ${Date.parse(at)} - Date.now(); const now = Date.now.bind(Date); Date.now = () => now() + shift; window.__arkClockSyncOff = true; })();` : ""}`);
 const cdp = await context.newCDPSession(page);
 await cdp.send("Network.enable");
 const files = new Map();
@@ -72,8 +74,12 @@ if (mbps) await cdp.send("Network.emulateNetworkConditions", {offline: false, la
 const before = new Set(files.keys());
 await send({type: "ark:visible", visible: false});
 const ask = {type: "ark:select", id, closeUp: true, follow: true, arrival: true, ...(label ? {name: label} : {})};
+const waitReady = async () => {
+    for (let i = 0; process.argv.includes("--wait-ready") && i < 100 && !told.some((m) => m.type === "ark:ready"); i++) await page.waitForTimeout(100);
+    return !process.argv.includes("--wait-ready") || told.some((m) => m.type === "ark:ready");
+};
 if (warm) {
-    await send(ask);
+    if (await waitReady()) await send(ask);
     await page.waitForTimeout(warm * 1000);
 }
 const early = await page.evaluate(() => Boolean(document.querySelector(".arkl-stage")));
@@ -95,7 +101,7 @@ await page.evaluate(() => {
 });
 const shown = Date.now();
 await send({type: "ark:visible", visible: true});
-if (!warm) await send(ask);
+if (!warm && (await waitReady())) await send(ask);
 await page.waitForTimeout(seconds * 1000);
 if (throttle === 1) await cdp.send("Page.stopScreencast");
 const answer = told.find((m) => m.type === "ark:arrival");
@@ -105,6 +111,13 @@ const ms = all.filter((row) => row[1]).map((row) => row[0]).sort((a, b) => a - b
 const loaded = [...files].filter(([key]) => !before.has(key)).map(([, file]) => file).filter((file) => /talking-models/.test(file.url));
 await page.screenshot({path: path.join(out, `${name}-end.png`)});
 const heapWith = await heap();
+if (process.argv.includes("--open3d")) {
+    await send({type: "ark:mine", value: true});
+    await send({type: "ark:visitor", visitor: {slug: "red-fox", name: "Red Fox", label: "visiting"}});
+    await send({type: "ark:view", view: "3d"});
+    for (let i = 0; i < 600 && !told.some((m) => m.type === "ark:ready" && !m.view); i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(6000);
+}
 await context.close();
 await browser.close();
 server.close();
@@ -122,4 +135,4 @@ if (frames.length > 2) {
     mp4 = path.join(out, `${name}.mp4`);
     spawnSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-an", mp4], {stdio: "ignore"});
 }
-console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, heldBeforeMs: held, errors, mp4}));
+console.log(JSON.stringify({name, warm, throttle, mbps, startedEarly: early, state: answer?.state ?? null, firstMoveMs: answer ? answer.at - shown : null, ready: told.filter((m) => m.type === "ark:ready").map((m) => m.view ?? "3d"), arrivals: told.filter((m) => m.type === "ark:arrival").map((m) => `${m.view} ${m.state}`), visitor: told.filter((m) => m.type === "ark:visitor-id").map((m) => m.id), can: told.find((m) => m.type === "ark:can")?.arrival ?? null, kB: Math.round(loaded.reduce((sum, file) => sum + file.bytes, 0) / 1000), files: loaded.map((file) => `${file.url.split("/").slice(-2).join("/")} ${Math.round(file.bytes / 1000)}`), heapMB: [heapBefore, heapWith], frameMs: ms.length ? {n: ms.length, p50: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)], max: ms.at(-1)} : null, heldBeforeMs: held, errors, mp4}));

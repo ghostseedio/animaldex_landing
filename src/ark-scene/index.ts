@@ -12673,13 +12673,14 @@ const walkOf = (slug: string): number => {
      * How many of the four lines from a view's eye to the animal are blocked (5: the eye is no place to stand); counted
      * only up to `enough`. Each line: the ground and the camera's boxes first (cheap), then the drawn meshes.
      */
-    const blockedFrom = (entry: Entry, at: Vector3, view: CloseView, enough: number): number => {
+    const blockedFrom = (entry: Entry, at: Vector3, view: CloseView, enough: number, close = false): number => {
         sightEye.setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(at);
         if (heightAt(sightEye.x, sightEye.z) > sightEye.y - 0.2) return 5;
         if (runtime.eyeBlocked(sightEye, at)) return 5;
         const yaw = entry.yawNow ?? entry.place.yaw;
         const along = entry.length * 0.3;
-        const slack = Math.max(entry.length, entry.drawnHeight) * 0.6 + 0.08;
+        // (`close`: what stands right beside it counts too, a potted plant in a room.)
+        const slack = close ? 0.05 : Math.max(entry.length, entry.drawnHeight) * 0.6 + 0.08;
         let blocked = 0;
         for (let line = 0; line < 4 && blocked < enough; line++) {
             if (line === 0) sightPoint.copy(at);
@@ -13403,14 +13404,14 @@ const walkOf = (slug: string): number => {
         return {eye: new Vector3().setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(target), target, tanV, tanH: tanV * (width / Math.max(height, 1))};
     };
     /** The view asked for, or the nearest one round it from which it is seen whole (as `stepClearView` finds one for an animal that is drawn). */
-    const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView, budget = 20): CloseView => {
+    const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView, budget = 20, close = false): CloseView => {
         const began = performance.now();
         sight.reset();
         sight.near(look, asked.distance + entry.length);
         let best = asked;
         let least = 6;
         for (const view of closeUpViews(asked, asked.distance)) {
-            const blocked = blockedFrom(entry, look, view, Math.min(least, 4));
+            const blocked = blockedFrom(entry, look, view, Math.min(least, 4), close);
             if (blocked < least) {
                 least = blocked;
                 best = view;
@@ -13432,24 +13433,25 @@ const walkOf = (slug: string): number => {
         const rest = stands(from + 3);
         const height = entry.drawnHeight || bodyOf(entry).height;
         entranceLook.lift = 0;
-        entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), viewNow());
+        entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), viewNow(), 30, true);
         const others: Array<{x: number; z: number; r: number}> = [];
         for (const e of allEntries()) if (e !== entry && e.middle && !e.held && Math.abs(e.middle.y - rest.base) < 2 && Math.hypot(e.middle.x - rest.x, e.middle.z - rest.z) < 8) others.push({x: e.middle.x, z: e.middle.z, r: bodyShape(e.animal.model_slug, e.length).radius});
         const tried = (view: CloseView, after: number) => planRoomEntrance({profile, length: entry.length, height, from: from + after, real: stands, viewAt: (p) => entranceView(entranceAim(entry, p), view), free: (x, z) => Boolean(island?.roomFree(id, x, z, entry.length * 0.3)), others});
-        const first = tried(entranceLook.view, 0);
-        if ("way" in first) return first;
+        const landed = viewNow();
+        // (The camera glides round to another view: s more.)
+        const glides = (view: CloseView) => Math.abs(Math.atan2(Math.sin(view.azimuth - landed.azimuth), Math.cos(view.azimuth - landed.azimuth))) * 0.7;
+        const first = tried(entranceLook.view, glides(entranceLook.view));
+        if ("way" in first) return {...first, glide: glides(entranceLook.view)};
         // (Seen down the length of its room, or into a corner, it has nowhere to come in from: another clear view that has, the camera gliding round to it.)
         const look = entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z});
-        const landed = viewNow();
         const began = performance.now();
         for (const view of closeUpViews(landed, landed.distance)) {
             if (performance.now() - began > 30) break;
-            if (blockedFrom(entry, look, view, 1) > 0) continue;
-            const turn = Math.abs(Math.atan2(Math.sin(view.azimuth - landed.azimuth), Math.cos(view.azimuth - landed.azimuth)));
-            const plan = tried(view, turn * 0.7);
+            if (blockedFrom(entry, look, view, 1, true) > 0) continue;
+            const plan = tried(view, glides(view));
             if (!("way" in plan)) continue;
             entranceLook.view = view;
-            return {...plan, glide: turn * 0.7};
+            return {...plan, glide: glides(view)};
         }
         return first;
     };
