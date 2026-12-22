@@ -52,7 +52,7 @@ export const WEB_STORE_PRODUCTS: Record<WebStoreProductCode, WebStoreProduct> = 
         credits: 0,
         label: "AnimalDex Pro",
         period: "month",
-        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, no zoo upkeep, and 100 messages a day with any animal.",
+        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, and 100 messages a day with any animal.",
         fallbackPrice: "$14.99/month",
         fallbackAmount: 14.99,
         fallbackCurrency: "USD"
@@ -63,7 +63,7 @@ export const WEB_STORE_PRODUCTS: Record<WebStoreProductCode, WebStoreProduct> = 
         credits: 0,
         label: "AnimalDex Pro (yearly)",
         period: "year",
-        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, no zoo upkeep, and 100 messages a day with any animal, billed once a year.",
+        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, and 100 messages a day with any animal, billed once a year.",
         fallbackPrice: "$79.99/year",
         fallbackAmount: 79.99,
         fallbackCurrency: "USD"
@@ -94,17 +94,16 @@ export type WebStoreBenefit = {key: WebStoreBenefitKey; title: string; detail?: 
 
 /**
  * What Pro bought on the website includes, in the order a payer cares about (3.4 round 3, R6): unlimited captures
- * first, then what keeps their animals alive in the Ark (the monthly Credits, which pay for a revive, and no zoo
- * upkeep), then talking, voice and story videos. Every line is implemented for an account whose Pro comes from
- * Paddle: free upkeep is the server's (`voyage_upkeep_sweep_v1` and `ark_upkeep_restore_v1` skip a Pro owner), a
- * heart costs 5 Credits (S2) whatever the plan, spoken replies (animal_chat_speech_limit, Pro 30 a day) and story
+ * first, then what keeps their animals alive in the Ark (the monthly Credits, which pay for a revive), then talking,
+ * voice and story videos. Zoo upkeep is switched off for everyone (owner 2026-12-22), so no line mentions it; if the
+ * switch comes back, the `upkeep` row ("No zoo upkeep") returns with it. Every line is implemented for an account
+ * whose Pro comes from Paddle: a heart costs 5 Credits (S2) whatever the plan, spoken replies (animal_chat_speech_limit, Pro 30 a day) and story
  * videos (hasVerifiedPro) are app features, so they say so; the web chat has no voice. Field-guide unlocks are not
  * listed, and Instagram Import is not either: it is paused (Nov 2026), so no buyer could use it.
  */
 export const WEB_STORE_PRO_BENEFITS: readonly WebStoreBenefit[] = [
     {key: "captures", title: "Unlimited captures", detail: "Photo and video captures don’t use Credits."},
-    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added every month, and unused Credits carry over."},
-    {key: "upkeep", title: "No zoo upkeep", detail: "Your zoo, farm and pet animals stay on the Ark free."},
+    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "Revives keep your animals alive in the Ark. Added every month, and unused Credits carry over."},
     {key: "messages", title: "100 messages a day with any animal"},
     {key: "voice", title: "Hear every animal’s voice", detail: "30 spoken replies a day, in the app."},
     {key: "videos", title: "Story videos of your animals", detail: "Made from your own captures, in the app."}

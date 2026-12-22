@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
+import {useArkUpkeep} from "@/app/[locale]/(composited)/ark/ark-upkeep";
 import {
     CURRENCY_PREFERENCE_COOKIE,
     CURRENCY_SYSTEM_VALUE,
@@ -426,6 +427,8 @@ export function PushPreferencesList({initial}: {initial: PushPreferences}) {
     const describeError = useUserFacingError();
     const [preferences, setPreferences] = useState(initial);
     const [error, setError] = useState<string | null>(null);
+    // The Ark upkeep notices' switch: only while upkeep is on (nothing is sent otherwise).
+    const upkeepOn = Boolean(useArkUpkeep());
     const icons: Record<keyof PushPreferences, React.ReactNode> = {
         captureUpdates: SettingsIcons.photo,
         socialActivity: SettingsIcons.people,
@@ -452,7 +455,7 @@ export function PushPreferencesList({initial}: {initial: PushPreferences}) {
             title={w.alertTypes}
             footer={error ?? w.alertTypesFooter}
         >
-            {PUSH_PREFERENCE_ROWS.map((row, index) => (
+            {PUSH_PREFERENCE_ROWS.filter((row) => upkeepOn || row.id !== "arkUpkeep").map((row, index) => (
                 <div key={row.id}>
                     {index > 0 ? <SettingsDivider /> : null}
                     <SettingsToggleRow
