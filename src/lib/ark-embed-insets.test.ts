@@ -61,5 +61,6 @@ test("the app's panel (ark:inset): the watched animal keeps a clear part of the 
     assert.equal((html.match(/if \([^\n]*panelHides\(\)\)/g) ?? []).length, 2, "nothing to see it in, in either view: not played, still owed");
     assert.ok(/if \(hostVisible && raisedFor\) \{\s*raise\(raisedFor\)/.test(html), "shown: what covers the top is measured again");
     assert.ok(/if \(id && called && target\.called\) target\.called\(id, called\)/.test(html), "the person's own name comes with any choice of it");
+    assert.ok(/stepEntranceDepth\(now\);/.test(readFileSync("src/ark-scene/index.ts", "utf8")), "a swimmer's view keeps to its depth");
     assert.ok(/raise\(null\)/.test(html), "another animal: the plain framing again");
 });

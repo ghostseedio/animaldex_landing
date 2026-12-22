@@ -13454,6 +13454,24 @@ const walkOf = (slug: string): number => {
         const middle = {x: at.x, y: at.y + entranceLook.lift + tall / 2, z: at.z};
         return entranceLook.lift ? new Vector3(middle.x, middle.y, middle.z) : new Vector3().copy(selectAim(middle, tall) as Vector3);
     };
+    let entranceDepthAt = 0;
+    /**
+     * One in the water rises and sinks as it swims: the depth its view was made for is not the one it comes in at, and it
+     * passed over the picture's middle, behind its box. The waiting view goes gently to its height, never into the ground.
+     */
+    const stepEntranceDepth = (now: number) => {
+        const dt = Math.min(Math.max(now - entranceDepthAt, 0), 0.05);
+        entranceDepthAt = now;
+        const state = entrancePlaying && entranceLook.lift ? arrivalEntrance.state() : null;
+        if (!state?.shown || !state.camera || flight) return;
+        const entry = findEntry(state.id);
+        if (!entry?.middle) return;
+        const step = (entry.middle.y - controls.target.y) * (1 - Math.exp(-3 * dt));
+        const eye = camera.position;
+        if (step < 0 && eye.y + step < heightAt(eye.x, eye.z) + 0.15) return;
+        eye.y += step;
+        controls.target.y += step;
+    };
     const viewNow = (): CloseView => {
         const at = spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
         return {distance: at.radius, polar: at.phi, azimuth: at.theta};
@@ -17994,6 +18012,7 @@ const walkOf = (slug: string): number => {
             }
             arrivalEntrance.step(now, worldMs() / 1000);
             entrancePlaying = arrivalEntrance.playing();
+            stepEntranceDepth(now);
             // (Nor is a drop of the picture's quality judged from its frames: every material would be built again.)
             if (entrancePlaying) tierJudgedFrom = performance.now() + RELAYOUT_JUDGE_AFTER_MS;
             stepFlight(now);
