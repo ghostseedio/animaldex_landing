@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ArrivalEntrance, easeBack, ENTRANCE_MOST, ENTRANCE_NAMED, ENTRANCE_SETTLE, entranceRefusal, outOfView, planEntrance, planRoomEntrance, SMOOTH_WAIT, type DayPose, type EntranceFacts, type EntranceHost, type EntranceInput, type EntrancePlan, type EntranceView} from "@/ark-scene/arrival-entrance";
+import {ArrivalEntrance, EASE_MOST, easeBack, ENTRANCE_MOST, ENTRANCE_NAMED, ENTRANCE_SETTLE, entranceRefusal, outOfView, planEntrance, planRoomEntrance, SMOOTH_WAIT, type DayPose, type EntranceFacts, type EntranceHost, type EntranceInput, type EntrancePlan, type EntranceView} from "@/ark-scene/arrival-entrance";
 import {readArkArrivalSceneFlag} from "@/ark-scene/arrival-flag";
 import {ARRIVAL_WAIT_SECONDS} from "@/ark-scene/arrival-wait";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -38,8 +38,8 @@ test("the camera eases back only as far as a real neighbour needs, and little wi
     const view = viewOf({x: 0, y: 0, z: 0});
     const alone = easeBack(view, []);
     assert.equal(easeBack(view, [{x: 60, y: 0, z: 0, r: 0.2}]), alone);
-    const wider = easeBack(view, [{x: 1.4, y: 0, z: 0, r: 0.2}]);
-    assert.ok(wider > alone && wider <= 2.11, `${wider}`);
+    const wider = easeBack(view, [{x: 1.1, y: 0, z: 0, r: 0.2}]);
+    assert.ok(wider > alone && wider <= EASE_MOST + 0.01, `${wider}`);
 });
 
 const world = scheduleWorld(sceneSampler());

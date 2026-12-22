@@ -1245,9 +1245,9 @@ window.AnimalDexArkStart = function () {
   var arrivalsAsked = false;
   // (Asked only for a host, or once an arrival is asked for.)
   function askArrivals() {
-    if (arrivalsAsked || !Ark.readArkArrivalSceneFlag) return;
+    if (arrivalsAsked || !Ark.arkArrivalSceneOn) return;
     arrivalsAsked = true;
-    Ark.readArkArrivalSceneFlag().then(function (on) {
+    Ark.arkArrivalSceneOn().then(function (on) {
       if (!on) return;
       arrivalsOn = true;
       tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}});

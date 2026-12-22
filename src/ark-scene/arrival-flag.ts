@@ -8,6 +8,15 @@ import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
 
 export const ARK_ARRIVAL_SCENE_FLAG = "ark_arrival_scene";
 
+let asked: Promise<boolean> | null = null;
+/** The page's own answer: a yes is kept, so an arrival chosen later knows it at once; a no (or no answer) is asked again next time. */
+export function arkArrivalSceneOn(): Promise<boolean> {
+    return (asked ??= readArkArrivalSceneFlag().then((on) => {
+        if (!on) asked = null;
+        return on;
+    }));
+}
+
 export function readArkArrivalSceneFlag(get: typeof fetch = fetch): Promise<boolean> {
     return get("/api/feature-flags", {headers: {Accept: "application/json"}})
         .then((response) => (response.ok ? (response.json() as Promise<{flags?: unknown}>) : null))

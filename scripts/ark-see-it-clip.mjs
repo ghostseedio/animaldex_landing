@@ -146,7 +146,9 @@ server.close();
 
 // The frames as a video: each shown until the next one came (ffmpeg's concat list), then at a steady 30 fps.
 let mp4 = null;
-const shownAt = seen.find((s) => s.at && s.wall > startedAt + selectAt)?.wall ?? null;
+// (Its own entrance's first moment; else the last time it came into the scene.)
+let shownAt = seen.find((s) => s.e?.state?.shown)?.wall ?? null;
+if (!shownAt) seen.forEach((s, i) => s.at && !seen[i - 1]?.at && (shownAt = s.wall));
 const cut = arg("cut", "");
 if (cut && shownAt) {
     // From a little before it is first drawn, for so many seconds.

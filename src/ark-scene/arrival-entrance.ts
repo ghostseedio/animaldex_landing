@@ -110,6 +110,8 @@ export type EntranceInput = {
     real: (epoch: number) => DayPose;
     /** The camera as it will wait for it, standing at a pose. */
     viewAt: (at: TripPose) => EntranceView;
+    /** How far back one that flies in is watched from (times the close look's distance), when less than `FLIGHT_PULL` is clear. */
+    pull?: number;
     /** The place it perches at (its real trip's own point), so a landing is drawn on the very wood it is then on. */
     point?: (at: TripPose) => string | null;
     /** Others standing about, to go clear of. */
@@ -182,7 +184,7 @@ export function planEntrance(input: EntranceInput): EntrancePlan | {reason: stri
     if (!ways.length) return {reason: "raised"};
     const view = input.viewAt(place);
     for (const way of ways) {
-        const plan = wayIn(input, way, place, way === "air" ? pulled(view, FLIGHT_PULL) : view, body);
+        const plan = wayIn(input, way, place, way === "air" ? pulled(view, input.pull ?? FLIGHT_PULL) : view, body);
         if (plan) return plan;
     }
     return {reason: "no clear way in"};
@@ -264,7 +266,7 @@ function wayIn(input: EntranceInput, way: Way, place: DayPose, view: EntranceVie
         const start = from - Math.max(seen - ENTRANCE_LEAD, 0);
         const set = handOver(input, [leg], start, place);
         if (!set) continue;
-        return {way, trip: set, showAt: from, stopAt: set.arrive, endAt: set.end, at: place, pull: way === "air" ? FLIGHT_PULL : 1};
+        return {way, trip: set, showAt: from, stopAt: set.arrive, endAt: set.end, at: place, pull: way === "air" ? input.pull ?? FLIGHT_PULL : 1};
     }
     return null;
 }
@@ -464,7 +466,7 @@ export function planRoomEntrance(input: {
 
 /** How far back the camera eases once it is there, so a neighbour that is really there comes into the picture (times its distance). */
 export const EASE_LEAST = 1.35;
-export const EASE_MOST = 2.1;
+export const EASE_MOST = 1.7;
 export function easeBack(view: EntranceView, neighbours: ReadonlyArray<Point & {r: number}>): number {
     for (let k = EASE_LEAST; k <= EASE_MOST; k += 0.15) {
         const back = pulled(view, k);

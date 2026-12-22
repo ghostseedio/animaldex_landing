@@ -15,7 +15,7 @@
  * Loaded with the scene (the embed's bundle, the page's scene chunk), never with the page's own code.
  */
 
-import {readArkArrivalSceneFlag} from "@/ark-scene/arrival-flag";
+import {arkArrivalSceneOn} from "@/ark-scene/arrival-flag";
 import type {ArkAnimal, ArkReplayRun} from "@/ark-scene/types";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 
@@ -118,7 +118,7 @@ export function arkSeeIt(
     animal: ArkAnimal | null,
     reducedMotion = false,
     clock: {now: () => number; later: (run: () => void, ms: number) => void} = {now: () => Date.now(), later: (run, ms) => void setTimeout(run, ms)},
-    sceneOn: () => Promise<boolean> = readArkArrivalSceneFlag,
+    sceneOn: () => Promise<boolean> = arkArrivalSceneOn,
     covered: () => boolean = pageCovered,
     hidden: () => boolean = pageHidden,
     told: ArkArrivalTold | null = null

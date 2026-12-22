@@ -439,7 +439,7 @@ import {LiveEscapes, type LimpOffsets} from "@/ark-scene/live-escapes";
 import {burstFlyer} from "@/ark-scene/burst-flyers";
 import {DipRipples, microDipAt, waterNear} from "@/ark-scene/egg-dip";
 import {entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
-import {ArrivalEntrance, easeBack, entranceRefusal, planEntrance, planRoomEntrance, type DayPose, type EntrancePlan, type EntranceView, type RoomPose} from "@/ark-scene/arrival-entrance"; // lane ARRIVAL-SCENE
+import {ArrivalEntrance, EASE_LEAST, FLIGHT_PULL, easeBack, entranceRefusal, planEntrance, planRoomEntrance, type DayPose, type EntrancePlan, type EntranceView, type RoomPose} from "@/ark-scene/arrival-entrance"; // lane ARRIVAL-SCENE
 import {firstAir, posedAtStep, remembersBeforeWiring} from "@/ark-scene/first-pose";
 import {topOf} from "@/ark-scene/behaviour-water";
 import {AMBUSH_RECIPE, ambushHours, ambushNow, inAmbushHours, type AmbushNow, type AmbushPoint} from "@/ark-scene/micro-ambush";
@@ -2840,6 +2840,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const scheduleOn = options.behaviour !== false;
     let world: ScheduleWorld | null = null;
     /** Lane ARRIVAL-SCENE: a pet indoors on its way in over its room's floor. */
+    /** Its real day, kept by while it comes in on a trip of its own (`walking`: not at its place yet). */
+    let entranceKept: {id: string; sched: NonNullable<Entry["sched"]>; trip: Trip | null; lead: Trip | null; walking: boolean} | null = null;
     let entranceRoom: {id: string; pose: (epoch: number) => RoomPose; walking: boolean} | null = null;
     /**
      * The places and the walk grid, from the graphics lane's scenery interface: built a few milliseconds a frame
@@ -3663,6 +3665,8 @@ const walkOf = (slug: string): number => {
     // resting spot and back to it; loaded with the town's world.
     let catWalls: CatWallsT | null = null;
     const sharedBase = (entry: Entry, epoch: number, pin = sharedPins.size ? sharedPins.get(entry.animal.id) : undefined) => {
+        // (Coming in, it is on that way in and nothing else: no herd's or pair's place of its real day.)
+        if (entranceKept && entranceKept.sched === entry.sched && entry.sched.trip !== entranceKept.trip) return schedulePose(entry, epoch);
         const fromTrip = liveliness.sharedPose(entry, schedulePose(entry, epoch), epoch);
         const walled = catWalls && entry.sched && townIds.has(entry.animal.id) ? catWalls.pose(entry.animal.model_slug, entry.animal.id, epoch, Math.max(entry.length, 0.2) * 1.3, (t) => schedulePose(entry, t)) : null; // gfx (fauna)
         const base = walled ? {...fromTrip, ...walled} : fromTrip;
@@ -4034,7 +4038,7 @@ const walkOf = (slug: string): number => {
     const refreshState = (entry: Entry) => {
         entry.state = stateOf(entry);
         // (On its way in over its room's floor it is on its feet; there, it sleeps if it really does.)
-        if (entranceRoom?.id === entry.animal.id && entranceRoom.walking) entry.state = {...entry.state, asleep: false};
+        if ((entranceRoom?.id === entry.animal.id && entranceRoom.walking) || (entranceKept?.id === entry.animal.id && entranceKept.walking)) entry.state = {...entry.state, asleep: false};
         // Practice: steered, it is awake and on its feet whatever the hour says (asleep at the press, it sleeps on until its
         // first move: `steerHolds`).
         if (entry.steered) entry.state = {...entry.state, asleep: Boolean(steerHolds.get(entry)?.hold.held() && steerHolds.get(entry)?.hold.asleep), airborne: false};
@@ -11691,7 +11695,10 @@ const walkOf = (slug: string): number => {
                         }
                     }
                 }
-                if (marked === 3 && entry.length < 0.05) {
+                // (Nor any ring under one on its way in: it comes with its name.)
+                if (marked && arrivalEntrance.hidesName(animal.id)) {
+                    // (none)
+                } else if (marked === 3 && entry.length < 0.05) {
                     // V1: the last of a kind's ring round a speck is its own size, where it lies (a 0.7 m ring round an aphid or
                     // a water flea filmed from a centimetre is nowhere in the picture; the rings are drawn 8 cm up, `marks.ts`).
                     ringList.push({x: where.x, y: where.base + 0.0008 - 0.08, z: where.z, radius: Math.max(entry.length * 1.6, 0.004), color: LAST_OF_KIND, alpha: 1});
@@ -13364,7 +13371,6 @@ const walkOf = (slug: string): number => {
      * waiting there. Its way in is a trip of its schedule's own kind, put on it for those seconds (`Sched.trip`), so all
      * that draws its day draws it; the trip its real day has is kept aside and given back.
      */
-    let entranceKept: {sched: Sched; trip: Trip | null; lead: Trip | null} | null = null;
     /** The view it is watched from, and how far over its schedule's own height it is drawn (its depth in the water). */
     let entranceLook: {view: CloseView; lift: number} = {view: {distance: 1, polar: 1, azimuth: 0}, lift: 0};
     let entrancePlanMs = 0;
@@ -13397,7 +13403,7 @@ const walkOf = (slug: string): number => {
         return {eye: new Vector3().setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(target), target, tanV, tanH: tanV * (width / Math.max(height, 1))};
     };
     /** The view asked for, or the nearest one round it from which it is seen whole (as `stepClearView` finds one for an animal that is drawn). */
-    const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView): CloseView => {
+    const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView, budget = 20): CloseView => {
         const began = performance.now();
         sight.reset();
         sight.near(look, asked.distance + entry.length);
@@ -13409,7 +13415,7 @@ const walkOf = (slug: string): number => {
                 least = blocked;
                 best = view;
             }
-            if (blocked === 0 || performance.now() - began > 20) break;
+            if (blocked === 0 || performance.now() - began > budget) break;
         }
         return best;
     };
@@ -13478,9 +13484,29 @@ const walkOf = (slug: string): number => {
             });
             if (refusal) return {reason: refusal};
             const body = bodyOf(entry);
-            entranceLook.lift = !at.aloft && Math.abs(body.base - at.y) > 0.1 ? body.base - at.y : 0;
-            // The view the camera landed at, or the nearest clear one round its place there.
-            entranceLook.view = clearViewOf(entry, entranceAim(entry, place), viewNow());
+            // (One up on a rock or a branch is drawn where its day has it: no lift.)
+            const raised = own.profile.move !== "swim" && place.y > heightAt(place.x, place.z) + 0.12;
+            entranceLook.lift = !at.aloft && !raised && Math.abs(body.base - at.y) > 0.1 ? body.base - at.y : 0;
+            // The view the camera landed at, or the nearest clear one round its place there; for a flyer clear from as far back
+            // as it is watched from (never from inside a crown).
+            const landed = viewNow();
+            const aim = entranceAim(entry, place);
+            let pull = 1;
+            entranceLook.view = clearViewOf(entry, aim, landed);
+            if (own.profile.move === "fly" || own.profile.moves.includes("fly")) {
+                for (const far of [FLIGHT_PULL, 1.8, 1.4]) {
+                    const back = clearViewOf(entry, aim, {...landed, distance: landed.distance * far});
+                    if (blockedFrom(entry, aim, back, 1) > 0) continue;
+                    pull = far;
+                    entranceLook.view = {...back, distance: back.distance / far};
+                    break;
+                }
+            }
+            // (Hidden from everywhere tried, a roost deep in a crown: a longer look once, then the plain entrance rather than a film of leaves.)
+            if (pull === 1 && blockedFrom(entry, aim, entranceLook.view, 3) > 2) {
+                entranceLook.view = clearViewOf(entry, aim, landed, 60);
+                if (blockedFrom(entry, aim, entranceLook.view, 3) > 2) return {reason: "no clear view of it"};
+            }
             const others: Array<{x: number; z: number; r: number}> = [];
             for (const e of allEntries()) if (e !== entry && e.middle && !e.held && Math.hypot(e.middle.x - place.x, e.middle.z - place.z) < 14) others.push({x: e.middle.x, z: e.middle.z, r: bodyShape(e.animal.model_slug, e.length).radius});
             const made = planEntrance({
@@ -13489,6 +13515,7 @@ const walkOf = (slug: string): number => {
                 profile: own.profile,
                 height: entry.drawnHeight || body.height,
                 from,
+                pull,
                 real: (t) => realPoseAt(entry, t),
                 // (In its schedule's own heights: the lift taken off again.)
                 viewAt: (p) => entranceView(entranceAim(entry, p).setY(entranceAim(entry, p).y - entranceLook.lift), entranceLook.view),
@@ -13509,28 +13536,27 @@ const walkOf = (slug: string): number => {
             }
             const own = entry.sched!;
             if (plan.trip) {
-                entranceKept = {sched: own, trip: own.trip, lead: own.lead};
+                entranceKept = {id: entry.animal.id, sched: own, trip: own.trip, lead: own.lead, walking: true};
                 own.trip = plan.trip;
+                refreshState(entry);
             }
             entry.held = false;
             entry.arrivedAt = null;
             entry.air = schedulePose(entry, worldMs() / 1000).aloft ? 1 : 0;
         },
         stopped: (entry) => {
-            if (!entranceRoom) return;
-            entranceRoom.walking = false;
+            if (entranceRoom) entranceRoom.walking = false;
+            if (entranceKept) entranceKept.walking = false;
             refreshState(entry);
         },
         release: (entry) => {
-            if (entranceRoom) {
-                entranceRoom = null;
-                refreshState(entry);
-            }
+            entranceRoom = null;
             if (entranceKept) {
                 entranceKept.sched.trip = entranceKept.trip;
                 entranceKept.sched.lead = entranceKept.lead;
             }
             entranceKept = null;
+            refreshState(entry);
         },
         plain: (entry, late) => {
             entry.held = false;
@@ -13545,13 +13571,20 @@ const walkOf = (slug: string): number => {
             const aim = () => (entranceLook.lift ? middleNow(entry) : new Vector3().copy(selectAim(middleNow(entry), entry.drawnHeight) as Vector3));
             // (From its close look; one that flew in is watched from further off already.)
             const close = {...view, distance: view.distance / plan.pull};
-            let far = Math.max(close.distance * easeBack(entranceView(controls.target.clone(), close), near), view.distance * (plan.pull > 1 ? 1.1 : 1));
+            // (One that flew in was watched from further off: the camera comes nearer to it.)
+            const far = close.distance * (plan.pull > 1 ? EASE_LEAST : easeBack(entranceView(controls.target.clone(), close), near));
             // (Never back behind a leaf or a wall.)
             const look = aim();
-            sight.near(look, far + entry.length);
+            sight.near(look, Math.max(far, view.distance) + entry.length);
+            // (Only as far as it stays in sight all the way: a trunk the camera would back through is where it stops.)
             const open = blockedFrom(entry, look, view, 4);
-            while (far > view.distance * 1.05 && blockedFrom(entry, look, {...view, distance: far}, open + 1) > open) far -= (far - view.distance) * 0.4;
-            fly(look, far, 2, view.polar, view.azimuth);
+            let to = view.distance;
+            for (let k = 1; k <= 10; k++) {
+                const at = view.distance + ((far - view.distance) * k) / 10;
+                if (blockedFrom(entry, look, {...view, distance: at}, open + 1) > open) break;
+                to = at;
+            }
+            fly(look, to, 2, view.polar, view.azimuth);
             if (flight) flight.aim = () => (selectedId === id ? aim() : null);
         }
     });
