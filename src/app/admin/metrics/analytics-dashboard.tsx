@@ -7,6 +7,7 @@ import { AdminPage, Alert, PageHeader, RefreshButton, Segmented, StatGridSkeleto
 import { addDays, dayKeyOf, defaultGrain, isDayKey, previousRange, type Grain, type PlatformFilter } from "@/lib/product-analytics";
 import { errorFromBody } from "@/lib/admin-fetch-json";
 import { ArkTab } from "./_analytics/ark";
+import { FirstStoryTab } from "./_analytics/first-story";
 import { Content } from "./_analytics/content";
 import { rangeLabel } from "./_analytics/format";
 import { Overview } from "./_analytics/overview";
@@ -201,6 +202,7 @@ export default function AnalyticsDashboard() {
           {tab === "revenue" ? <Revenue data={data} /> : null}
           {tab === "releases" ? <Releases data={data} reload={() => void load()} /> : null}
           {tab === "ark" ? <ArkTab from={range.from} to={range.to} /> : null}
+          {tab === "first_story" ? <FirstStoryTab /> : null}
 
           {data.notes.length ? (
             <details className="border border-line-300 bg-surface-900 px-4 py-3 text-xs text-ink-400">
