@@ -10187,7 +10187,7 @@ const walkOf = (slug: string): number => {
                 if (snapNow) entry.rest = Math.max(restWant, headDown);
                 else if (!reducedMotion) entry.rest += (Math.max(restWant, headDown) - entry.rest) * Math.min(dt * (headDown ? 3 : woke ? 4 : 1.5), 1);
                 // (Its first frame with its schedule: as it is now, already lying if asleep; it never lies down on load.)
-                entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: entry.state.asleep && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
+                entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: (entry.state.asleep || (remotes.has(entry.animal.id) || puppet?.id === entry.animal.id ? puppetFor(entry.animal.id)?.at()?.settle === "sleep" : false)) && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
                 entry.sleepStarted = true;
                 if (entry.steered) entry.denIn = 0;
                 else stepDen(entry, dt);

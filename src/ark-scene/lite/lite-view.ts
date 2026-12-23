@@ -97,7 +97,7 @@ export type ArkLiteHandle = {
     setOnTalk: (handler: ArkLiteOptions["onTalk"], others?: boolean) => void;
     setShown: (shown: boolean) => void;
     /** First Story stage 1: this animal's order drawn on the stage at the top of Lite, as the room acts it; null: no more. */
-    watch: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; url: string} | null) => void;
+    watch: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; url: string; placed?: (at: {top: number; bottom: number; feet: number} | null) => void} | null) => void;
     /**
      * Lane ARRIVAL-SCENE: a person's new animal comes in on a small stage at the top (`arrival-stage.ts`), when it can be
      * drawn soon enough; else nothing changes. `visible`: the host shows the page now; `told`: it has started, or it will not play.
@@ -899,7 +899,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         watch: (ask) => {
             clearStage();
             if (!ask) return;
-            const {animal, name, modelBase, reducedMotion, visible, covered, url} = ask;
+            const {animal, name, modelBase, reducedMotion, visible, covered, url, placed} = ask;
             const at = stageAsk;
             scroll.scrollTop = 0;
             void Promise.all([import("@/ark-scene/lite/arrival-stage"), import("@/ark-scene/lite/order-watch")]).then(([{mountLiteStage}, {startLiteOrder}]) => {
@@ -919,7 +919,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                         col.prepend(element);
                     },
                     told: () => undefined,
-                    act: order.now
+                    act: order.now,
+                    placed
                 });
                 endStage = () => {
                     order.stop();

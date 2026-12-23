@@ -51,7 +51,7 @@ for (let i = 0; i < 12; i++) {
     await page.screenshot({path: path.join(out, `act-${String(i).padStart(2, "0")}.png`), clip: {x: 0, y: 0, width: 390, height: 440}});
     await page.waitForTimeout(350);
 }
-const report = {who, chip, rate: Number(rate), stageS, decision: tap.decision, tapToDrawnS: actS, tapVideo, told: await page.evaluate(() => window.__told.filter((m) => /ark:(can|view)/.test(m.type))), errors};
+const report = {who, chip, rate: Number(rate), stageS, decision: tap.decision, tapToDrawnS: actS, tapVideo, told: await page.evaluate(() => window.__told.filter((m) => /ark:(can|view|stage)/.test(m.type))), errors};
 const video = page.video();
 await context.close();
 report.video = await video.path();

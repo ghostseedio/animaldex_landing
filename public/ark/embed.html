@@ -539,6 +539,8 @@
  * From the host: {type: "ark:inset", bottom: px}: how far its own panel covers the page's foot, before ark:select and at each change (0: gone).
  * To the host, of an arrival: {type: "ark:can", arrival: {"3d", lite}} once, while the server plays them, and what became of each,
  * {type: "ark:arrival", id, view, state: "started" | "plain" | "none"}. None starts while the host says the panel is hidden.
+ * To the host, while Lite's order stage is up: {type: "ark:stage", top, bottom, feet} (CSS px of the page: its box and
+ * where the animal's feet are), again when they change; {type: "ark:stage", gone: true} when it goes.
  * To the host: {type: "ark:selected", animal, founders, status}, where founders is that animal's named founders and shared story
  * from the same answer (src/lib/ark-founders.ts ArkAnimalFounders: {brought_by, bringers, story}, each founder
  * {display_name, handle, avatar_url}; null while the server's founder_names switch is off or the animal has none), so the
@@ -748,7 +750,8 @@ window.AnimalDexArkStart = function () {
       reducedMotion: motion.matches,
       visible: function () { return hostVisible; },
       covered: function () { return hostBottom; },
-      url: liveUrl()
+      url: liveUrl(),
+      placed: function (at) { tell(at ? {type: "ark:stage", top: at.top, bottom: at.bottom, feet: at.feet} : {type: "ark:stage", gone: true}); }
     } : null);
   }
   function applyWatch() {
@@ -1471,7 +1474,8 @@ window.AnimalDexArkStart = function () {
       tell(answer);
       return;
     }
-    if (message.type === "ark:select") { liteOn = message.id || null; watched = null; if (lite && lite.select) lite.select(liteOn); if (watching) liteWatch(); }
+    if (message.type === "ark:select") { liteOn = message.id || null; if (lite && lite.select) lite.select(liteOn); }
+    if (message.type === "ark:select") { watched = null; if (watching) liteWatch(); }
     if (message.type === "ark:activity") { activity(); return; }
     if (message.type === "ark:watch") { watched = message.animal || null; watch(message.on !== false); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }

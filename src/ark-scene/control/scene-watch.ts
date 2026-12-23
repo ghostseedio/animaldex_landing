@@ -232,7 +232,7 @@ export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {cl
  * side (body lengths × `length`, to its left as +), and its head's look. Unchanged when the beat draws nothing. Pure.
  */
 export function withOrderLean<T extends {x: number; z: number; yaw: number; pitch?: number; roll?: number}>(at: T, lean: OrderLean, length: number): T {
-    if (!lean.roll && !lean.pitch && !lean.side && !lean.head) return at;
+    if (!lean.roll && !lean.pitch && !lean.side && !lean.head && !lean.settle) return at;
     const side = lean.side * length;
     return {
         ...at,
@@ -241,7 +241,8 @@ export function withOrderLean<T extends {x: number; z: number; yaw: number; pitc
         z: at.z - Math.sin(at.yaw) * side,
         ...(lean.roll ? {roll: (at.roll ?? 0) + lean.roll} : {}),
         ...(lean.pitch ? {pitch: (at.pitch ?? 0) + lean.pitch} : {}),
-        ...(lean.head ? {head: lean.head} : {})
+        ...(lean.head ? {head: lean.head} : {}),
+        ...(lean.settle ? {settle: lean.settle} : {})
     } as T;
 }
 
