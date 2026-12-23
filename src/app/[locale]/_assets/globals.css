@@ -736,6 +736,8 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
+    /* (The reader's own faces stand under the toolbar, where the open list is now.) */
+    body:has(#ark-aboard > .ark-glass:not(button)) [data-testid="ark-mine-faces"] { display: none; }
 }
 
 /* The Ark's loading screen (lib/ark-loading.ts): the part of the bar the work going on now will fill is a still tint
