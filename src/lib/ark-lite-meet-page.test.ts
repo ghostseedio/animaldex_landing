@@ -6,8 +6,30 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {build} from "esbuild";
-import {chromium, type Browser} from "playwright-core";
 import sharp from "sharp";
+
+type Route = {request(): {url(): string}; fulfill(answer: {status?: number; contentType?: string; body?: string | Buffer; json?: unknown}): Promise<void>};
+type Page = {
+    route(url: string, answer: (route: Route) => Promise<void>): Promise<void>;
+    addInitScript(code: string): Promise<void>;
+    goto(url: string): Promise<unknown>;
+    addScriptTag(tag: {content: string}): Promise<unknown>;
+    addStyleTag(tag: {content: string}): Promise<unknown>;
+    evaluate(code: string): Promise<unknown>;
+    waitForTimeout(ms: number): Promise<void>;
+    waitForFunction(code: string, arg: undefined, options: {timeout: number}): Promise<unknown>;
+    screenshot(): Promise<Buffer>;
+    close(): Promise<void>;
+};
+type Browser = {newContext(options: {viewport: {width: number; height: number}; reducedMotion: "reduce" | "no-preference"}): Promise<{newPage(): Promise<Page>}>; close(): Promise<void>};
+type Playwright = {chromium: {launch(options: {channel: string; headless: boolean; args: string[]}): Promise<Browser>}};
+
+/** playwright-core by its name, not its types: those bring in zod's, which this project's TypeScript cannot read. */
+async function chromium(): Promise<Playwright["chromium"]> {
+    const name = "playwright-core";
+    const loaded = await import(name) as Playwright & {default?: Playwright};
+    return (loaded.chromium ? loaded : loaded.default!).chromium;
+}
 
 /** A box as long as a fish, as a model file. */
 function boxModel(): Buffer {
@@ -82,14 +104,16 @@ window.meet = () => lite.arrive({animal, name: "Pip", modelBase: "http://ark.tes
 }});
 `;
 
-async function openPage(browser: Browser, code: string, models: "come" | "none", reducedMotion: "reduce" | "no-preference") {
+async function openPage(browser: Browser, code: string, models: "come" | "none" | "stall first", reducedMotion: "reduce" | "no-preference") {
     const page = await (await browser.newContext({viewport: {width: 402, height: 874}, reducedMotion})).newPage();
     const model = boxModel();
+    let stalls = models === "stall first" ? 1 : 0;
     await page.route("http://ark.test/**", async (route) => {
         const at = new URL(route.request().url()).pathname;
         if (at === "/") return route.fulfill({contentType: "text/html", body: '<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"></body>'});
-        if (models === "come" && at === "/models/manifest.json") return route.fulfill({json: {models: {"blue-tang": "1"}}});
-        if (models === "come" && at.endsWith("/1.near.glb")) return route.fulfill({contentType: "model/gltf-binary", body: model});
+        if (at.endsWith("/1.near.glb") && stalls-- > 0) return; // (Never answered, and never refused.)
+        if (models !== "none" && at === "/models/manifest.json") return route.fulfill({json: {models: {"blue-tang": "1"}}});
+        if (models !== "none" && at.endsWith("/1.near.glb")) return route.fulfill({contentType: "model/gltf-binary", body: model});
         return route.fulfill({status: 404, body: ""});
     });
     await page.addInitScript("window.__arkClockSyncOff = true; window.process = {env: {}};");
@@ -103,7 +127,7 @@ const listSeen = "document.querySelector('#list').checkVisibility({visibilityPro
 test("a first meeting is one whole picture before it says it has started, with nothing else on the page", {timeout: 180_000}, async (t) => {
     let browser: Browser;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
+        browser = await (await chromium()).launch({channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
     } catch (error) {
         // (GitHub's machines have Chrome: there it is never passed over.)
         if (process.env.CI) throw error;
@@ -136,6 +160,12 @@ test("a first meeting is one whole picture before it says it has started, with n
             assert.equal(await page.evaluate(listSeen), false);
             await page.close();
         }
+        // A download that stalls (a phone going from Wi-Fi to its own signal) is given up on and asked for again.
+        const stalled = await openPage(browser, code, "stall first", "no-preference");
+        await stalled.evaluate("window.meet();");
+        await stalled.waitForFunction("window.states.length > 0", undefined, {timeout: 60_000});
+        assert.equal(((await stalled.evaluate("window.states")) as Array<{state: string}>)[0].state, "started");
+        await stalled.close();
         // An animal there is no model of: the app keeps its photo, and Lite is there again.
         const page = await openPage(browser, code, "none", "no-preference");
         await page.route("http://ark.test/models/manifest.json", (route) => route.fulfill({json: {models: {}}}));

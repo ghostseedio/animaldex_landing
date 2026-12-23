@@ -55,7 +55,7 @@ export type LiteStageOptions = {
      * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it. The app lifts its photo off it, so
      * all of it is one opaque picture, drawn with the animal: never the animal alone, over whatever the page has beneath.
      */
-    meet?: {place: string | null; picture?: Promise<HTMLImageElement | null>; horizon?: number; heading?: number};
+    meet?: {place: string | null; picture?: Promise<HTMLImageElement | null>; horizon?: number; heading?: number; tryMs?: number};
     /** It can never be shown here (no model, a kind that stands still): nothing to try again. `told("none")` follows. */
     refused?: () => void;
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
@@ -69,6 +69,8 @@ export const LITE_STAGE_CALM = 0.5;
 /** It is open for real, and the host may be told so, once this much of it is on the screen (px); not within this long (s): it never was. */
 export const LITE_STAGE_SEEN = 40;
 const LITE_STAGE_OPENS = 2;
+/** A first meeting on the screen this long (s) without being all there is tried again. */
+const MEET_WHOLE_WAIT = 6;
 /**
  * The stage's picture: `clear` px of it below what the app draws over the page's top (`top`, the safe area and its bar), which
  * its sky runs on under. From the window's own height: `vh` is 0 in some of Android's web views. Never 0 itself.
@@ -463,6 +465,10 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     }, 100);
     undo.push(() => clearInterval(watch));
 
+    // (A first meeting has no such limit to its wait, but each try at it has: the next may go better.)
+    const stalled = options.meet?.tryMs ? setTimeout(() => end(), options.meet.tryMs) : undefined;
+    undo.push(() => clearTimeout(stalled));
+
     loaded.then(
         ([near, rig]) => {
             if (disposed) {
@@ -474,6 +480,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             // Made ready at once, hidden or not: its programs compile off the page's thread, and it is drawn once before it is shown.
             prepare(near, rig)
                 .then((go) => {
+                    clearTimeout(stalled);
                     if (go && !disposed) ready = go;
                     else end();
                 })
@@ -703,7 +710,9 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         let drawnThere = 0;
         const allThere = (): boolean => {
             const rect = canvas.getBoundingClientRect();
-            const sees = canvas.checkVisibility?.({opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true}) ?? true;
+            // (Each option by its older name too: a browser passes over the ones it does not know.)
+            const look = canvas as {checkVisibility?: (options: Record<string, boolean>) => boolean};
+            const sees = look.checkVisibility?.({opacityProperty: true, checkOpacity: true, visibilityProperty: true, checkVisibilityCSS: true, contentVisibilityAuto: true}) ?? true;
             return sees && rect.top <= 1 && rect.bottom >= window.innerHeight - 1 && canvas.width > 0 && !renderer.getContext().isContextLost();
         };
         const sight = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((rows) => (seen = rows[rows.length - 1].isIntersecting));
@@ -732,7 +741,11 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                     draw(0, 0);
                     // (Nor before two of its frames have been shown whole.)
                     drawnThere = allThere() ? drawnThere + 1 : 0;
-                    if (drawnThere < 3) return;
+                    if (drawnThere < 3) {
+                        // (Its canvas lost, or not all of it on the screen: put up again from new.)
+                        if (opening > MEET_WHOLE_WAIT) end();
+                        return;
+                    }
                 }
                 opened = true;
                 tell("started");

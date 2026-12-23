@@ -14,7 +14,7 @@
  */
 
 import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
-import {meetPicture, meetPlace, meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
+import {meetPicture, meetPlace, meetRetryMs, meetTryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -1014,7 +1014,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     modelBase,
                     reducedMotion,
                     covered,
-                    meet: meet && picture ? {place, picture} : undefined,
+                    meet: meet && picture ? {place, picture, tryMs: meetTryMs(go)} : undefined,
                     visible: () => shown && visible() && document.visibilityState === "visible",
                     busy: () => scroll.scrollTop > 40 || openKind !== null || root.querySelector("dialog,[role=dialog]") !== null,
                     open: (element) => {

@@ -45,6 +45,10 @@ export const meetPlace = (zone: string): string | null => (MEET_PLACES.has(zone)
 
 /** Once the animal is ready, its place is waited for this long (ms), the photo still up; then it stands before its plain colours. */
 export const MEET_PICTURE_WAIT = 10_000;
+/** How long one try at a first meeting may take to be ready (ms), after its `go`th from 0: a download that stalls never fails by itself. */
+export function meetTryMs(go: number): number {
+    return Math.min(20_000 * (go + 1), 60_000);
+}
 
 /** Its place's picture, asked for at once and decoded; null when there is none to be had. */
 export function meetPicture(src: string | null): Promise<HTMLImageElement | null> {
