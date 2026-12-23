@@ -2,7 +2,7 @@
 
 import {useEffect, useState} from "react";
 
-export type SurvivalConfig = {flow: boolean; explainerSeen: boolean};
+export type SurvivalConfig = {flow: boolean; economy: boolean; explainerSeen: boolean};
 
 let cached: Promise<SurvivalConfig> | null = null;
 
@@ -10,26 +10,26 @@ let cached: Promise<SurvivalConfig> | null = null;
 export function readSurvivalConfig(): Promise<SurvivalConfig> {
     cached ??= fetch("/api/survival/config", {cache: "no-store", credentials: "same-origin"})
         .then((response) => (response.ok ? response.json() as Promise<Partial<SurvivalConfig>> : null))
-        .then((body) => ({flow: body?.flow === true, explainerSeen: body?.explainerSeen === true}))
+        .then((body) => ({flow: body?.flow === true, economy: body?.economy === true, explainerSeen: body?.explainerSeen === true}))
         .catch(() => {
             cached = null;
-            return {flow: false, explainerSeen: false};
+            return {flow: false, economy: false, explainerSeen: false};
         });
     return cached;
 }
 
-/** Whether `survival_flow` is on for the reader; `ask: false` reads nothing. */
-export function useSurvivalOn(ask: boolean): boolean {
+/** Whether `survival_flow` (or `survival_economy`) is on for the reader; `ask: false` reads nothing. */
+export function useSurvivalOn(ask: boolean, which: "flow" | "economy" = "flow"): boolean {
     const [on, setOn] = useState(false);
     useEffect(() => {
         if (!ask) return;
         let off = false;
         void readSurvivalConfig().then((config) => {
-            if (!off) setOn(config.flow);
+            if (!off) setOn(config[which]);
         });
         return () => {
             off = true;
         };
-    }, [ask]);
+    }, [ask, which]);
     return ask && on;
 }

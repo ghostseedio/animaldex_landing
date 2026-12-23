@@ -11,6 +11,8 @@ import React, {useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
+import {useSurvivalOn} from "@/components/survival/survival-config";
+import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {survivalWords, type SurvivalWords} from "@/lib/survival-words";
 
@@ -29,13 +31,35 @@ export type SurvivalPanelProps = {
     onChanged: () => void;
     /** When the capture was made (ISO): after 15 minutes boarding, the line stops promising minutes. */
     since?: string | null;
+    /** "What helps": open its Trial, and the card's hearts. Without them the button opens the card. */
+    onTrial?: (() => void) | null;
+    onHeart?: (() => void) | null;
+    /** Whether Credits are earned yet (`survival_economy`): off hides the Credits band. Read from the config when not given. */
+    economy?: boolean;
 };
 
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300";
-const PRIMARY = `inline-flex min-h-12 items-center justify-center rounded-full bg-primary-400 px-5 text-base font-black text-black transition-colors hover:bg-primary-300 disabled:opacity-50 ${FOCUS}`;
-const SECOND = `inline-flex min-h-10 items-center justify-center rounded-full border border-white/20 px-4 text-sm font-bold text-white transition-colors hover:border-primary-400 disabled:opacity-50 ${FOCUS}`;
-const LABEL = "text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/50";
+const BAND = `flex min-h-14 w-full items-center justify-center gap-2 px-5 text-base font-black transition-colors disabled:opacity-50 ${FOCUS}`;
+const PRIMARY = `${BAND} bg-primary-400 text-black hover:bg-primary-300`;
+const SECOND = `${BAND} bg-white/[0.08] text-white hover:bg-white/[0.14]`;
+const LABEL = "text-[13px] font-bold text-white/55";
+/** The chance as a word, its colour and how much of the bar it fills (as iOS). */
+const CHANCE = {safe: {text: "text-primary-300", bar: "bg-primary-400", width: "100%"}, at_risk: {text: "text-[#ffd400]", bar: "bg-[#ffd400]", width: "55%"}, in_danger: {text: "text-[#ff4d4d]", bar: "bg-[#ff4d4d]", width: "22%"}} as const;
+const STAT_ORDER = ["dominance", "speed", "size", "intelligence", "rarity"] as const;
+const STAT_COLOUR = {dominance: "#ff4550", speed: "#ffd400", size: "#d62ff0", intelligence: "#3fd2ff", rarity: "#ff9231"} as const;
+const HELP_ICON = {
+    trial: <path d="M5 21V4m0 1c4-3 8 3 14 0v9c-6 3-10-3-14 0" />,
+    heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+    order: <path d="M4 10v4h3l9 5V5l-9 5H4zm15-1.5a5 5 0 0 1 0 7M8 14l1.5 6" />,
+    move: <path d="M5 12h14m-6-6 6 6-6 6" />
+} as const;
+
+function Art({slug, size, grey = false}: {slug: string | null; size: string; grey?: boolean}) {
+    if (!slug) return null;
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={getSpeciesArtworkUrl(slug)} alt="" className={`${size} shrink-0 rounded-full bg-white/[0.06] object-contain p-1.5 ring-1 ring-white/15 ${grey ? "opacity-70 grayscale" : ""}`} />;
+}
 
 export function SurvivalHearts({hearts, max, label}: {hearts: number; max: number; label: string}) {
     return (
@@ -51,8 +75,9 @@ export function SurvivalHearts({hearts, max, label}: {hearts: number; max: numbe
 
 type Write = "release" | "wild" | "home" | "heart";
 
-export default function SurvivalPanel({card, captureId, animalId, name, slug, locale, variant, onTalk = null, onChanged, since = null}: SurvivalPanelProps) {
+export default function SurvivalPanel({card, captureId, animalId, name, slug, locale, variant, onTalk = null, onChanged, since = null, onTrial = null, onHeart = null, economy}: SurvivalPanelProps) {
     const words = survivalWords(locale);
+    const configEconomy = useSurvivalOn(economy === undefined, "economy");
     const [asking, setAsking] = useState<"release" | "wild" | null>(null);
     const [price, setPrice] = useState(0);
     const [busy, setBusy] = useState(false);
@@ -117,15 +142,22 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             .catch(() => undefined);
     };
 
-    const shell = compact ? "font-sans text-white" : "border-b border-white/[0.08] px-5 py-4 font-sans text-white";
+    const shell = compact ? "font-sans text-white" : "divide-y divide-black/60 border-y border-white/[0.08] bg-[#111714] font-sans text-white";
+    const pad = compact ? "py-2" : "px-5 py-4";
+    // Talk stays at the foot: fixed above the tab bar on a phone's card, stuck to the foot of the Ark panel's scroll.
+    const talkDock = compact ? "sticky bottom-0 bg-canvas-950 pt-1" : "fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 lg:static";
+    const talkClass = `${PRIMARY} ${compact ? "!min-h-11 rounded-full" : ""}`;
+    const talk = onTalk
+        ? <button type="button" onClick={onTalk} className={talkClass} data-testid="survival-talk">{words.talk}</button>
+        : slug ? <Link href={`/talk/${slug}`} className={talkClass} data-testid="survival-talk">{words.talk}</Link> : null;
 
     if (boarding) {
         if (closed) return null;
-        return <Boarding card={card} words={words} since={since} shell={shell} onClose={compact ? null : () => setClosed(true)} />;
+        return <Boarding card={card} words={words} since={since} shell={shell} pad={pad} name={name} slug={slug} compact={compact} onClose={compact ? null : () => setClosed(true)} />;
     }
 
     const problemLine = problem ? (
-        <p role="alert" className="mt-2 text-sm font-semibold text-[#ffc9b8]">
+        <p role="alert" className={`${pad} text-sm font-semibold text-[#ffc9b8]`}>
             {problem === "noCredits" ? <Link href="/app/credits#credits" className="underline underline-offset-2">{words.noCredits}</Link> : words.failed}
         </p>
     ) : null;
@@ -140,105 +172,132 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         const revive = card.revive;
         return (
             <section className={shell} data-testid="survival-death" aria-label={words.place.gone}>
-                <p className={LABEL}>{words.place.gone}</p>
-                <h2 className="mt-1 font-display text-xl font-extrabold leading-tight">{cause}</h2>
-                {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/65">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at)} className={SECOND} data-testid="survival-replay">{words.watch}</Link> : null}
-                    {revive ? (
-                        <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run("heart")} data-testid="survival-revive">
-                            {words.useHeart}
-                            {revive.freeHearts > 0 ? null : <span className="ml-2 text-sm font-bold opacity-70">{fill(words.price, {n: revive.credits})}</span>}
-                        </button>
-                    ) : null}
-                    <Link href="/app/capture" className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
+                <div className={`${pad} flex flex-col items-center text-center`}>
+                    {compact ? null : <Art slug={slug} size="h-40 w-40" grey />}
+                    <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight">{name}</h2>
+                    <p className="mt-1 text-base font-semibold">{cause}</p>
+                    {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/60">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 </div>
+                {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
+                {revive ? (
+                    <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run("heart")} data-testid="survival-revive">
+                        {words.useHeart} · {revive.freeHearts > 0 ? words.free : fill(words.price, {n: revive.credits})}
+                    </button>
+                ) : null}
+                <Link href="/app/capture" className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
                 {problemLine}
             </section>
         );
     }
 
     const survival = card.survival;
+    const chance = survival?.level ? CHANCE[survival.level] : null;
     const releaseDays = survivalDaysUntil(card.releaseAt, Date.now());
     const wakes = card.wakesAt ? new Date(card.wakesAt) : null;
     const asleep = card.asleep ? (wakes && !Number.isNaN(wakes.getTime()) ? fill(words.asleepUntil, {time: wakes.toLocaleTimeString(locale, {hour: "numeric", minute: "2-digit"})}) : words.asleep) : null;
-    const talkClass = `${PRIMARY} ${compact ? "min-h-11 flex-1 md:max-w-xs" : "w-full sm:w-auto sm:min-w-[16rem]"}`;
+    const days = [
+        survival?.daysLeft != null ? fill(words.daysLeft, {n: survival.daysLeft}) : null,
+        survival?.daysLived != null ? fill(words.daysLived, {n: survival.daysLived}) : null
+    ].filter(Boolean).join(" · ");
+    const showCredits = (economy ?? configEconomy) && card.earned;
+    const stats = STAT_ORDER.flatMap((key) => card.stats.filter((stat) => stat.key === key));
+    const helpAct = {trial: onTrial, heart: onHeart, order: onTalk, move: onTalk};
     return (
         <section className={shell} data-testid="survival-panel" data-place={card.place} aria-label={name}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="rounded-full bg-white/[0.1] px-2.5 py-1 text-[13px] font-black" data-testid="survival-place">{words.place[card.place]}</span>
-                {survival?.level ? (
-                    <span data-testid="survival-chance" data-level={survival.level} className={`rounded-full px-2.5 py-1 text-[13px] font-black ${survival.level === "safe" ? "bg-primary-400/20 text-primary-200" : survival.level === "at_risk" ? "bg-[#5a461e] text-[#ffe2a8]" : "bg-[#5a241e] text-[#ffc9b8]"}`}>{words.chance[survival.level]}</span>
-                ) : null}
-                {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} max={survival.heartsMax} label={words.hearts} /> : null}
-                {asleep ? <span className="text-[13px] font-semibold text-[#c9d6ff]">{asleep}</span> : null}
-                {!compact && animalId ? <Link href={`/ark?focus=${encodeURIComponent(animalId)}&follow=1`} data-testid="survival-show" className={`ml-auto text-sm font-bold text-primary-300 underline-offset-4 hover:underline ${FOCUS}`}>{words.boarding.show}</Link> : null}
+            <div className={`${pad} flex items-center gap-4`}>
+                {compact ? null : <Art slug={slug} size="h-24 w-24" />}
+                <div className="min-w-0">
+                    {compact ? null : <h2 className="truncate font-display text-2xl font-extrabold leading-tight">{name}</h2>}
+                    <div className={`flex gap-x-3 gap-y-1 ${compact ? "flex-wrap items-center" : "mt-0.5 flex-col items-start"}`}>
+                        <span className="text-sm font-bold text-white/70" data-testid="survival-place">{words.place[card.place]}</span>
+                        {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} max={survival.heartsMax} label={words.hearts} /> : null}
+                        {asleep ? <span className="text-sm text-white/60">{asleep}</span> : null}
+                    </div>
+                </div>
             </div>
 
-            {card.earned && (card.earned.perDay > 0 || card.earned.total > 0) ? (
-                <div className="mt-3" data-testid="survival-credits">
-                    <p className="flex items-baseline gap-x-4">
-                        <span className={LABEL}>{words.credits}</span>
-                        <span className="text-sm text-white/65">{words.today} <b className={`${compact ? "text-base" : "text-2xl"} font-black tabular-nums text-white`}>{survivalCredits(card.earned.today, locale)}</b></span>
-                        <span className="text-sm text-white/65">{words.total} <b className={`${compact ? "text-base" : "text-2xl"} font-black tabular-nums text-white`}>{survivalCredits(card.earned.total, locale)}</b></span>
-                    </p>
-                    {card.earned.reason ? <p className="text-[13px] leading-snug text-white/65">{words.reason[card.earned.reason]}</p> : null}
+            {chance || days || card.danger ? (
+                <div className={pad}>
+                    {chance ? (
+                        <>
+                            <p data-testid="survival-chance" data-level={survival!.level} className={`font-display font-extrabold leading-none ${compact ? "text-2xl" : "text-4xl"} ${chance.text}`}>{words.chance[survival!.level!]}</p>
+                            <span aria-hidden="true" className="mt-2 block h-2.5 overflow-hidden rounded-full bg-white/[0.14]"><span className={`block h-full rounded-full ${chance.bar}`} style={{width: chance.width}} /></span>
+                        </>
+                    ) : null}
+                    {days ? <p className="mt-2 text-sm text-white/85" data-testid="survival-days">{days}</p> : null}
+                    {card.danger ? <p data-testid="survival-danger" className="mt-1 text-sm font-semibold text-white">⚠ {fill(card.danger.near ? words.near : words.far, {animal: card.danger.name})}</p> : null}
                 </div>
-            ) : card.earned?.reason ? (
-                <p className="mt-2 text-[13px] leading-snug text-white/65" data-testid="survival-no-earnings">{words.reason[card.earned.reason]}</p>
             ) : null}
 
-            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-snug text-white/75">
-                {survival?.daysLeft != null ? <span data-testid="survival-days">{fill(words.daysLeft, {n: survival.daysLeft})}</span> : null}
-                {card.danger ? <span data-testid="survival-danger" className="font-semibold text-[#ffc9b8]">{fill(card.danger.near ? words.near : words.far, {animal: card.danger.name})}</span> : null}
-                {card.upkeep ? <span data-testid="survival-upkeep">{fill(words.upkeep, {n: card.upkeep.credits, days: card.upkeep.periodDays})}</span> : null}
-                {card.releaseAt && releaseDays ? <span data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</span> : null}
-            </p>
-            {card.plan ? <p className="mt-1.5 text-[13px] font-semibold leading-snug text-primary-200" data-testid="survival-plan">{card.plan}</p> : null}
-
-            {card.stats.length || card.level !== null ? (
-                <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-white/65" data-testid="survival-stats">
-                    {card.level !== null ? <div className="font-bold text-white">{fill(words.level, {n: card.level})}</div> : null}
-                    {card.stats.map((stat) => (
-                        <div key={stat.key} className="flex gap-1">
-                            <dt>{words.stats[stat.key]}</dt>
-                            <dd className="font-bold tabular-nums text-white">{stat.value}</dd>
-                        </div>
-                    ))}
-                </dl>
-            ) : null}
+            {!compact && animalId ? <Link href={`/ark?focus=${encodeURIComponent(animalId)}&follow=1`} data-testid="survival-show" className={PRIMARY}>{words.boarding.show}</Link> : null}
 
             {card.improve.length ? (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid="survival-helps">
-                    <span className={LABEL}>{words.helps}</span>
-                    {card.improve.map((helpKey) => <span key={helpKey} className="rounded-full border border-white/15 px-2.5 py-1 text-[12.5px] font-semibold">{words.help[helpKey]}</span>)}
+                <div className={pad} data-testid="survival-helps">
+                    <p className={LABEL}>{words.helps}</p>
+                    <div className="mt-2 grid auto-cols-fr grid-flow-col gap-2">
+                        {card.improve.map((key) => {
+                            const face = <><svg viewBox="0 0 24 24" className={`${compact ? "h-5 w-5" : "h-7 w-7"} text-primary-300`} fill={key === "heart" ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{HELP_ICON[key]}</svg><span>{words.help[key]}</span></>;
+                            const tile = `flex flex-col items-center justify-center gap-1.5 bg-white/[0.08] px-2 text-sm font-bold hover:bg-white/[0.14] ${compact ? "py-2" : "py-4"} ${FOCUS}`;
+                            const act = helpAct[key];
+                            return act
+                                ? <button key={key} type="button" onClick={act} className={tile} data-testid={`survival-help-${key}`}>{face}</button>
+                                : <Link key={key} href={key === "order" || key === "move" ? `/talk/${slug ?? ""}` : `/app/capture/${captureId}`} className={tile} data-testid={`survival-help-${key}`}>{face}</Link>;
+                        })}
+                    </div>
                 </div>
             ) : null}
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-                {onTalk
-                    ? <button type="button" onClick={onTalk} className={talkClass} data-testid="survival-talk">{words.talk}</button>
-                    : slug ? <Link href={`/talk/${slug}`} className={talkClass} data-testid="survival-talk">{words.talk}</Link> : null}
-                {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
-                {card.goWild ? <button type="button" className={SECOND} disabled={busy} onClick={() => { setProblem(null); setAsking("wild"); }} data-testid="survival-go-wild">{words.goWild}</button> : null}
-                {card.goHome ? <button type="button" className={SECOND} disabled={busy} onClick={() => void run("home")} data-testid="survival-go-home">{words.goHome}</button> : null}
-            </div>
+            {showCredits ? (
+                <div className={pad} data-testid="survival-credits">
+                    <p className={LABEL}>{words.credits}</p>
+                    <div className="mt-1 flex gap-8">
+                        {([["today", card.earned!.today], ["total", card.earned!.total]] as const).map(([key, value]) => (
+                            <p key={key}><span className={`block font-display font-extrabold tabular-nums ${compact ? "text-xl" : "text-3xl"}`}>{survivalCredits(value, locale)}</span><span className="text-sm text-white/60">{words[key]}</span></p>
+                        ))}
+                    </div>
+                    {card.earned!.reason ? <p className="mt-1 text-sm text-white/60">{words.reason[card.earned!.reason]}</p> : null}
+                </div>
+            ) : null}
+
+            {card.upkeep ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-upkeep">{fill(words.upkeep, {n: card.upkeep.credits, days: card.upkeep.periodDays})}</p> : null}
+            {card.plan ? <p className={`${pad} text-sm font-semibold text-primary-200`} data-testid="survival-plan">{card.plan}</p> : null}
+
+            {stats.length || card.level !== null ? (
+                <div className={pad} data-testid="survival-stats">
+                    {card.level !== null ? <p className={LABEL}>{fill(words.level, {n: card.level})}</p> : null}
+                    <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm">
+                        {stats.map((stat) => (
+                            <React.Fragment key={stat.key}>
+                                <dt className="text-white/65">{words.stats[stat.key]}</dt>
+                                <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-white/[0.14]"><span className="block h-full rounded-full" style={{width: `${Math.min(stat.value, 100)}%`, background: STAT_COLOUR[stat.key]}} /></span>
+                                <dd className="text-right font-bold tabular-nums">{stat.value}</dd>
+                            </React.Fragment>
+                        ))}
+                    </dl>
+                </div>
+            ) : null}
+
+            {card.releaseAt && releaseDays ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
+            {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
+            {card.goWild ? <button type="button" className={SECOND} disabled={busy} onClick={() => { setProblem(null); setAsking("wild"); }} data-testid="survival-go-wild">{words.goWild}</button> : null}
+            {card.goHome ? <button type="button" className={SECOND} disabled={busy} onClick={() => void run("home")} data-testid="survival-go-home">{words.goHome}</button> : null}
             {asking ? (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2" data-testid="survival-confirm">
-                    <p className="w-full text-sm font-semibold text-[#ffe2a8]">{words.goWildConfirm}</p>
+                <div data-testid="survival-confirm">
+                    <p className={`${pad} text-sm font-semibold text-[#ffe2a8]`}>{words.goWildConfirm}</p>
                     <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run(asking)} data-testid="survival-confirm-yes">
                         {asking === "release" ? words.releaseNow : words.goWild}
-                        {asking === "release" && price > 0 ? <span className="ml-2 text-sm font-bold opacity-70">{fill(words.price, {n: price})}</span> : null}
+                        {asking === "release" && price > 0 ? ` · ${fill(words.price, {n: price})}` : ""}
                     </button>
                     <button type="button" className={SECOND} disabled={busy} onClick={() => setAsking(null)}>{words.cancel}</button>
                 </div>
             ) : null}
             {problemLine}
+            {talk ? <div className={talkDock}>{talk}</div> : null}
         </section>
     );
 }
 
-function Boarding({card, words, since, shell, onClose}: {card: SurvivalCard; words: SurvivalWords; since: string | null; shell: string; onClose: (() => void) | null}) {
+function Boarding({card, words, since, shell, pad, name, slug, compact, onClose}: {card: SurvivalCard; words: SurvivalWords; since: string | null; shell: string; pad: string; name: string; slug: string | null; compact: boolean; onClose: (() => void) | null}) {
     const step = card.boarding?.step ?? "boarding";
     const done = survivalStepsDone(step);
     const [now, setNow] = useState<number | null>(null);
@@ -258,18 +317,27 @@ function Boarding({card, words, since, shell, onClose}: {card: SurvivalCard; wor
     const labels = [words.boarding.found, words.boarding.boarding, words.boarding.aboard];
     return (
         <section className={shell} data-testid="survival-boarding" data-step={step} aria-label={words.place.boarding}>
-            <ol className="grid grid-cols-3 gap-1">
-                {labels.map((label, index) => (
-                    <li key={label} aria-current={index === done - 1 ? "step" : undefined}>
-                        <span aria-hidden="true" className={`block h-1.5 rounded-full ${index < done ? "bg-primary-400" : "bg-white/15"} ${index === done - 1 && step !== "cannot" ? "motion-safe:animate-pulse" : ""}`} />
-                        <span className={`mt-1 block text-[12px] font-bold ${index < done ? "text-white" : "text-white/45"}`}>{label}</span>
-                    </li>
-                ))}
-            </ol>
-            <div className="mt-2 flex items-center justify-between gap-3">
-                <p role="status" className="text-sm font-semibold text-white/80">{line}</p>
-                {onClose ? <button type="button" onClick={onClose} className={SECOND}>{words.boarding.close}</button> : null}
+            {compact ? null : (
+                <div className={`${pad} flex flex-col items-center`}>
+                    <Art slug={slug} size="h-36 w-36" />
+                    <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight">{name}</h2>
+                </div>
+            )}
+            <div className={pad}>
+                <div className="relative flex h-12 items-center" aria-hidden="true">
+                    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/15"><span className="block h-full bg-primary-400" style={{width: `${(done - 1) * 50}%`}} /></span>
+                    <span className="absolute -translate-x-1/2" style={{left: `clamp(1.5rem, ${(done - 1) * 50}%, calc(100% - 1.5rem))`}}>
+                        <Art slug={slug} size={`h-12 w-12 !ring-2 !ring-primary-400 ${step === "cannot" ? "" : "motion-safe:animate-pulse"}`} grey={step === "cannot"} />
+                    </span>
+                </div>
+                <ol className="mt-1 grid grid-cols-3 text-[13px] font-bold">
+                    {labels.map((label, index) => (
+                        <li key={label} aria-current={index === done - 1 ? "step" : undefined} className={`${index === 1 ? "text-center" : index === 2 ? "text-right" : ""} ${index < done ? "text-white" : "text-white/45"}`}>{label}</li>
+                    ))}
+                </ol>
+                <p role="status" className="mt-2 text-sm text-white/70">{line}</p>
             </div>
+            {onClose ? <button type="button" onClick={onClose} className={SECOND}>{words.boarding.close}</button> : null}
         </section>
     );
 }

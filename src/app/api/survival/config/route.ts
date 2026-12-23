@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const HEADERS = {"Cache-Control": "private, no-store"} as const;
-const OFF = {flow: false, explainerSeen: false};
+const OFF = {flow: false, economy: false, explainerSeen: false};
 
 async function signedInClient() {
     if (!requestHasSupabaseAuthCookie(cookies().getAll())) return null;
@@ -30,8 +30,8 @@ export async function GET() {
         if (!isMissingArkFunction(error)) console.warn("[survival] survival_config_v1 failed", error.message?.slice(0, 200));
         return NextResponse.json(OFF, {headers: HEADERS});
     }
-    const config = data as {flow?: unknown; explainer_seen?: unknown} | null;
-    return NextResponse.json({flow: config?.flow === true, explainerSeen: config?.explainer_seen === true}, {headers: HEADERS});
+    const config = data as {flow?: unknown; economy?: unknown; explainer_seen?: unknown} | null;
+    return NextResponse.json({flow: config?.flow === true, economy: config?.economy === true, explainerSeen: config?.explainer_seen === true}, {headers: HEADERS});
 }
 
 /** POST: the explainer has been shown to this account (`survival_explainer_seen_v1`). */
