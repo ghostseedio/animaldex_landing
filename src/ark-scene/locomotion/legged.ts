@@ -20,7 +20,7 @@
 
 import {tailPostureLinks} from "@/ark-scene/tail-posture";
 import {Matrix4, Quaternion, Vector3} from "three";
-import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, longLegged, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
+import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, longLegged, MAX_CADENCE, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {newChain, newSpring, stepChain, stepSpring, type Spring, type SpringChain} from "@/ark-scene/locomotion/secondary";
 import {rotateAbout, rotateSubtree, translateSubtree} from "@/ark-scene/locomotion/skeleton";
@@ -136,7 +136,7 @@ export function hash01(a: number, b: number): number {
     return s - Math.floor(s);
 }
 
-function initState(rig: LocoRig): LeggedState {
+export function initState(rig: LocoRig): LeggedState {
     return {
         started: false,
         last: new Vector3(),
@@ -175,7 +175,8 @@ function initState(rig: LocoRig): LeggedState {
 }
 
 /** Where a leg's foot rests under the body now (world): its rest contact through the instance, on the ground. */
-function neutral(rig: LocoRig, legIndex: number, input: LocoInput, out: Vector3): Vector3 {
+function neutral(rig: LocoRig, legIndex: number, input: LocoInput, contacts: readonly Vector3[] | undefined, out: Vector3): Vector3 {
+    if (contacts) return out.copy(contacts[legIndex]).applyMatrix4(input.instance);
     const c = rig.legs[legIndex].contact;
     return out.set(c[0], c[1], c[2]).applyMatrix4(input.instance);
 }
@@ -279,19 +280,36 @@ export function poseLegged(rig: LocoRig, drawn: LocoInput, world: Matrix4[], s: 
     return result;
 }
 
-/** The middle of the body between its fore and hind hips (mesh space): what it turns about. */
-function bodyPivot(rig: LocoRig): {x: number; z: number} {
-    if (!rig.legs.length) return {x: 0, z: 0};
-    let x = 0;
-    let z = 0;
-    for (const leg of rig.legs) {
-        x += leg.hip[0];
-        z += leg.hip[2];
-    }
-    return {x: 0 * x, z: z / rig.legs.length};
+const centres = new WeakMap<LocoRig, {x: number; z: number}>();
+/** The middle of its feet (mesh space, on its midline): what the body turns about, so no foot has further to go than it must. */
+export function bodyPivot(rig: LocoRig): {x: number; z: number} {
+    let at = centres.get(rig);
+    if (!at) centres.set(rig, (at = {x: 0, z: rig.legs.length ? rig.legs.reduce((sum, leg) => sum + leg.contact[2], 0) / rig.legs.length : 0}));
+    return at;
 }
 
-function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: LeggedState): GaitState {
+/** What the feet did this frame, for the body over them (`stepFeet`). */
+export type FeetStep = {dt: number; scale: number; hipM: number; lengthM: number; speed: number; gait: GaitName; spec: (typeof GAITS)[string]; wader: boolean; feet: FootTarget[]};
+/**
+ * How the feet are kept, where it is not the legged driver's own way (`turn.ts`): `contacts`, where each sole rests under
+ * the body now (mesh space; absent: the rest pose's); `tidy`, standing, each foot goes all the way home, turned as the
+ * body is (its clip takes over from there), and never fidgets.
+ */
+export type FeetHow = {contacts?: readonly Vector3[]; tidy?: boolean};
+
+/** The most a planted foot is left turned against the body over it before it is lifted (radians, about 34 degrees). */
+export const STANCE_TWIST = 0.6;
+/** Turning on the spot, the stride's share of a walk's at the same foot speed: feet set down to the side reach less far. */
+export const TURN_STRIDE = 0.7;
+/** Standing, how far from home a foot may stay (hip heights), and `tidy`. */
+const STAND_OFF = 0.2;
+export const TIDY_OFF = 0.04;
+
+/**
+ * The feet for this frame: which are down (locked where they landed), which swing and to where, from how the body moves
+ * and turns over them. Walking, or turning at any pace, they go round in the gait's own foot order; standing, one at a time.
+ */
+export function stepFeet(rig: LocoRig, input: LocoInput, s: LeggedState, how: FeetHow = {}): FeetStep {
     const dt = clamp(input.dt, 0, 0.1);
     const scale = Math.max(input.scale, 1e-6);
     // The gait's length (the hip height; a sprawling leg's reach) in metres.
@@ -300,7 +318,6 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     // Its velocity from the body's middle (the point the body's own turn keeps still), not the instance's origin.
     const pv = bodyPivot(rig);
     const here = tmpV.set(pv.x, 0, pv.z).applyMatrix4(input.instance);
-    inv.copy(input.instance).invert();
     // Velocity (world, horizontal), eased; a jump (a new spot, an act's cut) puts the feet back under the body.
     const jumped = !s.started || here.distanceTo(s.last) > Math.max(lengthM * 4, 2);
     if (jumped) {
@@ -310,7 +327,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         s.phase = input.seed * 7;
         rig.legs.forEach((_, i) => {
             const f = s.feet[i];
-            neutral(rig, i, input, f.at);
+            neutral(rig, i, input, how.contacts, f.at);
             const g = input.ground(f.at.x, f.at.z);
             f.at.y = g.height;
             f.ground = g.height;
@@ -343,8 +360,11 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     // Each hip's own speed over the ground: the body's, plus its turn about its middle (the outside legs of a turn,
     // and every leg of a turn on the spot, travel further). The stride is set by the fastest hip, so no planted foot
     // is left behind beyond its reach.
-    const hipVel = rig.legs.map((leg) => {
-        const r = tmpV2.set(leg.hip[0] - pv.x, 0, leg.hip[2] - pv.z).transformDirection(input.instance).multiplyScalar(Math.hypot(leg.hip[0] - pv.x, leg.hip[2] - pv.z) * scale);
+    // (Where the foot stands under its hip: a sprawled leg's foot, a spider's, goes a good deal further round than its hip.)
+    const hipVel = rig.legs.map((leg, i) => {
+        const x = (how.contacts ? how.contacts[i].x : leg.contact[0]) - pv.x;
+        const z = (how.contacts ? how.contacts[i].z : leg.contact[2]) - pv.z;
+        const r = tmpV2.set(x, 0, z).transformDirection(input.instance).multiplyScalar(Math.hypot(x, z) * scale);
         return {x: s.vel.x + s.turn * r.z, z: s.vel.z - s.turn * r.x};
     });
     // (A long-legged bird turning on the spot is not walking: its feet step round one at a time, below.)
@@ -352,15 +372,21 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     const legSpeed = wader ? speed : hipVel.reduce((m, v) => Math.max(m, Math.hypot(v.x, v.z)), speed);
     s.moving = s.moving ? legSpeed > 0.07 * hipM : legSpeed > 0.14 * hipM;
     s.froude = (speed * speed) / (G * Math.max(hipM, 1e-3));
-    const gait: GaitName = s.moving ? gaitFor(s.ladder, s.froude, s.gait === "stand" ? null : s.gait) : "stand";
+    const picked: GaitName = s.moving ? gaitFor(s.ladder, s.froude, s.gait === "stand" ? null : s.gait) : "stand";
+    // How much of the feet's going is the turn's (1: turning on the spot). A frog that leaps wherever it goes still steps round.
+    const turning = s.moving ? clamp(1 - speed / Math.max(legSpeed, 1e-6), 0, 1) : 0;
+    const gait: GaitName = picked === "hop" && rig.legs.length >= 4 && turning > 0.7 ? "sprawl" : picked;
     s.gait = gait;
     const spec = GAITS[gait] ?? GAITS.walk;
     s.motion += ((s.moving ? 1 : 0) - s.motion) * Math.min(dt * 5, 1);
     if (s.moving) {
         const st = strideFor(legSpeed, hipM, spec, undefined, sweepLimit(rig) * scale);
-        s.stride = st.stride;
-        s.cadence = st.cadence;
         s.duty = st.duty;
+        // Turning on the spot: shorter steps, and as many as keep a planted foot from being twisted under the body (feet
+        // near the middle, a hen's, hardly travel: by distance alone they would turn a third of the way round on the spot).
+        const twistHz = (turning * Math.abs(s.turn) * s.duty) / STANCE_TWIST;
+        s.cadence = Math.min(Math.max(st.cadence / (1 - (1 - TURN_STRIDE) * turning), twistHz), Math.max(MAX_CADENCE, st.cadence));
+        s.stride = s.cadence > 1e-6 ? legSpeed / s.cadence : st.stride;
         s.phase += s.cadence * dt;
         // Footfall offsets ease to the new gait's (the shortest way round the cycle), over about a third of a second.
         rig.legs.forEach((leg, i) => {
@@ -378,7 +404,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     for (let i = 0; i < rig.legs.length; i++) {
         const f = s.feet[i];
         const leg = rig.legs[i];
-        const home = nStand(rig, i, input, tmpV2);
+        const home = nStand(rig, i, input, how.contacts, tmpV2);
         if (s.moving && !f.free) {
             const u = frac(s.phase + s.offsets[i]);
             const stance = u < s.duty;
@@ -387,7 +413,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
             const lifts = Math.floor(s.phase + s.offsets[i] - s.duty);
             if (f.planted && stance && lifts > f.lifts && f.lifts > -1e9) {
                 const cycle = s.cadence > 1e-6 ? 1 / s.cadence : 0;
-                const home2 = nStand(rig, i, input, tmpV2);
+                const home2 = nStand(rig, i, input, how.contacts, tmpV2);
                 f.at.set(home2.x + hipVel[i].x * (s.duty * cycle) / 2, f.at.y, home2.z + hipVel[i].z * (s.duty * cycle) / 2);
                 land(f, input);
             }
@@ -460,15 +486,15 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         for (let pass = 0; pass < most; pass++) {
             if (freeCount() >= most) break;
             let worst = -1;
-            let worstD = 0.2 * hipM;
+            let worstD = (how.tidy ? TIDY_OFF : STAND_OFF) * hipM;
             for (let i = 0; i < rig.legs.length; i++) {
                 const f = s.feet[i];
                 if (f.free || !f.planted) continue;
-                const home = nStand(rig, i, input, tmpV2);
+                const home = nStand(rig, i, input, how.contacts, tmpV2);
                 // (A long-legged bird's planted foot twisted round under the turning body steps too: its feet are
                 // nearly under its pivot, so by distance alone it turned on twisted feet. A turn of WADER_STEP_TURN
                 // counts as a step's distance.)
-                const twist = wader ? Math.abs(wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2) : 0;
+                const twist = wader || how.tidy ? Math.abs(wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2) : 0;
                 const d = Math.hypot(f.at.x - home.x, f.at.z - home.z) + (twist / WADER_STEP_TURN) * 0.3 * hipM;
                 // Urgent: far from under its hip, or out of the leg's reach (a short leg on a rig fitted unevenly).
                 const urgent = d > 0.45 * hipM || s.reachMiss[i] > 0.04 * hipM;
@@ -481,7 +507,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
                 }
             }
             // A fidget now and then (the same moment for every viewer: from the clock and the animal's seed).
-            if (pass === 0) {
+            if (pass === 0 && !how.tidy) {
                 const period = 7 + 9 * hash01(input.seed * 13, 1);
                 const slot = Math.floor((input.clock + input.seed * 97) / period);
                 if (worst < 0 && slot !== s.fidgetSlot) {
@@ -491,8 +517,8 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
             }
             if (worst < 0) break;
             const f = s.feet[worst];
-            const home = nStand(rig, worst, input, tmpV2);
-            const fidget = worstD <= 0.2 * hipM;
+            const home = nStand(rig, worst, input, how.contacts, tmpV2);
+            const fidget = !how.tidy && worstD <= STAND_OFF * hipM;
             const a = hash01(s.fidgetSlot, worst + input.seed) * Math.PI * 2;
             const nudge = fidget ? 0.04 * hipM : 0;
             // Quicker the further it has to go; aimed ahead of the turn.
@@ -512,6 +538,12 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         }
     }
     s.feetOut = feetOut;
+    return {dt, scale, hipM, lengthM, speed, gait, spec, wader, feet: feetOut};
+}
+
+function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: LeggedState): GaitState {
+    const {dt, scale, hipM, lengthM, speed, gait, spec, wader, feet: feetOut} = stepFeet(rig, input, s);
+    inv.copy(input.instance).invert();
 
     // Body: everything below is in mesh space (the instance's frame).
     const motion = s.motion;
