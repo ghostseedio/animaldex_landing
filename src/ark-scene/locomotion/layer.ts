@@ -8,16 +8,18 @@
  */
 
 import {Matrix4, Quaternion, Vector3} from "three";
+import {CLIP_NO_PLANT} from "@/ark-scene/locomotion/clip-plant";
 import {leggedDriver} from "@/ark-scene/locomotion/legged";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {createLivePose, type LivePose} from "@/ark-scene/locomotion/pose-texture";
 import {boneOrder, rowToWorld, skinRow} from "@/ark-scene/locomotion/skeleton";
+import {newTurnWatch, turnDriver, turnsOnClip, type TurnState, type TurnWatch} from "@/ark-scene/locomotion/turn";
 import type {GaitState, LocoDriver, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
 import {animLayer} from "@/ark-scene/anim/layers";
 
 // MARK: Drivers
 
-const drivers: LocoDriver[] = [leggedDriver];
+const drivers: LocoDriver[] = [leggedDriver, turnDriver];
 
 /** Add a driver (L2: flight, swim, legless). Earlier drivers are asked first; `first` puts it before the others. */
 export function registerLocoDriver(driver: LocoDriver, first = true) {
@@ -70,12 +72,7 @@ export function bakedRow(data: Uint16Array, bones: number, a: ClipRows | null, b
 
 // MARK: Feet on the ground under a clip
 
-/** Clips whose feet are not on the ground (or that place the body themselves): no planting. */
-export const CLIP_NO_PLANT: ReadonlySet<string> = new Set([
-    "leap", "takeoff", "land", "flap", "glide", "soar", "bank_l", "bank_r", "hover", "enter_water", "exit_water", "dive", "plunge", "upend", "paddle", "swim", "surface",
-    "slither", "climb", "hang", "perch", "burrow", "emerge", "bound", "drop", "rise", "sleep_hang", "sleep_float", "roll", "wallow", "lie", "lie_down", "get_up", "get_up_fast",
-    "side_down", "side_up", "sleep_side", "sleep_curl", "bask", "dust_bathe", "sleep"
-]);
+export {CLIP_NO_PLANT};
 
 const tA = new Vector3();
 const tB = new Vector3();
@@ -153,9 +150,23 @@ export type LocoAnimal = {
     /** The driver's share against the clip, eased. */
     share: number;
     gait: GaitState | null;
+    /** Whether it turns on the spot over its clip (`turn.ts`). */
+    turn: TurnWatch;
 };
 
-export const newLocoAnimal = (): LocoAnimal => ({driver: null, states: new Map(), share: 0, gait: null});
+export const newLocoAnimal = (): LocoAnimal => ({driver: null, states: new Map(), share: 0, gait: null, turn: newTurnWatch()});
+
+/** Whether it steps round on the spot this frame over a clip of its own: ask once a frame, before `LocoLayer.pose`, and give it as `input.turning`. */
+export function turningOnClip(animal: LocoAnimal, rig: LocoRig, input: LocoInput): boolean {
+    const held = animal.states.get(turnDriver.name)?.state as TurnState | undefined;
+    const on = turnsOnClip(animal.turn, rig, input, held?.settled ?? true);
+    // (A new turn starts from the clip as it is then.)
+    if (!on && animal.share <= 0 && held) animal.states.delete(turnDriver.name);
+    return on;
+}
+
+/** Whether a clip's feet are planted under it (`plantClipFeet`). */
+const plants = (input: LocoInput) => !input.bakedGaits && input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom));
 
 export const LOCO_FADE_SECONDS = 0.25;
 
@@ -209,7 +220,7 @@ export class LocoLayer {
         bakedRow(this.data, rig.bones.length, a, b, fromWeight, this.baked);
         const taking = drivers.find((d) => d.takes(rig, input)) ?? null;
         const dt = Math.min(Math.max(input.dt, 0), 0.1);
-        animal.share = Math.min(Math.max(animal.share + (taking ? dt : -dt) / LOCO_FADE_SECONDS, 0), 1);
+        animal.share = taking?.instant ? 1 : Math.min(Math.max(animal.share + (taking ? dt : -dt) / LOCO_FADE_SECONDS, 0), 1);
         if (taking) animal.driver = taking.name;
         const driver = taking ?? (animal.share > 0 ? drivers.find((d) => d.name === animal.driver) ?? null : null);
         let gait: GaitState | null = null;
@@ -226,6 +237,8 @@ export class LocoLayer {
             const fromRest = (driver.base?.(rig, input) ?? "clip") === "rest";
             if (fromRest) rig.bones.forEach((bone, i) => this.world[i].copy(bone.restWorld));
             else rowToWorld(rig, this.baked, 0, this.world);
+            // (On from where the clip's own planting had its feet.)
+            if (driver.instant && plants(input)) plantClipFeet(rig, input, this.world, this.poles);
             gait = driver.pose(rig, input, this.world, held.state);
             // (Behaviours pass, lane B4.) A driver that poses from the rest pose (the legged gaits) knows nothing of the
             // wings: it left them as the rig rests. A v7 bird rests with its wings part open (its clips fold them), so
@@ -236,7 +249,7 @@ export class LocoLayer {
         }
         if (animal.share < 1) {
             rowToWorld(rig, this.baked, 0, this.world2);
-            if (!input.bakedGaits && input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom))) plantClipFeet(rig, input, this.world2, this.poles);
+            if (plants(input)) plantClipFeet(rig, input, this.world2, this.poles);
             skinRow(rig, this.world2, this.rowB, 0);
         }
         const s = driver ? animal.share : 0;

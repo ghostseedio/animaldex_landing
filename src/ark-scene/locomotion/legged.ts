@@ -21,6 +21,7 @@
 import {tailPostureLinks} from "@/ark-scene/tail-posture";
 import {Matrix4, Quaternion, Vector3} from "three";
 import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, longLegged, MAX_CADENCE, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
+import {holdPivot, newPivotHold, type PivotHold} from "@/ark-scene/locomotion/pivot";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {newChain, newSpring, stepChain, stepSpring, type Spring, type SpringChain} from "@/ark-scene/locomotion/secondary";
 import {rotateAbout, rotateSubtree, translateSubtree} from "@/ark-scene/locomotion/skeleton";
@@ -109,6 +110,8 @@ export type LeggedState = {
     clock: number;
     /** Last frame's feet (world) and whether planted, for the metrics. */
     feetOut: FootTarget[];
+    /** Turning on the spot, how far it is drawn from its place so the middle of its feet stays put. */
+    hold: PivotHold;
     /** How far each planted foot was from its leg's reach last frame (m): a foot that can't be reached steps. */
     reachMiss: number[];
 };
@@ -170,6 +173,7 @@ export function initState(rig: LocoRig): LeggedState {
         motion: 0,
         clock: 0,
         feetOut: [],
+        hold: newPivotHold(),
         reachMiss: rig.legs.map(() => 0)
     };
 }
@@ -267,15 +271,18 @@ export function poseLegged(rig: LocoRig, drawn: LocoInput, world: Matrix4[], s: 
     // pose is turned back into the drawn instance's frame at the end, so it is drawn level. (An act's attitude, a
     // recipe's pitch or roll, stays: `levelled`.)
     const levelled = !drawn.actState || LEVEL_ACTS.has(drawn.actState);
-    const drawnPos = tmpV.setFromMatrixPosition(drawn.instance);
     const scaleNow = Math.max(drawn.scale, 1e-6);
+    const hold = holdPivot(s.hold, drawn, lagPivot, rig.length * scaleNow, rig.legHeight * scaleNow);
+    const drawnPos = tmpV.setFromMatrixPosition(drawn.instance);
+    drawnPos.x += hold.ox;
+    drawnPos.z += hold.oz;
     const level = levelled
         ? new Matrix4().compose(new Vector3(drawnPos.x, drawn.ground(drawnPos.x, drawnPos.z).height - rig.minY * scaleNow, drawnPos.z), new Quaternion().setFromAxisAngle(Y, drawn.yaw), new Vector3(scaleNow, scaleNow, scaleNow))
-        : drawn.instance;
+        : new Matrix4().makeTranslation(hold.ox, 0, hold.oz).multiply(drawn.instance);
     const input: LocoInput = {...drawn, instance: new Matrix4().multiplyMatrices(level, turnLag), yaw: s.bodyYaw};
     const result = poseInBodyFrame(rig, input, world, s);
     // Body frame -> the drawn instance's mesh frame: drawn⁻¹ · level · lag.
-    const back = levelled ? new Matrix4().copy(drawn.instance).invert().multiply(level).multiply(turnLag) : turnLag;
+    const back = new Matrix4().copy(drawn.instance).invert().multiply(level).multiply(turnLag);
     for (const m of world) m.premultiply(back);
     return result;
 }
@@ -292,10 +299,10 @@ export function bodyPivot(rig: LocoRig): {x: number; z: number} {
 export type FeetStep = {dt: number; scale: number; hipM: number; lengthM: number; speed: number; gait: GaitName; spec: (typeof GAITS)[string]; wader: boolean; feet: FootTarget[]};
 /**
  * How the feet are kept, where it is not the legged driver's own way (`turn.ts`): `contacts`, where each sole rests under
- * the body now (mesh space; absent: the rest pose's); `tidy`, standing, each foot goes all the way home, turned as the
+ * the body now (mesh space; absent: the rest pose's), and `pivot` their middle; `tidy`, standing, each foot goes all the way home, turned as the
  * body is (its clip takes over from there), and never fidgets.
  */
-export type FeetHow = {contacts?: readonly Vector3[]; tidy?: boolean};
+export type FeetHow = {contacts?: readonly Vector3[]; pivot?: {x: number; z: number}; tidy?: boolean};
 
 /** The most a planted foot is left turned against the body over it before it is lifted (radians, about 34 degrees). */
 export const STANCE_TWIST = 0.6;
@@ -316,7 +323,7 @@ export function stepFeet(rig: LocoRig, input: LocoInput, s: LeggedState, how: Fe
     const hipM = rig.gaitLength * scale;
     const lengthM = Math.max(rig.length * scale, 1e-4);
     // Its velocity from the body's middle (the point the body's own turn keeps still), not the instance's origin.
-    const pv = bodyPivot(rig);
+    const pv = how.pivot ?? bodyPivot(rig);
     const here = tmpV.set(pv.x, 0, pv.z).applyMatrix4(input.instance);
     // Velocity (world, horizontal), eased; a jump (a new spot, an act's cut) puts the feet back under the body.
     const jumped = !s.started || here.distanceTo(s.last) > Math.max(lengthM * 4, 2);

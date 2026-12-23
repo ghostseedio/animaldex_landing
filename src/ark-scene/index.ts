@@ -133,7 +133,8 @@ const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import {animDebug, anyAnimOn, animOn, animHeld, animBlood, animBurst, clipSetOf, headPointOf, loadAnimSwitches, setAnimClock, setAnimLocator, solveLook} from "@/ark-scene/anim";
 import type {BloodLook} from "@/ark-scene/anim/blood";
-import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigLookChain, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {stepsOnClip} from "@/ark-scene/locomotion/turn";
+import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, locoOn, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigLookChain, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
@@ -8806,7 +8807,12 @@ const walkOf = (slug: string): number => {
         // A jump (a new spot, an act's cut): no stride for it.
         if (moved > 3) moved = 0;
         // gfx (PLACE): a turn on the spot on the ground steps its feet round (`turnSteps`), never a pivot with its feet still.
-        if (grounded && !where.afloat && !where.water && state.last && turnYaw !== null) moved = Math.hypot(moved, turnSteps(where.yaw - turnYaw, dt, entry.length) / Math.max(modelScale, 1e-6));
+        // (A rig that plays its own baked walk stands instead: its feet step round under its idle, `locomotion/turn.ts`. Walked
+        // forward on the spot, they slid round sideways with the body.)
+        if (grounded && !where.afloat && !where.water && state.last && turnYaw !== null) {
+            const round = turnSteps(where.yaw - turnYaw, dt, entry.length) / Math.max(modelScale, 1e-6);
+            if (!(rig.loco && locoOn() && moved < 0.5 * round && stepsOnClip(rig.loco.rig, bakedGaitRig(rig.code)))) moved = Math.hypot(moved, round);
+        }
         state.last = (state.last ?? new Vector3()).copy(rigHere);
         // ARK-ANIM: hops along its way in its own pose (`hop-gait.ts`), for a rig with no clip to move by.
         const hopAlong = () => {

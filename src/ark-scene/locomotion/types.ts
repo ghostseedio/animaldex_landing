@@ -178,6 +178,8 @@ export type LocoInput = {
     clipBake?: ClipBake | null;
     /** BIG-CATS: the rig bakes its own gaits (`rig-clips.ts` bakedGaitRig): no legged driver, no foot planting. */
     bakedGaits?: boolean;
+    /** Turning on the spot on a rig its clips pose (`turn.ts` turnsOnClip): its feet step round under the clip. */
+    turning?: boolean;
     /** ARK-CANOPY: on its canopy route, what its arms hold and reach for (`brachiate.ts`), or null. */
     canopy?: LocoCanopy | null;
     /** Lane SIG-OTHER: its species' tail posture (`tail-posture.ts`) and how socially it signals now (0-1), or null: the tail's own springs alone. */
@@ -237,6 +239,8 @@ export interface LocoDriver {
      * state it is in, for other lanes and the metrics.
      */
     pose(rig: LocoRig, input: LocoInput, world: Matrix4[], state: unknown): GaitState | null;
+    /** It starts from the clip's own frame, its feet held where they are: at its full share from its first frame, no fade in. */
+    readonly instant?: boolean;
     /** The pose it starts from: the baked clip's frame ("clip", the default) or the rest pose ("rest"). */
     base?(rig: LocoRig, input: LocoInput): "clip" | "rest";
 }

@@ -77,9 +77,10 @@ import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark
 import {buildLocoRig, rowToWorld, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
 import {birdYawLimits, capHeadYawRows, isBirdRig, pickBirdShares, spreadBirdRows} from "@/ark-scene/locomotion/bird-neck";
 import {flankOffLegs, isEquid, rigidMuzzle, seatLyingRows, tailOffLegs} from "@/ark-scene/locomotion/skin-fixes";
-import {LocoLayer, newLocoAnimal, type ClipRows, type LocoAnimal} from "@/ark-scene/locomotion/layer";
+import {stepsOnClip} from "@/ark-scene/locomotion/turn";
+import {LocoLayer, newLocoAnimal, turningOnClip, type ClipRows, type LocoAnimal} from "@/ark-scene/locomotion/layer";
 import {liveRowCode} from "@/ark-scene/locomotion/pose-texture";
-import type {GaitState, GroundQuery} from "@/ark-scene/locomotion/types";
+import type {GaitState, GroundQuery, LocoInput} from "@/ark-scene/locomotion/types";
 import {locoGround} from "@/ark-scene/locomotion/ground";
 import {clipBakeOf} from "@/ark-scene/locomotion/flight";
 import {LIE_FOLDS, LIE_FRAMES, LIE_SECONDS, LiePose} from "@/ark-scene/locomotion/lie-pose";
@@ -2158,41 +2159,45 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
     const ownGaits = bakedGaitRig(model.code);
     // C34-ANIM: with a body layer on (`input.anim`), the baked rows come through here too, unplanted and with no driver
     // (as during a fade), so the layers can work on them; with every anim switch off this is unchanged.
-    if (ownGaits && !input.anim && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
+    const loco = (state.loco ??= newLocoAnimal());
+    const ask: LocoInput = {
+        instance: input.instance,
+        scale: input.scale,
+        yaw: input.yaw,
+        dt: input.dt,
+        clock: input.clock,
+        seed: input.seed,
+        ground: input.ground ?? locoGround(),
+        grounded: input.grounded && state.base === "stand" && !state.flying,
+        clipNow: state.now.name,
+        clipFrom: state.from?.name ?? null,
+        clipPhase: state.now.phase,
+        actState: input.actState ?? null,
+        actSpeed: input.actSpeed ?? null,
+        swallow: input.swallow ?? null,
+        airStage: input.airStage ?? null,
+        tail: input.tail ?? null,
+        clipBake: null,
+        bakedGaits: ownGaits,
+        canopy: input.canopy ?? null,
+        limb: input.limb ?? null,
+        trunk: input.trunk ?? null,
+        sidewind: input.sidewind ?? false,
+        anim: input.anim ?? null
+    };
+    // (Turning on the spot, its feet step round under its clip: `locomotion/turn.ts`. Until they are home again.)
+    ask.turning = stepsOnClip(model.loco.rig, ownGaits) && row < model.loco.live.rows && turningOnClip(loco, model.loco.rig, ask);
+    if (ownGaits && !input.anim && !ask.turning && loco.share <= 0 && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
     const b: ClipRows | null = from && state.from ? clipRows(from, state.from.phase) : null;
     const fromWeight = b ? 1 - easeInOutCubic(Math.min(state.fade, 1)) : 0;
-    const loco = (state.loco ??= newLocoAnimal());
     if (row >= model.loco.live.rows) return null;
+    ask.clipBake = clipBakeOf(model.code, now);
     const gait = model.loco.pose(
         loco,
-        {
-            instance: input.instance,
-            scale: input.scale,
-            yaw: input.yaw,
-            dt: input.dt,
-            clock: input.clock,
-            seed: input.seed,
-            ground: input.ground ?? locoGround(),
-            grounded: input.grounded && state.base === "stand" && !state.flying,
-            clipNow: state.now.name,
-            clipFrom: state.from?.name ?? null,
-            clipPhase: state.now.phase,
-            actState: input.actState ?? null,
-            actSpeed: input.actSpeed ?? null,
-            swallow: input.swallow ?? null,
-            airStage: input.airStage ?? null,
-            tail: input.tail ?? null,
-            clipBake: clipBakeOf(model.code, now),
-            bakedGaits: ownGaits,
-            canopy: input.canopy ?? null,
-            limb: input.limb ?? null,
-            trunk: input.trunk ?? null,
-            sidewind: input.sidewind ?? false,
-            anim: input.anim ?? null
-        },
+        ask,
         a,
         b,
         fromWeight,
