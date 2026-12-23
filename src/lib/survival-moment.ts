@@ -1,35 +1,20 @@
 /**
- * The pure rules of the moment's 3D replay (`/ark/moment/<event>`): when it may play in the 3D Ark, and when it stops
- * on its last frame. Everything else (words and icons) is the fallback.
+ * The films of what happened to people's animals (`/ark/moment/<event>`): where they are kept, and which events have one.
+ * They are filmed ahead of time by scripts/ark-death-films/job.mjs. Pure.
  */
 
-/** The replays the 3D Ark can act that are a death or an escape. A fight's row is not one of them. */
-const PLAYS = new Set(["meal", "escaped", "death", "extinct"]);
-/** A replay runs at least this long and never longer (clip seconds). */
-export const MOMENT_MIN_S = 6;
-export const MOMENT_MAX_S = 12;
-/** Kept after the telling moment (the catch, the miss, the body lying): short, so nothing is watched being eaten. */
-export const MOMENT_AFTER_S = 2.5;
+export const DEATH_FILM_BUCKET = "ark-moment-clips";
+/** The kinds of event a card can point at and the films can show. */
+export const DEATH_FILM_KINDS: ReadonlySet<string> = new Set(["eaten", "starved", "swatted", "death_old", "escaped", "wounded", "scuffle", "meal", "injured"]);
+/** How long between looks for a film that is being made (ms): soon at first, then seldom. */
+export const filmLookAgain = (looks: number): number => (looks < 30 ? 15_000 : 60_000);
 
-export function survivalMomentPlays(kind: string): boolean {
-    return PLAYS.has(kind);
-}
+export const isFilmEventId = (id: string): boolean => /^\d{1,18}$/.test(id);
 
-/** Every one of the cast has a model in the set (`manifest.json`): a placeholder figure is never the killer. */
-export function survivalMomentModelled(manifest: unknown, slugs: ReadonlyArray<string | null | undefined>): boolean {
-    const row = manifest as {models?: Record<string, unknown>; fallback?: Record<string, unknown>} | null;
-    if (!row?.models || !slugs.length) return false;
-    return slugs.every((slug) => Boolean(slug && (row.models![slug] || row.fallback?.[slug])));
-}
+export type DeathFilm = {video: string; poster: string};
 
-/** Whether anyone of the cast was really in the picture (the shot's own count, `report().seen`): a third of the act's frames. */
-export function survivalMomentSeen(seen: Record<string, {frames: number; shown: number}>): boolean {
-    return Object.values(seen).some((row) => row.frames > 0 && row.shown / row.frames >= 1 / 3);
-}
-
-/** Whether to stop on this frame: `keyAt` the telling moment, `doneAt` the act's end (clip seconds; null: not yet). */
-export function survivalMomentOver(t: number, keyAt: number | null, doneAt: number | null): boolean {
-    if (t >= MOMENT_MAX_S) return true;
-    const told = keyAt ?? doneAt;
-    return told !== null && t >= Math.max(told + MOMENT_AFTER_S, MOMENT_MIN_S);
+export function deathFilm(supabaseUrl: string | null | undefined, eventId: string): DeathFilm | null {
+    if (!supabaseUrl || !isFilmEventId(eventId)) return null;
+    const stem = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${DEATH_FILM_BUCKET}/deaths/v1/${eventId}`;
+    return {video: `${stem}.mp4`, poster: `${stem}.jpg`};
 }

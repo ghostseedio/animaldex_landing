@@ -66,22 +66,29 @@ test("Ark Lite: the watched animal's own hunts, escapes and fights are picked ou
     assert.deepEqual(arkLiteFeedOf([entry("1"), entry("event:2"), entry("event:1")], who, "hen").map((line) => line.id), ["1", "event:1"]);
 });
 
-test("the moment plays in 3D only with models for everyone, and stops between 6 and 12 seconds", async () => {
-    const {survivalMomentModelled, survivalMomentOver, survivalMomentPlays} = await import("@/lib/survival-moment");
-    assert.equal(survivalMomentPlays("meal"), true);
-    assert.equal(survivalMomentPlays("mated"), false);
-    const manifest = {models: {"red-fox": "a"}, fallback: {hare: "rabbit"}};
-    assert.equal(survivalMomentModelled(manifest, ["red-fox", "hare"]), true);
-    assert.equal(survivalMomentModelled(manifest, ["red-fox", "dodo"]), false);
-    assert.equal(survivalMomentModelled(null, ["red-fox"]), false);
-    assert.equal(survivalMomentOver(5.9, 1, null), false, "never under six seconds");
-    assert.equal(survivalMomentOver(6, 1, null), true);
-    assert.equal(survivalMomentOver(9, 8, null), false, "the catch is seen out");
-    assert.equal(survivalMomentOver(12, null, null), true, "never over twelve");
-    const {survivalMomentSeen} = await import("@/lib/survival-moment");
-    assert.equal(survivalMomentSeen({a: {frames: 90, shown: 60}, b: {frames: 90, shown: 0}}), true);
-    assert.equal(survivalMomentSeen({a: {frames: 90, shown: 3}}), false, "an empty picture is not a replay");
-    assert.equal(survivalMomentSeen({a: {frames: 0, shown: 0}}), false);
+test("the moment's film is kept by event id only, and looked for soon at first, then seldom", async () => {
+    const {deathFilm, filmLookAgain} = await import("@/lib/survival-moment");
+    assert.deepEqual(deathFilm("https://x.supabase.co/", "101"), {
+        video: "https://x.supabase.co/storage/v1/object/public/ark-moment-clips/deaths/v1/101.mp4",
+        poster: "https://x.supabase.co/storage/v1/object/public/ark-moment-clips/deaths/v1/101.jpg"
+    });
+    assert.equal(deathFilm("https://x.supabase.co", "../secret"), null);
+    assert.equal(deathFilm(null, "101"), null);
+    assert.ok(filmLookAgain(0) < filmLookAgain(100));
+});
+
+test("a bite it survived is told as an escape, and a lost fight as the contest with its winner first", async () => {
+    const {survivalFight, survivalReplayRows} = await import("@/lib/survival-replay");
+    const at = "2026-12-23T06:00:00Z", a = {id: "a", name: "Hare"}, b = {id: "b", name: "Red Fox"};
+    const one = (row: object) => survivalReplayRows([row], "5")[0] as {kind: string; animal: {id: string}; other: {id: string}};
+    assert.equal(one({id: 5, kind: "wounded", at, animal: a, other: b}).kind, "escaped");
+    assert.deepEqual([one({id: 5, kind: "injured", at, animal: a, other: b})].map((r) => [r.kind, r.animal.id, r.other.id])[0], ["contest", "b", "a"]);
+    assert.equal(one({id: 5, kind: "scuffle", at, animal: a, other: b, payload: {fight: {winner: "a"}}}).animal.id, "a");
+    assert.equal(one({id: 5, kind: "scuffle", at, animal: a, other: b}).kind, "scuffle");
+    assert.equal(one({id: 5, kind: "eaten", at, animal: a, other: b}).kind, "eaten");
+    assert.deepEqual(survivalFight([{id: 5, kind: "eaten", at, animal: a, other: b, payload: {fight: {}}}], "5"), {winner: "Red Fox", loser: "Hare", died: true});
+    assert.deepEqual(survivalFight([{id: 5, kind: "injured", at, animal: a, other: b}], "5"), {winner: "Red Fox", loser: "Hare", died: false});
+    assert.equal(survivalFight([{id: 5, kind: "eaten", at, animal: a, other: b}], "5"), null);
 });
 
 test("what happened: a save is said, by the Trials or by the order; a death says the level only when it could have helped", () => {

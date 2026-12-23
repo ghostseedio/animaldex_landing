@@ -18,6 +18,7 @@
  * The world is chosen by the page before this script (`__ARK_WORLD__ = "v2"`, as `runtime/measure-world.ts` does).
  */
 
+import {swatActs} from "@/ark-scene/live/bite-lines";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import {createArkDirector, type ArkDirector} from "@/ark-scene/director";
 import {eats} from "@/ark-scene/food-links";
@@ -327,6 +328,9 @@ async function main() {
             const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
             if (!scene) return g;
             const ray = new Raycaster(new Vector3(x, (g ?? 0) + 300, z), new Vector3(0, -1, 0), 0, 700);
+            // (A lamp's glow or a firefly is a sprite: three.js cannot test one against a ray without the camera.)
+            const lens = (window as unknown as {__arkDebug?: {camera?: import("three").Camera}}).__arkDebug?.camera;
+            if (lens) ray.camera = lens;
             const named = (o: Object3D | null): boolean => { for (let q = o, k = 0; q && k < 3; q = q.parent, k++) if (/^(ground|ark-ground|terrain)/i.test(q.name)) return true; return false; };
             // (12-12 iguana shore: the beach and its rock shelves are not named ground, and the eye went under them (their
             // white undersides on screen). Any drawn, opaque, upward-facing surface counts, the highest one; animals,
@@ -365,6 +369,11 @@ async function main() {
             cam.updateProjectionMatrix();
             return cam.fov;
         },
+        /** DEATH-FILM: the prepared bite ends in its host's blow, as these `swatted` rows say (the live log's own feed). */
+        swatted: (rows: unknown[]) => {
+            handle.clearLiveActs?.();
+            handle.addSwats?.(swatActs(rows, 0).map((swat) => ({...swat, near: true})));
+        },
         /** The cast now: each member's role, where it is, its heading, size, act and whether it is drawn. */
         cast: () => (current ? current.cast.map((member) => {
             const at = handle.locate(member.record.id);
@@ -387,6 +396,8 @@ async function main() {
             // views the engine finds clear, in order, until one is wholly clear: the rest are not needed.)
             const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
             const ray = new Raycaster();
+            const lens = (window as unknown as {__arkDebug?: {camera?: import("three").Camera}}).__arkDebug?.camera;
+            if (lens) ray.camera = lens;
             const animal = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (q.userData?.arkAnimal || q.userData?.arkPlanarTwin || q.userData?.arkContactTwin) return true; return false; };  // (twins: the layers' planar / contact bodies straight under the scene)
             const solidHit = (e: {x: number; y: number; z: number}): string => {
                 if (!scene) return "";

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The death films' job (scripts/ark-death-films/job.sh, copied to ~/AnimalDex-work/death-films/): a look every 5 minutes.
+     launchd never starts a second pass while one runs. Stop: launchctl bootout gui/$(id -u)/app.animaldex.ark-death-films -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>app.animaldex.ark-death-films</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/lennybeadle/AnimalDex-work/death-films/job.sh</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>300</integer>
+    <key>ProcessType</key>
+    <string>Standard</string>
+    <key>LowPriorityIO</key>
+    <true/>
+    <key>Nice</key>
+    <integer>10</integer>
+    <key>StandardOutPath</key>
+    <string>/Users/lennybeadle/AnimalDex-work/death-films/launchd.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/lennybeadle/AnimalDex-work/death-films/launchd.err.log</string>
+</dict>
+</plist>

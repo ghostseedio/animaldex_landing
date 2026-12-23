@@ -30,7 +30,7 @@ const slugOf = (a: Animal | null | undefined) => (a && typeof a.model_slug === "
 const speciesOf = (a: Animal) => (typeof a.species_profile_id === "string" && a.species_profile_id ? a.species_profile_id : `slug:${String(a.model_slug ?? "")}`);
 
 /** A bite as the scene acts it: the mosquito and its host, and the act's start on the shared clock (epoch s). */
-export type BiteRecord = {key: string; mosquito: string; host: string; mosquitoSlug: string | null; hostSlug: string | null; t0: number; /** The bite's own moment (epoch s, the row's `t`), when it says. */ moment?: number | null};
+export type BiteRecord = {key: string; mosquito: string; host: string; mosquitoSlug: string | null; hostSlug: string | null; t0: number; /** The bite's own moment (epoch s, the row's `t`), when it says. */ moment?: number | null; /** A film of the record: she starts close to her host. */ near?: boolean};
 
 /**
  * SWATTING (ANIMATIONS' `swatted` record, AnimalDex migration 20270117190000, switch `swatting`): a biting female killed

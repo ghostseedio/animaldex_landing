@@ -372,8 +372,10 @@ export class LiveBites<E> {
             const acting = new Map<E, string>();
             if (m && host) {
                 if (!x.plan) {
-                    const pm = h.at(m, x.rec.t0);
+                    let pm = h.at(m, x.rec.t0);
                     const ph = h.at(host, x.rec.t0);
+                    // (A film of the record: she comes from close by, since that she reached this host is the record's.)
+                    if (x.rec.near && pm && ph && Math.hypot(pm.x - ph.x, pm.z - ph.z) > 12) pm = {...pm, x: ph.x + 5, y: ph.y + 1.5, z: ph.z + 3};
                     // (The two far apart on their days (another island): the line says it, nothing is acted.)
                     if (!pm || !ph || Math.hypot(pm.x - ph.x, pm.z - ph.z) > 60) {
                         x.over = true;
