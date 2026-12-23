@@ -1474,7 +1474,8 @@ window.AnimalDexArkStart = function () {
       tell(answer);
       return;
     }
-    if (message.type === "ark:select") { liteOn = message.id || null; watched = null; if (lite && lite.select) lite.select(liteOn); if (watching) liteWatch(); }
+    if (message.type === "ark:select") { liteOn = message.id || null; if (lite && lite.select) lite.select(liteOn); }
+    if (message.type === "ark:select") { watched = null; if (watching) liteWatch(); }
     if (message.type === "ark:activity") { activity(); return; }
     if (message.type === "ark:watch") { watched = message.animal || null; watch(message.on !== false); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }

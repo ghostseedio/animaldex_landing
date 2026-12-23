@@ -21,7 +21,7 @@ import {FakeClock, FakeEngine, GridTerrain, TEST_KEY, settle} from "@/lib/ark-co
 const ID = "00000000-0000-4000-8000-0000000000c1";
 const USER = "00000000-0000-4000-8000-00000000000a";
 
-const plan = (p: Partial<OrderPlan> & Pick<OrderPlan, "kind" | "act">): OrderPlan => ({asked: 1, count: 1, give_up_at: null, ...p});
+const plan = (p: Partial<OrderPlan> & Pick<OrderPlan, "kind" | "act">): OrderPlan => ({asked: 1, count: 1, give_up_at: null, ...p}) as OrderPlan;
 
 type Kind = {slug: string; area: "zoo" | "farm" | "house"; enclosure: string | null; at: {x: number; z: number}; box: [number, number, number, number]};
 const ZOO: Kind = {slug: "meerkat", area: "zoo", enclosure: "big_cat-1", at: {x: -7.5, z: 32.5}, box: [-10, -5, 30, 35]};

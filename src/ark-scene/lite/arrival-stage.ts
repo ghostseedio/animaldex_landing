@@ -584,7 +584,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             // (While it was quiet the page may have changed under it: the picture is to that already, the camera not yet.)
             if (!measure() && framed === [width, above, height].join()) return;
             frameUp();
-            if (!opened) plan = options.act ? acted(wayIn() ?? plan) : wayIn() ?? plan;
+            if (!opened) plan = options.act ? acted((wayIn() ?? plan)!) : wayIn() ?? plan;
             renderer.setSize(width, whole, false);
             setOut();
         };
