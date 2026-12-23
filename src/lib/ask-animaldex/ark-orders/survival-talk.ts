@@ -34,6 +34,8 @@ export type SurvivalTalk = {
   near: Array<{ name: string; n: number }>;
   friends: Array<{ animalId: string; name: string }>;
   plan: { words: string; acts: PlanItem[] } | null;
+  /// The last thing the engine recorded happening to it. `trials`: their Trials are why it went its way.
+  last?: { kind: string; other: string; at: string; trials: boolean } | null;
 };
 
 /// The model's words for a standing act.
@@ -62,11 +64,29 @@ export async function loadSurvivalTalk(admin: SurvivalTalkAdmin, params: { userI
       near: list(d.near).flatMap((x) => (typeof x?.name === "string" ? [{ name: x.name, n: Number(x.n) || 1 }] : [])),
       friends: list(d.friends).flatMap((x) => (typeof x?.animal_id === "string" && typeof x.name === "string" ? [{ animalId: x.animal_id, name: x.name }] : [])),
       plan: plan && Array.isArray(plan.acts) ? { words: String(plan.words ?? ""), acts: plan.acts as PlanItem[] } : null,
+      last: lastOf(d.last),
     };
   } catch {
     return null;
   }
 }
+
+/// Only "saved" is passed on: what would have changed a loss is never said in the animal's voice (no blame).
+function lastOf(raw: unknown): SurvivalTalk["last"] {
+  const e = raw as { kind?: unknown; other?: { name?: unknown } | null; at?: unknown; effect?: unknown } | null | undefined;
+  if (!e || typeof e.kind !== "string" || typeof e.other?.name !== "string") return null;
+  return { kind: e.kind, other: e.other.name, at: String(e.at ?? ""), trials: e.effect === "saved" };
+}
+
+const HAPPENED: Record<string, (other: string) => string> = {
+  escaped: (o) => `you got away from a ${o}`,
+  bitten: (o) => `a ${o} bit you and you got away`,
+  caught: (o) => `you caught a ${o}`,
+  missed: (o) => `a ${o} got away from you`,
+  bit: (o) => `you bit a ${o} and it got away`,
+  won: (o) => `you won a fight with a ${o}`,
+  lost: (o) => `you lost a fight with a ${o}`,
+};
 
 /// A standing act in plain words, for the prompt (kinds are not named back: the stored words say them).
 function described(item: PlanItem): string {
@@ -292,6 +312,9 @@ export function survivalFactLines(talk: SurvivalTalk): string[] {
     your_standing_plan: talk.plan?.words,
     animals_near_you: talk.near.length ? talk.near.map((x) => (x.n > 1 ? `${x.name} x${x.n}` : x.name)) : "none you know of",
     your_friends: talk.friends.length ? talk.friends.map((f) => f.name) : undefined,
+    the_last_thing_that_happened: talk.last && HAPPENED[talk.last.kind]
+      ? { what: HAPPENED[talk.last.kind](talk.last.other), when: talk.last.at, their_trials_with_you_are_why: talk.last.trials || undefined }
+      : undefined,
   };
   return [
     `ark_now — your real present on the Ark, as data: ${JSON.stringify(data)}. When they ask how you are, what you have done or who is ` +
