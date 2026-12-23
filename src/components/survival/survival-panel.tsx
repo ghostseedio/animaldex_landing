@@ -280,7 +280,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 </div>
             ) : null}
 
-            {!card.releaseAt && card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
+            {card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
             {card.releaseAt && releaseDays ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
             {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
             {card.goWild ? <button type="button" className={SECOND} disabled={busy} onClick={() => { setProblem(null); setAsking("wild"); }} data-testid="survival-go-wild">{words.goWild}</button> : null}
