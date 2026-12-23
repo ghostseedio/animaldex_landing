@@ -10,8 +10,8 @@
 const MANY_LOOKS: ReadonlySet<string> = new Set([
     "domestic-dog", "domestic-cat", "cow", "domestic-rabbit", "domestic-sheep", "domestic-pig", "domestic-goat",
     "domestic-chicken", "domestic-duck", "siamese-fighting-fish", "guppy", "koi",
-    "horse", "domestic-horse", "donkey", "llama", "alpaca", "guinea-pig", "domestic-guinea-pig", "golden-hamster", "syrian-hamster",
-    "budgerigar", "domestic-pigeon", "domestic-goose", "human"
+    "domestic-horse", "domestic-donkey", "alpaca", "llama", "guinea-pig", "golden-hamster", "goldfish",
+    "budgerigar", "domestic-canary", "domestic-pigeon", "domestic-goose", "human"
 ]);
 
 /** Whether the model an animal wears can be taken for the one in its photo. */
