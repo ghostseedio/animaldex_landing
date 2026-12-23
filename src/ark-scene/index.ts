@@ -1367,6 +1367,42 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         void prepareReadPlaces([animal]).then(done, () => done(false));
         return undefined;
     };
+    /**
+     * ARK-SMOOTH: a lay-out's stand-ins (the cast's, a meal's prey) as `placeAll(own, true)` places them. Until the page's
+     * map points are built, the wild island's are placed in the places worker, the same list by the same code: placing even
+     * one on the page built the points, one task of 2 s on a desktop (9 s at a phone's speed), at a tier change while the
+     * Ark was loading or at its first hunt. Meanwhile one already standing keeps its place and a new one comes with the
+     * answer (the lay-out leaves out an animal with no place). A failed worker: placed here, as before.
+     */
+    let standInList: {key: string; state: "coming" | "in" | "failed"; places: Map<string, Placement>} | null = null;
+    const layStandIns = (own: ArkAnimal[]): Map<string, Placement> => {
+        const isl = island;
+        const wild = isl ? own.filter((animal) => !isl.has(animal)) : own;
+        if (!wild.length || options.recording || typeof Worker === "undefined" || mapPointsBuilt()) return placeAll(own, true);
+        const key = JSON.stringify(wild);
+        if (standInList?.key !== key) {
+            const job: NonNullable<typeof standInList> = {key, state: "coming", places: new Map()};
+            standInList = job;
+            const done = (ok: boolean) => {
+                if (disposed || standInList !== job) return;
+                // (The worker's answer, primed for this very list, taken now.)
+                if (ok && placesPrimedFor(wild)) {
+                    job.places = placeAll(wild, true);
+                    job.state = "in";
+                } else job.state = "failed";
+                relayout(null, false);
+            };
+            void prepareReadPlaces(wild).then(done, () => done(false));
+        }
+        if (standInList.state === "failed") return placeAll(own, true);
+        const town = isl ? own.filter((animal) => isl.has(animal)) : [];
+        const places = town.length ? placeAll(town, true) : new Map<string, Placement>();
+        for (const animal of wild) {
+            const place = standInList.state === "in" ? standInList.places.get(animal.id) : entryById.get(animal.id)?.place;
+            if (place) places.set(animal.id, place);
+        }
+        return places;
+    };
     /** Whether a stand-in's home is being worked out aside now (`standInHome` answered undefined). */
     const standInComing = (animal: ArkAnimal): boolean => standInHomes.get(JSON.stringify(animal))?.state === "coming";
     // L1's foot IK on the drawn ground (L3's request, docs/ark/grounding.md): feet plant on the drawn triangles, not the
@@ -4747,7 +4783,7 @@ const walkOf = (slug: string): number => {
         const before = new Map(herds.map((herd) => [herd.info.key, herd]));
         const next: HerdDraw[] = [];
         found.forEach((info) => {
-            const animals = info.massed.map((id) => byId.get(id)).filter((animal): animal is ArkAnimal => Boolean(animal));
+            const animals = info.massed.map((id) => byId.get(id)).filter((animal): animal is ArkAnimal => Boolean(animal) && places.has(animal!.id)); // (a stand-in still being placed aside: `layStandIns`)
             if (!animals.length) return;
             const members = animals.map((animal) => {
                 const place = places.get(animal.id)!;
@@ -5150,7 +5186,7 @@ const walkOf = (slug: string): number => {
             places = new Map(placedAll);
             // (BROODS: a brood's stand-ins live at their parent's own place, already worked out: no placement of their own.)
             const own = broods ? standIns.filter((animal) => !broodHome(animal.id, places)) : standIns;
-            if (own.length) placeAll(own, true).forEach((place, id) => places.set(id, place));
+            if (own.length) layStandIns(own).forEach((place, id) => places.set(id, place));
         }
         // Part B: the chunks the animals live in hold content (the haze is on only while such a chunk lies beyond).
         places.forEach((place) => streamer.markContent(place.x, place.z));
@@ -14093,8 +14129,11 @@ const walkOf = (slug: string): number => {
     visibility.observe(el);
     // Runtime (sliced mount): the scenery modules (the props' homes, areas, nests and effects, ~0.3 s on a phone) are
     // built after mountArk returns, in their own task before the animals are laid out; a recording builds them now.
-    const buildModules = () => {
-        modules = ARK_SCENE_MODULES.map((create) => create({
+    // (ARK-SMOOTH: one module a mount step, all five being one task of 2.5 s at a phone's speed; `modules` takes them
+    // together once the last is in, as before.)
+    const built: ArkSceneModule[] = [];
+    const buildModule = (create: (typeof ARK_SCENE_MODULES)[number]) => {
+        built.push(create({
             scene,
             renderer,
             tier,
@@ -14109,8 +14148,12 @@ const walkOf = (slug: string): number => {
                 if (!sched || !world || !DEN_ROOSTS.has(sched.profile.roost)) return null;
                 return {...roostOf(world, sched.profile, sched.animal), kind: sched.profile.roost};
             },
-            homeBurrows: () => homeBurrows
+            homeBurrows: () => homeBurrows,
+            atOnce: Boolean(options.recording)
         }));
+    };
+    const wireModules = () => {
+        modules = built;
         if (options.props === false) for (const sceneModule of modules) sceneModule.setEnabled(false);
         for (const sceneModule of modules) {
             sceneModule.setTier(tier, liteOn());
@@ -14119,11 +14162,14 @@ const walkOf = (slug: string): number => {
             streamCull.track(sceneModule.root);
         }
     };
-    if (options.recording) buildModules();
-    else runtime.mountLater([() => {
-        buildModules();
+    if (options.recording) {
+        ARK_SCENE_MODULES.forEach(buildModule);
+        wireModules();
+    } else runtime.mountLater(ARK_SCENE_MODULES.map((create, i) => () => {
+        buildModule(create);
+        if (i === ARK_SCENE_MODULES.length - 1) wireModules();
         return true;
-    }]);
+    }));
     // The recipes' nests and fish (`behaviour-recipes.ts`): a builder carries to the props' nest for it while it grows
     // (`props/nest-growth.ts`, on the Ark day), and a hunter's chase or plunge goes to the reef's nearest school.
     // The map lane's per-zone visible capacity (rule E, `map/capacity.ts`) for the runtime's live budget (`setArkZoneCapacity`).

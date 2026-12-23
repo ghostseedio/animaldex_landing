@@ -52,6 +52,9 @@ import {GRASS_CLEAR_MAX, setBareGround, setGrassClearings} from "@/ark-scene/gra
 import {arkBody} from "@/ark-scene/stats";
 import {presenceKey, propsPresence} from "@/ark-scene/props/presence";
 
+/** A frame's share of asking the sleepers' roosts for their ways in (ms; one is asked at least). */
+const ENTRANCE_SLICE_MS = 8;
+
 type Override = Partial<PropsConditions> | string | null | undefined;
 
 function override(): Partial<PropsConditions> | null {
@@ -232,17 +235,26 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
     let entrancesKey = "";
     let entrancesUntil = arkNowMs() + 90_000;
     let entrancesAt = -Infinity;
+    // (ARK-SMOOTH: asked a few milliseconds a frame: a sleeper's roost asked the first time is a search of the ground
+    // round its home, and every one asked in one frame was one task of seconds at a phone's speed as the Ark loaded.)
+    let entrancePass: {of: unknown; next: number; list: DenEntrance[]} | null = null;
     const refreshEntrances = () => {
         const roostOf = context.roostOf;
         if (!roostOf) return;
-        const list: DenEntrance[] = [];
-        for (const animal of snapshot.animals) {
+        if (entrancePass?.of !== snapshot) entrancePass = {of: snapshot, next: 0, list: []};
+        const pass = entrancePass;
+        const list = pass.list;
+        const until = context.atOnce ? Infinity : performance.now() + ENTRANCE_SLICE_MS;
+        while (pass.next < snapshot.animals.length) {
+            if (performance.now() >= until) return;
+            const animal = snapshot.animals[pass.next++];
             const roost = roostOf(animal.id);
             // (Its body's own length, true to life: the way in is its kind's real size, `burrow-kinds.ts`.)
             const length = arkBody(animal).metres;
             if (!roost || !roost.point || !entranceOf(roost.point, roost.kind, animal.model_slug, length)) continue;
             list.push({point: roost.point, x: roost.x, y: roost.y, z: roost.z, nx: roost.nx, ny: roost.ny, nz: roost.nz, length, kind: roost.kind, slug: animal.model_slug});
         }
+        entrancePass = null;
         // The other holes: a digger's by its home (the scene's, `homeBurrows`), a warren's, a burrow-nesting bird's (the homes').
         const sites: MouthSite[] = [];
         const site = (key: string, x: number, z: number, slug: string, length: number, width?: number) => {
@@ -368,7 +380,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
                 // A slime trail glints when wet and in a low, raking light.
                 homes?.setGlint(Math.min(1, 0.25 + conditions.wetness * 0.8 + conditions.dawn * 0.4));
                 // The den entrances: every 3 s for a minute after a snapshot (the schedule's world comes in behind the mount).
-                if (nowMs < entrancesUntil && nowMs - entrancesAt > 3000) {
+                if (entrancePass || (nowMs < entrancesUntil && nowMs - entrancesAt > 3000)) {
                     entrancesAt = nowMs;
                     refreshEntrances();
                 }

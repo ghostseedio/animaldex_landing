@@ -32,7 +32,7 @@ import {wildWaterDepth, wildWaterSurface, wildWaterSurfaceSmooth} from "@/ark-sc
 import {WETLAND} from "@/ark-scene/islands/wild/fields";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
-import {colliderDistance, ColliderSet, colliderSetFor} from "@/ark-scene/collide/colliders";
+import {colliderDistance, ColliderSet, colliderSetFor, colliderSetSteps} from "@/ark-scene/collide/colliders";
 import {drawnColumnPlaces, drawnRockShape} from "@/ark-scene/collide/rock-surfaces";
 import {RockSurfaces, type RockShape} from "@/ark-control/rock-surfaces";
 
@@ -634,6 +634,18 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
         }
     }));
 
+    // (ARK-SMOOTH: the world's solid things first, a piece at a time: `finish` below built them all in its one task,
+    // seconds of it at a phone's speed. It finds them built.)
+    // (And the ground under each place, a few at a time: `finish` asks it of every one to take out those inside a rock.)
+    let under: AttachPoint[] | null = null;
+    tasks.push(chunked(() => (under ??= arkWorld() === "v3" ? Array.from(points.values()).flat() : []).length, 64, (k) => {
+        lattice.at(under![k].x, under![k].z);
+    }));
+    let colliderBuild: ReturnType<typeof colliderSetSteps> | null = null;
+    tasks.push(() => {
+        colliderBuild ??= colliderSetSteps(plots);
+        return colliderBuild.next().done === true;
+    });
     const finish = (): ArkWorldSampler => {
         const obstacleIndex = new Map<string, Array<[number, number, number]>>();
         for (const o of obstacles) {

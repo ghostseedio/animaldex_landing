@@ -37,6 +37,8 @@ export type ArkSceneModuleContext = {
      * attach point it goes into, `point`), and its roost kind; null for any other animal, or before the schedule's
      * world is built. The props lane draws the way in there.
      */
+    /** A recording: everything the module works out is worked out at once, never over several frames. */
+    atOnce?: boolean;
     roostOf?: (id: string) => {x: number; y: number; z: number; nx: number; ny: number; nz: number; point: string | null; kind: string} | null;
     /**
      * BURROWS: the holes the animals that dig keep by their homes (`layers.ts` speciesLayer: a ground animal that digs

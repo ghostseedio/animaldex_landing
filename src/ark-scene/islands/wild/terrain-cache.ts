@@ -27,11 +27,30 @@ function grid(): Float32Array {
         return heights;
     }
     const out = new Float32Array(SIZE * SIZE);
-    for (let row = 0; row < SIZE; row++) {
-        for (let col = 0; col < SIZE; col++) out[row * SIZE + col] = sampleWildGround(-WILD_HALF + col * STEP, -WILD_HALF + row * STEP).height;
-    }
+    for (let row = 0; row < SIZE; row++) sampleRow(out, row);
     heights = out;
     return out;
+}
+
+function sampleRow(out: Float32Array, row: number): void {
+    for (let col = 0; col < SIZE; col++) out[row * SIZE + col] = sampleWildGround(-WILD_HALF + col * STEP, -WILD_HALF + row * STEP).height;
+}
+
+/**
+ * The same whole grid sampled with a pause between rows (ARK-SMOOTH: the first question of it was one task of 2 s at a
+ * phone's speed while the Ark loaded). Nothing to do with the replay page's patch (tiles, as first read).
+ */
+export function* gridSteps(): Generator<void, void> {
+    if (heights || arkPatchSet()) return;
+    const size = SIZE;
+    const out = new Float32Array(size * size);
+    for (let row = 0; row < size; row++) {
+        yield;
+        // (Asked for at once meanwhile, or the layout changed: that grid, or none.)
+        if (heights || SIZE !== size) return;
+        sampleRow(out, row);
+    }
+    heights = out;
 }
 
 /** REPLAY-FAST: the tile holding grid point (row, column) sampled, if it is not yet (the real ground, as the whole grid's). */

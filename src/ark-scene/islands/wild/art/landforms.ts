@@ -18,6 +18,7 @@
  * x east, z south, y up, metres; v3 only.
  */
 
+import {gridSteps} from "@/ark-scene/islands/wild/terrain-cache";
 import {
     BufferAttribute, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
     MeshBasicMaterial, MeshStandardMaterial, type PerspectiveCamera, Quaternion, Vector3
@@ -104,7 +105,22 @@ let talus: Array<{id: string; block: TalusBlock}> | null = null;
 /** Every hero piece on the island (v3; none on v2). */
 export function landformPieces(): LandformPiece[] {
     if (pieces) return pieces;
+    const steps = landformSteps();
+    for (;;) {
+        const step = steps.next();
+        if (step.done) return step.value;
+    }
+}
+
+/**
+ * The same pieces, laid out with a pause between rows (ARK-SMOOTH: seconds of ground samples at a phone's speed, one task
+ * while the Ark loaded): `runtime/prewarm.ts` takes it in slices. The same pieces in the same order.
+ */
+export function* landformSteps(): Generator<void, LandformPiece[]> {
+    if (pieces) return pieces;
     if (!wildV3()) return [];
+    // (The habitat bands read the slopes' 2 m grid: sampled in pieces first.)
+    yield* gridSteps();
     const out: LandformPiece[] = [];
     const clear = (x: number, z: number, radius: number) => !out.some((p) => Math.hypot(p.x - x, p.z - z) < (p.radius + radius) * 0.85);
     // (Seated on the lowest ground under its footprint, sunk a share of its height: never floating.)
@@ -135,6 +151,7 @@ export function landformPieces(): LandformPiece[] {
     if (LANDFORM_ASSETS["sea-stack-a"]) {
         const STEP = 36;
         for (let i = -26; i < 26; i++) {
+            yield;
             for (let k = -26; k < 26; k++) {
                 if (hash(i * 3.1 + k * 17.3 + 400) > 0.55) continue;
                 const ax = (i + 0.2 + 0.6 * hash(i * 5.3 + k + 401)) * STEP;
@@ -168,6 +185,7 @@ export function landformPieces(): LandformPiece[] {
     {
         const STEP = 80;
         for (let i = -12; i < 12; i++) {
+            yield;
             for (let k = -12; k < 12; k++) {
                 if (hash(i * 11.3 + k * 5.9 + 500) > 0.7) continue;
                 const ax = (i + 0.25 + 0.5 * hash(i * 2.9 + k + 501)) * STEP;
@@ -195,6 +213,7 @@ export function landformPieces(): LandformPiece[] {
     if (LANDFORM_ASSETS["crater-crag-a"] && LANDFORM_ASSETS["crater-ridge-a"]) {
         const N = 30;
         for (let c = 0; c < N; c++) {
+            yield;
             if (hash(c * 3.3 + 700) > 0.5) continue;
             const a = ((c + 0.6 * hash(c * 1.7 + 701)) / N) * Math.PI * 2;
             let best = -Infinity;
@@ -232,6 +251,7 @@ export function landformPieces(): LandformPiece[] {
         const G = 7;
         const h = (x: number, z: number) => sampleWildGround(x, z).height;
         for (let i = Math.floor((COVE.x - COVE.rx * 1.8) / G); i < Math.ceil((COVE.x + COVE.rx * 1.8) / G); i++) {
+            yield;
             for (let k = Math.floor((COVE.z - COVE.rz * 1.5) / G); k < Math.ceil((COVE.z + COVE.rz * 1.5) / G); k++) {
                 const x = (i + hash(i * 3.9 + k * 1.1 + 800)) * G;
                 const z = (k + hash(i * 0.7 + k * 5.3 + 801)) * G;
@@ -254,6 +274,7 @@ export function landformPieces(): LandformPiece[] {
     if (LANDFORM_ASSETS["glacier-block-a"]) {
         const STEP = 10;
         for (let i = -84; i < 84; i++) {
+            yield;
             for (let k = -84; k < 0; k++) {
                 if (hash(i * 2.7 + k * 9.7 + 600) > 0.5) continue;
                 const x = (i + hash(i * 1.1 + k * 4.3 + 601)) * STEP;
@@ -272,6 +293,7 @@ export function landformPieces(): LandformPiece[] {
     const STEP = 20;
     const area = (STEP * STEP) / 10000;
     for (let i = -45; i < 45; i++) {
+        yield;
         for (let k = -45; k < 45; k++) {
             const cx = (i + 0.5) * STEP;
             const cz = (k + 0.5) * STEP;
@@ -295,7 +317,7 @@ export function landformPieces(): LandformPiece[] {
             });
         }
     }
-    return (pieces = out);
+    return (pieces ??= out);
 }
 
 function smoothstep01(t: number): number {

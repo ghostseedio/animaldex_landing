@@ -39,7 +39,7 @@ import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddock
 import {arkWildWorld, arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
-import {columnTalus, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
+import {columnTalus, landformPieces, landformSteps} from "@/ark-scene/islands/wild/art/landforms";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
 import {ballRadius, coneDistance, CONE_MIN_R, type SolidBall, type TrunkCone} from "@/ark-control/solids";
@@ -570,17 +570,35 @@ export function drawnRockIds(): string[] {
 
 /** Every collider in the world for these plots (the hamlet's: `map/hamlet.ts` hamletPlotsFor; today's by default). */
 export function buildColliders(plots: HomePlot[] | null): Collider[] {
+    const steps = colliderSteps(plots);
+    for (;;) {
+        const step = steps.next();
+        if (step.done) return step.value;
+    }
+}
+
+/**
+ * The same colliders, built with pauses (ARK-SMOOTH: one task of seconds at a phone's speed while the Ark loaded, the
+ * trunks', rocks' and ground's samples): the sampler's own build takes it a piece at a time (`world-sampler.ts`,
+ * `colliderSetSteps`). The same list.
+ */
+export function* colliderSteps(plots: HomePlot[] | null): Generator<void, Collider[]> {
     const out: Collider[] = [];
     // (Named by the scenery's own hosts, `decor<i>` and `fill<i>` (sampler.ts): a perch on a tree names its tree.)
     const decor = worldDecor();
+    yield;
     // (WORLD-LAYOUT streaming (b): v3's hosts by chunk, `host-ids.ts`.)
     const decorHosts = hostNames("decor", decor);
     const fill = forestFill();
+    yield;
     const fillHosts = hostNames("fill", fill);
     const jungle = jungleTrees();
+    yield;
     const jungleHosts = hostNames("jungle", jungle);
     const items: Array<{item: DecorItem; host: string}> = [...decor.map((item, i) => ({item, host: decorHosts[i]})), ...fill.map((item, i) => ({item: item as DecorItem, host: fillHosts[i]})), ...jungle.map((item, j) => ({item: item as DecorItem, host: jungleHosts[j]}))];
-    items.forEach(({item, host}, n) => {
+    for (let n = 0; n < items.length; n++) {
+        const {item, host} = items[n];
+        if (n % 16 === 0) yield;
         if (TREE_KINDS.has(item.kind)) {
             const trunk = trunkCollider(item, host);
             if (trunk) out.push(trunk);
@@ -609,7 +627,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             if (arkWorld() !== "v3") {
                 const r = 0.5 * s;
                 out.push({shape: "circle", kind: "shrub", id: `shrub:${n}`, cx: item.x, cz: item.z, r, reach: r, y0: item.y - 0.2, y1: item.y + 1.2 * s, gap: BUSH_GAP});
-                return;
+                continue;
             }
             const c = Math.cos(item.rotation);
             const sn = Math.sin(item.rotation);
@@ -621,7 +639,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
                 out.push({shape: "circle", kind: "shrub", id: `shrub:${n}:${k}`, cx: item.x + (b.x * c + b.z * sn) * s, cz: item.z + (b.z * c - b.x * sn) * s, r, reach: r, y0: y - rv, y1: y + rv, gap: BUSH_GAP, ball: {y, rv}});
             });
         }
-    });
+    }
     // (Islands mode, `no-hamlet.ts`: no garden pond.)
     if (!noHamlet()) {
         const g = sampleGround(GARDEN_POND.x, GARDEN_POND.z).height;
@@ -629,17 +647,20 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         out.push({shape: "circle", kind: "pond", id: "pond:garden", cx: GARDEN_POND.x, cz: GARDEN_POND.z, r, reach: r, y0: g - 1, y1: g + 0.4, gap: 0});
     }
     const rockIds = drawnRockIds();
-    drawnRocks().forEach((rock, n) => {
+    const rocks = drawnRocks();
+    for (let n = 0; n < rocks.length; n++) {
+        const rock = rocks[n];
+        if (n % 16 === 0) yield;
         const id = rockIds[n];
         // (Lane CONTACT: as drawn, its shape's own footprint where it stands out of its ground, `rock-parts.ts`; its box
         // was mostly air at the corners and between a cluster's boulders. A shape not known keeps the box.)
         const parts = rock.placed ? rockParts(rock.placed, id) : [];
         if (parts.length) {
             out.push(...parts);
-            return;
+            continue;
         }
         out.push({shape: "box", kind: "rock", id, cx: rock.x, cz: rock.z, cos: rock.cos, sin: rock.sin, hx0: rock.hx0, hx1: rock.hx1, hz0: rock.hz0, hz1: rock.hz1, y0: rock.y0, y1: rock.y1, reach: rock.reach, gap: 0});
-    });
+    }
     // Lane SURFACES (the owner 12-05 via coordinator 70: background animals "must keep out of the flare" too): the
     // jungle's buttress fins as drawn (`canopy-kit.ts` buttressFins, placed as `jungle-render.ts` draws them), each a
     // thick line from the trunk to its tip as high as it runs up the trunk, for the walk grid's paths and the recipe
@@ -702,6 +723,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         });
         // WORLD-ART's Tripo landforms (`art/landforms.ts`, v3 only): a standing piece as its footprint's circle (a little
         // inside its widest), a lying one (driftwood: laid along z, then turned by its yaw) as a thick line.
+        yield* landformSteps();
         landformPieces().forEach((p, n) => {
             // (Bergy bits float in the sea: nothing walks into them.)
             if (p.float) return;
@@ -728,10 +750,13 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         // the circle is the mound's drawn reach over a shin's height, `mound-reach.ts`, not its site's smaller foot, so
         // the wild walkers' paths go round it as drawn.)
         if (arkWorld() === "v3") {
-            savannaMounds().forEach((m, k) => {
+            const mounds = savannaMounds();
+            for (let k = 0; k < mounds.length; k++) {
+                const m = mounds[k];
+                yield;
                 const r = drawnMoundReach(m);
                 out.push({shape: "circle", kind: "rock", id: `mound:${k}`, cx: m.x, cz: m.z, r, reach: r, y0: m.y - 0.2, y1: m.y + moundTop(m), gap: 0});
-            });
+            }
         }
         // The blocks fallen onto the sandstone columns' talus (`art/sandstone.ts`): each a circle inside its footprint.
         for (const {id, block: b} of columnTalus()) {
@@ -739,6 +764,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             out.push({shape: "circle", kind: "rock", id, cx: b.x, cz: b.z, r, reach: r, y0: b.y, y1: b.y + b.sy, gap: 0});
         }
     }
+    yield;
     plotColliders(out, plots ?? defaultHomePlots());
     return out;
 }
@@ -762,7 +788,21 @@ export function plotsKey(plots: HomePlot[] | null): string {
 export function colliderSetFor(plots: HomePlot[] | null): ColliderSet {
     const k = plotsKey(plots);
     if (shared && shared.key === k) return shared.set;
-    const list = buildColliders(plots);
+    return keepColliders(plots, k, buildColliders(plots));
+}
+
+/** `colliderSetFor` with pauses (ARK-SMOOTH): the set it keeps is the one `colliderSetFor` then answers. */
+export function* colliderSetSteps(plots: HomePlot[] | null): Generator<void, ColliderSet> {
+    const k = plotsKey(plots);
+    if (shared && shared.key === k) return shared.set;
+    const list = yield* colliderSteps(plots);
+    // (Asked for all at once meanwhile: that one.)
+    if (shared && (shared as {key: string}).key === k) return (shared as {set: ColliderSet}).set;
+    yield;
+    return keepColliders(plots, k, list);
+}
+
+function keepColliders(plots: HomePlot[] | null, k: string, list: Collider[]): ColliderSet {
     const counts = new Map<string, number>();
     for (const c of list) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
     const version = `collide:${Array.from(counts.entries()).map(([kind, n]) => `${kind}${n}`).join(".")}:${k.length}`;
