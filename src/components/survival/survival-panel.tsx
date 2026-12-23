@@ -162,7 +162,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const releaseDays = survivalDaysUntil(card.releaseAt, Date.now());
     const wakes = card.wakesAt ? new Date(card.wakesAt) : null;
     const asleep = card.asleep ? (wakes && !Number.isNaN(wakes.getTime()) ? fill(words.asleepUntil, {time: wakes.toLocaleTimeString(locale, {hour: "numeric", minute: "2-digit"})}) : words.asleep) : null;
-    const talkClass = `${PRIMARY} ${compact ? "min-h-11 flex-1" : "w-full sm:w-auto sm:min-w-[16rem]"}`;
+    const talkClass = `${PRIMARY} ${compact ? "min-h-11 flex-1 md:max-w-xs" : "w-full sm:w-auto sm:min-w-[16rem]"}`;
     return (
         <section className={shell} data-testid="survival-panel" data-place={card.place} aria-label={name}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -175,7 +175,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 {!compact && animalId ? <Link href={`/ark?focus=${encodeURIComponent(animalId)}&follow=1`} data-testid="survival-show" className={`ml-auto text-sm font-bold text-primary-300 underline-offset-4 hover:underline ${FOCUS}`}>{words.boarding.show}</Link> : null}
             </div>
 
-            {card.earned ? (
+            {card.earned && (card.earned.perDay > 0 || card.earned.total > 0) ? (
                 <div className="mt-3" data-testid="survival-credits">
                     <p className="flex items-baseline gap-x-4">
                         <span className={LABEL}>{words.credits}</span>
@@ -184,6 +184,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     </p>
                     {card.earned.reason ? <p className="text-[13px] leading-snug text-white/65">{words.reason[card.earned.reason]}</p> : null}
                 </div>
+            ) : card.earned?.reason ? (
+                <p className="mt-2 text-[13px] leading-snug text-white/65" data-testid="survival-no-earnings">{words.reason[card.earned.reason]}</p>
             ) : null}
 
             <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-snug text-white/75">

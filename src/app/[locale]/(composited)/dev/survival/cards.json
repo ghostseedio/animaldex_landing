@@ -1,0 +1,331 @@
+{
+ "zoo": {
+  "plan": null,
+  "death": null,
+  "level": 7,
+  "place": "zoo",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": true,
+  "danger": null,
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": "zoo"
+  },
+  "upkeep": {
+   "due_at": "2026-12-25T16:09:32.680075+07:00",
+   "credits": 8,
+   "period_days": 30
+  },
+  "actions": {
+   "revive": null,
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": true
+  },
+  "improve": [
+   {
+    "key": "order",
+    "gain": "Talk to it and tell it what to do"
+   }
+  ],
+  "boarding": {
+   "step": "aboard",
+   "reason": null,
+   "typical_seconds": 120
+  },
+  "survival": {
+   "level": "safe",
+   "hearts": 2,
+   "chance_day": 1,
+   "days_lived": 6,
+   "hearts_max": 3,
+   "days_left_about": 35
+  },
+  "wakes_at": "2026-12-24T00:30:00+07:00",
+  "animal_id": "00000005-0000-0000-0000-000000000004",
+  "capture_id": "00000004-0000-0000-0000-000000000004"
+ },
+ "dead": {
+  "plan": null,
+  "death": {
+   "at": "2026-12-23T13:09:32.679559+07:00",
+   "by": "gray-wolf",
+   "cause": "eaten",
+   "replay_id": "101",
+   "days_lived": 5
+  },
+  "level": 7,
+  "place": "gone",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": false,
+  "danger": null,
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": null
+  },
+  "upkeep": null,
+  "actions": {
+   "revive": {
+    "credits": 5,
+    "free_hearts": 0
+   },
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": false
+  },
+  "improve": [],
+  "boarding": null,
+  "survival": {
+   "level": "in_danger",
+   "hearts": 0,
+   "chance_day": null,
+   "days_lived": 5,
+   "hearts_max": 3,
+   "days_left_about": null
+  },
+  "wakes_at": null,
+  "animal_id": "00000005-0000-0000-0000-000000000006",
+  "capture_id": "00000004-0000-0000-0000-000000000006"
+ },
+ "farm": {
+  "plan": null,
+  "death": null,
+  "level": 7,
+  "place": "farm",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": true,
+  "danger": null,
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": "not_live"
+  },
+  "upkeep": {
+   "due_at": "2027-01-04T16:09:32.680075+07:00",
+   "credits": 8,
+   "period_days": 30
+  },
+  "actions": {
+   "revive": null,
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": false
+  },
+  "improve": [
+   {
+    "key": "trial",
+    "gain": "Do its Trial today"
+   },
+   {
+    "key": "order",
+    "gain": "Talk to it and tell it what to do"
+   }
+  ],
+  "boarding": {
+   "step": "aboard",
+   "reason": null,
+   "typical_seconds": 120
+  },
+  "survival": {
+   "level": "safe",
+   "hearts": 2,
+   "chance_day": 1,
+   "days_lived": 6,
+   "hearts_max": 3,
+   "days_left_about": 35
+  },
+  "wakes_at": "2026-12-24T00:30:00+07:00",
+  "animal_id": "00000005-0000-0000-0000-000000000003",
+  "capture_id": "00000004-0000-0000-0000-000000000003"
+ },
+ "home": {
+  "plan": null,
+  "death": null,
+  "level": 7,
+  "place": "home",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": false,
+  "danger": null,
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": "home"
+  },
+  "upkeep": {
+   "due_at": "2026-12-28T16:09:32.680075+07:00",
+   "credits": 8,
+   "period_days": 30
+  },
+  "actions": {
+   "revive": null,
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": false
+  },
+  "improve": [
+   {
+    "key": "order",
+    "gain": "Talk to it and tell it what to do"
+   }
+  ],
+  "boarding": {
+   "step": "aboard",
+   "reason": null,
+   "typical_seconds": 120
+  },
+  "survival": {
+   "level": "safe",
+   "hearts": 2,
+   "chance_day": 1,
+   "days_lived": 6,
+   "hearts_max": 3,
+   "days_left_about": 168
+  },
+  "wakes_at": null,
+  "animal_id": "00000005-0000-0000-0000-000000000002",
+  "capture_id": "00000004-0000-0000-0000-000000000002"
+ },
+ "wild": {
+  "plan": null,
+  "death": null,
+  "level": 7,
+  "place": "wild",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": true,
+  "danger": {
+   "name": "Gray Wolf",
+   "slug": "gray-wolf",
+   "distance": "near"
+  },
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": null
+  },
+  "upkeep": null,
+  "actions": {
+   "revive": null,
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": false
+  },
+  "improve": [
+   {
+    "key": "trial",
+    "gain": "Do its Trial: it gets better at getting away"
+   },
+   {
+    "key": "heart",
+    "gain": "Get a heart: one more chance"
+   },
+   {
+    "key": "order",
+    "gain": "Talk to it and tell it what to do"
+   }
+  ],
+  "boarding": {
+   "step": "aboard",
+   "reason": null,
+   "typical_seconds": 120
+  },
+  "survival": {
+   "level": "safe",
+   "hearts": 2,
+   "chance_day": 0.93,
+   "days_lived": 6,
+   "hearts_max": 3,
+   "days_left_about": 35
+  },
+  "wakes_at": "2026-12-24T00:30:00+07:00",
+  "animal_id": "00000005-0000-0000-0000-000000000001",
+  "capture_id": "00000004-0000-0000-0000-000000000001"
+ },
+ "boarding": {
+  "plan": null,
+  "death": null,
+  "level": 7,
+  "place": "boarding",
+  "stats": {
+   "size": 30,
+   "speed": 61,
+   "rarity": 20,
+   "dominance": 40,
+   "intelligence": 55
+  },
+  "asleep": false,
+  "danger": null,
+  "earned": {
+   "today": 0,
+   "total": 0,
+   "per_day": 0,
+   "reason_none": null
+  },
+  "upkeep": null,
+  "actions": {
+   "revive": null,
+   "go_home": false,
+   "go_wild": false,
+   "release_at": null,
+   "release_now": false
+  },
+  "improve": [],
+  "boarding": {
+   "step": "boarding",
+   "reason": null,
+   "typical_seconds": 120
+  },
+  "survival": {
+   "level": "safe",
+   "hearts": 2,
+   "chance_day": null,
+   "days_lived": null,
+   "hearts_max": 3,
+   "days_left_about": null
+  },
+  "wakes_at": null,
+  "animal_id": null,
+  "capture_id": "00000004-0000-0000-0000-000000000005"
+ }
+}
