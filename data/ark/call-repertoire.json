@@ -1853,6 +1853,78 @@
     ]
    }
   },
+  "village-dog-black": {
+   "name": "Black Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "village-dog-black-tan": {
+   "name": "Black and Tan Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "village-dog-brown": {
+   "name": "Brown Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "village-dog-fawn": {
+   "name": "Fawn Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "village-dog-white": {
+   "name": "White Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "village-dog-white-tan": {
+   "name": "White and Tan Village Dog",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
   "basking-shark": {
    "name": "Basking Shark",
    "row": "w",
@@ -3229,6 +3301,18 @@
   },
   "boxer": {
    "name": "Boxer",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "american-pit-bull-terrier": {
+   "name": "American Pit Bull Terrier",
    "row": "w",
    "types": {
     "warning": [
@@ -6225,8 +6309,68 @@
     ]
    }
   },
+  "domestic-cat-grey": {
+   "name": "Grey Domestic Cat",
+   "row": "c",
+   "types": {
+    "contact": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    ]
+   }
+  },
+  "domestic-cat-tuxedo": {
+   "name": "Tuxedo Domestic Cat",
+   "row": "c",
+   "types": {
+    "contact": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    ]
+   }
+  },
+  "domestic-cat-white": {
+   "name": "White Domestic Cat",
+   "row": "c",
+   "types": {
+    "contact": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    ]
+   }
+  },
   "domestic-cat-brown-tabby": {
    "name": "Tabby Domestic Cat",
+   "row": "c",
+   "types": {
+    "contact": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    ]
+   }
+  },
+  "domestic-cat-ginger-tabby": {
+   "name": "Ginger Tabby Domestic Cat",
+   "row": "c",
+   "types": {
+    "contact": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    ]
+   }
+  },
+  "domestic-cat-grey-tabby": {
+   "name": "Grey Tabby Domestic Cat",
    "row": "c",
    "types": {
     "contact": [
@@ -15029,6 +15173,18 @@
   },
   "poodle": {
    "name": "Poodle",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
+  "goldendoodle": {
+   "name": "Goldendoodle",
    "row": "w",
    "types": {
     "warning": [

@@ -521,6 +521,78 @@
    "phrase": null
   },
   {
+   "slug": "village-dog-black",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "village-dog-black-tan",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "village-dog-brown",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "village-dog-fawn",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "village-dog-white",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "village-dog-white-tan",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
    "slug": "basset-hound",
    "family": "Canidae",
    "who": "all",
@@ -1052,6 +1124,18 @@
   },
   {
    "slug": "boxer",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "american-pit-bull-terrier",
    "family": "Canidae",
    "who": "all",
    "forms": [
@@ -4404,6 +4488,18 @@
   },
   {
    "slug": "poodle",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "goldendoodle",
    "family": "Canidae",
    "who": "all",
    "forms": [

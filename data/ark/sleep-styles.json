@@ -5112,6 +5112,144 @@
    }
   },
   {
+   "slug": "village-dog-black",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "village-dog-black-tan",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "village-dog-brown",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "village-dog-fawn",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "village-dog-white",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "village-dog-white-tan",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
    "slug": "basking-shark",
    "posture": "hover",
    "alts": [],
@@ -9020,6 +9158,29 @@
   },
   {
    "slug": "boxer",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "american-pit-bull-terrier",
    "posture": "curl",
    "alts": [],
    "social": "apart",
@@ -18318,7 +18479,132 @@
    }
   },
   {
+   "slug": "domestic-cat-grey",
+   "posture": "curl",
+   "alts": [
+    "sternal"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "domestic-cat-tuxedo",
+   "posture": "curl",
+   "alts": [
+    "sternal"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "domestic-cat-white",
+   "posture": "curl",
+   "alts": [
+    "sternal"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
    "slug": "domestic-cat-brown-tabby",
+   "posture": "curl",
+   "alts": [
+    "sternal"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "domestic-cat-ginger-tabby",
+   "posture": "curl",
+   "alts": [
+    "sternal"
+   ],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "domestic-cat-grey-tabby",
    "posture": "curl",
    "alts": [
     "sternal"
@@ -44701,6 +44987,29 @@
   },
   {
    "slug": "poodle",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "goldendoodle",
    "posture": "curl",
    "alts": [],
    "social": "apart",

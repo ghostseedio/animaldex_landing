@@ -586,7 +586,7 @@ export type OutKind = "dog" | "cat" | "poultry" | "livestock" | "pigeon" | "smal
 
 const POULTRY = /chicken|(^|-)hen($|-)|junglefowl|duck|goose|turkey|quail|peafowl|peacock|guineafowl|pheasant/;
 const LIVESTOCK = /cow|cattle|(^|-)ox($|-)|buffalo|(^|-)bull|horse|pony|donkey|mule|goat|sheep|(^|-)pig($|-)|boar|alpaca|llama|camel|yak|zebu|watusi|bison/;
-const DOG = /(^|-)dog($|-)|terrier|retriever|shepherd|hound|poodle|spaniel|bulldog|collie|husky|labrador|beagle|dachshund|pug|chihuahua|corgi|rottweiler|dobermann|doberman|mastiff|schnauzer|setter|pointer/;
+const DOG = /(^|-)dog($|-)|terrier|retriever|shepherd|hound|poodle|doodle|spaniel|bulldog|collie|husky|labrador|beagle|dachshund|pug|chihuahua|corgi|rottweiler|dobermann|doberman|mastiff|schnauzer|setter|pointer/;
 const CAT = /(^|-)cat($|-)|kitten|persian|siamese|maine-coon|ragdoll|sphynx|bengal-cat/;
 const CAGED = /canary|budgerigar|parakeet|cockatiel|lovebird|zebra-finch|parrot|macaw|cockatoo|conure|hamster|gerbil|chinchilla|(^|-)mouse($|-)|(^|-)rat($|-)/;
 const PIGEON = /pigeon|dove/;

@@ -1967,8 +1967,48 @@
    "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
   },
   {
+   "slug": "domestic-cat-grey",
+   "name": "Grey Domestic Cat",
+   "recipe": "wrestle",
+   "behaviour": "kittens play",
+   "field": "young",
+   "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
+  },
+  {
+   "slug": "domestic-cat-tuxedo",
+   "name": "Tuxedo Domestic Cat",
+   "recipe": "wrestle",
+   "behaviour": "kittens play",
+   "field": "young",
+   "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
+  },
+  {
+   "slug": "domestic-cat-white",
+   "name": "White Domestic Cat",
+   "recipe": "wrestle",
+   "behaviour": "kittens play",
+   "field": "young",
+   "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
+  },
+  {
    "slug": "domestic-cat-brown-tabby",
    "name": "Tabby Domestic Cat",
+   "recipe": "wrestle",
+   "behaviour": "kittens play",
+   "field": "young",
+   "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
+  },
+  {
+   "slug": "domestic-cat-ginger-tabby",
+   "name": "Ginger Tabby Domestic Cat",
+   "recipe": "wrestle",
+   "behaviour": "kittens play",
+   "field": "young",
+   "quote": "Females can bear litters of kittens that learn through play, nursing, and observation."
+  },
+  {
+   "slug": "domestic-cat-grey-tabby",
+   "name": "Grey Tabby Domestic Cat",
    "recipe": "wrestle",
    "behaviour": "kittens play",
    "field": "young",
