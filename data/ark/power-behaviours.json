@@ -1738,6 +1738,54 @@
    "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
   },
   {
+   "slug": "village-dog-black",
+   "name": "Black Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "village-dog-black-tan",
+   "name": "Black and Tan Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "village-dog-brown",
+   "name": "Brown Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "village-dog-fawn",
+   "name": "Fawn Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "village-dog-white",
+   "name": "White Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "village-dog-white-tan",
+   "name": "White and Tan Village Dog",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
    "slug": "basking-shark",
    "name": "Basking Shark",
    "power": "Plankton Straining",
@@ -1808,6 +1856,14 @@
   {
    "slug": "beagle",
    "name": "Beagle",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
    "power": "Companion Readiness",
    "on": [],
    "how": null,
@@ -11255,6 +11311,14 @@
    "source": "none: “Show up warmly, help gladly, and make trust feel easy.” is not shown by the only options offered (generic grooming, resting or escape)"
   },
   {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
+   "power": "Loyal Joy",
+   "on": [],
+   "how": null,
+   "source": "none: “Show up warmly, help gladly, and make trust feel easy.” is not shown by the only options offered (generic grooming, resting or escape)"
+  },
+  {
    "slug": "labyrinth-funnel-weaver",
    "name": "Labyrinth Funnel Weaver",
    "power": "Strategic Architecture",
@@ -15034,6 +15098,14 @@
   {
    "slug": "poodle",
    "name": "Poodle",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: “Loyalty becomes useful when it is attentive, flexible, and prepared to respond.” is not what the offered behaviours (call_bout) show"
+  },
+  {
+   "slug": "goldendoodle",
+   "name": "Goldendoodle",
    "power": "Companion Readiness",
    "on": [],
    "how": null,

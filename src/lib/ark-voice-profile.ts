@@ -120,7 +120,7 @@ const PROFILES: Record<ArkVoiceGroup, Omit<ArkVoiceProfile, "group">> = {
 const BY_SLUG: Array<[RegExp, ArkVoiceGroup]> = [
     // Named for dogs, not dogs.
     [/prairie-dog|raccoon-dog|dogfish|bush-dog|wild-dog|bulldog-bat/, "default"],
-    [/(^|-)(dog|puppy|retriever|terrier|shepherd|beagle|poodle|collie|husky|spaniel|corgi|pug|dachshund|labrador|rottweiler|bulldog|chihuahua|dalmatian|malinois|mastiff|schnauzer|samoyed|shiba|akita|basenji|boxer|doberman|pinscher|weimaraner|maltese|papillon|pomeranian|kangal|great-dane|newfoundland|shih-tzu|hound)(-|$)/, "dog"],
+    [/(^|-)(dog|puppy|retriever|terrier|shepherd|beagle|poodle|goldendoodle|collie|husky|spaniel|corgi|pug|dachshund|labrador|rottweiler|bulldog|chihuahua|dalmatian|malinois|mastiff|schnauzer|samoyed|shiba|akita|basenji|boxer|doberman|pinscher|weimaraner|maltese|papillon|pomeranian|kangal|great-dane|newfoundland|shih-tzu|hound)(-|$)/, "dog"],
     [/rooster/, "rooster"],
     [/chicken|junglefowl|peafowl|pheasant|turkey|guineafowl|quail|partridge|grouse/, "fowl"],
     [/goose|duck|swan|mallard|teal|wigeon|pintail|eider|merganser|shelduck|gadwall|pochard|scaup|shoveler/, "waterfowl"],

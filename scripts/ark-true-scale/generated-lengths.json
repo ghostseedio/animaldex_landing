@@ -1521,6 +1521,48 @@
 "conf":"high",
 "phrase":"Height 42 cm, 9.5-11 kg"
 },
+"village-dog-black":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
+"village-dog-black-tan":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
+"village-dog-brown":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
+"village-dog-fawn":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
+"village-dog-white":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
+"village-dog-white-tan":{
+"hb":0.5,
+"total":0.75,
+"mass":10.5,
+"conf":"high",
+"phrase":"Height 42 cm, 9.5-11 kg"
+},
 "basking-shark":{
 "hb":7.5,
 "total":7.5,
@@ -2712,6 +2754,13 @@
 "phrase":"Total 1.5-2.7 m, about 80 kg"
 },
 "boxer":{
+"hb":0.66,
+"total":0.8,
+"mass":30.0,
+"conf":"high",
+"phrase":"HB 66 cm, tail 14 cm, 25-32 kg"
+},
+"american-pit-bull-terrier":{
 "hb":0.66,
 "total":0.8,
 "mass":30.0,
@@ -13611,6 +13660,13 @@
 "phrase":"Carapace 20-28 cm, about 1 kg"
 },
 "poodle":{
+"hb":0.6,
+"total":0.88,
+"mass":25.0,
+"conf":"medium",
+"phrase":"Standard: HB 60 cm, tail 28 cm, 20-30 kg"
+},
+"goldendoodle":{
 "hb":0.6,
 "total":0.88,
 "mass":25.0,

@@ -1433,6 +1433,42 @@
    "why": "Canidae"
   },
   {
+   "slug": "village-dog-black",
+   "name": "Black Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "village-dog-black-tan",
+   "name": "Black and Tan Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "village-dog-brown",
+   "name": "Brown Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "village-dog-fawn",
+   "name": "Fawn Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "village-dog-white",
+   "name": "White Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "village-dog-white-tan",
+   "name": "White and Tan Village Dog",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
    "slug": "basking-shark",
    "name": "Basking Shark",
    "family": "belly",
@@ -1483,6 +1519,12 @@
   {
    "slug": "beagle",
    "name": "Beagle",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
    "family": "canid_tie",
    "why": "Canidae"
   },
@@ -2461,6 +2503,12 @@
   {
    "slug": "boxer",
    "name": "Boxer",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "american-pit-bull-terrier",
+   "name": "American Pit Bull Terrier",
    "family": "canid_tie",
    "why": "Canidae"
   },
@@ -4943,8 +4991,38 @@
    "why": "Mammalia (Carnivora)"
   },
   {
+   "slug": "domestic-cat-grey",
+   "name": "Grey Domestic Cat",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "domestic-cat-tuxedo",
+   "name": "Tuxedo Domestic Cat",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "domestic-cat-white",
+   "name": "White Domestic Cat",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
+  },
+  {
    "slug": "domestic-cat-brown-tabby",
    "name": "Tabby Domestic Cat",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "domestic-cat-ginger-tabby",
+   "name": "Ginger Tabby Domestic Cat",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "domestic-cat-grey-tabby",
+   "name": "Grey Tabby Domestic Cat",
    "family": "mount",
    "why": "Mammalia (Carnivora)"
   },
@@ -8909,6 +8987,12 @@
    "why": "Canidae"
   },
   {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
    "slug": "labyrinth-funnel-weaver",
    "name": "Labyrinth Funnel Weaver",
    "family": "spider",
@@ -11899,6 +11983,12 @@
   {
    "slug": "poodle",
    "name": "Poodle",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "goldendoodle",
+   "name": "Goldendoodle",
    "family": "canid_tie",
    "why": "Canidae"
   },
