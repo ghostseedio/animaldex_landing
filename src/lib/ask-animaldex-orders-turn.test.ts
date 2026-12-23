@@ -612,7 +612,8 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
     // (AWARE-FIX: a chip that is an order carries its act, `order_act`, and needs no read either.)
     assert.ok(route.includes("const skipsRead = Boolean((chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0);"));
-    assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null))"));
+    assert.ok(route.includes("startTurnReads({") && route.includes("skipsRead,") && route.includes("start: (withOrders) => startKindVerdict(verdictSpecies!, withOrders ? orderVocabularyPending : null)"));
+    assert.ok(readFileSync("src/lib/ask-animaldex/turn-reads.ts", "utf8").includes("ordersGate.then((on) => (on ? null : start(false)), () => start(false))"));
     assert.ok(route.includes("...(vocabulary ? {order: withPlanLines(orderAskFor(vocabulary, mentionTags, awareLines)!, planLines)} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
     // The reply: a short one from the small model, no snap block, notes on the timing line.

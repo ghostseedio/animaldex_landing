@@ -123,6 +123,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
+import {startTurnReads} from "@/lib/ask-animaldex/turn-reads";
 import {loadSurvivalTalk, planReadLines, survivalPlainReadOn, type SurvivalTalk} from "@/lib/ask-animaldex/ark-orders/survival-talk";
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
@@ -782,22 +783,23 @@ export async function POST(request: Request) {
         ).catch(() => null);
     // Not for small talk by its words: a hello has no side to take, and the
     // turn never waits for it.
-    const readsKind = Boolean(verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
-            !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question));
+    const canReadKind = Boolean(verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
+            !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question));
+    // (ARK-AWARE: with animals on screen the read is always asked: it is what says which one the person means.)
     const skipsRead = Boolean((chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0);
-    // A plain imperative ("stay home") can be a standing plan: for a survival person it is read for that beside the reply, which
-    // never waits for it (the order is still judged from its words). Off switch: SURVIVAL_PLAN_PLAIN_READ=off.
-    const planRead = readsKind && skipsRead && !chipAct && ordersGate && survivalPlainReadOn(process.env.SURVIVAL_PLAN_PLAIN_READ)
-        ? survivalTalk.then((talk) => (talk ? startKindVerdict(verdictSpecies!, orderVocabularyPending) : null)).catch(() => null)
-        : null;
-    const kindVerdict = readsKind
-        // (ARK-AWARE: with animals on screen the read is always asked: it is what says which one the person means.)
-        ? (skipsRead && ordersGate
-            // A plain imperative with Orders on needs no read (unless it mentions an animal: the read puts its tag in the order); with them off, the read is asked as it always was.
-            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null)), () => startKindVerdict(verdictSpecies!, null))
-            : startKindVerdict(verdictSpecies!, ordersGate ? orderVocabularyPending : null)
-        ).catch(() => null)
-        : Promise.resolve(null);
+    // Not for small talk by its words: a hello has no side to take, and the turn never waits for it (`turn-reads.ts`).
+    // A plain imperative ("stay home") can be a standing plan: for a survival person it is read for that beside the reply.
+    // Off switch: SURVIVAL_PLAN_PLAIN_READ=off.
+    const {kindVerdict, planRead} = startTurnReads({
+        canRead: canReadKind,
+        smallTalk,
+        skipsRead,
+        chip: Boolean(chipAct),
+        ordersGate,
+        survivalTalk,
+        plainReadOn: survivalPlainReadOn(process.env.SURVIVAL_PLAN_PLAIN_READ),
+        start: (withOrders) => startKindVerdict(verdictSpecies!, withOrders ? orderVocabularyPending : null)
+    });
     // A Trial question is grounded on that Trial and kept there.
     const aboutTrial = Boolean(subject.trialContext);
     // The owner's turn: the bond, and (personalisation on, not a Trial) the
