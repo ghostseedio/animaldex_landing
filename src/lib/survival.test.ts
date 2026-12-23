@@ -65,3 +65,21 @@ test("Ark Lite: the watched animal's own hunts, escapes and fights are picked ou
     const entry = (id: string) => ({id, at: "2026-12-23T06:00:00Z", slug: null, item: {} as never});
     assert.deepEqual(arkLiteFeedOf([entry("1"), entry("event:2"), entry("event:1")], who, "hen").map((line) => line.id), ["1", "event:1"]);
 });
+
+test("the moment plays in 3D only with models for everyone, and stops between 6 and 12 seconds", async () => {
+    const {survivalMomentModelled, survivalMomentOver, survivalMomentPlays} = await import("@/lib/survival-moment");
+    assert.equal(survivalMomentPlays("meal"), true);
+    assert.equal(survivalMomentPlays("mated"), false);
+    const manifest = {models: {"red-fox": "a"}, fallback: {hare: "rabbit"}};
+    assert.equal(survivalMomentModelled(manifest, ["red-fox", "hare"]), true);
+    assert.equal(survivalMomentModelled(manifest, ["red-fox", "dodo"]), false);
+    assert.equal(survivalMomentModelled(null, ["red-fox"]), false);
+    assert.equal(survivalMomentOver(5.9, 1, null), false, "never under six seconds");
+    assert.equal(survivalMomentOver(6, 1, null), true);
+    assert.equal(survivalMomentOver(9, 8, null), false, "the catch is seen out");
+    assert.equal(survivalMomentOver(12, null, null), true, "never over twelve");
+    const {survivalMomentSeen} = await import("@/lib/survival-moment");
+    assert.equal(survivalMomentSeen({a: {frames: 90, shown: 60}, b: {frames: 90, shown: 0}}), true);
+    assert.equal(survivalMomentSeen({a: {frames: 90, shown: 3}}), false, "an empty picture is not a replay");
+    assert.equal(survivalMomentSeen({a: {frames: 0, shown: 0}}), false);
+});
