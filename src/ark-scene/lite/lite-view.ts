@@ -13,7 +13,7 @@
  * read's @handle, while the server names founders), never a Voyager label or a display name.
  */
 
-import {meetsAsItself} from "@/ark-scene/lite/meet-look";
+import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -984,12 +984,16 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 return;
             }
             const ask = stageAsk;
-            void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
+            const mount = (go: number) => void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
                 if (disposed || ask !== stageAsk) {
                     told("none");
                     return;
                 }
+                let refused = false;
                 endStage = mountLiteStage({
+                    refused: () => {
+                        refused = true;
+                    },
                     animal,
                     name: name || animal.name,
                     icon: isArkPlaceholderSlug(animal.model_slug) ? null : options.iconUrl(animal.model_slug) || null,
@@ -1006,10 +1010,20 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     told: (state) => {
                         // (Closed again: not put back by the next redraw.)
                         if (state === "none" && ask === stageAsk) stage = null;
-                        told(state);
+                        // A first meeting whose model did not come (a weak connection) is tried again: the photo is still up.
+                        const again = meet && state === "none" && !refused && !disposed && ask === stageAsk ? meetRetryMs(go) : null;
+                        if (again === null) {
+                            told(state);
+                            return;
+                        }
+                        setTimeout(() => {
+                            if (disposed || ask !== stageAsk) told("none");
+                            else mount(go + 1);
+                        }, again);
                     }
                 });
             }, () => told("none"));
+            mount(0);
         },
         dispose: () => {
             disposed = true;

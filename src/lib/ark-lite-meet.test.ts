@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import {test} from "node:test";
 import {MEET_PLACES, meetPlace} from "@/ark-scene/lite/arrival-stage";
-import {meetsAsItself} from "@/ark-scene/lite/meet-look";
+import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 
 test("the first meeting never shows a kind with many coats in its plain one", () => {
     for (const plain of ["domestic-cat", "domestic-dog", "cow", "koi", "human"]) assert.equal(meetsAsItself(plain), false, plain);
@@ -27,4 +27,12 @@ test("only an app that asks for the first meeting gets it", () => {
     assert.match(page, /meet: Boolean\(message\.meet\)/);
     const view = readFileSync("src/ark-scene/lite/lite-view.ts", "utf8");
     assert.match(view, /if \(meet && !meetsAsItself\(animal\.model_slug\)\) \{\s*told\("none"\);/);
+});
+
+test("a first meeting whose files did not come is tried again, further apart, and not for ever", () => {
+    assert.deepEqual([0, 1, 2, 3, 9].map(meetRetryMs), [2000, 4000, 8000, 15_000, 15_000]);
+    assert.equal(meetRetryMs(40), null);
+    const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
+    // The time limit is every other arrival's: a person's first animal comes in however late it is ready.
+    assert.match(stage, /!options\.meet && !ready && performance\.now\(\) - shownAt > LITE_STAGE_WAIT \* 1000/);
 });

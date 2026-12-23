@@ -16,3 +16,8 @@ const MANY_LOOKS: ReadonlySet<string> = new Set([
 
 /** Whether the model an animal wears can be taken for the one in its photo. */
 export const meetsAsItself = (modelSlug: string | null | undefined): boolean => Boolean(modelSlug) && !MANY_LOOKS.has(modelSlug!);
+
+/** How long until a first meeting whose files did not come is tried again (ms), after its `go`th try from 0; null: not again. */
+export function meetRetryMs(go: number): number | null {
+    return go >= 40 ? null : Math.min(2000 * 2 ** go, 15_000);
+}

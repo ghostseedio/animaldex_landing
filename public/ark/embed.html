@@ -1318,11 +1318,16 @@ window.AnimalDexArkStart = function () {
   var liteArrives = Boolean(Ark.mountArkLite) && String(window.ARK_SCENE_SRC || "").indexOf("webgpu") < 0;
   var arrivalsAsked = false;
   // (Asked only for a host, or once an arrival is asked for.)
-  function askArrivals() {
+  function askArrivals(go) {
     if (arrivalsAsked || !Ark.arkArrivalSceneOn) return;
     arrivalsAsked = true;
     Ark.arkArrivalSceneOn().then(function (on) {
-      if (!on) return;
+      if (!on) {
+        // (No, or no answer on a weak connection: asked a few times more, further and further apart.)
+        var next = (go || 0) + 1;
+        if (hasHost() && next < 7) setTimeout(function () { arrivalsAsked = false; askArrivals(next); }, 1500 * Math.pow(2, next));
+        return;
+      }
       arrivalsOn = true;
       tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}, meet: liteArrives});
       liteArrival();

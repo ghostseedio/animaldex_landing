@@ -54,6 +54,8 @@ export type LiteStageOptions = {
      * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it.
      */
     meet?: {place: string | null; horizon?: number; heading?: number};
+    /** It can never be shown here (no model, a kind that stands still): nothing to try again. `told("none")` follows. */
+    refused?: () => void;
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
     placed?: (at: {top: number; bottom: number; feet: number} | null) => void;
 };
@@ -100,7 +102,7 @@ async function nearModel(url: string, signal: AbortSignal): Promise<{geometry: B
 }
 
 /** Its rig in, or null when it has none (or it did not come). */
-function rigOf(slug: string, rigs: RigLibrary): Promise<RigModel | null> {
+function rigOf(slug: string, rigs: RigLibrary, isOver?: () => boolean): Promise<RigModel | null> {
     return rigs.ready().then(() => {
         if (!rigs.available(slug)) return null;
         return new Promise<RigModel | null>((resolve) => {
@@ -111,12 +113,13 @@ function rigOf(slug: string, rigs: RigLibrary): Promise<RigModel | null> {
             const waiting = setInterval(() => {
                 // (Only failed to arrive: asked for again, or nobody would. Already on its way: nothing.)
                 rigs.request(slug, true);
-                if (rigs.get(slug) || !rigs.available(slug)) {
+                if (rigs.get(slug) || !rigs.available(slug) || isOver?.()) {
                     clearInterval(waiting);
                     resolve(rigs.get(slug) ?? null);
                 }
             }, 250);
-            setTimeout(() => clearInterval(waiting), 60_000);
+            // (A first meeting is waited for as long as it is wanted.)
+            if (!isOver) setTimeout(() => clearInterval(waiting), 60_000);
         });
     });
 }
@@ -412,8 +415,13 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         void compiling.then(() => run.forEach((one) => one()));
         tell("none");
     };
-    if ((options.reducedMotion && !options.meet) || animal.placeholder || profile.move === "sessile") {
+    /** Not to be had at all, however often it is asked for: said before `end`. */
+    const refuse = () => {
+        if (!disposed) options.refused?.();
         end();
+    };
+    if ((options.reducedMotion && !options.meet) || animal.placeholder || profile.move === "sessile") {
+        refuse();
         return end;
     }
     // (Under orders it is up and on its feet whatever the hour says, as a steered one is in the 3D Ark: a calm standing
@@ -426,21 +434,29 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     // (Known to have a body and a way to move, so worth waiting for. Known to have none: nothing, at once.)
     let listed = false;
     let moves = water;
-    void rigs.ready().then(() => {
+    void rigs.ready().then((index) => {
         if (disposed || water) return;
         if (rigs.available(slug)) moves = true;
+        // (No list at all: it did not come, which is not the same as not being on it.)
+        else if (index) refuse();
         else end();
     }, () => undefined);
     const loaded = Promise.all([
         fetch(`${base}/manifest.json`, {signal: abort.signal})
-            .then((response) => response.json())
+            .then((response) => {
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return response.json();
+            })
             .then((manifest: {models?: Record<string, string>}) => {
                 const version = manifest.models?.[slug];
-                if (!version) throw new Error("no model");
+                if (!version) {
+                    refuse();
+                    throw new Error("no model");
+                }
                 listed = true;
                 return nearModel(`${base}/${encodeURIComponent(slug)}/${encodeURIComponent(version)}.near.glb`, abort.signal);
             }),
-        rigOf(slug, rigs)
+        rigOf(slug, rigs, options.meet ? () => disposed : undefined)
     ]);
 
     // Given up on once it has been on the screen this long without being ready, or the person has moved on.
@@ -457,7 +473,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             return;
         }
         shownAt ??= performance.now();
-        if (options.busy() || (!ready && performance.now() - shownAt > LITE_STAGE_WAIT * 1000)) {
+        if (options.busy() || (!options.meet && !ready && performance.now() - shownAt > LITE_STAGE_WAIT * 1000)) {
             end();
             return;
         }
