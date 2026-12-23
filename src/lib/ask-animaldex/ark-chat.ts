@@ -44,6 +44,7 @@ import type {MentionReach} from "@/lib/ask-animaldex/ark-orders/reach";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/store";
 import {animalStateOf, arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
+import {applyPlan, parsePlanChange, planOutcomeLines, survivalFactLines, type SurvivalTalk} from "@/lib/ask-animaldex/ark-orders/survival-talk";
 import {type OrderOffer, orderOffers} from "@/lib/ask-animaldex/ark-orders/order-offers";
 import {orderRequestId} from "@/lib/ask-animaldex/ark-orders/store";
 // (the apps' lane ARK-AWARE) what the person points at on their screen, and negotiation (`ark-aware/chat.ts`, a byte-for-byte twin).
@@ -58,7 +59,7 @@ export type ArkChatAdmin = {
 };
 
 /** What the turn read says about this turn, as far as the Ark is concerned. */
-export type ArkChatRead = {ark?: true; safety: boolean; /** Orders: the read's own `order` object, when it was asked and found one. */ order?: Record<string, unknown>; /** (lane ARK-AWARE) The read's own `coax` object: the person talks a declined order round. */ coax?: Record<string, unknown>; /** The read's depth (an order-only turn is a light one). */ depth?: "light" | "full" | null} | null;
+export type ArkChatRead = {ark?: true; safety: boolean; /** Orders: the read's own `order` object, when it was asked and found one. */ order?: Record<string, unknown>; /** (lane ARK-AWARE) The read's own `coax` object: the person talks a declined order round. */ coax?: Record<string, unknown>; /** Survival world: the read's own `plan` object. */ plan?: Record<string, unknown>; /** The read's depth (an order-only turn is a light one). */ depth?: "light" | "full" | null} | null;
 
 export type ArkChatTurn = {
     userId: string;
@@ -276,6 +277,11 @@ export type ArkChatOrders = {
      * Absent (ark_aware off for this person, nothing on screen and no deal): the turn is what it was.
      */
     aware?: {prep: AwareChatPrep; atlas: Atlas | null; level: number | null};
+    /**
+     * Survival world (`ark-orders/survival-talk.ts`): what survival_talk_v1 answered (absent: off for this person), and, for a plain
+     * imperative whose turn read was skipped, the plan read running beside the reply (never waited for).
+     */
+    survival?: {talk: SurvivalTalk; planRead: Promise<{plan?: Record<string, unknown>; safety?: boolean} | null> | null};
 };
 
 /** (AWARE-FIX, the edge's ORDER_TURN_ONLY_LINE) On a turn where an order was judged, the reply is about that order and nothing else. */
@@ -375,6 +381,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     let orderEmptyAnswer: string | null = null;
     // Orders can act this turn (on for this account, the animal aboard and alive, its kind judged, its state read).
     let ordersReady = false;
+    // Survival world: the plan was settled this turn and the reply is told about it.
+    let planSettled = false;
     if (
         turn.orders?.vocabulary && selfMode === "self" && self?.status === "alive" && turn.captureId && !turn.greeting && !turn.call &&
         !(turn.focusSensitive || turn.read?.safety === true) && await reads.orders
@@ -461,6 +469,42 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                     now: turn.now
                 });
             }
+            // Survival world (`survival-talk.ts`; the edge does the same): its real present, and what this message changes about how it
+            // lives from now on. A plain imperative's plan read is never waited for: the plan is stored after.
+            const survival = turn.orders.survival;
+            if (survival) {
+                const facts = self;
+                const captureId = turn.captureId;
+                const message = turn.orders.message;
+                const judged = orderTurn
+                    ? {act: orderTurn.order.act, decision: orderTurn.voice.decision, why: orderTurn.voice.why}
+                    : null;
+                const settle = async (read: {plan?: Record<string, unknown>; safety?: boolean} | null | undefined) => {
+                    const change = read && read.safety !== true ? parsePlanChange(read.plan) : null;
+                    return change
+                        ? applyPlan({
+                            admin: admin as never, userId: turn.userId, captureId, talk: survival.talk, change, message, vocabulary,
+                            facts, state: ordersState,
+                            awake: bondAwakeAt({activity: facts.activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId}),
+                            now: turn.now, ordered: judged
+                        })
+                        : null;
+                };
+                lines.push(...survivalFactLines(survival.talk));
+                if (survival.planRead) {
+                    void survival.planRead.then(settle).then((outcome) => {
+                        if (outcome) console.log("survival_plan", JSON.stringify({late: true, kept: outcome.kept, not_possible: outcome.notPossible.length, lives: outcome.lives}));
+                    }).catch(() => undefined);
+                } else {
+                    const outcome = await settle(turn.read).catch(() => null);
+                    if (outcome) {
+                        const said = planOutcomeLines(outcome);
+                        lines.push(...said);
+                        planSettled = said.length > 0;
+                        orderNotes = {...orderNotes, survival_plan: {kept: outcome.kept, not_possible: outcome.notPossible.length, lives: outcome.lives}};
+                    }
+                }
+            }
             if (orderTurn) {
                 lines.push(...orderTurn.lines, ORDER_TURN_ONLY_LINE);
                 {
@@ -522,7 +566,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     }
     // Orders on and nothing ordered this turn (a question, a story, "what can I ask you?"): the animal is told it decides, and
     // that nothing is acted out in the chat. It replaces ark_no_acting for this person (the edge does the same).
-    if (ordersReady && !orderTurn && !turn.greeting && !bondQuiet) {
+    if (ordersReady && !orderTurn && !planSettled && !turn.greeting && !bondQuiet) {
         lines.push(...arkOrdersOpenPromptLines());
         orderNotes = {...orderNotes, orders_open: true};
     }

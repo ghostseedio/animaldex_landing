@@ -117,6 +117,8 @@ export type AskTurnRead = {
     order?: Record<string, unknown>;
     /** (the apps' lane ARK-AWARE) While a refusal is being negotiated: the read's `coax` (`ark-aware/negotiate.ts` coaxFrom), kept as written. Only with Orders asked. */
     coax?: Record<string, unknown>;
+    /** Survival world (`ark-orders/survival-talk.ts`): a change to the standing plan, kept as written. Only with the order question. */
+    plan?: Record<string, unknown>;
     verdict: AskKindVerdict | null;
 };
 
@@ -423,7 +425,8 @@ export function parseAskTurnRead(
         ? {order: raw.order as Record<string, unknown>}
         : {};
     const coax = options.order && raw.coax && typeof raw.coax === "object" && !Array.isArray(raw.coax) ? {coax: raw.coax as Record<string, unknown>} : {};
-    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, ...order, ...coax, verdict});
+    const plan = options.order && raw.plan && typeof raw.plan === "object" && !Array.isArray(raw.plan) ? {plan: raw.plan as Record<string, unknown>} : {};
+    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, ...order, ...coax, ...plan, verdict});
     // Safety is decided per message, never inherited, and must be said.
     if (raw.safety !== false || kind === null || kind === "chat") return read(null);
     const field = (key: string, max: number) => (typeof raw[key] === "string" ? clip(raw[key] as string, max) : "");

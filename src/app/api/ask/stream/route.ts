@@ -123,6 +123,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
+import {loadSurvivalTalk, planReadLines, survivalPlainReadOn, type SurvivalTalk} from "@/lib/ask-animaldex/ark-orders/survival-talk";
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
 import {BondReplyGuard} from "@/lib/ask-animaldex/reply-guards";
@@ -333,6 +334,11 @@ const STREAM_HEADERS = {
     // the exact failure streaming was added to remove.
     "X-Accel-Buffering": "no"
 } as const;
+
+/** Survival world: the standing plan's question goes after every other order line. No lines: the order question as it was. */
+function withPlanLines<T extends {extra?: readonly string[]}>(order: T, planLines: string[]): T {
+    return planLines.length > 0 ? {...order, extra: [...(order.extra ?? []), ...planLines]} : order;
+}
 
 export async function POST(request: Request) {
     // When the message arrived: it is kept in their history at this time.
@@ -720,6 +726,11 @@ export async function POST(request: Request) {
             : null
         ).catch(() => null)
         : null;
+    // Survival world (`ark-orders/survival-talk.ts`): the person's standing plan and real present; null unless survival_flow and
+    // survival_world are on for them, and then everything below is as it was.
+    const survivalTalk: Promise<SurvivalTalk | null> = ordersGate && service && viewer.userId && subject.captureId
+        ? ordersGate.then((on) => (on ? loadSurvivalTalk(service as never, {userId: viewer.userId as string, captureId: subject.captureId as string}) : null), () => null)
+        : Promise.resolve(null);
     const startKindVerdict = (verdictSpecies: NonNullable<typeof basePacket.species>, orderAsk: Promise<OrderVocabulary | null> | null) => Promise.all([
             companionPending,
             // Started with the record (heldStancesEarly); the same read.
@@ -731,9 +742,10 @@ export async function POST(request: Request) {
             arkAsks,
             orderAsk ?? Promise.resolve(null),
             orderAsk ? orderMentionTagsPending : Promise.resolve([] as string[]),
-            orderAsk ? awareLinesPending : Promise.resolve([] as string[])
+            orderAsk ? awareLinesPending : Promise.resolve([] as string[]),
+            orderAsk ? survivalTalk.then((talk) => (talk ? planReadLines(talk) : []), () => [] as string[]) : Promise.resolve([] as string[])
         ]).then(
-            ([companion, held, heard, askArk, vocabulary, mentionTags, awareLines]) => requestAskTurnRead({
+            ([companion, held, heard, askArk, vocabulary, mentionTags, awareLines, planLines]) => requestAskTurnRead({
                 key: verdictKey!,
                 input: {
                     animalName: verdictSpecies.name,
@@ -755,7 +767,7 @@ export async function POST(request: Request) {
                     heard,
                     ...(askArk ? {askArk: true} : {}),
                     // Orders: the read also says whether they are telling the animal to do something (its own acts, its places).
-                    ...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags, awareLines)!} : {})
+                    ...(vocabulary ? {order: withPlanLines(orderAskFor(vocabulary, mentionTags, awareLines)!, planLines)} : {})
                 }
             }).then((read) => {
                 const verdict = read?.verdict ?? null;
@@ -770,13 +782,20 @@ export async function POST(request: Request) {
         ).catch(() => null);
     // Not for small talk by its words: a hello has no side to take, and the
     // turn never waits for it.
-    const kindVerdict = verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
-            !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
+    const readsKind = Boolean(verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
+            !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question));
+    const skipsRead = Boolean((chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0);
+    // A plain imperative ("stay home") can be a standing plan: for a survival person it is read for that beside the reply, which
+    // never waits for it (the order is still judged from its words). Off switch: SURVIVAL_PLAN_PLAIN_READ=off.
+    const planRead = readsKind && skipsRead && !chipAct && ordersGate && survivalPlainReadOn(process.env.SURVIVAL_PLAN_PLAIN_READ)
+        ? survivalTalk.then((talk) => (talk ? startKindVerdict(verdictSpecies!, orderVocabularyPending) : null)).catch(() => null)
+        : null;
+    const kindVerdict = readsKind
         // (ARK-AWARE: with animals on screen the read is always asked: it is what says which one the person means.)
-        ? ((chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0
+        ? (skipsRead && ordersGate
             // A plain imperative with Orders on needs no read (unless it mentions an animal: the read puts its tag in the order); with them off, the read is asked as it always was.
-            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null)), () => startKindVerdict(verdictSpecies, null))
-            : startKindVerdict(verdictSpecies, ordersGate ? orderVocabularyPending : null)
+            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null)), () => startKindVerdict(verdictSpecies!, null))
+            : startKindVerdict(verdictSpecies!, ordersGate ? orderVocabularyPending : null)
         ).catch(() => null)
         : Promise.resolve(null);
     // A Trial question is grounded on that Trial and kept there.
@@ -1031,6 +1050,7 @@ export async function POST(request: Request) {
     const arkReads = await arkReadsPending;
     // Orders: this animal's own acts (resolved beside the turn read; null when they are off for this account).
     const orderVocabulary = ordersGate && await ordersGate.catch(() => false) ? await orderVocabularyPending : null;
+    const survival = orderVocabulary ? await survivalTalk.catch(() => null) : null;
     // Friendship: whether `befriend` is one of its acts this turn (the same answer the vocabulary was built with).
     const orderBefriend = orderVocabulary && befriendGate ? await befriendGate.catch(() => false) : false;
     // @mention orders: what the database answered for the mentioned cards, and (the engine's `order_reach` on) the measured distance to a
@@ -1060,13 +1080,13 @@ export async function POST(request: Request) {
             speaks: Boolean(referral || greetingTaken === true),
             focusSensitive: (loop.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
             read: turnRead
-                ? {...(turnRead.ark ? {ark: true as const} : {}), safety: turnRead.safety, ...(turnRead.order ? {order: turnRead.order} : {}), ...(turnRead.coax ? {coax: turnRead.coax} : {}), depth: turnRead.depth ?? null}
+                ? {...(turnRead.ark ? {ark: true as const} : {}), safety: turnRead.safety, ...(turnRead.order ? {order: turnRead.order} : {}), ...(turnRead.coax ? {coax: turnRead.coax} : {}), ...(turnRead.plan ? {plan: turnRead.plan} : {}), depth: turnRead.depth ?? null}
                 : null,
             now: askedAt,
             visuals: body.supported_visuals,
             // Orders (`ark-orders/`): only with the gate on for this account, in the owner's own card thread.
             ...(ordersGate && orderVocabulary
-                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID(), ...(isCall ? {callRead: callOrderReadPending} : {}), ...(chipAct ? {chipAct} : {}), ...(orderBefriend ? {befriend: true} : {}), ...(orderMentions ? {mentions: orderMentions} : {}), ...(awarePrep ? {aware: {prep: awarePrep, atlas: orderReachAtlas, level: orderReachLevel}} : {})}}
+                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID(), ...(isCall ? {callRead: callOrderReadPending} : {}), ...(chipAct ? {chipAct} : {}), ...(orderBefriend ? {befriend: true} : {}), ...(orderMentions ? {mentions: orderMentions} : {}), ...(awarePrep ? {aware: {prep: awarePrep, atlas: orderReachAtlas, level: orderReachLevel}} : {}), ...(survival ? {survival: {talk: survival, planRead}} : {})}}
                 : {})
         }).catch(() => null)
         : null;

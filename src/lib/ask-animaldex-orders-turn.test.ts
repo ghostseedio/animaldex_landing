@@ -611,9 +611,9 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
     // (ARK-AWARE: with animals on their screen the read is always asked: it is what says which one they mean.)
     // (AWARE-FIX: a chip that is an order carries its act, `order_act`, and needs no read either.)
-    assert.ok(route.includes("(chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0"));
-    assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null))"));
-    assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary, mentionTags, awareLines)!} : {})"));
+    assert.ok(route.includes("const skipsRead = Boolean((chipAct || quickOrder?.confident && !awareSeen) && ordersGate && mentionInputs.length === 0);"));
+    assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null))"));
+    assert.ok(route.includes("...(vocabulary ? {order: withPlanLines(orderAskFor(vocabulary, mentionTags, awareLines)!, planLines)} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
     // The reply: a short one from the small model, no snap block, notes on the timing line.
     assert.ok(route.includes("depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})"));

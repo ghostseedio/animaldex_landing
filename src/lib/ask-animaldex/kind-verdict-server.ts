@@ -48,7 +48,7 @@ export function askVerdictModel(): string {
 export function askKindVerdictRequest(model: string, input: AskKindVerdictInput) {
     return {
         model,
-        max_tokens: input.order ? ASK_KIND_VERDICT_MAX_TOKENS + ASK_KIND_VERDICT_ORDER_EXTRA_TOKENS + (input.order.extra?.length ? 40 : 0) : ASK_KIND_VERDICT_MAX_TOKENS,
+        max_tokens: input.order ? ASK_KIND_VERDICT_MAX_TOKENS + ASK_KIND_VERDICT_ORDER_EXTRA_TOKENS + (input.order.extra?.length ? (input.order.extra.some((line) => line.includes('"plan"')) ? 140 : 40) : 0) : ASK_KIND_VERDICT_MAX_TOKENS,
         thinking: {type: "disabled" as const},
         messages: [{role: "user" as const, content: buildAskKindVerdictPrompt(input)}]
     };
