@@ -49,6 +49,8 @@ import {captureValidityNotice} from "@/lib/capture-validity-notice";
 import {CAPTURE_WORDS_EN, type CaptureWords} from "@/lib/capture-words";
 import CaptureMetadataBand from "@/components/animal-detail/capture-metadata-band";
 import ArkCaptureBand from "@/components/animal-detail/ark-capture-band";
+import SurvivalPanel from "@/components/survival/survival-panel";
+import {useSurvivalCard} from "@/components/survival/use-survival-card";
 import MomentsStrip from "@/components/capture-videos/moments-strip";
 import type {ArkWords} from "@/lib/ark-words";
 import type {AppCaptureDetail} from "@/data/authenticated-app";
@@ -393,6 +395,8 @@ export default function CaptureDetailClient({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mentionFlow.begin, companionName, nickname, speciesName, capture.id, ownArkLife?.animalId, aboardAnimalId, speciesProfileId, viewer.isOwner]);
     const arkLifeKnown = Boolean(ownArkLife);
+    // Survival (`survival_flow`): its card says place, hearts and the way back itself, so the older Ark rows step aside. Null when off.
+    const survival = useSurvivalCard(viewer.isOwner ? capture.id : null);
     const arkLifeWordsShell = useArkLifeWords();
     const [reveal, setReveal] = useState<CaptureReveal | null>(null);
     /** The reveal first (iOS `CaptureRevealFlowView`), then the card's reward cards. */
@@ -748,16 +752,31 @@ export default function CaptureDetailClient({
                             (3.4 D3), on the owner's own card only (S1 answers nobody else's); the place, "Alive · Zoo → Wild" once released, rides in the tag. */}
                         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2" data-testid="card-chip-row">
                             <LevelChip captureId={capture.id} xp={cardXp} own={viewer.isOwner} name={nickname ?? capture.animalName} kind={speciesName} actions={viewer.isOwner ? levelActions : undefined} autoOpen={levelsAsked} onAutoOpened={() => setLevelsAsked(false)} />
-                            {viewer.isOwner ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace autoOpen={arkTagAsked} onAutoOpened={() => setArkTagAsked(false)} /> : null}
+                            {viewer.isOwner && !survival.card ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace autoOpen={arkTagAsked} onAutoOpened={() => setArkTagAsked(false)} /> : null}
                         </div>
                         {/* Where it lives and what it costs, with its date (C34-UPKEEPUI, S7): a tap opens the tag's sheet (renew, release). */}
-                        {viewer.isOwner ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={capture.id} variant="card" name={companionName} kind={speciesName} /></div> : null}
+                        {viewer.isOwner && (!survival.card || (survival.card.place === "gone" && !survival.card.death)) ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={capture.id} variant="card" name={companionName} kind={speciesName} /></div> : null}
                         {descriptor ? (
                             <p className="mt-2 max-w-2xl text-[15px] font-medium leading-6 text-white/[0.62]">{descriptor}</p>
                         ) : null}
                         {/* Moments: the animal's videos (3.4 round 3), the owner's own card only; the newest plays free, older ones with Pro. */}
                         {viewer.isOwner ? <MomentsStrip captureId={capture.id} className="mt-4" onLessonWatched={() => sendLessonXp("watched_lesson_video")} openLessonRequest={lessonVideoRequest} /> : null}
                     </header>
+
+                    {survival.card ? (
+                        <SurvivalPanel
+                            card={survival.card}
+                            captureId={capture.id}
+                            animalId={ownArkLife?.animalId ?? null}
+                            name={companionName}
+                            slug={speciesSlug ? resolvedSpeciesSlug : null}
+                            locale={locale ?? "en"}
+                            variant="card"
+                            onTalk={() => talk()}
+                            onChanged={survival.reload}
+                            since={capture.createdAt}
+                        />
+                    ) : null}
 
                     <div className="px-5 pt-5">
                         <AnimalDetailTabBar value={tab} onChange={setTab} tabs={cardTabs} labels={{about: words.card.about, bond: words.card.bond, battle: words.card.stats}} />
@@ -794,7 +813,7 @@ export default function CaptureDetailClient({
                             </div>
                         ) : null}
                         {/* The Ark: is this species aboard, and the next move (see it, or a capture that brings one). */}
-                        {arkWords && !capture.hasUncertaintyFallback && (speciesProfileId || speciesSlug) ? (
+                        {arkWords && !survival.card && !capture.hasUncertaintyFallback && (speciesProfileId || speciesSlug) ? (
                             <div className="-mx-5">
                                 <ArkCaptureBand
                                     speciesProfileId={speciesProfileId}

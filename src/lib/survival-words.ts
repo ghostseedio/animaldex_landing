@@ -1,0 +1,130 @@
+/**
+ * The Survival panel's and the explainer's words, in the site's languages (en, id). Wording led by the iOS lane
+ * (SURVIVAL-IOS), so the apps and the web say the same. Few, simple words; "Lesson", never "Power".
+ */
+
+const EN = {
+    place: {wild: "Wild", home: "Home", farm: "Farm", zoo: "Zoo", boarding: "Boarding", gone: "Gone"},
+    asleep: "Asleep",
+    asleepUntil: "Asleep until {time}",
+    hearts: "Hearts",
+    credits: "Credits",
+    today: "Today",
+    total: "Total",
+    reason: {
+        zoo: "Zoo animals don't earn",
+        home: "Safe at home. It doesn't earn",
+        not_live: "Only animals photographed live earn",
+        cap: "You've earned the most for now",
+        trial_needed: "Do a Trial today to earn",
+        too_new: "Earning starts after your first week"
+    },
+    chance: {safe: "Safe", at_risk: "At risk", in_danger: "In danger"},
+    daysLeft: "About {n} days left",
+    daysLived: "{n} days on the Ark",
+    near: "{animal} is near",
+    far: "{animal} is far off",
+    upkeep: "{n} Credits every {days} days",
+    stats: {size: "Size", speed: "Speed", dominance: "Dominance", intelligence: "Intelligence", rarity: "Rarity"},
+    level: "Level {n}",
+    helps: "What helps",
+    help: {trial: "Do a Trial", heart: "Keep a heart", order: "Tell it what to do", move: "Move it somewhere safer"},
+    talk: "Talk",
+    releaseNow: "Release now",
+    releaseIn: "Goes wild in {n} days",
+    goWild: "Go wild",
+    goWildConfirm: "In the wild it earns, but it can die.",
+    goHome: "Stay home",
+    cancel: "Cancel",
+    failed: "That didn't work. Try again.",
+    noCredits: "Not enough Credits",
+    death: {eaten: "Eaten", eatenBy: "Eaten by {animal}", hunger: "Died of hunger", old_age: "Died of old age", fight: "Lost a fight", fightBy: "Lost a fight to {animal}", other: "It died"},
+    watch: "Watch what happened",
+    useHeart: "Use a heart",
+    price: "{n} Credits",
+    catchAnother: "Catch another",
+    boarding: {
+        found: "Found",
+        boarding: "Boarding",
+        aboard: "On the Ark",
+        minutes: "About {n} minutes",
+        slow: "We'll show it when it arrives",
+        waiting_model: "We're building its body",
+        cannot: "It can't board yet",
+        close: "Close",
+        show: "Show in Ark"
+    },
+    explainer: {
+        title: "The Ark",
+        all: "Every animal you catch goes to the Ark.",
+        earn: "Wild ones earn Credits while they stay alive.",
+        die: "They can die. Talk to keep them safe.",
+        ok: "Got it"
+    }
+};
+
+export type SurvivalWords = typeof EN;
+
+const ID: SurvivalWords = {
+    place: {wild: "Liar", home: "Rumah", farm: "Peternakan", zoo: "Kebun binatang", boarding: "Naik kapal", gone: "Tiada"},
+    asleep: "Tidur",
+    asleepUntil: "Tidur sampai {time}",
+    hearts: "Hati",
+    credits: "Kredit",
+    today: "Hari ini",
+    total: "Total",
+    reason: {
+        zoo: "Hewan kebun binatang tidak menghasilkan",
+        home: "Aman di rumah. Tidak menghasilkan",
+        not_live: "Hanya hewan yang difoto langsung yang menghasilkan",
+        cap: "Perolehanmu sudah maksimal untuk saat ini",
+        trial_needed: "Kerjakan Trial hari ini untuk menghasilkan",
+        too_new: "Mulai menghasilkan setelah minggu pertamamu"
+    },
+    chance: {safe: "Aman", at_risk: "Berisiko", in_danger: "Dalam bahaya"},
+    daysLeft: "Sisa sekitar {n} hari",
+    daysLived: "{n} hari di Ark",
+    near: "{animal} ada di dekatnya",
+    far: "{animal} masih jauh",
+    upkeep: "{n} Kredit setiap {days} hari",
+    stats: {size: "Ukuran", speed: "Kecepatan", dominance: "Dominasi", intelligence: "Kecerdasan", rarity: "Kelangkaan"},
+    level: "Level {n}",
+    helps: "Yang membantu",
+    help: {trial: "Kerjakan Trial", heart: "Simpan satu hati", order: "Beri tahu apa yang harus dilakukan", move: "Pindahkan ke tempat lebih aman"},
+    talk: "Bicara",
+    releaseNow: "Lepaskan sekarang",
+    releaseIn: "Ke alam liar dalam {n} hari",
+    goWild: "Ke alam liar",
+    goWildConfirm: "Di alam liar ia menghasilkan, tapi bisa mati.",
+    goHome: "Tetap di rumah",
+    cancel: "Batal",
+    failed: "Tidak berhasil. Coba lagi.",
+    noCredits: "Kredit tidak cukup",
+    death: {eaten: "Dimangsa", eatenBy: "Dimangsa {animal}", hunger: "Mati kelaparan", old_age: "Mati karena tua", fight: "Kalah bertarung", fightBy: "Kalah bertarung dengan {animal}", other: "Ia mati"},
+    watch: "Lihat yang terjadi",
+    useHeart: "Pakai satu hati",
+    price: "{n} Kredit",
+    catchAnother: "Tangkap lagi",
+    boarding: {
+        found: "Ditemukan",
+        boarding: "Naik kapal",
+        aboard: "Di Ark",
+        minutes: "Sekitar {n} menit",
+        slow: "Akan kami tampilkan saat ia tiba",
+        waiting_model: "Kami sedang membuat tubuhnya",
+        cannot: "Ia belum bisa naik",
+        close: "Tutup",
+        show: "Lihat di Ark"
+    },
+    explainer: {
+        title: "Ark",
+        all: "Setiap hewan yang kamu tangkap naik ke Ark.",
+        earn: "Yang liar menghasilkan Kredit selama tetap hidup.",
+        die: "Mereka bisa mati. Bicaralah agar mereka aman.",
+        ok: "Mengerti"
+    }
+};
+
+export function survivalWords(locale: string | null | undefined): SurvivalWords {
+    return /^(id|in)([-_]|$)/i.test(locale ?? "") ? ID : EN;
+}

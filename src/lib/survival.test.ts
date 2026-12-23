@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {decodeSurvivalCard, survivalBoarding, survivalDaysUntil, survivalStepsDone} from "@/lib/survival";
+import {survivalWords} from "@/lib/survival-words";
+
+const WILD = {
+    place: "wild", asleep: false, wakes_at: null, boarding: {step: "aboard", typical_seconds: 120},
+    earned: {today: 0.2, total: 3.4, per_day: 0.2, reason_none: null}, upkeep: null,
+    survival: {level: "at_risk", chance_day: 0.93, days_lived: 6, days_left_about: 12, hearts: 2, hearts_max: 5},
+    danger: {slug: "red-fox", name: "Red Fox", distance: "near"},
+    improve: [{key: "trial", gain: "x"}, {key: "nonsense"}, {key: "heart"}, {key: "order"}, {key: "move"}],
+    stats: {size: 10, speed: 50, dominance: 3, intelligence: 40, rarity: 1}, level: 4, plan: {text: "Hunt mice", acts: []},
+    actions: {release_now: false, release_at: null, go_wild: false, go_home: true, revive: null}, death: null
+};
+
+test("a wild card decodes; unknown help keys are dropped and at most three kept", () => {
+    const card = decodeSurvivalCard(WILD)!;
+    assert.equal(card.place, "wild");
+    assert.deepEqual(card.improve, ["trial", "heart", "order"]);
+    assert.equal(card.survival!.hearts, 2);
+    assert.equal(card.survival!.heartsMax, 5);
+    assert.equal(card.danger!.near, true);
+    assert.equal(survivalBoarding(card), false);
+});
+
+test("off (null) and junk are null: the page stays as it is", () => {
+    for (const raw of [null, undefined, {}, [], {place: "moon"}, "x"]) assert.equal(decodeSurvivalCard(raw), null);
+});
+
+test("boarding and a death", () => {
+    const boarding = decodeSurvivalCard({place: "boarding", boarding: {step: "waiting_model"}})!;
+    assert.equal(survivalBoarding(boarding), true);
+    assert.equal(survivalStepsDone(boarding.boarding!.step), 2);
+    const gone = decodeSurvivalCard({place: "gone", actions: {revive: {credits: 10, free_hearts: 0}}, death: {cause: "eaten", by: "red-fox", replay_id: null}})!;
+    assert.equal(gone.death!.by, "Red Fox");
+    assert.equal(gone.revive!.credits, 10);
+    assert.equal(survivalBoarding(gone), false);
+});
+
+test("days until release, and words in both site languages with no Power", () => {
+    assert.equal(survivalDaysUntil(new Date(5 * 86_400_000).toISOString(), 0), 5);
+    assert.equal(survivalDaysUntil(null, 0), null);
+    const keys = (value: unknown, path = ""): string[] => value && typeof value === "object" ? Object.entries(value).flatMap(([k, v]) => keys(v, `${path}.${k}`)) : [path];
+    assert.deepEqual(keys(survivalWords("id")), keys(survivalWords("en")));
+    assert.doesNotMatch(JSON.stringify(survivalWords("en")), /power/i);
+});
