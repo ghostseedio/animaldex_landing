@@ -6,6 +6,7 @@ import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import SupportSearch from "@/app/[locale]/(composited)/support/_components/support-search";
 import TalkToSupportLink from "@/app/[locale]/(composited)/support/_components/talk-to-support-link";
 import {getSupportContent} from "@/data/support-content";
+import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
 import {getAnimalsWorkPoints} from "@/data/animal-perspective";
 import {HOW_IT_WORKS_HREF} from "@/data/public-navigation";
 import {getSupportArticlePath, slugifySupportText} from "@/lib/support-articles";
@@ -29,7 +30,7 @@ function supportMailto(subject = "AnimalDex Support Request") {
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
-    const content = getSupportContent(locale);
+    const content = getSupportContent(locale, await readSurvivalPublicFlow());
     const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
 
     return withOgCard({
@@ -59,7 +60,7 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
 
 export default async function SupportPage({params}: {params: {locale: string}}) {
     const locale = params.locale;
-    const content = getSupportContent(locale);
+    const content = getSupportContent(locale, await readSurvivalPublicFlow());
     const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
     const allFAQs = content.sections.flatMap((section) => section.items);

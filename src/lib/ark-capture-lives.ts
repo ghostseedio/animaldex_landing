@@ -22,10 +22,11 @@
  * `{code: "animal_gone"}`) shows the bar too, even before S1 says so.
  */
 
+import {survival36Words} from "@/lib/survival-36-words";
 import {fillPluralWords} from "@/lib/plural-words";
 
 export type ArkCaptureLifeStatus = "alive" | "recovering" | "gone" | "not_aboard";
-export type ArkDeathKind = "eaten" | "died_old" | "starved" | "swatted" | "deforested" | "other";
+export type ArkDeathKind = "eaten" | "died_old" | "died_unknown" | "starved" | "swatted" | "deforested" | "other";
 /** Why a re-catch cannot revive it (S1 `recatch_reason_if_not`); null when it can. */
 export type ArkRecatchReason = "not_gone" | "not_revivable" | "hearts_off" | "no_location";
 
@@ -90,7 +91,7 @@ function iso(value: unknown): string | null {
 export function arkDeathKind(value: unknown): ArkDeathKind | null {
     const raw = text(value)?.toLowerCase();
     if (!raw) return null;
-    return raw === "eaten" || raw === "died_old" || raw === "starved" || raw === "swatted" || raw === "deforested" ? raw : "other";
+    return raw === "eaten" || raw === "died_old" || raw === "died_unknown" || raw === "starved" || raw === "swatted" || raw === "deforested" ? raw : "other";
 }
 
 /** S1 `recatch_reason_if_not`: one of the four, or null (none, or a reason this client does not know). */
@@ -569,7 +570,9 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
                         : life.deathKind === "swatted" ? words.goneSwatted
                             : life.deathKind === "deforested" ? words.goneDeforested
                                 : words.gone;
-            return {tone: "gone", text: fillPluralWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
+            // "Cause not known" is said in the two languages it is written in; elsewhere the plain "Gone".
+            const unsaid = life.deathKind === "died_unknown" && /^(en|id)\b/i.test(locale);
+            return {tone: "gone", text: unsaid ? survival36Words(locale).goneUnknown : fillPluralWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
         }
     }
 }

@@ -8,6 +8,7 @@ import ProfileHeadToHeadSheet from "@/app/[locale]/(composited)/u/[handle]/profi
 import ProfileFollowListSheet from "@/app/[locale]/(composited)/u/[handle]/profile-follow-list";
 import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profile-weekly-stats-card";
 import {formatDisplayMoney} from "@/lib/account-settings";
+import {useSurvivalOn} from "@/components/survival/survival-config";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
 import {buildProfileGridItems, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
@@ -992,6 +993,7 @@ export default function ProfileContent({
     const zooUpkeepValue = ownLives?.zooUpkeep && ownLives.zooUpkeep.animals > 0
         ? fillPluralWords(p34.zooUpkeepValue, {n: ownLives.zooUpkeep.animals, date: arkPlaceDate(ownLives.zooUpkeep.nextDueAt, locale)}, locale)
         : null;
+    const economy = useSurvivalOn(Boolean(zooUpkeepValue), "economy");
     const shownTabs = tabs.filter((tab) => tab === "history" || tab === "stats" || tab === "shop" || (viewer.isOwner && drawerTab === tab));
     const segmentLabel = (tab: ProfileTab) => (tab === "history" ? p34.tabCards : tab === "stats" ? p34.tabStats : tab === "shop" ? p34.tabShop : tabLabel(tab));
     const publicGuides = virtualGuides?.kind === "public" ? virtualGuides.guides : [];
@@ -1150,7 +1152,7 @@ export default function ProfileContent({
                         }}
                         rarest={rarest ? {name: rarest.animalName, href: rarest.href} : null}
                         lives={ownLives}
-                        zooUpkeep={zooUpkeepValue}
+                        zooUpkeep={economy ? null : zooUpkeepValue}
                         trials={trialsRecord}
                         powersEarned={powersEarned}
                         levels={levels}

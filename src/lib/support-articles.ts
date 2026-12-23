@@ -102,16 +102,17 @@ function compileArticle(section: SupportSection, faq: SupportFAQ, sortOrder: num
     };
 }
 
-export function listSupportArticles(locale = "en"): SupportArticle[] {
-    if (locale === "en" && cachedArticles) return cachedArticles;
+export function listSupportArticles(locale = "en", survives = false): SupportArticle[] {
+    const cacheable = locale === "en" && !survives;
+    if (cacheable && cachedArticles) return cachedArticles;
 
-    const content = getSupportContent(locale);
+    const content = getSupportContent(locale, survives);
     let sortOrder = 0;
     const articles = content.sections.flatMap((section) =>
         section.items.map((item) => compileArticle(section, item, sortOrder++))
     );
 
-    if (locale === "en") cachedArticles = articles;
+    if (cacheable) cachedArticles = articles;
     return articles;
 }
 
@@ -119,8 +120,8 @@ export function getSupportArticlePath(article: Pick<SupportArticle, "categorySlu
     return `/support/${article.categorySlug}/${article.slug}`;
 }
 
-export function getSupportArticleBySlugs(categorySlug: string, articleSlug: string, locale = "en") {
-    return listSupportArticles(locale).find(
+export function getSupportArticleBySlugs(categorySlug: string, articleSlug: string, locale = "en", survives = false) {
+    return listSupportArticles(locale, survives).find(
         (article) => article.categorySlug === categorySlug && article.slug === articleSlug && article.status === "published"
     ) ?? null;
 }
@@ -129,8 +130,8 @@ export function getSupportArticleById(articleId: string, locale = "en") {
     return listSupportArticles(locale).find((article) => article.id === articleId && article.status === "published") ?? null;
 }
 
-export function getRelatedSupportArticles(article: SupportArticle, limit = 3, locale = "en") {
-    return listSupportArticles(locale)
+export function getRelatedSupportArticles(article: SupportArticle, limit = 3, locale = "en", survives = false) {
+    return listSupportArticles(locale, survives)
         .filter((candidate) => candidate.id !== article.id && candidate.categorySlug === article.categorySlug)
         .slice(0, limit);
 }
@@ -177,12 +178,12 @@ function scoreArticle(article: SupportArticle, tokens: string[]) {
     return score;
 }
 
-export function searchSupportArticles(query: string, limit = 8, locale = "en"): SupportArticleSearchHit[] {
+export function searchSupportArticles(query: string, limit = 8, locale = "en", survives = false): SupportArticleSearchHit[] {
     const trimmed = query.trim();
     if (!trimmed) return [];
 
     const tokens = tokenize(trimmed);
-    const articles = listSupportArticles(locale).filter((article) => article.status === "published");
+    const articles = listSupportArticles(locale, survives).filter((article) => article.status === "published");
 
     return articles
         .map((article) => {

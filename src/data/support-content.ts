@@ -1,3 +1,4 @@
+import {survival36Words} from "@/lib/survival-36-words";
 import {TRY_TALKING_HREF} from "@/lib/try-talking";
 
 export type SupportFAQ = {
@@ -507,6 +508,34 @@ const id: SupportContent = {
 /** For tests: the Indonesian articles by English question. */
 export const SUPPORT_ID_ARTICLES = ID_ARTICLES;
 
-export function getSupportContent(locale: string) {
-    return locale === "id" ? id : en;
+/**
+ * With `survival_flow` on for everyone: the old heart and debate rules leave Help (PLAN-3.6 item 3), Credits say what
+ * they pay for now, and "How does surviving work?" leads Getting started.
+ */
+function survivalContent(content: SupportContent, locale: string): SupportContent {
+    const words = survival36Words(locale);
+    // Drop the debate clauses first, then any whole sentence that still speaks of debates.
+    const clean = (text: string) => text
+        .replace(/public debate wins, |menang debat publik, /g, "")
+        .replace(/ and public debates| dan debat publik/g, "")
+        .split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !/debat/i.test(sentence))
+        .join(" ");
+    const title = (text: string) => text.replace(/(Debates|debates|Debat|debat), /g, "");
+    return {
+        ...content,
+        metaTitle: title(content.metaTitle),
+        metaDescription: title(content.metaDescription),
+        sections: content.sections.map((section) => {
+            const items = section.items.map((item) => ({...item, answer: item.question === "What are AnimalDex Credits?" ? words.credits : clean(item.answer)}));
+            return section.id === "getting-started"
+                ? {...section, items: [{question: words.howTitle, slug: "how-does-surviving-work", answer: words.how, searchAliases: ["survive", "surviving", "survival", "ark", "heart", "die", "earn"]}, ...items]}
+                : {...section, items};
+        })
+    };
+}
+
+export function getSupportContent(locale: string, survives = false) {
+    const content = locale === "id" ? id : en;
+    return survives ? survivalContent(content, locale) : content;
 }

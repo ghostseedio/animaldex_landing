@@ -3,7 +3,10 @@
 import {useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useWebStoreAvailability} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
-import {recommendCreditPack, WEB_STORE_PRODUCTS, type WebStoreProductCode} from "@/lib/web-store-catalog";
+import {useAppLocale} from "@/components/ark/ark-life-tag";
+import {useSurvivalOn} from "@/components/survival/survival-config";
+import {survival36Words} from "@/lib/survival-36-words";
+import {PRO_MONTHLY_CREDITS, recommendCreditPack, WEB_STORE_PRODUCTS, type WebStoreProductCode} from "@/lib/web-store-catalog";
 import {startWebCheckout} from "@/lib/web-checkout-client";
 import {useAppShellChrome, useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 
@@ -24,6 +27,8 @@ export function PurchaseChoice({
     onRefresh: () => void;
 }) {
     const describeError = useUserFacingError();
+    const upkeepCharged = useSurvivalOn(true, "proUpkeep");
+    const locale = useAppLocale();
     const {words} = useAppShellChrome();
     const credits = (n: number) => (n === 1 ? words.creditOne : words.creditMany.replace("{n}", String(n)));
     // A Credits pack by its count in the reader's words ("25 Kredit"); Pro by its name.
@@ -97,7 +102,7 @@ export function PurchaseChoice({
             )}
             {proOnSale ? (
                 <p className="text-xs leading-5 text-white/45">
-                    {words.proIncludes}
+                    {upkeepCharged ? survival36Words(locale).proIncludes.replace("{credits}", String(PRO_MONTHLY_CREDITS)) : words.proIncludes}
                 </p>
             ) : null}
             <div className="flex flex-wrap gap-3 text-sm font-bold">

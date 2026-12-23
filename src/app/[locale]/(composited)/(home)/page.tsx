@@ -296,8 +296,8 @@ export default async function Home({params}: HomePageProps) {
                         latin: "Varanus komodoensis",
                         catchLine: t("steps.catchLabel", {date: shortDate(CAPTURED_AT, locale)}),
                         aboardLine: t("steps.aboardLabel", {date: shortDate(ABOARD_AT, locale)}),
-                        catchArt: <Picture name="catch-komodo" widths={[480, 960]} alt="" sizes={cardSizes} className="h-full w-full object-cover" loading="eager" fetchPriority="low" />,
-                        aboardArt: <Picture name="aboard-komodo" widths={[480, 720]} alt="" sizes={cardSizes} className="h-full w-full object-cover" loading="eager" fetchPriority="low" />
+                        catchArt: <Picture name="catch-komodo" widths={[480, 960]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />,
+                        aboardArt: <Picture name="aboard-komodo" widths={[480, 720]} alt="" sizes={cardSizes} className="h-full w-full object-cover object-[50%_20%]" loading="eager" fetchPriority="low" />
                     }}
                     poster={
                         <picture>

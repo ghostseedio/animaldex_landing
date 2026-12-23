@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {searchSupportArticles} from "@/lib/support-articles";
+import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
 
 export async function GET(request: NextRequest) {
     const query = request.nextUrl.searchParams.get("q")?.trim() ?? "";
@@ -10,6 +11,6 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ok: true, results: []});
     }
 
-    const results = searchSupportArticles(query, limit, locale);
+    const results = searchSupportArticles(query, limit, locale, await readSurvivalPublicFlow());
     return NextResponse.json({ok: true, results});
 }

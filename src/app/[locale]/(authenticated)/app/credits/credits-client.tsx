@@ -4,7 +4,11 @@ import {useCallback, useEffect, useState} from "react";
 import {AppPage, AppPageHeader, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AppRequestError} from "@/lib/user-facing-error";
-import {creditBalanceLine, proBenefitLines, proPlanDetail, type CreditsWords} from "@/lib/credits-words";
+import {creditBalanceLine, proBenefitLines, proBenefitsWithUpkeepCharged, proPlanDetail, type CreditsWords} from "@/lib/credits-words";
+import {useAppLocale} from "@/components/ark/ark-life-tag";
+import {useSurvivalOn} from "@/components/survival/survival-config";
+import {survival36Words} from "@/lib/survival-36-words";
+import {PRO_MONTHLY_CREDITS} from "@/lib/web-store-catalog";
 import {useAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {startWebCheckout} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {useWebStoreAvailability} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
@@ -138,6 +142,14 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 ? words.subscribedGoogle
                 : words.subscribedOther;
 
+    // Pro's words follow `survival_pro_upkeep`: once upkeep is charged, nothing says Pro covers it.
+    const upkeepCharged = useSurvivalOn(true, "proUpkeep");
+    const locale = useAppLocale();
+    const benefitLines = upkeepCharged ? proBenefitsWithUpkeepCharged(proBenefitLines(webStoreProBenefits(selected), words), locale) : proBenefitLines(webStoreProBenefits(selected), words);
+    const planDetail = upkeepCharged
+        ? survival36Words(locale)[selected === "pro_annual" ? "proDetailYearly" : "proDetailMonthly"].replace("{credits}", String(PRO_MONTHLY_CREDITS))
+        : proPlanDetail(selected, words, pro.detail);
+
     return (
         <AppPage>
             {/* iOS hero: ANIMALDEX MEMBERSHIP, then what this page is for you. */}
@@ -182,7 +194,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                         </div>
                         <p className="mt-2 text-sm text-white/55">{subscribedLine}</p>
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                            {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
+                            {benefitLines.map((benefit) => (
                                 <li key={benefit.title}>
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}
@@ -214,7 +226,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                             <span className={TAG}>{words.recommended}</span>
                         </div>
                         <h2 className="mt-2 font-display text-3xl font-bold text-white">{WEB_STORE_PRODUCTS.pro_upgrade.label}</h2>
-                        <p className="mt-2 text-sm leading-6 text-white/55">{proPlanDetail(selected, words, pro.detail)}</p>
+                        <p className="mt-2 text-sm leading-6 text-white/55">{planDetail}</p>
                         {plansOnSale.length > 1 ? (
                             <div role="radiogroup" aria-label={words.choosePlan} className="mt-5 grid gap-3 sm:grid-cols-2">
                                 {plansOnSale.map((code) => {
@@ -245,7 +257,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                             <p className="mt-3 text-sm font-bold text-white/80">{priceOf(selected)}{trial ? ` · ${trial}` : ""}</p>
                         )}
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                            {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
+                            {benefitLines.map((benefit) => (
                                 <li key={benefit.title}>
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}
