@@ -8,7 +8,9 @@
   {"slug": "muscovy-duck", "name": "Muscovy Duck", "recipe": "ground_feed", "field": "evidence", "quote": "The bird spends much of its time walking and grazing on grass, insects, seeds and scraps on land rather than dabbling on water.", "line": "{aAnimal} is walking and grazing on the grass"},
   {"slug": "domestic-goose", "name": "Domestic Goose", "recipe": "ground_feed"},
   {"slug": "poodle", "name": "Poodle", "recipe": "play_run"},
+  {"slug": "goldendoodle", "name": "Goldendoodle", "recipe": "play_run"},
   {"slug": "poodle", "name": "Poodle", "recipe": "sniff_trail"},
+  {"slug": "goldendoodle", "name": "Goldendoodle", "recipe": "sniff_trail"},
   {"slug": "cow", "name": "Cow", "recipe": "call_bout"},
   {"slug": "cow", "name": "Cow", "recipe": "allogroom"},
   {"slug": "mallard", "name": "Mallard", "recipe": "bathe~duck"}
@@ -17,7 +19,7 @@
   "of": "domestic-cat",
   "without": ["dig_burrow~scrape", "knead_settle", "stretch_yawn~cat"],
   "why": "their v3 rigs have no dig, knead or stretch clip (SIG5's kit acts are on the domestic cat's rig only)",
-  "slugs": ["domestic-cat-bicolor", "domestic-cat-brown-tabby", "domestic-cat-black", "domestic-cat-calico", "domestic-cat-tortoiseshell", "domestic-cat-dilute-calico"]
+  "slugs": ["domestic-cat-bicolor", "domestic-cat-brown-tabby", "domestic-cat-black", "domestic-cat-calico", "domestic-cat-tortoiseshell", "domestic-cat-dilute-calico", "domestic-cat-ginger-tabby", "domestic-cat-grey", "domestic-cat-grey-tabby", "domestic-cat-tuxedo", "domestic-cat-white"]
  },
  "notes": {
   "domestic-pigeon": "no new act: its own display (court_display, the display clip), sun bathing and preening already run; its catalogue rows left (a flock's clattering take-off, sucking up water, a homing circle, roosting on a building's ledge) need a startle event, a new pose, a flight path or a ledge",

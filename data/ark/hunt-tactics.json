@@ -3005,8 +3005,83 @@
 "style": null
 },
 {
+"slug": "domestic-cat-grey",
+"name": "Grey Domestic Cat",
+"plan": "quadruped",
+"rows": [
+{
+"uses": "pounce",
+"how": "existing_recipe",
+"behaviour": "crouched motionless wait then pounce",
+"field": "story",
+"quote": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears."
+}
+],
+"style": null
+},
+{
+"slug": "domestic-cat-tuxedo",
+"name": "Tuxedo Domestic Cat",
+"plan": "quadruped",
+"rows": [
+{
+"uses": "pounce",
+"how": "existing_recipe",
+"behaviour": "crouched motionless wait then pounce",
+"field": "story",
+"quote": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears."
+}
+],
+"style": null
+},
+{
+"slug": "domestic-cat-white",
+"name": "White Domestic Cat",
+"plan": "quadruped",
+"rows": [
+{
+"uses": "pounce",
+"how": "existing_recipe",
+"behaviour": "crouched motionless wait then pounce",
+"field": "story",
+"quote": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears."
+}
+],
+"style": null
+},
+{
 "slug": "domestic-cat-brown-tabby",
 "name": "Tabby Domestic Cat",
+"plan": "quadruped",
+"rows": [
+{
+"uses": "pounce",
+"how": "existing_recipe",
+"behaviour": "crouched motionless wait then pounce",
+"field": "story",
+"quote": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears."
+}
+],
+"style": null
+},
+{
+"slug": "domestic-cat-ginger-tabby",
+"name": "Ginger Tabby Domestic Cat",
+"plan": "quadruped",
+"rows": [
+{
+"uses": "pounce",
+"how": "existing_recipe",
+"behaviour": "crouched motionless wait then pounce",
+"field": "story",
+"quote": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears."
+}
+],
+"style": null
+},
+{
+"slug": "domestic-cat-grey-tabby",
+"name": "Grey Tabby Domestic Cat",
 "plan": "quadruped",
 "rows": [
 {

@@ -107,6 +107,21 @@ function afterwards(clips: StageClips, asleep: boolean): {done: number; plays: (
     };
 }
 
+/**
+ * Lite's stage for an order (`order-watch.ts`): the animal already there, as it really is, no way in. Its idle (or its
+ * sleep); a swimmer holds in the water.
+ */
+export function liteStanding(input: LiteArrivalIn): LiteArrival {
+    const clips = input.clips;
+    const still = clips ? first(clips, input.asleep ? ["sleep", "sleep_curl", "sleep_tuck", "lie", "idle"] : ["idle", "perch", "scan"]) : null;
+    return {
+        way: input.swims ? "water" : "ground",
+        stopAt: 0,
+        doneAt: 0,
+        pose: (t) => ({left: 0, up: 0, pace: 0, come: 0, plays: still ? [{name: still, phase: wrap(t / Math.max(clips![still].seconds, 0.1)), weight: 1}] : []})
+    };
+}
+
 export function liteArrival(input: LiteArrivalIn): LiteArrival | null {
     const {clips, out, height} = input;
     if (input.swims) return waterWay(input);

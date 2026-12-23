@@ -14,7 +14,8 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {aquatic, awakeAt} from "@/ark-scene/behaviour-schedule";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
-import {liteArrival, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
+import {liteArrival, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
+import type {LiteActNow} from "@/ark-scene/lite/order-watch";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, softBody, SWIM, swimBend, swimCycles, swimGain} from "@/ark-scene/locomotion/swim";
 import {plainGeometry} from "@/ark-scene/models";
@@ -45,6 +46,8 @@ export type LiteStageOptions = {
     /** Opens the stage at the top of Lite (it is drawn already). */
     open: (stage: HTMLElement) => void;
     told: (state: LiteStageState) => void;
+    /** First Story stage 1: the stage for an order (no way in: it stands there, and does what this says now). */
+    act?: () => LiteActNow | null;
 };
 
 /** The longest Lite waits for its model, still on its way or being made ready, once it is on the screen (s). None, or failed: not at all. */
@@ -466,7 +469,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         measure();
         frameUp();
-        const wayIn = () => liteArrival({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
+        const wayIn = () => (options.act ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
         let plan = wayIn();
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
@@ -520,9 +523,36 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         actor.rotation.y = Math.atan2(way.x, way.z) - (((useRig?.facingDeg ?? 0) * Math.PI) / 180);
 
         const head = new Vector3();
+        // An order's beat over how it stands: its clip (or its legs going), its turn, its rise and its lean.
+        let doing: LiteActNow | null = null;
+        let turned = 0;
+        const clips = useRig?.clips ?? {};
+        const heading0 = actor.rotation.y;
+        const acted = (standing: LiteArrival): LiteArrival => ({
+            ...standing,
+            pose: (t) => {
+                const at = standing.pose(t);
+                if (!doing) return at;
+                const name = [...(doing.clips ?? []), ...(doing.gait === "run" ? ["run", "trot"] : []), ...(doing.gait ? ["walk", "hop", "bound", "crawl", "slither"] : [])].find((one) => clips[one]);
+                if (!name) return at;
+                const w = Math.min(doing.age / 0.2, 1);
+                const own = {name, phase: (doing.age / Math.max(clips[name].seconds, 0.1)) % 1, weight: w};
+                return {...at, plays: w < 1 ? [...at.plays.map((play) => ({...play, weight: play.weight * (1 - w)})), own] : [own]};
+            }
+        });
+        if (options.act) plan = acted(plan);
         const draw = (t: number, dt: number) => {
             const at = plan!.pose(t);
             actor.position.set(-way.x * at.left, at.up, -way.z * at.left);
+            if (options.act) {
+                const was = doing?.id;
+                doing = options.act();
+                // (For measuring: when a new order was first drawn.)
+                if (doing && doing.id !== was) performance.mark?.("ark:lite-act");
+                if (doing) turned = doing.turn;
+                actor.position.y += doing ? doing.up / metres : 0;
+                actor.rotation.set(doing?.lean.pitch ?? 0, heading0 + turned, doing?.lean.roll ?? 0, "YXZ");
+            }
             sun.position.set(actor.position.x - reach * 1.2, actor.position.y + reach * 3, actor.position.z + reach * 1.4);
             body.pose(plan!, t, dt);
             renderer.render(scene, camera);
@@ -545,7 +575,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             // (While it was quiet the page may have changed under it: the picture is to that already, the camera not yet.)
             if (!measure() && framed === [width, above, height].join()) return;
             frameUp();
-            if (!opened) plan = wayIn() ?? plan;
+            if (!opened) plan = options.act ? acted(wayIn() ?? plan) : wayIn() ?? plan;
             renderer.setSize(width, whole, false);
             setOut();
         };
@@ -582,13 +612,13 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 tell("started");
             }
             // (Once it has settled, half the frames are plenty.)
-            if (last && t > plan!.doneAt + 1 && dt < 0.03) return;
+            if (!options.act && last && t > plan!.doneAt + 1 && dt < 0.03) return;
             last = now;
             // (Never a jump: a late frame moves it no further than a slow one.)
             t += Math.min(dt, 0.07);
             draw(t, Math.min(dt, 0.07));
             if (t >= plan!.stopAt) label.classList.add("on");
-            if (t > plan!.doneAt + LITE_STAGE_ALIVE) cancelAnimationFrame(frame);
+            if (!options.act && t > plan!.doneAt + LITE_STAGE_ALIVE) cancelAnimationFrame(frame);
         };
         return () => {
             refit();

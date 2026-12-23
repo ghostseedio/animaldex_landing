@@ -163,6 +163,9 @@ const BUILTIN_CLIPS: Readonly<Record<string, ReadonlyArray<{clips: readonly stri
     hunt: [{clips: ["crouch", "scan"], seconds: 2.5}]
 };
 
+/** The builtin acts' ids (`scripts/ark-order-seen.mts`). */
+export const BUILTIN_ACTS: readonly string[] = Object.keys(BUILTIN_CLIPS);
+
 /** Its kind's catalog act by id (signature, play, defence; courtship and contest displays), or null. */
 export function catalogAct(slug: string, id: string): KindBehaviour | null {
     const court = courtDisplayOf(slug);

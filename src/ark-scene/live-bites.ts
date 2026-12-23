@@ -57,7 +57,7 @@ export type BiteSpot = {s: number; phi: number};
 export type HostReaction = {state: string; seconds: number; why: string};
 
 /** Dogs (and their breeds by name: the models are named for them) and cats: a snap round at the spot. */
-const DOGS_CATS = /(dog|wolf|fox|coyote|jackal|dingo|terrier|retriever|spaniel|shepherd|hound|poodle|collie|samoyed|husky|malamute|labrador|beagle|bulldog|pug|chihuahua|dachshund|corgi|rottweiler|doberman|boxer|schnauzer|akita|shiba|pinscher|setter|pointer|mastiff|great-dane|dalmatian|cat$|-cat|lion|tiger|leopard|lynx)/;
+const DOGS_CATS = /(dog|wolf|fox|coyote|jackal|dingo|terrier|retriever|spaniel|shepherd|hound|poodle|doodle|collie|samoyed|husky|malamute|labrador|beagle|bulldog|pug|chihuahua|dachshund|corgi|rottweiler|doberman|boxer|schnauzer|akita|shiba|pinscher|setter|pointer|mastiff|great-dane|dalmatian|cat$|-cat|lion|tiger|leopard|lynx)/;
 
 /**
  * The host's reaction to the bite (pure): by its kind. Host classes as the engine has them (`blood-meals.ts`): a person,

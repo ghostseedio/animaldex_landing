@@ -25202,6 +25202,540 @@
    "nestingSrc": null
   },
   {
+   "slug": "village-dog-black",
+   "name": "Black Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "village-dog-black-tan",
+   "name": "Black and Tan Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "village-dog-brown",
+   "name": "Brown Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "village-dog-fawn",
+   "name": "Fawn Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "village-dog-white",
+   "name": "White Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "village-dog-white-tan",
+   "name": "White and Tan Village Dog",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "basking-shark",
    "name": "Basking Shark",
    "plan": "fish",
@@ -26040,6 +26574,95 @@
   {
    "slug": "beagle",
    "name": "Beagle",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
    "plan": "quadruped",
    "zone": "farm_garden",
    "excluded": null,
@@ -43589,6 +44212,95 @@
   {
    "slug": "boxer",
    "name": "Boxer",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "american-pit-bull-terrier",
+   "name": "American Pit Bull Terrier",
    "plan": "quadruped",
    "zone": "farm_garden",
    "excluded": null,
@@ -88279,8 +88991,698 @@
    "nestingSrc": null
   },
   {
+   "slug": "domestic-cat-grey",
+   "name": "Grey Domestic Cat",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "pounce": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "pounce"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Cats stalk prey with extreme patience, waiting for the precise moment to pounce, often observing for extended periods before acting",
+      "match": "pounce"
+     },
+     {
+      "field": "sd",
+      "phrase": "Hunting then compresses attention and movement into a short, precise pounce or chase",
+      "match": "pounce"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking",
+      "match": "grooming"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "crouched motionless"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second",
+      "match": "purring"
+     },
+     {
+      "field": "facts",
+      "phrase": "Adult cats seldom miaow at one another, and the call is directed mostly at people",
+      "match": "call"
+     },
+     {
+      "field": "evidence",
+      "phrase": "often ignoring calls if not inclined to respond",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but individual and breed differences vary",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "pounce",
+     "weight": 6,
+     "src": {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Felidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "domestic-cat-tuxedo",
+   "name": "Tuxedo Domestic Cat",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "pounce": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "pounce"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Cats stalk prey with extreme patience, waiting for the precise moment to pounce, often observing for extended periods before acting",
+      "match": "pounce"
+     },
+     {
+      "field": "sd",
+      "phrase": "Hunting then compresses attention and movement into a short, precise pounce or chase",
+      "match": "pounce"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking",
+      "match": "grooming"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "crouched motionless"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second",
+      "match": "purring"
+     },
+     {
+      "field": "facts",
+      "phrase": "Adult cats seldom miaow at one another, and the call is directed mostly at people",
+      "match": "call"
+     },
+     {
+      "field": "evidence",
+      "phrase": "often ignoring calls if not inclined to respond",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but individual and breed differences vary",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "pounce",
+     "weight": 6,
+     "src": {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Felidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "domestic-cat-white",
+   "name": "White Domestic Cat",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "pounce": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "pounce"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Cats stalk prey with extreme patience, waiting for the precise moment to pounce, often observing for extended periods before acting",
+      "match": "pounce"
+     },
+     {
+      "field": "sd",
+      "phrase": "Hunting then compresses attention and movement into a short, precise pounce or chase",
+      "match": "pounce"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking",
+      "match": "grooming"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "crouched motionless"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second",
+      "match": "purring"
+     },
+     {
+      "field": "facts",
+      "phrase": "Adult cats seldom miaow at one another, and the call is directed mostly at people",
+      "match": "call"
+     },
+     {
+      "field": "evidence",
+      "phrase": "often ignoring calls if not inclined to respond",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but individual and breed differences vary",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "pounce",
+     "weight": 6,
+     "src": {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Felidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "domestic-cat-brown-tabby",
    "name": "Tabby Domestic Cat",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "pounce": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "pounce"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Cats stalk prey with extreme patience, waiting for the precise moment to pounce, often observing for extended periods before acting",
+      "match": "pounce"
+     },
+     {
+      "field": "sd",
+      "phrase": "Hunting then compresses attention and movement into a short, precise pounce or chase",
+      "match": "pounce"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking",
+      "match": "grooming"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "crouched motionless"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second",
+      "match": "purring"
+     },
+     {
+      "field": "facts",
+      "phrase": "Adult cats seldom miaow at one another, and the call is directed mostly at people",
+      "match": "call"
+     },
+     {
+      "field": "evidence",
+      "phrase": "often ignoring calls if not inclined to respond",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but individual and breed differences vary",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "pounce",
+     "weight": 6,
+     "src": {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Felidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "domestic-cat-ginger-tabby",
+   "name": "Ginger Tabby Domestic Cat",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "pounce": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "pounce"
+     },
+     {
+      "field": "evidence",
+      "phrase": "Cats stalk prey with extreme patience, waiting for the precise moment to pounce, often observing for extended periods before acting",
+      "match": "pounce"
+     },
+     {
+      "field": "sd",
+      "phrase": "Hunting then compresses attention and movement into a short, precise pounce or chase",
+      "match": "pounce"
+     }
+    ],
+    "groom": [
+     {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking",
+      "match": "grooming"
+     }
+    ],
+    "freeze": [
+     {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears",
+      "match": "crouched motionless"
+     }
+    ],
+    "call": [
+     {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second",
+      "match": "purring"
+     },
+     {
+      "field": "facts",
+      "phrase": "Adult cats seldom miaow at one another, and the call is directed mostly at people",
+      "match": "call"
+     },
+     {
+      "field": "evidence",
+      "phrase": "often ignoring calls if not inclined to respond",
+      "match": "calls"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but individual and breed differences vary",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "pounce",
+     "weight": 6,
+     "src": {
+      "field": "story",
+      "phrase": "Crouched motionless beside a gap in a fence, a cat may wait for many minutes, then pounce in under a second when a mouse appears"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 4,
+     "src": {
+      "field": "sd",
+      "phrase": "Domestic cats spend much of their time in controlled routines: resting, grooming, watching, patrolling and stalking"
+     }
+    },
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "facts",
+      "phrase": "Purring continues on both the in-breath and the out-breath, at roughly 25 to 150 vibrations per second"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Felidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "domestic-cat-grey-tabby",
+   "name": "Grey Tabby Domestic Cat",
    "plan": "quadruped",
    "zone": "farm_garden",
    "excluded": null,
@@ -160967,6 +162369,79 @@
    "nestingSrc": null
   },
   {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "labyrinth-funnel-weaver",
    "name": "Labyrinth Funnel Weaver",
    "plan": "arachnid",
@@ -214456,6 +215931,95 @@
   {
    "slug": "poodle",
    "name": "Poodle",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "goldendoodle",
+   "name": "Goldendoodle",
    "plan": "quadruped",
    "zone": "farm_garden",
    "excluded": null,
