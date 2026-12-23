@@ -41,7 +41,7 @@ function InfoIcon() {
     );
 }
 
-const ROW = `flex min-h-10 w-full items-center gap-3 px-3.5 text-start text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#c8fa63]`;
+const ROW = `flex min-h-11 md:min-h-10 w-full items-center gap-3 px-3.5 text-start text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#c8fa63]`;
 
 /** A row of the menu: an action (the menu closes) or a switch (its state on the end, a square track). */
 function MenuRow({icon, label, hint, on, onPick, testId}: {icon: React.ReactNode; label: string; hint?: string; on?: boolean; onPick: () => void; testId?: string}) {
@@ -62,7 +62,7 @@ function MenuRow({icon, label, hint, on, onPick, testId}: {icon: React.ReactNode
 function Group({title, children}: {title: string; children: React.ReactNode}) {
     return (
         <div role="group" aria-label={title} className="border-t border-white/[0.08] pb-1 first:border-t-0">
-            <p aria-hidden="true" className="px-3.5 pb-1 pt-2.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/45">{title}</p>
+            <p aria-hidden="true" className="px-3.5 pb-1 pt-2.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/70">{title}</p>
             {children}
         </div>
     );

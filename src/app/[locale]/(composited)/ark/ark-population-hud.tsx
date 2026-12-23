@@ -1,19 +1,14 @@
 "use client";
 
-import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
-import dynamic from "next/dynamic";
-import Link from "@/app/[locale]/_components/link";
+import React, {Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
-import ArkAloneList from "@/app/[locale]/(composited)/ark/ark-alone-list";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {arkBarCeiling, arkBarShare} from "@/lib/ark-live-bars";
 import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, type ArkChange, type ArkChangeScope, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkSpeciesRow} from "@/lib/ark-population";
-import {arkLostWords} from "@/lib/ark-extinct";
-import {arkAloneWords} from "@/lib/ark-mate-wanted";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
@@ -22,8 +17,6 @@ import type {ArkHistory, ArkPeriod, ArkSeries, ArkSeriesStats} from "@/lib/ark-p
 /** The graphs' module (`ark-population-graph.tsx`), loaded with a dynamic import: the page's first JavaScript is frozen (decision 371). */
 type GraphModule = typeof import("@/app/[locale]/(composited)/ark/ark-population-graph");
 type SortMode = "biggest" | "thriving" | "declining";
-// (Nothing of it shows until its own read answers: it loads after the page, not with it.)
-const ArkLostList = dynamic(() => import("@/app/[locale]/(composited)/ark/ark-lost-list"), {ssr: false});
 /** `/api/ark/population` (owner, 2026-11-17: a population line per species over a time period). */
 const POPULATION_URL = "/api/ark/population";
 
@@ -87,6 +80,8 @@ type Props = {
     populationUrl?: string | null;
     /** The list's foot (Lost from the Ark, Alone, Endangered now); false: shown elsewhere (/ark: in the toolbar's More menu, `ArkAboardFooter`). */
     footer?: boolean;
+    /** Told when the list opens or folds. */
+    onOpen?: (open: boolean) => void;
 };
 
 /** "today" in the reader's words (`Intl.RelativeTimeFormat`, every language, no strings of ours). */
@@ -125,33 +120,10 @@ function Caret({up}: {up: boolean}) {
     );
 }
 
-/**
- * After the living: Lost from the Ark (the species the server logged as gone; hidden until its read answers), Alone (mate
- * wanted, DECISIONS 573: the kinds with one animal aboard that a mate can still save; hidden while off) and Endangered now
- * (its own lazily loaded route: a plain link, no code of its own in this page). The list's foot in the apps' embed; on
- * /ark the toolbar's More menu holds it (the owner's UI clean-up, 12-05).
- */
-export function ArkAboardFooter({words, locale}: {words: ArkWords; locale: string}) {
-    const lostWords = useMemo(() => arkLostWords(words.lost), [words.lost]);
-    const aloneWords = useMemo(() => arkAloneWords(words.alone), [words.alone]);
-    return (
-        <>
-            <ArkLostList words={lostWords} locale={locale} />
-            <ArkAloneList words={aloneWords} locale={locale} />
-            <Link
-                href="/ark/endangered"
-                data-ark-endangered-link=""
-                className={`flex min-h-11 w-full items-center gap-2 border-t border-white/[0.08] px-3.5 text-left text-[12px] font-bold text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white md:min-h-9 ${FOCUS}`}
-            >
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c14e]" />
-                <span className="flex-1">{words.endangered?.title || "Endangered now"}</span>
-                <span aria-hidden="true" className="opacity-75 rtl:rotate-180">→</span>
-            </Link>
-        </>
-    );
-}
+/** The list's foot (Lost, Alone, Endangered now): its own chunk, asked for where it is drawn (the page's first JS budget). */
+export const ArkAboardFooter = lazy(() => import("@/app/[locale]/(composited)/ark/ark-aboard-footer"));
 
-export default function ArkPopulationHud({snapshot, counts, listed, scope, then, totalThen, words, locale, selectedKey, selectedId, herdKeys, arrivalKey, onSpecies, filters = null, shareLocalePath = "/ark", populationUrl = POPULATION_URL, footer = true}: Props) {
+export default function ArkPopulationHud({snapshot, counts, listed, scope, then, totalThen, words, locale, selectedKey, selectedId, herdKeys, arrivalKey, onSpecies, filters = null, shareLocalePath = "/ark", populationUrl = POPULATION_URL, footer = true, onOpen}: Props) {
     arkPerfCountRender();
     const hud = words.hud;
     const panelId = useId();
@@ -159,6 +131,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     const headingRef = useRef<HTMLHeadingElement | null>(null);
     // Null: as the screen has it (a phone folded, a desktop open) with no flash before the reader's choice is read.
     const [open, setOpenState] = useState<boolean | null>(null);
+    useEffect(() => onOpen?.(open === true), [open, onOpen]);
     const setOpen = useCallback((next: boolean, remember = true) => {
         setOpenState(next);
         if (!remember) return;
@@ -261,7 +234,6 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     const today = useMemo(() => arkTodayWord(locale), [locale]);
     const totalSaid = arkChangeText(total, locale);
     const totalLine = fillArkWords(hud.chip, {count: number(counts.animals)});
-    const subline = `${counted(counts.species, words.speciesOne, words.speciesOther, locale)} · ${counted(counts.founders, words.foundersOne, words.foundersOther, locale)}`;
 
     // An animal tapped in the world: its species' row comes into the panel's view (the page never scrolls for it).
     useEffect(() => {
@@ -292,7 +264,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     // In the overlay grid: beside the toolbar (on a phone too, folded: one row, LOOK brief 4), under it on a phone when open (the whole width,
     // row 2, at most the screen less the header, the toolbar and the card: the list scrolls inside and Lost / Alone / Endangered stay
     // on the screen; UI clean-up 12-05. Never row-span-2: a both-columns item over the 1fr row widens the auto column and squeezes the toolbar).
-    const place = open ? "col-span-2 row-start-2 max-h-[calc(100svh-12.5rem-var(--ark-card-h,0px))] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
+    const place = open ? "-mx-3 md:mx-0 col-span-2 row-start-2 max-h-[calc(100svh-12.5rem-var(--ark-card-h,0px))] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
@@ -304,7 +276,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     aria-controls={panelId}
                     aria-label={[totalLine, totalSaid ? fillArkWords(hud.change24h, {change: totalSaid.text}) : null, hud.show].filter(Boolean).join(", ")}
                     title={hud.show}
-                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-9 items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9 md:gap-2 md:pl-3.5 md:pr-3`}
+                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-11 w-11 items-center justify-center rounded-full text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9 md:w-auto md:gap-2 md:pl-3.5 md:pr-3`}
                 >
                     {/* (On a phone a list's mark: the count is in the band right above, and the islands' names need the row.) */}
                     <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
@@ -315,12 +287,12 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     </svg>
                     <span className="hidden whitespace-nowrap md:inline">{totalLine}</span>
                     <ArkChangeBadge change={total} words={words} locale={locale} className="hidden md:inline" />
-                    <Caret up={false} />
+                    <span className="hidden md:inline"><Caret up={false} /></span>
                 </button>
 
-                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden md:w-[19rem]`}>
-                    <div className="flex items-start gap-1 pb-2 pl-3.5 pr-1.5 pt-2.5">
-                        <div className="min-w-0 flex-1 pt-0.5">
+                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden border-x-0 md:border-x md:w-[19rem]`}>
+                    <div className="flex items-center gap-1 pl-3.5 pr-1.5 pt-1.5 md:pb-1">
+                        <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <h2 id={`${panelId}-title`} ref={headingRef} tabIndex={-1} className="font-sans text-[15px] font-bold leading-tight tabular-nums outline-none focus-visible:underline">
                                     <span className="sr-only">{hud.label}: </span>
@@ -329,11 +301,10 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                                 {totalSaid ? (
                                     <span className="flex items-baseline gap-1">
                                         <ArkChangeBadge change={total} words={words} locale={locale} />
-                                        <span aria-hidden="true" className="text-[10.5px] font-semibold text-white/40">{today}</span>
+                                        <span aria-hidden="true" className="text-[10.5px] font-semibold text-white/70">{today}</span>
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="mt-0.5 truncate text-[11.5px] text-white/55">{subline}</p>
                         </div>
                         <ArkShareButton
                             target="population"
@@ -435,7 +406,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                         })}
                         {shownRows.length < ordered.length ? <li ref={moreRef} aria-hidden="true" className="h-px" /> : null}
                     </ul>
-                    {footer ? <ArkAboardFooter words={words} locale={locale} /> : null}
+                    <Suspense fallback={null}>{footer ? <ArkAboardFooter words={words} locale={locale} /> : null}</Suspense>
                 </div>
             </section>
         </ArkGraphWordsContext.Provider>

@@ -20,8 +20,8 @@ import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {primeWildJungle, wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {primeWalkMask, type PrimedWalkMask} from "@/ark-scene/map/walk-mask";
-import {extentOf, navGrid, NAV_CELL, WALK_MASK_SLOPES} from "@/ark-scene/behaviour-nav";
-import {worldSampler} from "@/ark-scene/world-sampler";
+import {extentOf, navGrid, NAV_CELL, WALK_MASK_SLOPES, type NavCells} from "@/ark-scene/behaviour-nav";
+import {scheduleSamplerKey, worldSampler, type ScheduleSamplerPoints} from "@/ark-scene/world-sampler";
 
 /** The file's format; a file of another is ignored. */
 export const ARK_WORLD_DATA_FORMAT = 1;
@@ -180,52 +180,84 @@ function openCache(): Promise<IDBDatabase | null> {
     });
 }
 
-/** The cached file's text for this version, world and math; null where there is none (or no storage). */
-export async function arkWorldDataCacheGet(version: string): Promise<string | null> {
+/** One value kept under a key; null where there is none (or no storage). */
+async function cacheGet(key: string): Promise<unknown> {
     const db = await openCache();
     if (!db) return null;
     return new Promise((resolve) => {
-        try {
-            const get = db.transaction(CACHE_STORE, "readonly").objectStore(CACHE_STORE).get(cacheKey(version));
-            get.onsuccess = () => {
-                db.close();
-                resolve(typeof get.result === "string" ? get.result : null);
-            };
-            get.onerror = () => {
-                db.close();
-                resolve(null);
-            };
-        } catch {
+        const finish = (value: unknown) => {
             db.close();
-            resolve(null);
+            resolve(value ?? null);
+        };
+        try {
+            const get = db.transaction(CACHE_STORE, "readonly").objectStore(CACHE_STORE).get(key);
+            get.onsuccess = () => finish(get.result);
+            get.onerror = () => finish(null);
+        } catch {
+            finish(null);
         }
     });
 }
 
-/** Keeps one text on the device (this build's world and engine); never throws. */
-export async function arkWorldDataCachePut(version: string, text: string): Promise<void> {
+/** Keeps one value, and lets go of every other code version's; never throws. */
+async function cachePut(version: string, key: string, value: unknown): Promise<void> {
     const db = await openCache();
     if (!db) return;
     await new Promise<void>((resolve) => {
-        try {
-            const tx = db.transaction(CACHE_STORE, "readwrite");
-            const store = tx.objectStore(CACHE_STORE);
-            store.clear();
-            store.put(text, cacheKey(version));
-            tx.oncomplete = () => {
-                db.close();
-                resolve();
-            };
-            tx.onerror = () => {
-                db.close();
-                resolve();
-            };
-            tx.onabort = tx.onerror;
-        } catch {
+        const finish = () => {
             db.close();
             resolve();
+        };
+        try {
+            const tx = db.transaction(CACHE_STORE, "readwrite");
+            tx.oncomplete = finish;
+            tx.onerror = finish;
+            tx.onabort = finish;
+            const store = tx.objectStore(CACHE_STORE);
+            const keys = store.getAllKeys();
+            keys.onsuccess = () => {
+                for (const old of keys.result) if (!String(old).startsWith(`${version}|`)) store.delete(old);
+            };
+            store.put(value, key);
+        } catch {
+            finish();
         }
     });
+}
+
+/** The cached file's text for this version, world and math; null where there is none (or no storage). */
+export async function arkWorldDataCacheGet(version: string): Promise<string | null> {
+    const kept = await cacheGet(cacheKey(version));
+    return typeof kept === "string" ? kept : null;
+}
+
+/** Keeps one text on the device (this build's world and engine); never throws. */
+export async function arkWorldDataCachePut(version: string, text: string): Promise<void> {
+    await cachePut(version, cacheKey(version), text);
+}
+
+// NIGHT-5 (12-23): and the schedule world the places worker works out for the page (the behaviour sampler's points, the
+// walk grid's cells: ~11 s of an M3's worker before the first frame, on every visit). They hang on the code, the world,
+// the engine's math and the sampler's key alone, never on who is aboard, so a returning visitor reads last visit's.
+
+export type ArkScheduleWorld = {points: ScheduleSamplerPoints; cells: NavCells};
+
+function scheduleCacheKey(version: string): string {
+    return `${cacheKey(version)}|schedule|${scheduleSamplerKey()}`;
+}
+
+/** The schedule world kept on this device for this code, world, engine and sampler; null where there is none. */
+export async function arkScheduleCacheGet(version: string): Promise<ArkScheduleWorld | null> {
+    if (!version) return null;
+    const kept = (await cacheGet(scheduleCacheKey(version))) as Partial<ArkScheduleWorld> | null;
+    const {points, cells} = kept ?? {};
+    if (!points || !cells || points.key !== scheduleSamplerKey() || points.version !== cells.version) return null;
+    const count = cells.size * cells.size;
+    return [cells.walk, cells.steep, cells.depth, cells.height].every((list) => list?.length === count) ? {points, cells} : null;
+}
+
+export async function arkScheduleCachePut(version: string, world: ArkScheduleWorld): Promise<void> {
+    if (version) await cachePut(version, scheduleCacheKey(version), world);
 }
 
 // MARK: Making and priming

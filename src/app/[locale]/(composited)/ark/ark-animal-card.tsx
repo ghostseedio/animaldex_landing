@@ -265,7 +265,7 @@ function ArkCycler({cycle, words, locale, onStep, wide, small = false}: {cycle: 
     const prev = card.cyclePrev || ARK_CARD_ENGLISH.cyclePrev;
     const next = card.cycleNext || ARK_CARD_ENGLISH.cycleNext;
     const count = fillArkWords(card.cycleCount || ARK_CARD_ENGLISH.cycleCount, {n: (cycle.index + 1).toLocaleString(locale), total: cycle.count.toLocaleString(locale)});
-    const button = `flex shrink-0 items-center justify-center rounded-none border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-11 w-14" : small ? "h-7 w-7" : "h-9 w-9"}`;
+    const button = `flex shrink-0 items-center justify-center rounded-none border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-11 w-14" : small ? "relative h-7 w-7 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-['']" : "h-9 w-9"}`;
     const chevron = (d: string) => <svg viewBox="0 0 20 20" className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
     return (
         <div role="group" aria-label={count} data-testid="ark-card-cycle" data-index={cycle.index + 1} data-count={cycle.count} className={wide ? "mt-2 flex items-center justify-between gap-2" : `flex shrink-0 items-center${small ? " ms-auto" : ""}`}>
@@ -542,7 +542,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     {shownPhoto ? <Suspense fallback={null}><ArkCardPhoto key={animal.id} part="thumb" photo={shownPhoto} species={animal.name} words={words} onLoaded={() => setLoadedPhoto(animal.id)} /></Suspense> : null}
                     {cycle && stepCycle ? <div className="hidden md:flex"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} /></div> : null}
                     <div className="hidden shrink-0 items-center gap-2 md:flex">{moves}</div>
-                    <button type="button" onClick={onClose} aria-label={words.close} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300">
+                    <button type="button" onClick={onClose} aria-label={words.close} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:-mr-1 md:h-9 md:w-9 text-ink-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300">
                         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                 </div>
