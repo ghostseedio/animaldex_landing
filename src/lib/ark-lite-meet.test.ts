@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import {test} from "node:test";
-import {MEET_PLACES, meetPlace} from "@/ark-scene/lite/arrival-stage";
 import {LITE_MEETING_LAST, liteMeeting} from "@/ark-scene/lite/arrival-plan";
-import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
+import {MEET_PLACES, meetCrop, meetPlace, meetRetryMs, meetsAsItself, within} from "@/ark-scene/lite/meet-look";
 
 test("the first meeting never shows a kind with many coats in its plain one", () => {
     for (const plain of ["domestic-cat", "domestic-dog", "cow", "koi", "human"]) assert.equal(meetsAsItself({model_slug: plain}), false, plain);
@@ -61,4 +60,22 @@ test("as the photo lifts the animal is already there, a last step to go, and no 
     // No way of going on the ground: it stands there.
     const still = liteMeeting({...base, flies: true, clips: {idle, flap: {seconds: 0.2}, land: {seconds: 0.8}}});
     assert.deepEqual([still.stopAt, still.pose(0).left, still.pose(0).plays[0].name], [0, 0, "idle"]);
+});
+
+test("its place's picture fills the screen, its horizon on the line the camera sees it on, and is never stretched", () => {
+    for (const [width, whole, line] of [[402, 874, 374], [360, 640, 234], [544, 700, 270], [320, 568, 190]]) {
+        const {repeat, offset} = meetCrop({width, whole, line, own: 0.39, shape: 0.46});
+        for (const axis of [0, 1]) {
+            assert.ok(offset[axis] >= -1e-9 && offset[axis] + repeat[axis] <= 1 + 1e-9, `${width}x${whole}: inside the picture`);
+        }
+        // (v goes up from the foot: the horizon is 0.39 from the picture's top.)
+        assert.ok(Math.abs(offset[1] + (1 - line / whole) * repeat[1] - (1 - 0.39)) < 1e-9, "the horizon");
+        assert.ok(Math.abs(width / repeat[0] / (whole / repeat[1]) - 0.46) < 1e-9, "its own shape");
+    }
+});
+
+test("a picture that is late or does not come is not waited for", async () => {
+    assert.equal(await within(new Promise<string>(() => undefined), 20), null);
+    assert.equal(await within(Promise.reject(new Error("no")), 1000), null);
+    assert.equal(await within(Promise.resolve("here"), 1000), "here");
 });

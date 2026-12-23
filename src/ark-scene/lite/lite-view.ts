@@ -14,7 +14,7 @@
  */
 
 import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
-import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
+import {meetPicture, meetPlace, meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -244,6 +244,9 @@ button.arkl-more{border:0;background:none;padding:6px 4px;font:600 11.5px/1.2 ${
 @media (min-width:640px){.arkl-sheet.help{border-radius:20px}}
 .arkl-sheet.help button{margin-top:4px;border-radius:14px}
 .arkl-sheet .done{min-height:18px;color:#c8fa63;font-size:12.5px;font-weight:600;text-align:center}
+html.ark-meeting{background:#0e140e}
+html.ark-meeting body *{visibility:hidden!important}
+html.ark-meeting .arkl-stage,html.ark-meeting .arkl-stage *{visibility:visible!important}
 @media (prefers-reduced-motion:reduce){.arkl-live i,.arkl-ev.new{animation:none}}
 `;
 
@@ -338,7 +341,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     let stage: HTMLElement | null = null;
     let endStage: (() => void) | null = null;
     let stageAsk = 0;
+    /** A first meeting asked for: until it is over there is nothing else on the page, to see, to touch or to read out. */
+    const meeting = (on: boolean) => document.documentElement.classList.toggle("ark-meeting", on);
     const clearStage = () => {
+        meeting(false);
         stageAsk++;
         endStage?.();
         endStage = null;
@@ -985,7 +991,14 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 return;
             }
             const ask = stageAsk;
-            const mount = (go: number) => void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
+            const place = meet ? meetPlace(animal.zone) : null;
+            // (Asked for before even the stage's own code. One that did not come is asked for again with the model.)
+            let picture = meet ? meetPicture(place) : null;
+            if (meet) {
+                meeting(true);
+                scroll.scrollTop = 0;
+            }
+            const mount = (go: number) => void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage}) => {
                 if (disposed || ask !== stageAsk) {
                     told("none");
                     return;
@@ -1001,7 +1014,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     modelBase,
                     reducedMotion,
                     covered,
-                    meet: meet ? {place: meetPlace(animal.zone)} : undefined,
+                    meet: meet && picture ? {place, picture} : undefined,
                     visible: () => shown && visible() && document.visibilityState === "visible",
                     busy: () => scroll.scrollTop > 40 || openKind !== null || root.querySelector("dialog,[role=dialog]") !== null,
                     open: (element) => {
@@ -1014,16 +1027,24 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                         // A first meeting whose model did not come (a weak connection) is tried again: the photo is still up.
                         const again = meet && state === "none" && !refused && !disposed && ask === stageAsk ? meetRetryMs(go) : null;
                         if (again === null) {
+                            if (state === "none" && ask === stageAsk) meeting(false);
                             told(state);
                             return;
                         }
                         setTimeout(() => {
                             if (disposed || ask !== stageAsk) told("none");
-                            else mount(go + 1);
+                            else {
+                                const before = picture;
+                                picture = before && before.then((came) => came ?? meetPicture(place));
+                                mount(go + 1);
+                            }
                         }, again);
                     }
                 });
-            }, () => told("none"));
+            }, () => {
+                if (ask === stageAsk) meeting(false);
+                told("none");
+            });
             mount(0);
         },
         dispose: () => {

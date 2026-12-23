@@ -34,3 +34,52 @@ export function meetsAsItself(animal: MeetLook): boolean {
 export function meetRetryMs(go: number): number | null {
     return go >= 40 ? null : Math.min(2000 * 2 ** go, 15_000);
 }
+
+/** The Ark's own places, by zone, as the first meeting shows them behind the animal: photographed in the 3D Ark with nobody in
+ *  them, each with its horizon at the same height. A zone without one has its plain ground. */
+export const MEET_PLACES: ReadonlySet<string> = new Set(["farm_garden", "grassland", "woodland", "rainforest", "river_lake", "seashore", "wetland", "desert"]);
+export const meetPlace = (zone: string): string | null => (MEET_PLACES.has(zone) ? `/ark/assets/meet/v1/${zone}.webp` : null);
+
+/** Once the animal is ready, its place is waited for this long (ms), the photo still up; then it stands before its plain colours. */
+export const MEET_PICTURE_WAIT = 10_000;
+
+/** Its place's picture, asked for at once and decoded; null when there is none to be had. */
+export function meetPicture(src: string | null): Promise<HTMLImageElement | null> {
+    if (!src) return Promise.resolve(null);
+    const picture = document.createElement("img");
+    picture.setAttribute("fetchpriority", "high");
+    picture.src = src;
+    return picture.decode().then(
+        () => picture,
+        () => null
+    );
+}
+
+/** What came, or null once `ms` have gone. */
+export function within<T>(coming: Promise<T | null>, ms: number): Promise<T | null> {
+    return new Promise((resolve) => {
+        const late = setTimeout(() => resolve(null), ms);
+        void coming.then(
+            (it) => {
+                clearTimeout(late);
+                resolve(it);
+            },
+            () => {
+                clearTimeout(late);
+                resolve(null);
+            }
+        );
+    });
+}
+
+/**
+ * Where a place's picture lies on a screen `width` by `whole` with its horizon (`own`, from its top, 0..1) on the line `line`
+ * (px from the top): as large as fills it. As a texture's `repeat` and `offset` over the whole screen (v up from the foot).
+ */
+export function meetCrop(at: {width: number; whole: number; line: number; own: number; shape: number}): {repeat: [number, number]; offset: [number, number]} {
+    const {width, whole, line, own, shape} = at;
+    const tall = Math.max(line / own, (whole - line) / (1 - own), width / shape);
+    const wide = tall * shape;
+    const top = line - tall * own;
+    return {repeat: [width / wide, whole / tall], offset: [(wide - width) / 2 / wide, 1 - (whole - top) / tall]};
+}
