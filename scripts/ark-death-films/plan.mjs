@@ -52,7 +52,8 @@ export function momentsOf(play, scout) {
     };
     if (play.kind === "eaten") {
         const k = first((i) => FELL.test(v(i)?.act ?? "") || (v(i)?.act && v(i).hidden));
-        return {key: at(k), close: at(closeAt(k)), over: overAt(closeAt(k)), end};
+        const up = k >= 0 && scout.slice(k, k + 1.5 * FPS).some((_, n) => (b(k + n)?.y ?? 0) - (b(k)?.y ?? 0) > (b(k)?.length ?? 1));
+        return {key: at(k), close: at(closeAt(k)), over: overAt(closeAt(k)), up, end};
     }
     if (play.kind === "old" || play.kind === "unknown" || play.kind === "starved") {
         const weak = first((i) => /weaken|lie/.test(v(i)?.act ?? ""));
@@ -103,9 +104,10 @@ export function shotsOf(play, m) {
         opening,
         {name: "approach", from: snatch - APPROACH_S, to: snatch, who: [B], on: B, fill: 0.8, turn: 0.55, polar: 1.4},
         // (The snatch: under half a second in life, so slowed; framed on the prey with room for the hunter to come in.)
-        {name: "snatch", from: snatch, to: k + 0.25, who: [V], with: B, on: V, line: true, room: 1.7, slow: SLOW, fill: 0.8, turn: Math.PI / 2, polar: 1.36, push: 0},
-        {name: "catch", from: k + 0.25, to: k + 1.5, who: [V, B], on: V, line: true, fill: 0.86, turn: Math.PI / 2, polar: 1.36},
-        {name: "end", from: k + 1.5, to: k + 3.6, who: [B], with: V, on: B, fill: 0.86, turn: 0.7, polar: 1.42}
+        {name: "snatch", from: snatch, to: k + 0.25, who: [V], with: B, on: V, line: true, room: 1, slow: SLOW, fill: 0.8, turn: Math.PI / 2, polar: 1.36, push: 0},
+        // (A hunter that hops up with its catch and lands again is out of a still picture: straight to where it eats.)
+        ...(m.up ? [] : [{name: "catch", from: k + 0.25, to: k + 1.5, who: [V, B], on: V, line: true, fill: 0.86, turn: Math.PI / 2, polar: 1.36}]),
+        {name: "end", from: k + 1.5, to: k + (m.up ? 4.4 : 3.6), who: [B], with: V, on: B, fill: 0.86, turn: 0.7, polar: 1.42}
     ]);
     if (play.kind === "old" || play.kind === "unknown" || play.kind === "starved") {
         const weak = m.weak ?? k - 3;
@@ -127,15 +129,15 @@ export function shotsOf(play, m) {
     if (play.kind === "escaped") return cut([
         opening,
         {name: "approach", from: snatch - APPROACH_S, to: snatch, who: [B], on: B, fill: 0.8, turn: 0.55, polar: 1.4},
-        {name: "miss", from: snatch, to: k + 0.35, who: [V], with: B, on: V, line: true, room: 1.7, slow: SLOW, fill: 0.8, turn: Math.PI / 2, polar: 1.36, push: 0},
+        {name: "miss", from: snatch, to: k + 0.35, who: [V], with: B, on: V, line: true, room: 1, slow: SLOW, fill: 0.8, turn: Math.PI / 2, polar: 1.36, push: 0},
         {name: "past", from: k + 0.35, to: k + 1, who: [V, B], on: V, line: true, fill: 0.86, turn: Math.PI / 2, polar: 1.34},
-        {name: "away", from: k + 1, to: k + 3.2, who: [V], on: V, fill: 0.6, turn: 2.2, polar: 1.36}
+        {name: "away", from: k + 1, to: k + 3.2, who: [V], with: B, on: V, room: 0.6, fill: 0.6, turn: 2.2, polar: 1.2}
     ]);
     return cut([
         {name: "host", from: k - 4, to: k - 2.5, who: B ? [B] : [V], on: B ?? V, fill: 0.86, turn: 0.6, polar: 1.42},
         {name: "victim", from: k - 2.5, to: k - 0.8, who: [V], on: V, fill: 0.5, turn: 0.8, polar: 1.36},
-        // (The blow: from far enough to stand outside the one that gives it.)
-        {name: "swat", from: k - 0.8, to: k + 2.8, who: [V], with: B, on: V, room: 1.1, fill: 0.5, turn: 0.8, polar: 1.3, push: 0}
+        // (The blow: held on the one that gives it; the small one is a speck beside it, seen close just before.)
+        {name: "swat", from: k - 0.8, to: k + 2.3, who: B ? [B] : [V], on: B ?? V, fill: 0.86, turn: 0.6, polar: 1.15, push: 0}
     ]);
 }
 
@@ -250,8 +252,10 @@ function overPath(shot, frames, azimuth, polar) {
 
 /** An empty picture is not a film: at least this share of the looks must have the shot's animals in the frame. */
 export const SEEN_LEAST = 0.85;
-/** `checks`: a look every ten frames, each [act, shown, x, y, size] of the shot's animals (x, y: -1 to 1 across the frame). */
+/** The least part of the picture an animal must fill to count as seen (a toad under the grass filled none of it). */
+export const PIXELS_LEAST = 0.004;
+/** `checks`: a look every ten frames, each [act, shown, x, y, depth, part of the picture] of the shot's animals (x, y: -1 to 1 across the frame). */
 export function seenShare(checks) {
-    const looks = checks.map((c) => (c.cast.length ? c.cast.filter(([, shown, x, y]) => shown && Math.abs(x) < 0.95 && Math.abs(y) < 0.95).length / c.cast.length : 0));
+    const looks = checks.map((c) => (c.cast.length ? c.cast.filter(([, shown, x, y, , pixels]) => shown && x !== null && Math.abs(x) < 0.95 && Math.abs(y) < 0.95 && (pixels ?? 1) >= PIXELS_LEAST).length / c.cast.length : 0));
     return looks.length ? looks.reduce((sum, n) => sum + n, 0) / looks.length : 0;
 }

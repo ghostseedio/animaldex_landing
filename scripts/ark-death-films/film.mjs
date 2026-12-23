@@ -70,6 +70,37 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 count += step;
                 return R.frame(quality, step);
             };
+            // How much of the picture an animal really fills: the picture with it and without it, small, compared (its place
+            // on the screen says nothing of the grass or the ground in front of it). Null: not drawn as a body of its own.
+            const small = Object.assign(document.createElement("canvas"), {width: 108, height: 192});
+            const pen = small.getContext("2d", {willReadFrequently: true});
+            const look = () => {
+                window.__replay.frame(0, 0.001);
+                const from = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+                pen.drawImage(from, 0, 0, 108, 192);
+                return pen.getImageData(0, 0, 108, 192).data;
+            };
+            window.__pixels = (ids) => {
+                const entries = window.__arkDebug.entries();
+                const whole = look();
+                return Object.fromEntries(ids.map((id) => {
+                    // (Its body's meshes: those that hold an instance where it was last drawn.)
+                    const m = [...entries].find((e) => e.animal.id === id)?.drawn?.m;
+                    const meshes = [];
+                    if (m) window.__arkDebug.scene.traverse((o) => {
+                        if (!o.isInstancedMesh || !o.visible) return;
+                        const a = o.instanceMatrix.array;
+                        for (let k = 0; k < o.count; k++) if (Math.abs(a[k * 16 + 12] - m[12]) + Math.abs(a[k * 16 + 13] - m[13]) + Math.abs(a[k * 16 + 14] - m[14]) < 0.002) { meshes.push(o); return; }
+                    });
+                    if (!meshes.length) return [id, null];
+                    for (const o of meshes) Object.defineProperty(o, "visible", {configurable: true, get: () => false, set: () => undefined});
+                    let bare;
+                    try { bare = look(); } finally { for (const o of meshes) { delete o.visible; o.visible = true; } }
+                    let n = 0;
+                    for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - bare[i]) + Math.abs(whole[i + 1] - bare[i + 1]) + Math.abs(whole[i + 2] - bare[i + 2]) > 36) n++;
+                    return [id, +(n / (108 * 192)).toFixed(4)];
+                }));
+            };
             window.__watch = () => {
                 const on = window.__replay.cast().filter((c) => c.x !== null);
                 if (!on.length) return;
@@ -188,7 +219,7 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 // spider scouted at one height was filmed half a metre under it, out of the picture.)
                 const off = {x: 0, y: 0, z: 0};
                 const here = R.cast().filter((c) => who.includes(c.id) && c.x !== null && was[c.id] && was[c.id].x !== null);
-                for (const k of ["x", "y", "z"]) if (here.length) off[k] = here.reduce((sum, c) => sum + c[k] - was[c.id][k], 0) / here.length;
+                for (const k of ["x", "y", "z"]) if (here.length) off[k] = here.reduce((sum, c) => sum + c[k] - was[c.id][k] + (window.__beside?.[c.id]?.[k] ?? 0), 0) / here.length;
                 const d = first ? null : window.__drift;
                 const far = d && Math.hypot(off.x - d.x, off.y - d.y, off.z - d.z) > v.distance * 0.2;
                 window.__drift = !d || far ? off : {x: d.x + (off.x - d.x) * 0.25, y: d.y + (off.y - d.y) * 0.25, z: d.z + (off.z - d.z) * 0.25};
@@ -203,13 +234,21 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 const mine = cast.filter((c) => who.includes(c.id) && c.x !== null);
                 R.garden(eye(p), mine.map((c) => ({x: c.x, y: c.y, z: c.z})), Math.max(...mine.map((c) => c.length ?? 0.1), 0.02) * 0.6, 0.05);
                 const f = part ? window.__step(0.93, part) : window.__step(0);
-                return {image: f.image, polar: p, drift: window.__drift, cast: R.cast().map((c) => ({id: c.id, act: c.act, screen: c.screen, shown: c.shown}))};
+                // (How far beside its place each body is really drawn: a toad on the run by more than its own length.)
+                const entries = [...window.__arkDebug.entries()];
+                window.__beside = Object.fromEntries(R.cast().filter((c) => c.x !== null).map((c) => {
+                    const m = entries.find((e) => e.animal.id === c.id)?.drawn?.m;
+                    const d = m ? {x: m[12] - c.x, y: 0, z: m[14] - c.z} : null;
+                    return [c.id, d && Math.hypot(d.x, d.z) < 6 * (c.length ?? 0.1) ? d : {x: 0, y: 0, z: 0}];
+                }));
+                return {image: f.image, polar: p, drift: window.__drift, beside: Object.values(window.__beside).map((d) => Math.hypot(d.x, d.z)), cast: R.cast().map((c) => ({id: c.id, act: c.act, screen: c.screen, shown: c.shown}))};
             }, [v, shot.who, was, i === -early || i === 0, i < 0 ? 0 : part]);
             if (i < 0) continue;
             const jpg = Buffer.from(r.image.slice(r.image.indexOf(",") + 1), "base64");
             if (!enc.stdin.write(jpg)) await new Promise((res) => enc.stdin.once("drain", res));
             if (!poster && i >= Math.min(views.length - 1, 12)) poster = jpg;
-            if (n % 10 === 0) checks.push({shot: shot.name, polar: +r.polar.toFixed(2), drift: Object.values(r.drift).map((n) => +n.toFixed(3)), cast: r.cast.filter((c) => shot.who.includes(c.id)).map((c) => [c.act, c.shown, ...(c.screen ?? [])])});
+            const pixels = n % 10 === 0 ? await page.evaluate((who) => window.__pixels(who), shot.who) : {};
+            if (n % 10 === 0) checks.push({shot: shot.name, polar: +r.polar.toFixed(2), beside: r.beside.map((n) => +n.toFixed(3)), drift: Object.values(r.drift).map((n) => +n.toFixed(3)), cast: r.cast.filter((c) => shot.who.includes(c.id)).map((c) => [c.act, c.shown, ...(c.screen ?? [null, null, null]), pixels[c.id] ?? null])});
             count++;
         }
         now += early + views.length;
