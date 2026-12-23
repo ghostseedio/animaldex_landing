@@ -243,12 +243,27 @@ export function withOrderLean<T extends {x: number; z: number; yaw: number; pitc
 /** Animal Bond: an autopilot puppet eases from where the scene drew the animal onto the room's track over this long (s). */
 export const AUTO_JOIN_S = 2.5;
 
+/** How long a puppet takes to join (s): `AUTO_JOIN_S`; a quick order (`OrderWire.q`) only as long as its gap needs, so a one-second spin is seen. */
+export function joinSeconds(order: {q?: 1} | null | undefined, gapM: number): number {
+    return order?.q === 1 ? Math.min(AUTO_JOIN_S, Math.max(0.2, gapM / 1.5)) : AUTO_JOIN_S;
+}
+
 /** The eased join at k (0..1): from the drawn place and heading to the room's pose. Pure. */
 export function joinBlend<P extends {x: number; z: number; yaw: number}>(from: {x: number; z: number; yaw: number}, at: P, k: number): P {
     const e = k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
     if (e >= 1) return at;
     const dyaw = Math.atan2(Math.sin(at.yaw - from.yaw), Math.cos(at.yaw - from.yaw));
     return {...at, x: from.x + (at.x - from.x) * e, z: from.z + (at.z - from.z) * e, yaw: from.yaw + dyaw * e};
+}
+
+/**
+ * The quick join (`OrderWire.q`): where the scene drew it less where the room first had it, eased away over k (0..1) on
+ * top of the room's pose, so what it does meanwhile (a whole turn) is all seen. Pure.
+ */
+export function joinOffset<P extends {x: number; z: number; yaw: number}>(off: {x: number; z: number; yaw: number}, at: P, k: number): P {
+    const left = k <= 0 ? 1 : k >= 1 ? 0 : 1 - k * k * (3 - 2 * k);
+    if (left <= 0) return at;
+    return {...at, x: at.x + off.x * left, z: at.z + off.z * left, yaw: at.yaw + off.yaw * left};
 }
 
 /** How often the view goes to the room, and the island is checked (ms). */
@@ -298,7 +313,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; off?: {x: number; z: number; yaw: number}} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     const epochNow = () => (o.epochNow ? o.epochNow() : arkNowMs());
     /** Orders: the bunches already asked of the scene (one per order id). */
@@ -425,7 +440,16 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     at: () => {
                         if (!r.pose) return null;
                         const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
-                        const joined = r.join ? joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S) : placed;
+                        let joined = placed;
+                        if (r.join && r.order?.q === 1) {
+                            const j = r.join;
+                            if (!j.off) {
+                                j.off = {x: j.from.x - placed.x, z: j.from.z - placed.z, yaw: Math.atan2(Math.sin(j.from.yaw - placed.yaw), Math.cos(j.from.yaw - placed.yaw))};
+                                j.s = joinSeconds(r.order, Math.hypot(j.off.x, j.off.z));
+                                j.at = performance.now() / 1000;
+                            }
+                            joined = joinOffset(j.off, placed, (performance.now() / 1000 - j.at) / (j.s ?? AUTO_JOIN_S));
+                        } else if (r.join) joined = joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S);
                         // (Orders: a spin leans in, a dizzy one sways and staggers, a refusal looks at you and away, an alarm's
                         // head snaps up: from its beat on the shared clock, `withOrderLean`.)
                         const at = r.order ? withOrderLean(joined, orderDrawn(r.order, r.slug, epochNow()).lean, length) : joined;

@@ -1658,7 +1658,7 @@ export class Room {
                 const first = steps[0];
                 const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
                 if (c.askedMs !== undefined) timing = {orderId: c.orderId, asked: c.askedMs, claimed, from: {x: start.x, z: start.z, yaw}};
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, c.plan, steps, from, toward), ...(kept ? {strict: true as const} : {})}, layer: c.layer, at: 0}})};
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, c.plan, steps, from, toward), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {})}, layer: c.layer, at: 0}})};
             }, keptAt);
             if (!opened) this.unshown(c);
             else {

@@ -518,6 +518,9 @@
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
  *   {type: "ark:view", view: "3d" | "lite"}                      Ark Lite or the 3D Ark (3.4 D2: the host's own Full 3D control, after
  *                                                                its own warning); "3d" is remembered as the device's choice
+ *   {type: "ark:watch", on, animal?}                             draw orders as they are acted (the room's watcher); on: the 3D Ark is
+ *                                                                shown for it, not kept as the reader's choice; ark:view lite when it
+ *                                                                cannot be built. ark:select chooses the animal. Said: {type: "ark:can", watch: true}
  *   {type: "ark:visible", visible}                               the panel shown (true) or covered / the app in the background (false):
  *                                                                nothing is drawn while false, and the Ark is not read again
  *                                                                (docs/ark/runtime-bridge.md)
@@ -720,8 +723,34 @@ window.AnimalDexArkStart = function () {
     lite.set3dReady(Boolean(load.frame));
     tell({type: "ark:view", view: "lite"});
   }
+  // Orders watched in the 3D Ark (First Story stage 1): the host's {type: "ark:watch", on, animal}, or ?watch=1. The room's
+  // watcher (`control/scene-watch.ts`) draws what the animals are told to do. Lite draws none, so watching shows the 3D
+  // Ark, without keeping that as the reader's choice of view; if the 3D Ark cannot be built, ark:view lite says so.
+  var watching = params.get("watch") === "1";
+  var liveDevUrl = devBuild ? params.get("live") : null;
+  function liveUrl() {
+    return liveDevUrl || (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live/v1/live";
+  }
+  function applyWatch() {
+    if (!scene || !scene.watchLive) return;
+    if (!watching) { scene.watchLive(false); return; }
+    if (liveDevUrl) { scene.watchLive(true); return; }
+    fetch("/api/ark/live-config", {cache: "no-store"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (c) { if (watching && scene) scene.watchLive(Boolean(c && c.reachable && (c.on || c.allowed))); })
+      .catch(function () {});
+  }
+  function watch(on) {
+    watching = on;
+    if (on && liteAble && loadFailed) { showLite(); return; }
+    if (on && liteAble && (liteShown || !want3d)) show3d();
+    applyWatch();
+  }
   function open3d() {
     rememberView("3d");
+    show3d();
+  }
+  function show3d() {
     liteShown = false;
     if (lite) lite.setShown(false);
     tell({type: "ark:view", view: "3d"});
@@ -900,6 +929,7 @@ window.AnimalDexArkStart = function () {
   loadStep("code");
   // Ark Lite (decision 358): at once on a phone it was chosen for; elsewhere offered on the card after 20 s without the
   // 3D Ark's first frame (the 3D Ark keeps loading behind, and Lite says when it is ready).
+  if (watching && liteAble) want3d = true;
   if (liteAble) {
     if (!want3d) showLite();
     else setTimeout(function () {
@@ -937,6 +967,7 @@ window.AnimalDexArkStart = function () {
       rows: rows,
       why: message.reason + gl + " · " + (navigator.deviceMemory || "?") + " GB"
     });
+    if (watching && liteAble) showLite();
   }
   // A context lost before the first frame: the browser may hand one back (the page then reloads); if not, it failed.
   document.addEventListener("webglcontextlost", function () {
@@ -975,6 +1006,8 @@ window.AnimalDexArkStart = function () {
       iconUrl: function (slug) { return iconFor(slug); },
       mineOnly: params.get("mine") === "1",
       reducedMotion: motion.matches,
+      // (Where the room is; nothing is connected until watched.)
+      live: {url: liveUrl()},
       lite: lite,
       canvasLabel: params.get("label") || (words && words.a11y && words.a11y.scene) || undefined,
       resetLabel: (words && words.a11y && words.a11y.resetView) || undefined,
@@ -1062,6 +1095,7 @@ window.AnimalDexArkStart = function () {
     if (bubblesHeld && scene.setBubbles) scene.setBubbles(bubblesHeld);
     if (refocusHeld && scene.setRefocus) { scene.setRefocus({id: refocusHeld.id, label: refocusHeld.label, name: refocusHeld.name, icon: refocusHeld.icon, where: refocusHeld.where}); if (scene.holdWatch) scene.holdWatch(refocusHeld.hold); }
     if (hunting && scene.setHunting) scene.setHunting(hunting);
+    if (watching) applyWatch();
     // Realistic kills: the meals under way (the read's, with the event log's records) and the marker chip, in the page.
     if (hunting && Ark.arkSyncMeals) Ark.arkSyncMeals(scene, hunting, {snapshot: snapshot});
     if (Ark.mountArkHuntMarker && !huntMarker) huntMarker = Ark.mountArkHuntMarker(function () { return scene; }, function () { return words; });
@@ -1270,6 +1304,7 @@ window.AnimalDexArkStart = function () {
     }, function () {});
   }
   if (hasHost()) askArrivals();
+  if (hasHost()) tell({type: "ark:can", watch: true});
   // The app's own panel over the page's foot ({type: "ark:inset", bottom: px}). The animal the app opened the Ark on is framed
   // clear of it, for as long as the panel is up on that animal; any other view is as it ever was.
   var hostBottom = 0;
@@ -1419,6 +1454,7 @@ window.AnimalDexArkStart = function () {
     }
     if (message.type === "ark:select") { liteOn = message.id || null; if (lite && lite.select) lite.select(liteOn); }
     if (message.type === "ark:activity") { activity(); return; }
+    if (message.type === "ark:watch") { watch(message.on !== false); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }
     if (message.type === "ark:visible" || message.type === "ark:power") {
       if (message.type === "ark:visible") {

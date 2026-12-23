@@ -615,6 +615,8 @@ export type OrderRun = {
     toward?: {x: number; z: number};
     /** A kept animal's order: a walk that does not arrive ends it, never counted as done. */
     strict?: true;
+    /** `OrderWire.q`. */
+    quick?: true;
 };
 
 export function newOrderRun(orderId: string, plan: OrderPlan, steps: readonly OrderStep[], from: {x: number; z: number; yaw: number}, toward?: {x: number; z: number} | null): OrderRun {
@@ -801,7 +803,7 @@ export function voidOrder(run: OrderRun): OrderRun {
 
 export function wireOrder(run: OrderRun, at: number): OrderWire {
     const b = beatOf(run);
-    return {id: run.orderId, kind: run.plan.kind, act: run.plan.act, beat: b.beat, at, ...(b.s !== undefined ? {s: Math.round(b.s * 100) / 100} : {}), ...(b.n !== undefined ? {n: b.n} : {}), ...(b.act !== undefined && b.act !== run.plan.act ? {a: b.act} : {})};
+    return {id: run.orderId, kind: run.plan.kind, act: run.plan.act, beat: b.beat, at, ...(b.s !== undefined ? {s: Math.round(b.s * 100) / 100} : {}), ...(b.n !== undefined ? {n: b.n} : {}), ...(b.act !== undefined && b.act !== run.plan.act ? {a: b.act} : {}), ...(run.quick ? {q: 1 as const} : {})};
 }
 
 const cycle = (steps: ReadonlyArray<{clips: readonly string[]; seconds: number}>, total: number, age: number): readonly string[] | null => {

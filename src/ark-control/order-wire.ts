@@ -29,6 +29,8 @@ export type OrderWire = {
     n?: number;
     /** A hold's act when it is not the order's (an own-way pick's hold, a goto's arrival). */
     a?: string;
+    /** 1: a watcher joins it quickly, so a short act is seen from its start (only where the claim asks to be told what was shown). */
+    q?: 1;
 };
 
 export const ORDER_ID = /^[0-9]{1,19}$/;
@@ -43,6 +45,7 @@ export function readOrderWire(v: unknown): OrderWire | undefined {
     if (typeof r.s === "number" && Number.isFinite(r.s) && r.s >= 0 && r.s <= 600) out.s = r.s;
     if (typeof r.n === "number" && Number.isInteger(r.n) && r.n >= 0 && r.n <= 50) out.n = r.n;
     if (typeof r.a === "string" && ORDER_ACT.test(r.a)) out.a = r.a;
+    if (r.q === 1) out.q = 1;
     return out;
 }
 

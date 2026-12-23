@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {AUTOPILOT_POLL_MS} from "@/ark-control/autopilot";
+import {AUTO_JOIN_S, joinOffset, joinSeconds} from "@/ark-scene/control/scene-watch";
 import {townKeptPlace} from "@/ark-control/kept-place";
 import type {KeptPlace} from "@/ark-control/kept-orders";
 import {MemoryStore} from "@/ark-control/memory-store";
@@ -126,4 +127,13 @@ test("the town's placement holds a house, a farm and a tank animal where the pag
     }
     assert.equal(townKeptPlace(town, {...base, id: ID, slug: "goldfish", area: "house"})!.bound, "display");
     assert.equal(townKeptPlace({island: "wild"} as Terrain, {...base, id: ID, slug: "domestic-cat", area: "house"}), null);
+});
+
+test("the quick join keeps a whole turn: the offset eases away on top of the room's pose", () => {
+    const off = {x: 1, z: 0, yaw: 0.5};
+    assert.deepEqual(joinOffset(off, {x: 0, z: 0, yaw: 0}, 0), {x: 1, z: 0, yaw: 0.5});
+    assert.equal(joinOffset(off, {x: 0, z: 0, yaw: 6.2}, 1).yaw, 6.2);
+    assert.ok(joinOffset(off, {x: 0, z: 0, yaw: 6.2}, 0.5).yaw > 6.2);
+    assert.equal(joinSeconds({q: 1}, 0), 0.2);
+    assert.equal(joinSeconds(null, 0), AUTO_JOIN_S);
 });
