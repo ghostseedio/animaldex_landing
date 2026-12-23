@@ -48,6 +48,8 @@ export type LiteStageOptions = {
     told: (state: LiteStageState) => void;
     /** First Story stage 1: the stage for an order (no way in: it stands there, and does what this says now). */
     act?: () => LiteActNow | null;
+    /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
+    placed?: (at: {top: number; bottom: number; feet: number} | null) => void;
 };
 
 /** The longest Lite waits for its model, still on its way or being made ready, once it is on the screen (s). None, or failed: not at all. */
@@ -325,6 +327,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     };
     /** Closed again softly; at once, and the page kept where it is, for someone who has scrolled on. */
     shut = () => {
+        options.placed?.(null);
         const scroll = stage.parentElement?.parentElement;
         const top = scroll?.scrollTop ?? 0;
         if (!there || !scroll || top <= 0) {
@@ -460,7 +463,9 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
             else camera.clearViewOffset();
             camera.updateProjectionMatrix();
-            far = Math.max(across / (2 * tanV * aspect * 0.5), tall / (2 * tanV * (flies ? 0.38 : 0.52))) + long / 2;
+            // (Under an order it is drawn closer: what it does has to read on a phone.)
+            const [fill, up] = options.act ? [0.68, flies ? 0.46 : 0.64] : [0.5, flies ? 0.38 : 0.52];
+            far = Math.max(across / (2 * tanV * aspect * fill), tall / (2 * tanV * up)) + long / 2;
             camera.position.set(0, middle + far * (water ? 0.06 : 0.17), far);
             camera.lookAt(0, middle + tall * (water ? 0 : 0.06), 0);
             camera.updateMatrixWorld();
@@ -581,6 +586,18 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             setOut();
         };
         let fitted = 0;
+        let placedAs = "";
+        /** Where the stage is on screen and where the animal's feet are (CSS px), told when it changes. */
+        const place = () => {
+            if (!options.placed) return;
+            const rect = stage.getBoundingClientRect();
+            const feet = new Vector3(0, box.min.y, 0).project(camera);
+            const at = {top: Math.round(rect.top), bottom: Math.round(rect.bottom), feet: Math.round(rect.top + (0.5 - feet.y / 2) * whole)};
+            const key = [at.top, at.bottom, at.feet].join();
+            if (key === placedAs) return;
+            placedAs = key;
+            options.placed(at);
+        };
 
         let t = 0;
         let last = 0;
@@ -599,6 +616,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             if (now - fitted > 250) {
                 fitted = now;
                 refit();
+                if (opened) place();
             }
             const dt = last ? (now - last) / 1000 : 0;
             // (Nothing begins, and nothing is said of it, before the stage is really there to see.)
