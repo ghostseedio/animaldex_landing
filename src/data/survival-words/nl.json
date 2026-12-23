@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Wild",
+      "home": "Thuis",
+      "farm": "Boerderij",
+      "zoo": "Zoo",
+      "boarding": "Gaat aan boord",
+      "gone": "Weg"
+    },
+    "asleep": "Slaapt",
+    "asleepUntil": "Slaapt tot {time}",
+    "hearts": "Hartjes",
+    "credits": "Credits",
+    "today": "Vandaag",
+    "total": "Totaal",
+    "reason": {
+      "zoo": "Dierentuindieren verdienen niet",
+      "home": "Veilig thuis. Het verdient niet",
+      "not_live": "Alleen live gefotografeerde dieren verdienen",
+      "cap": "Je hebt voor nu het meeste verdiend",
+      "trial_needed": "Doe vandaag een uitdaging en verdien",
+      "too_new": "Verdienen begint na je eerste week"
+    },
+    "chance": {
+      "safe": "Veilig",
+      "at_risk": "Loopt risico",
+      "in_danger": "In gevaar"
+    },
+    "daysLeft": "Nog ongeveer {n} dagen",
+    "daysLived": "{n} dagen op de Ark",
+    "near": "{animal} is dichtbij",
+    "far": "{animal} is ver weg",
+    "upkeep": "{n} Credits elke {days} dagen",
+    "stats": {
+      "size": "Grootte",
+      "speed": "Snelheid",
+      "dominance": "Dominantie",
+      "intelligence": "Intelligentie",
+      "rarity": "Zeldzaamheid"
+    },
+    "level": "Level {n}",
+    "helps": "Wat helpt",
+    "help": {
+      "trial": "Proef",
+      "heart": "Hart",
+      "order": "Opdracht",
+      "move": "Verplaats"
+    },
+    "free": "Gratis",
+    "talk": "Chat",
+    "releaseNow": "Nu vrijlaten",
+    "releaseIn": "Gaat over {n} dagen de natuur in",
+    "blocked": {
+      "soon": "Het kan nu niet het wild in",
+      "lives_with_people": "Het leeft bij mensen"
+    },
+    "goWild": "Vrijlaten",
+    "goWildConfirm": "In het wild verdient het, maar het kan sterven.",
+    "goHome": "Blijf thuis",
+    "cancel": "Annuleer",
+    "failed": "Dat lukte niet. Probeer het opnieuw.",
+    "noCredits": "Niet genoeg Credits",
+    "events": {
+      "escaped": "Ontsnapt aan {animal}",
+      "bitten": "Gewond door {animal}, maar in leven",
+      "caught": "{animal} gevangen",
+      "missed": "{animal} is ontsnapt",
+      "bit": "{animal} verwond",
+      "won": "{animal} verslagen",
+      "lost": "Verloren van {animal}"
+    },
+    "savedBy": {
+      "trials": "Jouw Trials hebben het gered",
+      "trialsHelped": "Jouw Trials hielpen",
+      "order": "Jouw opdracht heeft het gered",
+      "orderHelped": "Jouw opdracht hielp"
+    },
+    "wouldHave": "Op level {n} was het ontsnapt",
+    "wouldHaveWon": "Op level {n} had het gewonnen",
+    "death": {
+      "eaten": "Opgegeten",
+      "eatenBy": "Opgegeten door {animal}",
+      "hunger": "Verhongerd",
+      "old_age": "Gestorven van ouderdom",
+      "fight": "Gevecht verloren",
+      "fightBy": "Gevecht verloren van {animal}",
+      "other": "Het is gestorven"
+    },
+    "watch": "Kijk wat er gebeurde",
+    "watchAgain": "Opnieuw kijken",
+    "beat": "{winner} versloeg {loser}",
+    "filming": "De herhaling wordt gefilmd",
+    "momentGone": "Dit moment kan niet meer worden getoond.",
+    "soundOn": "Geluid aan",
+    "soundOff": "Geluid uit",
+    "useHeart": "Gebruik een hart",
+    "comesBack": "Komt morgen vanzelf terug",
+    "comesBackSoon": "Komt vandaag vanzelf terug",
+    "price": "{n} Credits",
+    "catchAnother": "Leg er nog een vast",
+    "boarding": {
+      "found": "Gevonden",
+      "boarding": "Gaat aan boord",
+      "aboard": "Op de Ark",
+      "minutes": "Ongeveer {n} minuten",
+      "slow": "We tonen het als het aankomt",
+      "waiting_model": "We bouwen zijn lichaam",
+      "cannot": "Het kan nog niet aan boord",
+      "close": "Sluit",
+      "show": "Toon in de Ark"
+    },
+    "explainer": {
+      "title": "De Ark",
+      "all": "Elk dier dat je vangt gaat naar de Ark.",
+      "earn": "Wilde dieren verdienen Credits zolang ze leven.",
+      "die": "Ze kunnen sterven. Praat om ze veilig te houden.",
+      "ok": "Begrepen"
+    }
+  },
+  "m": {
+    "homeOrWild": "Thuis of Wild?",
+    "home": "Thuis",
+    "wild": "Wild",
+    "homeCosts": "Veilig. Kost {n} Credits per maand.",
+    "homeFree": "Veilig. Gratis.",
+    "wildLine": "Verdient zolang het leeft. Het kan sterven.",
+    "zooLine": "Dierentuin: nu nog veilig. Later gaat het de natuur in.",
+    "wildPlace": "Wild: verdient zolang het leeft. Het kan sterven.",
+    "homePlace": "Thuis: veilig. Het verdient niets.",
+    "farmPlace": "Boerderij: veilig. Het verdient op dagen dat je een proef doet.",
+    "cantMove": "Het kan nu niet verhuizen",
+    "causeUnknown": "De oorzaak is niet bekend.",
+    "goneUnknown": "Er niet meer · oorzaak onbekend",
+    "letGoTitle": "{name} vrijlaten?",
+    "letGoBody": "{name} kan daar sterven.",
+    "goWild": "Vrijlaten",
+    "stayHome": "Blijf thuis",
+    "howTitle": "Hoe werkt overleven?",
+    "how": "Elk dier dat je vangt, gaat naar de Ark. Wilde dieren verdienen Credits zolang ze leven. Jagers, honger en gevechten kunnen ze pakken. Praat met je dier of tik een keuze aan om het veiliger te houden. Proeven verhogen zijn level. Gaat er een dood, dan kun je kijken wat er gebeurde, een hart gebruiken of een ander vangen.",
+    "howSummary": "Vang het, houd het in leven: wilde dieren verdienen Credits."
+  }
+}

@@ -1,7 +1,10 @@
 /**
- * The 3.6 screens' words (~/AnimalDex-work/survival/PLAN-3.6.md, "Final English"), in the site's two languages. Their own
+ * The 3.6 screens' words (~/AnimalDex-work/survival/PLAN-3.6.md, "Final English"), in the site's two languages; the ones an Ark page
+ * shows also in the Ark's other ones (`survival-words-loaded.ts`; Credits, Pro and Help stay en and id). Their own
  * module so the replay lane's keys in `survival-words.ts` and these never meet. Shown only while a survival switch is on.
  */
+
+import {loadedSurvivalWords} from "@/lib/survival-words-loaded";
 
 export type Survival36Words = {
     homeOrWild: string;
@@ -44,7 +47,7 @@ const EN: Survival36Words = {
     homeCosts: "Safe. Costs {n} Credits a month.",
     homeFree: "Safe. Free.",
     wildLine: "Earns while it survives. It can die.",
-    zooLine: "Zoo: safe and free. It goes wild after 14 days.",
+    zooLine: "Zoo: safe for now. It goes wild later.",
     wildPlace: "Wild: earns while it survives. It can die.",
     homePlace: "Home: safe. It doesn't earn.",
     farmPlace: "Farm: safe. It earns on days you do a Trial.",
@@ -61,7 +64,7 @@ const EN: Survival36Words = {
     credits: "Credits identify your captures (2 for a photo, 6 for a video), unlock a card's deeper field guide (1), and pay for a heart that brings an animal back. Re-analysis is free.",
     creditsSummary: "Credits identify captures, unlock field guides and pay for hearts.",
     proCredits: "{credits} Credits every month",
-    proCreditsDetail: "Revives keep your animals alive in the Ark. Added every month, and unused Credits carry over.",
+    proCreditsDetail: "Hearts keep your animals alive in the Ark. Added every month, and unused Credits carry over.",
     proDetailMonthly: "Unlimited captures, {credits} Credits every month to keep your animals alive, and 100 messages a day with any animal.",
     proDetailYearly: "Unlimited captures, {credits} Credits every month to keep your animals alive, and 100 messages a day with any animal, billed once a year.",
     proIncludes: "Pro includes unlimited captures, {credits} Credits every month, and 100 messages a day with any animal."
@@ -74,7 +77,7 @@ const ID: Survival36Words = {
     homeCosts: "Aman. Biayanya {n} Kredit sebulan.",
     homeFree: "Aman. Gratis.",
     wildLine: "Menghasilkan selama bertahan hidup. Ia bisa mati.",
-    zooLine: "Kebun binatang: aman dan gratis. Ia pergi ke alam liar setelah 14 hari.",
+    zooLine: "Kebun binatang: aman untuk sekarang. Nanti ia ke alam liar.",
     wildPlace: "Liar: menghasilkan selama bertahan hidup. Ia bisa mati.",
     homePlace: "Rumah: aman. Tidak menghasilkan.",
     farmPlace: "Peternakan: aman. Menghasilkan pada hari kamu melakukan Tantangan.",
@@ -98,5 +101,7 @@ const ID: Survival36Words = {
 };
 
 export function survival36Words(locale: string | null | undefined): Survival36Words {
-    return locale?.toLowerCase().startsWith("id") ? ID : EN;
+    if (locale?.toLowerCase().startsWith("id")) return ID;
+    const other = loadedSurvivalWords(locale);
+    return other ? {...EN, ...other.m} : EN;
 }

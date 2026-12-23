@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Wild",
+      "home": "Zuhause",
+      "farm": "Farm",
+      "zoo": "Zoo",
+      "boarding": "Geht an Bord",
+      "gone": "Fort"
+    },
+    "asleep": "Schläft",
+    "asleepUntil": "Schläft bis {time}",
+    "hearts": "Herzen",
+    "credits": "Credits",
+    "today": "Heute",
+    "total": "Gesamt",
+    "reason": {
+      "zoo": "Zootiere verdienen nichts",
+      "home": "Sicher zu Hause. Es verdient nichts",
+      "not_live": "Nur live fotografierte Tiere verdienen",
+      "cap": "Du hast vorerst das Maximum verdient",
+      "trial_needed": "Mach heute eine Aufgabe und verdiene",
+      "too_new": "Verdienen beginnt nach der ersten Woche"
+    },
+    "chance": {
+      "safe": "Sicher",
+      "at_risk": "Gefährdet",
+      "in_danger": "In Gefahr"
+    },
+    "daysLeft": "Noch etwa {n} Tage",
+    "daysLived": "{n} Tage auf der Arche",
+    "near": "{animal} ist in der Nähe",
+    "far": "{animal} ist weit weg",
+    "upkeep": "{n} Credits alle {days} Tage",
+    "stats": {
+      "size": "Größe",
+      "speed": "Geschwindigkeit",
+      "dominance": "Dominanz",
+      "intelligence": "Intelligenz",
+      "rarity": "Seltenheit"
+    },
+    "level": "Level {n}",
+    "helps": "Was hilft",
+    "help": {
+      "trial": "Prüfung",
+      "heart": "Herz",
+      "order": "Befehl",
+      "move": "Umziehen"
+    },
+    "free": "Free",
+    "talk": "Chat",
+    "releaseNow": "Jetzt freilassen",
+    "releaseIn": "Wird in {n} Tagen frei",
+    "blocked": {
+      "soon": "Es kann gerade nicht in die Wildnis",
+      "lives_with_people": "Es lebt bei Menschen"
+    },
+    "goWild": "Freilassen",
+    "goWildConfirm": "In der Wildnis verdient es, kann aber sterben.",
+    "goHome": "Bleib zu Hause",
+    "cancel": "Abbrechen",
+    "failed": "Das hat nicht geklappt. Versuch es noch mal.",
+    "noCredits": "Nicht genug Credits",
+    "events": {
+      "escaped": "{animal} entkommen",
+      "bitten": "Von {animal} verletzt, aber am Leben",
+      "caught": "{animal} gefangen",
+      "missed": "{animal} ist entwischt",
+      "bit": "{animal} verletzt",
+      "won": "{animal} besiegt",
+      "lost": "Gegen {animal} verloren"
+    },
+    "savedBy": {
+      "trials": "Deine Trials haben es gerettet",
+      "trialsHelped": "Deine Trials haben geholfen",
+      "order": "Dein Befehl hat es gerettet",
+      "orderHelped": "Dein Befehl hat geholfen"
+    },
+    "wouldHave": "Ab Level {n} wäre es entkommen",
+    "wouldHaveWon": "Ab Level {n} hätte es gewonnen",
+    "death": {
+      "eaten": "Gefressen",
+      "eatenBy": "Von {animal} gefressen",
+      "hunger": "Verhungert",
+      "old_age": "An Altersschwäche gestorben",
+      "fight": "Kampf verloren",
+      "fightBy": "Kampf gegen {animal} verloren",
+      "other": "Es ist gestorben"
+    },
+    "watch": "Sieh, was passiert ist",
+    "watchAgain": "Noch mal ansehen",
+    "beat": "{winner} hat {loser} besiegt",
+    "filming": "Die Wiederholung wird gerade gefilmt",
+    "momentGone": "Dieser Moment kann nicht mehr gezeigt werden.",
+    "soundOn": "Ton an",
+    "soundOff": "Ton aus",
+    "useHeart": "Herz benutzen",
+    "comesBack": "Kommt morgen von selbst zurück",
+    "comesBackSoon": "Kommt heute von selbst zurück",
+    "price": "{n} Credits",
+    "catchAnother": "Noch eins aufnehmen",
+    "boarding": {
+      "found": "Gefunden",
+      "boarding": "Geht an Bord",
+      "aboard": "Auf der Arche",
+      "minutes": "Etwa {n} Minuten",
+      "slow": "Wir zeigen es, wenn es ankommt",
+      "waiting_model": "Wir bauen seinen Körper",
+      "cannot": "Es kann noch nicht an Bord",
+      "close": "Schließen",
+      "show": "In der Arche zeigen"
+    },
+    "explainer": {
+      "title": "Die Ark",
+      "all": "Jedes Tier, das du fängst, kommt auf die Arche.",
+      "earn": "Wilde Tiere verdienen Credits, solange sie leben.",
+      "die": "Sie können sterben. Sprich mit ihnen, um sie zu schützen.",
+      "ok": "Verstanden"
+    }
+  },
+  "m": {
+    "homeOrWild": "Zuhause oder Wild?",
+    "home": "Zuhause",
+    "wild": "Wild",
+    "homeCosts": "Sicher. Kostet {n} Credits im Monat.",
+    "homeFree": "Sicher. Kostenlos.",
+    "wildLine": "Verdient, solange es lebt. Es kann sterben.",
+    "zooLine": "Zoo: vorerst sicher. Später geht es in die Wildnis.",
+    "wildPlace": "Wild: Verdient, solange es lebt. Es kann sterben.",
+    "homePlace": "Zuhause: sicher. Es verdient nichts.",
+    "farmPlace": "Bauernhof: sicher. Es verdient an Tagen, an denen du eine Prüfung machst.",
+    "cantMove": "Es kann gerade nicht umziehen",
+    "causeUnknown": "Die Ursache ist nicht bekannt.",
+    "goneUnknown": "Nicht mehr da · Ursache unbekannt",
+    "letGoTitle": "{name} freilassen?",
+    "letGoBody": "{name} kann dort sterben.",
+    "goWild": "Freilassen",
+    "stayHome": "Bleib zu Hause",
+    "howTitle": "Wie funktioniert das Überleben?",
+    "how": "Jedes Tier, das du fängst, kommt auf die Ark. Wilde Tiere verdienen Credits, solange sie leben. Jäger, Hunger und Kämpfe können sie holen. Sprich mit deinem Tier oder tippe eine Wahl an, um es besser zu schützen. Prüfungen erhöhen sein Level. Wenn eines stirbt, kannst du sehen, was passiert ist, ein Herz benutzen oder ein neues fangen.",
+    "howSummary": "Fang es, halte es am Leben – wilde Tiere verdienen Credits."
+  }
+}

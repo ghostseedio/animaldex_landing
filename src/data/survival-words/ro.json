@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Sălbatic",
+      "home": "Acasă",
+      "farm": "Fermă",
+      "zoo": "Zoo",
+      "boarding": "Se îmbarcă",
+      "gone": "Dispărut"
+    },
+    "asleep": "Doarme",
+    "asleepUntil": "Doarme până la {time}",
+    "hearts": "Inimi",
+    "credits": "Credite",
+    "today": "Azi",
+    "total": "Total",
+    "reason": {
+      "zoo": "Animalele de la zoo nu câștigă",
+      "home": "În siguranță acasă. Nu câștigă",
+      "not_live": "Doar animalele fotografiate live câștigă",
+      "cap": "Ai câștigat maximul deocamdată",
+      "trial_needed": "Fă azi o provocare ca să câștigi",
+      "too_new": "Câștigul începe după prima săptămână"
+    },
+    "chance": {
+      "safe": "În siguranță",
+      "at_risk": "În pericol posibil",
+      "in_danger": "În pericol"
+    },
+    "daysLeft": "Au mai rămas cam {n} zile",
+    "daysLived": "{n} zile pe Arcă",
+    "near": "{animal} este aproape",
+    "far": "{animal} este departe",
+    "upkeep": "{n} credite la fiecare {days} zile",
+    "stats": {
+      "size": "Mărime",
+      "speed": "Viteză",
+      "dominance": "Dominanță",
+      "intelligence": "Inteligență",
+      "rarity": "Raritate"
+    },
+    "level": "Nivel {n}",
+    "helps": "Ce ajută",
+    "help": {
+      "trial": "Probă",
+      "heart": "Inimă",
+      "order": "Ordin",
+      "move": "Mută"
+    },
+    "free": "Gratuit",
+    "talk": "Conversații",
+    "releaseNow": "Eliberează acum",
+    "releaseIn": "Ajunge liber în {n} zile",
+    "blocked": {
+      "soon": "Acum nu poate pleca în sălbăticie",
+      "lives_with_people": "Trăiește cu oamenii"
+    },
+    "goWild": "Eliberează",
+    "goWildConfirm": "În sălbăticie câștigă, dar poate muri.",
+    "goHome": "Stai acasă",
+    "cancel": "Anulează",
+    "failed": "Nu a mers. Încearcă din nou.",
+    "noCredits": "Nu ai destule credite",
+    "events": {
+      "escaped": "A scăpat de: {animal}",
+      "bitten": "Rănit de {animal}, dar în viață",
+      "caught": "A prins: {animal}",
+      "missed": "{animal}: a scăpat",
+      "bit": "A rănit: {animal}",
+      "won": "A învins: {animal}",
+      "lost": "A pierdut cu: {animal}"
+    },
+    "savedBy": {
+      "trials": "Probele tale l-au salvat",
+      "trialsHelped": "Probele tale au ajutat",
+      "order": "Ordinul tău l-a salvat",
+      "orderHelped": "Ordinul tău a ajutat"
+    },
+    "wouldHave": "La nivelul {n} ar fi scăpat",
+    "wouldHaveWon": "La nivelul {n} ar fi câștigat",
+    "death": {
+      "eaten": "Mâncat",
+      "eatenBy": "Mâncat de {animal}",
+      "hunger": "A murit de foame",
+      "old_age": "Mort de bătrânețe",
+      "fight": "A pierdut o luptă",
+      "fightBy": "A pierdut o luptă cu {animal}",
+      "other": "A murit"
+    },
+    "watch": "Vezi ce s-a întâmplat",
+    "watchAgain": "Vezi din nou",
+    "beat": "{winner} a învins {loser}",
+    "filming": "Reluarea se filmează acum",
+    "momentGone": "Acest moment nu mai poate fi arătat.",
+    "soundOn": "Sunet activat",
+    "soundOff": "Sunet oprit",
+    "useHeart": "Folosește o inimă",
+    "comesBack": "Se întoarce singur mâine",
+    "comesBackSoon": "Se întoarce singur azi",
+    "price": "{n} Credite",
+    "catchAnother": "Capturează încă unul",
+    "boarding": {
+      "found": "Găsit",
+      "boarding": "Se îmbarcă",
+      "aboard": "Pe Arcă",
+      "minutes": "Cam {n} minute",
+      "slow": "Îl arătăm când ajunge",
+      "waiting_model": "Îi construim corpul",
+      "cannot": "Încă nu se poate îmbarca",
+      "close": "Închide",
+      "show": "Arată pe Arcă"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Fiecare animal pe care îl prinzi merge pe Arcă.",
+      "earn": "Cele sălbatice câștigă credite cât timp trăiesc.",
+      "die": "Pot muri. Vorbește cu ele ca să fie în siguranță.",
+      "ok": "Am înțeles"
+    }
+  },
+  "m": {
+    "homeOrWild": "Acasă sau Sălbatic?",
+    "home": "Acasă",
+    "wild": "Sălbatic",
+    "homeCosts": "În siguranță. Costă {n} credite pe lună.",
+    "homeFree": "În siguranță. Gratis.",
+    "wildLine": "Câștigă cât supraviețuiește. Poate muri.",
+    "zooLine": "Zoo: în siguranță deocamdată. Mai târziu merge în sălbăticie.",
+    "wildPlace": "Sălbatic: câștigă cât supraviețuiește. Poate muri.",
+    "homePlace": "Acasă: în siguranță. Nu câștigă.",
+    "farmPlace": "Fermă: în siguranță. Câștigă în zilele în care faci o probă.",
+    "cantMove": "Acum nu se poate muta",
+    "causeUnknown": "Cauza nu este cunoscută.",
+    "goneUnknown": "Nu mai este · cauză necunoscută",
+    "letGoTitle": "Eliberezi {name}?",
+    "letGoBody": "{name} poate muri acolo.",
+    "goWild": "Eliberează",
+    "stayHome": "Stai acasă",
+    "howTitle": "Cum funcționează supraviețuirea?",
+    "how": "Fiecare animal pe care îl capturezi ajunge în Ark. Cele sălbatice câștigă credite cât rămân în viață. Vânătorii, foamea și luptele le pot lua. Vorbește cu al tău sau atinge o alegere, ca să fie mai în siguranță. Probele îi cresc nivelul. Dacă moare, poți vedea ce s-a întâmplat, folosi o inimă sau captura altul.",
+    "howSummary": "Capturează-l, ține-l în viață: cele sălbatice câștigă credite."
+  }
+}

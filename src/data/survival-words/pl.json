@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Dzikie",
+      "home": "W domu",
+      "farm": "Gospodarskie",
+      "zoo": "Zoo",
+      "boarding": "Wchodzi na pokład",
+      "gone": "Odszedł"
+    },
+    "asleep": "Śpi",
+    "asleepUntil": "Śpi do {time}",
+    "hearts": "Serca",
+    "credits": "Kredyty",
+    "today": "Dzisiaj",
+    "total": "Łącznie",
+    "reason": {
+      "zoo": "Zwierzęta z zoo nie zarabiają",
+      "home": "Bezpieczne w domu. Nie zarabia",
+      "not_live": "Zarabiają tylko zwierzęta sfotografowane na żywo",
+      "cap": "Na razie masz maksimum zarobków",
+      "trial_needed": "Zrób dziś wyzwanie, by zarobić",
+      "too_new": "Zarabianie rusza po pierwszym tygodniu"
+    },
+    "chance": {
+      "safe": "Bezpieczne",
+      "at_risk": "Zagrożenie",
+      "in_danger": "W niebezpieczeństwie"
+    },
+    "daysLeft": "Zostało około {n} dni",
+    "daysLived": "Dni na Arce: {n}",
+    "near": "{animal} jest blisko",
+    "far": "{animal} jest daleko",
+    "upkeep": "{n} kredytów co {days} dni",
+    "stats": {
+      "size": "Rozmiar",
+      "speed": "Szybkość",
+      "dominance": "Dominacja",
+      "intelligence": "Inteligencja",
+      "rarity": "Rzadkość"
+    },
+    "level": "Poziom {n}",
+    "helps": "Co pomaga",
+    "help": {
+      "trial": "Próba",
+      "heart": "Serce",
+      "order": "Polecenie",
+      "move": "Przenieś"
+    },
+    "free": "Darmowe",
+    "talk": "Rozmowy",
+    "releaseNow": "Wypuść teraz",
+    "releaseIn": "Na wolność za {n} dni",
+    "blocked": {
+      "soon": "Teraz nie może wyjść na wolność",
+      "lives_with_people": "Żyje z ludźmi"
+    },
+    "goWild": "Wypuść na wolność",
+    "goWildConfirm": "Na wolności zarabia, ale może zginąć.",
+    "goHome": "Zostań w domu",
+    "cancel": "Anuluj",
+    "failed": "Nie udało się. Spróbuj jeszcze raz.",
+    "noCredits": "Za mało kredytów",
+    "events": {
+      "escaped": "Ucieczka: {animal}",
+      "bitten": "Rana ({animal}), ale żyje",
+      "caught": "Zdobycz: {animal}",
+      "missed": "{animal}: ucieczka",
+      "bit": "Zranił: {animal}",
+      "won": "Pokonał: {animal}",
+      "lost": "Przegrał z: {animal}"
+    },
+    "savedBy": {
+      "trials": "Uratowały go twoje próby",
+      "trialsHelped": "Pomogły twoje próby",
+      "order": "Uratował go twój rozkaz",
+      "orderHelped": "Pomógł twój rozkaz"
+    },
+    "wouldHave": "Na poziomie {n} by uciekło",
+    "wouldHaveWon": "Na poziomie {n} by wygrało",
+    "death": {
+      "eaten": "Zjedzone",
+      "eatenBy": "Zjedzony przez {animal}",
+      "hunger": "Śmierć z głodu",
+      "old_age": "Zmarł ze starości",
+      "fight": "Przegrana walka",
+      "fightBy": "Przegrana walka, zwycięzca: {animal}",
+      "other": "Nie żyje"
+    },
+    "watch": "Zobacz, co się stało",
+    "watchAgain": "Obejrzyj jeszcze raz",
+    "beat": "{winner} wygrywa: {loser} przegrywa",
+    "filming": "Powtórka jest właśnie kręcona",
+    "momentGone": "Tej chwili nie można już pokazać.",
+    "soundOn": "Dźwięk włączony",
+    "soundOff": "Dźwięk wyłączony",
+    "useHeart": "Użyj serca",
+    "comesBack": "Jutro wróci samo",
+    "comesBackSoon": "Dziś wróci samo",
+    "price": "{n} Kredytów",
+    "catchAnother": "Uchwyć kolejne",
+    "boarding": {
+      "found": "Znalezione",
+      "boarding": "Wchodzi na pokład",
+      "aboard": "Na Arce",
+      "minutes": "Około {n} min",
+      "slow": "Pokażemy je, gdy dotrze",
+      "waiting_model": "Tworzymy jego ciało",
+      "cannot": "Jeszcze nie może wejść",
+      "close": "Zamknij",
+      "show": "Pokaż na Arce"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Każde złapane zwierzę trafia na Arkę.",
+      "earn": "Dzikie zwierzęta zarabiają kredyty, dopóki żyją.",
+      "die": "Mogą zginąć. Rozmawiaj, by były bezpieczne.",
+      "ok": "Rozumiem"
+    }
+  },
+  "m": {
+    "homeOrWild": "W domu czy na wolności?",
+    "home": "W domu",
+    "wild": "Dzikie",
+    "homeCosts": "Bezpieczne. Kredyty: {n} na miesiąc.",
+    "homeFree": "Bezpieczne. Za darmo.",
+    "wildLine": "Zarabia, póki żyje. Może zginąć.",
+    "zooLine": "Zoo: na razie bezpieczne. Później trafi na wolność.",
+    "wildPlace": "Dzikie: zarabia, póki żyje. Może zginąć.",
+    "homePlace": "W domu: bezpieczne. Nie zarabia.",
+    "farmPlace": "Farma: bezpieczne. Zarabia w dni, w które robisz próbę.",
+    "cantMove": "Teraz nie można go przenieść",
+    "causeUnknown": "Przyczyna nie jest znana.",
+    "goneUnknown": "Już go nie ma · przyczyna nieznana",
+    "letGoTitle": "Wypuścić {name} na wolność?",
+    "letGoBody": "{name} może tam zginąć.",
+    "goWild": "Wypuść na wolność",
+    "stayHome": "Zostań w domu",
+    "howTitle": "Jak działa przetrwanie?",
+    "how": "Każde złapane zwierzę trafia do Ark. Dzikie zarabiają kredyty, dopóki żyją. Łowcy, głód i walki mogą je zabrać. Porozmawiaj ze swoim lub dotknij wyboru, aby było bezpieczniejsze. Próby podnoszą jego poziom. Jeśli zginie, możesz zobaczyć, co się stało, użyć serca albo złapać inne.",
+    "howSummary": "Złap, utrzymaj przy życiu, a dzikie będą zarabiać kredyty."
+  }
+}

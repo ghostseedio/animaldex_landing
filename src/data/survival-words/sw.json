@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Mwitu",
+      "home": "Nyumbani",
+      "farm": "Shamba",
+      "zoo": "Zuu",
+      "boarding": "Anapanda",
+      "gone": "Ameondoka"
+    },
+    "asleep": "Imelala",
+    "asleepUntil": "Amelala hadi {time}",
+    "hearts": "Mioyo",
+    "credits": "Krediti",
+    "today": "Leo",
+    "total": "Jumla",
+    "reason": {
+      "zoo": "Wanyama wa bustani hawapati",
+      "home": "Salama nyumbani. Hapati kitu",
+      "not_live": "Wanyama waliopigwa picha moja kwa moja tu hupata",
+      "cap": "Umepata kiwango cha juu kwa sasa",
+      "trial_needed": "Fanya Jaribio leo ili upate",
+      "too_new": "Kupata kunaanza baada ya wiki ya kwanza"
+    },
+    "chance": {
+      "safe": "Salama",
+      "at_risk": "Hatarini kidogo",
+      "in_danger": "Hatarini"
+    },
+    "daysLeft": "Zimebaki siku {n} hivi",
+    "daysLived": "Siku {n} ndani ya Safina",
+    "near": "{animal} yuko karibu",
+    "far": "{animal} yuko mbali",
+    "upkeep": "Krediti {n} kila siku {days}",
+    "stats": {
+      "size": "Ukubwa",
+      "speed": "Kasi",
+      "dominance": "Utawala",
+      "intelligence": "Akili",
+      "rarity": "Uadimu"
+    },
+    "level": "Kiwango {n}",
+    "helps": "Kinachosaidia",
+    "help": {
+      "trial": "Jaribio",
+      "heart": "Moyo",
+      "order": "Amri",
+      "move": "Hamisha"
+    },
+    "free": "Bure",
+    "talk": "Mazungumzo",
+    "releaseNow": "Mwachie sasa",
+    "releaseIn": "Ataenda porini baada ya siku {n}",
+    "blocked": {
+      "soon": "Hawezi kwenda porini sasa",
+      "lives_with_people": "Anaishi na watu"
+    },
+    "goWild": "Mwachie porini",
+    "goWildConfirm": "Porini anapata, lakini anaweza kufa.",
+    "goHome": "Kaa nyumbani",
+    "cancel": "Ghairi",
+    "failed": "Haikufaulu. Jaribu tena.",
+    "noCredits": "Krediti hazitoshi",
+    "events": {
+      "escaped": "Alimtoroka {animal}",
+      "bitten": "Ameumizwa na {animal}, lakini yu hai",
+      "caught": "Alimkamata {animal}",
+      "missed": "{animal} alitoroka",
+      "bit": "Alimjeruhi {animal}",
+      "won": "Alimshinda {animal}",
+      "lost": "Alishindwa na {animal}"
+    },
+    "savedBy": {
+      "trials": "Majaribio yako yalimwokoa",
+      "trialsHelped": "Majaribio yako yalisaidia",
+      "order": "Amri yako ilimwokoa",
+      "orderHelped": "Amri yako ilisaidia"
+    },
+    "wouldHave": "Kwenye kiwango cha {n} angetoroka",
+    "wouldHaveWon": "Kwenye kiwango cha {n} angeshinda",
+    "death": {
+      "eaten": "Ameliwa",
+      "eatenBy": "Ililiwa na {animal}",
+      "hunger": "Alikufa kwa njaa",
+      "old_age": "Ilikufa kwa uzee",
+      "fight": "Alishindwa pambano",
+      "fightBy": "Alishindwa pambano na {animal}",
+      "other": "Amekufa"
+    },
+    "watch": "Tazama kilichotokea",
+    "watchAgain": "Tazama tena",
+    "beat": "{winner} amemshinda {loser}",
+    "filming": "Marudio yanarekodiwa",
+    "momentGone": "Tukio hili haliwezi kuonyeshwa tena.",
+    "soundOn": "Sauti imewashwa",
+    "soundOff": "Sauti imezimwa",
+    "useHeart": "Tumia moyo",
+    "comesBack": "Atarudi mwenyewe kesho",
+    "comesBackSoon": "Atarudi mwenyewe leo",
+    "price": "Krediti {n}",
+    "catchAnother": "Piga picha mwingine",
+    "boarding": {
+      "found": "Amepatikana",
+      "boarding": "Anapanda",
+      "aboard": "Ndani ya Safina",
+      "minutes": "Kama dakika {n}",
+      "slow": "Tutamwonyesha akifika",
+      "waiting_model": "Tunaunda mwili wake",
+      "cannot": "Bado hawezi kupanda",
+      "close": "Funga",
+      "show": "Onyesha kwenye Safina"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Kila mnyama unayemnasa anaenda kwenye Safina.",
+      "earn": "Wanyama wa porini hupata Krediti wakiwa hai.",
+      "die": "Wanaweza kufa. Ongea nao wawe salama.",
+      "ok": "Nimeelewa"
+    }
+  },
+  "m": {
+    "homeOrWild": "Nyumbani au Mwitu?",
+    "home": "Nyumbani",
+    "wild": "Mwitu",
+    "homeCosts": "Salama. Krediti {n} kwa mwezi.",
+    "homeFree": "Salama. Bure.",
+    "wildLine": "Hupata akiwa hai. Anaweza kufa.",
+    "zooLine": "Zuu: salama kwa sasa. Baadaye ataenda porini.",
+    "wildPlace": "Mwitu: hupata akiwa hai. Anaweza kufa.",
+    "homePlace": "Nyumbani: salama. Hapati.",
+    "farmPlace": "Shamba: salama. Hupata siku unazofanya Jaribio.",
+    "cantMove": "Hawezi kuhama sasa hivi",
+    "causeUnknown": "Chanzo hakijulikani.",
+    "goneUnknown": "Hayupo tena · chanzo hakijulikani",
+    "letGoTitle": "Umwachie {name} porini?",
+    "letGoBody": "{name} anaweza kufa huko.",
+    "goWild": "Mwachie porini",
+    "stayHome": "Kaa nyumbani",
+    "howTitle": "Kuishi kunafanyaje kazi?",
+    "how": "Kila mnyama unayemkamata huenda kwenye Ark. Wale wa mwitu hupata Krediti wakiwa hai. Wawindaji, njaa na mapigano vinaweza kuwachukua. Ongea na wako, au gusa chaguo, ili awe salama zaidi. Majaribio huongeza kiwango chake. Akifa, unaweza kutazama kilichotokea, kutumia moyo, au kukamata mwingine.",
+    "howSummary": "Mkamate, mweke hai, na wa mwitu hupata Krediti."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Salvatge",
+      "home": "Casa",
+      "farm": "Granja",
+      "zoo": "Zoo",
+      "boarding": "Pujant a bord",
+      "gone": "Se n'ha anat"
+    },
+    "asleep": "Dormint",
+    "asleepUntil": "Dorm fins a les {time}",
+    "hearts": "Cors",
+    "credits": "Crèdits",
+    "today": "Avui",
+    "total": "Total",
+    "reason": {
+      "zoo": "Els animals del zoo no guanyen",
+      "home": "Segur a casa. No guanya",
+      "not_live": "Només guanyen els animals fotografiats en directe",
+      "cap": "De moment has guanyat el màxim",
+      "trial_needed": "Fes un repte avui per guanyar",
+      "too_new": "Es comença a guanyar després de la primera setmana"
+    },
+    "chance": {
+      "safe": "Segur",
+      "at_risk": "En risc",
+      "in_danger": "En perill"
+    },
+    "daysLeft": "Queden uns {n} dies",
+    "daysLived": "{n} dies a l'Arca",
+    "near": "{animal} és a prop",
+    "far": "{animal} és lluny",
+    "upkeep": "{n} crèdits cada {days} dies",
+    "stats": {
+      "size": "Mida",
+      "speed": "Velocitat",
+      "dominance": "Dominància",
+      "intelligence": "Intel·ligència",
+      "rarity": "Raresa"
+    },
+    "level": "Nivell {n}",
+    "helps": "Què ajuda",
+    "help": {
+      "trial": "Prova",
+      "heart": "Cor",
+      "order": "Ordre",
+      "move": "Mou"
+    },
+    "free": "Gratuït",
+    "talk": "Xat",
+    "releaseNow": "Allibera'l ara",
+    "releaseIn": "Serà lliure d'aquí a {n} dies",
+    "blocked": {
+      "soon": "Ara mateix no pot anar a la natura",
+      "lives_with_people": "Viu amb les persones"
+    },
+    "goWild": "Allibera'l",
+    "goWildConfirm": "En llibertat guanya, però pot morir.",
+    "goHome": "Queda't a casa",
+    "cancel": "Cancel·la",
+    "failed": "No ha funcionat. Torna-ho a provar.",
+    "noCredits": "No tens prou crèdits",
+    "events": {
+      "escaped": "S'ha escapat: {animal}",
+      "bitten": "Ferit per {animal}, però viu",
+      "caught": "Ha caçat: {animal}",
+      "missed": "{animal}: s'ha escapat",
+      "bit": "Ha ferit: {animal}",
+      "won": "Ha vençut: {animal}",
+      "lost": "Ha perdut contra: {animal}"
+    },
+    "savedBy": {
+      "trials": "Els teus reptes l'han salvat",
+      "trialsHelped": "Els teus reptes hi han ajudat",
+      "order": "La teva ordre l'ha salvat",
+      "orderHelped": "La teva ordre hi ha ajudat"
+    },
+    "wouldHave": "Al nivell {n} s'hauria escapat",
+    "wouldHaveWon": "Al nivell {n} hauria guanyat",
+    "death": {
+      "eaten": "Menjat",
+      "eatenBy": "Se l'ha menjat {animal}",
+      "hunger": "Ha mort de gana",
+      "old_age": "Mort de vell",
+      "fight": "Ha perdut una baralla",
+      "fightBy": "Ha perdut una baralla contra {animal}",
+      "other": "Ha mort"
+    },
+    "watch": "Mira què ha passat",
+    "watchAgain": "Torna-ho a veure",
+    "beat": "{winner} ha guanyat {loser}",
+    "filming": "S'està filmant la repetició",
+    "momentGone": "Aquest moment ja no es pot mostrar.",
+    "soundOn": "So activat",
+    "soundOff": "So desactivat",
+    "useHeart": "Fes servir un cor",
+    "comesBack": "Torna tot sol demà",
+    "comesBackSoon": "Torna tot sol avui",
+    "price": "{n} Crèdits",
+    "catchAnother": "Captura'n un altre",
+    "boarding": {
+      "found": "Trobat",
+      "boarding": "Pujant a bord",
+      "aboard": "A l'Arca",
+      "minutes": "Uns {n} minuts",
+      "slow": "Te'l mostrarem quan arribi",
+      "waiting_model": "Estem fent el seu cos",
+      "cannot": "Encara no pot pujar",
+      "close": "Tanca",
+      "show": "Mostra a l'Arca"
+    },
+    "explainer": {
+      "title": "L'Ark",
+      "all": "Cada animal que caces amb la càmera va a l'Arca.",
+      "earn": "Els salvatges guanyen crèdits mentre viuen.",
+      "die": "Poden morir. Parla-hi per protegir-los.",
+      "ok": "Entesos"
+    }
+  },
+  "m": {
+    "homeOrWild": "Casa o Salvatge?",
+    "home": "Casa",
+    "wild": "Salvatge",
+    "homeCosts": "Segur. Costa {n} crèdits al mes.",
+    "homeFree": "Segur. De franc.",
+    "wildLine": "Guanya mentre sobreviu. Pot morir.",
+    "zooLine": "Zoo: segur de moment. Més endavant serà salvatge.",
+    "wildPlace": "Salvatge: guanya mentre sobreviu. Pot morir.",
+    "homePlace": "Casa: segur. No guanya.",
+    "farmPlace": "Granja: segur. Guanya els dies que fas una prova.",
+    "cantMove": "Ara no es pot moure",
+    "causeUnknown": "No se'n sap la causa.",
+    "goneUnknown": "Ja no hi és · causa desconeguda",
+    "letGoTitle": "Vols alliberar {name}?",
+    "letGoBody": "{name} pot morir allà.",
+    "goWild": "Allibera'l",
+    "stayHome": "Queda't a casa",
+    "howTitle": "Com se sobreviu?",
+    "how": "Cada animal que captures va a l'Ark. Els salvatges guanyen crèdits mentre continuen vius. Els caçadors, la fam i les baralles se'ls poden endur. Parla amb el teu, o toca una opció, per protegir-lo més. Les proves li pugen el nivell. Si un mor, pots veure què ha passat, fer servir un cor o capturar-ne un altre.",
+    "howSummary": "Captura'l, mantén-lo viu: els salvatges guanyen crèdits."
+  }
+}

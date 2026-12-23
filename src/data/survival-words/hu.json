@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Vadon",
+      "home": "Otthon",
+      "farm": "Farm",
+      "zoo": "Állatkert",
+      "boarding": "Felszállás",
+      "gone": "Elment"
+    },
+    "asleep": "Alszik",
+    "asleepUntil": "Alszik eddig: {time}",
+    "hearts": "Szívek",
+    "credits": "Kreditek",
+    "today": "Ma",
+    "total": "Összesen",
+    "reason": {
+      "zoo": "Az állatkerti állatok nem keresnek",
+      "home": "Otthon biztonságban. Nem keres",
+      "not_live": "Csak az élőben fotózott állatok keresnek",
+      "cap": "Egyelőre elérted a maximumot",
+      "trial_needed": "Csinálj ma egy próbát, és keress",
+      "too_new": "A keresés az első hét után indul"
+    },
+    "chance": {
+      "safe": "Biztonságban",
+      "at_risk": "Veszélyeztetett",
+      "in_danger": "Veszélyben"
+    },
+    "daysLeft": "Még körülbelül {n} nap",
+    "daysLived": "{n} nap a Bárkán",
+    "near": "{animal} közel van",
+    "far": "{animal} messze van",
+    "upkeep": "{n} kredit {days} naponta",
+    "stats": {
+      "size": "Méret",
+      "speed": "Sebesség",
+      "dominance": "Dominancia",
+      "intelligence": "Intelligencia",
+      "rarity": "Ritkaság"
+    },
+    "level": "Szint {n}",
+    "helps": "Mi segít",
+    "help": {
+      "trial": "Próba",
+      "heart": "Szív",
+      "order": "Parancs",
+      "move": "Áthelyezés"
+    },
+    "free": "Ingyenes",
+    "talk": "Beszélgetés",
+    "releaseNow": "Elengedés most",
+    "releaseIn": "{n} nap múlva szabad lesz",
+    "blocked": {
+      "soon": "Most nem mehet a vadonba",
+      "lives_with_people": "Emberek között él"
+    },
+    "goWild": "Szabadon engedés",
+    "goWildConfirm": "A vadonban keres, de meghalhat.",
+    "goHome": "Maradj otthon",
+    "cancel": "Mégse",
+    "failed": "Nem sikerült. Próbáld újra.",
+    "noCredits": "Nincs elég kredit",
+    "events": {
+      "escaped": "Megszökött: {animal}",
+      "bitten": "Megsebesítette: {animal}, de él",
+      "caught": "Elkapta: {animal}",
+      "missed": "{animal}: elmenekült",
+      "bit": "Megsebezte: {animal}",
+      "won": "Legyőzte: {animal}",
+      "lost": "Kikapott: {animal}"
+    },
+    "savedBy": {
+      "trials": "A próbáid mentették meg",
+      "trialsHelped": "A próbáid segítettek",
+      "order": "A parancsod mentette meg",
+      "orderHelped": "A parancsod segített"
+    },
+    "wouldHave": "{n}. szinten megmenekült volna",
+    "wouldHaveWon": "{n}. szinten győzött volna",
+    "death": {
+      "eaten": "Megették",
+      "eatenBy": "Megette: {animal}",
+      "hunger": "Éhen halt",
+      "old_age": "Végelgyengülésben pusztult el",
+      "fight": "Elvesztett egy harcot",
+      "fightBy": "Harcot vesztett, a győztes: {animal}",
+      "other": "Elpusztult"
+    },
+    "watch": "Nézd meg, mi történt",
+    "watchAgain": "Nézd meg újra",
+    "beat": "{winner} győzött, {loser} veszített",
+    "filming": "A visszajátszás most készül",
+    "momentGone": "Ezt a pillanatot már nem lehet megmutatni.",
+    "soundOn": "Hang bekapcsolva",
+    "soundOff": "Hang ki",
+    "useHeart": "Szív használata",
+    "comesBack": "Holnap magától visszatér",
+    "comesBackSoon": "Ma magától visszatér",
+    "price": "{n} Kredit",
+    "catchAnother": "Kapj el még egyet",
+    "boarding": {
+      "found": "Megtalálva",
+      "boarding": "Felszállás",
+      "aboard": "A Bárkán",
+      "minutes": "Körülbelül {n} perc",
+      "slow": "Megmutatjuk, ha megérkezik",
+      "waiting_model": "Építjük a testét",
+      "cannot": "Még nem szállhat fel",
+      "close": "Bezárás",
+      "show": "Mutasd a Bárkán"
+    },
+    "explainer": {
+      "title": "Az Ark",
+      "all": "Minden elkapott állat a Bárkára kerül.",
+      "earn": "A vadállatok krediteket keresnek, amíg élnek.",
+      "die": "Meghalhatnak. Beszélj velük, hogy biztonságban legyenek.",
+      "ok": "Értem"
+    }
+  },
+  "m": {
+    "homeOrWild": "Otthon vagy Vadon?",
+    "home": "Otthon",
+    "wild": "Vadon",
+    "homeCosts": "Biztonságban. Havi {n} kredit.",
+    "homeFree": "Biztonságban. Ingyenes.",
+    "wildLine": "Keres, amíg életben marad. Meghalhat.",
+    "zooLine": "Állatkert: egyelőre biztonságban. Később a vadonba megy.",
+    "wildPlace": "Vadon: keres, amíg életben marad. Meghalhat.",
+    "homePlace": "Otthon: biztonságban. Nem keres.",
+    "farmPlace": "Farm: biztonságban. Azokon a napokon keres, amikor próbát csinálsz.",
+    "cantMove": "Most nem tud átköltözni",
+    "causeUnknown": "Az ok nem ismert.",
+    "goneUnknown": "Már nincs · ok ismeretlen",
+    "letGoTitle": "Szabadon engeded: {name}?",
+    "letGoBody": "{name} ott meghalhat.",
+    "goWild": "Szabadon engedés",
+    "stayHome": "Maradj otthon",
+    "howTitle": "Hogyan működik a túlélés?",
+    "how": "Minden elkapott állat az Arkra kerül. A vadonban élők krediteket keresnek, amíg életben vannak. Vadászok, éhség és harcok elvihetik őket. Beszélj a sajátoddal, vagy koppints egy választásra, hogy nagyobb biztonságban legyen. A próbák növelik a szintjét. Ha meghal, megnézheted, mi történt, használhatsz egy szívet, vagy elkaphatsz egy másikat.",
+    "howSummary": "Kapd el, tartsd életben, és a vadonban élők krediteket keresnek."
+  }
+}

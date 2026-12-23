@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Vill",
+      "home": "Hjemme",
+      "farm": "Gård",
+      "zoo": "Zoo",
+      "boarding": "Går om bord",
+      "gone": "Borte"
+    },
+    "asleep": "Sover",
+    "asleepUntil": "Sover til {time}",
+    "hearts": "Hjerter",
+    "credits": "Kreditter",
+    "today": "I dag",
+    "total": "Totalt",
+    "reason": {
+      "zoo": "Dyr fra dyrehage tjener ikke",
+      "home": "Trygg hjemme. Det tjener ikke",
+      "not_live": "Bare dyr fotografert direkte tjener",
+      "cap": "Du har tjent mest mulig for nå",
+      "trial_needed": "Gjør en utfordring i dag og tjen",
+      "too_new": "Du tjener etter den første uken"
+    },
+    "chance": {
+      "safe": "Trygg",
+      "at_risk": "Utsatt",
+      "in_danger": "I fare"
+    },
+    "daysLeft": "Omtrent {n} dager igjen",
+    "daysLived": "{n} dager på Arken",
+    "near": "{animal} er i nærheten",
+    "far": "{animal} er langt unna",
+    "upkeep": "{n} Credits hver {days}. dag",
+    "stats": {
+      "size": "Størrelse",
+      "speed": "Fart",
+      "dominance": "Dominans",
+      "intelligence": "Intelligens",
+      "rarity": "Sjeldenhet"
+    },
+    "level": "Nivå {n}",
+    "helps": "Dette hjelper",
+    "help": {
+      "trial": "Prøve",
+      "heart": "Hjerte",
+      "order": "Ordre",
+      "move": "Flytt"
+    },
+    "free": "Gratis",
+    "talk": "Snakk",
+    "releaseNow": "Slipp fri nå",
+    "releaseIn": "Slippes fri om {n} dager",
+    "blocked": {
+      "soon": "Den kan ikke ut i naturen akkurat nå",
+      "lives_with_people": "Det bor sammen med mennesker"
+    },
+    "goWild": "Slipp fri",
+    "goWildConfirm": "I naturen tjener det, men det kan dø.",
+    "goHome": "Bli hjemme",
+    "cancel": "Avbryt",
+    "failed": "Det gikk ikke. Prøv igjen.",
+    "noCredits": "Ikke nok Credits",
+    "events": {
+      "escaped": "Slapp unna {animal}",
+      "bitten": "Skadet av {animal}, men i live",
+      "caught": "Fanget {animal}",
+      "missed": "{animal} slapp unna",
+      "bit": "Skadet {animal}",
+      "won": "Slo {animal}",
+      "lost": "Tapte mot {animal}"
+    },
+    "savedBy": {
+      "trials": "Prøvene dine reddet det",
+      "trialsHelped": "Prøvene dine hjalp",
+      "order": "Ordren din reddet det",
+      "orderHelped": "Ordren din hjalp"
+    },
+    "wouldHave": "På nivå {n} hadde det sluppet unna",
+    "wouldHaveWon": "På nivå {n} hadde det vunnet",
+    "death": {
+      "eaten": "Spist",
+      "eatenBy": "Spist av {animal}",
+      "hunger": "Døde av sult",
+      "old_age": "Døde av alderdom",
+      "fight": "Tapte en kamp",
+      "fightBy": "Tapte en kamp mot {animal}",
+      "other": "Det døde"
+    },
+    "watch": "Se hva som skjedde",
+    "watchAgain": "Se igjen",
+    "beat": "{winner} slo {loser}",
+    "filming": "Reprisen blir filmet",
+    "momentGone": "Dette øyeblikket kan ikke vises lenger.",
+    "soundOn": "Lyd på",
+    "soundOff": "Lyd av",
+    "useHeart": "Bruk et hjerte",
+    "comesBack": "Kommer tilbake av seg selv i morgen",
+    "comesBackSoon": "Kommer tilbake av seg selv i dag",
+    "price": "{n} kreditter",
+    "catchAnother": "Fang en til",
+    "boarding": {
+      "found": "Funnet",
+      "boarding": "Går om bord",
+      "aboard": "På Arken",
+      "minutes": "Omtrent {n} minutter",
+      "slow": "Vi viser det når det kommer",
+      "waiting_model": "Vi bygger kroppen til dyret",
+      "cannot": "Det kan ikke gå om bord ennå",
+      "close": "Lukk",
+      "show": "Vis på Arken"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Alle dyr du fanger, går til Arken.",
+      "earn": "Ville dyr tjener Credits så lenge de lever.",
+      "die": "De kan dø. Snakk med dem og hold dem trygge.",
+      "ok": "Skjønner"
+    }
+  },
+  "m": {
+    "homeOrWild": "Hjemme eller Vill?",
+    "home": "Hjemme",
+    "wild": "Vill",
+    "homeCosts": "Trygt. Koster {n} Credits i måneden.",
+    "homeFree": "Trygt. Gratis.",
+    "wildLine": "Tjener så lenge det overlever. Det kan dø.",
+    "zooLine": "Dyrehage: trygt enn så lenge. Senere slippes det fri.",
+    "wildPlace": "Vill: tjener så lenge det overlever. Det kan dø.",
+    "homePlace": "Hjemme: trygt. Det tjener ikke.",
+    "farmPlace": "Gård: trygt. Det tjener de dagene du gjør en prøve.",
+    "cantMove": "Det kan ikke flytte akkurat nå",
+    "causeUnknown": "Årsaken er ikke kjent.",
+    "goneUnknown": "Borte · ukjent årsak",
+    "letGoTitle": "Slippe {name} fri?",
+    "letGoBody": "{name} kan dø der ute.",
+    "goWild": "Slipp fri",
+    "stayHome": "Bli hjemme",
+    "howTitle": "Hvordan overlever man?",
+    "how": "Hvert dyr du fanger, kommer til Ark. Ville dyr tjener Credits så lenge de lever. Jegere, sult og slåsskamper kan ta dem. Snakk med dyret ditt, eller trykk på et valg, så er det tryggere. Prøver øker nivået. Hvis et dør, kan du se hva som skjedde, bruke et hjerte eller fange et nytt.",
+    "howSummary": "Fang det, hold det i live, så tjener ville dyr Credits."
+  }
+}

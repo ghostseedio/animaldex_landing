@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Liar",
+      "home": "Rumah",
+      "farm": "Ladang",
+      "zoo": "Zoo",
+      "boarding": "Sedang naik",
+      "gone": "Pergi"
+    },
+    "asleep": "Tidur",
+    "asleepUntil": "Tidur hingga {time}",
+    "hearts": "Hati",
+    "credits": "Kredit",
+    "today": "Hari Ini",
+    "total": "Jumlah",
+    "reason": {
+      "zoo": "Haiwan zoo tidak memperoleh",
+      "home": "Selamat di rumah. Ia tidak memperoleh",
+      "not_live": "Hanya haiwan yang difoto secara langsung memperoleh",
+      "cap": "Anda sudah dapat maksimum buat masa ini",
+      "trial_needed": "Buat Cabaran hari ini untuk dapat Kredit",
+      "too_new": "Pendapatan bermula selepas minggu pertama"
+    },
+    "chance": {
+      "safe": "Selamat",
+      "at_risk": "Berisiko",
+      "in_danger": "Dalam bahaya"
+    },
+    "daysLeft": "Lebih kurang {n} hari lagi",
+    "daysLived": "{n} hari di Bahtera",
+    "near": "{animal} dekat",
+    "far": "{animal} jauh",
+    "upkeep": "{n} Kredit setiap {days} hari",
+    "stats": {
+      "size": "Saiz",
+      "speed": "Kelajuan",
+      "dominance": "Dominasi",
+      "intelligence": "Kecerdasan",
+      "rarity": "Kelangkaan"
+    },
+    "level": "Tahap {n}",
+    "helps": "Apa yang membantu",
+    "help": {
+      "trial": "Cabaran",
+      "heart": "Hati",
+      "order": "Arahan",
+      "move": "Pindah"
+    },
+    "free": "Percuma",
+    "talk": "Sembang",
+    "releaseNow": "Lepaskan sekarang",
+    "releaseIn": "Dilepaskan dalam {n} hari",
+    "blocked": {
+      "soon": "Ia belum boleh ke alam liar sekarang",
+      "lives_with_people": "Ia hidup bersama manusia"
+    },
+    "goWild": "Lepaskan ke alam",
+    "goWildConfirm": "Di alam liar ia memperoleh, tetapi boleh mati.",
+    "goHome": "Duduk di rumah",
+    "cancel": "Batal",
+    "failed": "Tidak berjaya. Cuba lagi.",
+    "noCredits": "Kredit tidak cukup",
+    "events": {
+      "escaped": "Terlepas daripada {animal}",
+      "bitten": "Dicederakan {animal}, tetapi hidup",
+      "caught": "Menangkap {animal}",
+      "missed": "{animal} terlepas",
+      "bit": "Mencederakan {animal}",
+      "won": "Mengalahkan {animal}",
+      "lost": "Kalah kepada {animal}"
+    },
+    "savedBy": {
+      "trials": "Cabaran anda menyelamatkannya",
+      "trialsHelped": "Cabaran anda membantu",
+      "order": "Arahan anda menyelamatkannya",
+      "orderHelped": "Arahan anda membantu"
+    },
+    "wouldHave": "Pada tahap {n}, ia boleh terlepas",
+    "wouldHaveWon": "Pada tahap {n}, ia boleh menang",
+    "death": {
+      "eaten": "Dimakan",
+      "eatenBy": "Dimakan oleh {animal}",
+      "hunger": "Mati kelaparan",
+      "old_age": "Mati kerana tua",
+      "fight": "Kalah bergaduh",
+      "fightBy": "Kalah bergaduh dengan {animal}",
+      "other": "Ia mati"
+    },
+    "watch": "Tonton apa berlaku",
+    "watchAgain": "Tonton lagi",
+    "beat": "{winner} menewaskan {loser}",
+    "filming": "Ulang tayang sedang dirakam",
+    "momentGone": "Saat ini tidak boleh ditunjukkan lagi.",
+    "soundOn": "Bunyi dihidupkan",
+    "soundOff": "Bunyi dimatikan",
+    "useHeart": "Guna hati",
+    "comesBack": "Kembali sendiri esok",
+    "comesBackSoon": "Kembali sendiri hari ini",
+    "price": "{n} Kredit",
+    "catchAnother": "Tangkap satu lagi",
+    "boarding": {
+      "found": "Dijumpai",
+      "boarding": "Sedang naik",
+      "aboard": "Di Bahtera",
+      "minutes": "Kira-kira {n} minit",
+      "slow": "Kami tunjukkan apabila ia tiba",
+      "waiting_model": "Kami sedang bina badannya",
+      "cannot": "Belum boleh naik",
+      "close": "Tutup",
+      "show": "Tunjuk di Bahtera"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Setiap haiwan yang anda tangkap pergi ke Bahtera.",
+      "earn": "Haiwan liar dapat Kredit selagi masih hidup.",
+      "die": "Mereka boleh mati. Berbual untuk jaga mereka.",
+      "ok": "Faham"
+    }
+  },
+  "m": {
+    "homeOrWild": "Rumah atau Liar?",
+    "home": "Rumah",
+    "wild": "Liar",
+    "homeCosts": "Selamat. Kos {n} Kredit sebulan.",
+    "homeFree": "Selamat. Percuma.",
+    "wildLine": "Memperoleh selagi ia hidup. Ia boleh mati.",
+    "zooLine": "Zoo: selamat buat masa ini. Nanti ia ke alam liar.",
+    "wildPlace": "Liar: memperoleh selagi ia hidup. Ia boleh mati.",
+    "homePlace": "Rumah: selamat. Ia tidak memperoleh.",
+    "farmPlace": "Ladang: selamat. Ia memperoleh pada hari anda buat Cabaran.",
+    "cantMove": "Ia tidak boleh pindah sekarang",
+    "causeUnknown": "Puncanya tidak diketahui.",
+    "goneUnknown": "Sudah tiada · punca tidak diketahui",
+    "letGoTitle": "Lepaskan {name} ke alam liar?",
+    "letGoBody": "{name} boleh mati di sana.",
+    "goWild": "Lepaskan ke alam",
+    "stayHome": "Duduk di rumah",
+    "howTitle": "Bagaimana cara terus hidup?",
+    "how": "Setiap haiwan yang anda tangkap masuk ke Ark. Haiwan liar memperoleh Kredit selagi ia hidup. Pemburu, kelaparan dan pergaduhan boleh meragutnya. Berbual dengan haiwan anda, atau ketik satu pilihan, supaya ia lebih selamat. Percubaan menaikkan tahapnya. Jika ia mati, anda boleh tonton apa berlaku, guna hati, atau tangkap yang lain.",
+    "howSummary": "Tangkap, pastikan ia hidup, dan haiwan liar memperoleh Kredit."
+  }
+}

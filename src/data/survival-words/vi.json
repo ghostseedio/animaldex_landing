@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Hoang dã",
+      "home": "Ở nhà",
+      "farm": "Nông trại",
+      "zoo": "Sở thú",
+      "boarding": "Đang lên thuyền",
+      "gone": "Đã mất"
+    },
+    "asleep": "Đang ngủ",
+    "asleepUntil": "Ngủ đến {time}",
+    "hearts": "Tim",
+    "credits": "Credit",
+    "today": "Hôm nay",
+    "total": "Tổng",
+    "reason": {
+      "zoo": "Thú sở thú không kiếm được",
+      "home": "An toàn ở nhà. Nó không kiếm được",
+      "not_live": "Chỉ con vật được chụp trực tiếp mới kiếm được",
+      "cap": "Hiện bạn đã kiếm tối đa",
+      "trial_needed": "Làm Thử thách hôm nay để kiếm thưởng",
+      "too_new": "Bắt đầu kiếm sau tuần đầu tiên"
+    },
+    "chance": {
+      "safe": "An toàn",
+      "at_risk": "Có rủi ro",
+      "in_danger": "Nguy hiểm"
+    },
+    "daysLeft": "Còn khoảng {n} ngày",
+    "daysLived": "{n} ngày trên Thuyền",
+    "near": "{animal} đang ở gần",
+    "far": "{animal} đang ở xa",
+    "upkeep": "{n} Credits mỗi {days} ngày",
+    "stats": {
+      "size": "Kích thước",
+      "speed": "Tốc độ",
+      "dominance": "Uy thế",
+      "intelligence": "Trí thông minh",
+      "rarity": "Độ hiếm"
+    },
+    "level": "Cấp {n}",
+    "helps": "Điều gì giúp ích",
+    "help": {
+      "trial": "Thử thách",
+      "heart": "Trái tim",
+      "order": "Ra lệnh",
+      "move": "Di chuyển"
+    },
+    "free": "Miễn phí",
+    "talk": "Trò chuyện",
+    "releaseNow": "Thả ngay",
+    "releaseIn": "Về tự nhiên sau {n} ngày",
+    "blocked": {
+      "soon": "Lúc này nó chưa thể về tự nhiên",
+      "lives_with_people": "Nó sống cùng con người"
+    },
+    "goWild": "Thả về tự nhiên",
+    "goWildConfirm": "Ngoài tự nhiên, nó kiếm được, nhưng có thể chết.",
+    "goHome": "Ở nhà",
+    "cancel": "Hủy",
+    "failed": "Chưa được. Thử lại nhé.",
+    "noCredits": "Không đủ Credits",
+    "events": {
+      "escaped": "Thoát khỏi {animal}",
+      "bitten": "Bị {animal} làm bị thương, nhưng vẫn sống",
+      "caught": "Bắt được {animal}",
+      "missed": "{animal} đã chạy thoát",
+      "bit": "Làm {animal} bị thương",
+      "won": "Đánh bại {animal}",
+      "lost": "Thua {animal}"
+    },
+    "savedBy": {
+      "trials": "Thử thách của bạn đã cứu nó",
+      "trialsHelped": "Thử thách của bạn đã giúp",
+      "order": "Lệnh của bạn đã cứu nó",
+      "orderHelped": "Lệnh của bạn đã giúp"
+    },
+    "wouldHave": "Ở cấp {n} nó đã thoát được",
+    "wouldHaveWon": "Ở cấp {n} nó đã thắng",
+    "death": {
+      "eaten": "Bị ăn thịt",
+      "eatenBy": "Bị {animal} ăn thịt",
+      "hunger": "Chết đói",
+      "old_age": "Chết vì già",
+      "fight": "Thua một trận đấu",
+      "fightBy": "Thua trận trước {animal}",
+      "other": "Nó đã chết"
+    },
+    "watch": "Xem chuyện gì đã xảy ra",
+    "watchAgain": "Xem lại",
+    "beat": "{winner} đã thắng {loser}",
+    "filming": "Đang quay lại cảnh này",
+    "momentGone": "Khoảnh khắc này không còn xem được nữa.",
+    "soundOn": "Đã bật âm thanh",
+    "soundOff": "Tắt âm thanh",
+    "useHeart": "Dùng một tim",
+    "comesBack": "Ngày mai tự quay về",
+    "comesBackSoon": "Hôm nay tự quay về",
+    "price": "{n} Credit",
+    "catchAnother": "Chụp thêm một con",
+    "boarding": {
+      "found": "Đã tìm thấy",
+      "boarding": "Đang lên thuyền",
+      "aboard": "Trên Thuyền",
+      "minutes": "Khoảng {n} phút",
+      "slow": "Chúng tôi sẽ cho xem khi nó đến",
+      "waiting_model": "Đang tạo cơ thể cho nó",
+      "cannot": "Nó chưa lên thuyền được",
+      "close": "Đóng",
+      "show": "Xem trên Thuyền"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Mọi con vật bạn bắt được đều lên Thuyền.",
+      "earn": "Thú hoang kiếm Credits khi còn sống.",
+      "die": "Chúng có thể chết. Trò chuyện để giữ chúng an toàn.",
+      "ok": "Đã hiểu"
+    }
+  },
+  "m": {
+    "homeOrWild": "Ở nhà hay Hoang dã?",
+    "home": "Ở nhà",
+    "wild": "Hoang dã",
+    "homeCosts": "An toàn. Tốn {n} Credits mỗi tháng.",
+    "homeFree": "An toàn. Miễn phí.",
+    "wildLine": "Kiếm được khi còn sống. Nó có thể chết.",
+    "zooLine": "Sở thú: tạm thời an toàn. Sau này nó sẽ về tự nhiên.",
+    "wildPlace": "Hoang dã: kiếm được khi còn sống. Nó có thể chết.",
+    "homePlace": "Ở nhà: an toàn. Không kiếm được.",
+    "farmPlace": "Trang trại: an toàn. Kiếm được vào ngày bạn làm Thử thách.",
+    "cantMove": "Bây giờ nó chưa chuyển chỗ được",
+    "causeUnknown": "Không rõ nguyên nhân.",
+    "goneUnknown": "Đã mất · không rõ nguyên nhân",
+    "letGoTitle": "Thả {name} về tự nhiên?",
+    "letGoBody": "{name} có thể chết ở đó.",
+    "goWild": "Thả về tự nhiên",
+    "stayHome": "Ở nhà",
+    "howTitle": "Sinh tồn diễn ra thế nào?",
+    "how": "Mỗi con vật bạn bắt được đều vào Ark. Con hoang dã kiếm Credits khi còn sống. Kẻ săn mồi, cái đói và đánh nhau có thể lấy mạng chúng. Trò chuyện với con của bạn, hoặc chạm một lựa chọn, để nó an toàn hơn. Thử thách giúp nó lên cấp. Nếu nó chết, bạn có thể xem chuyện gì đã xảy ra, dùng một tim hoặc bắt con khác.",
+    "howSummary": "Bắt nó, giữ nó sống, và con hoang dã kiếm Credits."
+  }
+}

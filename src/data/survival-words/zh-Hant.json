@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "野生",
+      "home": "家裡",
+      "farm": "農場",
+      "zoo": "動物園",
+      "boarding": "正在登船",
+      "gone": "已離開"
+    },
+    "asleep": "睡著",
+    "asleepUntil": "睡到 {time}",
+    "hearts": "愛心",
+    "credits": "點數",
+    "today": "今天",
+    "total": "總計",
+    "reason": {
+      "zoo": "動物園動物不賺點數",
+      "home": "在家很安全。牠不賺點數",
+      "not_live": "只有現場拍到的動物能賺點數",
+      "cap": "目前你已賺到上限",
+      "trial_needed": "今天做個挑戰來賺取",
+      "too_new": "第一週後開始賺取"
+    },
+    "chance": {
+      "safe": "安全",
+      "at_risk": "有風險",
+      "in_danger": "危險"
+    },
+    "daysLeft": "大約還剩 {n} 天",
+    "daysLived": "在方舟上 {n} 天",
+    "near": "{animal}就在附近",
+    "far": "{animal}離得很遠",
+    "upkeep": "{n} 點數，每 {days} 天一次",
+    "stats": {
+      "size": "體型",
+      "speed": "速度",
+      "dominance": "優勢",
+      "intelligence": "智力",
+      "rarity": "稀有度"
+    },
+    "level": "等級 {n}",
+    "helps": "什麼有幫助",
+    "help": {
+      "trial": "試煉",
+      "heart": "愛心",
+      "order": "指令",
+      "move": "轉移"
+    },
+    "free": "免費",
+    "talk": "聊天",
+    "releaseNow": "現在放回",
+    "releaseIn": "{n} 天後回到野外",
+    "blocked": {
+      "soon": "現在還不能去野外",
+      "lives_with_people": "牠和人類一起生活"
+    },
+    "goWild": "放回野外",
+    "goWildConfirm": "在野外牠能賺點數，但可能會死。",
+    "goHome": "待在家裡",
+    "cancel": "取消",
+    "failed": "沒成功。再試一次。",
+    "noCredits": "點數不夠",
+    "events": {
+      "escaped": "逃過了{animal}",
+      "bitten": "被{animal}弄傷，但還活著",
+      "caught": "抓到了{animal}",
+      "missed": "{animal}跑掉了",
+      "bit": "弄傷了{animal}",
+      "won": "打敗了{animal}",
+      "lost": "輸給了{animal}"
+    },
+    "savedBy": {
+      "trials": "你的試煉救了牠",
+      "trialsHelped": "你的試煉幫上了忙",
+      "order": "你的指令救了牠",
+      "orderHelped": "你的指令幫上了忙"
+    },
+    "wouldHave": "到{n}級牠就能逃掉",
+    "wouldHaveWon": "到{n}級牠就能贏",
+    "death": {
+      "eaten": "被吃掉了",
+      "eatenBy": "被 {animal} 吃掉了",
+      "hunger": "餓死了",
+      "old_age": "老死",
+      "fight": "打架輸了",
+      "fightBy": "打架輸給了 {animal}",
+      "other": "牠死了"
+    },
+    "watch": "看看發生了什麼",
+    "watchAgain": "再看一次",
+    "beat": "{winner} 打敗了 {loser}",
+    "filming": "重播正在拍攝中",
+    "momentGone": "這一刻已經無法播放了。",
+    "soundOn": "聲音已開啟",
+    "soundOff": "關閉聲音",
+    "useHeart": "使用愛心",
+    "comesBack": "明天自己回來",
+    "comesBackSoon": "今天自己回來",
+    "price": "{n} 點數",
+    "catchAnother": "再捕獲一隻",
+    "boarding": {
+      "found": "已發現",
+      "boarding": "正在登船",
+      "aboard": "在方舟上",
+      "minutes": "大約 {n} 分鐘",
+      "slow": "牠到達時我們會給你看",
+      "waiting_model": "我們正在製作牠的身體",
+      "cannot": "牠還不能登船",
+      "close": "關閉",
+      "show": "在方舟中查看"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "你抓到的每隻動物都會上方舟。",
+      "earn": "野生動物只要活著就能賺點數。",
+      "die": "牠們可能會死。和牠們聊天，保護牠們。",
+      "ok": "了解"
+    }
+  },
+  "m": {
+    "homeOrWild": "在家還是野外？",
+    "home": "家裡",
+    "wild": "野生",
+    "homeCosts": "安全。每月 {n} 點數。",
+    "homeFree": "安全。免費。",
+    "wildLine": "活著就能賺。牠可能會死。",
+    "zooLine": "動物園：暫時安全。以後會去野外。",
+    "wildPlace": "野生：活著就能賺。牠可能會死。",
+    "homePlace": "在家：安全。不賺點數。",
+    "farmPlace": "農場：安全。你做試煉的日子牠能賺點數。",
+    "cantMove": "牠現在不能搬走",
+    "causeUnknown": "原因不明。",
+    "goneUnknown": "已離開 · 原因不明",
+    "letGoTitle": "讓 {name} 去野外嗎？",
+    "letGoBody": "{name} 在那裡可能會死。",
+    "goWild": "放回野外",
+    "stayHome": "待在家裡",
+    "howTitle": "生存是怎麼回事？",
+    "how": "你抓到的每隻動物都會進入 Ark。野生動物活著就能賺點數。獵手、飢餓和打鬥都可能奪走牠們。和你的動物聊天，或點一個選項，讓牠更安全。試煉能提升牠的等級。如果牠死了，你可以看看發生了什麼、使用愛心，或者再抓一隻。",
+    "howSummary": "抓到牠，讓牠活著，野生動物就能賺點數。"
+  }
+}
