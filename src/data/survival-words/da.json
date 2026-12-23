@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Vild",
+      "home": "Hjemme",
+      "farm": "Gård",
+      "zoo": "Zoo",
+      "boarding": "Går om bord",
+      "gone": "Væk"
+    },
+    "asleep": "Sover",
+    "asleepUntil": "Sover til {time}",
+    "hearts": "Hjerter",
+    "credits": "Credits",
+    "today": "I dag",
+    "total": "I alt",
+    "reason": {
+      "zoo": "Zoodyr tjener ikke",
+      "home": "Sikker derhjemme. Det tjener ikke",
+      "not_live": "Kun dyr fotograferet live tjener",
+      "cap": "Du har tjent det højeste for nu",
+      "trial_needed": "Lav en udfordring i dag og tjen",
+      "too_new": "Du tjener efter din første uge"
+    },
+    "chance": {
+      "safe": "Sikker",
+      "at_risk": "Udsat",
+      "in_danger": "I fare"
+    },
+    "daysLeft": "Cirka {n} dage tilbage",
+    "daysLived": "{n} dage på Arken",
+    "near": "{animal} er tæt på",
+    "far": "{animal} er langt væk",
+    "upkeep": "{n} Credits hver {days}. dag",
+    "stats": {
+      "size": "Størrelse",
+      "speed": "Hastighed",
+      "dominance": "Dominans",
+      "intelligence": "Intelligens",
+      "rarity": "Sjældenhed"
+    },
+    "level": "Level {n}",
+    "helps": "Det hjælper",
+    "help": {
+      "trial": "Prøve",
+      "heart": "Hjerte",
+      "order": "Ordre",
+      "move": "Flyt"
+    },
+    "free": "Gratis",
+    "talk": "Snak",
+    "releaseNow": "Slip fri nu",
+    "releaseIn": "Slippes fri om {n} dage",
+    "blocked": {
+      "soon": "Det kan ikke komme ud i det fri lige nu",
+      "lives_with_people": "Det bor sammen med mennesker"
+    },
+    "goWild": "Slip det fri",
+    "goWildConfirm": "I naturen tjener det, men det kan dø.",
+    "goHome": "Bliv hjemme",
+    "cancel": "Annuller",
+    "failed": "Det virkede ikke. Prøv igen.",
+    "noCredits": "Ikke nok Credits",
+    "events": {
+      "escaped": "Slap væk fra {animal}",
+      "bitten": "Såret af {animal}, men i live",
+      "caught": "Fangede {animal}",
+      "missed": "{animal} slap væk",
+      "bit": "Sårede {animal}",
+      "won": "Slog {animal}",
+      "lost": "Tabte til {animal}"
+    },
+    "savedBy": {
+      "trials": "Dine prøver reddede det",
+      "trialsHelped": "Dine prøver hjalp",
+      "order": "Din ordre reddede det",
+      "orderHelped": "Din ordre hjalp"
+    },
+    "wouldHave": "På niveau {n} var det sluppet væk",
+    "wouldHaveWon": "På niveau {n} havde det vundet",
+    "death": {
+      "eaten": "Spist",
+      "eatenBy": "Ædt af {animal}",
+      "hunger": "Døde af sult",
+      "old_age": "Døde af alderdom",
+      "fight": "Tabte en kamp",
+      "fightBy": "Tabte en kamp til {animal}",
+      "other": "Det døde"
+    },
+    "watch": "Se, hvad der skete",
+    "watchAgain": "Se igen",
+    "beat": "{winner} slog {loser}",
+    "filming": "Gentagelsen bliver filmet",
+    "momentGone": "Dette øjeblik kan ikke vises længere.",
+    "soundOn": "Lyd til",
+    "soundOff": "Lyd fra",
+    "useHeart": "Brug et hjerte",
+    "comesBack": "Kommer selv tilbage i morgen",
+    "comesBackSoon": "Kommer selv tilbage i dag",
+    "price": "{n} Credits",
+    "catchAnother": "Fang et til",
+    "boarding": {
+      "found": "Fundet",
+      "boarding": "Går om bord",
+      "aboard": "På Arken",
+      "minutes": "Cirka {n} minutter",
+      "slow": "Vi viser det, når det kommer",
+      "waiting_model": "Vi bygger dets krop",
+      "cannot": "Det kan ikke komme om bord endnu",
+      "close": "Luk",
+      "show": "Vis på Arken"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Alle dyr, du fanger, kommer på Arken.",
+      "earn": "Vilde dyr tjener Credits, så længe de lever.",
+      "die": "De kan dø. Tal med dem og pas på dem.",
+      "ok": "Forstået"
+    }
+  },
+  "m": {
+    "homeOrWild": "Hjemme eller Vild?",
+    "home": "Hjemme",
+    "wild": "Vild",
+    "homeCosts": "Sikker. Koster {n} Credits om måneden.",
+    "homeFree": "Sikker. Gratis.",
+    "wildLine": "Tjener, så længe det overlever. Det kan dø.",
+    "zooLine": "Zoo: sikker og gratis. Kommer ud i naturen efter 14 dage.",
+    "wildPlace": "Vild: tjener, så længe det overlever. Det kan dø.",
+    "homePlace": "Hjemme: sikker. Det tjener ikke.",
+    "farmPlace": "Gård: sikker. Det tjener de dage, du laver en prøve.",
+    "cantMove": "Det kan ikke flytte lige nu",
+    "causeUnknown": "Årsagen kendes ikke.",
+    "goneUnknown": "Væk · årsag ukendt",
+    "letGoTitle": "Slip {name} fri?",
+    "letGoBody": "{name} kan dø derude.",
+    "goWild": "Slip det fri",
+    "stayHome": "Bliv hjemme",
+    "howTitle": "Hvordan overlever man?",
+    "how": "Hvert dyr, du fanger, kommer på Ark. Vilde dyr tjener Credits, så længe de lever. Jægere, sult og kampe kan tage dem. Tal med dit dyr, eller tryk på et valg, så det er mere sikkert. Prøver hæver dets niveau. Hvis et dør, kan du se, hvad der skete, bruge et hjerte eller fange et nyt.",
+    "howSummary": "Fang det, hold det i live, så tjener vilde dyr Credits."
+  }
+}

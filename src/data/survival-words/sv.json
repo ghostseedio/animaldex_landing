@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Vild",
+      "home": "Hemma",
+      "farm": "Gård",
+      "zoo": "Zoo",
+      "boarding": "Går ombord",
+      "gone": "Borta"
+    },
+    "asleep": "Sover",
+    "asleepUntil": "Sover till {time}",
+    "hearts": "Hjärtan",
+    "credits": "Krediter",
+    "today": "Idag",
+    "total": "Totalt",
+    "reason": {
+      "zoo": "Zoodjur tjänar inget",
+      "home": "Trygg hemma. Det tjänar inget",
+      "not_live": "Bara djur som fotas live tjänar",
+      "cap": "Du har tjänat mest möjligt för nu",
+      "trial_needed": "Gör en utmaning i dag och tjäna",
+      "too_new": "Du börjar tjäna efter första veckan"
+    },
+    "chance": {
+      "safe": "Säker",
+      "at_risk": "I riskzonen",
+      "in_danger": "I fara"
+    },
+    "daysLeft": "Ungefär {n} dagar kvar",
+    "daysLived": "{n} dagar på Arken",
+    "near": "{animal} är nära",
+    "far": "{animal} är långt bort",
+    "upkeep": "{n} Credits var {days}:e dag",
+    "stats": {
+      "size": "Storlek",
+      "speed": "Hastighet",
+      "dominance": "Dominans",
+      "intelligence": "Intelligens",
+      "rarity": "Sällsynthet"
+    },
+    "level": "Nivå {n}",
+    "helps": "Det här hjälper",
+    "help": {
+      "trial": "Prov",
+      "heart": "Hjärta",
+      "order": "Order",
+      "move": "Flytta"
+    },
+    "free": "Gratis",
+    "talk": "Chatt",
+    "releaseNow": "Släpp fri nu",
+    "releaseIn": "Släpps fri om {n} dagar",
+    "blocked": {
+      "soon": "Det kan inte ge sig ut i det vilda just nu",
+      "lives_with_people": "Det lever med människor"
+    },
+    "goWild": "Släpp fri",
+    "goWildConfirm": "I det vilda tjänar det, men kan dö.",
+    "goHome": "Stanna hemma",
+    "cancel": "Avbryt",
+    "failed": "Det gick inte. Försök igen.",
+    "noCredits": "Inte tillräckligt med Credits",
+    "events": {
+      "escaped": "Kom undan {animal}",
+      "bitten": "Skadad av {animal}, men lever",
+      "caught": "Fångade {animal}",
+      "missed": "{animal} kom undan",
+      "bit": "Skadade {animal}",
+      "won": "Slog {animal}",
+      "lost": "Förlorade mot {animal}"
+    },
+    "savedBy": {
+      "trials": "Dina prövningar räddade det",
+      "trialsHelped": "Dina prövningar hjälpte",
+      "order": "Din order räddade det",
+      "orderHelped": "Din order hjälpte"
+    },
+    "wouldHave": "På nivå {n} hade det kommit undan",
+    "wouldHaveWon": "På nivå {n} hade det vunnit",
+    "death": {
+      "eaten": "Uppäten",
+      "eatenBy": "Uppäten av {animal}",
+      "hunger": "Dog av hunger",
+      "old_age": "Dog av ålder",
+      "fight": "Förlorade en strid",
+      "fightBy": "Förlorade en strid mot {animal}",
+      "other": "Det dog"
+    },
+    "watch": "Se vad som hände",
+    "watchAgain": "Se igen",
+    "beat": "{winner} slog {loser}",
+    "filming": "Reprisen filmas just nu",
+    "momentGone": "Det här ögonblicket kan inte visas längre.",
+    "soundOn": "Ljud på",
+    "soundOff": "Ljud av",
+    "useHeart": "Använd ett hjärta",
+    "comesBack": "Kommer tillbaka av sig själv i morgon",
+    "comesBackSoon": "Kommer tillbaka av sig själv i dag",
+    "price": "{n} krediter",
+    "catchAnother": "Fånga ett till",
+    "boarding": {
+      "found": "Hittad",
+      "boarding": "Går ombord",
+      "aboard": "På Arken",
+      "minutes": "Ungefär {n} minuter",
+      "slow": "Vi visar det när det kommer",
+      "waiting_model": "Vi bygger dess kropp",
+      "cannot": "Det kan inte gå ombord än",
+      "close": "Stäng",
+      "show": "Visa på Arken"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Alla djur du fångar åker till Arken.",
+      "earn": "Vilda djur tjänar Credits så länge de lever.",
+      "die": "De kan dö. Prata med dem och håll dem säkra.",
+      "ok": "Jag förstår"
+    }
+  },
+  "m": {
+    "homeOrWild": "Hemma eller Vild?",
+    "home": "Hemma",
+    "wild": "Vild",
+    "homeCosts": "Säker. Kostar {n} Credits i månaden.",
+    "homeFree": "Säker. Gratis.",
+    "wildLine": "Tjänar så länge det överlever. Det kan dö.",
+    "zooLine": "Zoo: säkert och gratis. Flyttar ut i det vilda efter 14 dagar.",
+    "wildPlace": "Vild: tjänar så länge det överlever. Det kan dö.",
+    "homePlace": "Hemma: säkert. Det tjänar inget.",
+    "farmPlace": "Gård: säkert. Det tjänar de dagar du gör en prövning.",
+    "cantMove": "Det kan inte flytta just nu",
+    "causeUnknown": "Orsaken är inte känd.",
+    "goneUnknown": "Borta · okänd orsak",
+    "letGoTitle": "Släppa {name} fri?",
+    "letGoBody": "{name} kan dö där ute.",
+    "goWild": "Släpp fri",
+    "stayHome": "Stanna hemma",
+    "howTitle": "Hur funkar överlevnaden?",
+    "how": "Varje djur du fångar hamnar på Ark. Vilda djur tjänar Credits så länge de lever. Jägare, hunger och slagsmål kan ta dem. Prata med ditt djur, eller tryck på ett val, så blir det säkrare. Prövningar höjer dess nivå. Om ett dör kan du se vad som hände, använda ett hjärta eller fånga ett nytt.",
+    "howSummary": "Fånga det, håll det vid liv, så tjänar vilda djur Credits."
+  }
+}

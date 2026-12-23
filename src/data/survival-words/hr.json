@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Divlje",
+      "home": "Kod kuće",
+      "farm": "Farma",
+      "zoo": "Zoo",
+      "boarding": "Ukrcava se",
+      "gone": "Otišao"
+    },
+    "asleep": "Spava",
+    "asleepUntil": "Spava do {time}",
+    "hearts": "Srca",
+    "credits": "Krediti",
+    "today": "Danas",
+    "total": "Ukupno",
+    "reason": {
+      "zoo": "Životinje iz zoološkog vrta ne zarađuju",
+      "home": "Sigurno kod kuće. Ne zarađuje",
+      "not_live": "Zarađuju samo životinje snimljene uživo",
+      "cap": "Za sada imaš najviše zarade",
+      "trial_needed": "Napravi izazov danas i zaradi",
+      "too_new": "Zarada počinje nakon prvog tjedna"
+    },
+    "chance": {
+      "safe": "Sigurno",
+      "at_risk": "Ugroženo",
+      "in_danger": "U opasnosti"
+    },
+    "daysLeft": "Još oko {n} dana",
+    "daysLived": "Dana na Arki: {n}",
+    "near": "{animal} je blizu",
+    "far": "{animal} je daleko",
+    "upkeep": "{n} kredita svakih {days} dana",
+    "stats": {
+      "size": "Veličina",
+      "speed": "Brzina",
+      "dominance": "Dominacija",
+      "intelligence": "Inteligencija",
+      "rarity": "Rijetkost"
+    },
+    "level": "Razina {n}",
+    "helps": "Što pomaže",
+    "help": {
+      "trial": "Izazov",
+      "heart": "Srce",
+      "order": "Naredba",
+      "move": "Premjesti"
+    },
+    "free": "Besplatno",
+    "talk": "Razgovor",
+    "releaseNow": "Pusti sada",
+    "releaseIn": "Ide u divljinu za {n} dana",
+    "blocked": {
+      "soon": "Trenutno ne može u divljinu",
+      "lives_with_people": "Živi s ljudima"
+    },
+    "goWild": "Pusti u divljinu",
+    "goWildConfirm": "U divljini zarađuje, ali može uginuti.",
+    "goHome": "Ostani doma",
+    "cancel": "Odustani",
+    "failed": "Nije uspjelo. Pokušaj ponovno.",
+    "noCredits": "Nemaš dovoljno kredita",
+    "events": {
+      "escaped": "Pobjegao: {animal}",
+      "bitten": "Ozlijedio ga {animal}, ali živ",
+      "caught": "Ulovio: {animal}",
+      "missed": "{animal}: pobjegao",
+      "bit": "Ozlijedio: {animal}",
+      "won": "Pobijedio: {animal}",
+      "lost": "Izgubio od: {animal}"
+    },
+    "savedBy": {
+      "trials": "Tvoji izazovi su ga spasili",
+      "trialsHelped": "Tvoji izazovi su pomogli",
+      "order": "Tvoja naredba ga je spasila",
+      "orderHelped": "Tvoja naredba je pomogla"
+    },
+    "wouldHave": "Na razini {n} bi pobjeglo",
+    "wouldHaveWon": "Na razini {n} bi pobijedilo",
+    "death": {
+      "eaten": "Pojedeno",
+      "eatenBy": "Pojeo ga je {animal}",
+      "hunger": "Uginulo od gladi",
+      "old_age": "Uginuo od starosti",
+      "fight": "Izgubljena borba",
+      "fightBy": "Izgubljena borba, pobjednik: {animal}",
+      "other": "Uginulo je"
+    },
+    "watch": "Pogledaj što se dogodilo",
+    "watchAgain": "Pogledaj ponovno",
+    "beat": "{winner} pobjeđuje: {loser} gubi",
+    "filming": "Snimka se upravo snima",
+    "momentGone": "Ovaj trenutak više se ne može prikazati.",
+    "soundOn": "Zvuk uključen",
+    "soundOff": "Zvuk isključen",
+    "useHeart": "Iskoristi srce",
+    "comesBack": "Sutra se vraća sama",
+    "comesBackSoon": "Danas se vraća sama",
+    "price": "{n} kredita",
+    "catchAnother": "Ulovi još jednu",
+    "boarding": {
+      "found": "Pronađeno",
+      "boarding": "Ukrcava se",
+      "aboard": "Na Arki",
+      "minutes": "Oko {n} min",
+      "slow": "Pokazat ćemo je kad stigne",
+      "waiting_model": "Gradimo joj tijelo",
+      "cannot": "Još se ne može ukrcati",
+      "close": "Zatvori",
+      "show": "Prikaži na Arki"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Svaka životinja koju uloviš ide na Arku.",
+      "earn": "Divlje životinje zarađuju kredite dok su žive.",
+      "die": "Mogu uginuti. Razgovaraj da budu sigurne.",
+      "ok": "Razumijem"
+    }
+  },
+  "m": {
+    "homeOrWild": "Kod kuće ili Divlje?",
+    "home": "Kod kuće",
+    "wild": "Divlje",
+    "homeCosts": "Sigurno. Stoji {n} kredita mjesečno.",
+    "homeFree": "Sigurno. Besplatno.",
+    "wildLine": "Zarađuje dok preživljava. Može uginuti.",
+    "zooLine": "Zoo: sigurno i besplatno. Nakon 14 dana ide u divljinu.",
+    "wildPlace": "Divlje: zarađuje dok preživljava. Može uginuti.",
+    "homePlace": "Kod kuće: sigurno. Ne zarađuje.",
+    "farmPlace": "Farma: sigurno. Zarađuje u dane kad napraviš kušnju.",
+    "cantMove": "Sada se ne može preseliti",
+    "causeUnknown": "Uzrok nije poznat.",
+    "goneUnknown": "Više ga nema · uzrok nepoznat",
+    "letGoTitle": "Pustiti {name} u divljinu?",
+    "letGoBody": "{name} ondje može uginuti.",
+    "goWild": "Pusti u divljinu",
+    "stayHome": "Ostani doma",
+    "howTitle": "Kako funkcionira preživljavanje?",
+    "how": "Svaka životinja koju uloviš ide u Ark. Divlje zarađuju kredite dok su žive. Lovci, glad i tučnjave mogu ih uzeti. Razgovaraj sa svojom ili dodirni izbor da bude sigurnija. Kušnje joj podižu razinu. Ako ugine, možeš pogledati što se dogodilo, iskoristiti srce ili uloviti drugu.",
+    "howSummary": "Ulovi je, održi je na životu i divlje zarađuju kredite."
+  }
+}

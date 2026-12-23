@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Vahşi",
+      "home": "Evde",
+      "farm": "Çiftlik",
+      "zoo": "Hayvanat Bahçesi",
+      "boarding": "Gemiye biniyor",
+      "gone": "Gitti"
+    },
+    "asleep": "Uyuyor",
+    "asleepUntil": "{time} vaktine kadar uyuyor",
+    "hearts": "Kalpler",
+    "credits": "Krediler",
+    "today": "Bugün",
+    "total": "Toplam",
+    "reason": {
+      "zoo": "Hayvanat bahçesi hayvanları kazanmaz",
+      "home": "Evde güvende. Kazanmıyor",
+      "not_live": "Sadece canlı fotoğraflanan hayvanlar kazanır",
+      "cap": "Şimdilik en çoğunu kazandın",
+      "trial_needed": "Kazanmak için bugün bir görev yap",
+      "too_new": "Kazanç ilk haftandan sonra başlar"
+    },
+    "chance": {
+      "safe": "Güvende",
+      "at_risk": "Risk altında",
+      "in_danger": "Tehlikede"
+    },
+    "daysLeft": "Yaklaşık {n} gün kaldı",
+    "daysLived": "Gemide {n} gün",
+    "near": "{animal} yakında",
+    "far": "{animal} uzakta",
+    "upkeep": "{n} Kredi, her {days} günde bir",
+    "stats": {
+      "size": "Boyut",
+      "speed": "Hız",
+      "dominance": "Baskınlık",
+      "intelligence": "Zeka",
+      "rarity": "Nadirlik"
+    },
+    "level": "Seviye {n}",
+    "helps": "Ne işe yarar",
+    "help": {
+      "trial": "Sınama",
+      "heart": "Kalp",
+      "order": "Emir",
+      "move": "Taşı"
+    },
+    "free": "Ücretsiz",
+    "talk": "Sohbet",
+    "releaseNow": "Şimdi sal",
+    "releaseIn": "{n} gün sonra doğaya gider",
+    "blocked": {
+      "soon": "Şu anda doğaya çıkamaz",
+      "lives_with_people": "İnsanlarla yaşıyor"
+    },
+    "goWild": "Doğaya sal",
+    "goWildConfirm": "Doğada kazanır ama ölebilir.",
+    "goHome": "Evde kal",
+    "cancel": "İptal",
+    "failed": "Olmadı. Tekrar dene.",
+    "noCredits": "Yeterli Kredi yok",
+    "events": {
+      "escaped": "{animal} elinden kaçtı",
+      "bitten": "{animal} yaraladı ama yaşıyor",
+      "caught": "{animal} yakaladı",
+      "missed": "{animal} kaçtı",
+      "bit": "{animal} yaraladı",
+      "won": "{animal} yendi",
+      "lost": "{animal} karşısında kaybetti"
+    },
+    "savedBy": {
+      "trials": "Denemelerin onu kurtardı",
+      "trialsHelped": "Denemelerin işe yaradı",
+      "order": "Emrin onu kurtardı",
+      "orderHelped": "Emrin işe yaradı"
+    },
+    "wouldHave": "{n}. seviyede kaçabilirdi",
+    "wouldHaveWon": "{n}. seviyede kazanabilirdi",
+    "death": {
+      "eaten": "Yendi",
+      "eatenBy": "{animal} tarafından yendi",
+      "hunger": "Açlıktan öldü",
+      "old_age": "Yaşlılıktan öldü",
+      "fight": "Bir kavga kaybetti",
+      "fightBy": "Kavgayı kaybetti, kazanan: {animal}",
+      "other": "Öldü"
+    },
+    "watch": "Ne olduğunu izle",
+    "watchAgain": "Tekrar izle",
+    "beat": "{winner} kazandı, {loser} yenildi",
+    "filming": "Tekrar görüntüsü çekiliyor",
+    "momentGone": "Bu an artık gösterilemiyor.",
+    "soundOn": "Ses açık",
+    "soundOff": "Ses kapalı",
+    "useHeart": "Kalp kullan",
+    "comesBack": "Yarın kendi kendine döner",
+    "comesBackSoon": "Bugün kendi kendine döner",
+    "price": "{n} Kredi",
+    "catchAnother": "Bir tane daha yakala",
+    "boarding": {
+      "found": "Bulundu",
+      "boarding": "Gemiye biniyor",
+      "aboard": "Gemide",
+      "minutes": "Yaklaşık {n} dakika",
+      "slow": "Geldiğinde göstereceğiz",
+      "waiting_model": "Bedenini yapıyoruz",
+      "cannot": "Henüz gemiye binemez",
+      "close": "Kapat",
+      "show": "Gemide göster"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Yakaladığın her hayvan Gemiye gider.",
+      "earn": "Yabani hayvanlar yaşadıkça Kredi kazanır.",
+      "die": "Ölebilirler. Güvende kalmaları için konuş.",
+      "ok": "Anladım"
+    }
+  },
+  "m": {
+    "homeOrWild": "Evde mi, Vahşi mi?",
+    "home": "Evde",
+    "wild": "Vahşi",
+    "homeCosts": "Güvende. Ayda {n} Kredi.",
+    "homeFree": "Güvende. Ücretsiz.",
+    "wildLine": "Hayatta kaldıkça kazanır. Ölebilir.",
+    "zooLine": "Hayvanat bahçesi: güvenli ve ücretsiz. 14 gün sonra doğaya çıkar.",
+    "wildPlace": "Vahşi: hayatta kaldıkça kazanır. Ölebilir.",
+    "homePlace": "Evde: güvende. Kazanmaz.",
+    "farmPlace": "Çiftlik: güvende. Deneme yaptığın günlerde kazanır.",
+    "cantMove": "Şu an taşınamaz",
+    "causeUnknown": "Nedeni bilinmiyor.",
+    "goneUnknown": "Artık yok · nedeni bilinmiyor",
+    "letGoTitle": "{name} doğaya salınsın mı?",
+    "letGoBody": "{name} orada ölebilir.",
+    "goWild": "Doğaya sal",
+    "stayHome": "Evde kal",
+    "howTitle": "Hayatta kalma nasıl işler?",
+    "how": "Yakaladığın her hayvan Ark'a gider. Vahşi olanlar hayatta kaldıkça Kredi kazanır. Avcılar, açlık ve kavgalar onları alabilir. Seninkiyle konuş ya da bir seçime dokun, daha güvende olsun. Denemeler seviyesini yükseltir. Ölürse ne olduğunu izleyebilir, kalp kullanabilir ya da yenisini yakalayabilirsin.",
+    "howSummary": "Yakala, hayatta tut; vahşi olanlar Kredi kazansın."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Ligaw",
+      "home": "Bahay",
+      "farm": "Bukid",
+      "zoo": "Zoo",
+      "boarding": "Sumasakay",
+      "gone": "Wala na"
+    },
+    "asleep": "Tulog",
+    "asleepUntil": "Tulog hanggang {time}",
+    "hearts": "Mga Puso",
+    "credits": "Credits",
+    "today": "Ngayon",
+    "total": "Kabuuan",
+    "reason": {
+      "zoo": "Hindi kumikita ang mga hayop sa zoo",
+      "home": "Ligtas sa bahay. Hindi ito kumikita",
+      "not_live": "Mga hayop na kinunan nang live lang ang kumikita",
+      "cap": "Naabot mo na ang pinakamataas sa ngayon",
+      "trial_needed": "Mag-Trial ngayon para kumita",
+      "too_new": "Magsisimulang kumita pagkatapos ng unang linggo"
+    },
+    "chance": {
+      "safe": "Ligtas",
+      "at_risk": "Delikado nang kaunti",
+      "in_danger": "Nanganganib"
+    },
+    "daysLeft": "Mga {n} araw na lang",
+    "daysLived": "{n} araw sa Arko",
+    "near": "Malapit si {animal}",
+    "far": "Malayo si {animal}",
+    "upkeep": "{n} Credits kada {days} araw",
+    "stats": {
+      "size": "Size",
+      "speed": "Speed",
+      "dominance": "Dominance",
+      "intelligence": "Intelligence",
+      "rarity": "Rarity"
+    },
+    "level": "Level {n}",
+    "helps": "Ano ang makakatulong",
+    "help": {
+      "trial": "Pagsubok",
+      "heart": "Puso",
+      "order": "Utos",
+      "move": "Ilipat"
+    },
+    "free": "Libre",
+    "talk": "Chat",
+    "releaseNow": "Pakawalan ngayon",
+    "releaseIn": "Pakakawalan sa loob ng {n} araw",
+    "blocked": {
+      "soon": "Hindi pa ito makakalaya ngayon",
+      "lives_with_people": "Kasama ito ng mga tao"
+    },
+    "goWild": "Pakawalan",
+    "goWildConfirm": "Sa gubat kumikita ito, pero puwedeng mamatay.",
+    "goHome": "Manatili sa bahay",
+    "cancel": "Kanselahin",
+    "failed": "Hindi gumana. Subukan ulit.",
+    "noCredits": "Kulang ang Credits",
+    "events": {
+      "escaped": "Nakatakas sa {animal}",
+      "bitten": "Nasaktan ng {animal}, pero buhay",
+      "caught": "Nakahuli ng {animal}",
+      "missed": "Nakatakas ang {animal}",
+      "bit": "Nakasakit ng {animal}",
+      "won": "Tinalo ang {animal}",
+      "lost": "Natalo sa {animal}"
+    },
+    "savedBy": {
+      "trials": "Iniligtas ito ng iyong mga Trial",
+      "trialsHelped": "Nakatulong ang iyong mga Trial",
+      "order": "Iniligtas ito ng utos mo",
+      "orderHelped": "Nakatulong ang utos mo"
+    },
+    "wouldHave": "Sa level {n}, nakatakas sana ito",
+    "wouldHaveWon": "Sa level {n}, nanalo sana ito",
+    "death": {
+      "eaten": "Nakain",
+      "eatenBy": "Kinain ng {animal}",
+      "hunger": "Namatay sa gutom",
+      "old_age": "Namatay sa katandaan",
+      "fight": "Natalo sa laban",
+      "fightBy": "Natalo sa laban kay {animal}",
+      "other": "Namatay ito"
+    },
+    "watch": "Panoorin ang nangyari",
+    "watchAgain": "Panoorin ulit",
+    "beat": "Tinalo ni {winner} si {loser}",
+    "filming": "Kinukunan pa ang replay",
+    "momentGone": "Hindi na maipapakita ang sandaling ito.",
+    "soundOn": "Naka-on ang Tunog",
+    "soundOff": "Walang tunog",
+    "useHeart": "Gumamit ng puso",
+    "comesBack": "Kusang babalik bukas",
+    "comesBackSoon": "Kusang babalik ngayong araw",
+    "price": "{n} Credits",
+    "catchAnother": "Kumuha pa ng isa",
+    "boarding": {
+      "found": "Nahanap",
+      "boarding": "Sumasakay",
+      "aboard": "Nasa Arko",
+      "minutes": "Mga {n} minuto",
+      "slow": "Ipapakita namin pagdating nito",
+      "waiting_model": "Ginagawa namin ang katawan nito",
+      "cannot": "Hindi pa ito makasakay",
+      "close": "Isara",
+      "show": "Ipakita sa Arko"
+    },
+    "explainer": {
+      "title": "Ang Ark",
+      "all": "Bawat hayop na mahuli mo ay pupunta sa Arko.",
+      "earn": "Kumikita ng Credits ang mga ligaw habang buhay sila.",
+      "die": "Puwede silang mamatay. Kausapin para ligtas sila.",
+      "ok": "Nakuha Ko"
+    }
+  },
+  "m": {
+    "homeOrWild": "Bahay o Ligaw?",
+    "home": "Bahay",
+    "wild": "Ligaw",
+    "homeCosts": "Ligtas. {n} Credits kada buwan.",
+    "homeFree": "Ligtas. Libre.",
+    "wildLine": "Kumikita habang buhay. Puwede itong mamatay.",
+    "zooLine": "Zoo: ligtas at libre. Mapupunta sa gubat pagkalipas ng 14 araw.",
+    "wildPlace": "Ligaw: kumikita habang buhay. Puwede itong mamatay.",
+    "homePlace": "Bahay: ligtas. Hindi ito kumikita.",
+    "farmPlace": "Bukid: ligtas. Kumikita sa mga araw na may Trial ka.",
+    "cantMove": "Hindi pa ito makakalipat ngayon",
+    "causeUnknown": "Hindi alam ang dahilan.",
+    "goneUnknown": "Wala na · hindi alam ang dahilan",
+    "letGoTitle": "Pakawalan si {name} sa gubat?",
+    "letGoBody": "Puwedeng mamatay si {name} doon.",
+    "goWild": "Pakawalan",
+    "stayHome": "Manatili sa bahay",
+    "howTitle": "Paano ang pag-survive?",
+    "how": "Bawat hayop na mahuli mo ay pupunta sa Ark. Kumikita ng Credits ang mga ligaw habang buhay sila. Puwede silang makuha ng mangangaso, gutom, at away. Kausapin ang sa iyo, o pindutin ang isang pagpipilian, para mas ligtas ito. Itinataas ng Trial ang level nito. Kapag namatay, puwede mong panoorin ang nangyari, gumamit ng puso, o manghuli ng iba.",
+    "howSummary": "Hulihin, panatilihing buhay, at kikita ng Credits ang mga ligaw."
+  }
+}

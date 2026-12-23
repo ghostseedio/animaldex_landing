@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Divoké",
+      "home": "Doma",
+      "farm": "Farma",
+      "zoo": "Zoo",
+      "boarding": "Nastupuje",
+      "gone": "Pryč"
+    },
+    "asleep": "Spí",
+    "asleepUntil": "Spí do {time}",
+    "hearts": "Srdce",
+    "credits": "Kredity",
+    "today": "Dnes",
+    "total": "Celkem",
+    "reason": {
+      "zoo": "Zvířata ze zoo nevydělávají",
+      "home": "Doma v bezpečí. Nevydělává",
+      "not_live": "Vydělávají jen zvířata vyfocená naživo",
+      "cap": "Zatím máš vyděláno maximum",
+      "trial_needed": "Udělej dnes výzvu a vydělej",
+      "too_new": "Výdělek začne po prvním týdnu"
+    },
+    "chance": {
+      "safe": "V bezpečí",
+      "at_risk": "V ohrožení",
+      "in_danger": "V nebezpečí"
+    },
+    "daysLeft": "Zbývá asi {n} dní",
+    "daysLived": "Dní na Arše: {n}",
+    "near": "{animal} je blízko",
+    "far": "{animal} je daleko",
+    "upkeep": "{n} kreditů každých {days} dní",
+    "stats": {
+      "size": "Velikost",
+      "speed": "Rychlost",
+      "dominance": "Dominance",
+      "intelligence": "Inteligence",
+      "rarity": "Vzácnost"
+    },
+    "level": "Úroveň {n}",
+    "helps": "Co pomáhá",
+    "help": {
+      "trial": "Zkouška",
+      "heart": "Srdce",
+      "order": "Rozkaz",
+      "move": "Přesunout"
+    },
+    "free": "Zdarma",
+    "talk": "Chat",
+    "releaseNow": "Pustit teď",
+    "releaseIn": "Do přírody za {n} dní",
+    "blocked": {
+      "soon": "Teď do volné přírody nemůže",
+      "lives_with_people": "Žije s lidmi"
+    },
+    "goWild": "Pustit do přírody",
+    "goWildConfirm": "V přírodě vydělává, ale může zemřít.",
+    "goHome": "Zůstaň doma",
+    "cancel": "Zrušit",
+    "failed": "Nepovedlo se. Zkus to znovu.",
+    "noCredits": "Nemáš dost kreditů",
+    "events": {
+      "escaped": "Únik před: {animal}",
+      "bitten": "Zranění od: {animal}, ale žije",
+      "caught": "Úlovek: {animal}",
+      "missed": "{animal}: uniklo",
+      "bit": "Zranil: {animal}",
+      "won": "Porazil: {animal}",
+      "lost": "Prohrál: {animal}"
+    },
+    "savedBy": {
+      "trials": "Zachránily ho tvé zkoušky",
+      "trialsHelped": "Pomohly tvé zkoušky",
+      "order": "Zachránil ho tvůj rozkaz",
+      "orderHelped": "Pomohl tvůj rozkaz"
+    },
+    "wouldHave": "Na úrovni {n} by uniklo",
+    "wouldHaveWon": "Na úrovni {n} by vyhrálo",
+    "death": {
+      "eaten": "Sežráno",
+      "eatenBy": "Sežral ho {animal}",
+      "hunger": "Zemřelo hlady",
+      "old_age": "Zemřel stářím",
+      "fight": "Prohrálo souboj",
+      "fightBy": "Prohrálo souboj, vítěz: {animal}",
+      "other": "Zemřelo"
+    },
+    "watch": "Podívej se, co se stalo",
+    "watchAgain": "Podívat se znovu",
+    "beat": "{winner} vítězí: {loser} prohrává",
+    "filming": "Záznam se právě natáčí",
+    "momentGone": "Tento okamžik už nelze ukázat.",
+    "soundOn": "Zvuk zapnut",
+    "soundOff": "Zvuk vypnut",
+    "useHeart": "Použít srdce",
+    "comesBack": "Zítra se vrátí samo",
+    "comesBackSoon": "Dnes se vrátí samo",
+    "price": "{n} kreditů",
+    "catchAnother": "Ulov další",
+    "boarding": {
+      "found": "Nalezeno",
+      "boarding": "Nastupuje",
+      "aboard": "Na Arše",
+      "minutes": "Asi {n} min",
+      "slow": "Ukážeme ho, až dorazí",
+      "waiting_model": "Vyrábíme mu tělo",
+      "cannot": "Ještě nemůže nastoupit",
+      "close": "Zavřít",
+      "show": "Ukázat na Arše"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Každé zvíře, které chytíš, jde na Archu.",
+      "earn": "Divoká zvířata vydělávají kredity, dokud žijí.",
+      "die": "Mohou zemřít. Mluv s nimi a chraň je.",
+      "ok": "Rozumím"
+    }
+  },
+  "m": {
+    "homeOrWild": "Doma, nebo Divoké?",
+    "home": "Doma",
+    "wild": "Divoké",
+    "homeCosts": "V bezpečí. Stojí {n} kreditů měsíčně.",
+    "homeFree": "V bezpečí. Zdarma.",
+    "wildLine": "Vydělává, dokud přežívá. Může zemřít.",
+    "zooLine": "Zoo: v bezpečí a zdarma. Po 14 dnech půjde do přírody.",
+    "wildPlace": "Divoké: vydělává, dokud přežívá. Může zemřít.",
+    "homePlace": "Doma: v bezpečí. Nevydělává.",
+    "farmPlace": "Farma: v bezpečí. Vydělává ve dnech, kdy uděláš zkoušku.",
+    "cantMove": "Teď se nemůže stěhovat",
+    "causeUnknown": "Příčina není známa.",
+    "goneUnknown": "Už tu není · příčina neznámá",
+    "letGoTitle": "Pustit {name} do přírody?",
+    "letGoBody": "{name} tam může zemřít.",
+    "goWild": "Pustit do přírody",
+    "stayHome": "Zůstaň doma",
+    "howTitle": "Jak funguje přežití?",
+    "how": "Každé zvíře, které ulovíš, jde do Ark. Divoká vydělávají kredity, dokud žijí. Lovci, hlad a rvačky je mohou vzít. Mluv se svým, nebo klepni na volbu, ať je víc v bezpečí. Zkoušky mu zvyšují úroveň. Když zemře, můžeš se podívat, co se stalo, použít srdce, nebo ulovit jiné.",
+    "howSummary": "Ulov ho, udrž ho naživu a divoká vydělávají kredity."
+  }
+}

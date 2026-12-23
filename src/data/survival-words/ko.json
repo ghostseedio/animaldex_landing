@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "야생",
+      "home": "집",
+      "farm": "농장",
+      "zoo": "동물원",
+      "boarding": "타는 중",
+      "gone": "떠남"
+    },
+    "asleep": "자는 중",
+    "asleepUntil": "{time}까지 자는 중",
+    "hearts": "하트",
+    "credits": "크레딧",
+    "today": "오늘",
+    "total": "합계",
+    "reason": {
+      "zoo": "동물원 동물은 벌지 않아요",
+      "home": "집에서 안전해요. 벌지는 않아요",
+      "not_live": "직접 찍은 동물만 벌 수 있어요",
+      "cap": "지금은 최대로 벌었어요",
+      "trial_needed": "오늘 챌린지를 하고 벌어요",
+      "too_new": "첫 주가 지나면 벌기 시작해요"
+    },
+    "chance": {
+      "safe": "안전",
+      "at_risk": "위험할 수 있음",
+      "in_danger": "위험"
+    },
+    "daysLeft": "약 {n}일 남음",
+    "daysLived": "방주에서 {n}일",
+    "near": "{animal}: 가까이 있어요",
+    "far": "{animal}: 멀리 있어요",
+    "upkeep": "{n} 크레딧, {days}일마다",
+    "stats": {
+      "size": "크기",
+      "speed": "속도",
+      "dominance": "우세함",
+      "intelligence": "지능",
+      "rarity": "희귀도"
+    },
+    "level": "레벨 {n}",
+    "helps": "도움이 되는 것",
+    "help": {
+      "trial": "도전",
+      "heart": "하트",
+      "order": "지시",
+      "move": "이동"
+    },
+    "free": "무료",
+    "talk": "대화",
+    "releaseNow": "지금 보내기",
+    "releaseIn": "{n}일 후 야생으로 가요",
+    "blocked": {
+      "soon": "지금은 야생으로 갈 수 없어요",
+      "lives_with_people": "사람과 함께 사는 동물이에요"
+    },
+    "goWild": "야생으로 보내기",
+    "goWildConfirm": "야생에서는 벌지만 죽을 수 있어요.",
+    "goHome": "집에 있기",
+    "cancel": "취소",
+    "failed": "잘 안 됐어요. 다시 해 보세요.",
+    "noCredits": "크레딧이 부족해요",
+    "events": {
+      "escaped": "{animal}에게서 탈출",
+      "bitten": "{animal}에게 다쳤지만 살아 있음",
+      "caught": "{animal} 사냥 성공",
+      "missed": "{animal} 놓침",
+      "bit": "{animal}에게 상처를 입힘",
+      "won": "{animal} 제압",
+      "lost": "{animal}에게 패배"
+    },
+    "savedBy": {
+      "trials": "트라이얼 덕분에 살았어요",
+      "trialsHelped": "트라이얼이 도움이 됐어요",
+      "order": "당신의 명령 덕분에 살았어요",
+      "orderHelped": "당신의 명령이 도움이 됐어요"
+    },
+    "wouldHave": "레벨 {n}였다면 도망쳤을 거예요",
+    "wouldHaveWon": "레벨 {n}였다면 이겼을 거예요",
+    "death": {
+      "eaten": "잡아먹힘",
+      "eatenBy": "{animal}에게 먹혔어요",
+      "hunger": "굶어 죽었어요",
+      "old_age": "노화로 죽었어요",
+      "fight": "싸움에서 졌어요",
+      "fightBy": "{animal}와의 싸움에서 졌어요",
+      "other": "죽었어요"
+    },
+    "watch": "무슨 일이 있었는지 보기",
+    "watchAgain": "다시 보기",
+    "beat": "{winner} 승, {loser} 패",
+    "filming": "다시보기를 촬영 중이에요",
+    "momentGone": "이 순간은 더 이상 볼 수 없어요.",
+    "soundOn": "소리 켜짐",
+    "soundOff": "소리 끄기",
+    "useHeart": "하트 쓰기",
+    "comesBack": "내일 스스로 돌아와요",
+    "comesBackSoon": "오늘 스스로 돌아와요",
+    "price": "크레딧 {n}개",
+    "catchAnother": "하나 더 캡처",
+    "boarding": {
+      "found": "찾았어요",
+      "boarding": "타는 중",
+      "aboard": "방주에 있음",
+      "minutes": "약 {n}분",
+      "slow": "도착하면 보여 줄게요",
+      "waiting_model": "몸을 만들고 있어요",
+      "cannot": "아직 탈 수 없어요",
+      "close": "닫기",
+      "show": "방주에서 보기"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "잡은 동물은 모두 방주로 가요.",
+      "earn": "야생 동물은 살아 있는 동안 크레딧을 벌어요.",
+      "die": "죽을 수 있어요. 말을 걸어 지켜 주세요.",
+      "ok": "알겠습니다"
+    }
+  },
+  "m": {
+    "homeOrWild": "집일까, 야생일까?",
+    "home": "집",
+    "wild": "야생",
+    "homeCosts": "안전. 한 달에 {n} 크레딧.",
+    "homeFree": "안전. 무료.",
+    "wildLine": "살아 있는 동안 벌어요. 죽을 수 있어요.",
+    "zooLine": "동물원: 안전하고 무료예요. 14일 뒤에 야생으로 나가요.",
+    "wildPlace": "야생: 살아 있는 동안 벌어요. 죽을 수 있어요.",
+    "homePlace": "집: 안전해요. 벌지 않아요.",
+    "farmPlace": "농장: 안전해요. 트라이얼을 한 날에는 벌어요.",
+    "cantMove": "지금은 옮길 수 없어요",
+    "causeUnknown": "원인은 알 수 없어요.",
+    "goneUnknown": "떠났어요 · 원인 불명",
+    "letGoTitle": "{name}, 야생으로 보낼까요?",
+    "letGoBody": "{name}에게는 거기서 죽을 위험이 있어요.",
+    "goWild": "야생으로 보내기",
+    "stayHome": "집에 있기",
+    "howTitle": "살아남기는 어떻게 하나요?",
+    "how": "잡은 동물은 모두 Ark로 가요. 야생 동물은 살아 있는 동안 크레딧을 벌어요. 사냥꾼, 배고픔, 싸움에 목숨을 잃을 수 있어요. 내 동물에게 말을 걸거나 선택을 눌러 더 안전하게 지켜 주세요. 트라이얼을 하면 레벨이 올라요. 죽으면 무슨 일이 있었는지 보거나, 하트를 쓰거나, 새로 잡을 수 있어요.",
+    "howSummary": "잡고, 살려 두면, 야생 동물이 크레딧을 벌어요."
+  }
+}

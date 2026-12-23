@@ -1,7 +1,10 @@
 /**
- * The 3.6 screens' words (~/AnimalDex-work/survival/PLAN-3.6.md, "Final English"), in the site's two languages. Their own
+ * The 3.6 screens' words (~/AnimalDex-work/survival/PLAN-3.6.md, "Final English"), in the site's two languages; the ones an Ark page
+ * shows also in the Ark's other ones (`survival-words-loaded.ts`; Credits, Pro and Help stay en and id). Their own
  * module so the replay lane's keys in `survival-words.ts` and these never meet. Shown only while a survival switch is on.
  */
+
+import {loadedSurvivalWords} from "@/lib/survival-words-loaded";
 
 export type Survival36Words = {
     homeOrWild: string;
@@ -98,5 +101,7 @@ const ID: Survival36Words = {
 };
 
 export function survival36Words(locale: string | null | undefined): Survival36Words {
-    return locale?.toLowerCase().startsWith("id") ? ID : EN;
+    if (locale?.toLowerCase().startsWith("id")) return ID;
+    const other = loadedSurvivalWords(locale);
+    return other ? {...EN, ...other.m} : EN;
 }

@@ -1,7 +1,9 @@
 /**
- * The Survival panel's and the explainer's words, in the site's languages (en, id). Wording led by the iOS lane
+ * The Survival panel's and the explainer's words, in the site's languages (en, id) and, loaded
+ * on the Ark's pages, its other ones (`survival-words-loaded.ts`). Wording led by the iOS lane
  * (SURVIVAL-IOS), so the apps and the web say the same. Few, simple words; "Lesson", never "Power".
  */
+import {loadedSurvivalWords} from "@/lib/survival-words-loaded";
 
 const EN = {
     place: {wild: "Wild", home: "Home", farm: "Farm", zoo: "Zoo", boarding: "Boarding", gone: "Gone"},
@@ -154,7 +156,7 @@ const ID: SurvivalWords = {
 };
 
 export function survivalWords(locale: string | null | undefined): SurvivalWords {
-    return /^(id|in)([-_]|$)/i.test(locale ?? "") ? ID : EN;
+    return /^(id|in)([-_]|$)/i.test(locale ?? "") ? ID : loadedSurvivalWords(locale)?.w ?? EN;
 }
 
 /** `{name}` in a line, filled. */

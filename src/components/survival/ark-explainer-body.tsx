@@ -1,12 +1,14 @@
 "use client";
 
 import React, {useEffect, useRef} from "react";
+import {useSurvivalWords} from "@/components/survival/use-survival-words";
 import {survivalWords} from "@/lib/survival-words";
 
 /** The three pictures (the iOS lane's): all go aboard, wild ones earn, they can die. */
 const PICTURES = {all: "/survival/survival-explain-ark.jpg", earn: "/survival/survival-explain-earn.jpg", die: "/survival/survival-explain-danger.jpg"} as const;
 
 export default function ArkExplainerBody({locale, onClose}: {locale: string; onClose: () => void}) {
+    useSurvivalWords(locale);
     const words = survivalWords(locale).explainer;
     const button = useRef<HTMLButtonElement | null>(null);
     useEffect(() => {

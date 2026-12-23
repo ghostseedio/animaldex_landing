@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Villi",
+      "home": "Kotona",
+      "farm": "Maatila",
+      "zoo": "Eläintarha",
+      "boarding": "Nousee laivaan",
+      "gone": "Poissa"
+    },
+    "asleep": "Nukkuu",
+    "asleepUntil": "Nukkuu {time} asti",
+    "hearts": "Sydämet",
+    "credits": "Krediitit",
+    "today": "Tänään",
+    "total": "Yhteensä",
+    "reason": {
+      "zoo": "Eläintarhan eläimet eivät ansaitse",
+      "home": "Turvassa kotona. Se ei ansaitse",
+      "not_live": "Vain livenä kuvatut eläimet ansaitsevat",
+      "cap": "Olet ansainnut enimmäismäärän tällä erää",
+      "trial_needed": "Tee haaste tänään ja ansaitse",
+      "too_new": "Ansaitseminen alkaa ensimmäisen viikon jälkeen"
+    },
+    "chance": {
+      "safe": "Turvassa",
+      "at_risk": "Riski",
+      "in_danger": "Vaarassa"
+    },
+    "daysLeft": "Noin {n} päivää jäljellä",
+    "daysLived": "{n} päivää Arkissa",
+    "near": "{animal} on lähellä",
+    "far": "{animal} on kaukana",
+    "upkeep": "{n} krediittiä {days} päivän välein",
+    "stats": {
+      "size": "Koko",
+      "speed": "Nopeus",
+      "dominance": "Hallitsevuus",
+      "intelligence": "Älykkyys",
+      "rarity": "Harvinaisuus"
+    },
+    "level": "Taso {n}",
+    "helps": "Mikä auttaa",
+    "help": {
+      "trial": "Koe",
+      "heart": "Sydän",
+      "order": "Käsky",
+      "move": "Siirrä"
+    },
+    "free": "Ilmainen",
+    "talk": "Keskustelu",
+    "releaseNow": "Päästä nyt",
+    "releaseIn": "Pääsee luontoon {n} päivän päästä",
+    "blocked": {
+      "soon": "Se ei voi lähteä luontoon juuri nyt",
+      "lives_with_people": "Se elää ihmisten kanssa"
+    },
+    "goWild": "Päästä luontoon",
+    "goWildConfirm": "Luonnossa se ansaitsee, mutta voi kuolla.",
+    "goHome": "Pysy kotona",
+    "cancel": "Peruuta",
+    "failed": "Se ei onnistunut. Yritä uudelleen.",
+    "noCredits": "Krediitit eivät riitä",
+    "events": {
+      "escaped": "Pakeni: {animal}",
+      "bitten": "Loukkaantui ({animal}), mutta elää",
+      "caught": "Sai saaliiksi: {animal}",
+      "missed": "{animal} pääsi karkuun",
+      "bit": "Haavoitti: {animal}",
+      "won": "Voitti: {animal}",
+      "lost": "Hävisi: {animal}"
+    },
+    "savedBy": {
+      "trials": "Koetuksesi pelastivat sen",
+      "trialsHelped": "Koetuksesi auttoivat",
+      "order": "Käskysi pelasti sen",
+      "orderHelped": "Käskysi auttoi"
+    },
+    "wouldHave": "Tasolla {n} se olisi päässyt pakoon",
+    "wouldHaveWon": "Tasolla {n} se olisi voittanut",
+    "death": {
+      "eaten": "Syöty",
+      "eatenBy": "Laji {animal} söi sen",
+      "hunger": "Kuoli nälkään",
+      "old_age": "Kuoli vanhuuteen",
+      "fight": "Hävisi taistelun",
+      "fightBy": "Hävisi taistelun, voittaja: {animal}",
+      "other": "Se kuoli"
+    },
+    "watch": "Katso, mitä tapahtui",
+    "watchAgain": "Katso uudelleen",
+    "beat": "{winner} voitti: {loser} hävisi",
+    "filming": "Uusintaa kuvataan",
+    "momentGone": "Tätä hetkeä ei voi enää näyttää.",
+    "soundOn": "Ääni päällä",
+    "soundOff": "Ääni pois",
+    "useHeart": "Käytä sydän",
+    "comesBack": "Palaa itse huomenna",
+    "comesBackSoon": "Palaa itse tänään",
+    "price": "{n} krediittiä",
+    "catchAnother": "Kuvaa toinen",
+    "boarding": {
+      "found": "Löydetty",
+      "boarding": "Nousee laivaan",
+      "aboard": "Arkissa",
+      "minutes": "Noin {n} minuuttia",
+      "slow": "Näytämme sen, kun se saapuu",
+      "waiting_model": "Rakennamme sen kehoa",
+      "cannot": "Se ei voi vielä nousta laivaan",
+      "close": "Sulje",
+      "show": "Näytä Arkissa"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "Jokainen nappaamasi eläin menee Arkkiin.",
+      "earn": "Villit eläimet ansaitsevat krediittejä niin kauan kuin elävät.",
+      "die": "Ne voivat kuolla. Juttele ja pidä ne turvassa.",
+      "ok": "Selvä"
+    }
+  },
+  "m": {
+    "homeOrWild": "Kotona vai Villi?",
+    "home": "Kotona",
+    "wild": "Villi",
+    "homeCosts": "Turvassa. Maksaa {n} krediittiä kuussa.",
+    "homeFree": "Turvassa. Ilmainen.",
+    "wildLine": "Ansaitsee, kun pysyy hengissä. Se voi kuolla.",
+    "zooLine": "Eläintarha: turvassa ja ilmainen. Pääsee luontoon 14 päivän päästä.",
+    "wildPlace": "Villi: ansaitsee, kun pysyy hengissä. Se voi kuolla.",
+    "homePlace": "Kotona: turvassa. Se ei ansaitse.",
+    "farmPlace": "Maatila: turvassa. Se ansaitsee päivinä, joina teet koettelemuksen.",
+    "cantMove": "Se ei voi muuttaa juuri nyt",
+    "causeUnknown": "Syytä ei tiedetä.",
+    "goneUnknown": "Poissa · syy tuntematon",
+    "letGoTitle": "Päästetäänkö {name} luontoon?",
+    "letGoBody": "{name} voi kuolla siellä.",
+    "goWild": "Päästä luontoon",
+    "stayHome": "Pysy kotona",
+    "howTitle": "Miten selviytyminen toimii?",
+    "how": "Jokainen nappaamasi eläin pääsee Arkiin. Villit ansaitsevat krediittejä niin kauan kuin pysyvät hengissä. Saalistajat, nälkä ja tappelut voivat viedä ne. Juttele omallesi tai napauta valintaa, niin se on paremmassa turvassa. Koettelemukset nostavat sen tasoa. Jos eläin kuolee, voit katsoa, mitä tapahtui, käyttää sydämen tai napata uuden.",
+    "howSummary": "Nappaa se, pidä se hengissä: villit ansaitsevat krediittejä."
+  }
+}

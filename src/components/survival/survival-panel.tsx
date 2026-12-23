@@ -16,6 +16,7 @@ import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
 import {survival36Words} from "@/lib/survival-36-words";
+import {useSurvivalWords} from "@/components/survival/use-survival-words";
 
 export type SurvivalPanelProps = {
     card: SurvivalCard;
@@ -76,6 +77,7 @@ export function SurvivalHearts({hearts, max, label}: {hearts: number; max: numbe
 type Write = "release" | "wild" | "home" | "heart";
 
 export default function SurvivalPanel({card, captureId, animalId, name, slug, locale, variant, onTalk = null, onChanged, since = null, onTrial = null, onHeart = null, economy}: SurvivalPanelProps) {
+    useSurvivalWords(locale);
     const words = survivalWords(locale);
     const more = survival36Words(locale);
     const configEconomy = useSurvivalOn(economy === undefined, "economy");

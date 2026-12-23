@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "野生",
+      "home": "おうち",
+      "farm": "家畜",
+      "zoo": "動物園",
+      "boarding": "乗船中",
+      "gone": "いない"
+    },
+    "asleep": "眠っている",
+    "asleepUntil": "{time}までおやすみ中",
+    "hearts": "ハート",
+    "credits": "クレジット",
+    "today": "今日",
+    "total": "合計",
+    "reason": {
+      "zoo": "動物園の動物はかせぎません",
+      "home": "おうちで安全。かせぎません",
+      "not_live": "その場で撮った動物だけがかせげる",
+      "cap": "今はもう上限までかせいだよ",
+      "trial_needed": "今日チャレンジしてかせごう",
+      "too_new": "かせげるのは最初の1週間のあとから"
+    },
+    "chance": {
+      "safe": "安全",
+      "at_risk": "ちょっと危険",
+      "in_danger": "危険"
+    },
+    "daysLeft": "あと約{n}日",
+    "daysLived": "箱舟で{n}日",
+    "near": "{animal}が近くにいる",
+    "far": "{animal}は遠くにいる",
+    "upkeep": "{n}クレジット（{days}日ごと）",
+    "stats": {
+      "size": "サイズ",
+      "speed": "スピード",
+      "dominance": "優位性",
+      "intelligence": "知能",
+      "rarity": "レア度"
+    },
+    "level": "レベル{n}",
+    "helps": "役立つこと",
+    "help": {
+      "trial": "試練",
+      "heart": "ハート",
+      "order": "指示",
+      "move": "移動"
+    },
+    "free": "無料",
+    "talk": "会話",
+    "releaseNow": "今すぐ返す",
+    "releaseIn": "あと{n}日で野生へ",
+    "blocked": {
+      "soon": "今は野生に出られません",
+      "lives_with_people": "人と一緒に暮らす動物です"
+    },
+    "goWild": "野生に返す",
+    "goWildConfirm": "野生ではかせげるけど、死ぬこともある。",
+    "goHome": "おうちにいて",
+    "cancel": "キャンセル",
+    "failed": "うまくいきませんでした。もう一度ためしてね。",
+    "noCredits": "クレジットが足りません",
+    "events": {
+      "escaped": "{animal}から逃げ切った",
+      "bitten": "{animal}に傷つけられたが無事",
+      "caught": "{animal}を捕まえた",
+      "missed": "{animal}に逃げられた",
+      "bit": "{animal}に傷を負わせた",
+      "won": "{animal}に勝った",
+      "lost": "{animal}に負けた"
+    },
+    "savedBy": {
+      "trials": "あなたの試練が命を救いました",
+      "trialsHelped": "あなたの試練が役立ちました",
+      "order": "あなたの指示が命を救いました",
+      "orderHelped": "あなたの指示が役立ちました"
+    },
+    "wouldHave": "レベル{n}なら逃げ切れました",
+    "wouldHaveWon": "レベル{n}なら勝てました",
+    "death": {
+      "eaten": "食べられた",
+      "eatenBy": "{animal}に食べられた",
+      "hunger": "お腹がすいて死んだ",
+      "old_age": "老衰で死んだ",
+      "fight": "戦いに負けた",
+      "fightBy": "{animal}との戦いに負けた",
+      "other": "死んでしまった"
+    },
+    "watch": "何があったか見る",
+    "watchAgain": "もう一度見る",
+    "beat": "{winner}が{loser}に勝った",
+    "filming": "リプレイを撮影中です",
+    "momentGone": "この場面はもう見られません。",
+    "soundOn": "音がオン",
+    "soundOff": "音なし",
+    "useHeart": "ハートを使う",
+    "comesBack": "明日、自分でもどります",
+    "comesBackSoon": "今日、自分でもどります",
+    "price": "{n}クレジット",
+    "catchAnother": "もう1匹キャプチャ",
+    "boarding": {
+      "found": "見つけた",
+      "boarding": "乗船中",
+      "aboard": "箱舟にいる",
+      "minutes": "約{n}分",
+      "slow": "着いたら見せるね",
+      "waiting_model": "体を作っています",
+      "cannot": "まだ乗れません",
+      "close": "閉じる",
+      "show": "箱舟で見る"
+    },
+    "explainer": {
+      "title": "Ark",
+      "all": "つかまえた動物はみんな箱舟へ。",
+      "earn": "野生の動物は生きている間クレジットをかせぐ。",
+      "die": "死ぬこともある。話して守ろう。",
+      "ok": "わかりました"
+    }
+  },
+  "m": {
+    "homeOrWild": "おうち？ 野生？",
+    "home": "おうち",
+    "wild": "野生",
+    "homeCosts": "安全。月{n}クレジット。",
+    "homeFree": "安全。無料。",
+    "wildLine": "生きている間かせぎます。死ぬこともあります。",
+    "zooLine": "動物園：安全で無料。14日後に野生に出ます。",
+    "wildPlace": "野生：生きている間かせぎます。死ぬこともあります。",
+    "homePlace": "おうち：安全。かせぎません。",
+    "farmPlace": "牧場：安全。トライアルをした日はかせぎます。",
+    "cantMove": "今は引っこせません",
+    "causeUnknown": "原因はわかりません。",
+    "goneUnknown": "いなくなった・原因不明",
+    "letGoTitle": "{name}を野生に返しますか？",
+    "letGoBody": "{name}は野生で死ぬことがあります。",
+    "goWild": "野生に返す",
+    "stayHome": "おうちにいて",
+    "howTitle": "生きのこりのしくみは？",
+    "how": "つかまえた動物はみんなArkに行きます。野生の動物は、生きている間クレジットをかせぎます。ハンターや空腹、けんかで命を落とすことがあります。自分の動物と話したり、選択をタップしたりして、もっと安全にしましょう。トライアルでレベルが上がります。死んでしまったら、何があったか見る、ハートを使う、別の動物をつかまえる、のどれかができます。",
+    "howSummary": "つかまえて生かそう。野生の動物はクレジットをかせぎます。"
+  }
+}

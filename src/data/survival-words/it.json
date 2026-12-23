@@ -1,0 +1,143 @@
+{
+  "w": {
+    "place": {
+      "wild": "Selvatico",
+      "home": "A casa",
+      "farm": "Fattoria",
+      "zoo": "Zoo",
+      "boarding": "Sta salendo",
+      "gone": "Andato"
+    },
+    "asleep": "Dorme",
+    "asleepUntil": "Dorme fino alle {time}",
+    "hearts": "Cuori",
+    "credits": "Crediti",
+    "today": "Oggi",
+    "total": "Totale",
+    "reason": {
+      "zoo": "Gli animali dello zoo non guadagnano",
+      "home": "Al sicuro a casa. Non guadagna",
+      "not_live": "Guadagnano solo gli animali fotografati dal vivo",
+      "cap": "Per ora hai guadagnato il massimo",
+      "trial_needed": "Fai una prova oggi per guadagnare",
+      "too_new": "Si guadagna dopo la prima settimana"
+    },
+    "chance": {
+      "safe": "Al sicuro",
+      "at_risk": "A rischio",
+      "in_danger": "In pericolo"
+    },
+    "daysLeft": "Circa {n} giorni rimasti",
+    "daysLived": "{n} giorni sull'Arca",
+    "near": "{animal} è vicino",
+    "far": "{animal} è lontano",
+    "upkeep": "{n} crediti ogni {days} giorni",
+    "stats": {
+      "size": "Dimensione",
+      "speed": "Velocità",
+      "dominance": "Dominanza",
+      "intelligence": "Intelligenza",
+      "rarity": "Rarità"
+    },
+    "level": "Livello {n}",
+    "helps": "Cosa aiuta",
+    "help": {
+      "trial": "Prova",
+      "heart": "Cuore",
+      "order": "Ordine",
+      "move": "Sposta"
+    },
+    "free": "Gratis",
+    "talk": "Chat",
+    "releaseNow": "Libera ora",
+    "releaseIn": "Sarà libero tra {n} giorni",
+    "blocked": {
+      "soon": "Adesso non può andare in natura",
+      "lives_with_people": "Vive con le persone"
+    },
+    "goWild": "Liberalo",
+    "goWildConfirm": "In natura guadagna, ma può morire.",
+    "goHome": "Resta a casa",
+    "cancel": "Annulla",
+    "failed": "Non ha funzionato. Riprova.",
+    "noCredits": "Crediti insufficienti",
+    "events": {
+      "escaped": "È sfuggito: {animal}",
+      "bitten": "Ferito da {animal}, ma vivo",
+      "caught": "Ha catturato: {animal}",
+      "missed": "{animal}: è scappato",
+      "bit": "Ha ferito: {animal}",
+      "won": "Ha battuto: {animal}",
+      "lost": "Ha perso contro: {animal}"
+    },
+    "savedBy": {
+      "trials": "Le tue prove l'hanno salvato",
+      "trialsHelped": "Le tue prove hanno aiutato",
+      "order": "Il tuo ordine l'ha salvato",
+      "orderHelped": "Il tuo ordine ha aiutato"
+    },
+    "wouldHave": "Al livello {n} sarebbe scappato",
+    "wouldHaveWon": "Al livello {n} avrebbe vinto",
+    "death": {
+      "eaten": "Mangiato",
+      "eatenBy": "Mangiato da {animal}",
+      "hunger": "Morto di fame",
+      "old_age": "Morto di vecchiaia",
+      "fight": "Ha perso una lotta",
+      "fightBy": "Ha perso una lotta contro {animal}",
+      "other": "È morto"
+    },
+    "watch": "Guarda cos'è successo",
+    "watchAgain": "Riguarda",
+    "beat": "{winner} ha battuto {loser}",
+    "filming": "Stiamo filmando il replay",
+    "momentGone": "Questo momento non si può più mostrare.",
+    "soundOn": "Audio attivo",
+    "soundOff": "Audio disattivato",
+    "useHeart": "Usa un cuore",
+    "comesBack": "Torna da solo domani",
+    "comesBackSoon": "Torna da solo oggi",
+    "price": "{n} Crediti",
+    "catchAnother": "Cattura un altro",
+    "boarding": {
+      "found": "Trovato",
+      "boarding": "Sta salendo",
+      "aboard": "Sull'Arca",
+      "minutes": "Circa {n} minuti",
+      "slow": "Lo mostreremo quando arriva",
+      "waiting_model": "Stiamo creando il suo corpo",
+      "cannot": "Non può ancora salire",
+      "close": "Chiudi",
+      "show": "Mostra sull'Arca"
+    },
+    "explainer": {
+      "title": "L'Ark",
+      "all": "Ogni animale che catturi va sull'Arca.",
+      "earn": "Quelli selvatici guadagnano crediti finché vivono.",
+      "die": "Possono morire. Parlagli per proteggerli.",
+      "ok": "Capito"
+    }
+  },
+  "m": {
+    "homeOrWild": "A casa o Selvatico?",
+    "home": "A casa",
+    "wild": "Selvatico",
+    "homeCosts": "Al sicuro. Costa {n} crediti al mese.",
+    "homeFree": "Al sicuro. Gratis.",
+    "wildLine": "Guadagna finché sopravvive. Può morire.",
+    "zooLine": "Zoo: al sicuro e gratis. Va in natura dopo 14 giorni.",
+    "wildPlace": "Selvatico: guadagna finché sopravvive. Può morire.",
+    "homePlace": "A casa: al sicuro. Non guadagna.",
+    "farmPlace": "Fattoria: al sicuro. Guadagna nei giorni in cui fai una prova.",
+    "cantMove": "Ora non può spostarsi",
+    "causeUnknown": "La causa non è nota.",
+    "goneUnknown": "Non c'è più · causa sconosciuta",
+    "letGoTitle": "Liberare {name}?",
+    "letGoBody": "{name} può morire là.",
+    "goWild": "Liberalo",
+    "stayHome": "Resta a casa",
+    "howTitle": "Come si sopravvive?",
+    "how": "Ogni animale che catturi va nell'Ark. Quelli selvatici guadagnano crediti finché restano vivi. Cacciatori, fame e lotte possono portarli via. Parla con il tuo, o tocca una scelta, per tenerlo più al sicuro. Le prove alzano il suo livello. Se muore, puoi guardare cos'è successo, usare un cuore o catturarne un altro.",
+    "howSummary": "Catturalo, tienilo in vita: i selvatici guadagnano crediti."
+  }
+}

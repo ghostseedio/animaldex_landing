@@ -6,7 +6,9 @@ import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {filmLookAgain, type DeathFilm} from "@/lib/survival-moment";
 import {survivalFight, survivalReplayEventId, survivalReplayRows} from "@/lib/survival-replay";
+import {useSurvivalWords} from "@/components/survival/use-survival-words";
 import {fill, survivalWords} from "@/lib/survival-words";
+import {loadSurvivalWords} from "@/lib/survival-words-loaded";
 
 const DAY = 86_400_000;
 
@@ -29,6 +31,7 @@ async function readWords(eventId: string, at: string | null, language: string): 
     const text = arkReplayText(replay, (words as {ark?: never} | null)?.ark ?? null, language);
     // (A fight is told by who it was between: a contest's own line knows only rivals of one kind.)
     const fight = survivalFight(log.events, eventId);
+    await loadSurvivalWords(language);
     const own = survivalWords(language);
     const headline = !fight ? text.headline : fight.died ? fill(own.death.fightBy, {animal: fight.winner}) : fill(own.beat, {winner: fight.winner, loser: fight.loser});
     return {replay, text: {...text, headline}};
@@ -59,6 +62,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
     // Whether a film may still come.
     const [coming, setComing] = useState(Boolean(film));
     const [closable, setClosable] = useState(false);
+    useSurvivalWords(language);
     const words = survivalWords(language);
 
     useEffect(() => {
