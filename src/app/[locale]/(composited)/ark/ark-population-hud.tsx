@@ -265,7 +265,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
-            <section id="ark-aboard" aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
+            <section id="ark-aboard" data-open={open ? "" : undefined} aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
                 <button
                     type="button"
                     onClick={() => setOpen(true)}

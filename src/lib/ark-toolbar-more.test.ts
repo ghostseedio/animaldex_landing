@@ -91,6 +91,9 @@ test("the reader's own animals: faces under the toolbar while nothing else is op
     assert.match(faces, /aria-label=\{`\$\{animal\.name\}, \$\{words\.hud\.yours\}`\}/);
     assert.match(faces, /h-11 w-11/);
     assert.match(faces, /motion-reduce:transition-none/);
+    // On a phone they step aside only while the list is open (its panel is always in the page, hidden by a class).
+    assert.match(read("src/app/[locale]/_assets/globals.css"), /body:has\(#ark-aboard\[data-open\]\) \[data-testid="ark-mine-faces"\] \{ display: none; \}/);
+    assert.match(read(`${DIR}ark-population-hud.tsx`), /<section id="ark-aboard" data-open=\{open \? "" : undefined\}/);
     // Under Ark Lite the 3D Ark's own controls are nobody's to tab through.
     assert.match(view, /\$\{liteShown \? "invisible" : ""\} pointer-events-none absolute inset-0 z-\[2\] grid/);
 });
