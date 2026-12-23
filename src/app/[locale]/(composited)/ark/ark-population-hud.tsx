@@ -80,6 +80,8 @@ type Props = {
     populationUrl?: string | null;
     /** The list's foot (Lost from the Ark, Alone, Endangered now); false: shown elsewhere (/ark: in the toolbar's More menu, `ArkAboardFooter`). */
     footer?: boolean;
+    /** Told when the list opens or folds. */
+    onOpen?: (open: boolean) => void;
 };
 
 /** "today" in the reader's words (`Intl.RelativeTimeFormat`, every language, no strings of ours). */
@@ -121,7 +123,7 @@ function Caret({up}: {up: boolean}) {
 /** The list's foot (Lost, Alone, Endangered now): its own chunk, asked for where it is drawn (the page's first JS budget). */
 export const ArkAboardFooter = lazy(() => import("@/app/[locale]/(composited)/ark/ark-aboard-footer"));
 
-export default function ArkPopulationHud({snapshot, counts, listed, scope, then, totalThen, words, locale, selectedKey, selectedId, herdKeys, arrivalKey, onSpecies, filters = null, shareLocalePath = "/ark", populationUrl = POPULATION_URL, footer = true}: Props) {
+export default function ArkPopulationHud({snapshot, counts, listed, scope, then, totalThen, words, locale, selectedKey, selectedId, herdKeys, arrivalKey, onSpecies, filters = null, shareLocalePath = "/ark", populationUrl = POPULATION_URL, footer = true, onOpen}: Props) {
     arkPerfCountRender();
     const hud = words.hud;
     const panelId = useId();
@@ -129,6 +131,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     const headingRef = useRef<HTMLHeadingElement | null>(null);
     // Null: as the screen has it (a phone folded, a desktop open) with no flash before the reader's choice is read.
     const [open, setOpenState] = useState<boolean | null>(null);
+    useEffect(() => onOpen?.(open === true), [open, onOpen]);
     const setOpen = useCallback((next: boolean, remember = true) => {
         setOpenState(next);
         if (!remember) return;
@@ -265,7 +268,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
-            <section id="ark-aboard" data-open={open ? "" : undefined} aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
+            <section id="ark-aboard" aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
                 <button
                     type="button"
                     onClick={() => setOpen(true)}

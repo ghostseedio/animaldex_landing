@@ -21,7 +21,8 @@ function focusCard(tries = 30) {
  * was the count's list, then its "My animals" switch. Newest aboard first, one of each kind before a second; past four, "+n" opens that list on theirs alone.
  * No words of its own: each face says its animal and "yours" to a screen reader. Its own chunk, for a reader who has some.
  */
-export default function ArkMineFaces({animals, words, locale, onPick, onAll}: {
+export default function ArkMineFaces({className, animals, words, locale, onPick, onAll}: {
+    className: string;
     /** Everyone aboard; the reader's own are picked out here. */
     animals: ArkAnimal[];
     words: ArkWords;
@@ -37,7 +38,7 @@ export default function ArkMineFaces({animals, words, locale, onPick, onAll}: {
     const shown = mine.slice(0, mine.length > FACES + 1 ? FACES : FACES + 1);
     const face = "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-[#c8fa63] transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:scale-100";
     return (
-        <div role="group" aria-label={words.myAnimals} data-testid="ark-mine-faces" className="rows-in pointer-events-auto flex gap-1.5">
+        <div role="group" aria-label={words.myAnimals} data-testid="ark-mine-faces" className={`rows-in pointer-events-auto gap-1.5 ${className}`}>
             {shown.map((animal) => (
                 <button key={animal.id} type="button" onClick={(event) => {
                     onPick(animal.id);

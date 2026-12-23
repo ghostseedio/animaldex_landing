@@ -736,8 +736,6 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
-    /* (The reader's own faces stand under the toolbar, where the open list is now.) */
-    body:has(#ark-aboard[data-open]) [data-testid="ark-mine-faces"] { display: none; }
 }
 
 /* The narrowest phones: the island is its picture alone (its name was cut to "Wild is..."; a screen reader still has it). */
@@ -768,7 +766,7 @@ body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"])
    (the live log, the guide bar) no longer adds it: `lib/ark-guide-bar-layout.ts`. */
 :root { --ark-talk-foot: var(--ark-talk-bar-h, 0px); }
 @media (max-width: 767px) {
-    :has(> [data-testid="ark-animal-card"]) { --ark-talk-bar-h: 0px; }
+    [data-ark-card] { --ark-talk-bar-h: 0px; }
     [data-testid="ark-animal-card"] > div { padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--ark-talk-foot)); }
 }
 

@@ -91,9 +91,10 @@ test("the reader's own animals: faces under the toolbar while nothing else is op
     assert.match(faces, /aria-label=\{`\$\{animal\.name\}, \$\{words\.hud\.yours\}`\}/);
     assert.match(faces, /h-11 w-11/);
     assert.match(faces, /motion-reduce:transition-none/);
-    // On a phone they step aside only while the list is open (its panel is always in the page, hidden by a class).
-    assert.match(read("src/app/[locale]/_assets/globals.css"), /body:has\(#ark-aboard\[data-open\]\) \[data-testid="ark-mine-faces"\] \{ display: none; \}/);
-    assert.match(read(`${DIR}ark-population-hud.tsx`), /<section id="ark-aboard" data-open=\{open \? "" : undefined\}/);
+    // On a phone they step aside only while the list is open; the view is told, never a page-wide :has() (style work on every change).
+    assert.match(view, /<ArkMineFaces className=\{listOpen \? "hidden md:flex" : "flex"\}/);
+    assert.match(view, /onOpen=\{setListOpen\}/);
+    assert.doesNotMatch(read("src/app/[locale]/_assets/globals.css"), /:has\(> \[data-testid="ark-animal-card"\]|body:has\(#ark-aboard/);
     // Under Ark Lite the 3D Ark's own controls are nobody's to tab through.
     assert.match(view, /\$\{liteShown \? "invisible" : ""\} pointer-events-none absolute inset-0 z-\[2\] grid/);
 });
