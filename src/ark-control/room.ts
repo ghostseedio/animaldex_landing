@@ -15,6 +15,7 @@ import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
+import {nothingShows} from "@/ark-control/order-seen";
 import {
     CLOSE,
     CONTROL_DENIED_REASONS,
@@ -1652,6 +1653,10 @@ export class Room {
                 const steps = kept ? keptOrderSteps(c.plan, context, start.y) : orderScript(c.plan, context);
                 if (!steps || !steps.length) {
                     this.o.log?.(`order: nothing to act (${c.plan.kind})`);
+                    return null;
+                }
+                if (c.reportUnshown && nothingShows(facts.slug, steps)) {
+                    this.o.log?.(`order: nothing its rig can show (${c.plan.kind})`);
                     return null;
                 }
                 // (A walk starts facing its goal; anything else turns from where it stands.)

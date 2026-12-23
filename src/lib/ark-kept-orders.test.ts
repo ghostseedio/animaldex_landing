@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import {nothingShows} from "@/ark-control/order-seen";
 import {AUTOPILOT_POLL_MS} from "@/ark-control/autopilot";
 import {AUTO_JOIN_S, joinOffset, joinSeconds} from "@/ark-scene/control/scene-watch";
 import {townKeptPlace} from "@/ark-control/kept-place";
@@ -136,4 +137,14 @@ test("the quick join keeps a whole turn: the offset eases away on top of the roo
     assert.ok(joinOffset(off, {x: 0, z: 0, yaw: 6.2}, 0.5).yaw > 6.2);
     assert.equal(joinSeconds({q: 1}, 0), 0.2);
     assert.equal(joinSeconds(null, 0), AUTO_JOIN_S);
+});
+
+test("an act its rig has no clip for, done where it stands, is not shown; a walk, a turn, a jump or a clip is", () => {
+    const hold = (act: string) => ({do: "hold" as const, s: 8, reps: 1, beat: "acts" as const, act});
+    assert.equal(nothingShows("meerkat", [hold("stretch_yawn")]), true);
+    assert.equal(nothingShows("domestic-cat", [hold("stretch_yawn")]), false);
+    assert.equal(nothingShows("meerkat", [{do: "spin", turns: 1, dir: 1, rate: 3, amount: 1, beat: "spin"}]), false);
+    assert.equal(nothingShows("meerkat", [{do: "jump", beat: "jump"} as never, hold("roll")]), false);
+    assert.equal(nothingShows("meerkat", [hold("stay")]), false);
+    assert.equal(nothingShows("a-kind-not-listed", [hold("roll")]), false);
 });
