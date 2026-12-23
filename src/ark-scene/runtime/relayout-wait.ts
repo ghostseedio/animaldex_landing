@@ -11,7 +11,7 @@
  *
  * So, live and once the start is over, that relayout waits: this step's answers for the new budget are asked a few
  * milliseconds a frame while the reader is not steering, and the snapshot is laid out once none it needs is missing,
- * or after `RELAYOUT_REST_S` at rest (whatever is left asked then, as before). The same answers (each is the step's own,
+ * or after `RELAYOUT_REST_S` at rest (whatever is left asked then, as before; 30 s, not 8: that last frame is a freeze). The same answers (each is the step's own,
  * remembered per animal and step) and the same animals outside, a few seconds later. Anything else that lays the
  * snapshot out meanwhile lays it out at the new budget, as before, and ends the wait (`clear`).
  *
@@ -23,7 +23,7 @@
 /** The wait's asks a frame (ms): the warm-up's own share. */
 export const RELAYOUT_ASK_MS = 6;
 /** The longest wait at rest (s): then the relayout asks whatever is left, as before. */
-export const RELAYOUT_REST_S = 8;
+export const RELAYOUT_REST_S = 30;
 /** Input this recent (s) is the reader still steering: a wheel's next step, a key held, a drag just let go. */
 export const RELAYOUT_INPUT_GRACE_S = 0.4;
 /** The tier checks judge frames again this long (ms) after the last frame drawn while a relayout waited. */
@@ -35,8 +35,8 @@ export type RelayoutQuestion = {
      * `tried`: asked already and still not known (an animal with no place: the relayout's answer for it is "not resting").
      */
     asks: (tried: ReadonlySet<string>) => string[];
-    /** Works out one answer (remembered for the step). */
-    ask: (id: string) => void;
+    /** Works out one answer (remembered for the step). False: not done yet, ask it again (a long search in slices). */
+    ask: (id: string) => boolean | void;
 };
 
 export class ArkRelayoutWait {
@@ -83,9 +83,10 @@ export class ArkRelayoutWait {
                 held.queue = next;
             }
             if (clock() - started >= budgetMs) return true;
-            const id = held.queue.pop()!;
+            const id = held.queue[held.queue.length - 1];
+            if (question.ask(id) === false) continue;
+            held.queue.pop();
             held.tried.add(id);
-            question.ask(id);
         }
     }
 }

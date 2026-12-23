@@ -234,3 +234,15 @@ test("relayout wait: another budget waited for starts its list again, the time a
     wait.clear();
     assert.equal(wait.waiting, false);
 });
+
+test("relayout wait: an answer not done yet (a long search in slices) is asked again, and the lay-out waits for it", () => {
+    let goes = 0;
+    let known = false;
+    const question: RelayoutQuestion = {asks: () => (known ? [] : ["flea"]), ask: () => (known = ++goes === 3)};
+    const wait = new ArkRelayoutWait();
+    let clock = 0;
+    let frames = 0;
+    // (Each go takes its frame's whole share.)
+    while (wait.step("6|low", false, 1 / 60, question, () => (clock += RELAYOUT_ASK_MS / 2))) assert.ok(++frames < 10);
+    assert.equal(goes, 3);
+});

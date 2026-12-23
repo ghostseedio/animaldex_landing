@@ -515,7 +515,7 @@ import {animalMassKg, isScavenger, mealKind, mealPlan, preyByMass, type MealPlan
 import type {BiteSpot} from "@/ark-scene/subdue";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
-import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
+import {arkEpochSeconds, arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
 import {ContinuityCounter, continuityHeight, continuityStep, continuityTakenOver, faceGap, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {releaseFlight} from "@/ark-scene/positions/release-flight";
@@ -2931,14 +2931,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * Runtime (live budget): whether an animal is settled at its roost now (behaviour's `restingAtRoost`), for
      * `arkOutside` to sit those out first; undefined until the world is built or where behaviour lacks it.
      */
-    const restingFor = (snapshot: ArkSnapshot, places: Map<string, Placement>): ((id: string) => boolean) | undefined => {
+    const restingFor = (snapshot: ArkSnapshot, places: Map<string, Placement>, step: number): ((id: string) => boolean) | undefined => {
         // (A computed name: the bundlers would warn about an export the release does not have yet.)
         const resting = (behaviourSchedule as unknown as Record<string, unknown>)[RESTING_AT_ROOST] as undefined | ((world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, epoch: number, hoursAt: HoursAt, activity?: ArkAnimal["activity"]) => {resting: boolean});
         if (!resting || !world || !scheduleOn) return undefined;
         const byId = new Map(snapshot.animals.map((animal) => [animal.id, animal]));
         // Asked at the rotation step's own instant (the same for every viewer, whenever their page lays out), remembered
         // per animal and step, and worked out ahead in small slices before the step comes (`prewarmResting`).
-        const step = Math.floor(worldMs() / 1000 / REST_STEP);
         return (id) => {
             const key = `${id}|${step}`;
             const known = restingMemo.get(key);
@@ -2953,8 +2952,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         };
     };
     const REST_STEP = 300;
+    /**
+     * ARK-SMOOTH: the rotation's step now, the one clock for who is out and who is resting. `worldMs` is the frame's own
+     * time: in a frame that began just before a five-minute mark it said the old step while the rotation, reading the
+     * live clock, said the new one, so the wait found every answer known and the lay-out then asked the new ring's in
+     * one frame (1.2 s measured). A clock moved for a replay or a clip is still the world's.
+     */
+    const restStepNow = () => Math.floor((clockScale === 1 && !clockSet ? arkEpochSeconds() : worldMs() / 1000) / REST_STEP);
+    /** The step the roster was last laid out at. */
+    let laidStep: number | null = null;
+    /** A resting answer's share of a frame (ms) where it may be left and taken up again. */
+    const ASK_SLICE_MS = 6;
     const restingMemo = new Map<string, boolean>();
-    let restingWarm: {step: number; layout: QualityTier; queue: string[]} | null = null;
+    let restingWarm: {step: number; layout: QualityTier; queue: string[]; tried: Set<string>; settled: boolean} | null = null;
     /** The last rotation's question (setSnapshot's `runtime.outside` arguments), for the warm-up's list. */
     // (PERF-WEB FRAME-1: `low`, whether it was laid out with the low tier's caps on pins: the walked dogs', the kept animals'.)
     let lastRotation: {snapshot: ArkSnapshot; candidates: Array<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>; live: ReadonlySet<string>; pins: ReadonlySet<string>; lite: boolean; low: boolean} | null = null;
@@ -2983,10 +2993,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const layout: QualityTier = animalTier();
         if (!restingWarm || restingWarm.step !== next || (restingWarm.layout !== layout && !options.recording)) {
             // (Only a new step lets the answers of the steps before go: the next step's worked out so far are kept.)
-            if (!restingWarm || restingWarm.step !== next) for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
+            // (ARK-SMOOTH: and those of the step still laid out, which a lay-out meanwhile asks again.)
+            if (!restingWarm || restingWarm.step !== next) for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`) && !key.endsWith(`|${laidStep}`)) restingMemo.delete(key);
             // (Mobile performance lane: only what the next step's rotation will ask, a few hundred, not every animal aboard.)
             const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
-            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : animalsLite(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
+            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : animalsLite(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id), tried: new Set(), settled: !rotation};
+        }
+        // ARK-SMOOTH: a resting one sends its kind's quota on to the next of its ring, so the first list is not all the
+        // step will ask: the next round, and the next, until none is missing. (The step's lay-out asked those itself.)
+        const warm = restingWarm;
+        const rotationNow = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
+        if (!warm.queue.length && !warm.settled && rotationNow) {
+            warm.queue = runtime.restingAsks(rotationNow.candidates, rotationNow.live, rotationNow.pins, animalsLite(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`) ?? (warm.tried.has(id) ? false : undefined), true);
+            warm.settled = !warm.queue.length;
         }
         const ask = restingForStep(current, placedAll, next);
         if (!ask) return;
@@ -3002,15 +3021,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // once the view is at rest.)
             restingCredit = Math.min(restingCredit + restingWarm.queue.length / Math.max((ahead - 30) * fps * 0.8, 1), 40);
             if (flight || pointers > 0) return;
-            if (restingCredit >= 1 && restingWarm.queue.length) {
-                ask(restingWarm.queue.pop()!);
-                restingCredit -= 1;
-            }
+            if (restingCredit >= 1 && restingWarm.queue.length) warmOne(ask);
             return;
         }
         restingCredit = 0;
         const started = performance.now();
-        while (restingWarm.queue.length && performance.now() - started < 6) ask(restingWarm.queue.pop()!);
+        while (restingWarm.queue.length && performance.now() - started < ASK_SLICE_MS) warmOne(ask);
+    };
+    /** The warm-up's next ask: left in the list while its search is not done. */
+    const warmOne = (ask: (id: string) => boolean) => {
+        const warm = restingWarm!;
+        const id = warm.queue[warm.queue.length - 1];
+        if (!ask(id)) return;
+        warm.queue.pop();
+        warm.tried.add(id);
+        restingCredit = Math.max(restingCredit - 1, 0);
     };
     /** `restingFor` at a given step (the warm-up's). */
     const restingForStep = (snapshot: ArkSnapshot, places: Map<string, Placement>, step: number) => {
@@ -3022,12 +3047,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (warmIds.worlds[0] !== world || warmIds.worlds[1] !== townWorld) warmIds = {...warmIds, scheds: new Map(), worlds: [world, townWorld]};
         const byId = warmIds.byId;
         const scheds = warmIds.scheds;
-        return (id: string) => {
+        /** False: a long search is not done yet, ask again (`inSlices`). */
+        return (id: string): boolean => {
             const key = `${id}|${step}`;
-            if (restingMemo.has(key)) return;
+            if (restingMemo.has(key)) return true;
             const animal = byId.get(id);
             const place = places.get(id);
-            if (!animal || !place) return;
+            if (!animal || !place) return true;
             // (As before: an entry's own schedule when it has one, else one made for it.)
             let sched: Sched | null | undefined = entryById.get(id)?.sched ?? undefined;
             if (sched === undefined) {
@@ -3037,7 +3063,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     if (places === placedAll) scheds.set(id, sched);
                 }
             }
-            restingMemo.set(key, sched ? resting(worldOf(sched.animal), sched.profile, sched.animal, step * REST_STEP, scheduleHours, animal.activity).resting : false);
+            const work = () => (sched ? resting(worldOf(sched.animal), sched.profile, sched.animal, step * REST_STEP, scheduleHours, animal.activity).resting : false);
+            // (A recording asks each at once, as before.)
+            const value = options.recording ? work() : behaviourSchedule.inSlices(ASK_SLICE_MS, work);
+            if (value === undefined) return false;
+            restingMemo.set(key, value);
+            return true;
         };
     };
     const stepWorldBuild = (budgetMs: number, wildFirst = false) => {
@@ -5147,9 +5178,14 @@ const walkOf = (slug: string): number => {
         // schedule. On the low tier and the lighter view they take their turn in the budget like everyone.)
         const livePins = isl && animalTier() !== "low" ? new Set([...Array.from(pins), ...snapshot.animals.filter((animal) => isl.has(animal) && isl.held(animal.id)).map((animal) => animal.id)]) : pins;
         // (PERF-WEB FRAME-1: laid out at the budget now, whoever asked: a new budget's relayout waits no longer.)
-        relayoutWait.clear();
+        // ARK-SMOOTH: while a new step's answers are still being asked, a lay-out for any other reason (the dogs' walk, a
+        // pin, a read) keeps to the step laid out, whose answers are known, and the wait goes on: it asked the rest in
+        // its one frame.
+        const holdStep = relayoutWait.waiting && laidStep !== null && laidStep !== restStepNow();
+        if (!holdStep) relayoutWait.clear();
         relayoutNow = false;
-        const outside = runtime.outside(candidates, representatives.live, livePins, animalsLite(), restingFor(snapshot, places));
+        laidStep = holdStep ? laidStep! : restStepNow();
+        const outside = runtime.outside(candidates, representatives.live, livePins, animalsLite(), restingFor(snapshot, places, laidStep), holdStep ? laidStep * REST_STEP : undefined);
         // ARK-JUNGLE: a carried young rests with its mother: never drawn alone while she is out of sight.
         const bornById = new Map(snapshot.animals.filter((animal) => animal.origin === "born").map((animal) => [animal.id, animal]));
         if (bornById.size) keepCarriedWithMothers(outside, (id) => (bornById.has(id) ? liveliness.carriedBy(bornById.get(id)!) : null));
@@ -17749,7 +17785,7 @@ const walkOf = (slug: string): number => {
     const relayoutHeld = (startedAt: number) => {
         if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn) return false;
         const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
-        const step = Math.floor(worldMs() / 1000 / REST_STEP);
+        const step = restStepNow();
         const ask = rotation ? restingForStep(current, placedAll, step) : null;
         if (!rotation || !ask) return false;
         // (Nothing is asked while the reader steers, as the warm-up's spread: a held frame in a drag or a wheel's zoom.)

@@ -894,13 +894,52 @@ export function crawlRound(world: ScheduleWorld, from: Spot, to: Spot, bodyR: nu
     const key = `${from.x},${from.z},${to.x},${to.z},${bodyR}`;
     const hit = kept.get(key);
     if (hit !== undefined) return hit;
-    if (kept.size >= CRAWL_KEPT) kept.clear();
-    const way = crawlSearch(world, solid, from, to, bodyR);
-    kept.set(key, way);
-    return way;
+    // (A search begun in slices, `inSlices`, is taken up where it was left, whoever asks next.)
+    let begun = crawlBegun.get(kept);
+    if (!begun) crawlBegun.set(kept, (begun = new Map()));
+    const job = begun.get(key) ?? crawlSearch(world, solid, from, to, bodyR);
+    // (Its share from here, so a trip's own work before it cannot leave it a step a frame.)
+    const until = sliceMs === Infinity ? Infinity : performance.now() + sliceMs;
+    for (;;) {
+        const next = job.next();
+        if (next.done) {
+            begun.delete(key);
+            if (kept.size >= CRAWL_KEPT) kept.clear();
+            kept.set(key, next.value);
+            return next.value;
+        }
+        if (until !== Infinity && performance.now() >= until) {
+            begun.set(key, job);
+            throw SLICE_SPENT;
+        }
+    }
 }
 
-function crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: Spot, bodyR: number): Array<{x: number; z: number}> | null {
+/**
+ * ARK-SMOOTH: a clinger's crawl search can take hundreds of milliseconds in a crowd of rocks (a cat flea's: 450 ms), one
+ * frozen frame. Work that can wait (the resting rotation's answers) is run here with a time limit: a search that runs
+ * over is put by and the work gives up, to be run again in a later frame, going on where it left off. The same answers,
+ * only later: nothing else is remembered half done (`remember` keeps a value only once it is made).
+ */
+let sliceMs = Infinity;
+const SLICE_SPENT = Symbol("ark-slice-spent");
+const crawlBegun = new WeakMap<Map<string, ReadonlyArray<{x: number; z: number}> | null>, Map<string, Generator<void, Array<{x: number; z: number}> | null>>>();
+/** `work`, each long search in it given `ms`: its value, or undefined if a long search in it is not done yet (run it again later). */
+export function inSlices<T>(ms: number, work: () => T): T | undefined {
+    const outer = sliceMs;
+    sliceMs = ms;
+    try {
+        return work();
+    } catch (error) {
+        if (error === SLICE_SPENT) return undefined;
+        throw error;
+    } finally {
+        sliceMs = outer;
+    }
+}
+
+/** The search itself; it yields between its steps (ring points, runs checked) so it can be left and taken up again. */
+function* crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: Spot, bodyR: number): Generator<void, Array<{x: number; z: number}> | null> {
     const flat = Math.hypot(to.x - from.x, to.z - from.z);
     const near = solid.near((from.x + to.x) / 2, (from.z + to.z) / 2, flat / 2 + CRAWL_REACH_MAX, []).filter((c) => c.reach <= CRAWL_REACH_MAX);
     const nodes: Array<{x: number; z: number}> = [{x: from.x, z: from.z}, {x: to.x, z: to.z}];
@@ -912,6 +951,7 @@ function crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: S
             const z = c.cz + Math.cos(a) * r;
             if (!solid.blocked(x, z, bodyR) && world.sampler.heightAt(x, z) > 0) nodes.push({x, z});
         }
+        yield;
     }
     // (A* over the runs between them, each run's clearance checked only when it is the next one taken (a lazy edge),
     // never for the hundreds of runs a search never reaches: the same shortest way as checking every one first. The
@@ -992,8 +1032,13 @@ function crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: S
     settle(0, 0, -1);
     while (hf.length && !done[1]) {
         const {g, u, v} = pop();
-        if (done[v] || !solid.segmentClear(nodes[u].x, nodes[u].z, nodes[v].x, nodes[v].z, bodyR)) continue;
+        if (done[v]) continue;
+        if (!solid.segmentClear(nodes[u].x, nodes[u].z, nodes[v].x, nodes[v].z, bodyR)) {
+            yield;
+            continue;
+        }
         settle(v, g, u);
+        yield;
     }
     if (!done[1]) return null;
     const way: Array<{x: number; z: number}> = [];

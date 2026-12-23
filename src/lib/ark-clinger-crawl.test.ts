@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {crawlRound, type ScheduleWorld, type Spot} from "@/ark-scene/behaviour-schedule";
+import {crawlRound, inSlices, type ScheduleWorld, type Spot} from "@/ark-scene/behaviour-schedule";
 import {ColliderSet, type Collider} from "@/ark-scene/collide/colliders";
 
 const spot = (x: number, z: number): Spot => ({x, y: 1, z, nx: 0, ny: 1, nz: 0, point: null});
@@ -93,4 +93,25 @@ test("clinger crawl: asked again in the same world, the kept way (the same array
     const a = crawlRound(world, spot(-6, 0), spot(6, 0), 0.05);
     assert.equal(crawlRound(world, spot(-6, 0), spot(6, 0), 0.05), a);
     assert.notEqual(crawlRound(worldWith([rock(0, 0, 2)]), spot(-6, 0), spot(6, 0), 0.05), a);
+});
+
+/** ARK-SMOOTH: the search left and taken up again, a step a go, gives the very way it gives in one go. */
+test("clinger crawl: searched in slices, the same way as in one go, and nothing half done is kept", () => {
+    const rocks = Array.from({length: 14}, (_, i) => rock(((i * 37) % 19) - 9, ((i * 53) % 17) - 8, 0.6 + (i % 4) * 0.4));
+    const whole = crawlRound(worldWith(rocks), spot(-12, -1), spot(12, 1), 0.05);
+    const world = worldWith(rocks);
+    let goes = 0;
+    let way: ReturnType<typeof crawlRound> | undefined;
+    do {
+        way = inSlices(0, () => crawlRound(world, spot(-12, -1), spot(12, 1), 0.05));
+        assert.ok(++goes < 10000, "it ends");
+    } while (way === undefined);
+    assert.ok(goes > 1, `${goes} goes`);
+    assert.deepEqual(way, whole);
+    // (Kept now: asked again, it is there at once, with no time at all.)
+    assert.deepEqual(inSlices(0, () => crawlRound(world, spot(-12, -1), spot(12, 1), 0.05)), whole);
+    // (Left half way and then asked without a limit: finished from where it was.)
+    const other = worldWith(rocks);
+    assert.equal(inSlices(0, () => crawlRound(other, spot(-12, -1), spot(12, 1), 0.05)), undefined);
+    assert.deepEqual(crawlRound(other, spot(-12, -1), spot(12, 1), 0.05), whole);
 });

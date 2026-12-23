@@ -818,9 +818,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          * tier's budget (the lighter view's: the low tier's), the same for every viewer, the reader's own and `pins`
          * always. Everyone else rests out of sight; the counts are untouched.
          */
-        outside(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, restingOf?: (id: string) => boolean): Set<string> {
+        outside(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, restingOf?: (id: string) => boolean, epoch: number = arkEpochSeconds()): Set<string> {
             const budget = ARK_LIVE_BUDGET[lite ? "low" : (ctx.animalTier?.() ?? ctx.tier())];
-            const epoch = arkEpochSeconds();
             restAt = {step: arkRestStep(epoch), budget};
             let candidates: Array<ArkLiveCandidate & {zone: string}> = [];
             const pinned = new Set<string>(pins);
