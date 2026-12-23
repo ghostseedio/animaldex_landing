@@ -9,6 +9,13 @@ import type {ArkWords} from "@/lib/ark-words";
 /** Faces shown before the rest are one "+n". */
 const FACES = 4;
 
+/** Chosen from the keyboard: these faces go as the card opens, so the keyboard goes on to the card (its first button) once it is there. */
+function focusCard(tries = 30) {
+    const first = document.querySelector<HTMLElement>("[data-testid=\"ark-animal-card\"] button");
+    if (first) first.focus({preventScroll: true});
+    else if (tries > 0) window.setTimeout(() => focusCard(tries - 1), 100);
+}
+
 /**
  * The reader's own animals, as faces under the toolbar (NIGHT-5): a tap goes to that animal. Before, the only way back to one
  * was the count's list, then its "My animals" switch. Newest aboard first, one of each kind before a second; past four, "+n" opens that list on theirs alone.
@@ -32,7 +39,10 @@ export default function ArkMineFaces({animals, words, locale, onPick, onAll}: {
     return (
         <div role="group" aria-label={words.myAnimals} data-testid="ark-mine-faces" className="rows-in pointer-events-auto flex gap-1.5">
             {shown.map((animal) => (
-                <button key={animal.id} type="button" onClick={() => onPick(animal.id)} aria-label={`${animal.name}, ${words.hud.yours}`} title={animal.name} className={`${face} bg-[#f6f1e7]`}>
+                <button key={animal.id} type="button" onClick={(event) => {
+                    onPick(animal.id);
+                    if (event.detail === 0) focusCard();
+                }} aria-label={`${animal.name}, ${words.hud.yours}`} title={animal.name} className={`${face} bg-[#f6f1e7]`}>
                     <ArkSpeciesIcon src={arkIconUrl(animal.model_slug)} size={44} className="h-[80%] w-[80%] object-contain" />
                 </button>
             ))}
