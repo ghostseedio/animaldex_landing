@@ -161,6 +161,7 @@ const ArkGuideHost = lazy(() => import("@/app/[locale]/(composited)/ark/ark-guid
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
+const ArkMineFaces = lazy(() => import("@/app/[locale]/(composited)/ark/ark-mine-faces"));
 /**
  * Every Talk on this page (the card's buttons, the 3D box's chat link, a herd's, Ark Lite's rows) comes here and opens the
  * site's ONE chat panel (`ask-animaldex-surface` mounts it; `components/ark/ark-talk-host.tsx` draws it): docked on the
@@ -325,6 +326,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     /** How the selected animal rests now (the sleep lane's status: "Asleep in its den"), as the scene draws it. */
     const [selectedRest, setSelectedRest] = useState<{id: string; rest: string | null} | null>(null);
     const onRest = useCallback((id: string, rest: string | null) => setSelectedRest({id, rest}), []);
+    const [listOpen, setListOpen] = useState(false);
     const [mineOnly, setMineOnly] = useState(false);
     // Hearts are lives (behind the server's `ark_hearts`): the reader's own animals' hearts, null while off or unread.
     const [ownerHearts, setOwnerHearts] = useState<ArkOwnerHearts | null>(fixtureHearts);
@@ -1554,14 +1556,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
 
             {/* What a screen reader hears as it happens (A18): arrivals, a card opening, the replay's summary. */}
             <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
-            {snapshot || pageSummary ? (
+            {(snapshot || pageSummary) && !liteShown ? (
                 <a href="#ark-aboard" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-full focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-canvas-950">
                     {words.a11y.skipToList}
                 </a>
             ) : null}
 
             {/* The world, edge to edge and as tall as the screen under the header; who is aboard over it. */}
-            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} data-ark-full={full || undefined} className={`${full === "immersive" ? "fixed inset-0 z-[80] h-[100dvh]" : "relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem]"} w-[calc(100%-var(--ark-talk-dock,0px))] overflow-hidden bg-[#ecdcc4] [&:fullscreen_.ark-card-glass]:right-[var(--ark-talk-dock,0px)] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible`}>
+            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} data-ark-full={full || undefined} data-ark-card={selected ? "" : undefined} className={`${full === "immersive" ? "fixed inset-0 z-[80] h-[100dvh]" : "relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem]"} w-[calc(100%-var(--ark-talk-dock,0px))] overflow-hidden bg-[#ecdcc4] [&:fullscreen_.ark-card-glass]:right-[var(--ark-talk-dock,0px)] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible`}>
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
@@ -1613,7 +1615,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                     the toolbar on a phone). Clear of the live log and the reset button at the foot, and of an open card
                     (`--ark-card-h`, from the band's height). */}
                 {(snapshot || pageSummary) && !failed ? (
-                    <div className={`pointer-events-none absolute inset-0 z-[2] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)] gap-2 p-3 pb-[calc(4rem+var(--ark-card-h,0px))] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-3 ${full === "immersive" ? "pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]" : ""}`}>
+                    <div className={`${liteShown ? "invisible" : ""} pointer-events-none absolute inset-0 z-[2] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)] gap-2 p-3 pb-[calc(4rem+var(--ark-card-h,0px))] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-3 ${full === "immersive" ? "pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]" : ""}`}>
                         <ArkWorldTools
                             words={words}
                             locale={locale}
@@ -1664,6 +1666,17 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                                     </button>
                                 </ArkToast>
+                            ) : null}
+
+                            {/* The reader's own animals, one tap away, while nothing else is open. */}
+                            {ready && snapshot && showMineToggle && !selected && !herd && !recoveringOpen && !replay && !watching && !steered ? (
+                                <Suspense fallback={null}>
+                                    <ArkMineFaces className={listOpen ? "hidden md:flex" : "flex"} animals={snapshot.animals} words={words} locale={locale} onPick={(id) => sceneRef.current?.select(id)} onAll={() => {
+                                        setMineOnly(true);
+                                        window.location.hash = "";
+                                        window.location.hash = "ark-aboard";
+                                    }} />
+                                </Suspense>
                             ) : null}
 
                             {/* WATCH: the camera director (any touch of the view stops it too). Started from the toolbar's More menu; on
@@ -1752,6 +1765,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         </div>
 
                         <ArkPopulationHud
+                            onOpen={setListOpen}
                             snapshot={snapshot}
                             counts={snapshot?.counts ?? pageSummary?.counts ?? {animals: 0, species: 0, founders: 0}}
                             listed={listed}

@@ -23,7 +23,7 @@ function Row({one, words, locale}: {one: ArkAlone; words: ArkAloneWords; locale:
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold leading-tight">{one.name}</span>
-                <span className="mt-0.5 block truncate text-[11px] leading-tight text-white/50 tabular-nums">{detail}</span>
+                <span className="mt-0.5 block truncate text-[11px] leading-tight text-white/70 tabular-nums">{detail}</span>
             </span>
         </>
     );
@@ -71,7 +71,7 @@ export default function ArkAloneList({words, locale}: {words: ArkAloneWords; loc
                 </svg>
             </button>
             <div id={id} hidden={!open}>
-                <p className="px-3.5 pb-1 text-[11px] leading-snug text-white/45">{words.help}</p>
+                <p className="px-3.5 pb-1 text-[11px] leading-snug text-white/70">{words.help}</p>
                 <ul aria-label={fold} className="max-h-[22svh] overflow-y-auto md:max-h-[14rem] overscroll-contain pb-1 [scrollbar-width:thin]">
                     {list.map((one) => <Row key={one.speciesProfileId} one={one} words={words} locale={locale} />)}
                 </ul>

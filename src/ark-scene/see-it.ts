@@ -8,12 +8,14 @@
  * - `arrival`: the first time a person's animal comes aboard, the Ark acts the arrival out: the animal is held out of
  *   sight, the camera flies to the close look the scene picks for it (a clear view, never behind a tree), and when the
  *   camera has landed the animal comes aboard in front of it with the entrance's grow and ripple (`hold` and `arrive`,
- *   the clip recorder's new arrival), the camera following it as it goes off into its habitat. A scene without those
+ *   the clip recorder's new arrival), the camera following it as it goes off into its habitat. With the switch
+ *   `ark_arrival_scene` on it walks, flies or swims in instead (`arrival-entrance.ts`). A scene without those
  *   falls back to the replay's own arrival act (`play`).
  *
  * Loaded with the scene (the embed's bundle, the page's scene chunk), never with the page's own code.
  */
 
+import {arkArrivalSceneOn} from "@/ark-scene/arrival-flag";
 import type {ArkAnimal, ArkReplayRun} from "@/ark-scene/types";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 
@@ -25,7 +27,12 @@ export type ArkSeeItAsk = {
     follow?: boolean;
     /** Act the arrival out first (the first time a person's animal comes aboard). */
     arrival?: boolean;
+    /** The person's own name for it: over it on this screen only. */
+    name?: string | null;
 };
+
+/** What became of an arrival asked for: coming in now, the plain entrance, or nothing to see (the host then may ask again another time). */
+export type ArkArrivalTold = (state: "started" | "plain" | "none") => void;
 
 /** The parts of the scene (or the archipelago's handle) this needs. */
 export type ArkSeeItScene = {
@@ -33,9 +40,9 @@ export type ArkSeeItScene = {
     follow: (id: string | null) => void;
     play?: (acts: ArkAct[]) => ArkReplayRun | undefined;
     /** Keep an animal out of sight until `arrive` (the clip recorder's new arrival); an animal not in the scene is ignored. */
-    hold?: (id: string) => void;
-    /** A held animal comes aboard now, with the entrance's grow and ripple. */
-    arrive?: (id: string) => void;
+    hold?: (id: string, entrance?: boolean) => void;
+    /** A held animal comes aboard now, with the entrance's grow and ripple; `entrance`: coming in the way it moves, where it can (`arrival-entrance.ts`). */
+    arrive?: (id: string, entrance?: boolean, told?: ArkArrivalTold, name?: string | null) => void;
     /** A selection's flight being held until the animal can be seen; null when none is. */
     flightHeld?: () => {steps: number; done: number} | null;
     /** The animal selected and the one followed now (null: none): a follow asked of an animal the scene does not hold yet is dropped, so it is asked again. */
@@ -70,6 +77,15 @@ export function arkArrivalActOf(animal: ArkAnimal): ArkAct {
     return {kind: "arrival", at: animal.arrived_at, animal: arkActAnimalOf(animal)};
 }
 
+/** The embed's loading card is still over the view (`embed.html`). */
+const pageCovered = (): boolean => typeof document !== "undefined" && document.body.classList.contains("ark-loading");
+
+/**
+ * The host keeps the panel hidden (`ark:visible`; the apps load the page up to minutes before it is shown), or the page is
+ * in the background: an arrival waits, and the time does not count.
+ */
+const pageHidden = (): boolean => typeof document !== "undefined" && (document.body.classList.contains("ark-host-hidden") || document.visibilityState === "hidden");
+
 /** How long the flight to the close look takes in the scene (`select`: 1.6 s), and a little over for the clear-view search. */
 export const ARK_SEE_IT_LANDING_MS = 1900;
 /** A follow the scene dropped (a town animal before the town has joined) is asked again this often, for this long. */
@@ -93,14 +109,19 @@ export function arkSeeItPlan(ask: ArkSeeItAsk, animal: ArkAnimal | null, reduced
 /**
  * Opens the scene on the animal as asked. `animal` is the animal from the snapshot the host shows (null when it is not
  * in it: then a plain selection, which the scene holds until the animal is there). Returns when the first move is made;
- * the arrival's later moves follow on their own. `clock` is for the tests.
+ * the arrival's later moves follow on their own. `clock`, `sceneOn`, `covered` and
+ * `hidden` are for the tests; `told` hears once what became of an arrival asked for.
  */
 export function arkSeeIt(
     scene: ArkSeeItScene,
     ask: ArkSeeItAsk,
     animal: ArkAnimal | null,
     reducedMotion = false,
-    clock: {now: () => number; later: (run: () => void, ms: number) => void} = {now: () => Date.now(), later: (run, ms) => void setTimeout(run, ms)}
+    clock: {now: () => number; later: (run: () => void, ms: number) => void} = {now: () => Date.now(), later: (run, ms) => void setTimeout(run, ms)},
+    sceneOn: () => Promise<boolean> = arkArrivalSceneOn,
+    covered: () => boolean = pageCovered,
+    hidden: () => boolean = pageHidden,
+    told: ArkArrivalTold | null = null
 ): void {
     const id = ask.id || null;
     if (!id) {
@@ -126,7 +147,15 @@ export function arkSeeIt(
         scene.select(id, plan.closeUp);
         if (plan.follow) followWhenHeld();
     };
+    let heard = false;
+    const tell: ArkArrivalTold = (state) => {
+        if (heard) return;
+        heard = true;
+        // (Behind the loading card or a hidden page nobody saw it: it is still owed.)
+        told?.(state === "plain" && (covered() || hidden()) ? "none" : state);
+    };
     if (!plan.act) {
+        if (ask.arrival) tell("none");
         settle();
         return;
     }
@@ -135,25 +164,52 @@ export function arkSeeIt(
     const staged = () => {
         scene.hold?.(id);
         settle();
-        const asked = clock.now();
+        let asked = clock.now();
+        let looked = asked;
         let landed: number | null = null;
         let arrived = false;
-        const arrive = () => {
+        // (Asked while the camera is on its way; no answer by its landing is off.)
+        let entrance = false;
+        void sceneOn().then(
+            (on) => {
+                if (!on || arrived) return;
+                entrance = true;
+                // (Held for it: a town animal's flight then waits until its day is known, so the landing is counted anew.)
+                scene.hold?.(id, true);
+                landed = null;
+            },
+            () => undefined
+        );
+        const arrive = (late = false) => {
             if (arrived) return;
             arrived = true;
-            scene.arrive?.(id);
+            // (The camera never landed: simply aboard, as before.)
+            if (late) {
+                scene.arrive?.(id);
+                tell("none");
+            } else scene.arrive?.(id, entrance || undefined, tell, ask.name ?? null);
         };
         const look = () => {
             if (arrived) return;
             const now = clock.now();
+            // (Not on the screen: nothing starts, and none of the waits run on.)
+            if (hidden()) {
+                asked += now - looked;
+                if (landed !== null) landed += now - looked;
+                looked = now;
+                clock.later(look, 120);
+                return;
+            }
+            looked = now;
             if (now - asked > ARK_SEE_IT_HOLD_MAX_MS) {
-                arrive();
+                arrive(true);
                 return;
             }
             // The flight is held while the animal cannot be drawn yet (the behaviour world, its models): once it is not,
             // the camera is on its way, and lands a moment later.
             if (landed === null && now - asked >= 400 && !scene.flightHeld?.()) landed = now;
-            if (landed !== null && now - landed >= ARK_SEE_IT_LANDING_MS) {
+            // (Its own entrance is a few seconds, once: never played behind the loading card.)
+            if (landed !== null && now - landed >= ARK_SEE_IT_LANDING_MS && !(entrance && covered())) {
                 arrive();
                 return;
             }
@@ -170,9 +226,11 @@ export function arkSeeIt(
             run = undefined;
         }
         if (!run) {
+            tell("none");
             settle();
             return;
         }
+        tell("plain");
         void run.done.then(settle, settle);
     };
     const begin = scene.hold && scene.arrive ? staged : scene.play ? replayed : settle;

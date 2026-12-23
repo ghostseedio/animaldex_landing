@@ -853,7 +853,7 @@ export function bodyReachOf(animal: ScheduleAnimal, slug: string): number {
  * climb to the spot crosses nothing but what it climbs (the spot's own tree or rock: `collide/attach.ts` hostOf),
  * searched outwards; else the nearest walkable ground. The same for the walk check and the trip.
  */
-function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
+export function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
     const bodyR = bodyRadiusOf(animal, profile.slug);
     const host = hostOf(p.point);
     const own = (c: Collider) => ofHost(c, host) || colliderDistance(c, p.x, p.z) < 0.4;
@@ -3579,7 +3579,7 @@ function stepOut(world: ScheduleWorld, from: Spot, to: Spot): NavPoint[] | null 
     return [from, out, to];
 }
 
-function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, route: NavPoint[], height: number, beat: ArkBeat, opts: {pace?: number; run: number; ski: number}, bodyR: number): Leg {
+export function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, route: NavPoint[], height: number, beat: ArkBeat, opts: {pace?: number; run: number; ski: number}, bodyR: number): Leg {
     const flat = Math.max(routeLength(route), 0.01);
     let run = opts.run;
     if (run > 0) {

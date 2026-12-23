@@ -728,6 +728,21 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+/* Who is aboard, open on a phone: a band as wide as the screen, solid, so the names read over any part of the world (and no
+   blur of the moving world behind a list this size). */
+@media (max-width: 767px) {
+    #ark-aboard > .ark-glass:not(button) {
+        background: #0e140e;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* The narrowest phones: the island is its picture alone (its name was cut to "Wild is..."; a screen reader still has it). */
+@media (max-width: 374px) {
+    .ark-island-name { display: none; }
+}
+
 /* The Ark's loading screen (lib/ark-loading.ts): the part of the bar the work going on now will fill is a still tint
    (never progress of its own; a moving sheen there cost the scene 0.5 s to its first frame on the phone profile, and
    the stage's dot pulsing slowly is all that needs to move). While the loading card shows, the scene's own quiet loading
@@ -745,6 +760,15 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 body:has([data-ark-full="immersive"]) [data-testid="ark-talk-panel"] { z-index: 82; }
 body:has([data-ark-full="immersive"]) .ark-talk-bar { z-index: 81; }
 body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"]) { z-index: 83; }
+
+/* The hidden chat's bar stands at the foot of the window, and on a phone it lay over an open card's own buttons (Talk, Guide, the
+   next of its kind). The card makes room for it there. The card's height then holds the bar's, so what stands on the card
+   (the live log, the guide bar) no longer adds it: `lib/ark-guide-bar-layout.ts`. */
+:root { --ark-talk-foot: var(--ark-talk-bar-h, 0px); }
+@media (max-width: 767px) {
+    [data-ark-card] { --ark-talk-bar-h: 0px; }
+    [data-testid="ark-animal-card"] > div { padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--ark-talk-foot)); }
+}
 
 /* The Talk front door's "to" line: a new animal fades in over 180 ms when
    the suggestion or a Change tap picks it (talk front door SPEC 4.3). */
