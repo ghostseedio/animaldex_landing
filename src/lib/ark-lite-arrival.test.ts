@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs";
-import {liteStageHeight} from "@/ark-scene/lite/arrival-stage";
+import {LITE_STAGE_CALM, LITE_STAGE_WAIT, liteStageHeight} from "@/ark-scene/lite/arrival-stage";
 import {ARRIVAL_LIE_SECONDS, arrivalLiePhase} from "@/ark-scene/arrival-wait";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -111,7 +111,22 @@ test("a page loaded ahead has no safe area until it is shown: what covers the to
     const cover = readFileSync("src/ark-scene/top-cover.ts", "utf8");
     assert.ok(!/measured/.test(cover) && /return probe\.getBoundingClientRect\(\)\.height/.test(cover), "never remembered");
     const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
-    assert.ok(/refit\(\);\s*options\.open\(stage\)/.test(stage));
+    assert.ok(/refit\(\);\s*draw\(0, 0\);\s*openStage\(\)/.test(stage));
     // (iPhone: a 59 px notch over the app's 46 px bar; its name then starts 10 px under both.)
     assert.equal(liteStageHeight(874, 105, 489).top, 105);
+});
+
+test("a slow phone: a model still coming is waited for, its place quiet meanwhile; none, or failed, is not", () => {
+    assert.equal(LITE_STAGE_WAIT, 12);
+    assert.ok(LITE_STAGE_CALM > 0.2 && LITE_STAGE_CALM < 1.5);
+    const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
+    // The quiet stage only for one known to have a body and a way to move, and it says nothing to the host.
+    assert.match(stage, /listed && moves && performance\.now\(\) - shownAt > LITE_STAGE_CALM/);
+    assert.match(stage, /if \(rigs\.available\(slug\)\) moves = true;\s*else end\(\);/);
+    assert.match(stage, /throw new Error\("no model"\)/);
+    assert.match(stage, /\(\) => end\(\)\s*\);/);
+    const calm = stage.slice(stage.indexOf("const showCalm"), stage.indexOf("shut = () =>"));
+    assert.ok(calm.length > 0 && !calm.includes("tell("));
+    // Closed again, a redraw of Lite does not put it back.
+    assert.match(readFileSync("src/ark-scene/lite/lite-view.ts", "utf8"), /state === "none" && ask === stageAsk\) stage = null/);
 });

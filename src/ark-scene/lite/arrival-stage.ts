@@ -3,8 +3,10 @@
  * (`arrival-plan.ts` says how it moves). Its own model and movement, on the plain ground or in the water of its real home,
  * and nobody else: Lite has no world, so none is pretended.
  *
- * It never holds Lite up: the page is there first, and the stage opens only when everything it draws is in and drawn once.
- * Not in soon enough, or the person already reading further down: it never opens. It draws only while it is on the screen.
+ * It never holds Lite up: the page is there first. The animal comes in only once everything it is drawn with is in and drawn
+ * once. Until then (a slow phone, a slow line) its sky and ground are there with its icon, softly breathing: nothing is said
+ * to have started. Not in soon enough: it closes again, and Lite is as it was. The person already reading further down: it
+ * never opens. It draws only while it is on the screen.
  */
 
 import {AmbientLight, BufferAttribute, CanvasTexture, CircleGeometry, Color, DataUtils, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, ShadowMaterial, Skeleton, Bone, SkinnedMesh, DetachedBindMode, SRGBColorSpace, Vector3, WebGLRenderer, type BufferGeometry, type Texture} from "three";
@@ -30,6 +32,8 @@ export type LiteStageOptions = {
     animal: ArkAnimal;
     /** What its label says: the person's name for it, else its kind. */
     name: string;
+    /** Its icon, shown while its model is still coming; null: only the sky and the ground. */
+    icon?: string | null;
     modelBase: string;
     reducedMotion: boolean;
     /** Lite is really on the screen (the host shows it, the page is not hidden). */
@@ -43,8 +47,10 @@ export type LiteStageOptions = {
     told: (state: LiteStageState) => void;
 };
 
-/** The longest Lite waits for it once it is on the screen (s): after that, Lite as it is. */
-export const LITE_STAGE_WAIT = 5;
+/** The longest Lite waits for its model, still on its way or being made ready, once it is on the screen (s). None, or failed: not at all. */
+export const LITE_STAGE_WAIT = 12;
+/** On the screen this long without it (s): the quiet stage meanwhile. Sooner in than that: it just comes in. */
+export const LITE_STAGE_CALM = 0.5;
 /** It is open for real, and the host may be told so, once this much of it is on the screen (px); not within this long (s): it never was. */
 export const LITE_STAGE_SEEN = 40;
 const LITE_STAGE_OPENS = 2;
@@ -92,6 +98,8 @@ function rigOf(slug: string, rigs: RigLibrary): Promise<RigModel | null> {
             };
             rigs.request(slug, true);
             const waiting = setInterval(() => {
+                // (Only failed to arrive: asked for again, or nobody would. Already on its way: nothing.)
+                rigs.request(slug, true);
                 if (rigs.get(slug) || !rigs.available(slug)) {
                     clearInterval(waiting);
                     resolve(rigs.get(slug) ?? null);
@@ -222,7 +230,13 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
 const CSS = `
 .arkl-stage{position:relative;overflow:hidden;height:0;margin:calc(-16px - env(safe-area-inset-top,0px) - var(--ark-inset-top,0px)) -16px 0;transition:height .4s cubic-bezier(.2,.8,.2,1),margin-bottom .4s}
 .arkl-stage.on{height:var(--arkl-stage-h,300px);margin-bottom:18px}
-.arkl-stage canvas{position:absolute;left:0;top:0;width:100%;display:block}
+.arkl-stage canvas{position:absolute;left:0;top:0;width:100%;display:block;opacity:0;transition:opacity .35s}
+.arkl-stage.in canvas{opacity:1}
+.arkl-stage .calm{position:absolute;left:50%;width:84px;height:84px;margin:-42px 0 0 -42px;transition:opacity .35s}
+.arkl-stage.in .calm{opacity:0}
+.arkl-stage .calm i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.4);animation:arkl-calm 2.6s ease-in-out infinite}
+.arkl-stage .calm img{width:60px;height:60px;object-fit:contain}
+@keyframes arkl-calm{0%,100%{transform:scale(.93);opacity:.7}50%{transform:scale(1.03);opacity:1}}
 .arkl-stage .nm{position:absolute;left:50%;transform:translate(-50%,4px);max-width:80%;padding:5px 12px;border-radius:999px;background:rgba(14,20,14,.78);color:#fffcf4;font-weight:700;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s,transform .3s}
 .arkl-stage .nm.on{opacity:1;transform:translate(-50%,0)}
 `;
@@ -239,6 +253,86 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     let undo: Array<() => void> = [];
     let shut: (() => void) | null = null;
     let compiling: Promise<unknown> = Promise.resolve();
+    const stage = document.createElement("section");
+    stage.className = "arkl-stage";
+    const css = document.createElement("style");
+    css.textContent = CSS;
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", options.name);
+    const label = document.createElement("div");
+    label.className = "nm";
+    label.textContent = options.name;
+    stage.append(css, canvas, label);
+    const palette = ZONE_PALETTES[animal.zone as keyof typeof ZONE_PALETTES] ?? ZONE_PALETTES.farm_garden;
+    const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
+    const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
+    const low = water ? `#${deep.clone().lerp(new Color(WATER.deep), 0.35).getHexString()}` : `#${new Color(palette.ground[0]).lerp(new Color(palette.sky), 0.25).getHexString()}`;
+    let width = 0;
+    let above = 0;
+    let height = 0;
+    let whole = 0;
+    /** The stage's own size in the page as it is now; whether it changed. */
+    const measure = (): boolean => {
+        const was = [width, above, height].join();
+        width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
+        ({top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0));
+        whole = above + height;
+        return [width, above, height].join() !== was;
+    };
+    const spread = () => {
+        stage.style.setProperty("--arkl-stage-h", `${whole}px`);
+        canvas.style.height = `${whole}px`;
+        stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
+        if (calm) calm.style.top = `${Math.round(above + height * 0.5)}px`;
+    };
+    let there = false;
+    const openStage = () => {
+        if (there) return;
+        there = true;
+        options.open(stage);
+        void stage.offsetHeight;
+        stage.classList.add("on");
+    };
+    /** Its place, quiet, until it can come in. */
+    let calm: HTMLElement | null = null;
+    const showCalm = () => {
+        if (!calm) {
+            calm = document.createElement("div");
+            calm.className = "calm";
+            calm.setAttribute("aria-hidden", "true");
+            if (options.icon) {
+                const round = document.createElement("i");
+                const img = document.createElement("img");
+                img.alt = "";
+                img.onerror = () => round.remove();
+                // (Never an empty ring: there with its icon.)
+                calm.style.opacity = "0";
+                const ring = calm;
+                img.onload = () => ring.style.removeProperty("opacity");
+                img.src = options.icon;
+                round.append(img);
+                calm.append(round);
+            }
+            stage.append(calm);
+            measure();
+            spread();
+            openStage();
+        } else if (measure()) spread();
+    };
+    /** Closed again softly; at once, and the page kept where it is, for someone who has scrolled on. */
+    shut = () => {
+        const scroll = stage.parentElement?.parentElement;
+        const top = scroll?.scrollTop ?? 0;
+        if (!there || !scroll || top <= 0) {
+            stage.classList.remove("on");
+            setTimeout(() => stage.remove(), there ? 450 : 0);
+            return;
+        }
+        const tall = scroll.scrollHeight;
+        stage.remove();
+        scroll.scrollTop = Math.max(0, top - (tall - scroll.scrollHeight));
+    };
     const tell = (state: LiteStageState) => {
         if (told) return;
         told = true;
@@ -264,12 +358,21 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     const base = options.modelBase.replace(/\/+$/, "");
     const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake ? "clips" : "lying");
     undo.push(() => rigs.dispose());
+    // (Known to have a body and a way to move, so worth waiting for. Known to have none: nothing, at once.)
+    let listed = false;
+    let moves = water;
+    void rigs.ready().then(() => {
+        if (disposed || water) return;
+        if (rigs.available(slug)) moves = true;
+        else end();
+    }, () => undefined);
     const loaded = Promise.all([
         fetch(`${base}/manifest.json`, {signal: abort.signal})
             .then((response) => response.json())
             .then((manifest: {models?: Record<string, string>}) => {
                 const version = manifest.models?.[slug];
                 if (!version) throw new Error("no model");
+                listed = true;
                 return nearModel(`${base}/${encodeURIComponent(slug)}/${encodeURIComponent(version)}.near.glb`, abort.signal);
             }),
         rigOf(slug, rigs)
@@ -298,7 +401,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             ready = null;
             clearInterval(watch);
             go();
-        }
+        } else if (calm || (listed && moves && performance.now() - shownAt > LITE_STAGE_CALM * 1000)) showCalm();
     }, 100);
     undo.push(() => clearInterval(watch));
 
@@ -343,18 +446,13 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const flies = Boolean(useRig && rigFlies(useRig) && (profile.move === "fly" || profile.moves.includes("fly")));
         // (Sky over one that comes down out of it.)
         const middle = box.min.y + tall * (flies ? 1.05 : 0.5);
-        let width = 0;
-        let above = 0;
-        let height = 0;
-        let whole = 0;
+        let framed = "";
         let far = 0;
         let out = 0;
         /** Framed in the clear part as the page is now, the sky above it drawn too. */
         const frameUp = () => {
-            width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
-            ({top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0));
-            whole = above + height;
             const aspect = width / height;
+            framed = [width, above, height].join();
             camera.aspect = aspect;
             if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
             else camera.clearViewOffset();
@@ -366,6 +464,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             out = (tanV * aspect * (far + long) + across * 0.6) / Math.abs(way.x);
         };
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
+        measure();
         frameUp();
         const wayIn = () => liteArrival({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
         let plan = wayIn();
@@ -373,26 +472,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
         undo.push(body.dispose);
 
-        const stage = document.createElement("section");
-        stage.className = "arkl-stage";
         stage.dataset.arkArrival = plan.way;
-        const css = document.createElement("style");
-        css.textContent = CSS;
-        const canvas = document.createElement("canvas");
-        canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", options.name);
-        const label = document.createElement("div");
-        label.className = "nm";
-        label.textContent = options.name;
-        stage.append(css, canvas, label);
-
-        const palette = ZONE_PALETTES[animal.zone as keyof typeof ZONE_PALETTES] ?? ZONE_PALETTES.farm_garden;
-        const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
-        const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
-        const low = water ? `#${deep.clone().lerp(new Color(WATER.deep), 0.35).getHexString()}` : `#${new Color(palette.ground[0]).lerp(new Color(palette.sky), 0.25).getHexString()}`;
-        const backdrop = () => water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
-
-        shut = () => stage.remove();
         const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: "low-power"});
         undo.push(() => {
             renderer.dispose();
@@ -455,18 +535,16 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         draw(plan.stopAt, 0);
         /** The stage's own size, its sky and its name's place, to the framing now. */
         const setOut = () => {
-            stage.style.setProperty("--arkl-stage-h", `${whole}px`);
-            canvas.style.height = `${whole}px`;
-            stage.style.background = backdrop();
+            spread();
             head.set(0, box.max.y, 0).project(camera);
             label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * whole) - 44, above + 10)}px`;
         };
         setOut();
         /** The safe area came (a page loaded ahead has none until it is shown), the panel moved, the phone turned: to that. */
         const refit = () => {
-            const was = [width, above, height].join();
+            // (While it was quiet the page may have changed under it: the picture is to that already, the camera not yet.)
+            if (!measure() && framed === [width, above, height].join()) return;
             frameUp();
-            if ([width, above, height].join() === was) return;
             if (!opened) plan = wayIn() ?? plan;
             renderer.setSize(width, whole, false);
             setOut();
@@ -514,10 +592,10 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         };
         return () => {
             refit();
-            options.open(stage);
             draw(0, 0);
-            void stage.offsetHeight;
-            stage.classList.add("on");
+            openStage();
+            stage.classList.add("in");
+            setTimeout(() => calm?.remove(), 450);
             frame = requestAnimationFrame((now) => {
                 sight?.observe(stage);
                 step(now);

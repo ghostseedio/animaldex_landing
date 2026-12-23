@@ -904,6 +904,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 endStage = mountLiteStage({
                     animal,
                     name: name || animal.name,
+                    icon: isArkPlaceholderSlug(animal.model_slug) ? null : options.iconUrl(animal.model_slug) || null,
                     modelBase,
                     reducedMotion,
                     covered,
@@ -913,7 +914,11 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                         stage = element;
                         col.prepend(element);
                     },
-                    told
+                    told: (state) => {
+                        // (Closed again: not put back by the next redraw.)
+                        if (state === "none" && ask === stageAsk) stage = null;
+                        told(state);
+                    }
                 });
             }, () => told("none"));
         },
