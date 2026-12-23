@@ -70,6 +70,15 @@ const pages = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === "/api/ark/voyage") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify(snapshot));
     if (url.pathname === "/api/ark/live-config") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({reachable: true, on: true, allowed: true}));
+    // (Measurement: any snapshot animal does the act asked, the judge passed by; wild only.)
+    if (url.pathname === "/force") {
+        const row = snapshot.animals.find((a) => a.model_slug === url.searchParams.get("animal") && a.island === "wild")!;
+        const act = url.searchParams.get("act")!;
+        if (!memory.animals.has(row.id)) memory.addAnimal({id: row.id, slug: row.model_slug, zone: row.zone as never, area: null as never, island: "wild", enclosure: null, owners: [USER], slot: row.slot ?? null, slot_rank: row.slot_rank ?? null, species_profile_id: row.species_profile_id} as never);
+        const orderId = String(++next);
+        memory.ordersWaiting.push({orderId, userId: USER, animalId: row.id, island: "wild", decision: "accept", layer: "scene", plan: {kind: act === "jump" ? "routine" : "stay", act, asked: 1, count: 1, give_up_at: null, engine: false}} as never);
+        return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({orderId, id: row.id}));
+    }
     if (url.pathname === "/order") {
         const c = CAST[url.searchParams.get("who") as keyof typeof CAST];
         const chip = url.searchParams.get("chip") ?? "act.spin";

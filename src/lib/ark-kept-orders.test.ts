@@ -141,10 +141,14 @@ test("the quick join keeps a whole turn: the offset eases away on top of the roo
 
 test("an act its rig has no clip for, done where it stands, is not shown; a walk, a turn, a jump or a clip is", () => {
     const hold = (act: string) => ({do: "hold" as const, s: 8, reps: 1, beat: "acts" as const, act});
-    assert.equal(nothingShows("meerkat", [hold("stretch_yawn")]), true);
+    assert.equal(nothingShows("meerkat", [hold("look_out")]), true);
     assert.equal(nothingShows("domestic-cat", [hold("stretch_yawn")]), false);
     assert.equal(nothingShows("meerkat", [{do: "spin", turns: 1, dir: 1, rate: 3, amount: 1, beat: "spin"}]), false);
     assert.equal(nothingShows("meerkat", [{do: "jump", beat: "jump"} as never, hold("roll")]), false);
     assert.equal(nothingShows("meerkat", [hold("stay")]), false);
     assert.equal(nothingShows("a-kind-not-listed", [hold("roll")]), false);
+    // (Seen in the real scene: a puffin's graze added after loading, a heron's drink as its graze, a fox's posed lie.)
+    assert.equal(nothingShows("atlantic-puffin", [hold("eat")]), false);
+    assert.equal(nothingShows("grey-heron", [hold("drink")]), false);
+    assert.equal(nothingShows("arctic-fox", [hold("sleep")]), false);
 });

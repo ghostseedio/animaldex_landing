@@ -1,6 +1,8 @@
 // Local recording only (not shipped): the real Ark scene, watching the local room; one button gives the order.
 import {mountArchipelago} from "@/ark-scene/islands/archipelago";
 import {GOLDEN_TIMES} from "@/ark-scene/golden-shots";
+import {orderDrawn, remoteAt, withOrderLean} from "@/ark-scene/control/scene-watch";
+import {abilitiesOf} from "@/ark-control/species";
 import {CAST, fixture} from "./fixture";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
@@ -13,7 +15,7 @@ const island = cast.area ? "town" : "wild";
 const $ = (id: string) => document.getElementById(id)!;
 $("who").textContent = `${{wild: "Wild", house: "House", farm: "Farm", zoo: "Zoo"}[who]} ${cast.name.toLowerCase()}`;
 
-const handle = mountArchipelago($("ark"), {snapshot, modelBase: MODELS, iconUrl: (s: string) => ICONS + encodeURIComponent(s) + ".webp", live: {url: `ws://127.0.0.1:${Number(location.port) + 1}/v1/live`}, openOn: island, hours: GOLDEN_TIMES.day} as never);
+const handle = mountArchipelago($("ark"), {snapshot, modelBase: MODELS, iconUrl: (s: string) => ICONS + encodeURIComponent(s) + ".webp", live: {url: `ws://127.0.0.1:${Number(location.port) + 1}/v1/live`}, openOn: island, hours: params.get("night") ? GOLDEN_TIMES.night : GOLDEN_TIMES.day} as never);
 
 const api = {
     ready: false,
@@ -26,7 +28,7 @@ const api = {
         await handle.crossTo(island as never, {select: cast.id, closeUp: true});
         while (!handle.locate(cast.id) && performance.now() - t0 < 300_000) await new Promise((r) => setTimeout(r, 250));
         handle.follow(cast.id);
-        handle.watchLive?.(true);
+        if (!params.get("m")) handle.watchLive?.(true);
         api.ready = true;
         ($("go") as HTMLButtonElement).disabled = false;
     },
@@ -68,5 +70,15 @@ const api = {
 };
 (window as unknown as {__rec: typeof api; __handle: unknown}).__rec = api;
 (window as unknown as {__handle: unknown}).__handle = handle;
+// Measurement only: an animal held on one open spot and drawn as the watcher draws a held order (act null: just held).
+let spot: {x: number; z: number} | null = null;
+(window as unknown as {__puppet: unknown}).__puppet = (id: string, slug: string, act: string | null) => {
+    const h = handle as unknown as {setRemotePuppet(id: string, p: unknown): void; groundAt(x: number, z: number): number; locate(id: string): {x: number; z: number} | null};
+    spot ??= {x: h.locate(cast.id)!.x, z: h.locate(cast.id)!.z};
+    const at = remoteAt({x: spot.x, z: spot.z, y: h.groundAt(spot.x, spot.z), yaw: 0.9, speed: 0, mode: "ground", clip: "idle", roll: 0} as never, {x: 0, z: 0});
+    const order = act ? ({id: "1", kind: "stay", act, beat: "acts", at: Date.now(), n: 1} as never) : null;
+    const length = Math.max(abilitiesOf(slug).D, 0.03);
+    h.setRemotePuppet(id, {id, live: true, at: () => (order ? withOrderLean(at, orderDrawn(order, slug, Date.now()).lean, length) : at), clips: () => (order ? orderDrawn(order, slug, Date.now()).clips : null)});
+};
 $("go").addEventListener("click", () => void api.order());
 void api.setup();

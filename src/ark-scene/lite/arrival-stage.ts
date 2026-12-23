@@ -20,7 +20,7 @@ import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, softBody, SWIM, swimBend, swimCycles, swimGain} from "@/ark-scene/locomotion/swim";
 import {plainGeometry} from "@/ark-scene/models";
 import {WATER, ZONE_PALETTES} from "@/ark-scene/palettes";
-import {RIG_CAPS, rigFlies, RigLibrary, type RigModel} from "@/ark-scene/rig-player";
+import {recipeClip, RIG_CAPS, rigFlies, RigLibrary, type RigModel} from "@/ark-scene/rig-player";
 import {rigBasesFrom} from "@/ark-scene/rig-clips";
 import {islandHours} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
@@ -533,7 +533,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             pose: (t) => {
                 const at = standing.pose(t);
                 if (!doing) return at;
-                const name = [...(doing.clips ?? []), ...(doing.gait === "run" ? ["run", "trot"] : []), ...(doing.gait ? ["walk", "hop", "bound", "crawl", "slither"] : [])].find((one) => clips[one]);
+                const mine = (doing.clips ?? []).flatMap((one) => (clips[one] ? [one] : [recipeClip(one, (n) => Boolean(clips[n]), useRig?.plan)?.name ?? one]));
+                const name = [...mine, ...(doing.gait === "run" ? ["run", "trot"] : []), ...(doing.gait ? ["walk", "hop", "bound", "crawl", "slither"] : [])].find((one) => clips[one]);
                 if (!name) return at;
                 const w = Math.min(doing.age / 0.2, 1);
                 const own = {name, phase: (doing.age / Math.max(clips[name].seconds, 0.1)) % 1, weight: w};
