@@ -238,12 +238,18 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
     return texture;
 }
 
-/** The Ark's own places, by zone, as the first meeting shows them behind the animal (`scripts/first-minutes/places.mjs`). */
-export const meetPlace = (zone: string): string => `/ark/assets/meet/v1/${zone}.webp`;
+/** The Ark's own places, by zone, as the first meeting shows them behind the animal: photographed in the 3D Ark with nobody in
+ *  them, each with its horizon at the same height. A zone without one has its plain ground. */
+export const MEET_PLACES: ReadonlySet<string> = new Set(["farm_garden", "grassland", "woodland", "rainforest", "river_lake", "seashore", "wetland", "desert"]);
+export const meetPlace = (zone: string): string | null => (MEET_PLACES.has(zone) ? `/ark/assets/meet/v1/${zone}.webp` : null);
+/** Where those pictures have their horizon. */
+const MEET_PLACE_HORIZON = 0.39;
 /** Where the first meeting's low camera sees the horizon (of the part the app leaves clear): the animal stands up against the sky. */
 const MEET_HORIZON = 0.6;
 /** From the side, turned toward us only as far as its painted side holds: its face, never the seam down its front. */
 const MEET_HEADING = -0.9;
+/** A bird is as broad as it is long: a little less, or the seam shows down its breast. */
+const MEET_HEADING_BIRD = -1.12;
 
 const CSS = `
 .arkl-stage.meet{position:fixed;inset:0;z-index:40;margin:0;height:0;transition:none}
@@ -334,7 +340,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         if (place0) {
             // (Large enough to fill the screen above and below the line the camera sees the horizon on.)
             const line = height * MEET_HORIZON;
-            const own = options.meet?.horizon ?? 0.5;
+            const own = options.meet?.horizon ?? MEET_PLACE_HORIZON;
             const shape = place0.naturalWidth && place0.naturalHeight ? place0.naturalWidth / place0.naturalHeight : 0.46;
             const tall0 = Math.max(line / own, (whole - line) / (1 - own), width / shape);
             Object.assign(place0.style, {height: `${tall0}px`, width: `${tall0 * shape}px`, top: `${line - tall0 * own}px`, left: `${(width - tall0 * shape) / 2}px`});
@@ -501,9 +507,9 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
         const camera = new PerspectiveCamera(26, 1, 0.05, 60);
         const tanV = Math.tan((camera.fov * Math.PI) / 360);
-        const heading = options.meet ? options.meet.heading ?? MEET_HEADING : -0.95; // from the left, a little toward the camera
-        const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
         const flies = Boolean(useRig && rigFlies(useRig) && (profile.move === "fly" || profile.moves.includes("fly")));
+        const heading = options.meet ? options.meet.heading ?? (flies ? MEET_HEADING_BIRD : MEET_HEADING) : -0.95; // from the left, a little toward the camera
+        const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
         // (Sky over one that comes down out of it.)
         const middle = box.min.y + tall * (flies ? 1.05 : 0.5);
         let framed = "";

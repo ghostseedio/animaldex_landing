@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync} from "node:fs";
 import {test} from "node:test";
+import {MEET_PLACES, meetPlace} from "@/ark-scene/lite/arrival-stage";
 import {meetsAsItself} from "@/ark-scene/lite/meet-look";
 
 test("the first meeting never shows a kind with many coats in its plain one", () => {
@@ -14,6 +15,11 @@ test("an animal in a look of its own, or of a kind with one look, is met", () =>
 test("no model, no meeting", () => {
     assert.equal(meetsAsItself(null), false);
     assert.equal(meetsAsItself(""), false);
+});
+
+test("every place it can stand in has its picture, and a zone without one asks for none", () => {
+    for (const zone of MEET_PLACES) assert.ok(existsSync(`public${meetPlace(zone)}`), zone);
+    assert.equal(meetPlace("open_ocean"), null);
 });
 
 test("only an app that asks for the first meeting gets it", () => {
