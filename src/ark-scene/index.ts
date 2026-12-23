@@ -1995,7 +1995,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const HOST_CLEAR_LEAST = 0.2;
     const HOST_FOOT = 48;
     /** How far up its height the view rests over that panel: its head clear of its bars box, its feet of the panel. */
-    const HOST_REST = 0.15;
+    const HOST_REST = 0.07;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
