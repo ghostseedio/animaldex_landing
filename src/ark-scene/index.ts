@@ -8357,9 +8357,9 @@ const walkOf = (slug: string): number => {
     /** At the press (its own or a watched player's): held in its pose of its own if it was at rest or busy in place. */
     const holdAtPress = (entry: Entry, at: {aloft?: boolean} | null) => {
         const wild = wildPoses.get(entry);
-        // (As it is drawn, the guard's gap and its facing with it, not as its day has it; that gap is over: `continuityTakenOver`.)
-        const gap = entry.continuity;
-        const full = wild && gap && entry.middle && !wild.surface && !wild.water && !wild.edge && !wild.afloat ? {...wild, x: wild.x + gap.ox, z: wild.z + gap.oz, base: wild.base + gap.oy, yaw: wild.yaw + (entry.gapFace?.off ?? 0)} : wild;
+        // (Where and how it is drawn (`drawnAt`, where its puppet starts), not as its day has it: the guard's gap and its facing,
+        // a turn eased since. That gap is over: `continuityTakenOver`.)
+        const full = wild && entry.middle && !wild.surface && !wild.water && !wild.edge && !wild.afloat ? {...wild, x: entry.middle.x, z: entry.middle.z, base: wild.base + (entry.continuity?.oy ?? 0), yaw: entry.yawNow ?? wild.yaw} : wild;
         continuityTakenOver(entry.continuity);
         continuityTakenOver(entry.continuityLate);
         entry.gapFace = undefined;

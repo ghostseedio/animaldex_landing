@@ -284,6 +284,9 @@ export function joinedFor(beat: OrderStepBeat, soFar: number, dt: number): numbe
     return TRAVEL_BEATS.has(beat) ? soFar + Math.max(dt, 0) : soFar;
 }
 
+/** An ordered animal let go by the room while still behind it is drawn on this long at most (s). */
+export const PLAY_OUT_S = 3;
+
 /** How often the view goes to the room, and the island is checked (ms). */
 export const WATCH_VIEW_MS = 1000;
 
@@ -331,7 +334,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; gone?: number; off?: {x: number; z: number; yaw: number}} | null; rise?: RiseLag; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; gone?: number; off?: {x: number; z: number; yaw: number}} | null; rise?: RiseLag; /** Let go by the room (s), still playing out what it is behind by. */ left?: number; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     const epochNow = () => (o.epochNow ? o.epochNow() : arkNowMs());
     /** Orders: the bunches already asked of the scene (one per order id). */
@@ -458,7 +461,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     at: () => {
                         if (!r.pose) return null;
                         let placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
-                        if (r.order && r.pose.mode === "ground") placed = (r.rise ??= new RiseLag()).step(placed, performance.now() / 1000, scene.gettingUp?.(id) ?? false, r.order.beat === "spin");
+                        if (r.order && r.pose.mode === "ground") placed = (r.rise ??= new RiseLag()).step(placed, performance.now() / 1000, scene.gettingUp?.(id) ?? false);
                         // (A spin is its first move: let go at once, or the turn missed while its hold settled was made up at a rush.)
                         if (r.order?.beat === "spin") placed = {...placed, turning: true};
                         let joined = placed;
@@ -497,6 +500,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                 });
             }
             rec.pose = pose;
+            rec.left = undefined;
             // (PC-FEEL #10: where a spider let itself down from: its last height on its feet before it hung on its line.)
             if (pose.mode === "ground" && pose.clip !== "hang") rec.lineTop = pose.y;
             else if (pose.mode !== "ground") rec.lineTop = null;
@@ -519,7 +523,13 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                 scene.leaveMark?.(`remote:${id}:${Math.round(atS)}`, {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw, length: Math.max(abilitiesOf(who.slug).D, 0.03), slug: who.slug, kind, at: atS});
             } else if (!kind) rec.moment = null;
         });
-        for (const id of Array.from(drawn.keys())) if (!seen.has(id)) letGo(id);
+        for (const [id, rec] of Array.from(drawn.entries())) {
+            if (seen.has(id)) continue;
+            // (An ordered one that got up first is behind the room (`RiseLag`): it finishes its turn, then is let go.)
+            rec.left ??= nowS();
+            if (id !== own && rec.order && (rec.rise?.behind() ?? 0) > 0.02 && nowS() - rec.left < PLAY_OUT_S) continue;
+            letGo(id);
+        }
     };
 
     viewTick();
