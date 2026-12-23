@@ -61,7 +61,10 @@ export function spinSlip(slug: string, rate: number, turns = 2): TurnSlip {
     const floor = rig.minY;
     const before = 1;
     const spin = (2 * Math.PI * turns) / rate;
-    const legs = rig.legs.map(() => ({rest: 0, x: 0, z: 0, down: false, sx: 0, sz: 0, far: 0, on: 0, all: 0, steps: 0}));
+    // (An upright rig's leg bones are not its legs: its two feet as its mesh stands, carried by the bone nearest under them.)
+    const treads = (rig as {tread?: {left: [number, number, number]; right: [number, number, number]} | null}).tread;
+    const feet = rig.sitting && treads ? [treads.left, treads.right].map((contact) => ({contact, foot: Math.max(rig.hips, 0), upper: Math.max(rig.hips, 0)})) : rig.legs;
+    const legs = feet.map(() => ({rest: 0, x: 0, z: 0, down: false, sx: 0, sz: 0, far: 0, on: 0, all: 0, steps: 0}));
     const slips: number[] = [];
     let stands: boolean[] = [];
     const mid = {x: 0, y: 0, z: 0};
@@ -77,9 +80,10 @@ export function spinSlip(slug: string, rate: number, turns = 2): TurnSlip {
         live.pose(animal, input, idle ? [0, 0, 0] : null, null, 0, 0);
         rowToWorld(rig, live.live.data, 0, world);
         let mx = 0, my = 0, mz = 0;
-        rig.legs.forEach((leg, i) => {
+        feet.forEach((leg, i) => {
             const l = legs[i];
-            const hip = at.setFromMatrixPosition(world[leg.upper]).applyMatrix4(instance);
+            // (An upright rig's hip bone sits at its tail: its body is over its feet.)
+            const hip = "end" in leg ? at.setFromMatrixPosition(world[leg.upper]).applyMatrix4(instance) : at.set(...leg.contact).applyMatrix4(inv[leg.foot]).applyMatrix4(world[leg.foot]).applyMatrix4(instance);
             mx += hip.x / legs.length;
             my += hip.y / legs.length;
             mz += hip.z / legs.length;

@@ -141,6 +141,8 @@ export type LocoRig = {
     missing: string[];
     /** A sitting rest pose (rig contract `pose`: meerkats, hares, kangaroos): its legs can't step; its baked clips play. */
     sitting: boolean;
+    /** Where such a rig's mesh stands, left and right (mesh units): it turns by treading from one to the other (`tread.ts`). */
+    tread?: {left: [number, number, number]; right: [number, number, number]} | null;
     /** Each bone's descendants (texture indices), for turning a bone with everything it carries. */
     below: number[][];
 };

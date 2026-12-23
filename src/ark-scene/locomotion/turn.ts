@@ -3,7 +3,7 @@
  *
  * The legged driver steps its own round (`legged.ts` stepFeet), about the middle of its feet (`pivot.ts`). Here, the rigs it
  * leaves to their clips: those that bake their own gaits (cats, dogs, horses, rabbits) and those made in a sitting or
- * upright pose (a meerkat, a hare). Turning, they stood or walked their clip while the body went round over it. Now the
+ * upright pose (a meerkat, a hare: `tread.ts`). Turning, they stood or walked their clip while the body went round over it. Now the
  * clip stays the pose; each foot on the ground is held where it is (`stepFeet`: its foot order, stride and cadence by its
  * size), lifted and set down round the middle of its feet, and brought back under the body before the clip takes over. A
  * foot the clip holds up (a meerkat's hands) stays up.
@@ -14,6 +14,7 @@ import {CLIP_NO_PLANT} from "@/ark-scene/locomotion/clip-plant";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {initState, stepFeet, TIDY_OFF, type LeggedState} from "@/ark-scene/locomotion/legged";
 import {holdPivot, newPivotHold, type PivotHold} from "@/ark-scene/locomotion/pivot";
+import {newTreadState, poseTread, type TreadState} from "@/ark-scene/locomotion/tread";
 import {newSpring, stepSpring, type Spring} from "@/ark-scene/locomotion/secondary";
 import type {GaitState, LocoDriver, LocoInput, LocoLeg, LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -71,6 +72,7 @@ export type TurnState = {
     pivot: {x: number; z: number};
     drop: Spring;
     sway: Spring;
+    tread: TreadState;
     settled: boolean;
 };
 
@@ -114,10 +116,14 @@ export const turnDriver: LocoDriver = {
     // (It starts from the clip's own frame, feet and all, so it needs no fade in: one would drag the feet it holds.)
     instant: true,
     takes: (_rig, input) => Boolean(input.turning),
-    init: (): TurnState => ({rig: null, legs: [], feet: null, hold: newPivotHold(), poles: [], contacts: [], pivot: {x: 0, z: 0}, drop: newSpring(), sway: newSpring(), settled: false}),
+    init: (): TurnState => ({rig: null, legs: [], feet: null, hold: newPivotHold(), poles: [], contacts: [], pivot: {x: 0, z: 0}, drop: newSpring(), sway: newSpring(), tread: newTreadState(), settled: false}),
     base: () => "clip",
     pose(rig, input, world, raw) {
-        return poseTurn(rig, input, world, raw as TurnState);
+        const s = raw as TurnState;
+        if (!rig.sitting) return poseTurn(rig, input, world, s);
+        const gait = poseTread(rig, input, world, s.tread);
+        s.settled = s.tread.settled;
+        return gait;
     }
 };
 

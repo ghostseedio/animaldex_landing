@@ -144,8 +144,25 @@ export function buildLocoRig(raw: RawSkeleton): LocoRig {
         gaitLength: legs.length ? legs.reduce((s, l) => s + (SPRAWLING.has(plan) ? dist(l.hip, l.contact) : l.height), 0) / legs.length : 0,
         missing: missingBones(raw.slug, plan, raw.bones),
         sitting: Boolean(raw.pose),
+        tread: raw.pose && count ? treadOf(raw.positions, count, minY, height) : null,
         below: bones.map((_, i) => descendants(bones, i))
     };
+}
+
+/**
+ * Where an upright or sitting mesh stands: the middle of what touches the ground clear of its midline, each side (its tail,
+ * down the middle, is no foot). A mesh with nothing there stands on its midline's sides.
+ */
+function treadOf(positions: ArrayLike<number>, count: number, minY: number, height: number): {left: [number, number, number]; right: [number, number, number]} {
+    const low: [number, number][] = [];
+    for (let i = 0; i < count; i++) if (positions[i * 3 + 1] < minY + 0.04 * height) low.push([positions[i * 3], positions[i * 3 + 2]]);
+    const half = low.reduce((most, [x]) => Math.max(most, Math.abs(x)), 0);
+    const middle = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+    const side = (s: 1 | -1): [number, number, number] => {
+        const own = low.filter(([x]) => x * s > 0.35 * half);
+        return own.length ? [middle(own.map(([x]) => x)), minY, middle(own.map(([, z]) => z))] : [s * 0.5 * half, minY, 0];
+    };
+    return {left: side(1), right: side(-1)};
 }
 
 /** A bone's descendants (texture indices). */

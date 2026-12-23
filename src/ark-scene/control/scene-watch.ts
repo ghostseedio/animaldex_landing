@@ -17,6 +17,7 @@
  * hello, view and ping: it never controls anything.
  */
 
+import {RiseLag} from "@/ark-scene/control/rise-lag";
 import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {orderClipsAt, orderLeanAt, BUNCH_S, type OrderLean} from "@/ark-control/order-plans";
 import {ORDER_STEP_BEATS, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
@@ -63,6 +64,8 @@ export type SceneForWatch = {
     steeredAct?: (r: SteeredActIn) => void;
     /** Animal Bond: where the scene draws an animal now (the world frame), or null: an autopilot puppet eases in from there (`AUTO_JOIN_S`). */
     drawnAt?: (id: string) => {x: number; z: number; yaw: number} | null;
+    /** Orders: whether its rig's get-up is playing now (it was at rest at the order): it turns once it is up (`RiseLag`). */
+    gettingUp?: (id: string) => boolean;
     /**
      * Orders (lane orders-scene): an order's alarm call was heard (its `alarm_call` beat): the animal's own kind near it, as
      * this scene lays them out, bunch round it and face out for `BUNCH_S` from `atMs` (the beat's moment on the shared
@@ -327,7 +330,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; gone?: number; off?: {x: number; z: number; yaw: number}} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; gone?: number; off?: {x: number; z: number; yaw: number}} | null; rise?: RiseLag; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     const epochNow = () => (o.epochNow ? o.epochNow() : arkNowMs());
     /** Orders: the bunches already asked of the scene (one per order id). */
@@ -453,7 +456,10 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
+                        let placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
+                        if (r.order && r.pose.mode === "ground") placed = (r.rise ??= new RiseLag()).step(placed, performance.now() / 1000, scene.gettingUp?.(id) ?? false, r.order.beat === "spin");
+                        // (A spin is its first move: let go at once, or the turn missed while its hold settled was made up at a rush.)
+                        if (r.order?.beat === "spin") placed = {...placed, turning: true};
                         let joined = placed;
                         if (r.join && r.order && (r.join.off || r.order.q === 1 || !TRAVEL_BEATS.has(r.order.beat))) {
                             const j = r.join;

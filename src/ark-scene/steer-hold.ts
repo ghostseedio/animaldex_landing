@@ -32,7 +32,7 @@ export function holdsAtPress(clip: string | null, asleep: boolean, aloft: boolea
 export type HeldPose = {x: number; z: number; base: number; yaw: number; pitch: number; roll: number};
 
 /** The puppet's pose now, as the hold reads it. */
-export type SteeredNow = {moving: boolean; yaw: number; aloft?: boolean; leaping?: boolean};
+export type SteeredNow = {moving: boolean; yaw: number; aloft?: boolean; leaping?: boolean; /** Its order turns it on the spot: it moves at once, no settling waited for. */ turning?: boolean};
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -41,6 +41,8 @@ export class SteerHold {
     private yaw0: number | null = null;
     private t0: number | null = null;
     private rose: number | null = null;
+    /** Its steered heading as it was let go: eased from there, so a turn it makes meanwhile is drawn at its own pace. */
+    private yawRose: number | null = null;
 
     /** `pose`: as it was drawn at the press; `clip`: its rig's clip then (null: none); `asleep`: asleep then. */
     constructor(readonly pose: Readonly<HeldPose>, readonly clip: string | null, readonly asleep: boolean) {}
@@ -61,9 +63,10 @@ export class SteerHold {
             if (!at) return {phase: "held", k: 0};
             this.t0 ??= nowS;
             if (this.yaw0 === null || nowS - this.t0 < SETTLE_S) this.yaw0 = at.yaw;
-            const moved = at.moving || Boolean(at.aloft) || Boolean(at.leaping) || Math.abs(wrap(at.yaw - this.yaw0)) > TURN_RELEASE;
+            const moved = at.moving || Boolean(at.turning) || Boolean(at.aloft) || Boolean(at.leaping) || Math.abs(wrap(at.yaw - this.yaw0)) > TURN_RELEASE;
             if (!moved) return {phase: "held", k: 0};
             this.rose = nowS;
+            this.yawRose = at.yaw;
         }
         const u = (nowS - this.rose) / RISE_S;
         return u >= 1 ? {phase: "done", k: 1} : {phase: "rising", k: ease(Math.max(u, 0))};
@@ -77,7 +80,7 @@ export class SteerHold {
             x: to.x + (this.pose.x - to.x) * s,
             z: to.z + (this.pose.z - to.z) * s,
             base: to.base + (this.pose.base - to.base) * s,
-            yaw: to.yaw + wrap(this.pose.yaw - to.yaw) * s,
+            yaw: to.yaw + wrap(this.pose.yaw - (k > 0 ? this.yawRose ?? to.yaw : to.yaw)) * s,
             pitch: to.pitch + (this.pose.pitch - to.pitch) * s,
             roll: to.roll + (this.pose.roll - to.roll) * s
         };

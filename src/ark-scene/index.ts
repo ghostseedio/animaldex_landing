@@ -8357,10 +8357,12 @@ const walkOf = (slug: string): number => {
         steerHolds.set(entry, {hold: new SteerHold({x: full.x, z: full.z, base: full.base, yaw: full.yaw, pitch: full.pitch, roll: full.roll}, clipNow, Boolean(entry.state?.asleep)), full: {...full}});
     };
     /** The clip a held one keeps playing (its clip at the press), or while it rises its rig's get-up; null: none. */
-    const steerHoldClip = (entry: Entry, has: (name: string) => boolean): string | null => {
+    const steerHoldClip = (entry: Entry, has: (name: string) => boolean, down: (name: string) => boolean): string | null => {
         const h = steerHolds.get(entry);
         if (!h) return null;
         if (h.hold.held()) return h.hold.clip && has(h.hold.clip) ? h.hold.clip : null;
+        // (Only from lying, sitting or asleep: one on its feet already dropped down to get up again before it turned.)
+        if (!h.hold.asleep && !(h.hold.clip && down(h.hold.clip))) return null;
         return RISE_CLIPS.find((name) => has(name)) ?? null;
     };
     const steerHeld = (entry: Entry, out: Pose): Pose => {
@@ -9320,7 +9322,7 @@ const walkOf = (slug: string): number => {
         }
         // (PC-FEEL, the owner: held at the press, its clip then plays on (asleep, lying, preening); once it moves, its rig's
         // get-up plays while it rises, where it has one: `steer-hold.ts`.)
-        const holdClip = steeredClips ? steerHoldClip(entry, (name) => Boolean(clip(name))) : null;
+        const holdClip = steeredClips ? steerHoldClip(entry, (name) => Boolean(clip(name)), (name) => clipDrawsSleep(name, clipBase(clip(name)))) : null;
         if (holdClip) {
             want = holdClip;
             mode = "time";
@@ -19040,7 +19042,7 @@ const walkOf = (slug: string): number => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 applyRemoteWords(steerWords?.remote);
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt, orderBunch: h.orderBunch}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt, gettingUp: h.gettingUp, orderBunch: h.orderBunch}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -19209,6 +19211,10 @@ const walkOf = (slug: string): number => {
         drawnAt: (id: string): {x: number; z: number; yaw: number} | null => {
             const entry = findEntry(id);
             return entry?.middle ? {x: entry.middle.x, z: entry.middle.z, yaw: entry.yawNow ?? entry.place.yaw} : null;
+        },
+        gettingUp: (id: string): boolean => {
+            const entry = findEntry(id);
+            return Boolean(entry?.rig && entry.rigOn && (RISE_CLIPS as readonly string[]).includes(entry.rig.now.name));
         },
         /** The other players' steered animals drawn now (ids). */
         remotePuppets: () => Array.from(remotes.keys()),

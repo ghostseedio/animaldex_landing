@@ -58,3 +58,21 @@ test("another animal's card tapped while steering closes after a few seconds or 
     assert.equal(steerPeekDone(going, {x: 0.5, z: 0, moving: true}, 10.5), false, "tapped on the move: not closed at once");
     assert.equal(steerPeekDone(going, {x: 1.2, z: 0, moving: true}, 11), true, "gone on a metre");
 });
+
+test("let go by a spin, it turns at the spin's own pace while it eases up, never the quicker for having been held", () => {
+    const hold = new SteerHold({x: 0, z: 0, base: 0, yaw: 0.3, pitch: 0, roll: 0}, "idle", false);
+    const rate = 3.49, dt = 1 / 60;
+    let last = 0.3, most = 0;
+    for (let f = 0; f <= 120; f++) {
+        const t = f * dt;
+        const yaw = 0.5 + rate * Math.max(t - 0.5, 0);
+        const step = hold.step({moving: false, yaw}, t);
+        const to = {x: 0, z: 0, base: 0, yaw, pitch: 0, roll: 0};
+        const drawn = step.phase === "held" ? 0.3 : step.phase === "done" ? yaw : hold.mix(to, step.k).yaw;
+        if (step.phase !== "held") most = Math.max(most, (drawn - last) / dt);
+        last = drawn;
+    }
+    // (Its offset at the release, 0.2 and the turn that let it go, is eased in on top.)
+    assert.ok(most < rate + (0.34 * 1.5) / RISE_S + 0.05, `${most.toFixed(2)} rad/s`);
+    assert.ok(Math.abs(last - (0.5 + rate * 1.5)) < 1e-6, "and ends where its mover has it");
+});
