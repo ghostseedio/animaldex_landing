@@ -115,8 +115,8 @@ export type ArkRippleChoice = {kind: string; name: string; slug: string | null; 
 /** Kinds offered at most. */
 export const ARK_RIPPLE_CHOICES = 14;
 
-/** The chooser: the reader's own kinds first (newest first), then the week's busiest, each kind once. */
-export function arkRippleChoices(snapshot: ArkSnapshot | null, notable: ArkRippleNotable[] | null): ArkRippleChoice[] {
+/** The chooser: the reader's own kinds first (newest first), then the week's busiest, each kind once. `asked`: their own that the app opened the Ark on, never cut off. */
+export function arkRippleChoices(snapshot: ArkSnapshot | null, notable: ArkRippleNotable[] | null, asked: string | null = null): ArkRippleChoice[] {
     const out: ArkRippleChoice[] = [];
     const seen = new Set<string>();
     if (snapshot) {
@@ -136,7 +136,25 @@ export function arkRippleChoices(snapshot: ArkSnapshot | null, notable: ArkRippl
         seen.add(row.kind);
         out.push({kind: row.kind, name: row.name, slug: row.slug, mine: false});
     }
-    return out.slice(0, ARK_RIPPLE_CHOICES);
+    const cut = out.slice(ARK_RIPPLE_CHOICES).find((choice) => choice.mine && choice.kind === asked);
+    return cut ? [...out.slice(0, ARK_RIPPLE_CHOICES - 1), cut] : out.slice(0, ARK_RIPPLE_CHOICES);
+}
+
+/** The kind of an animal aboard (by its id), or null while it is not in the snapshot. */
+export function arkRippleKindOf(snapshot: ArkSnapshot | null, animalId: string | null): string | null {
+    const animal = animalId ? snapshot?.animals.find((one) => one.id === animalId) : null;
+    if (!animal) return null;
+    for (const group of arkPopulation(snapshot).regions) for (const row of group.species) if (row.animals.includes(animal)) return row.key;
+    return null;
+}
+
+/**
+ * Which one is shown: what the reader tapped, else the one the app opened the Ark on, else the first (their own newest, or the
+ * week's busiest). The last is only ever a stand-in: worked out again each time, so their own take its place as they come in.
+ */
+export function arkRipplePick(choices: readonly ArkRippleChoice[], tapped: string | null, asked: string | null): string | null {
+    const there = (kind: string | null) => (kind && choices.some((choice) => choice.kind === kind) ? kind : null);
+    return there(tapped) ?? there(asked) ?? choices[0]?.kind ?? null;
 }
 
 // MARK: The web

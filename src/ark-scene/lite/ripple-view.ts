@@ -13,6 +13,8 @@ import type {ArkSnapshot} from "@/ark-scene/types";
 import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {
     arkRippleChoices,
+    arkRippleKindOf,
+    arkRipplePick,
     arkRippleFactText,
     arkRippleFacts,
     arkRippleHome,
@@ -43,6 +45,8 @@ export type ArkRippleOptions = {
 
 export type ArkRippleHandle = {
     update: (snapshot: ArkSnapshot | null) => void;
+    /** The animal the app is on (`ark:select`), by its id: shown until the reader taps another. Null: none. */
+    select: (animalId: string | null) => void;
     setWords: (words: Loose, locale: string) => void;
     dispose: () => void;
 };
@@ -169,7 +173,17 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
     let snapshot: ArkSnapshot | null = null;
     let notable: ArkRippleNotable[] | null = null;
     let available: boolean | null = null;
+    /** The one shown; the reader's own tap; the animal the app is on. */
     let picked: string | null = null;
+    let tapped: string | null = null;
+    let askedId: string | null = null;
+    let drawn = "";
+    const choicesNow = () => {
+        const asked = arkRippleKindOf(snapshot, askedId);
+        const choices = arkRippleChoices(snapshot, notable, asked);
+        return {choices, pick: arkRipplePick(choices, tapped, asked)};
+    };
+    const signOf = ({choices, pick}: ReturnType<typeof choicesNow>) => JSON.stringify([pick, choices.map((choice) => [choice.kind, choice.mine])]);
     let disposed = false;
     const ripples = new Map<string, ArkRipple | "failed" | "reading">();
     const cards = new Map<string, Card | "reading">();
@@ -247,7 +261,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
     }
 
     function pick(kind: string) {
-        picked = kind;
+        tapped = kind;
         render();
         root.querySelector<HTMLElement>(".arkr-who")?.scrollIntoView?.({block: "nearest", behavior: "smooth"});
     }
@@ -418,14 +432,17 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
 
     function render() {
         if (disposed) return;
-        const choices = arkRippleChoices(snapshot, notable);
-        // No ripple read on this server (or none yet), or nothing to pick: nothing shown, Lite as before.
-        if (available !== true || !choices.length) {
+        const now = choicesNow();
+        const {choices} = now;
+        drawn = signOf(now);
+        // No ripple read on this server (or none yet), no Ark yet (whose animals are the reader's is in it), or nothing to pick: nothing shown, Lite as before.
+        if (available !== true || !snapshot || !choices.length) {
             root.hidden = true;
             root.replaceChildren();
             return;
         }
-        if (!picked || !choices.some((choice) => choice.kind === picked)) picked = choices[0].kind;
+        const moved = picked !== now.pick && now.pick !== tapped;
+        picked = now.pick;
         const choice = choices.find((candidate) => candidate.kind === picked)!;
         readRipple(choice.kind);
         readCard(choice);
@@ -442,6 +459,12 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         root.hidden = false;
         const row = root.querySelector<HTMLElement>(".arkr-pick");
         if (row) row.scrollLeft = scrollLeft;
+        // (Not the reader's own tap: brought into the row's view, or its light is off the screen.)
+        const chip = moved ? row?.querySelector<HTMLElement>('[aria-pressed="true"]') : null;
+        if (row && chip) {
+            const [r, c] = [row.getBoundingClientRect(), chip.getBoundingClientRect()];
+            if (c.right > r.right || c.left < r.left) row.scrollLeft += c.left - r.left - 16;
+        }
     }
 
     readNotable();
@@ -449,8 +472,15 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         update: (next) => {
             const first = snapshot === null;
             snapshot = next;
-            // (The snapshot comes every 45 s; the reader's own kinds only change the chooser, so redraw only when it is new.)
-            if (first) render();
+            // (The snapshot comes every 45 s: redrawn only when it changes the chooser. The reader's own may come in a later one.)
+            if (first || signOf(choicesNow()) !== drawn) render();
+        },
+        select: (animalId) => {
+            if (askedId === animalId) return;
+            askedId = animalId;
+            // (Another animal opened in the app: that one, whatever was tapped before.)
+            tapped = null;
+            if (signOf(choicesNow()) !== drawn) render();
         },
         setWords: (next, nextLocale) => {
             words = arkRippleWords(next?.ripple);

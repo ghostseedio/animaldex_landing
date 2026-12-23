@@ -84,6 +84,8 @@ export type ArkLiteOptions = {
 export type ArkLiteHandle = {
     root: HTMLElement;
     update: (snapshot: ArkSnapshot) => void;
+    /** The animal the host is on (`ark:select`), or null: its kind is the one shown under "Pick an animal". */
+    select: (animalId: string | null) => void;
     setHearts: (hearts: Readonly<Record<string, number>> | null) => void;
     setWords: (words: Loose, locale: string, talk?: {a?: string | null; an?: string | null} | null) => void;
     /** The 3D Ark loading behind: "Open the 3D Ark" becomes "The 3D Ark is ready". */
@@ -323,11 +325,13 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     // The ripple (C34-ARKLITE): its own module, fetched once Lite is up; the box keeps its place across redraws.
     const rippleBox = el("div");
     let ripple: import("@/ark-scene/lite/ripple-view").ArkRippleHandle | null = null;
+    let rippleOn: string | null = null;
     if (options.rippleUrl) {
         const rippleUrl = options.rippleUrl;
         void import("@/ark-scene/lite/ripple-view").then(({mountArkRipple}) => {
             if (disposed) return;
             ripple = mountArkRipple(rippleBox, {rippleUrl, cardUrl: options.cardUrl ?? null, iconUrl: options.iconUrl, words, locale});
+            ripple.select(rippleOn);
             if (snapshot) ripple.update(snapshot);
         });
     }
@@ -830,6 +834,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             renderFeed();
             render();
             ripple?.update(next);
+        },
+        select: (animalId) => {
+            rippleOn = animalId;
+            ripple?.select(animalId);
         },
         setHearts: (next) => {
             hearts = next;
