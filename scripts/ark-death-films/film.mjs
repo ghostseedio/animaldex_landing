@@ -16,11 +16,16 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {openDeathStage} from "./stage.mjs";
 import {castVoyage, filmPlay, rowsAround} from "./record.mjs";
-import {alone, askedBearing, FIGHT_S, FPS, momentsOf, pathOf, SEEN_LEAST, seenShare, shotsOf} from "./plan.mjs";
+import {alone, askedBearing, FIGHT_S, FPS, momentsOf, pathOf, SEEN_LEAST, liftOf, seenShare, shotsOf} from "./plan.mjs";
 
 /** A night's act reads as by moonlight: the camera's exposure and fill, over the replay's own (the hour and the world stay). */
 const NIGHT_GAIN = 1.7;
 const SETTLE = 30;
+/** A film's mean light (0 to 255), a look every fifth of a second. */
+function lightOf(file) {
+    const told = execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-i", file, "-vf", "fps=5,scale=54:96,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 1 << 26});
+    return told.length ? told.reduce((sum, n) => sum + n, 0) / told.length : 255;
+}
 const SMALL = {width: 270, height: 480};
 const slim = (cast) => Object.fromEntries(cast.map((c) => [c.id, {x: c.x, y: c.y, z: c.z, yaw: c.yaw, length: c.length, height: c.height, act: c.act, shown: c.shown, hidden: c.hidden}]));
 
@@ -85,19 +90,20 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 const whole = look();
                 return Object.fromEntries(ids.map((id) => {
                     // (Its body's meshes: those that hold an instance where it was last drawn.)
-                    const m = [...entries].find((e) => e.animal.id === id)?.drawn?.m;
+                    // (One that dies is in the scene twice: as it lived, no longer drawn, and as it falls.)
+                    const drawn = [...entries].filter((e) => e.animal.id === id && e.drawn?.m).map((e) => e.drawn.m);
                     const meshes = [];
-                    if (m) window.__arkDebug.scene.traverse((o) => {
+                    if (drawn.length) window.__arkDebug.scene.traverse((o) => {
                         if (!o.isInstancedMesh || !o.visible) return;
                         const a = o.instanceMatrix.array;
-                        for (let k = 0; k < o.count; k++) if (Math.abs(a[k * 16 + 12] - m[12]) + Math.abs(a[k * 16 + 13] - m[13]) + Math.abs(a[k * 16 + 14] - m[14]) < 0.002) { meshes.push(o); return; }
+                        for (let k = 0; k < o.count; k++) for (const m of drawn) if (Math.abs(a[k * 16 + 12] - m[12]) + Math.abs(a[k * 16 + 13] - m[13]) + Math.abs(a[k * 16 + 14] - m[14]) < 0.002) { meshes.push(o); return; }
                     });
                     if (!meshes.length) return [id, null];
                     for (const o of meshes) Object.defineProperty(o, "visible", {configurable: true, get: () => false, set: () => undefined});
                     let bare;
                     try { bare = look(); } finally { for (const o of meshes) { delete o.visible; o.visible = true; } }
                     let n = 0;
-                    for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - bare[i]) + Math.abs(whole[i + 1] - bare[i + 1]) + Math.abs(whole[i + 2] - bare[i + 2]) > 36) n++;
+                    for (let i = 0; i < whole.length; i += 4) if (Math.abs(whole[i] - bare[i]) + Math.abs(whole[i + 1] - bare[i + 1]) + Math.abs(whole[i + 2] - bare[i + 2]) > Math.max(4, Math.min(36, (whole[i] + whole[i + 1] + whole[i + 2] + bare[i] + bare[i + 1] + bare[i + 2]) * 0.1))) n++;  // (Against how dark it is there: a bird at night differs by little.)
                     return [id, +(n / (108 * 192)).toFixed(4)];
                 }));
             };
@@ -197,7 +203,8 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
     await begin(size);
     now = 0;
     const silent = path.join(out, `${event}.silent.mp4`);
-    const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", silent]);
+    const raw = path.join(out, `${event}.raw.mp4`);
+    const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", raw]);
     const finished = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
     let count = 0, poster = null;
     const checks = [];
@@ -220,6 +227,10 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 const off = {x: 0, y: 0, z: 0};
                 const here = R.cast().filter((c) => who.includes(c.id) && c.x !== null && was[c.id] && was[c.id].x !== null);
                 for (const k of ["x", "y", "z"]) if (here.length) off[k] = here.reduce((sum, c) => sum + c[k] - was[c.id][k], 0) / here.length;
+                // (A quick small one is a picture further on by the time it is drawn: led by how fast it strays.)
+                const last = first ? null : window.__off;
+                window.__off = {...off};
+                if (last && Math.hypot(off.x - last.x, off.y - last.y, off.z - last.z) > v.distance * 0.05) for (const k of ["x", "y", "z"]) off[k] += off[k] - last[k];
                 const d = first ? null : window.__drift;
                 const far = d && Math.hypot(off.x - d.x, off.y - d.y, off.z - d.z) > v.distance * 0.2;
                 window.__drift = !d || far ? off : {x: d.x + (off.x - d.x) * 0.25, y: d.y + (off.y - d.y) * 0.25, z: d.z + (off.z - d.z) * 0.25};
@@ -234,7 +245,8 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 const mine = cast.filter((c) => who.includes(c.id) && c.x !== null);
                 R.garden(eye(p), mine.map((c) => ({x: c.x, y: c.y, z: c.z})), Math.max(...mine.map((c) => c.length ?? 0.1), 0.02) * 0.6, 0.05);
                 const f = part ? window.__step(0.93, part) : window.__step(0);
-                return {image: f.image, polar: p, drift: window.__drift, cast: R.cast().map((c) => ({id: c.id, act: c.act, screen: c.screen, shown: c.shown}))};
+                return {image: f.image, polar: p, drift: window.__drift,
+                    cast: R.cast().map((c) => ({id: c.id, act: c.act, screen: c.screen, shown: c.shown}))};
             }, [v, shot.who, was, i === -early || i === 0, i < 0 ? 0 : part]);
             if (i < 0) continue;
             const jpg = Buffer.from(r.image.slice(r.image.indexOf(",") + 1), "base64");
@@ -248,11 +260,17 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
     }
     enc.stdin.end();
     await finished;
+    // (A dark one is lifted until its animals read, a deep shade as a night; the light of the hour stays, only fainter.)
+    const light = lightOf(raw);
+    const lift = liftOf(light);
+    const grade = lift > 1.03 ? `eq=gamma=${lift.toFixed(2)}:saturation=${(1 + (lift - 1) * 0.25).toFixed(2)}` : "null";
+    execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-an", "-vf", grade, "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", silent]);
+    rmSync(raw);
     writeFileSync(path.join(out, `${event}.poster.png.tmp`), poster);
-    execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "mjpeg", "-i", path.join(out, `${event}.poster.png.tmp`), "-vf", "scale=720:-2", "-q:v", "5", path.join(out, `${event}.jpg`)]);
+    execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "mjpeg", "-i", path.join(out, `${event}.poster.png.tmp`), "-vf", `${grade},scale=720:-2`, "-q:v", "5", path.join(out, `${event}.jpg`)]);
     rmSync(path.join(out, `${event}.poster.png.tmp`));
     const seen = seenShare(checks);
-    const account = {ok: seen >= SEEN_LEAST, ...(seen >= SEEN_LEAST ? {} : {why: "not_seen"}), seen: +seen.toFixed(2), event: String(event), kind: play.kind, cast: prepared.cast.map((c) => ({role: c.role, slug: c.slug, name: c.name, zone: c.zone})), moments, shots: shots.map(({name, from, to, pick}) => ({name, from, to, pick})), seconds: +(count / FPS).toFixed(2), took: Math.round((Date.now() - started) / 1000), checks};
+    const account = {ok: seen >= SEEN_LEAST, ...(seen >= SEEN_LEAST ? {} : {why: "not_seen"}), seen: +seen.toFixed(2), light: Math.round(light), lift: +lift.toFixed(2), event: String(event), kind: play.kind, cast: prepared.cast.map((c) => ({role: c.role, slug: c.slug, name: c.name, zone: c.zone})), moments, shots: shots.map(({name, from, to, pick}) => ({name, from, to, pick})), seconds: +(count / FPS).toFixed(2), took: Math.round((Date.now() - started) / 1000), checks};
     return {...account, silent, victimSlug: prepared.cast.find((c) => c.id === play.victim)?.slug};
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {fit, momentsOf, pathOf, SEEN_LEAST, seenShare, shotsOf} from "../../scripts/ark-death-films/plan.mjs";
+import {fit, liftOf, momentsOf, pathOf, SEEN_LEAST, seenShare, shotsOf} from "../../scripts/ark-death-films/plan.mjs";
 import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
 import {survivalReplayRows} from "@/lib/survival-replay";
@@ -78,4 +78,10 @@ test("a death of unknown cause is never told as old age on the moment's page", (
     }
     assert.match(words(false, "en"), old);
     assert.match(words(true, "en"), /not known|unknown/i);
+});
+
+test("a dark film is lifted, a light one left as it is", () => {
+    assert.equal(liftOf(120), 1);
+    assert.ok(liftOf(40) > 1.2 && liftOf(40) < 1.6);
+    assert.equal(liftOf(2), 2);
 });

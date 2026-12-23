@@ -250,6 +250,13 @@ function overPath(shot, frames, azimuth, polar) {
     });
 }
 
+/** How much a film of this mean light (0 to 255) is lifted (a gamma): none from LIGHT_LEAST up, at most to twice. */
+export const LIGHT_LEAST = 62;
+export function liftOf(light) {
+    if (!(light < LIGHT_LEAST)) return 1;
+    return Math.min(Math.log(Math.max(light, 1) / 255) / Math.log(LIGHT_LEAST / 255), 2);
+}
+
 /** An empty picture is not a film: at least this share of the looks must have the shot's animals in the frame. */
 export const SEEN_LEAST = 0.85;
 /** The least part of the picture an animal must fill to count as seen (a toad under the grass filled none of it). */
