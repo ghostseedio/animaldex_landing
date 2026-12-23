@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fit, momentsOf, pathOf, SEEN_LEAST, seenShare, shotsOf} from "../../scripts/ark-death-films/plan.mjs";
+import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
+import {arkReplayText} from "@/ark-scene/replay/text";
+import {survivalReplayRows} from "@/lib/survival-replay";
 import {deathEventKind, inOrder, lastEventOf, newestEach} from "../../scripts/ark-death-films/queue.mjs";
 import {castVoyage, filmPlay} from "../../scripts/ark-death-films/record.mjs";
 
@@ -52,6 +55,7 @@ test("the queue: asked for first, then the newest, each once; a quarrel counts o
     assert.deepEqual(lastEventOf({kind: "meal", encounter: {}, animal_id: "a", other_animal_id: "b"}), ["a"]);
     assert.deepEqual(newestEach([{id: 1, w: "a"}, {id: 7, w: "a"}, {id: 3, w: "b"}], (x: {w: string}) => [x.w]).map((x: {id: number}) => x.id), [7, 3]);
     assert.equal(deathEventKind("died_old", null), "death_old");
+    assert.equal(deathEventKind("died_unknown", null), "death_old", "the engine's row of both, told apart by its `unknown`");
     assert.equal(deathEventKind("recovering", "eaten"), "eaten");
 });
 
@@ -59,4 +63,19 @@ test("a film with nobody in the picture is not one", () => {
     assert.ok(seenShare([{cast: [["run", true, 0, 0.1, 0.4]]}, {cast: [["lie", true, 0, 0, 0.4]]}]) >= SEEN_LEAST);
     assert.ok(seenShare([{cast: [["run", true, 0, 0.1, 0.4]]}, {cast: [["glide", true, 0, 3.2, 0.4]]}]) < SEEN_LEAST);
     assert.equal(seenShare([]), 0);
+});
+
+test("a death of unknown cause is never told as old age on the moment's page", () => {
+    const hen = {id: "a", name: "Hen", model_slug: "chicken", zone: "farm"};
+    const words = (unknown: boolean, language: string) => {
+        const rows = survivalReplayRows([{id: 3, kind: "death_old", at: "2026-12-23T06:00:00Z", animal: hen, ...(unknown ? {unknown: true} : {})}], "3");
+        return JSON.stringify(arkReplayText(planArkEventReplay("3", rows as never, null, {now: Date.parse("2026-12-23T07:00:00Z")}), null, language));
+    };
+    const old = /old age|usia tua|karena tua/i;
+    for (const language of ["en", "id"]) {
+        assert.doesNotMatch(words(true, language), old, language);
+        assert.notEqual(words(true, language), words(false, language), language);
+    }
+    assert.match(words(false, "en"), old);
+    assert.match(words(true, "en"), /not known|unknown/i);
 });

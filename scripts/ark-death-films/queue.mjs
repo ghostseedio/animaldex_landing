@@ -13,7 +13,7 @@ export function lastEventOf(e) {
 /** The kind of the event that ended an animal, by its status (a recovering one: by what it recovers from); null: any. */
 export function deathEventKind(status, recoverCause) {
     const cause = status === "recovering" ? recoverCause : status;
-    return {died_old: "death_old", eaten: "eaten", starved: "starved", swatted: "swatted"}[cause] ?? null;
+    return {died_old: "death_old", died_unknown: "death_old", eaten: "eaten", starved: "starved", swatted: "swatted"}[cause] ?? null;
 }
 
 /** Each animal's newest event (`who`: the animals an event is about). */
