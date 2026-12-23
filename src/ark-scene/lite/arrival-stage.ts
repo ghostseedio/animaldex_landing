@@ -48,6 +48,12 @@ export type LiteStageOptions = {
     told: (state: LiteStageState) => void;
     /** First Story stage 1: the stage for an order (no way in: it stands there, and does what this says now). */
     act?: () => LiteActNow | null;
+    /**
+     * FIRST-MINUTES (the owner, 2026-12-23): the first meeting with a person's animal, over the whole screen: the camera low,
+     * at its eyes, it comes toward us and stops looking our way, a picture of its own part of the Ark (`place`, taken in the
+     * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it.
+     */
+    meet?: {place: string | null; horizon?: number};
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
     placed?: (at: {top: number; bottom: number; feet: number} | null) => void;
 };
@@ -232,7 +238,16 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
     return texture;
 }
 
+/** The Ark's own places, by zone, as the first meeting shows them behind the animal (`scripts/first-minutes/places.mjs`). */
+export const meetPlace = (zone: string): string => `/ark/assets/meet/v1/${zone}.webp`;
+/** Where the first meeting's camera, level at the animal's eyes, sees the horizon (of the part the app leaves clear). */
+const MEET_HORIZON = 0.5;
+
 const CSS = `
+.arkl-stage.meet{position:fixed;inset:0;z-index:40;margin:0;height:0;transition:none}
+.arkl-stage.meet.on{height:100%;margin:0}
+.arkl-stage .place{position:absolute;max-width:none;object-fit:cover}
+.arkl-stage.meet .nm,.arkl-stage.meet .calm{display:none}
 .arkl-stage{position:relative;overflow:hidden;height:0;margin:calc(-16px - env(safe-area-inset-top,0px) - var(--ark-inset-top,0px)) -16px 0;transition:height .4s cubic-bezier(.2,.8,.2,1),margin-bottom .4s}
 .arkl-stage.on{height:var(--arkl-stage-h,300px);margin-bottom:18px}
 .arkl-stage canvas{position:absolute;left:0;top:0;width:100%;display:block;opacity:0;transition:opacity .35s}
@@ -269,6 +284,15 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     label.className = "nm";
     label.textContent = options.name;
     stage.append(css, canvas, label);
+    /** Its place: behind it, its horizon at the camera's own height. */
+    const place0 = options.meet?.place ? document.createElement("img") : null;
+    if (place0 && options.meet?.place) {
+        stage.classList.add("meet");
+        place0.className = "place";
+        place0.alt = "";
+        place0.src = options.meet.place;
+        stage.prepend(place0);
+    } else if (options.meet) stage.classList.add("meet");
     const palette = ZONE_PALETTES[animal.zone as keyof typeof ZONE_PALETTES] ?? ZONE_PALETTES.farm_garden;
     const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
     const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
@@ -281,13 +305,28 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     const measure = (): boolean => {
         const was = [width, above, height].join();
         width = Math.max(Math.min(window.innerWidth || window.screen.width, 544), 240);
-        ({top: above, clear: height} = liteStageHeight(window.innerHeight || window.screen.height, topCover(), options.covered?.() ?? 0));
-        whole = above + height;
+        const tallest = window.innerHeight || window.screen.height;
+        if (options.meet) {
+            above = 0;
+            height = Math.round(Math.max(tallest - (options.covered?.() ?? 0), tallest * 0.45));
+            whole = tallest;
+        } else {
+            ({top: above, clear: height} = liteStageHeight(tallest, topCover(), options.covered?.() ?? 0));
+            whole = above + height;
+        }
         return [width, above, height].join() !== was;
     };
     const spread = () => {
         stage.style.setProperty("--arkl-stage-h", `${whole}px`);
         canvas.style.height = `${whole}px`;
+        if (place0) {
+            // (Large enough to fill the screen above and below the line the camera sees the horizon on.)
+            const line = height * MEET_HORIZON;
+            const own = options.meet?.horizon ?? 0.5;
+            const shape = place0.naturalWidth && place0.naturalHeight ? place0.naturalWidth / place0.naturalHeight : 0.46;
+            const tall0 = Math.max(line / own, (whole - line) / (1 - own), width / shape);
+            Object.assign(place0.style, {height: `${tall0}px`, width: `${tall0 * shape}px`, top: `${line - tall0 * own}px`, left: `${(width - tall0 * shape) / 2}px`});
+        }
         stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
         if (calm) calm.style.top = `${Math.round(above + height * 0.5)}px`;
     };
@@ -355,7 +394,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         void compiling.then(() => run.forEach((one) => one()));
         tell("none");
     };
-    if (options.reducedMotion || animal.placeholder || profile.move === "sessile") {
+    if ((options.reducedMotion && !options.meet) || animal.placeholder || profile.move === "sessile") {
         end();
         return end;
     }
@@ -449,7 +488,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
         const camera = new PerspectiveCamera(26, 1, 0.05, 60);
         const tanV = Math.tan((camera.fov * Math.PI) / 360);
-        const heading = -0.95; // from the left, a little toward the camera
+        const heading = options.meet ? -0.52 : -0.95; // from the left, a little toward the camera; the first meeting: to us
         const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
         const flies = Boolean(useRig && rigFlies(useRig) && (profile.move === "fly" || profile.moves.includes("fly")));
         // (Sky over one that comes down out of it.)
@@ -462,12 +501,22 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             const aspect = width / height;
             framed = [width, above, height].join();
             camera.aspect = aspect;
-            if (above) camera.setViewOffset(width, height, 0, -above, width, whole);
+            if (above || whole !== height) camera.setViewOffset(width, height, 0, -above, width, whole);
             else camera.clearViewOffset();
             camera.updateProjectionMatrix();
             // (Under an order it is drawn closer: what it does has to read on a phone.)
             const [fill, up] = options.act ? [0.68, flies ? 0.46 : 0.64] : [0.5, flies ? 0.38 : 0.52];
             far = Math.max(across / (2 * tanV * aspect * fill), tall / (2 * tanV * up)) + long / 2;
+            if (options.meet) {
+                // Level, at its eyes: near the ground for a hedgehog, high for a horse; a flyer a little below where it hovers.
+                far = Math.max(across / (2 * tanV * aspect * 0.74), tall / (2 * tanV * (flies ? 0.42 : 0.56))) + long / 2;
+                const eyes = box.min.y + tall * (water ? 0.5 : 0.62);
+                camera.position.set(0, eyes, far);
+                camera.lookAt(0, eyes, 0);
+                camera.updateMatrixWorld();
+                out = (tanV * aspect * (far + long) + across * 0.6) / Math.abs(way.x);
+                return;
+            }
             camera.position.set(0, middle + far * (water ? 0.06 : 0.17), far);
             camera.lookAt(0, middle + tall * (water ? 0 : 0.06), 0);
             camera.updateMatrixWorld();
@@ -476,7 +525,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         measure();
         frameUp();
-        const wayIn = () => (options.act ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
+        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
         let plan = wayIn();
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
@@ -518,7 +567,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             shade.rotation.x = -Math.PI / 2;
             shade.position.y = floor.position.y + 0.002;
             shade.receiveShadow = true;
-            scene.add(floor);
+            // (Over its place's own ground, only its shadow.)
+            if (!options.meet?.place) scene.add(floor);
             if (!water) scene.add(shade);
             undo.push(() => {
                 texture.dispose();

@@ -105,7 +105,7 @@ export type ArkLiteHandle = {
      * Lane ARRIVAL-SCENE: a person's new animal comes in on a small stage at the top (`arrival-stage.ts`), when it can be
      * drawn soon enough; else nothing changes. `visible`: the host shows the page now; `told`: it has started, or it will not play.
      */
-    arrive: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; told: (state: "started" | "none") => void}) => void;
+    arrive: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; meet?: boolean; told: (state: "started" | "none") => void}) => void;
     dispose: () => void;
 };
 
@@ -975,10 +975,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 };
             }, () => undefined);
         },
-        arrive: ({animal, name, modelBase, reducedMotion, visible, covered, told}) => {
+        arrive: ({animal, name, modelBase, reducedMotion, visible, covered, meet, told}) => {
             clearStage();
             const ask = stageAsk;
-            void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage}) => {
+            void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
                 if (disposed || ask !== stageAsk) {
                     told("none");
                     return;
@@ -990,6 +990,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     modelBase,
                     reducedMotion,
                     covered,
+                    meet: meet ? {place: meetPlace(animal.zone)} : undefined,
                     visible: () => shown && visible() && document.visibilityState === "visible",
                     busy: () => scroll.scrollTop > 40 || openKind !== null || root.querySelector("dialog,[role=dialog]") !== null,
                     open: (element) => {
