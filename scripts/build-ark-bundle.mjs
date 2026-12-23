@@ -65,6 +65,8 @@ const embedShims = {
     name: "ark-embed-shims",
     setup(pluginBuild) {
         pluginBuild.onResolve({filter: /^@\/app\/\[locale\]\/_components\/link$/}, () => ({path: path.join(root, "src/ark-scene/embed-ui/link-shim.tsx")}));
+        // (Some of the card's parts take Next's own Link: the same plain anchor. Next's reads `process.env` in the browser.)
+        pluginBuild.onResolve({filter: /^next\/link$/}, () => ({path: path.join(root, "src/ark-scene/embed-ui/link-shim.tsx")}));
         pluginBuild.onResolve({filter: /^next\/navigation$/}, () => ({path: path.join(root, "src/ark-scene/embed-ui/navigation-shim.ts")}));
     }
 };
@@ -110,8 +112,11 @@ function bundleOptions(bundle, version, write) {
             "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(version),
             // (WEBGPU: which renderer the bundle draws with, `gpu/ports.ts` gpuNodes(); the WebGL code paths fold away.)
             "process.env.ARK_GPU": JSON.stringify(bundle.gpu ?? "webgl"),
-            // (The UI bundle's site helpers: a Supabase URL Next would inline; unset, they use their own public default.)
+            // (No analytics tag on the apps' pages.)
+            "process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID": "undefined",
+            "process.env.GOOGLE_ANALYTICS_ID": "undefined",
             ...(bundle.lazyData ? lazyDefines : {}),
+            // (The UI bundle's site helpers: a Supabase URL Next would inline; unset, they use their own public default.)
             ...(bundle.ui ? {"process.env.NEXT_PUBLIC_SUPABASE_URL": "undefined", "process.env.SUPABASE_URL": "undefined"} : {})
         },
         legalComments: "none",
@@ -168,6 +173,14 @@ const results = await Promise.all(bundles.map((bundle) => build(bundleOptions(bu
 results.forEach((result, i) => {
     const bytes = Object.values(result.metafile.outputs).reduce((sum, output) => sum + output.bytes, 0);
     console.log(`public/ark/${bundles[i].out}: ${(bytes / 1024).toFixed(0)} KB`);
+    // The apps' page has no `process`: one left in a script throws there ("process is not defined", 12-24).
+    {
+        const left = [...new Set(readFileSync(path.join(root, "public/ark", bundles[i].out), "utf8").match(/\bprocess\.env\.\w+/g) ?? [])];
+        if (left.length) {
+            console.error(`build-ark-bundle: ${bundles[i].out} reads ${left.join(", ")} in the browser: shim the module or define it`);
+            process.exit(1);
+        }
+    }
     if (bundles[i].replay && bytes > REPLAY_BUNDLE_MAX) {
         console.error(`build-ark-bundle: ${bundles[i].out} is ${bytes} bytes, over its ${REPLAY_BUNDLE_MAX}: something of the scene was packed into it`);
         process.exit(1);
