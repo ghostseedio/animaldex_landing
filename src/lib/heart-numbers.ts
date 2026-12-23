@@ -3,7 +3,12 @@
  * change at launch, so no text has them written in. The words carry `{credits}` and `{max}`; until the server has said,
  * the sentence drops the number rather than guess one.
  */
-import {fillWords, type CompanionWords} from "@/lib/companion-bond";
+// Types only: the Ark page imports this, and the companion words must not ride along (ark-page-weight.test.ts).
+import type {CompanionWords} from "@/lib/companion-bond";
+
+function fillWords(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+}
 
 export type HeartNumbers = {credits: number | null; max: number | null};
 
