@@ -516,7 +516,7 @@ import type {BiteSpot} from "@/ark-scene/subdue";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
-import {ContinuityCounter, continuityHeight, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
+import {ContinuityCounter, continuityHeight, continuityStep, continuityTakenOver, faceGap, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {releaseFlight} from "@/ark-scene/positions/release-flight";
 import {planRunning} from "@/ark-scene/plan-hold";
@@ -973,6 +973,8 @@ type Entry = {
     continuity?: (ContinuityState & {level?: unknown; trip?: unknown; path?: string; wx?: number; wz?: number; px?: number; pz?: number; air?: number}) | null;
     /** LOCATION: the guard on where it is drawn in the end, after the fits that follow the pose (`continuity.ts`). */
     continuityLate?: ContinuityState | null;
+    /** The guard's turn off its pose's heading as it walks a gap (rad), and when it was last stepped (s): `faceGap`. */
+    gapFace?: {off: number; at: number};
     /** SURFACES: how far under the ground its pose is this frame (m; Infinity in the water): `groundFloor`. */
     poseDepth?: number;
     /** LOCATION (round 2): half its drawn height as its middle has it now (eased across a level's swap). */
@@ -8240,10 +8242,18 @@ const walkOf = (slug: string): number => {
         continuity.frames++;
         if (step.caught || step.closing) continuity.note(now, entry.animal.id, slug, step, cause, entry.length);
         const dx = step.x - rx, dy = step.y - ry, dz = step.z - rz;
-        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6) return where;
+        // (Turned to the way it walks the gap and back at its legs' pace: `faceGap`. Not on screen: at once.)
+        const face = step.yaw !== null && !wet ? Math.atan2(Math.sin(step.yaw - where.yaw), Math.cos(step.yaw - where.yaw)) : null;
+        const faced = entry.gapFace;
+        if (faced || face !== null) {
+            const off = faced && kept.seen ? faceGap(faced.off, face, entry.length, now - faced.at) : kept.seen ? faceGap(0, face, entry.length, 1 / 60) : (face ?? 0);
+            entry.gapFace = off === 0 && face === null ? undefined : {off, at: now};
+        }
+        const turned = entry.gapFace?.off ?? 0;
+        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6 && turned === 0) return where;
         const out: Pose = {...where, x: where.x + dx, z: where.z + dz, base: wet ? where.base : where.base + dy};
         if (surface) out.surface = {...surface, x: surface.x + dx, y: surface.y + dy, z: surface.z + dz};
-        if (step.yaw !== null && !wet) out.yaw = step.yaw;
+        if (turned !== 0 && !wet) out.yaw = where.yaw + turned;
         return out;
     };
 
@@ -8346,7 +8356,13 @@ const walkOf = (slug: string): number => {
     const steerHolds = new WeakMap<Entry, {hold: SteerHold; full: Pose}>();
     /** At the press (its own or a watched player's): held in its pose of its own if it was at rest or busy in place. */
     const holdAtPress = (entry: Entry, at: {aloft?: boolean} | null) => {
-        const full = wildPoses.get(entry);
+        const wild = wildPoses.get(entry);
+        // (As it is drawn, the guard's gap and its facing with it, not as its day has it; that gap is over: `continuityTakenOver`.)
+        const gap = entry.continuity;
+        const full = wild && gap && entry.middle && !wild.surface && !wild.water && !wild.edge && !wild.afloat ? {...wild, x: wild.x + gap.ox, z: wild.z + gap.oz, base: wild.base + gap.oy, yaw: wild.yaw + (entry.gapFace?.off ?? 0)} : wild;
+        continuityTakenOver(entry.continuity);
+        continuityTakenOver(entry.continuityLate);
+        entry.gapFace = undefined;
         const clipNow = entry.rig && entry.rigOn ? entry.rig.now.name : null;
         // (Development A/B: `window.__arkSteerHoldOff = true` lets it get up at the press, as before.)
         const off = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkSteerHoldOff?: boolean}).__arkSteerHoldOff);

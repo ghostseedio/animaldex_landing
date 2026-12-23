@@ -196,6 +196,32 @@ export function continuityStep(state: ContinuityState | null, rx: number, ry: nu
     return answer(state, x, y, z, caught, gap < 1e-4 ? null : walking || yaw !== null ? "walk" : "ease", yaw);
 }
 
+/**
+ * Another takes its body over (a player's press, an order): it starts from exactly where it is drawn, so the gap still being
+ * closed is over. (Left open, the guard walked an ordered animal's old gap through its order, facing that way: a meerkat
+ * told to spin flipped half way round and back first.) Its next pose is judged from where it was drawn, as ever.
+ */
+export function continuityTakenOver(state: ContinuityState | null | undefined): void {
+    if (!state) return;
+    state.ox = state.oy = state.oz = state.vx = state.vy = state.vz = 0;
+    state.walking = false;
+}
+
+/** The least the guard's heading turns by (rad/s), and the most: about what legs step round (`order-plans.ts` spinRate). */
+const FACE_LEAST = 1;
+const FACE_MOST = 3.5;
+
+/**
+ * The turn from its pose's heading to the way it walks a gap (`want`, rad; null: none), a frame on from `from`: at a rate
+ * its legs step round (by its length, m), never a snap (it faced its gap and back within a frame).
+ */
+export function faceGap(from: number, want: number | null, length: number, dt: number): number {
+    const go = Math.atan2(Math.sin((want ?? 0) - from), Math.cos((want ?? 0) - from));
+    const most = Math.min(Math.max(3.4 / Math.sqrt(Math.max(length, 0.01)), FACE_LEAST), FACE_MOST) * Math.min(Math.max(dt, 0), 0.1);
+    const next = Math.abs(go) <= most ? (want ?? 0) : from + Math.sign(go) * most;
+    return Math.atan2(Math.sin(next), Math.cos(next));
+}
+
 /** The guard's counts (dev: `__arkDebug.continuity()`): every leap caught, by size and by what the frame was doing. */
 export class ContinuityCounter {
     caught = 0;

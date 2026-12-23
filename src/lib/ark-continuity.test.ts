@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {continuityLimit, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
+import {continuityLimit, continuityStep, continuityTakenOver, faceGap, type ContinuityState} from "@/ark-scene/continuity";
 
 const DONKEY = {top: 13, walk: 1.2, length: 2};
 const DT = 1 / 60;
@@ -68,4 +68,42 @@ test("LOCATION guard: not on screen the frame before, it is where its pose is (n
     const out = continuityStep(state, 50, 0, 0, DT, DONKEY);
     assert.equal(out.step.x, 50);
     assert.equal(out.step.caught, 0);
+});
+
+test("taken over by a press or an order: the gap is over, drawn on from where it was, facing as it was", () => {
+    // Walking a gap of 3 m back to its place, then taken over where it is drawn.
+    let s = continuityStep(null, 0, 0, 0, 0, {top: 6, walk: 1, length: 0.5}).state;
+    s.seen = true;
+    s = continuityStep(s, 3, 0, 0, 1 / 60, {top: 6, walk: 1, length: 0.5}).state;
+    s.seen = true;
+    assert.ok(s.walking && s.ox < -2);
+    const drawn = s.x;
+    continuityTakenOver(s);
+    for (let i = 2; i < 60; i++) {
+        const {step, state} = continuityStep(s, drawn, 0, 0, i / 60, {top: 6, walk: 1, length: 0.5});
+        assert.equal(step.caught, 0);
+        assert.equal(step.yaw, null, "it does not face an old gap");
+        assert.ok(Math.abs(step.x - drawn) < 1e-9);
+        s = state;
+        s.seen = true;
+    }
+});
+
+test("the guard's facing turns at its legs' pace, there and back, and arrives", () => {
+    for (const length of [0.05, 0.4, 2.4, 6]) {
+        let off = 0;
+        let most = 0;
+        const go = (want: number | null, frames: number) => {
+            for (let i = 0; i < frames; i++) {
+                const next = faceGap(off, want, length, 1 / 60);
+                most = Math.max(most, Math.abs(Math.atan2(Math.sin(next - off), Math.cos(next - off))) * 60);
+                off = next;
+            }
+        };
+        go(3, 240);
+        assert.ok(Math.abs(off - 3) < 1e-9, `${length}: faces its gap`);
+        go(null, 240);
+        assert.equal(off, 0, `${length}: back to its own heading`);
+        assert.ok(most <= 3.5 + 1e-6 && most >= 1, `${length}: ${most} rad/s`);
+    }
 });
