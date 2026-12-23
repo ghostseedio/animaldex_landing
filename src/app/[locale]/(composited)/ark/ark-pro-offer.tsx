@@ -56,7 +56,8 @@ export default function ArkProOffer({reason, locale, words: given, onClose, clas
     }, [pro, reason]);
     // Once Pro no longer covers upkeep, there is nothing to offer for it.
     const upkeepCharged = useSurvivalOn(reason === "upkeep_export", "proUpkeep");
-    if (pro === true || upkeepCharged) return null;
+    if (pro === true) return null;
+    if (upkeepCharged) return null;
     return (
         <div data-testid="ark-pro-offer" data-reason={reason} className={`pointer-events-auto flex w-full max-w-md items-center gap-3 border border-white/10 bg-[#141414] px-3 py-2.5 text-white shadow-2xl ${className}`}>
             <p className="min-w-0 flex-1 text-[13px] leading-snug">{words[reason]}</p>
