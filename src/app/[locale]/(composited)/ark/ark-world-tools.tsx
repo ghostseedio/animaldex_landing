@@ -153,7 +153,7 @@ function IslandSwitch({islands, locale}: {islands: NonNullable<Props["islands"]>
                     <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] shrink-0 md:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
                         <path d={id === "wild" ? "M10 2.5l5.5 11h-11zM10 13.5v4" : "M3 9.5l7-6 7 6M5 8v9h10V8M8.5 17v-5h3v5"} />
                     </svg>
-                    <span className={`truncate md:inline ${islands.island === id ? "" : "hidden"}`}>{islands.names[id]}</span>
+                    <span className={`ark-island-name truncate md:inline ${islands.island === id ? "" : "hidden"}`}>{islands.names[id]}</span>
                     <span className="ark-island-count shrink-0 font-semibold tabular-nums opacity-70">{islands.counts[id].toLocaleString(locale)}</span>
                 </button>
             ))}
