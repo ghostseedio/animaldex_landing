@@ -691,6 +691,8 @@ window.AnimalDexArkStart = function () {
         tell({type: "ark:talk", speciesSlug: animal.model_slug, animalId: animal.id});
         return true;
       },
+      // Survival (`?survival=1`, sent by an app for a person with `survival_flow` on): the watched animal's own lines.
+      survival: params.get("survival") === "1",
       // "Latest on the Ark": the server's record, read every 30 s while shown (its own feed; no floating log over it).
       eventsUrl: fixtureAsked || feedOn ? null : "/api/ark/events",
       // The ripple (C34-ARKLITE): pick an animal, its lesson and what it touched this week, from the record.

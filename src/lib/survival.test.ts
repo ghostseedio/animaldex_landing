@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {decodeSurvivalCard, survivalBoarding, survivalDaysUntil, survivalStepsDone} from "@/lib/survival";
+import {arkLiteFeedOf, arkLiteFeedWho} from "@/lib/ark-lite-feed";
 import {survivalReplayEventId, survivalReplayHref} from "@/lib/survival-replay";
 import {survivalWords} from "@/lib/survival-words";
 
@@ -56,4 +57,11 @@ test("an eaten animal is replayed by the meal that ate it; other rows by themsel
     assert.equal(survivalReplayEventId(rows, "9"), "9");
     assert.equal(survivalReplayEventId(rows, "404"), "404");
     assert.equal(survivalReplayHref("101", "2026-12-23T06:00:00+07:00"), "/ark/moment/101?at=2026-12-23T06%3A00%3A00%2B07%3A00");
+});
+
+test("Ark Lite: the watched animal's own hunts, escapes and fights are picked out of the record", () => {
+    const who = new Map<string, Set<string>>();
+    arkLiteFeedWho([{id: 1, animal: {id: "fox"}, other: {id: "hen"}}, {id: 2, animal: {id: "cow"}}], who);
+    const entry = (id: string) => ({id, at: "2026-12-23T06:00:00Z", slug: null, item: {} as never});
+    assert.deepEqual(arkLiteFeedOf([entry("1"), entry("event:2"), entry("event:1")], who, "hen").map((line) => line.id), ["1", "event:1"]);
 });

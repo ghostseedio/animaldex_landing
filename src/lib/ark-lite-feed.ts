@@ -34,6 +34,8 @@ export const ARK_LITE_FEED_SEED = 40;
 /** Lines shown folded, and once "Show more" is tapped. */
 export const ARK_LITE_FEED_SHORT = 6;
 export const ARK_LITE_FEED_LONG = 30;
+/** Survival: the watched animal's own lines shown. */
+export const ARK_LITE_MINE_SHORT = 4;
 /** The record is read again this often while the page shows (owner 12-09: real time; the engine steps once a minute). */
 export const ARK_LITE_FEED_POLL_MS = 15_000;
 /** A read's new lines come in one by one, spread over about the engine's minute, never faster or slower than these. */
@@ -127,4 +129,23 @@ export function arkLiteFeedLines(entries: readonly ArkLiteFeedEntry[], limit = A
         lines.push(last);
     }
     return lines;
+}
+
+/**
+ * Survival: which animals each record line is about (`animal`, `other`, `prey` of its row), by the line's id, so the
+ * watched animal's own hunts, escapes and fights can be shown on their own. Adds to `who`.
+ */
+export function arkLiteFeedWho(rows: unknown, who: Map<string, Set<string>>): void {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows as Array<{id?: unknown; animal?: {id?: unknown} | null; other?: {id?: unknown} | null; prey?: {id?: unknown} | null} | null>) {
+        if (!row || (typeof row.id !== "string" && typeof row.id !== "number")) continue;
+        const ids = [row.animal?.id, row.other?.id, row.prey?.id].filter((value): value is string => typeof value === "string" && value !== "");
+        if (!ids.length) continue;
+        for (const key of [String(row.id), `event:${row.id}`]) who.set(key, new Set(ids));
+    }
+}
+
+/** The lines about one animal, newest first (as `entries` are). */
+export function arkLiteFeedOf(entries: readonly ArkLiteFeedEntry[], who: ReadonlyMap<string, ReadonlySet<string>>, animalId: string): ArkLiteFeedEntry[] {
+    return entries.filter((entry) => who.get(entry.id)?.has(animalId));
 }

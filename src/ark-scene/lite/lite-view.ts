@@ -21,11 +21,12 @@ import {decodeArkEvents} from "@/lib/ark-life";
 import {arkLiveLineText} from "@/lib/ark-live-log";
 import {crisisText} from "@/ark-scene/live/crisis-lines";
 import {escapeItems, escapeText} from "@/ark-scene/live/escape-lines";
+import {courtItems, courtText} from "@/ark-scene/live/court-lines";
 import {closeCallText, rescueItems, rescueText} from "@/ark-scene/live/hearts-lines";
 import {broodText} from "@/ark-scene/live/brood-lines";
 import {arkLiveTextOf, arkSeenWordsOf, type ArkLiveWordsIn} from "@/ark-scene/live/controller";
 import {arkSeenStateText, arkSeenStates} from "@/ark-scene/seen/hooks";
-import {ARK_LITE_DRIP_MAX_MS, ARK_LITE_DRIP_MIN_MS, ARK_LITE_DRIP_SPREAD_MS, ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_PENDING_MAX, ARK_LITE_FEED_POLL_MS, ARK_LITE_FEED_SHORT, arkLiteFeedBroods, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed, type ArkLiteFeedEntry} from "@/lib/ark-lite-feed";
+import {ARK_LITE_DRIP_MAX_MS, ARK_LITE_DRIP_MIN_MS, ARK_LITE_DRIP_SPREAD_MS, ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_PENDING_MAX, ARK_LITE_FEED_POLL_MS, ARK_LITE_FEED_SHORT, arkLiteFeedBroods, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed, type ArkLiteFeedEntry, arkLiteFeedOf, arkLiteFeedWho, ARK_LITE_MINE_SHORT} from "@/lib/ark-lite-feed";
 import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type ArkLiteMine, type ArkLiteModel, type ArkLiteViewWords} from "@/lib/ark-lite";
 import {arkAgoText} from "@/lib/ark-loading";
@@ -54,6 +55,8 @@ export type ArkLiteOptions = {
     linkLocale?: string | null;
     /** The Talk pages' "Talk to a {animal}" / "Talk to an {animal}" (the words read's `talkPage`). */
     talk?: {a?: string | null; an?: string | null} | null;
+    /** Survival (`?survival=1`): the picked or watched animal's own hunts, escapes and fights, on top of the record. */
+    survival?: boolean;
     /** The server's record (`/api/ark/events`), or null: the snapshot's arrivals and births only. */
     eventsUrl?: string | null;
     /** A bringer's @handle tapped; true when the host handled it (the link then does not navigate). */
@@ -342,6 +345,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     const feedBox = el("section");
     // The ripple (C34-ARKLITE): its own module, fetched once Lite is up; the box keeps its place across redraws.
     const rippleBox = el("div");
+    const mineBox = el("div");
+    const who = new Map<string, Set<string>>();
+    let mineId: string | null = null;
     let ripple: import("@/ark-scene/lite/ripple-view").ArkRippleHandle | null = null;
     let rippleOn: string | null = null;
     if (options.rippleUrl) {
@@ -360,6 +366,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
 
     function renderFeed() {
         const lines = arkLiteFeedLines(feed, feedLong ? ARK_LITE_FEED_LONG : ARK_LITE_FEED_SHORT);
+        renderMine();
         if (!lines.length) {
             feedBox.replaceChildren();
             return;
@@ -380,7 +387,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             const item = el("li", `arkl-ev${fresh ? " new" : ""}`);
             item.appendChild(icon("i", line.slug, options.iconUrl));
             // (V1: an escape's own words, both animals named, as the 3D log says it; E4: the crisis layer's.)
-            item.appendChild(el("span", "t", broodText(line.item) ?? crisisText(line.item, text) ?? escapeText(line.item, text, locale) ?? rescueText(line.item, text, locale) ?? closeCallText(line.item, text, locale) ?? arkLiveLineText(line.item, text, locale)));
+            item.appendChild(el("span", "t", broodText(line.item) ?? crisisText(line.item, text) ?? sayLine(line.item, text)));
             item.appendChild(el("span", "ago", arkAgoText(line.at, now, locale)));
             list.appendChild(item);
         }
@@ -393,6 +400,33 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         });
         feedBox.replaceChildren(head, list);
         if (arkLiteFeedLines(feed, ARK_LITE_FEED_SHORT + 1).length > ARK_LITE_FEED_SHORT) feedBox.appendChild(toggle);
+    }
+
+    function sayLine(item: ArkLiteFeedEntry["item"], text: ReturnType<typeof liveText>): string {
+        return broodText(item) ?? crisisText(item, text) ?? escapeText(item, text, locale) ?? courtText(item, text, locale) ?? rescueText(item, text, locale) ?? closeCallText(item, text, locale) ?? arkLiveLineText(item, text, locale);
+    }
+
+    /** Survival: what the record says happened to the picked or watched animal, newest first; nothing until there is some. */
+    function renderMine() {
+        const animal = options.survival && mineId ? snapshot?.animals.find((candidate) => candidate.id === mineId) ?? null : null;
+        const lines = animal ? arkLiteFeedLines(arkLiteFeedOf(feed, who, animal.id), ARK_LITE_MINE_SHORT) : [];
+        if (!animal || !lines.length) {
+            mineBox.replaceChildren();
+            return;
+        }
+        const head = el("h2", "arkl-h arkl-feedh");
+        head.appendChild(el("span", undefined, animal.name));
+        const list = el("ul", "arkl-feed");
+        const text = liveText();
+        const now = new Date();
+        for (const line of lines) {
+            const item = el("li", "arkl-ev");
+            item.appendChild(icon("i", line.slug, options.iconUrl));
+            item.appendChild(el("span", "t", sayLine(line.item, text)));
+            item.appendChild(el("span", "ago", arkAgoText(line.at, now, locale)));
+            list.appendChild(item);
+        }
+        mineBox.replaceChildren(head, list);
     }
 
     function addFeed(entries: ArkLiteFeedEntry[]) {
@@ -482,6 +516,14 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 if (rescues.length) {
                     for (const entry of rescues) cursor = Math.max(cursor ?? from, Date.parse(entry.at) || 0);
                     incoming.push(...rescues);
+                }
+                if (options.survival) {
+                    arkLiteFeedWho(rows, who);
+                    // Fights and courtships (the record's `contest` / `courting` rows), words as the 3D log's.
+                    for (const item of courtItems(rows, -Infinity, () => false)) {
+                        const row = rows.find((candidate) => candidate && `event:${String(candidate.id)}` === item.id);
+                        if (row && typeof row.at === "string") incoming.push({id: String(item.id), at: row.at, item, slug: typeof row.animal?.model_slug === "string" ? row.animal.model_slug : null});
+                    }
                 }
                 queueFeed(incoming);
             })
@@ -824,6 +866,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         col.replaceChildren();
         if (stage) col.appendChild(stage);
         col.appendChild(header(model));
+        col.appendChild(mineBox);
         col.appendChild(rippleBox);
         col.appendChild(feedBox);
         if (model.mine.length) {
@@ -856,6 +899,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         },
         select: (animalId) => {
             rippleOn = animalId;
+            mineId = animalId;
+            renderMine();
             ripple?.select(animalId);
         },
         setHearts: (next) => {
@@ -900,6 +945,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             clearStage();
             if (!ask) return;
             const {animal, name, modelBase, reducedMotion, visible, covered, url, placed} = ask;
+            mineId = animal.id;
+            renderMine();
             const at = stageAsk;
             scroll.scrollTop = 0;
             void Promise.all([import("@/ark-scene/lite/arrival-stage"), import("@/ark-scene/lite/order-watch")]).then(([{mountLiteStage}, {startLiteOrder}]) => {
