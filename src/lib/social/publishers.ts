@@ -63,6 +63,31 @@ async function publishYouTube(connection: SocialConnection, request: PublishRequ
     return {externalId: video.id, externalUrl: `https://www.youtube.com/shorts/${video.id}`};
 }
 
+/**
+ * A chosen cover on an uploaded Short: thumbnails.set, only once YouTube has
+ * finished processing (set earlier it may not apply to a Short). Returns why it
+ * was not set, or null. Never throws: the video is already public.
+ */
+export async function setYouTubeCover(connection: SocialConnection, videoId: string, imageUrl: string, intervalMs = 10_000, timeoutMs = 5 * 60_000): Promise<string | null> {
+    const headers = {Authorization: `Bearer ${connection.accessToken}`};
+    try {
+        await poll("YouTube processing", async () => {
+            const body = await readJson(await fetch(`https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=${encodeURIComponent(videoId)}`, {headers}), "YouTube status");
+            const state = body?.items?.[0]?.processingDetails?.processingStatus;
+            if (state === "failed" || state === "terminated") throw new Error(`YouTube processing ${state}`);
+            return state === "succeeded" ? true : null;
+        }, intervalMs, timeoutMs);
+        const image = await fetch(imageUrl, {signal: AbortSignal.timeout(60_000)});
+        if (!image.ok) throw new Error(`Downloading the cover failed (${image.status})`);
+        await readJson(await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`, {
+            method: "POST", headers: {...headers, "Content-Type": "image/jpeg"}, body: new Uint8Array(await image.arrayBuffer())
+        }), "YouTube thumbnail");
+        return null;
+    } catch (error) {
+        return (error instanceof Error ? error.message : String(error)).slice(0, 400);
+    }
+}
+
 const INSTAGRAM_ATTEMPTS = 2;
 
 // ── Instagram: Reels via the Instagram Login content publishing API. Instagram
@@ -76,23 +101,40 @@ async function publishInstagram(connection: SocialConnection, request: PublishRe
     // Instagram fetches and transcodes the file itself and sometimes answers a
     // valid Reel with a bare status "ERROR" (Oct 20 2026: a 21 s 1080x1920 H.264
     // that YouTube, TikTok, Facebook and X all took); a fresh container usually works.
+    const create = async (cover: Record<string, string>) => readJson(await fetch(`${base}/${connection.accountId}/media`, {
+        method: "POST",
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: new URLSearchParams({media_type: "REELS", video_url: request.videoUrl, caption: request.caption.slice(0, 2200), share_to_feed: "true", ...cover, access_token: token}).toString()
+    }), "Instagram container");
+    /** True when ready, else why Instagram gave up on the container. */
+    const processed = (id: string) => poll<true | string>("Instagram processing", async () => {
+        const status = await readJson(await fetch(`${base}/${id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`), "Instagram status");
+        if (status.status_code === "ERROR" || status.status_code === "EXPIRED") return String(status.status ?? status.status_code);
+        return status.status_code === "FINISHED" ? true : null;
+    });
     let container: {id: string} | null = null;
-    for (let attempt = 1; !container; attempt += 1) {
-        const created = await readJson(await fetch(`${base}/${connection.accountId}/media`, {
-            method: "POST",
-            headers: {"Content-Type": "application/x-www-form-urlencoded"},
-            body: new URLSearchParams({media_type: "REELS", video_url: request.videoUrl, caption: request.caption.slice(0, 2200), share_to_feed: "true", access_token: token}).toString()
-        }), "Instagram container");
-        const finished = await poll("Instagram processing", async () => {
-            const status = await readJson(await fetch(`${base}/${created.id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`), "Instagram status");
-            if (status.status_code === "ERROR" || status.status_code === "EXPIRED") {
-                if (attempt < INSTAGRAM_ATTEMPTS) return false;
-                throw new Error(`Instagram could not process the video: ${status.status ?? status.status_code} (after ${attempt} attempts)`);
-            }
-            return status.status_code === "FINISHED" ? true : null;
+    let coverError: string | undefined;
+    // A chosen cover gets one try (cover_url wins over thumb_offset). Nothing is published yet, so a
+    // container refused with it is simply made again without it.
+    const cover = request.options?.cover;
+    if (cover?.imageUrl || cover?.offsetMs !== undefined) {
+        const params: Record<string, string> = cover.imageUrl ? {cover_url: cover.imageUrl} : {thumb_offset: String(cover.offsetMs)};
+        const made = await create(params).catch((error: Error) => {
+            coverError = `Instagram refused the cover: ${error.message.slice(0, 300)}`;
+            return null;
         });
-        if (finished) container = created;
-        else await sleep(30_000);
+        if (made) {
+            const ready = await processed(made.id);
+            if (ready === true) container = made;
+            else coverError = `Instagram could not process the video with this cover: ${ready}`;
+        }
+    }
+    for (let attempt = 1; !container; attempt += 1) {
+        const created = await create({});
+        const ready = await processed(created.id);
+        if (ready === true) container = created;
+        else if (attempt < INSTAGRAM_ATTEMPTS) await sleep(30_000);
+        else throw new Error(`Instagram could not process the video: ${ready} (after ${attempt} attempts)`);
     }
     const published = await readJson(await fetch(`${base}/${connection.accountId}/media_publish`, {
         method: "POST",
@@ -100,7 +142,7 @@ async function publishInstagram(connection: SocialConnection, request: PublishRe
         body: new URLSearchParams({creation_id: container.id, access_token: token}).toString()
     }), "Instagram publish");
     const media = await readJson(await fetch(`${base}/${published.id}?fields=permalink&access_token=${encodeURIComponent(token)}`), "Instagram permalink").catch(() => null);
-    return {externalId: published.id, externalUrl: media?.permalink ?? null};
+    return {externalId: published.id, externalUrl: media?.permalink ?? null, ...(coverError ? {coverError} : {})};
 }
 
 // ── Facebook: Page Reels. Start an upload session, send the bytes to

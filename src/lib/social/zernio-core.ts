@@ -1,5 +1,5 @@
 import {createHmac, timingSafeEqual} from "crypto";
-import {SOCIAL_PLATFORM_LABELS, type SocialPostStatus, type TikTokPostOptions, type ZernioPlatform} from "@/lib/social/types";
+import {SOCIAL_PLATFORM_LABELS, type SocialPostStatus, type SocialCover, type TikTokPostOptions, type ZernioPlatform} from "@/lib/social/types";
 
 // Pure half of the Zernio client: request/response shapes, error mapping, webhook
 // signatures and schedule rules. No fetch and no API key here, so tests can import
@@ -231,6 +231,8 @@ export type PostToTikTokInput = {
     /** IANA zone shown on the post in Zernio (the time itself is absolute). */
     timezone?: string | null;
     options: TikTokPostOptions;
+    /** A chosen cover. Zernio puts the image in as one frame at the start of the video, and falls back to the frame time. */
+    cover?: SocialCover | null;
     /** Zernio's TikTok Creator Inbox upload instead of a direct post. */
     draft?: boolean;
     /** Free-form bookkeeping stored on the Zernio post. */
@@ -255,6 +257,8 @@ export function buildTikTokPostBody(input: PostToTikTokInput, accountId: string)
         // TikTok's legal requirements, confirmed by the poster in the share dialog.
         contentPreviewConfirmed: options.previewConfirmed,
         expressConsentGiven: options.previewConfirmed,
+        ...(input.cover?.offsetMs !== undefined ? {video_cover_timestamp_ms: input.cover.offsetMs} : {}),
+        ...(input.cover?.imageUrl ? {video_cover_image_url: input.cover.imageUrl} : {}),
         ...(input.draft ? {draft: true} : {})
     };
     const scheduled = Boolean(input.scheduledFor);

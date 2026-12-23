@@ -98,7 +98,11 @@ export type ZernioShareInfo = {
  */
 /** syntheticMedia: the video has a realistic AI-generated shot (e.g. a generated hook opener). YouTube gets its
  *  "altered or synthetic content" disclosure (status.containsSyntheticMedia); TikTok's label is tiktok.madeWithAi. */
-export type SocialPostOptions = {tiktok?: TikTokPostOptions; zernio?: ZernioShareInfo; auto?: boolean; content?: string; link?: string | null; format?: string; syntheticMedia?: boolean};
+export type SocialPostOptions = {tiktok?: TikTokPostOptions; zernio?: ZernioShareInfo; auto?: boolean; content?: string; link?: string | null; format?: string; syntheticMedia?: boolean; cover?: SocialCover; coverSet?: boolean; coverError?: string};
+
+/** A chosen cover (src/lib/social/cover.ts): a public JPEG, and/or a frame of the video in ms. After the share,
+ *  the row's options.coverSet says the platform took it, options.coverError why it did not. */
+export type SocialCover = {imageUrl?: string; offsetMs?: number};
 
 export type SocialPostRow = {
     id: string;
@@ -135,6 +139,8 @@ export type PublishRequest = {
 export type PublishResult = {
     externalId: string;
     externalUrl: string | null;
+    /** The post is up but not with the chosen cover. */
+    coverError?: string;
 };
 
 /** One slide of a carousel: a public JPEG the platform can fetch, and the same bytes for platforms that take uploads. */
