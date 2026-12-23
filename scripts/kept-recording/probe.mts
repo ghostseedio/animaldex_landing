@@ -1,0 +1,10 @@
+import {fixture, CAST} from "./fixture";
+import {launchEnclosures, enclosuresIn} from "@/ark-scene/islands/town/areas";
+import {zooEnclosureOf, zooHomeOf} from "@/ark-scene/islands/town/zoo-homes";
+import {arkTwoIslands, arkIslandSnapshot} from "@/lib/ark-islands";
+import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
+const s = fixture();
+const town = arkIslandSnapshot(s, "town").animals;
+console.log(arkTwoIslands(s), town.map((a) => a.model_slug), enclosuresIn(town), zooHomeOf({...CAST.zoo, model_slug: "meerkat", area: "zoo"} as never));
+console.log(launchEnclosures().join(" "));
+const r = placeTownAnimals(town); console.log(r instanceof Map ? [...r] : r);

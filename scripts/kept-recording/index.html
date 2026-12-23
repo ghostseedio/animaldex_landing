@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kept orders, local test</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:600 16px -apple-system,sans-serif}#ark{position:fixed;inset:0}
+.bar{position:fixed;left:0;right:0;z-index:99999;color:#fff;background:rgba(0,0,0,.62);padding:8px 12px}#top{top:0}#bottom{bottom:0;display:flex;gap:12px;align-items:center}
+#clock{font-size:34px;font-variant-numeric:tabular-nums}small{display:block;font-weight:500;opacity:.85;font-size:12px}
+#go{font:700 18px -apple-system,sans-serif;border:0;border-radius:24px;padding:12px 26px;background:#fff;color:#000}#go:disabled{opacity:.45}#go.tapped{background:#ffd34d;opacity:1}</style></head>
+<body><div id="ark"></div><div class="bar" id="top"><span id="who"></span> <span id="decision"></span><small>LOCAL TEST: real Ark scene, real room and judge code, made-up animals and account. No database or engine server.</small></div>
+<div class="bar" id="bottom"><button id="go" disabled>Spin</button><span><span id="clock">0.0 s</span><small id="state">tap to start</small></span></div><script src="./page.js"></script></body></html>
