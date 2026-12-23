@@ -43,6 +43,8 @@ const EN = {
     watch: "Watch what happened",
     watchAgain: "Watch again",
     useHeart: "Use a heart",
+    comesBack: "Comes back by itself tomorrow",
+    comesBackSoon: "Comes back by itself today",
     price: "{n} Credits",
     catchAnother: "Catch another",
     boarding: {
@@ -107,6 +109,8 @@ const ID: SurvivalWords = {
     watch: "Lihat yang terjadi",
     watchAgain: "Tonton lagi",
     useHeart: "Pakai satu hati",
+    comesBack: "Kembali sendiri besok",
+    comesBackSoon: "Kembali sendiri hari ini",
     price: "{n} Kredit",
     catchAnother: "Tangkap lagi",
     boarding: {

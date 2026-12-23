@@ -183,7 +183,11 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                         {words.useHeart} · {revive.freeHearts > 0 ? words.free : fill(words.price, {n: revive.credits})}
                     </button>
                 ) : null}
-                <Link href="/app/capture" className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
+                {revive?.autoAt ? <p className={`${pad} text-center text-sm text-white/70`} data-testid="survival-auto">{new Date(revive.autoAt).toDateString() === new Date().toDateString() ? words.comesBackSoon : words.comesBack}</p> : null}
+                {/* "Catch another" says no to the saved heart first, so it is not spent by itself; the camera opens either way. */}
+                <Link href="/app/capture" onClick={() => {
+                    if (revive?.autoAt) void fetch("/api/survival/let-go", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({captureId})}).catch(() => undefined);
+                }} className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
                 {problemLine}
             </section>
         );
