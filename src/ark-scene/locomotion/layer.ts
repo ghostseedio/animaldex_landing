@@ -165,8 +165,8 @@ export function turningOnClip(animal: LocoAnimal, rig: LocoRig, input: LocoInput
     return on;
 }
 
-/** Whether a clip's feet are planted under it (`plantClipFeet`). */
-const plants = (input: LocoInput) => !input.bakedGaits && input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom));
+/** Whether a clip's feet are planted under it (`plantClipFeet`). Never a rig made upright: its leg bones are no legs (one bends a meerkat's tail). */
+const plants = (rig: LocoRig, input: LocoInput) => !rig.sitting && !input.bakedGaits && input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom));
 
 export const LOCO_FADE_SECONDS = 0.25;
 
@@ -238,7 +238,7 @@ export class LocoLayer {
             if (fromRest) rig.bones.forEach((bone, i) => this.world[i].copy(bone.restWorld));
             else rowToWorld(rig, this.baked, 0, this.world);
             // (On from where the clip's own planting had its feet.)
-            if (driver.instant && plants(input)) plantClipFeet(rig, input, this.world, this.poles);
+            if (driver.instant && plants(rig, input)) plantClipFeet(rig, input, this.world, this.poles);
             gait = driver.pose(rig, input, this.world, held.state);
             // (Behaviours pass, lane B4.) A driver that poses from the rest pose (the legged gaits) knows nothing of the
             // wings: it left them as the rig rests. A v7 bird rests with its wings part open (its clips fold them), so
@@ -249,7 +249,7 @@ export class LocoLayer {
         }
         if (animal.share < 1) {
             rowToWorld(rig, this.baked, 0, this.world2);
-            if (plants(input)) plantClipFeet(rig, input, this.world2, this.poles);
+            if (plants(rig, input)) plantClipFeet(rig, input, this.world2, this.poles);
             skinRow(rig, this.world2, this.rowB, 0);
         }
         const s = driver ? animal.share : 0;
