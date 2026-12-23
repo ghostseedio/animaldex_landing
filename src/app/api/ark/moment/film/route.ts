@@ -13,10 +13,10 @@ const OLDEST_MS = 30 * 86_400_000;
 /**
  * POST {id}: someone opened a moment with no film yet; it goes to the front of the films' job (a marker by event id in the
  * films' bucket, nothing about who asked). Only an event that can be filmed, of an animal that is somebody's. Answers
- * {asked}; it never says whose animal it is.
+ * {asked}, and `none` when there will be no film; it never says whose animal it is.
  */
 export async function POST(request: Request) {
-    const no = (status: number) => NextResponse.json({asked: false}, {status, headers: {"Cache-Control": "no-store"}});
+    const no = (status: number) => NextResponse.json({asked: false, ...(status === 404 || status === 400 ? {none: true} : {})}, {status, headers: {"Cache-Control": "no-store"}});
     const body = await request.json().catch(() => null) as {id?: unknown} | null;
     const id = String(body?.id ?? "");
     if (!isFilmEventId(id)) return no(400);
@@ -28,6 +28,9 @@ export async function POST(request: Request) {
     const {data: owned} = await supabase.from("voyage_animals").select("id").in("id", cast).not("owner_user_id", "is", null).limit(1);
     if (!owned?.length) return no(404);
     const files = supabase.storage.from(DEATH_FILM_BUCKET);
+    // (Tried and given up by the job: some acts cannot be shown.)
+    const {data: none} = await files.list("deaths/none", {limit: 1, search: `${id}.json`});
+    if (none?.some((file) => file.name === `${id}.json`)) return no(404);
     const {data: waiting} = await files.list("deaths/requests", {limit: WAITING});
     if ((waiting?.length ?? 0) >= WAITING) return no(429);
     const {error} = await files.upload(`deaths/requests/${id}.json`, JSON.stringify({id}), {contentType: "application/json", upsert: true});

@@ -120,7 +120,9 @@ export function shotsOf(play, m) {
         {name: "other", from: k - 2.2, to: k - 1, who: [B], on: B, fill: 0.8, turn: -0.5, polar: 1.44},
         {name: "fight", from: k - 1, to: k + FIGHT_S, who: [V, B], on: V, line: true, fill: 0.9, turn: Math.PI / 2, polar: 1.4, push: 0.1},
         // (A death: the loser falls, from the layer's own dying act; a hurt one is let go.)
-        {name: play.kind === "fight" ? "fall" : "away", from: k + FIGHT_S, to: k + FIGHT_S + (play.kind === "fight" ? 4 : 1.8), who: play.kind === "fight" ? [V] : [V, B], on: V, line: play.kind !== "fight", fill: 0.84, turn: play.kind === "fight" ? 0.9 : Math.PI / 2, polar: 1.3}
+        play.kind === "fight"
+            ? {name: "fall", from: k + FIGHT_S, to: k + FIGHT_S + 4, who: [V], on: V, fill: 0.84, turn: 0.9, polar: 1.3}
+            : {name: "away", from: Math.max((m.fled ?? k + FIGHT_S) - 0.5, k + FIGHT_S), to: Math.max((m.fled ?? k + FIGHT_S) - 0.5, k + FIGHT_S) + 2.3, who: [V, B], on: V, line: true, fill: 0.84, turn: Math.PI / 2, polar: 1.3}
     ]);
     if (play.kind === "escaped") return cut([
         opening,
@@ -130,10 +132,10 @@ export function shotsOf(play, m) {
         {name: "away", from: k + 1, to: k + 3.2, who: [V], on: V, fill: 0.6, turn: 2.2, polar: 1.36}
     ]);
     return cut([
-        {name: "host", from: k - 4, to: k - 2.4, who: B ? [B] : [V], on: B ?? V, fill: 0.86, turn: 0.6, polar: 1.42},
-        {name: "victim", from: k - 2.4, to: k - 0.6, who: [V], on: V, fill: 0.5, turn: 0.8, polar: 1.36},
-        {name: "swat", from: k - 0.6, to: k + 0.8, who: [V], on: V, fill: 0.22, turn: 0.8, polar: 1.36},
-        {name: "down", from: k + 0.8, to: k + 3.4, who: [V], on: V, fill: 0.7, turn: 0.9, polar: 1.05}
+        {name: "host", from: k - 4, to: k - 2.5, who: B ? [B] : [V], on: B ?? V, fill: 0.86, turn: 0.6, polar: 1.42},
+        {name: "victim", from: k - 2.5, to: k - 0.8, who: [V], on: V, fill: 0.5, turn: 0.8, polar: 1.36},
+        // (The blow: from far enough to stand outside the one that gives it.)
+        {name: "swat", from: k - 0.8, to: k + 2.8, who: [V], with: B, on: V, room: 1.1, fill: 0.5, turn: 0.8, polar: 1.3, push: 0}
     ]);
 }
 

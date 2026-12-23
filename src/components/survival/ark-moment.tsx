@@ -30,7 +30,7 @@ async function readWords(eventId: string, at: string | null, language: string): 
     // (A fight is told by who it was between: a contest's own line knows only rivals of one kind.)
     const fight = survivalFight(log.events, eventId);
     const own = survivalWords(language);
-    const headline = !fight ? text.headline : fight.died ? fill(own.death.fightBy, {animal: fight.winner}) : fill(own.beat, fight);
+    const headline = !fight ? text.headline : fight.died ? fill(own.death.fightBy, {animal: fight.winner}) : fill(own.beat, {winner: fight.winner, loser: fight.loser});
     return {replay, text: {...text, headline}};
 }
 
@@ -56,6 +56,8 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
     const [muted, setMuted] = useState(true);
     const [told, setTold] = useState<Told | null>(null);
     const [lost, setLost] = useState(false);
+    // Whether a film may still come.
+    const [coming, setComing] = useState(Boolean(film));
     const [closable, setClosable] = useState(false);
     const words = survivalWords(language);
 
@@ -97,11 +99,12 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
     }, [has, told]);
     // Not filmed yet: asked for once, then looked for now and then while the page is open and seen.
     useEffect(() => {
-        if (has || !film) return;
+        if (has || !film || !coming) return;
         let off = false;
         let looks = 0;
         let timer = 0;
-        void fetch("/api/ark/moment/film", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: eventId})}).catch(() => undefined);
+        void fetch("/api/ark/moment/film", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: eventId})})
+            .then((response) => response.json()).then((answer: {none?: boolean}) => !off && answer.none && setComing(false)).catch(() => undefined);
         const look = async () => {
             if (document.visibilityState === "visible") {
                 const found = await fetch(film.video, {method: "HEAD", cache: "no-store"}).then((response) => response.ok).catch(() => false);
@@ -116,7 +119,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
             off = true;
             window.clearTimeout(timer);
         };
-    }, [has, film, eventId]);
+    }, [has, film, eventId, coming]);
 
     const play = () => {
         const player = video.current;
@@ -164,7 +167,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
                     <div className="m-auto w-full max-w-md">
                         <div ref={card} />
                         {lost ? <p className="text-center text-sm text-white/70">{words.momentGone}</p> : null}
-                        {film && !lost ? <p role="status" className="mt-5 flex items-center justify-center gap-3 text-center text-base font-bold" data-testid="ark-moment-filming"><span aria-hidden="true" className="h-3 w-3 animate-pulse rounded-full bg-red-500 motion-reduce:animate-none" />{words.filming}</p> : null}
+                        {coming && !lost ? <p role="status" className="mt-5 flex items-center justify-center gap-3 text-center text-base font-bold" data-testid="ark-moment-filming"><span aria-hidden="true" className="h-3 w-3 animate-pulse rounded-full bg-red-500 motion-reduce:animate-none" />{words.filming}</p> : null}
                     </div>
                 </div>
             )}

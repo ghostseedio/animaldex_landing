@@ -20,6 +20,7 @@ import {alone, askedBearing, FIGHT_S, FPS, momentsOf, pathOf, SEEN_LEAST, seenSh
 
 /** A night's act reads as by moonlight: the camera's exposure and fill, over the replay's own (the hour and the world stay). */
 const NIGHT_GAIN = 1.7;
+const SETTLE = 30;
 const SMALL = {width: 270, height: 480};
 const slim = (cast) => Object.fromEntries(cast.map((c) => [c.id, {x: c.x, y: c.y, z: c.z, yaw: c.yaw, length: c.length, height: c.height, act: c.act, shown: c.shown, hidden: c.hidden}]));
 
@@ -81,7 +82,7 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 }
                 const mid = (k) => on.reduce((sum, c) => sum + c[k], 0) / on.length;
                 const target = {x: mid("x"), y: mid("y"), z: mid("z")};
-                const reach = Math.max(...on.map((c) => Math.hypot(c.x - target.x, c.y - target.y, c.z - target.z) + (c.length ?? 0.1) * 2), 0.3);
+                const reach = Math.max(...on.map((c) => Math.hypot(c.x - target.x, c.y - target.y, c.z - target.z) + (c.length ?? 0.1) * 2), on.length > 1 ? 0.3 : 0.05);
                 window.__replay.camera({target, distance: reach * 2.2, polar: 1.1, azimuth: 0.6});
                 window.__replay.lens(50);
             };
@@ -106,6 +107,11 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
             }, 30);
             for (const f of part.got) scout.push({t: f.t, cast: slim(f.cast)});
             done = part.done;
+        }
+        // (A bite's replay is over with its blow: a few seconds more, for the fall and the ground.)
+        if (play.swats) {
+            const more = await page.evaluate((n) => Array.from({length: n}, () => { window.__watch(); const f = window.__step(0); return {t: f.t, cast: window.__replay.cast()}; }), 5 * FPS);
+            for (const f of more) scout.push({t: scout.at(-1).t + 1 / FPS, cast: slim(f.cast)});
         }
         return {prepared, scout};
     };
@@ -142,7 +148,7 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
             for (const v of views) { const e = eye(v); const g = window.__replay.ground(e.x, e.z); if (g !== null) low = Math.min(low, (e.y - g) / v.distance); }
             let bad = 0;
             const what = [];
-            for (const id of ids) for (const r of window.__replay.clear(id, [views[1]]) ?? []) { if (r.blocked) bad += 1; else bad += r.lines * 0.12; if (r.what) what.push(r.what); }
+            for (const id of ids) (window.__replay.clear(id, [views[1], views[0], views[2]]) ?? []).forEach((r, i) => { bad += (r.blocked ? 1 : r.lines * 0.12) * (i ? 0.4 : 1); if (r.what) what.push(r.what); });
             return {low, bad, what: what.join(",")};
         }), [shot.who, paths]);
         const scored = options.map((o, i) => ({...o, ...seen[i], score: seen[i].bad * 2 + (seen[i].low < 0.05 ? 3 : 0) + Math.abs(o.d) * 0.35 + o.lift * 0.9})).sort((x, y) => x.score - y.score);
@@ -166,12 +172,14 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
     const checks = [];
     for (const shot of shots) {
         const [a, b] = range(shot);
-        await go(a);
         const views = pathOf(shot, scout.slice(a, b), shot.azimuth, shot.polarUsed);
         // (Slowed: the world moves on a part of a frame per picture, and the lens goes between its frames with it.)
+        // (The lens there a second before the first picture: a small one settles on its ground only once it is near.)
         const part = shot.slow ?? 1;
-        for (let i = 0, n = 0; i < views.length - 1e-6; i = ++n * part) {
-            const v = between(views, i);
+        const early = Math.min(Math.max(a - now, 0), SETTLE);
+        await go(a - early);
+        for (let i = -early, n = 0; i < views.length - 1e-6; i = i < 0 ? i + 1 : ++n * part) {
+            const v = between(views, Math.max(i, 0));
             const was = castBetween(scout, a + i - part);
             const r = await page.evaluate(([v, who, was, first, part]) => {
                 const R = window.__replay;
@@ -194,16 +202,17 @@ export async function filmEvent({stage, event, at, voyage, as = null, env = proc
                 const cast = R.cast();
                 const mine = cast.filter((c) => who.includes(c.id) && c.x !== null);
                 R.garden(eye(p), mine.map((c) => ({x: c.x, y: c.y, z: c.z})), Math.max(...mine.map((c) => c.length ?? 0.1), 0.02) * 0.6, 0.05);
-                const f = window.__step(0.93, part);
+                const f = part ? window.__step(0.93, part) : window.__step(0);
                 return {image: f.image, polar: p, drift: window.__drift, cast: R.cast().map((c) => ({id: c.id, act: c.act, screen: c.screen, shown: c.shown}))};
-            }, [v, shot.who, was, n === 0, part]);
+            }, [v, shot.who, was, i === -early || i === 0, i < 0 ? 0 : part]);
+            if (i < 0) continue;
             const jpg = Buffer.from(r.image.slice(r.image.indexOf(",") + 1), "base64");
             if (!enc.stdin.write(jpg)) await new Promise((res) => enc.stdin.once("drain", res));
             if (!poster && i >= Math.min(views.length - 1, 12)) poster = jpg;
             if (n % 10 === 0) checks.push({shot: shot.name, polar: +r.polar.toFixed(2), drift: Object.values(r.drift).map((n) => +n.toFixed(3)), cast: r.cast.filter((c) => shot.who.includes(c.id)).map((c) => [c.act, c.shown, ...(c.screen ?? [])])});
             count++;
         }
-        now += views.length;
+        now += early + views.length;
     }
     enc.stdin.end();
     await finished;

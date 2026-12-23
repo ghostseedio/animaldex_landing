@@ -3,12 +3,14 @@
  * and the event behind each living one's `last_event`) and what someone asked for on the moment page, asked first, then
  * newest first; skips what is filmed; stops at the day's cap.
  *
- *   node --env-file=<landing>/.env scripts/ark-death-films/job.mjs [--dry] [--only <event id>,…] [--runs 3] [--cap 40] [--work <folder>]
+ *   node --env-file=<landing>/.env scripts/ark-death-films/job.mjs [--dry] [--local] [--only <event id>,…] [--runs 3] [--cap 40] [--work <folder>]
  *
- * People: those with `survival_flow` on (`survival_flow_testers_only`: the testers' list). `--dry` says what it would film;
+ * People: those with `survival_flow` on (`survival_flow_testers_only`: the testers' list). `--dry` says what it would film; `--local` films, but
+ * uploads and deletes nothing;
  * `--only` films just those and nothing else. Films go to the public bucket `ark-moment-clips` under `deaths/v1/<event id>`
  * (.jpg first, then .mp4: the page takes the .mp4 as "filmed"), event ids only. Requests are `deaths/requests/<id>.json`,
- * written by /api/ark/moment/film. What failed twice is not tried again (state.json in the work folder).
+ * written by /api/ark/moment/film. What failed twice is not tried again (state.json in the
+ * work folder), and `deaths/none/<id>.json` tells the page so.
  */
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
@@ -19,6 +21,7 @@ import {openDeathStage} from "./stage.mjs";
 const BUCKET = "ark-moment-clips";
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
 const DRY = process.argv.includes("--dry");
+const LOCAL = process.argv.includes("--local");
 const ONLY = arg("only", "").split(",").filter(Boolean);
 const WORK = path.resolve(arg("work", `${process.env.HOME}/AnimalDex-work/death-films`));
 const PER_RUN = Number(arg("runs", 3)), CAP = Number(arg("cap", 40)), DAYS = Number(arg("days", 7));
@@ -77,15 +80,16 @@ async function requests() {
 }
 const filmed = async (id) => (await fetch(`${base}/storage/v1/object/public/${BUCKET}/deaths/v1/${id}.mp4`, {method: "HEAD", cache: "no-store"})).ok;
 async function put(name, file, type) {
+    if (LOCAL) return;
     const r = await fetch(`${base}/storage/v1/object/${BUCKET}/${name}`, {method: "POST", headers: {...auth, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "true"}, body: readFileSync(file)});
     if (!r.ok) throw new Error(`upload ${name}: ${r.status}`);
 }
-const answered = (id) => fetch(`${base}/storage/v1/object/${BUCKET}`, {method: "DELETE", headers: {...auth, "Content-Type": "application/json"}, body: JSON.stringify({prefixes: [`deaths/requests/${id}.json`]})});
+const answered = async (id) => LOCAL || fetch(`${base}/storage/v1/object/${BUCKET}`, {method: "DELETE", headers: {...auth, "Content-Type": "application/json"}, body: JSON.stringify({prefixes: [`deaths/requests/${id}.json`]})});
 
 mkdirSync(WORK, {recursive: true});
 const stateFile = path.join(WORK, "state.json");
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {failed: {}, days: {}};
-const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 1));
+const save = () => LOCAL || writeFileSync(stateFile, JSON.stringify(state, null, 1));
 const day = new Date().toISOString().slice(0, 10);
 
 const asked = ONLY.length ? await rows(`voyage_events?select=id,at,kind&id=in.(${ONLY})`) : await requests();
@@ -124,14 +128,19 @@ try {
             await addSound({file: film.silent, out: file, kind: "death_film", zone: film.cast[0]?.zone, featured: null, other: null, death: null, seed: id, log});
             await put(`deaths/v1/${id}.jpg`, path.join(out, `${id}.jpg`), "image/jpeg");
             await put(`deaths/v1/${id}.mp4`, file, "video/mp4");
-            rmSync(film.silent);
+            if (!LOCAL) rmSync(film.silent);
             await answered(id);
             state.days[day] = (state.days[day] ?? 0) + 1;
-            log("up", id, film.kind, `${film.seconds} s, filmed in ${film.took} s, ${Math.round((Date.now() - Date.parse(e.at)) / 60_000)} min after it happened`);
+            log(LOCAL ? "filmed" : "up", id, film.kind, `${film.seconds} s, filmed in ${film.took} s, ${Math.round((Date.now() - Date.parse(e.at)) / 60_000)} min after it happened`);
         } catch (error) {
             bad++;
             state.failed[id] = (state.failed[id] ?? 0) + 1;
             log("failed", id, String(error.message).slice(0, 300));
+            // (Given up: the page then stops saying that it is being filmed.)
+            if (!LOCAL && state.failed[id] >= 2) {
+                await fetch(`${base}/storage/v1/object/${BUCKET}/deaths/none/${id}.json`, {method: "POST", headers: {...auth, "Content-Type": "application/json", "x-upsert": "true"}, body: JSON.stringify({id})}).catch(() => undefined);
+                await answered(id);
+            }
         }
         save();
     }
