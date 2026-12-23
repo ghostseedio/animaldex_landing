@@ -293,6 +293,12 @@ export type Abilities = {
     homingRange: number;
 };
 
+const LEGLESS_PLANS: ReadonlySet<string> = new Set(["legless", "fish", "cephalopod_jelly"]);
+/** Whether it turns on the spot by stepping round: it goes on land on legs (not a snake, a slug, a sea star, a fish). */
+export function stepsRound(a: Pick<Abilities, "plan" | "land" | "move">): boolean {
+    return a.land && a.move !== "slither" && a.move !== "crawl" && !LEGLESS_PLANS.has(a.plan);
+}
+
 function hasMove(p: ArkBehaviourProfile, move: ArkMove): boolean {
     if (MOVE_QUIRKS[p.slug]?.includes(move)) return false;
     return p.move === move || p.moves.includes(move);

@@ -9,9 +9,8 @@
  *   display | none) turned into a short list of steps, each a stick the planner holds:
  *   - `walk` to a goal (the intents' goals: water, den, cover, high ground, open ground, its group; `me` and the town's
  *     edge have no goal the room knows: none);
- *   - `spin` turns in place in circles at its kind's full turn rate (the mover's and the validator's bound: a small
- *     animal a turn a second, a zebra one in under 3 s), its feet stepping round (the scene's `turnSteps`), counted from
- *     the server's accepted poses;
+ *   - `spin` turns on the spot no quicker than its legs step it round (`SPIN_STEP_RATE`: a dog a turn in ~1.7 s, a zebra
+ *     in ~2.7 s; without legs its kind's full turn rate), counted from the server's accepted poses;
  *   - `jump` its kind's standing jump (`jump.ts`), counted by its landings;
  *   - `hold` stands where it is while every viewer plays the beat's clips (`orderClipsAt`), for a catalog act its steps
  *     (`behaviours.ts`), counted reps;
@@ -45,6 +44,7 @@ import {intelProfile} from "@/ark-scene/intelligence-profile";
 
 // MARK: The will's plan (lane will, `_shared/ark-will/types.ts` Plan), as the claim hands it over
 
+import {stepsRound, type Abilities} from "@/ark-control/species";
 import {ORDER_ACT, ORDER_PLAN_KINDS, ORDER_STEP_BEATS, type OrderPlanKind, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
 export {ORDER_ACT, ORDER_ID, ORDER_PLAN_KINDS, ORDER_STEP_BEATS, readOrderWire, type OrderPlanKind, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
 
@@ -194,7 +194,7 @@ export function threatSteps(slug: string): {steps: ReadonlyArray<{clips: readonl
 
 export type OrderStep =
     | {do: "walk"; to: {x: number; z: number; r: number}; gait: "walk" | "run" | "stalk"; most: number; beat: OrderStepBeat}
-    | {do: "spin"; turns: number; dir: 1 | -1; rate: number; amount: number; beat: "spin"}
+    | {do: "spin"; turns: number; dir: 1 | -1; rate: number; amount: number; beat: "spin"; /** On the spot (a circle is not). */ pivot?: true}
     | {do: "jump"; reps: number; beat: "jump"}
     | {do: "hold"; s: number; reps: number; beat: OrderStepBeat; act?: string}
     | {do: "turn"; by: number; s: number; beat: OrderStepBeat}
@@ -204,11 +204,16 @@ export type OrderStep =
 
 /** Seconds at most a counted routine runs in all (the session's own cap is `AUTOPILOT_MAX_S`). */
 export const ORDER_ROUTINE_MOST_S = 120;
-/**
- * A spin's turn: never quicker than this (s) however small the animal, else at its kind's full turn rate (the mover's
- * own cap; the validator allows 1.3 times it): an otter a turn in ~1.6 s, a zebra in ~2.8 s (was 0.85 of it: 3.3 s).
- */
+/** A spin's turn: never quicker than this (s) however small the animal, nor than its kind's full turn rate (the mover's own cap). */
 export const SPIN_TURN_S = 1.0;
+/**
+ * A spin on legs goes no quicker than they step it round (the owner, 12-23: "use their legs, not glide-turn"): this over
+ * the square root of its length (rad/s, m). Its feet then go round at a brisk walk whatever its size, by dynamic
+ * similarity (Alexander & Jayes 1983: animals of any size move alike at the same v²/gh; a foot about 0.35 of its length
+ * from its middle, a hip about 0.4 of its length up: a Froude number near 0.36, a walk's being under 0.5). A cat turns in
+ * ~1.3 s, a dog ~1.7, a zebra ~2.7, an elephant ~4.2. Shaped from that, not measured on turning animals.
+ */
+export const SPIN_STEP_RATE = 3.4;
 /** The stick a spin holds: just over the mover's "moving" bar, so it turns at its gait clip almost in place. */
 export const SPIN_AMOUNT = 0.06;
 /** A spin's own speed over the ground at least (m/s): its walk clip plays (the scene's "moving" bar is 0.05). */
@@ -434,17 +439,23 @@ export function orderSide(orderId: string): 1 | -1 {
     return orderUnit(`side|${orderId}`) < 0.5 ? -1 : 1;
 }
 
-/** A spin's rate (rad/s): its kind's full turn rate, never quicker than a turn in `SPIN_TURN_S`. */
-export function spinRate(turnRate: number): number {
-    return Math.min(turnRate, (2 * Math.PI) / SPIN_TURN_S);
+/**
+ * A spin's rate (rad/s): its kind's full turn rate, never quicker than a turn in `SPIN_TURN_S`; on legs (`length` given,
+ * m), never quicker than they step it round (`SPIN_STEP_RATE`).
+ */
+export function spinRate(turnRate: number, length?: number): number {
+    const rate = Math.min(turnRate, (2 * Math.PI) / SPIN_TURN_S);
+    return length === undefined ? rate : Math.min(rate, SPIN_STEP_RATE / Math.sqrt(Math.max(length, 0.01)));
 }
+
+const spinRateOf = (a: Abilities): number => spinRate(a.turnRate, stepsRound(a) ? a.D : undefined);
 
 /** The give-up beat at `give_up_at` (the will's): dizzy staggers, tired slumps, yawns and dozes, bored looks away and wanders off. */
 function giveUpBeat(plan: OrderPlan, g: ScriptContext): OrderStep[] {
     const side = orderSide(g.orderId);
     switch (plan.beat) {
         case "dizzy":
-            return [{do: "wobble", s: DIZZY_S, dir: spinDir(g.orderId), rate: spinRate(g.a.turnRate), beat: "dizzy"}];
+            return [{do: "wobble", s: DIZZY_S, dir: spinDir(g.orderId), rate: spinRateOf(g.a), beat: "dizzy"}];
         case "yawn":
             return [{do: "hold", s: YAWN_S, reps: 1, beat: "yawn"}];
         case "bored": {
@@ -459,11 +470,11 @@ function giveUpBeat(plan: OrderPlan, g: ScriptContext): OrderStep[] {
 /** A counted routine: spin (in place), circle (a small ring), jump (its standing jump), or any act's clips n times. */
 function routineSteps(plan: OrderPlan, g: ScriptContext, act: string, n: number): OrderStep[] | null {
     const dir = spinDir(g.orderId);
-    const rate = spinRate(g.a.turnRate);
-    // (Its stick just over what makes it move at its gait (~0.1 m/s, over the scene's 0.05 "moving" bar), so it turns at
+    const rate = act === "circle" ? spinRate(g.a.turnRate) * 0.6 : spinRateOf(g.a);
+    // (On legs it turns on the spot, `ControlInput.pivot`. Without: its stick just over what makes it move at its gait (~0.1 m/s, over the scene's 0.05 "moving" bar), so it turns at
     // its walk clip almost on the spot: a 0.03 m ring for an otter, 0.09 m for a zebra.)
     const amount = act === "circle" ? CIRCLE_AMOUNT : Math.min(0.5, Math.max(SPIN_AMOUNT, SPIN_SPEED_M_S / Math.max(g.a.walk, 0.05)));
-    if (act === "spin" || act === "circle") return [{do: "spin", turns: n, dir, rate: act === "circle" ? rate * 0.6 : rate, amount, beat: "spin"}];
+    if (act === "spin" || act === "circle") return [{do: "spin", turns: n, dir, rate, amount, ...(act === "spin" ? {pivot: true as const} : {}), beat: "spin"}];
     if (act === "jump" && jumpOf(g.a)) return [{do: "jump", reps: n, beat: "jump"}];
     const hold = holdAct(g.slug, act, n);
     return hold ? [hold] : null;
@@ -724,7 +735,7 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
                 nextStep(p, pose);
                 return {input: NO_INPUT, run: p};
             }
-            input = toward(pose.yaw + step.dir * step.rate * AUTO_DT, step.amount);
+            input = {...toward(pose.yaw + step.dir * step.rate * AUTO_DT, step.amount), ...(step.pivot ? {pivot: true} : {})};
             break;
         }
         case "jump": {
@@ -756,7 +767,7 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
                 return {input: NO_INPUT, run: p};
             }
             const want = wrap(p.yaw0 + step.by * ease((age + AUTO_DT) / step.s));
-            if (Math.abs(wrap(want - pose.yaw)) > 0.01) input = toward(want, TURN_AMOUNT);
+            if (Math.abs(wrap(want - pose.yaw)) > 0.01) input = {...toward(want, TURN_AMOUNT), pivot: true};
             break;
         }
         case "wobble": {
@@ -769,7 +780,7 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
             // the stumble or the sit and the shake are drawn, `orderLeanAt`.)
             if (age < DIZZY_OVERRUN_S) {
                 const u = age / DIZZY_OVERRUN_S;
-                input = toward(wrap(pose.yaw + step.dir * step.rate * AUTO_DT * (1 - u)), 0.08);
+                input = {...toward(wrap(pose.yaw + step.dir * step.rate * AUTO_DT * (1 - u)), 0.08), pivot: true};
             } else if (age < DIZZY_DOWN_AT) {
                 const k = Math.floor((age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S);
                 const u = (age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S - k;

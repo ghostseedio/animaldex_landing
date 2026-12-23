@@ -192,6 +192,8 @@ export function remoteDoing(d: Drawn): string {
     if (d.mode === "burrow") return w.digging;
     if (d.mode === "climb") return d.speed > 0.05 ? w.climbing : w.holdingOn;
     if (d.clip === "run" || d.clip === "sprint") return w.running;
+    // (Turning on the spot: its feet step, its speed over the ground none.)
+    if (d.clip === "walk" && d.mode === "ground") return w.walking;
     return d.speed > 0.05 ? w.walking : w.standing;
 }
 
@@ -266,6 +268,18 @@ export function joinOffset<P extends {x: number; z: number; yaw: number}>(off: {
     return {...at, x: at.x + off.x * left, z: at.z + off.z * left, yaw: at.yaw + off.yaw * left};
 }
 
+/** The order beats it walks somewhere in; in every other it stays where it is (a spin, a look, a hold, a jump up). */
+const TRAVEL_BEATS: ReadonlySet<OrderStepBeat> = new Set(["walk", "run", "stalk", "walk_back", "wander_off"]);
+/**
+ * How far through its join an order's puppet is (seconds in), a frame on. Where the scene drew it and where the room has
+ * it can be metres apart: eased away while it spins on the spot, the whole body slid across the ground (the owner, 12-23:
+ * "rotate on the spot", a zebra went 12 m in its spin). So on the spot it keeps the place it was drawn at, and the gap
+ * closes only as it walks. Pure.
+ */
+export function joinedFor(beat: OrderStepBeat, soFar: number, dt: number): number {
+    return TRAVEL_BEATS.has(beat) ? soFar + Math.max(dt, 0) : soFar;
+}
+
 /** How often the view goes to the room, and the island is checked (ms). */
 export const WATCH_VIEW_MS = 1000;
 
@@ -313,7 +327,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; off?: {x: number; z: number; yaw: number}} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number; s?: number; gone?: number; off?: {x: number; z: number; yaw: number}} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     const epochNow = () => (o.epochNow ? o.epochNow() : arkNowMs());
     /** Orders: the bunches already asked of the scene (one per order id). */
@@ -441,14 +455,18 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                         if (!r.pose) return null;
                         const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
                         let joined = placed;
-                        if (r.join && r.order?.q === 1) {
+                        if (r.join && r.order && (r.join.off || r.order.q === 1 || !TRAVEL_BEATS.has(r.order.beat))) {
                             const j = r.join;
+                            const nowJ = performance.now() / 1000;
                             if (!j.off) {
                                 j.off = {x: j.from.x - placed.x, z: j.from.z - placed.z, yaw: Math.atan2(Math.sin(j.from.yaw - placed.yaw), Math.cos(j.from.yaw - placed.yaw))};
                                 j.s = joinSeconds(r.order, Math.hypot(j.off.x, j.off.z));
-                                j.at = performance.now() / 1000;
+                                j.at = nowJ;
+                                j.gone = 0;
                             }
-                            joined = joinOffset(j.off, placed, (performance.now() / 1000 - j.at) / (j.s ?? AUTO_JOIN_S));
+                            j.gone = joinedFor(r.order.beat, j.gone ?? 0, nowJ - j.at);
+                            j.at = nowJ;
+                            joined = joinOffset(j.off, placed, j.gone / (j.s ?? AUTO_JOIN_S));
                         } else if (r.join) joined = joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S);
                         // (Orders: a spin leans in, a dizzy one sways and staggers, a refusal looks at you and away, an alarm's
                         // head snaps up: from its beat on the shared clock, `withOrderLean`.)

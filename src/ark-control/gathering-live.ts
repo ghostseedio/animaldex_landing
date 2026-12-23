@@ -144,7 +144,7 @@ export function gatherInput(run: GatherRun, pose: {x: number; z: number; yaw: nu
                 enter(p, word.circleTo !== null ? "talk" : "wait");
                 return {input: NO_INPUT, run: p};
             }
-            return {input: toward(wrap(pose.yaw + Math.sign(wrap(want - pose.yaw)) * 0.25), TURN_AMOUNT), run: p};
+            return {input: {...toward(wrap(pose.yaw + Math.sign(wrap(want - pose.yaw)) * 0.25), TURN_AMOUNT), pivot: true}, run: p};
         }
         case "wait":
             if (word.circleTo !== null) enter(p, "talk");

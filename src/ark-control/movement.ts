@@ -21,7 +21,7 @@
 
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
-import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
+import {stepsRound, SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomotion/toboggan";
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, roomAir, standingCell, standsOnTop, underEave, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
@@ -64,6 +64,12 @@ export type ControlInput = {
      * springing up onto the ledge over it (`ledge-jump.ts`). Its arc is its standing jump's, inside the server's bounds.
      */
     ledgeUp?: number;
+    /**
+     * It turns where it stands: an animal on its feet steps round to `dirX`, `dirZ` and goes nowhere (its gait's label while
+     * it turns). One without legs, or in the water, turns as it moves (`amount`), as before. An order's spin and its turns:
+     * no player's stick asks for it.
+     */
+    pivot?: boolean;
 };
 
 export const NO_INPUT: ControlInput = {dirX: 0, dirZ: 0, amount: 0, run: false, sprint: false, stalk: false, vertical: 0, takeoff: false, land: false, dig: false, climb: false, flap: false, dive: false};
@@ -538,6 +544,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const {a, facts, terrain, sig} = ctx;
     const moving = input.amount > 0.05;
     const want = moving ? Math.atan2(input.dirX, input.dirZ) : s.yaw;
+    const pivoting = moving && input.pivot === true && (mode === "ground" || mode === "wade") && stepsRound(a);
     if (ctx.smooth) {
         const eased = easedTurn(a, s, want, dt);
         next.yaw = eased.yaw;
@@ -585,7 +592,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const slide = mode === "ground" && a.toboggan && moving && input.amount >= 0.5 && !input.stalk ? slideSlope(terrain, s, want, s.clip === "slither") : null;
     if (slide !== null) clip = "slither";
     const cap = slide !== null ? Math.max(a.walk * tobogganRatio(slide) * (sig?.walkFactor ?? 1), (input.run || input.sprint) && !sig?.noRun ? a.run : 0) : capFor(a, mode, clip, sig);
-    const target = moving ? cap * input.amount * Math.max(0.15, align) : 0;
+    const target = moving && !pivoting ? cap * input.amount * Math.max(0.15, align) : 0;
     // Speeding up takes its gait's cap / ACCEL_TIME_S; slowing down no longer than ACCEL_TIME_S from its fastest (M1). In
     // the shallows and at the surface a walker brakes at least as hard as on land: a run into the water stops in a
     // splash, it doesn't skate on across it (lane PC-EDGES; the server allows the softer of the two modes' braking).
@@ -657,6 +664,9 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const gait = next.mode === "ground" && clip !== "paddle" && clip !== "burrow" && clip !== "slither" ? gaitAtSpeed(a, next.speed, clip) : clip;
     const label: Clip = next.speed < 0.05 ? (next.mode === "paddle" ? "paddle" : next.mode === "burrow" ? "burrow" : "idle") : gait;
     next.clip = next.mode === "ground" && label !== "slither" ? heldGait(next, label) : label;
+    // (Turning where it stands: its feet are stepping, whatever its speed over the ground. Asked, not measured: a
+    // tick's first part may finish its turn.)
+    if (pivoting && next.clip === "idle") next.clip = "walk";
     void facts;
     return next;
 }
