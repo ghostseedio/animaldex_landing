@@ -34,6 +34,7 @@
  *                                          on by default, as voyage_config.canopy_range is: the page crosses only while it is)
  *   ARK_FORESTRY_FROM_DAY, ARK_VOYAGE_START  voyage_config's forestry_from_day and the voyage's start (ISO): the wild island's
  *                                          logging on the terrain as the page draws it (lane SURFACES); either unset: off
+ *   ARK_CONTROL_ORDER_POLL_MS=1000         how often a room asks for judged orders (default 5000; at least 500)
  *   ARK_CONTROL_ORDER_REPLAYS=1            order replays (lane R1): with ARK_CONTROL_ORDERS=1, each order session's accepted poses
  *                                          and beats are recorded and its real result written (ark_live_order_result_v1); still
  *                                          nothing until the app switch ark_order_replays is on (the call answers off)
@@ -72,6 +73,7 @@ import {arkDayAt, weatherAt} from "@/lib/ark-clock";
 import {OrderRecorder, type ReplayEnv} from "@/ark-control/order-recorder";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
+import {townKeptPlace} from "@/ark-control/kept-place";
 import {decodeAtlas, homeOf as atlasHomeOf, sheetOf} from "@/ark-scene/positions/positions";
 import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
 import positionsAtlasV3 from "@/ark-scene/positions/atlas-v3.json";
@@ -226,6 +228,8 @@ const orderTargetAt = (island: IslandId) => (t: OrderClaimTarget): {x: number; z
 // claim answers nothing while it is off, and only for the users ark_orders_allowed lets in). Shares the autopilot's egress gate,
 // atlas home and cancels.
 const orders = process.env.ARK_CONTROL_ORDERS === "1";
+// (How often a room asks for judged orders, ms: default 5000; 1000 brings the start under 10 s. Never under 500.)
+const orderPollMs = Number(process.env.ARK_CONTROL_ORDER_POLL_MS) >= 500 ? Number(process.env.ARK_CONTROL_ORDER_POLL_MS) : undefined;
 log(orders ? "orders on (still gated by ark_orders)" : "orders off (ARK_CONTROL_ORDERS)");
 // Live gatherings (lane GATHER-LIVE): off unless ARK_CONTROL_GATHERINGS=1, and then nothing to act until a person starts one
 // (the chat function makes them only while the app switch ark_gatherings_live lets that person). Shares the egress gate and atlas home.
@@ -250,7 +254,7 @@ const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels, orderTargetAt: orderTargetAt(island)} : {}), ...(gatherings ? {gatherings, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(replays && pg ? {orderRecorder: new OrderRecorder({island, sink: pg, envAt: replayEnv, log})} : {})}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels, orderTargetAt: orderTargetAt(island), keptPlace: townKeptPlace, ...(orderPollMs ? {orderPollMs} : {})} : {}), ...(gatherings ? {gatherings, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(replays && pg ? {orderRecorder: new OrderRecorder({island, sink: pg, envAt: replayEnv, log})} : {})}));
 }
 
 const app = new ControlApp({

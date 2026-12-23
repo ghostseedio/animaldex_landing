@@ -109,7 +109,12 @@ export function readOrderPlan(raw: unknown): OrderPlan | null {
  * animal (the user id stays in ark-control, as tickets already do: never on the wire), the ticket's nonce, and what to
  * act. `decision` refuse / cannot rows come too (born settled), for their short refusal beat.
  */
-export type OrderClaim = {orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan; target?: OrderClaimTarget};
+/**
+ * `kept` / `reportUnshown` / `askedMs` / `origin` / `container`: only while `ark_kept_orders` lets this person in (the claim
+ * adds no key otherwise). `kept`: a house, farm or zoo animal's order is acted; `reportUnshown`: an order the room cannot
+ * show is said so (`ark_live_order_unshown_v1`); `askedMs`: when it was asked (epoch ms), for the timing log.
+ */
+export type OrderClaim = {kept?: true; reportUnshown?: true; askedMs?: number; origin?: string; container?: string; orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan; target?: OrderClaimTarget};
 
 /**
  * (lane SERVER-MENTIONS; app migration 20270226130000) The animal a plan is aimed at, as the claim carries it while it is present on the
@@ -359,6 +364,11 @@ function highGround(g: GoalContext, reach = 40): {x: number; z: number} | null {
     return best && (!here || best.h > here.height + 0.5) ? {x: best.x, z: best.z} : null;
 }
 
+/** The place an order's plan walks to (its own, else its act's), or null. */
+export function orderPlace(plan: OrderPlan): OrderPlace | null {
+    return plan.kind === "goto" || plan.kind === "own_way" ? plan.place ?? BUILTIN[plan.act]?.place ?? null : null;
+}
+
 /** Where a place is for this animal now (the intents' goals and their kin), or null: no goal the room knows. */
 export function placeGoal(place: OrderPlace, g: GoalContext): {x: number; z: number; r: number} | null {
     const stand = (x: number, z: number) => standable(g.a, g.facts, g.terrain.cell(x, z));
@@ -603,6 +613,8 @@ export type OrderRun = {
     did: number[];
     /** (lane ORDER-DISTANCE) Where the animal it is aimed at was when the order began (the room's `toward`), for the replay; absent otherwise. */
     toward?: {x: number; z: number};
+    /** A kept animal's order: a walk that does not arrive ends it, never counted as done. */
+    strict?: true;
 };
 
 export function newOrderRun(orderId: string, plan: OrderPlan, steps: readonly OrderStep[], from: {x: number; z: number; yaw: number}, toward?: {x: number; z: number} | null): OrderRun {
@@ -684,6 +696,14 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
             const r = autoInput(p.walk, pose, refused);
             p.walk = r.plan;
             if (r.plan.outcome !== null || age >= step.most) {
+                if (p.strict && step.do === "walk" && Math.hypot(pose.x - step.to.x, pose.z - step.to.z) > step.to.r + 0.8) {
+                    p.phase = "settle";
+                    p.settleFrom = p.tick;
+                    p.outcome = "timeout";
+                    p.walk = null;
+                    p.changed = true;
+                    return {input: NO_INPUT, run: p};
+                }
                 nextStep(p, pose);
                 return {input: NO_INPUT, run: p};
             }

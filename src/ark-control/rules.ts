@@ -37,6 +37,8 @@ export type AnimalFacts = {
      * container, when known (else it may go on any farm's land).
      */
     pen?: number | null;
+    /** A kept animal acting an order (`kept-orders.ts`): its real walls; no step of its path may leave them. */
+    keep?: (x: number, z: number) => boolean;
 };
 
 /** The minimum time each switch takes (s): its clip's length (design §4.5 step 5). */
@@ -502,6 +504,10 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     let prevZ = from.z;
     let prevIndoor = from.mode === "ground" ? standingCell(terrain, from.x, from.z, "ground", from.y).cell?.indoor !== undefined : false;
     walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
+        if (facts.keep && !facts.keep(x, z)) {
+            fail = "enclosure";
+            return false;
+        }
         const mode = modeAt(f);
         const y = from.y + (to.y - from.y) * f;
         const stand = standingCell(terrain, x, z, mode, y);

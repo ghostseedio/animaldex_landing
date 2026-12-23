@@ -60,6 +60,7 @@ import {
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, ringSearch, standable, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
+import {keptOrderSteps, type KeptPlace} from "@/ark-control/kept-orders";
 import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
 import {allArrived, gatherInput, newGatherRun, ringRadius, slotPoint, type GatherClaim, type GatherRun, type GatherWord} from "@/ark-control/gathering-live";
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
@@ -161,6 +162,8 @@ export interface Store {
      * `start`, as the autopilot claim does. Absent (an older store, or the function not applied): no orders acted.
      */
     orderClaim?(island: IslandId, limit: number): Promise<OrderClaim[]>;
+    /** A claimed order nobody could be shown (only for a claim that says `reportUnshown`). */
+    orderUnshown?(orderId: string): Promise<void>;
     /**
      * Live gatherings (lane GATHER-LIVE): `ark_live_gathering_claim_v1` (this island's fresh gatherings, each once),
      * `ark_live_gathering_report_v1` (arrivals, members that could not come, the end) and `ark_live_gathering_state_v1` (the
@@ -184,7 +187,13 @@ export type AutopilotClaim = {intentId: string; intent: AutopilotIntent; userId:
  * session (lane orders-scene) has `order` (its script's run, its layer, when its beat began) in place of an intent's plan:
  * `intent` null, `plan` null.
  */
-export type AutoState = {intentId: string; intent: AutopilotIntent | null; plan: AutoPlan | null; mover: MoverState; seq: number; refused: boolean; order?: {run: OrderRun; layer: "engine" | "scene"; at: number}; gather?: GatherRun};
+/** What `keptPlace` needs of a kept animal. */
+export type KeptAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null; enclosure: string | null; speciesProfileId: string | null; slot: number | null; slotRank: number | null; origin?: string; container?: string};
+
+/** A claimed order's times (epoch ms), for the one log line that says how long it took to be seen. */
+type OrderTiming = {orderId: string; asked: number; claimed: number; from: {x: number; z: number; yaw: number}; open?: number};
+
+export type AutoState = {timing?: OrderTiming; intentId: string; intent: AutopilotIntent | null; plan: AutoPlan | null; mover: MoverState; seq: number; refused: boolean; order?: {run: OrderRun; layer: "engine" | "scene"; at: number}; gather?: GatherRun};
 
 /** A live gathering being acted (lane GATHER-LIVE): its claim, its sessions, who arrived, who is missing, the database's word. */
 type LiveGathering = {claim: GatherClaim; sessions: Set<string>; arrived: Set<string>; missing: Set<string>; allAt: number | null; word: GatherWord; ended: boolean};
@@ -257,6 +266,10 @@ export type RoomOptions = {
      * the claim's `target`), or null. Absent: only a target live in this room is found; an order aimed at anyone else is acted as before.
      */
     orderTargetAt?: (target: OrderClaimTarget) => {x: number; z: number} | null;
+    /** Where a kept animal is drawn and what holds it (`kept-place.ts`), or null. Absent: kept animals act no order. */
+    keptPlace?: (terrain: Terrain, animal: KeptAnimal) => KeptPlace | null;
+    /** How often the order claim is asked (ms); absent: `AUTOPILOT_POLL_MS`. */
+    orderPollMs?: number;
     /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
     autopilotHome?: (claim: Pick<AutopilotClaim, "slot" | "slotRank" | "speciesProfileId">, facts: AnimalFacts) => {x: number; z: number} | null;
     /** Shared by the process's rooms (as `userSessions`): each live autopilot session's cancel, by session id. */
@@ -1257,7 +1270,9 @@ export class Room {
     private async openAuto(
         c: Pick<AutopilotClaim, "userId" | "animalId" | "nonce" | "slot" | "slotRank" | "speciesProfileId">,
         sessionId: string,
-        make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null
+        make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc; kept: KeptPlace | null}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null,
+        /** An order for a kept animal (the claim's `kept`): where it is. Absent: kept animals are skipped. */
+        keptAt?: (check: SessionCheck) => KeptPlace | null
     ): Promise<boolean> {
         let check: SessionCheck | EngineRefusal;
         try {
@@ -1267,25 +1282,27 @@ export class Room {
             return false;
         }
         if (!check.ok || check.move === "sessile" || !controllable(check.slug)) return false;
-        // (Free-roaming animals only: a pen's or a farm's walls make most goals meaningless.)
-        if (check.enclosure !== null || check.area !== null) return false;
+        // (A pen's or a farm's walls make most goals meaningless: only an order for a kept animal is acted, inside them.)
+        const isKept = check.enclosure !== null || check.area !== null;
+        const held = isKept ? keptAt?.(check) ?? null : null;
+        if (isKept && !held) return false;
         const a = abilitiesOf(check.slug);
-        const facts = this.factsOf(c.animalId, check, {x: 0, z: 0});
-        const home = (this.o.homeOf ?? defaultHomeOf)(facts, a);
+        const facts: AnimalFacts = held ? {...this.factsOf(c.animalId, check, held), keep: held.keep} : this.factsOf(c.animalId, check, {x: 0, z: 0});
+        const home = held ? {x: held.x, z: held.z, r: held.reach} : (this.o.homeOf ?? defaultHomeOf)(facts, a);
         // (Where viewers draw it: where its last session here left it, else its atlas home, else its home disc's middle.)
         const kept = this.keptRest(c.animalId);
-        const candidates = [kept, this.o.autopilotHome?.(c, facts) ?? null, home];
+        const candidates = held ? [kept && held.keep(kept.x, kept.z) ? kept : null, held] : [kept, this.o.autopilotHome?.(c, facts) ?? null, home];
         let start: WirePose | null = null;
         for (const at of candidates) {
             if (!at) continue;
-            const pose = this.plausibleStart({x: at.x, y: this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
+            const pose = this.plausibleStart({x: at.x, y: at === held ? held.y : this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
             if (pose && pose.mode === "ground") {
                 start = pose;
                 break;
             }
         }
         if (!start) return false;
-        const made = make({start, a, facts, home});
+        const made = make({start, a, facts, home, kept: held});
         if (!made) return false;
         start = {...start, yaw: made.yaw};
         const calledAt = this.o.now();
@@ -1301,7 +1318,7 @@ export class Room {
             return false;
         }
         const animal = result.animal;
-        if (animal.id !== c.animalId || animal.slug !== facts.slug || animal.zone !== facts.zone || (animal.area ?? null) !== null || (animal.enclosure ?? null) !== null) {
+        if (animal.id !== c.animalId || animal.slug !== facts.slug || animal.zone !== facts.zone || (animal.area ?? null) !== check.area || (animal.enclosure ?? null) !== check.enclosure) {
             await this.endQuietly(sessionId, "moved");
             return false;
         }
@@ -1581,7 +1598,7 @@ export class Room {
     /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
     private pollOrders(now: number): void {
         const store = this.o.store;
-        if (!store.orderClaim || this.orderClaiming || now - this.orderPolledAt < AUTOPILOT_POLL_MS) return;
+        if (!store.orderClaim || this.orderClaiming || now - this.orderPolledAt < (this.o.orderPollMs ?? AUTOPILOT_POLL_MS)) return;
         this.orderPolledAt = now;
         if (this.o.autopilotOpen && !this.o.autopilotOpen()) return;
         const room = this.autoRoom();
@@ -1615,17 +1632,24 @@ export class Room {
             if (old && cancel) this.o.orderRecorder?.superseded(old.id);
             if (cancel) await cancel("replaced");
         }
+        const claimed = this.o.now();
         if (this.userSessions.has(c.userId) || this.byAnimal.has(c.animalId) || this.isPending(c.animalId) || this.autoRoom() <= 0) {
             this.o.log?.("order: skipped (its person or animal is live, or the room is full)");
+            this.unshown(c);
             return false;
         }
         const sessionId = uuid();
         this.pending.set(sessionId, {user: c.userId, animal: c.animalId});
         this.userSessions.set(c.userId, {island: this.island, sessionId});
+        let timing: OrderTiming | null = null;
+        const keptAt = c.kept
+            ? (check: SessionCheck) => this.o.keptPlace?.(this.o.terrain, {id: c.animalId, slug: check.slug, zone: check.zone, area: check.area, enclosure: check.enclosure, speciesProfileId: c.speciesProfileId, slot: c.slot, slotRank: c.slotRank, ...(c.origin ? {origin: c.origin} : {}), ...(c.container ? {container: c.container} : {})}) ?? null
+            : undefined;
         try {
-            return await this.openAuto(c, sessionId, ({start, a, facts, home}) => {
+            const opened = await this.openAuto(c, sessionId, ({start, a, facts, home, kept}) => {
                 const toward = this.orderToward(c);
-                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, ...(toward ? {toward} : {})});
+                const context = {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, ...(toward ? {toward} : {})};
+                const steps = kept ? keptOrderSteps(c.plan, context, start.y) : orderScript(c.plan, context);
                 if (!steps || !steps.length) {
                     this.o.log?.(`order: nothing to act (${c.plan.kind})`);
                     return null;
@@ -1633,11 +1657,40 @@ export class Room {
                 // (A walk starts facing its goal; anything else turns from where it stands.)
                 const first = steps[0];
                 const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from, toward), layer: c.layer, at: 0}})};
-            });
+                if (c.askedMs !== undefined) timing = {orderId: c.orderId, asked: c.askedMs, claimed, from: {x: start.x, z: start.z, yaw}};
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, c.plan, steps, from, toward), ...(kept ? {strict: true as const} : {})}, layer: c.layer, at: 0}})};
+            }, keptAt);
+            if (!opened) this.unshown(c);
+            else {
+                const s = this.sessions.get(sessionId);
+                const t = timing as OrderTiming | null;
+                if (s?.auto && t) {
+                    s.auto.timing = {...t, open: this.o.now()};
+                    // (A held act, a jump: every viewer starts its clip on the joining frame. A walk or a turn: at its first pose that moves.)
+                    const first = s.auto.order?.run.steps[0]?.do;
+                    if (first === "hold" || first === "jump") this.logSeen(s);
+                }
+            }
+            return opened;
         } finally {
             this.letGo(sessionId);
         }
+    }
+
+    /** A claimed order that cannot be shown is said so, never left to be told as done. */
+    private unshown(c: OrderClaim): void {
+        const store = this.o.store;
+        if (!c.reportUnshown || !store.orderUnshown) return;
+        void store.orderUnshown(c.orderId).catch((error: Error) => this.o.log?.(`order unshown failed: ${error.message}`));
+    }
+
+    /** The one timing line of an order (its id and its times; nothing about anyone). */
+    private logSeen(s: Session): void {
+        const t = s.auto?.timing;
+        if (!t) return;
+        delete s.auto!.timing;
+        const now = this.o.now();
+        this.o.log?.(`order-timing id=${t.orderId} claim_ms=${t.claimed - t.asked} open_ms=${(t.open ?? now) - t.asked} visible_ms=${now - t.asked}`);
     }
 
     /**
@@ -1691,8 +1744,11 @@ export class Room {
         if (!this.sessions.has(s.id)) return true;
         auto.refused = !ok || next.blocked !== null;
         // (Refused: the mover starts again from the pose the server kept, so the two never drift apart.)
-        if (ok) auto.mover = next;
-        else {
+        if (ok) {
+            auto.mover = next;
+            const t = auto.timing;
+            if (t && (Math.hypot(next.x - t.from.x, next.z - t.from.z) > 0.05 || Math.abs(Math.atan2(Math.sin(next.yaw - t.from.yaw), Math.cos(next.yaw - t.from.yaw))) > 0.05)) this.logSeen(s);
+        } else {
             const last = s.motion.last;
             auto.mover = {...startMover({x: last.x, y: last.y, z: last.z, yaw: last.yaw, mode: last.mode}, ctx), t: next.t, sprintTokens: next.sprintTokens};
         }

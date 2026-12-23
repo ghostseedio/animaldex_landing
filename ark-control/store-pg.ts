@@ -217,6 +217,12 @@ export function readOrderClaims(r: unknown): OrderClaim[] {
             decision,
             layer: row.layer,
             plan,
+            // (switch ark_kept_orders: these keys are there only while it lets this person in)
+            ...(row.kept === true ? {kept: true as const} : {}),
+            ...(row.report_unshown === true ? {reportUnshown: true as const} : {}),
+            ...(typeof row.asked_ms === "number" && Number.isFinite(row.asked_ms) ? {askedMs: row.asked_ms} : {}),
+            ...(typeof row.origin === "string" && /^[a-z_]{1,24}$/.test(row.origin) ? {origin: row.origin} : {}),
+            ...(typeof row.container === "string" && row.container.length <= 80 ? {container: row.container} : {}),
             // (lane SERVER-MENTIONS, app 20270226130000: where the animal the plan is aimed at lives; absent on every other row)
             ...(readClaimTarget(row.target) ? {target: readClaimTarget(row.target)!} : {})
         });
@@ -312,6 +318,10 @@ export class PgStore implements Store, ReplaySink {
     async orderClaim(island: IslandId, limit: number): Promise<OrderClaim[]> {
         const r = await this.one("ark_live_order_claim_v1", "select public.ark_live_order_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
         return readOrderClaims(r);
+    }
+
+    async orderUnshown(orderId: string): Promise<void> {
+        await this.one("ark_live_order_unshown_v1", "select public.ark_live_order_unshown_v1($1::bigint) as r", [orderId]);
     }
 
     /** Live gatherings (lane GATHER-LIVE): claim this island's fresh gatherings (each once). A failed call throws. */

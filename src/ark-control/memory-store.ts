@@ -55,6 +55,8 @@ export class MemoryStore implements Store {
     ordersOn = false;
     readonly ordersWaiting: Array<Omit<OrderClaim, "nonce" | "slot" | "slotRank" | "speciesProfileId">> = [];
     readonly ordersVoided = new Set<string>();
+    /** Orders the room said it could not show (`ark_live_order_unshown_v1`). */
+    readonly ordersUnshown: string[] = [];
     /** Each person's presence label (decision 531; `voyage_control_presence`). Absent: a bare "Voyager". */
     readonly presence = new Map<string, {label: string; named: boolean}>();
     /** `voyage_config.player_control`. */
@@ -182,6 +184,11 @@ export class MemoryStore implements Store {
             out.push({...w, nonce, slot: animal?.slot ?? null, slotRank: animal?.slot_rank ?? null, speciesProfileId: animal?.species_profile_id ?? null});
         }
         return out;
+    }
+
+    async orderUnshown(orderId: string): Promise<void> {
+        if (this.down) throw new Error("store down");
+        this.ordersUnshown.push(orderId);
     }
 
     /** Whether a session was started from an autopilot or an order claim. */

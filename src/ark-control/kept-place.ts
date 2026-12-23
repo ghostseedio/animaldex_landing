@@ -1,0 +1,38 @@
+/**
+ * Where a kept animal is drawn on the town (the page's own placement, `placement.ts`) and what really holds it there: its
+ * room, its display, its fenced ground (a garden, a yard, a paddock, a run), its enclosure's pen, else the few metres its
+ * day keeps to. For the room's kept orders (`kept-orders.ts`); the server's only (it pulls the town's plan).
+ */
+import type {KeptPlace} from "@/ark-control/kept-orders";
+import type {KeptAnimal} from "@/ark-control/room";
+import type {Terrain} from "@/ark-control/terrain";
+import {inBox} from "@/ark-scene/islands/town/geom";
+import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
+import type {ArkAnimal} from "@/ark-scene/types";
+
+export function townKeptPlace(terrain: Terrain, k: KeptAnimal): KeptPlace | null {
+    if (terrain.island !== "town" || k.area === null) return null;
+    const animal = {id: k.id, species_profile_id: k.speciesProfileId ?? "", name: "", scientific_name: null, model_slug: k.slug, zone: k.zone, area: k.area, enclosure: k.enclosure, container: k.container ?? null, origin: k.origin ?? "arrived", slot: k.slot, slot_rank: k.slotRank} as unknown as ArkAnimal;
+    const placed = placeTownAnimals([animal]);
+    const at = placed.places.get(k.id);
+    const info = placed.town.get(k.id);
+    if (!at || !info) return null;
+    const x = at.x, z = at.z;
+    const disc = (r: number) => (px: number, pz: number) => Math.hypot(px - x, pz - z) <= r;
+    const reachOf = (b: {w: number; d: number}) => Math.hypot(b.w, b.d);
+    const y = info.room ? info.room.room.floor : at.ground;
+    // (In a tank, a cage or a vivarium: it stays in it; only what it can do where it is.)
+    if (info.display) return {x, y, z, reach: 1, bound: "display", keep: disc(0.35)};
+    if (info.room) {
+        const floor = info.room.room.free;
+        return {x, y, z, reach: reachOf(floor), bound: "room", keep: (px, pz) => inBox(floor, px, pz)};
+    }
+    if (info.pen) {
+        const pen = info.pen, margin = info.penMargin ?? 0;
+        return {x, y, z, reach: reachOf(pen), bound: "fenced", keep: (px, pz) => inBox(pen, px, pz, -Math.max(margin - 0.1, 0))};
+    }
+    // (A zoo resident: its pen in the terrain is its wall, `rules.ts`.)
+    if (info.enclosure) return {x, y, z, reach: 60, bound: "enclosure", keep: () => true};
+    const range = Math.max(info.range, 1);
+    return {x, y, z, reach: range + 1, bound: "nearby", keep: disc(range)};
+}
