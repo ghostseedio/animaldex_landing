@@ -323,6 +323,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     // Someone else's animal can be talked to as itself where the server says so; otherwise its kind, as before.
     const talkOthers = useArkTalkOn() && Boolean(onTalkAnimal) && !animal.mine;
     const survivalOn = useSurvivalOn(animal.mine);
+    const [survivalTalk, setSurvivalTalk] = useState(false);
     const talkAnswer = useArkTalk(talkOthers ? animal.id : null, locale).answer;
     const talkItself = talkAnswer && (talkAnswer.open.canTalk || talkAnswer.open.reason === "sign_in_required")
         ? arkTalkName(talkAnswer.words.talkTo, talkAnswer.open.name || animal.name)
@@ -410,7 +411,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     // the status on a phone (the one not shown is out of the page, so each control is there once).
     const moves = (
         <>
-                {talkItself && onTalkAnimal ? (
+                {/* One Talk on screen: the Survival panel's own while it is in view. */}
+                {survivalTalk && !storyOpen && !dayShown ? null : talkItself && onTalkAnimal ? (
                     <button type="button" onClick={() => onTalkAnimal(animal, false)} aria-label={talkItself} title={talkItself} data-testid="ark-card-talk-itself" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
                         <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talkItself} short={simple?.talk ?? "Talk"} /></span>
@@ -562,7 +564,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                 <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-1.5 md:mt-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
                     <div className="min-w-0 space-y-2">
                         {survivalOn && lives?.entry.captureId ? (
-                            <Suspense fallback={null}><ArkSurvivalSlot captureId={lives.entry.captureId} animalId={animal.id} name={animal.name} slug={placeholder ? null : animal.model_slug} locale={locale} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null}>
+                            <Suspense fallback={null}><ArkSurvivalSlot captureId={lives.entry.captureId} animalId={animal.id} name={animal.name} slug={placeholder ? null : animal.model_slug} locale={locale} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} onUp={setSurvivalTalk}>
                                 {snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} survivalAnimalId={animal.mine && lives?.entry.captureId ? null : animal.id} talkAnimal={onTalkAnimal} /></Suspense> : null}
                             </ArkSurvivalSlot></Suspense>
                         ) : snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} survivalAnimalId={animal.mine && lives?.entry.captureId ? null : animal.id} talkAnimal={onTalkAnimal} /></Suspense> : null}
