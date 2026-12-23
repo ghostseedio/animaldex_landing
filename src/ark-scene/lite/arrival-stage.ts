@@ -53,7 +53,7 @@ export type LiteStageOptions = {
      * at its eyes, it comes toward us and stops looking our way, a picture of its own part of the Ark (`place`, taken in the
      * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it.
      */
-    meet?: {place: string | null; horizon?: number};
+    meet?: {place: string | null; horizon?: number; heading?: number};
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
     placed?: (at: {top: number; bottom: number; feet: number} | null) => void;
 };
@@ -240,8 +240,10 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
 
 /** The Ark's own places, by zone, as the first meeting shows them behind the animal (`scripts/first-minutes/places.mjs`). */
 export const meetPlace = (zone: string): string => `/ark/assets/meet/v1/${zone}.webp`;
-/** Where the first meeting's camera, level at the animal's eyes, sees the horizon (of the part the app leaves clear). */
-const MEET_HORIZON = 0.5;
+/** Where the first meeting's low camera sees the horizon (of the part the app leaves clear): the animal stands up against the sky. */
+const MEET_HORIZON = 0.6;
+/** From the side, turned toward us only as far as its painted side holds: its face, never the seam down its front. */
+const MEET_HEADING = -0.9;
 
 const CSS = `
 .arkl-stage.meet{position:fixed;inset:0;z-index:40;margin:0;height:0;transition:none}
@@ -285,7 +287,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     label.textContent = options.name;
     stage.append(css, canvas, label);
     /** Its place: behind it, its horizon at the camera's own height. */
-    const place0 = options.meet?.place ? document.createElement("img") : null;
+    const place0 = options.meet?.place && !water ? document.createElement("img") : null; // (In water: its water.)
     if (place0 && options.meet?.place) {
         stage.classList.add("meet");
         place0.className = "place";
@@ -293,6 +295,16 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         place0.src = options.meet.place;
         stage.prepend(place0);
     } else if (options.meet) stage.classList.add("meet");
+    /** Whether its place is there to see; without it, the plain ground of its zone. */
+    const placeIn: Promise<boolean> = place0
+        ? place0.decode().then(
+              () => true,
+              () => {
+                  place0.remove();
+                  return false;
+              }
+          )
+        : Promise.resolve(false);
     const palette = ZONE_PALETTES[animal.zone as keyof typeof ZONE_PALETTES] ?? ZONE_PALETTES.farm_garden;
     const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
     const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
@@ -403,7 +415,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     const awake = Boolean(options.act) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
     const metres = Math.max(displayLength(animal), 0.02);
     const base = options.modelBase.replace(/\/+$/, "");
-    const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake ? "clips" : "lying");
+    const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake || options.meet ? "clips" : "lying");
     undo.push(() => rigs.dispose());
     // (Known to have a body and a way to move, so worth waiting for. Known to have none: nothing, at once.)
     let listed = false;
@@ -477,6 +489,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     /** Everything it draws, drawn once out of sight; what it returns opens it. Null: nothing of its own to show. */
     async function prepare(near: {geometry: BufferGeometry; map: Texture | null}, rig: RigModel | null): Promise<(() => void) | null> {
         const style = locoStyle(slug, water ? "fish" : null).swim ?? null;
+        const hasPlace = await placeIn;
         const material = new MeshStandardMaterial({map: near.map, roughness: 0.85, metalness: 0});
         undo.push(() => material.dispose());
         const useRig = rig && (!water || rig.clips.swim || rig.clips.paddle || !style) ? rig : null;
@@ -488,7 +501,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
         const camera = new PerspectiveCamera(26, 1, 0.05, 60);
         const tanV = Math.tan((camera.fov * Math.PI) / 360);
-        const heading = options.meet ? -0.52 : -0.95; // from the left, a little toward the camera; the first meeting: to us
+        const heading = options.meet ? options.meet.heading ?? MEET_HEADING : -0.95; // from the left, a little toward the camera
         const across = Math.abs(Math.sin(heading)) * long + Math.abs(Math.cos(heading)) * wide;
         const flies = Boolean(useRig && rigFlies(useRig) && (profile.move === "fly" || profile.moves.includes("fly")));
         // (Sky over one that comes down out of it.)
@@ -503,14 +516,15 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             camera.aspect = aspect;
             if (above || whole !== height) camera.setViewOffset(width, height, 0, -above, width, whole);
             else camera.clearViewOffset();
+            if (options.meet && !water) camera.setViewOffset(width, height, 0, height * (0.5 - MEET_HORIZON), width, whole);
             camera.updateProjectionMatrix();
             // (Under an order it is drawn closer: what it does has to read on a phone.)
             const [fill, up] = options.act ? [0.68, flies ? 0.46 : 0.64] : [0.5, flies ? 0.38 : 0.52];
             far = Math.max(across / (2 * tanV * aspect * fill), tall / (2 * tanV * up)) + long / 2;
             if (options.meet) {
-                // Level, at its eyes: near the ground for a hedgehog, high for a horse; a flyer a little below where it hovers.
-                far = Math.max(across / (2 * tanV * aspect * 0.74), tall / (2 * tanV * (flies ? 0.42 : 0.56))) + long / 2;
-                const eyes = box.min.y + tall * (water ? 0.5 : 0.62);
+                // Level and low, under its eyes, so it stands up before its place; large, clear of the edges.
+                far = Math.max(across / (2 * tanV * aspect * (water ? 1 : 1.24)), tall / (2 * tanV * (flies ? 0.6 : 0.78))) + long / 2;
+                const eyes = box.min.y + tall * (water ? 0.5 : 0.4);
                 camera.position.set(0, eyes, far);
                 camera.lookAt(0, eyes, 0);
                 camera.updateMatrixWorld();
@@ -525,7 +539,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         measure();
         frameUp();
-        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake});
+        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake && !options.meet}); // (Just come aboard: it stands and looks; its own sleep is for the Ark.)
         let plan = wayIn();
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
@@ -568,7 +582,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             shade.position.y = floor.position.y + 0.002;
             shade.receiveShadow = true;
             // (Over its place's own ground, only its shadow.)
-            if (!options.meet?.place) scene.add(floor);
+            if (!hasPlace) scene.add(floor);
             if (!water) scene.add(shade);
             undo.push(() => {
                 texture.dispose();

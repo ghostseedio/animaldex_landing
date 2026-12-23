@@ -13,6 +13,7 @@
  * read's @handle, while the server names founders), never a Voyager label or a display name.
  */
 
+import {meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -977,6 +978,11 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         },
         arrive: ({animal, name, modelBase, reducedMotion, visible, covered, meet, told}) => {
             clearStage();
+            // (Not surely the one in the photo: the app keeps the photo.)
+            if (meet && !meetsAsItself(animal.model_slug)) {
+                told("none");
+                return;
+            }
             const ask = stageAsk;
             void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
                 if (disposed || ask !== stageAsk) {
