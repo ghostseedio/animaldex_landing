@@ -667,6 +667,8 @@ window.AnimalDexArkStart = function () {
   var want3d = viewChoice.view !== "lite";
   var liteShown = false;
   var lite = null;
+  // (The animal the host is on, for Lite's "Pick an animal": its latest ark:select, which may come before Lite is up.)
+  var liteOn = null;
   function rememberView(view) { try { localStorage.setItem(Ark.ARK_VIEW_KEY, view); } catch (x) {} }
   function liteTalk() { return talkWords ? {a: talkWords.animalTitleA, an: talkWords.animalTitleAn} : null; }
   function liteMount() {
@@ -707,6 +709,7 @@ window.AnimalDexArkStart = function () {
       }
     });
     lite.root.style.position = "fixed";
+    if (lite.select) lite.select(liteOn);
     if (lite.setFounders) lite.setFounders(founders);
     if (shown) lite.update(shown);
   }
@@ -1415,6 +1418,7 @@ window.AnimalDexArkStart = function () {
       tell(answer);
       return;
     }
+    if (message.type === "ark:select") { liteOn = message.id || null; if (lite && lite.select) lite.select(liteOn); }
     if (message.type === "ark:activity") { activity(); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }
     if (message.type === "ark:visible" || message.type === "ark:power") {

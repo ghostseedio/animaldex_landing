@@ -10,7 +10,9 @@ import {
     arkRippleFactText,
     arkRippleFacts,
     arkRippleHome,
+    arkRippleKindOf,
     arkRippleLinks,
+    arkRipplePick,
     arkRippleWords,
     arkRippleYourPart,
     decodeArkRipple,
@@ -158,4 +160,35 @@ test("every language has the ripple's words, with English's placeholders; Englis
     }
     assert.equal(arkRippleWords({pick: "Pilih hewan", web: " "}).pick, "Pilih hewan");
     assert.equal(arkRippleWords({web: " "}).web, ARK_RIPPLE_ENGLISH.web);
+});
+
+test("the one shown: the reader's tap, else the animal the app is on, else a stand-in that gives way to their own", () => {
+    const animal = (id: string, kind: string, mine: boolean, arrived_at = "2026-12-01T00:00:00Z") => ({id, species_profile_id: kind, model_slug: kind, name: kind, zone: "farm_garden", arrived_at, mine});
+    const ark = (...animals: unknown[]) => ({animals}) as unknown as ArkSnapshot;
+    const busy = [{kind: "lady-beetle", n: 9, name: "Lady Beetle", slug: null}, {kind: "cat", n: 3, name: "Cat", slug: null}];
+    // Before their own are known: the busiest. Then their own, though nobody touched anything.
+    assert.equal(arkRipplePick(arkRippleChoices(null, busy), null, null), "lady-beetle");
+    const mine = ark(animal("pip", "wolf", true, "2026-12-02T00:00:00Z"), animal("tom", "cat", true));
+    const choices = arkRippleChoices(mine, busy);
+    assert.equal(arkRipplePick(choices, null, null), "wolf");
+    // The one the app opened, not their newest; a tap goes before both.
+    assert.equal(arkRippleKindOf(mine, "tom"), "cat");
+    assert.equal(arkRipplePick(choices, null, arkRippleKindOf(mine, "tom")), "cat");
+    assert.equal(arkRipplePick(choices, "lady-beetle", "cat"), "lady-beetle");
+    // Not aboard (yet), or a kind that is not offered: the stand-in.
+    assert.equal(arkRippleKindOf(mine, "gone"), null);
+    assert.equal(arkRipplePick(choices, "gone", "gone"), "wolf");
+    // Someone with more kinds than fit: the one asked for is still there.
+    const many = ark(...Array.from({length: 20}, (_, i) => animal(`a${i}`, `k${i}`, true, `2026-12-${String(28 - i).padStart(2, "0")}T00:00:00Z`)));
+    const offered = arkRippleChoices(many, busy, "k18");
+    assert.equal(offered.length, arkRippleChoices(many, busy).length);
+    assert.equal(arkRipplePick(offered, null, "k18"), "k18");
+});
+
+test("ark:select reaches Lite's chooser, also when it comes before Lite is up", () => {
+    const html = readFileSync("public/ark/embed.html", "utf8");
+    assert.match(html, /if \(message\.type === "ark:select"\) \{ liteOn = message\.id \|\| null; if \(lite && lite\.select\) lite\.select\(liteOn\); \}/);
+    assert.match(html, /if \(lite\.select\) lite\.select\(liteOn\);/);
+    const view = readFileSync("src/ark-scene/lite/lite-view.ts", "utf8");
+    assert.ok(view.indexOf("ripple.select(rippleOn)") > 0 && view.indexOf("ripple.select(rippleOn)") < view.indexOf("ripple.update(snapshot)"));
 });
