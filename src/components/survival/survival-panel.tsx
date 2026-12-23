@@ -175,6 +175,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {compact ? null : <Art slug={slug} size="h-40 w-40" grey />}
                     <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight">{name}</h2>
                     <p className="mt-1 text-base font-semibold">{cause}</p>
+                    {death?.neededLevel != null ? <p className="mt-1 text-sm font-semibold text-[#ffd400]" data-testid="survival-would-have">{fill(death.cause === "fight" ? words.wouldHaveWon : words.wouldHave, {n: death.neededLevel})}</p> : null}
                     {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/60">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 </div>
                 {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at, death.daysLived)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
@@ -219,7 +220,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 </div>
             </div>
 
-            {chance || days || card.danger ? (
+            {chance || days || card.danger || card.lastEvent ? (
                 <div className={pad}>
                     {chance ? (
                         <>
@@ -228,6 +229,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                         </>
                     ) : null}
                     {days ? <p className="mt-2 text-sm text-white/85" data-testid="survival-days">{days}</p> : null}
+                    {card.lastEvent ? <LastEvent event={card.lastEvent} words={words} /> : null}
                     {card.danger ? <p data-testid="survival-danger" className="mt-1 text-sm font-semibold text-white">⚠ {fill(card.danger.near ? words.near : words.far, {animal: card.danger.name})}</p> : null}
                 </div>
             ) : null}
@@ -280,6 +282,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 </div>
             ) : null}
 
+            {card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
             {card.releaseAt && releaseDays ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
             {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
             {card.goWild ? <button type="button" className={SECOND} disabled={busy} onClick={() => { setProblem(null); setAsking("wild"); }} data-testid="survival-go-wild">{words.goWild}</button> : null}
@@ -298,6 +301,20 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             {talk ? <div className={talkDock}>{talk}</div> : null}
         </section>
     );
+}
+
+/** The last thing that happened to it, and what saved it, in one line; it opens that moment when there is one. */
+function LastEvent({event, words}: {event: NonNullable<SurvivalCard["lastEvent"]>; words: SurvivalWords}) {
+    const line = (
+        <>
+            {fill(words.events[event.kind], {animal: event.other, a: /^[aeiou]/i.test(event.other) ? "an" : "a", A: /^[aeiou]/i.test(event.other) ? "An" : "A"})}
+            {event.saved ? <span className="text-primary-300"> · {words.savedBy[event.saved]}</span> : null}
+        </>
+    );
+    const look = "mt-1.5 block text-sm font-semibold";
+    return event.replayId
+        ? <Link href={survivalReplayHref(event.replayId, event.at)} className={`${look} underline underline-offset-4 ${FOCUS}`} data-testid="survival-event">{line}</Link>
+        : <p className={look} data-testid="survival-event">{line}</p>;
 }
 
 function Boarding({card, words, since, shell, pad, name, slug, compact, onClose}: {card: SurvivalCard; words: SurvivalWords; since: string | null; shell: string; pad: string; name: string; slug: string | null; compact: boolean; onClose: (() => void) | null}) {

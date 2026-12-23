@@ -83,3 +83,15 @@ test("the moment plays in 3D only with models for everyone, and stops between 6 
     assert.equal(survivalMomentSeen({a: {frames: 90, shown: 3}}), false, "an empty picture is not a replay");
     assert.equal(survivalMomentSeen({a: {frames: 0, shown: 0}}), false);
 });
+
+test("what happened: a save is said, by the Trials or by the order; a death says the level only when it could have helped", () => {
+    const base = {place: "wild"};
+    const event = {kind: "escaped", other: {name: "Red Fox"}, effect: "saved", replay_id: "9"};
+    assert.equal(decodeSurvivalCard({...base, last_event: event})?.lastEvent?.saved, "trials");
+    assert.equal(decodeSurvivalCard({...base, last_event: {...event, effect: "none", plan_effect: {effect: "saved", act: "hide"}}})?.lastEvent?.saved, "order");
+    assert.equal(decodeSurvivalCard({...base, last_event: {...event, effect: "none", plan_effect: {effect: "saved", act: "fly"}}})?.lastEvent?.saved, null);
+    assert.equal(decodeSurvivalCard({...base, last_event: {...event, kind: "danced"}})?.lastEvent, null);
+    const dead = {place: "gone", death: {cause: "eaten", effect: "could_have_saved", needed_level: 12}};
+    assert.equal(decodeSurvivalCard(dead)?.death?.neededLevel, 12);
+    assert.equal(decodeSurvivalCard({...dead, death: {...dead.death, effect: "none"}})?.death?.neededLevel, null);
+});

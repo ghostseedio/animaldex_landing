@@ -31,12 +31,35 @@ export type SurvivalCard = {
     plan: string | null;
     releaseNow: boolean;
     releaseAt: string | null;
+    /** Why a zoo animal cannot be released now (`soon`: it clears by itself), with or without a release date. */
+    releaseBlocked: "soon" | "lives_with_people" | null;
     goWild: boolean;
     goHome: boolean;
     /** `autoAt`: when one saved heart is spent by itself (ISO), or null. */
     revive: {credits: number; freeHearts: number; autoAt: string | null} | null;
-    death: {at: string | null; cause: (typeof SURVIVAL_CAUSES)[number]; by: string | null; daysLived: number | null; replayId: string | null} | null;
+    /** `neededLevel`: set only when its level could have changed it. */
+    death: {at: string | null; cause: (typeof SURVIVAL_CAUSES)[number]; by: string | null; daysLived: number | null; replayId: string | null; neededLevel: number | null} | null;
+    /** The last thing that happened to a living animal; `saved`: by its level (the Trials) or by what it was told to do. */
+    lastEvent: {kind: (typeof SURVIVAL_EVENTS)[number]; other: string; at: string | null; saved: "trials" | "trialsHelped" | "order" | "orderHelped" | null; replayId: string | null} | null;
 };
+
+export const SURVIVAL_EVENTS = ["escaped", "bitten", "caught", "missed", "bit", "won", "lost"] as const;
+/** The standing acts an order can be; a save by any other is not said. */
+const PLAN_ACTS = ["hide", "rest", "stay", "stay_apart", "seek_mate", "not_now_mate"] as const;
+
+function decodeLastEvent(input: unknown): SurvivalCard["lastEvent"] {
+    const row = obj(input);
+    const kind = row ? one(SURVIVAL_EVENTS, row.kind) : null;
+    const other = text(obj(row?.other)?.name, 80);
+    if (!row || !kind || !other) return null;
+    const plan = obj(row.plan_effect);
+    // One suffix at most, and only on what went its way.
+    const won = kind === "escaped" || kind === "caught" || kind === "won";
+    const got = kind === "escaped";
+    const saved = !won ? null : row.effect === "saved" ? (got ? "trials" : "trialsHelped")
+        : plan?.effect === "saved" && one(PLAN_ACTS, plan.act) ? (got ? "order" : "orderHelped") : null;
+    return {kind, other, at: text(row.at, 40), saved, replayId: text(row.replay_id, 80)};
+}
 
 type Raw = Record<string, unknown>;
 const obj = (value: unknown): Raw | null => (value && typeof value === "object" && !Array.isArray(value) ? value as Raw : null);
@@ -84,6 +107,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         plan: text(obj(raw.plan)?.text),
         releaseNow: actions.release_now === true,
         releaseAt: text(actions.release_at, 40),
+        releaseBlocked: ((why) => (why === null ? null : why === "lives_with_people" ? why : "soon"))(text(actions.release_blocked, 40)),
         goWild: actions.go_wild === true,
         goHome: actions.go_home === true,
         revive: revive ? {credits: num(revive.credits) ?? 0, freeHearts: num(revive.free_hearts) ?? 0, autoAt: text(revive.auto_at, 40)} : null,
@@ -92,8 +116,10 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
             cause: one(SURVIVAL_CAUSES, death.cause) ?? "other",
             by: by ? survivalSlugName(by) : null,
             daysLived: num(death.days_lived),
-            replayId: text(death.replay_id, 80)
-        } : null
+            replayId: text(death.replay_id, 80),
+            neededLevel: death.effect === "could_have_saved" ? num(death.needed_level) : null
+        } : null,
+        lastEvent: death || place === "gone" ? null : decodeLastEvent(raw.last_event)
     };
 }
 
