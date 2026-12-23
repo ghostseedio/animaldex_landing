@@ -1523,6 +1523,12 @@
    "why": "Canidae"
   },
   {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
    "slug": "bearded-reedling",
    "name": "Bearded Reedling",
    "family": "bird",
@@ -8977,6 +8983,12 @@
   {
    "slug": "labrador-retriever",
    "name": "Labrador Retriever",
+   "family": "canid_tie",
+   "why": "Canidae"
+  },
+  {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
    "family": "canid_tie",
    "why": "Canidae"
   },

@@ -663,6 +663,18 @@
    "phrase": null
   },
   {
+   "slug": "jack-russell-terrier",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
    "slug": "bearded-seal",
    "family": "Phocidae",
    "who": "young",
@@ -3402,6 +3414,18 @@
   },
   {
    "slug": "labrador-retriever",
+   "family": "Canidae",
+   "who": "all",
+   "forms": [
+    "bow",
+    "chase",
+    "wrestle"
+   ],
+   "prior": "Canidae: Bekoff 1977, 1995 (the canid play bow); Fagen 1981",
+   "phrase": null
+  },
+  {
+   "slug": "golden-retriever",
    "family": "Canidae",
    "who": "all",
    "forms": [

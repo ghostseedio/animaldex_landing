@@ -5459,6 +5459,29 @@
    }
   },
   {
+   "slug": "jack-russell-terrier",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
    "slug": "bearded-reedling",
    "posture": "tuck",
    "alts": [],
@@ -33648,6 +33671,29 @@
   },
   {
    "slug": "labrador-retriever",
+   "posture": "curl",
+   "alts": [],
+   "social": "apart",
+   "eyes": true,
+   "mammal": true,
+   "breath": 1,
+   "src": {
+    "posture": {
+     "recipe": "posture curl"
+    },
+    "social": {
+     "rule": "no shared sleeping place in its text: each sleeps a little apart"
+    },
+    "eyes": {
+     "rule": "class Mammalia: eyelids"
+    },
+    "breath": {
+     "rule": "a mammal"
+    }
+   }
+  },
+  {
+   "slug": "golden-retriever",
    "posture": "curl",
    "alts": [],
    "social": "apart",

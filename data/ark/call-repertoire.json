@@ -1995,6 +1995,18 @@
     ]
    }
   },
+  "jack-russell-terrier": {
+   "name": "Jack Russell Terrier",
+   "row": "w",
+   "types": {
+    "warning": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    ]
+   }
+  },
   "bearded-reedling": {
    "name": "Bearded Reedling",
    "row": "ac",

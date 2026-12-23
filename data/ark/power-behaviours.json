@@ -1862,6 +1862,14 @@
    "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
   },
   {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
+   "power": "Companion Readiness",
+   "on": [],
+   "how": null,
+   "source": "none: \"Loyalty becomes useful when it is attentive, flexible, and prepared to respond\" is not shown by barking, grooming or escape"
+  },
+  {
    "slug": "bearded-reedling",
    "name": "Bearded Reedling",
    "power": "Reed Balance",
@@ -11297,6 +11305,14 @@
   {
    "slug": "labrador-retriever",
    "name": "Labrador Retriever",
+   "power": "Loyal Joy",
+   "on": [],
+   "how": null,
+   "source": "none: “Show up warmly, help gladly, and make trust feel easy.” is not shown by the only options offered (generic grooming, resting or escape)"
+  },
+  {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
    "power": "Loyal Joy",
    "on": [],
    "how": null,

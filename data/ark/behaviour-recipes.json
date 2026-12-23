@@ -26661,6 +26661,95 @@
    "nestingSrc": null
   },
   {
+   "slug": "jack-russell-terrier",
+   "name": "Jack Russell Terrier",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {
+    "call": [
+     {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves",
+      "match": "barking"
+     }
+    ]
+   },
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "call_bout",
+     "weight": 3,
+     "src": {
+      "field": "traits",
+      "phrase": "Frequent barking, far more than in wolves"
+     }
+    },
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
    "slug": "bearded-reedling",
    "name": "Bearded Reedling",
    "plan": "flying_bird",
@@ -162209,6 +162298,79 @@
   {
    "slug": "labrador-retriever",
    "name": "Labrador Retriever",
+   "plan": "quadruped",
+   "zone": "farm_garden",
+   "excluded": null,
+   "behaviours": {},
+   "sex": {
+    "system": "separate",
+    "maleShare": 0.5,
+    "bigger": "male",
+    "sizeRatio": 1.12,
+    "male": [],
+    "female": [],
+    "duller": null,
+    "src": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males are often larger, but breed variation is stronger than sex difference",
+      "match": "males are often larger"
+     }
+    ],
+    "defaulted": false
+   },
+   "mating": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nesting": {
+    "months": [],
+    "src": null,
+    "kind": "default"
+   },
+   "nest": null,
+   "recipes": [
+    {
+     "id": "groom_self",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: grooms"
+     }
+    },
+    {
+     "id": "stretch_yawn",
+     "weight": 2,
+     "src": {
+      "default": "class Mammalia: stretches and yawns"
+     }
+    }
+   ],
+   "defaults": [
+    "groom_self",
+    "stretch_yawn"
+   ],
+   "crossing": {
+    "entry": "wade",
+    "exit": "walk",
+    "after": "shake",
+    "src": {
+     "default": "class Mammalia: wades in, shakes off after"
+    }
+   },
+   "posture": {
+    "value": "curl",
+    "src": {
+     "rule": "Canidae: sleeps curled"
+    }
+   },
+   "hovers": false,
+   "nestingMonths": [],
+   "nestingSrc": null
+  },
+  {
+   "slug": "golden-retriever",
+   "name": "Golden Retriever",
    "plan": "quadruped",
    "zone": "farm_garden",
    "excluded": null,

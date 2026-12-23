@@ -131,6 +131,10 @@
    "b",
    "class Mammalia: wades in, shakes off after; water mammal; idle.shake 3"
   ],
+  "golden-retriever": [
+   "b",
+   "class Mammalia: wades in, shakes off after; water mammal; idle.shake 3"
+  ],
   "lesser-whistling-duck": [
    "w",
    "family Anatidae (launches onto the water); water dabbler; idle.shake 2"
