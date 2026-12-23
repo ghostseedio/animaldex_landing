@@ -219,7 +219,7 @@ test("relayout wait: an answer that stays unknown (no place) is asked once, not 
 
 test("relayout wait: another budget waited for starts its list again, the time at rest kept; laid out by anyone, nothing waits", () => {
     const lists: string[] = [];
-    const question = (name: string): RelayoutQuestion => ({asks: () => [`${name}-next`], ask: (id) => lists.push(id)});
+    const question = (name: string): RelayoutQuestion => ({asks: () => [`${name}-next`], ask: (id) => void lists.push(id)});
     const wait = new ArkRelayoutWait();
     // (The clock runs out at once each frame: one list read, nothing asked.)
     let clock = 0;
