@@ -391,6 +391,8 @@ jobs:
             exit 1
           fi
           expect_status "/ark" 200
+          # The Ark's cache rules, its precompressed scripts and its uncached errors, on this image's own server.
+          node scripts/ark-static-check.mjs "http://127.0.0.1:${HOST_PORT}" "$ark_v"
           # Trial Loops: the hub must ship server-rendered posters. Next 13.5's minifier once
           # blanked them silently (the renderer catches and returns null), so check the markup.
           if ! curl -sS "${PROXY[@]}" "http://127.0.0.1:${HOST_PORT}/animal-trials" | grep -q 'viewBox="0 0 360 202"'; then

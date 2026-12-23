@@ -482,6 +482,16 @@ module.exports = withNextIntl({
                     {key: "Cache-Control", value: "public, max-age=31536000, immutable"}
                 ]
             },
+            // The panel's styles and the scene's lazy data (scripts/build-ark-bundle.mjs: the drawn rocks' meshes, the two
+            // canopy graphs, the mouths) are asked for with `?v=` too (the code version; the data's content hash), but the
+            // rules above are the scripts' only: a second open asked for each of them again (2026-12-23: `max-age=0`).
+            ...["/ark/ark-ui.css", "/ark/:file(rock-meshes|canopy-graph|canopy-graph-v3|mouths).json"].map((source) => ({
+                source,
+                has: [{type: "query", key: "v"}],
+                headers: [
+                    {key: "Cache-Control", value: "public, max-age=31536000, immutable"}
+                ]
+            })),
             {
                 // The rigged people's files (src/ark-scene/humans/people-rig.ts) are asked for by their content hash
                 // (`?v=`, PEOPLE_FILES_V, held to the bytes by a test): the same address is the same bytes for good. A
