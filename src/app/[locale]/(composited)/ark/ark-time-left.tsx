@@ -212,7 +212,7 @@ function ArkLifeHelp({words, bar, chance, children}: {words: ArkLifeHelpWords; b
                     aria-label={words.button}
                     title={words.button}
                     onClick={() => setOpen((was) => !was)}
-                    className={`-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-[11px] font-bold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none ${open ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-200 hover:border-primary-400 hover:text-white"}`}
+                    className={`relative -my-1 flex h-6 w-6 shrink-0 after:absolute after:-inset-2.5 after:content-[''] items-center justify-center rounded-md border text-[11px] font-bold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none ${open ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-200 hover:border-primary-400 hover:text-white"}`}
                 >
                     <span aria-hidden="true">?</span>
                 </button>

@@ -13,9 +13,9 @@ import type {ArkAnimal} from "@/ark-scene/types";
 import {placeAnimals} from "@/ark-scene/placement";
 import {zoneCapacities} from "@/ark-scene/map/capacity";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
-import {arkWorldDataCachePut, arkWorldDataEncode, arkWorldDataFile, arkWorldDataVersion, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
-import {scheduleSamplerPoints, worldSampler} from "@/ark-scene/world-sampler";
-import {navCellsNow, navGridBuild, primeNavCells} from "@/ark-scene/behaviour-nav";
+import {arkScheduleCacheGet, arkScheduleCachePut, arkWorldDataCachePut, arkWorldDataEncode, arkWorldDataFile, arkWorldDataVersion, loadArkWorldData, produceArkWorldData, type ArkScheduleWorld} from "@/ark-scene/runtime/world-data";
+import {scheduleSamplerPoints, worldSampler, type ScheduleSamplerPoints} from "@/ark-scene/world-sampler";
+import {navCellsNow, navGridBuild, primeNavCells, type NavCells} from "@/ark-scene/behaviour-nav";
 import {wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {arkWildWorld} from "@/ark-scene/world";
 
@@ -33,6 +33,12 @@ const scope = self as unknown as {onmessage: ((event: MessageEvent<Job>) => void
 /** The world data's priming, once per islands mode (a kept worker answers several reads). */
 const worldData = new Map<boolean, ReturnType<typeof loadArkWorldData>>();
 
+/** The walk grid's cells to the page, their arrays moved. */
+function postCells(cells: NavCells, ms: number): void {
+    const moved = [cells.walk.buffer, cells.steep.buffer, cells.depth.buffer, cells.height.buffer, ...(cells.clear ? [cells.clear.buffer] : [])];
+    (scope.postMessage as (data: unknown, transfer: Transferable[]) => void)({navCells: cells, ms}, moved);
+}
+
 scope.onmessage = async (event) => {
     // Islands mode (`no-hamlet.ts`): the page's switch, so the places are the mount's.
     const islands = event.data.noHamlet === true;
@@ -46,23 +52,32 @@ scope.onmessage = async (event) => {
     let primed = worldData.get(islands);
     if (!primed) worldData.set(islands, (primed = loadArkWorldData(scope.location.href)));
     const data = await primed;
-    if (event.data.scheduleSampler === true || event.data.withSchedule === true) {
+    const version = arkWorldDataVersion(new URL(scope.location.href).search);
+    // NIGHT-5: last visit's schedule world, kept on the device (`world-data.ts`). Only with the walk grid's answers primed
+    // (else placement needs this worker's own sampler, which building it here gives).
+    const kept = event.data.withSchedule === true && data.primed.includes("walkMask") ? await arkScheduleCacheGet(version).catch(() => null) : null;
+    let made: ArkScheduleWorld | null = null;
+    if (kept) {
+        const {points, cells} = kept;
+        scope.postMessage({scheduleSamplerPoints: points, ms: 0, kept: true, worldData: {primed: data.primed, skipped: data.skipped}, ...(arkWildWorld() ? {jungle: wildJungle()} : {})});
+        postCells(cells, 0);
+    } else if (event.data.scheduleSampler === true || event.data.withSchedule === true) {
         // PERF 12-05: a second instance asked beside the places one for the behaviour sampler's points alone
         // (`world-sampler.ts` scheduleSamplerPoints), for the page's schedule world, which then makes none of them.
         // Then the wild walk grid's cells for that sampler (`behaviour-nav.ts` navCellsNow): a second message, its arrays moved.
         const alone = event.data.scheduleSampler === true;
         let began = Date.now();
-        let pointsOk = true;
+        let points: ScheduleSamplerPoints | null = null;
         try {
-            const points = scheduleSamplerPoints();
+            points = scheduleSamplerPoints();
             // (ARK-SLOW: and the jungle the sampler was just built from, for the page's own builds: same engine, same
             // numbers, as the world data file's; ~1.5 s of an M3's main thread, several of a phone's, in one piece.)
             scope.postMessage({scheduleSamplerPoints: points, ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}, ...(alone || !arkWildWorld() ? {} : {jungle: wildJungle()})});
         } catch (error) {
             scope.postMessage({scheduleSamplerPoints: null, error: String(error), ms: Date.now() - began});
-            pointsOk = false;
+            points = null;
         }
-        if (pointsOk) {
+        if (points) {
             began = Date.now();
             try {
                 const sampler = worldSampler();
@@ -70,11 +85,11 @@ scope.onmessage = async (event) => {
                 // (With the places to come: the grid placement asks is made here from a copy of these very cells, as the
                 // page makes its own from them, `navGridBuild`; the originals are moved to the page.)
                 if (!alone) {
-                    primeNavCells(structuredClone(cells));
+                    made = {points, cells: structuredClone(cells)};
+                    primeNavCells(made.cells);
                     navGridBuild(sampler).run();
                 }
-                const moved = [cells.walk.buffer, cells.steep.buffer, cells.depth.buffer, cells.height.buffer, ...(cells.clear ? [cells.clear.buffer] : [])];
-                (scope.postMessage as (data: unknown, transfer: Transferable[]) => void)({navCells: cells, ms: Date.now() - began}, moved);
+                postCells(cells, Date.now() - began);
             } catch (error) {
                 scope.postMessage({navCells: null, error: String(error), ms: Date.now() - began});
             }
@@ -91,7 +106,6 @@ scope.onmessage = async (event) => {
     // PERF 12-18: where this engine has no file, keep the builds this job has just made (the same modules, warm) on the
     // device for the next visit: `world-data.ts` (the cache). After the answer, so the mount never waits for it.
     if (event.data.cacheWorldData === true && data.primed.length === 0 && arkWorldDataFile() !== null) {
-        const version = arkWorldDataVersion(new URL(scope.location.href).search);
         if (version) {
             try {
                 await arkWorldDataCachePut(version, arkWorldDataEncode(produceArkWorldData(version)));
@@ -100,4 +114,6 @@ scope.onmessage = async (event) => {
             }
         }
     }
+    // (And the schedule world just made, whether or not this engine has a file. A read only, after this: the grid keeps the arrays.)
+    if (event.data.cacheWorldData === true && made) await arkScheduleCachePut(version, made).catch(() => undefined);
 };

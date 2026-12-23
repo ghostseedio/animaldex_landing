@@ -79,7 +79,10 @@ test("on a phone the chrome is slim (at least 80% of the screen is world): one b
     assert.match(tools, /className="pointer-events-none col-span-1 row-start-1 flex/);
     // Open on a phone: rows 2 and 3 with the grid's height at most, so the list scrolls inside and its footer (Lost, Alone,
     // Endangered) stays on the screen (UI clean-up 12-05; it ran off the bottom in the apps' embed).
-    assert.match(hud, /const place = open \? "col-span-2 row-start-2 max-h-\[calc\(100svh-12\.5rem-var\(--ark-card-h,0px\)\)\] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";/);
+    assert.match(hud, /const place = open \? "-mx-3 md:mx-0 col-span-2 row-start-2 max-h-\[calc\(100svh-12\.5rem-var\(--ark-card-h,0px\)\)\] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";/);
+    // (NIGHT-5, 12-23: there a band to both edges of the screen, solid; its one line is the total.)
+    assert.match(hud, /flex-col overflow-hidden border-x-0 md:border-x md:w-\[19rem\]/);
+    assert.doesNotMatch(hud, /subline/);
     assert.doesNotMatch(hud, /ARK_TICKER_SLOT|ArkHudTicker|createPortal/, "no ticker anywhere (gone from the embed too)");
     assert.doesNotMatch(read("src/ark-scene/embed-ui/embed-ui-entry.tsx"), /ARK_TICKER_SLOT|id="ark-ticker"/);
     // (This project's Tailwind makes no `max-md:` variants: phone first, md overrides.)

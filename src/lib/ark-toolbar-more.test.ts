@@ -33,6 +33,12 @@ test("on the screen: the islands, sound and More; the rest behind More, grouped"
     // Opaque and square (no blur over the world's glass, the square-design rule), closed by Esc and a press outside.
     assert.match(menu, /data-testid="ark-more-panel"\n\s*className="absolute [^"]*bg-\[#0e140e\]/);
     assert.doesNotMatch(menu.slice(menu.indexOf('data-testid="ark-more-panel"')), /rounded|backdrop-blur/);
+    // On a phone a band across the screen, so it never runs off the edge; the button is its icon, "More" to a screen reader.
+    assert.match(menu, /data-testid="ark-more-panel"\n\s*className="absolute inset-x-0 top-[^ ]+ [^"]* md:start-0 md:top-full /);
+    assert.match(menu, /<span ref=\{box\} className="inline-flex shrink-0 md:relative">/);
+    assert.match(menu, /aria-label=\{t\.label\}/);
+    // Every button of the row is finger-sized on a phone.
+    assert.equal(tools.match(/h-11 w-11 items-center justify-center rounded-full [^`]*md:h-9 md:w-9/g)?.length, 2);
     assert.match(menu, /event\.key !== "Escape"/);
     assert.match(menu, /addEventListener\("pointerdown", outside\)/);
 });
@@ -74,4 +80,21 @@ test("More and View in every Ark bundle, in its own language", () => {
         assert.notEqual(more.label, en.label, file);
         assert.notEqual(more.view, en.view, file);
     }
+});
+
+test("the reader's own animals: faces under the toolbar while nothing else is open, their own chunk, no words of their own", () => {
+    const view = read(`${DIR}ark-view.tsx`);
+    assert.match(view, /const ArkMineFaces = lazy\(\(\) => import\(/);
+    assert.match(view, /\{ready && snapshot && showMineToggle && !selected && !herd && [^\n]*\? \(\n\s*<Suspense fallback=\{null\}>\n\s*<ArkMineFaces /);
+    const faces = read(`${DIR}ark-mine-faces.tsx`);
+    assert.match(faces, /filter\(\(animal\) => animal\.mine\)/, "never anyone else's");
+    assert.match(faces, /aria-label=\{`\$\{animal\.name\}, \$\{words\.hud\.yours\}`\}/);
+    assert.match(faces, /h-11 w-11/);
+    assert.match(faces, /motion-reduce:transition-none/);
+    // On a phone they step aside only while the list is open; the view is told, never a page-wide :has() (style work on every change).
+    assert.match(view, /<ArkMineFaces className=\{listOpen \? "hidden md:flex" : "flex"\}/);
+    assert.match(view, /onOpen=\{setListOpen\}/);
+    assert.doesNotMatch(read("src/app/[locale]/_assets/globals.css"), /:has\(> \[data-testid="ark-animal-card"\]|body:has\(#ark-aboard/);
+    // Under Ark Lite the 3D Ark's own controls are nobody's to tab through.
+    assert.match(view, /\$\{liteShown \? "invisible" : ""\} pointer-events-none absolute inset-0 z-\[2\] grid/);
 });

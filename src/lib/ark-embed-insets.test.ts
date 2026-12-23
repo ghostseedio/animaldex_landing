@@ -90,6 +90,6 @@ test("over the app's panel the view rests a little above the ground, so a standi
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const share = Number(scene.match(/const HOST_REST = ([\d.]+);/)?.[1]);
     // (Not so far up that its feet, or the ring round them, go behind the panel.)
-    assert.ok(share >= 0.1 && share <= 0.25, `${share}`);
+    assert.ok(share >= 0.05 && share <= 0.12, `${share}`);
     assert.ok(/const rest = hostInset\.bottom > 0 && !diving && !underFresh/.test(scene), "only with the app's panel up, and not in the water");
 });
