@@ -23,8 +23,8 @@ export type SurvivalTalkAdmin = {
   rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error?: { message?: string } | null }>;
 };
 
-/// One standing act, as survival_plans keeps it and the engine reads it.
-export type PlanItem = { act: string; kind?: string; animal_id?: string; place?: string };
+/// One standing act, as survival_plans keeps it and the engine reads it (`say`: its own words, for the card; the engine skips it).
+export type PlanItem = { act: string; kind?: string; animal_id?: string; place?: string; say?: string };
 
 export type SurvivalTalk = {
   animalId: string;
@@ -42,10 +42,9 @@ type Does = (typeof DOES)[number];
 const STAY_PLACES = ["water", "cover", "shade", "den", "group", "home", "high_ground"];
 
 export type PlanChange = {
-  add: Array<{ do: Does; kind?: string; place?: string; who?: string }>;
+  add: Array<{ do: Does; kind?: string; place?: string; who?: string; words?: string }>;
   drop: Array<{ do: Does | "all"; kind?: string }>;
   home?: "home" | "wild";
-  words?: string;
 };
 
 export async function loadSurvivalTalk(admin: SurvivalTalkAdmin, params: { userId: string; captureId: string }): Promise<SurvivalTalk | null> {
@@ -85,9 +84,10 @@ export function planReadLines(talk: SurvivalTalk): string[] {
     `Also: its standing plan now is ${now}. Only if they tell it how to live FROM NOW ON (something to keep doing until they say`,
     "otherwise), or to stop such a thing, also add \"plan\": {\"add\": [{\"do\": one of " + DOES.join("|") +
     ", \"kind\": the animal kind in singular English if one is meant, \"place\": one of " + STAY_PLACES.join("|") + " (for stay),",
-    "\"who\": a friend's kind (for join)}], \"drop\": [{\"do\": the same names or \"all\", \"kind\"?}], " +
-    (talk.pet ? `"home": "home" if it should live at home now, "wild" if it should go out and live wild (it now lives ${talk.place}), ` : "") +
-    "\"words\": the whole standing plan after this, at most 12 words, in their language}.",
+    "\"who\": a friend's kind (for join), \"words\": that one thing in at most 5 words, in their language}], \"drop\": [{\"do\": the same",
+    "names, or \"all\" to forget the whole plan, \"kind\"?}]" +
+    (talk.pet ? `, "home": "home" if it should live at home now, "wild" if it should go out and live wild (it now lives ${talk.place})` : "") +
+    "}. What they do not mention stays as it is.",
     "Leave out what does not apply. Something to do once is only an order: no \"plan\" key.",
   ];
 }
@@ -99,12 +99,12 @@ export function parsePlanChange(raw: unknown): PlanChange | null {
   const items = (v: unknown) => (Array.isArray(v) ? v.slice(0, 6) as Array<Record<string, unknown> | null> : []);
   const does = (v: unknown): v is Does => (DOES as readonly unknown[]).includes(v);
   const add = items(r.add).flatMap((x) =>
-    x && does(x.do) ? [{ do: x.do, kind: text(x.kind), place: text(x.place), who: text(x.who) }] : []
+    x && does(x.do) ? [{ do: x.do, kind: text(x.kind), place: text(x.place), who: text(x.who), words: text(x.words) }] : []
   );
   const drop = items(r.drop).flatMap((x) => (x && (does(x.do) || x.do === "all") ? [{ do: x.do as Does | "all", kind: text(x.kind) }] : []));
   const home = r.home === "home" || r.home === "wild" ? r.home : undefined;
   if (add.length === 0 && drop.length === 0 && !home) return null;
-  return { add, drop, ...(home ? { home } : {}), ...(text(r.words, 200) ? { words: text(r.words, 200) } : {}) };
+  return { add, drop, ...(home ? { home } : {}) };
 }
 
 const ACT_OF: Record<Does, string> = {
@@ -177,19 +177,27 @@ export async function applyPlan(params: {
     return kindIds.get(species.slug) ?? null;
   };
 
-  let acts: PlanItem[] = [...(talk.plan?.acts ?? [])];
-  let changed = false;
+  // What is taken off and added is all that is sent: the database keeps the rest and settles contradictions
+  // (survival_plan_change_v1, the same rule a tap on the card goes through).
+  const current = talk.plan?.acts ?? [];
+  const drops: Array<Record<string, unknown>> = [];
+  const adds: PlanItem[] = [];
   for (const d of change.drop) {
+    if (d.do === "all") {
+      if (current.length === 0) continue;
+      drops.push({ act: "*" });
+      out.stopped.push(said(d));
+      continue;
+    }
     const kind = d.kind ? await kindId(d.kind) : null;
-    const gone = acts.filter((a) =>
-      d.do === "all" ||
-      (a.act === ACT_OF[d.do] && (d.do !== "no_fights" || (!a.kind && !a.animal_id)) && (d.do !== "avoid" || Boolean(a.kind || a.animal_id)) &&
-        (!kind || !a.kind || a.kind === kind))
-    );
-    if (gone.length === 0) continue;
-    acts = acts.filter((a) => !gone.includes(a));
+    const drop = {
+      act: ACT_OF[d.do],
+      ...(kind ? { kind } : {}),
+      ...(d.do === "no_fights" ? { kinded: false } : d.do === "avoid" ? { kinded: true } : {}),
+    };
+    if (!current.some((a) => a.act === drop.act && (!kind || a.kind === kind) && (!("kinded" in drop) || Boolean(a.kind || a.animal_id) === drop.kinded))) continue;
+    drops.push(drop);
     out.stopped.push(said(d));
-    changed = true;
   }
 
   for (const x of change.add) {
@@ -239,30 +247,20 @@ export async function applyPlan(params: {
       }
     }
 
-    // The newest word wins over what it contradicts.
-    acts = acts.filter((a) =>
-      !(a.act === item.act && a.kind === item.kind && a.animal_id === item.animal_id) &&
-      !(item.act === "stay" && a.act === "stay") &&
-      !(item.act === "seek_mate" && a.act === "not_now_mate") && !(item.act === "not_now_mate" && a.act === "seek_mate") &&
-      !(item.act === "fight" && a.act === "stay_apart" && (!a.kind || a.kind === item.kind)) &&
-      !(item.act === "stay_apart" && a.act === "fight" && (!item.kind || a.kind === item.kind))
-    );
-    acts.push(item);
+    adds.push({ ...item, say: (x.words ?? said(x)).slice(0, 60) });
     out.kept.push(what);
-    changed = true;
   }
 
-  if (changed) {
-    acts = acts.slice(-4);
-    const words = (change.words ?? params.message).trim().slice(0, 200);
-    const { error } = await admin.rpc("survival_plan_put_v1", {
+  if (adds.length > 0 || drops.length > 0) {
+    const { data, error } = await admin.rpc("survival_plan_change_v1", {
       p_user: params.userId,
       p_capture: params.captureId,
-      p_words: words,
-      p_acts: acts,
+      p_words: params.message.trim().slice(0, 200),
+      p_add: adds,
+      p_drop: drops,
     });
     if (error) out.notStored = true;
-    else out.put = acts;
+    else out.put = ((data as { acts?: PlanItem[] } | null)?.acts) ?? [];
   }
   return out;
 }
