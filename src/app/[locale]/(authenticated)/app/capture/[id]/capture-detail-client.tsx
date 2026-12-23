@@ -767,7 +767,7 @@ export default function CaptureDetailClient({
                         <SurvivalPanel
                             card={survival.card}
                             captureId={capture.id}
-                            animalId={ownArkLife?.animalId ?? null}
+                            animalId={survival.card.animalId ?? ownArkLife?.animalId ?? null}
                             name={companionName}
                             slug={speciesSlug ? resolvedSpeciesSlug : null}
                             locale={locale ?? "en"}

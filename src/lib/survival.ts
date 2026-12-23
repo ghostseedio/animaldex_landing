@@ -15,6 +15,8 @@ export const SURVIVAL_STATS = ["size", "speed", "dominance", "intelligence", "ra
 
 export type SurvivalCard = {
     place: SurvivalPlace;
+    /** Its Ark animal (null while boarding). */
+    animalId: string | null;
     asleep: boolean;
     wakesAt: string | null;
     boarding: {step: SurvivalStep; typicalSeconds: number} | null;
@@ -64,6 +66,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
     const by = death ? text(death.by, 80) : null;
     return {
         place,
+        animalId: text(raw.animal_id, 40),
         asleep: raw.asleep === true,
         wakesAt: text(raw.wakes_at, 40),
         boarding: step ? {step, typicalSeconds: num(boarding!.typical_seconds) ?? 120} : null,
