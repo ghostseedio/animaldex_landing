@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {decodeSurvivalCard, survivalBoarding, survivalDaysUntil, survivalStepsDone} from "@/lib/survival";
+import {survivalReplayEventId, survivalReplayHref} from "@/lib/survival-replay";
 import {survivalWords} from "@/lib/survival-words";
 
 const WILD = {
@@ -43,4 +44,16 @@ test("days until release, and words in both site languages with no Power", () =>
     const keys = (value: unknown, path = ""): string[] => value && typeof value === "object" ? Object.entries(value).flatMap(([k, v]) => keys(v, `${path}.${k}`)) : [path];
     assert.deepEqual(keys(survivalWords("id")), keys(survivalWords("en")));
     assert.doesNotMatch(JSON.stringify(survivalWords("en")), /power/i);
+});
+
+test("an eaten animal is replayed by the meal that ate it; other rows by themselves", () => {
+    const rows = [
+        {id: 7, kind: "meal", at: "2026-12-23T06:00:00Z", animal: {id: "fox"}, other: {id: "hen"}},
+        {id: 8, kind: "eaten", at: "2026-12-23T06:00:30Z", animal: {id: "hen"}},
+        {id: 9, kind: "starved", at: "2026-12-23T06:00:30Z", animal: {id: "cow"}}
+    ];
+    assert.equal(survivalReplayEventId(rows, "8"), "7");
+    assert.equal(survivalReplayEventId(rows, "9"), "9");
+    assert.equal(survivalReplayEventId(rows, "404"), "404");
+    assert.equal(survivalReplayHref("101", "2026-12-23T06:00:00+07:00"), "/ark/moment/101?at=2026-12-23T06%3A00%3A00%2B07%3A00");
 });

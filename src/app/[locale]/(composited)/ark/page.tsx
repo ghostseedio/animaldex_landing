@@ -8,6 +8,7 @@ import {getPageWords, word} from "@/loaders/page-words";
 import {ABOUT_PATH, ARK_FOOD_CHAIN_PATH, ARK_HOW_IT_WORKS_PATH, ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
 import {clampMetaDescription} from "@/lib/seo/page-metadata";
 import {arkJsonLd, breadcrumbJsonLd, jsonLdHtml, siteNavigationJsonLd, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
+import ArkExplainer from "@/components/survival/ark-explainer";
 import ArkView, {type ArkFixtureLife} from "@/app/[locale]/(composited)/ark/ark-view";
 import {readPublicArk} from "@/data/ark-public";
 import {readArkVoyage} from "@/data/ark-voyage";
@@ -557,6 +558,8 @@ export default async function ArkPage({params, searchParams}: Props) {
             }))}}
         />
         <ArkIntro words={words.intro} counts={snapshot?.counts ?? null} locale={wordsLocale} howHref={otherLanguage ? `${ARK_HOW_IT_WORKS_PATH}/lang/${encodeURIComponent(language)}` : ARK_HOW_IT_WORKS_PATH} />
+        {/* Survival: the one-time explainer; nothing (and no code) while `survival_flow` is off for the reader. */}
+        {mode ? null : <ArkExplainer locale={wordsLocale} />}
         <ArkView
             locale={wordsLocale}
             initial={handed}

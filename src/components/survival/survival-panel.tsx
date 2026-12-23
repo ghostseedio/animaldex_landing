@@ -11,6 +11,7 @@ import React, {useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
+import {survivalReplayHref} from "@/lib/survival-replay";
 import {survivalWords, type SurvivalWords} from "@/lib/survival-words";
 
 export type SurvivalPanelProps = {
@@ -143,7 +144,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 <h2 className="mt-1 font-display text-xl font-extrabold leading-tight">{cause}</h2>
                 {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/65">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {death?.replayId ? <Link href={`/ark/replay/${encodeURIComponent(death.replayId)}`} className={SECOND} data-testid="survival-replay">{words.watch}</Link> : null}
+                    {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at)} className={SECOND} data-testid="survival-replay">{words.watch}</Link> : null}
                     {revive ? (
                         <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run("heart")} data-testid="survival-revive">
                             {words.useHeart}
