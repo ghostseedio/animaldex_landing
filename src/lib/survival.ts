@@ -40,7 +40,7 @@ export type SurvivalCard = {
     /** `neededLevel`: set only when its level could have changed it. */
     death: {at: string | null; cause: (typeof SURVIVAL_CAUSES)[number]; by: string | null; daysLived: number | null; replayId: string | null; neededLevel: number | null} | null;
     /** The last thing that happened to a living animal; `saved`: by its level (the Trials) or by what it was told to do. */
-    lastEvent: {kind: (typeof SURVIVAL_EVENTS)[number]; other: string; at: string | null; saved: "trials" | "thanks" | "order" | null; replayId: string | null} | null;
+    lastEvent: {kind: (typeof SURVIVAL_EVENTS)[number]; other: string; at: string | null; saved: "trials" | "trialsHelped" | "order" | "orderHelped" | null; replayId: string | null} | null;
 };
 
 export const SURVIVAL_EVENTS = ["escaped", "bitten", "caught", "missed", "bit", "won", "lost"] as const;
@@ -55,8 +55,9 @@ function decodeLastEvent(input: unknown): SurvivalCard["lastEvent"] {
     const plan = obj(row.plan_effect);
     // One suffix at most, and only on what went its way.
     const won = kind === "escaped" || kind === "caught" || kind === "won";
-    const saved = !won ? null : row.effect === "saved" ? (kind === "escaped" ? "trials" : "thanks")
-        : plan?.effect === "saved" && one(PLAN_ACTS, plan.act) ? "order" : null;
+    const got = kind === "escaped";
+    const saved = !won ? null : row.effect === "saved" ? (got ? "trials" : "trialsHelped")
+        : plan?.effect === "saved" && one(PLAN_ACTS, plan.act) ? (got ? "order" : "orderHelped") : null;
     return {kind, other, at: text(row.at, 40), saved, replayId: text(row.replay_id, 80)};
 }
 

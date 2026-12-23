@@ -175,7 +175,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {compact ? null : <Art slug={slug} size="h-40 w-40" grey />}
                     <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight">{name}</h2>
                     <p className="mt-1 text-base font-semibold">{cause}</p>
-                    {death?.neededLevel != null ? <p className="mt-1 text-sm font-semibold text-[#ffd400]" data-testid="survival-would-have">{fill(words.wouldHave, {n: death.neededLevel})}</p> : null}
+                    {death?.neededLevel != null ? <p className="mt-1 text-sm font-semibold text-[#ffd400]" data-testid="survival-would-have">{fill(death.cause === "fight" ? words.wouldHaveWon : words.wouldHave, {n: death.neededLevel})}</p> : null}
                     {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/60">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 </div>
                 {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at, death.daysLived)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
@@ -307,7 +307,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
 function LastEvent({event, words}: {event: NonNullable<SurvivalCard["lastEvent"]>; words: SurvivalWords}) {
     const line = (
         <>
-            {fill(words.events[event.kind], {animal: event.other})}
+            {fill(words.events[event.kind], {animal: event.other, a: /^[aeiou]/i.test(event.other) ? "an" : "a", A: /^[aeiou]/i.test(event.other) ? "An" : "A"})}
             {event.saved ? <span className="text-primary-300"> · {words.savedBy[event.saved]}</span> : null}
         </>
     );
