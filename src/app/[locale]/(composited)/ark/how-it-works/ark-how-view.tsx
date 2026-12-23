@@ -1,3 +1,5 @@
+import {survival36Words} from "@/lib/survival-36-words";
+import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
 import Link from "@/app/[locale]/_components/link";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import {Breadcrumbs, Paragraphs, TextSection} from "@/components/seo/text-page";
@@ -39,6 +41,9 @@ export default async function ArkHowItWorksView({locale, lang}: {locale: string;
     // A heart a survived attack (the server's `hearts_escape`), and whether old age is final or still returns: said as the server runs it.
     const hearts = arkHeartsEscape(heartsRules) && Boolean(word(page, "hearts.title"));
     const sections = sectionsFor(fair, hearts);
+    // With Survival on, the old heart price and rules give way to how surviving works.
+    const survives = hearts && await readSurvivalPublicFlow();
+    const titleOf = (id: string) => (survives && id === "hearts" ? survival36Words(locale).howTitle : word(page, `${id}.title`));
     const crumbs = [
         {name: word(seo, "breadcrumbHome"), href: "/"},
         {name: word(seo, "breadcrumbArk"), href: "/ark"},
@@ -53,7 +58,7 @@ export default async function ArkHowItWorksView({locale, lang}: {locale: string;
             description: word(page, "metaDescription"),
             image: arkPageImage(),
             dateModified: ARK_PAGES_UPDATED,
-            about: sections.map((id) => ({"@type": "Thing", name: word(page, `${id}.title`)}))
+            about: sections.map((id) => ({"@type": "Thing", name: titleOf(id)}))
         }),
         breadcrumbJsonLd(locale, crumbs.map((crumb) => ({name: crumb.name, path: crumb.href})))
     ];
@@ -127,8 +132,8 @@ export default async function ArkHowItWorksView({locale, lang}: {locale: string;
                         {live ? <p className="text-base font-semibold text-white">{live}</p> : null}
                         <p className="max-w-3xl text-base leading-7 text-ink-200">{word(page, "intro")}</p>
                         {sections.map((id) => (
-                            <TextSection key={id} id={`${id}-rules`} title={word(page, `${id}.title`)}>
-                                <Paragraphs items={paragraphs(id)} />
+                            <TextSection key={id} id={`${id}-rules`} title={titleOf(id)}>
+                                <Paragraphs items={survives && id === "hearts" ? [survival36Words(locale).how] : paragraphs(id)} />
                                 {id === "food" ? (
                                     <p>
                                         <Link href="/ark/food-chain" className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-200 underline-offset-4 hover:underline">

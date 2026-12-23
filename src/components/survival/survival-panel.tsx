@@ -15,6 +15,7 @@ import {useSurvivalOn} from "@/components/survival/survival-config";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
+import {survival36Words} from "@/lib/survival-36-words";
 
 export type SurvivalPanelProps = {
     card: SurvivalCard;
@@ -76,6 +77,7 @@ type Write = "release" | "wild" | "home" | "heart";
 
 export default function SurvivalPanel({card, captureId, animalId, name, slug, locale, variant, onTalk = null, onChanged, since = null, onTrial = null, onHeart = null, economy}: SurvivalPanelProps) {
     const words = survivalWords(locale);
+    const more = survival36Words(locale);
     const configEconomy = useSurvivalOn(economy === undefined, "economy");
     const [asking, setAsking] = useState<"release" | "wild" | null>(null);
     const [price, setPrice] = useState(0);
@@ -166,7 +168,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         const cause = death
             ? death.cause === "eaten" && death.by ? fill(words.death.eatenBy, {animal: death.by})
                 : death.cause === "fight" && death.by ? fill(words.death.fightBy, {animal: death.by})
-                    : words.death[death.cause]
+                    : death.cause === "unknown" ? more.causeUnknown : words.death[death.cause]
             : words.place.gone;
         const revive = card.revive;
         return (
@@ -206,6 +208,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const showCredits = (economy ?? configEconomy) && card.earned;
     const stats = STAT_ORDER.flatMap((key) => card.stats.filter((stat) => stat.key === key));
     const helpAct = {trial: onTrial, heart: onHeart, order: onTalk, move: onTalk};
+    const pet = card.homeOrWild;
     return (
         <section className={shell} data-testid="survival-panel" data-place={card.place} aria-label={name}>
             <div className={`${pad} flex items-center gap-4`}>
@@ -219,6 +222,33 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     </div>
                 </div>
             </div>
+
+            {pet ? (
+                <div className={pad} data-testid="survival-home-or-wild">
+                    <p className={LABEL} id={`home-or-wild-${captureId}`}>{more.homeOrWild}</p>
+                    <div role="radiogroup" aria-labelledby={`home-or-wild-${captureId}`} className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-white/[0.08] p-1">
+                        {(["home", "wild"] as const).map((place) => (
+                            <button
+                                key={place}
+                                type="button"
+                                role="radio"
+                                aria-checked={pet.now === place}
+                                disabled={busy || pet.blocked}
+                                onClick={() => {
+                                    if (pet.now === place) return;
+                                    setProblem(null);
+                                    if (place === "wild") setAsking("wild");
+                                    else void run("home");
+                                }}
+                                className={`min-h-11 rounded-full text-sm font-black transition-colors disabled:cursor-default ${pet.now === place ? "bg-white text-black" : "text-white/70 hover:text-white disabled:opacity-50"} ${FOCUS}`}
+                                data-testid={`survival-switch-${place}`}
+                            >{more[place]}</button>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-sm text-white/70" data-testid="survival-switch-line">{pet.now === "wild" ? more.wildLine : pet.homeCredits > 0 ? fill(more.homeCosts, {n: pet.homeCredits}) : more.homeFree}</p>
+                    {pet.blocked ? <p className="mt-1 text-sm font-semibold text-white/80" data-testid="survival-switch-blocked">{more.cantMove}</p> : null}
+                </div>
+            ) : null}
 
             {chance || days || card.danger || card.lastEvent ? (
                 <div className={pad}>
@@ -265,7 +295,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             ) : null}
 
             {card.upkeep ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-upkeep">{fill(words.upkeep, {n: card.upkeep.credits, days: card.upkeep.periodDays})}</p> : null}
-            {card.plan ? <p className={`${pad} text-sm font-semibold text-primary-200`} data-testid="survival-plan">{card.plan}</p> : null}
+            {card.plan ? <p className={`${pad} text-sm font-semibold text-white`} data-testid="survival-plan">{card.plan}</p> : null}
 
             {stats.length || card.level !== null ? (
                 <div className={pad} data-testid="survival-stats">
@@ -285,14 +315,22 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             {card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
             {card.releaseAt && releaseDays ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
             {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
-            {card.goWild ? <button type="button" className={SECOND} disabled={busy} onClick={() => { setProblem(null); setAsking("wild"); }} data-testid="survival-go-wild">{words.goWild}</button> : null}
-            {card.goHome ? <button type="button" className={SECOND} disabled={busy} onClick={() => void run("home")} data-testid="survival-go-home">{words.goHome}</button> : null}
-            {asking ? (
+            {asking === "wild" ? (
+                <div role="alertdialog" aria-label={fill(more.letGoTitle, {name})} data-testid="survival-confirm">
+                    <div className={pad}>
+                        <p className="font-display text-xl font-extrabold leading-tight">{fill(more.letGoTitle, {name})}</p>
+                        <p className="mt-1 text-sm font-semibold text-[#ffe2a8]">{fill(more.letGoBody, {name})}</p>
+                    </div>
+                    <button type="button" className={PRIMARY} disabled={busy} onClick={() => setAsking(null)} data-testid="survival-confirm-no">{more.stayHome}</button>
+                    <button type="button" className={SECOND} disabled={busy} onClick={() => void run("wild")} data-testid="survival-confirm-yes">{more.goWild}</button>
+                </div>
+            ) : null}
+            {asking === "release" ? (
                 <div data-testid="survival-confirm">
                     <p className={`${pad} text-sm font-semibold text-[#ffe2a8]`}>{words.goWildConfirm}</p>
                     <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run(asking)} data-testid="survival-confirm-yes">
-                        {asking === "release" ? words.releaseNow : words.goWild}
-                        {asking === "release" && price > 0 ? ` · ${fill(words.price, {n: price})}` : ""}
+                        {words.releaseNow}
+                        {price > 0 ? ` · ${fill(words.price, {n: price})}` : ""}
                     </button>
                     <button type="button" className={SECOND} disabled={busy} onClick={() => setAsking(null)}>{words.cancel}</button>
                 </div>

@@ -199,6 +199,14 @@ export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | nul
     return out;
 }
 
+/**
+ * With `survival_economy` on, zoo upkeep is gone: the place with no price, date or renewal, so every line, tile and
+ * choice built from it says only where the animal lives. (`pro` off too: "upkeep free with Pro" is an upkeep line.)
+ */
+export function withoutZooUpkeep<T extends ArkCapturePlace | null | undefined>(place: T): T {
+    return place ? {...place, upkeepCredits: null, upkeepDueAt: null, upkeepRenews: null, pro: false} : place;
+}
+
 // MARK: Zoo upkeep, said where it matters (C34-UPKEEPUI, owner 12-09: "is there upcost for keeping zoo animals in the ark? if yes
 // why can't i see it being mentioned anywhere"). Every number below is S7's (the price, the free days, the period, the date,
 // Pro): nothing is hard-coded. Same wording and rules as the iOS and Android lines (DESIGN.md of the lane).

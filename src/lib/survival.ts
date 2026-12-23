@@ -10,7 +10,7 @@ export type SurvivalStep = (typeof SURVIVAL_STEPS)[number];
 export const SURVIVAL_REASONS = ["zoo", "home", "not_live", "cap", "trial_needed", "too_new"] as const;
 export const SURVIVAL_LEVELS = ["safe", "at_risk", "in_danger"] as const;
 export const SURVIVAL_HELPS = ["trial", "heart", "order", "move"] as const;
-export const SURVIVAL_CAUSES = ["eaten", "hunger", "old_age", "fight", "other"] as const;
+export const SURVIVAL_CAUSES = ["eaten", "hunger", "old_age", "fight", "unknown", "other"] as const;
 export const SURVIVAL_STATS = ["size", "speed", "dominance", "intelligence", "rarity"] as const;
 
 export type SurvivalCard = {
@@ -35,6 +35,8 @@ export type SurvivalCard = {
     releaseBlocked: "soon" | "lives_with_people" | null;
     goWild: boolean;
     goHome: boolean;
+    /** A living pet's "Home or Wild?" switch; null = no switch. `homeCredits` 0: home costs nothing today. */
+    homeOrWild: {now: "home" | "wild"; homeCredits: number; blocked: boolean} | null;
     /** `autoAt`: when one saved heart is spent by itself (ISO), or null. */
     revive: {credits: number; freeHearts: number; autoAt: string | null} | null;
     /** `neededLevel`: set only when its level could have changed it. */
@@ -110,6 +112,9 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         releaseBlocked: ((why) => (why === null ? null : why === "lives_with_people" ? why : "soon"))(text(actions.release_blocked, 40)),
         goWild: actions.go_wild === true,
         goHome: actions.go_home === true,
+        homeOrWild: ((row) => row && (row.now === "home" || row.now === "wild")
+            ? {now: row.now as "home" | "wild", homeCredits: typeof row.home_credits === "number" && row.home_credits > 0 ? row.home_credits : 0, blocked: row.blocked != null}
+            : null)(obj(raw.home_or_wild)),
         revive: revive ? {credits: num(revive.credits) ?? 0, freeHearts: num(revive.free_hearts) ?? 0, autoAt: text(revive.auto_at, 40)} : null,
         death: death ? {
             at: text(death.at, 40),

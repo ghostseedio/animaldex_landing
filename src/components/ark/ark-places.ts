@@ -1,8 +1,9 @@
 "use client";
 
-import {useEffect, useSyncExternalStore} from "react";
+import {useEffect, useMemo, useSyncExternalStore} from "react";
+import {useSurvivalOn} from "@/components/survival/survival-config";
 import {createArkBatchStore, type ArkBatchStore} from "@/lib/ark-capture-lives";
-import {decodeArkCapturePlaces, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {decodeArkCapturePlaces, withoutZooUpkeep, type ArkCapturePlace} from "@/lib/ark-capture-place";
 
 /**
  * S7's place for the cards on screen (`ark_capture_place_v1` through `/api/app/ark/place`), batched and kept for a few
@@ -38,9 +39,16 @@ export function useArkCapturePlace(captureId: string | null | undefined, store?:
     useEffect(() => {
         if (captureId) active?.request(captureId);
     }, [active, captureId]);
-    return useSyncExternalStore(
+    const place = useSyncExternalStore(
         (listener) => active?.subscribe(listener) ?? (() => undefined),
         () => (captureId ? active?.get(captureId) : null),
         () => undefined
     );
+    return useZooPlace(place);
+}
+
+/** A place as the reader should see it: with `survival_economy` on, nothing about zoo upkeep. */
+export function useZooPlace(place: ArkCapturePlace | null | undefined): ArkCapturePlace | null | undefined {
+    const economy = useSurvivalOn(Boolean(place), "economy");
+    return useMemo(() => (economy ? withoutZooUpkeep(place) : place), [economy, place]);
 }

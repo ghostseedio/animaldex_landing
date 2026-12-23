@@ -56,6 +56,8 @@ export default async function SettingsPage({params}: {params: {locale: string}})
         loadLocaleMessages(params.locale).catch(() => null)
     ]);
     const optedIn = debatesEnabled && supabase ? await readRosterOptIn(supabase) : null;
+    // With Survival on for this reader, the debate rule (a heart on each) is gone from Settings; their saved choice is kept.
+    const survives = debatesEnabled && supabase ? ((await supabase.rpc("survival_config_v1")).data as {flow?: unknown} | null)?.flow === true : false;
     // Talking to other people's Ark animals: the owner's say, only while it is on.
     const arkTalk = await arkTalkOn()
         ? {words: await arkTalkWordsFor(params.locale), digest: await arkSwitchOn(ARK_TALK_DIGEST_FLAG)}
@@ -132,7 +134,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
             </SettingsSection>
 
             {/* 3.4 R9: Debates hidden, so no public roster opt-in. */}
-            {debatesEnabled && !entryHidden("debates") ? <DebateRosterSection initial={optedIn} words={words} /> : null}
+            {debatesEnabled && !entryHidden("debates") && !survives ? <DebateRosterSection initial={optedIn} words={words} /> : null}
 
             {founderSettings?.enabled ? (
                 <ArkFounderNameSection initial={founderSettings} title={arkWords.eyebrow} words={arkWords.founders.settings} broughtBy={arkWords.founders.card.broughtBy} />

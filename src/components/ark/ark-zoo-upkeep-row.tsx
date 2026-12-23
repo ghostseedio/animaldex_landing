@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState} from "react";
+import {useSurvivalOn} from "@/components/survival/survival-config";
 import {arkZooUpkeepRow, type ArkZooUpkeepSummary} from "@/lib/ark-capture-place";
 import type {ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 
@@ -13,7 +14,8 @@ import type {ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 export default function ArkZooUpkeepRow({summary, words, locale}: {summary: ArkZooUpkeepSummary; words: Pick<ProfileStatsInfoWords, "zooUpkeep" | "zooUpkeepNext">; locale: string}) {
     const [local, setLocal] = useState(false);
     useEffect(() => setLocal(true), []);
+    const economy = useSurvivalOn(true, "economy");
     const text = arkZooUpkeepRow(summary, words, locale, local ? undefined : "UTC");
-    if (!text) return null;
+    if (!text || economy) return null;
     return <p className="mt-3 text-[13px] font-semibold leading-5 text-white/70" data-testid="profile-zoo-upkeep">{text}</p>;
 }

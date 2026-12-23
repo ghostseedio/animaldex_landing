@@ -290,10 +290,11 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, pi
                 key={`card-${run}`}
                 aria-hidden="true"
                 data-hero-opening=""
-                className={`pointer-events-none absolute right-4 top-[4.25rem] w-[8.75rem] sm:w-[11rem] md:right-8 md:top-1/2 md:w-[14rem] md:-translate-y-1/2 lg:right-[max(2rem,calc((100vw-86rem)/2+2rem))] lg:w-[16rem] ${exploring ? "invisible" : ""}`}
+                className={`pointer-events-none absolute right-4 top-[4.25rem] w-[8.75rem] sm:w-[11rem] md:right-8 md:top-1/2 md:w-[14rem] md:-translate-y-1/2 lg:right-[max(2rem,calc((100vw-86rem)/2+2rem))] lg:w-[16rem] [@media(max-width:767px)_and_(max-height:40rem)]:hidden ${exploring ? "invisible" : ""}`}
             >
                 <div className={`hero-motion overflow-hidden rounded-sm bg-[#f4f1e8] shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition-[opacity,transform] duration-700 ease-out motion-reduce:translate-x-0 ${cardShown ? "opacity-100" : "translate-x-8 opacity-0"}`}>
-                    <div className="relative aspect-[4/5] bg-surface-900">
+                    {/* On a phone the picture gives up height so the card always ends above the headline (what is under it takes 36rem in the longest of the two languages). */}
+                    <div className="relative aspect-[4/5] bg-surface-900 [@media(max-width:767px)]:aspect-auto [@media(max-width:767px)]:h-[min(10.9375rem,calc(100svh-36rem))] [@media(min-width:640px)_and_(max-width:767px)]:h-[min(13.75rem,calc(100svh-36rem))]">
                         <div className="absolute inset-0">{card.catchArt}</div>
                         <div className={`absolute inset-0 transition-opacity duration-1000 ${step === "ark" ? "opacity-100" : "opacity-0"}`}>{card.aboardArt}</div>
                     </div>

@@ -20,6 +20,9 @@ import {
 } from "@/lib/ark-capture-lives";
 import {fillPluralWords} from "@/lib/plural-words";
 import {PRO_MONTHLY_CREDITS} from "@/lib/web-store-catalog";
+import {useSurvivalCard} from "@/components/survival/use-survival-card";
+import {survivalReplayHref} from "@/lib/survival-replay";
+import {fill, survivalWords} from "@/lib/survival-words";
 
 /**
  * The dead chat (3.4 Companions D4, C4): once the card's animal has died in the Ark, its chat is read-only and the
@@ -30,6 +33,9 @@ import {PRO_MONTHLY_CREDITS} from "@/lib/web-store-catalog";
  * The re-catch line follows S1's `recatch_reason_if_not`: the rule and "Catch another" when it can work; otherwise why
  * not (no location on the photo, not this card's to bring back, reviving paused) and no button. Short of Credits:
  * "Get Credits" (the existing words) opens the Credit store.
+ *
+ * With `survival_flow` on (the card answers, with a revive), the death card's three buttons instead, the same as on the
+ * card: "Watch what happened", "Use a heart · price | Free" and "Catch another", with the card's price.
  *
  * Fallbacks: without S1's row (only the server's 409 said it is gone) there is no Revive, only the re-catch line; a
  * server without S2 says the revive did not go through.
@@ -48,7 +54,9 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<{code: ArkReviveCode; text: string} | null>(null);
     // Free with a spare heart on the card, else the heart's price (S2 spends the spare first).
-    const cost = arkReviveCharge(life);
+    const {card} = useSurvivalCard(captureId);
+    const survival = card?.revive ? card : null;
+    const cost = survival?.revive ? (survival.revive.freeHearts > 0 ? 0 : survival.revive.credits) : arkReviveCharge(life);
     const recatch = arkRecatchNote(life, words, name, kind);
     const [store, setStore] = useState(false);
     const canRevive = Boolean(life?.revivableByHeart);
@@ -113,32 +121,50 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     }, [captureId, cost, credits, locale, name, onRevived, refreshBalance, words]);
 
     const reviveLabel = cost > 0 ? fillPluralWords(words.reviveButton, {cost}, locale) : words.reviveButtonFree;
+    const three = survivalWords(locale);
+    const openSheet = () => { setProblem(null); setSheet(true); };
+    const pill = "inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-black transition-colors";
     return (
         <div className="border border-white/12 bg-white/[0.04] px-4 py-3.5 backdrop-blur-xl" data-testid="ark-dead-chat-bar">
             <p className="text-[15px] font-semibold leading-5 text-white">{fillPluralWords(words.deadTitle, {name})}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-                {canRevive ? (
-                    <button
-                        type="button"
-                        onClick={() => { setProblem(null); setSheet(true); }}
-                        className="inline-flex min-h-11 items-center rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
-                        data-testid="ark-revive"
-                    >
-                        {reviveLabel}
+            {survival?.revive ? (
+                <div className="mt-3 flex flex-col gap-2" data-testid="ark-dead-three">
+                    {survival.death?.replayId ? <Link href={survivalReplayHref(survival.death.replayId, survival.death.at, survival.death.daysLived)} className={`${pill} bg-white text-black`} data-testid="survival-replay">{three.watch}</Link> : null}
+                    <button type="button" onClick={openSheet} className={`${pill} bg-primary-400 text-black hover:bg-primary-300`} data-testid="ark-revive">
+                        {three.useHeart} · {cost > 0 ? fill(three.price, {n: cost}) : three.free}
                     </button>
-                ) : null}
-                {recatch.offer ? (
-                    <Link
-                        href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}
-                        className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"
-                        data-testid="ark-recatch"
-                    >
-                        {words.recatchButton}
-                    </Link>
-                ) : null}
-            </div>
-            {recatch.offer ? <p className="mt-2.5 text-[13px] leading-5 text-white/65">{fillPluralWords(words.recatchLine, {kind})}</p> : null}
-            <p className="mt-1 text-[12px] leading-4 text-white/45" data-testid="ark-recatch-note" data-offer={recatch.offer ? "1" : "0"}>{recatch.note}</p>
+                    {/* "Catch another" says no to the saved heart first, so it is not spent by itself; the camera opens either way. */}
+                    <Link href="/app/capture" onClick={() => {
+                        if (survival.revive?.autoAt) void fetch("/api/survival/let-go", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({captureId})}).catch(() => undefined);
+                    }} className={`${pill} border border-white/15 text-white hover:bg-white/[0.06]`} data-testid="survival-catch-another">{three.catchAnother}</Link>
+                </div>
+            ) : (
+                <>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {canRevive ? (
+                        <button
+                            type="button"
+                            onClick={openSheet}
+                            className="inline-flex min-h-11 items-center rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
+                            data-testid="ark-revive"
+                        >
+                            {reviveLabel}
+                        </button>
+                    ) : null}
+                    {recatch.offer ? (
+                        <Link
+                            href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}
+                            className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"
+                            data-testid="ark-recatch"
+                        >
+                            {words.recatchButton}
+                        </Link>
+                    ) : null}
+                </div>
+                {recatch.offer ? <p className="mt-2.5 text-[13px] leading-5 text-white/65">{fillPluralWords(words.recatchLine, {kind})}</p> : null}
+                <p className="mt-1 text-[12px] leading-4 text-white/45" data-testid="ark-recatch-note" data-offer={recatch.offer ? "1" : "0"}>{recatch.note}</p>
+                </>
+            )}
 
             {sheet ? (
                 <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 sm:items-center" onClick={() => !busy && setSheet(false)} role="presentation">

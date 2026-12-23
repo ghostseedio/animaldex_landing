@@ -4,6 +4,11 @@ import {decodeSurvivalCard, survivalBoarding, survivalDaysUntil, survivalStepsDo
 import {arkLiteFeedOf, arkLiteFeedWho} from "@/lib/ark-lite-feed";
 import {survivalReplayEventId, survivalReplayHref} from "@/lib/survival-replay";
 import {survivalWords} from "@/lib/survival-words";
+import {getSupportContent} from "@/data/support-content";
+import {getSupportArticleBySlugs} from "@/lib/support-articles";
+import {proBenefitLines, proBenefitsWithUpkeepCharged} from "@/lib/credits-words";
+import {WEB_STORE_PRO_BENEFITS} from "@/lib/web-store-catalog";
+import {arkZooHome, decodeArkCapturePlace, withoutZooUpkeep} from "@/lib/ark-capture-place";
 
 const WILD = {
     place: "wild", asleep: false, wakes_at: null, boarding: {step: "aboard", typical_seconds: 120},
@@ -94,4 +99,35 @@ test("what happened: a save is said, by the Trials or by the order; a death says
     const dead = {place: "gone", death: {cause: "eaten", effect: "could_have_saved", needed_level: 12}};
     assert.equal(decodeSurvivalCard(dead)?.death?.neededLevel, 12);
     assert.equal(decodeSurvivalCard({...dead, death: {...dead.death, effect: "none"}})?.death?.neededLevel, null);
+});
+
+test("3.6: a pet's Home or Wild switch, and a cause the engine does not know", () => {
+    assert.equal(decodeSurvivalCard(WILD)!.homeOrWild, null);
+    const pet = decodeSurvivalCard({place: "home", home_or_wild: {now: "home", home_credits: 8, period_days: 30, blocked: null}})!;
+    assert.deepEqual(pet.homeOrWild, {now: "home", homeCredits: 8, blocked: false});
+    assert.equal(decodeSurvivalCard({place: "wild", home_or_wild: {now: "wild", home_credits: 0, blocked: "later"}})!.homeOrWild!.blocked, true);
+    assert.equal(decodeSurvivalCard({place: "gone", death: {cause: "unknown"}})!.death!.cause, "unknown");
+});
+
+test("3.6: with Survival on, Help drops the old heart and debate rules; off, it is as before", () => {
+    for (const locale of ["en", "id"]) {
+        const off = getSupportContent(locale);
+        const on = getSupportContent(locale, true);
+        const text = (content: typeof on) => JSON.stringify([content.metaTitle, content.metaDescription, content.sections.flatMap((section) => section.items.map((item) => item.answer))]);
+        assert.match(text(off), /debat/i);
+        assert.doesNotMatch(text(on), /debat|healing an animal/i);
+        assert.equal(on.sections.find((section) => section.id === "getting-started")!.items[0].slug, "how-does-surviving-work");
+    }
+    assert.ok(getSupportArticleBySlugs("getting-started", "how-does-surviving-work", "en", true));
+    assert.equal(getSupportArticleBySlugs("getting-started", "how-does-surviving-work", "en"), null);
+});
+
+test("3.6: Pro's words once upkeep is charged, zoo upkeep gone with the economy, and an unknown cause on the life tag", () => {
+    const lines = proBenefitsWithUpkeepCharged(proBenefitLines(WEB_STORE_PRO_BENEFITS, {}), "en");
+    assert.doesNotMatch(JSON.stringify(lines), /upkeep|on the Ark free/i);
+    assert.equal(lines.find((line) => line.key === "credits")!.title, "42 Credits every month");
+    const place = withoutZooUpkeep(decodeArkCapturePlace({capture_id: "00000000-0000-4000-8000-000000000001", place: "zoo", area: "zoo", upkeep_credits: 8, upkeep_free_days: 7, pro: true}));
+    assert.equal(place!.upkeepCredits, null);
+    assert.equal(place!.pro, false);
+    assert.equal(arkZooHome(place), "none");
 });

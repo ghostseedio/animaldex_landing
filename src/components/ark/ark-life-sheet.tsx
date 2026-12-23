@@ -15,6 +15,9 @@ import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
+import {useZooPlace} from "@/components/ark/ark-places";
+import {useSurvivalOn} from "@/components/survival/survival-config";
+import {survival36Words} from "@/lib/survival-36-words";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useAppShellChrome, useArkPhase2Words, useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkReleaseRefusalLine} from "@/lib/ark-release-refusal";
@@ -165,7 +168,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
 }) {
-    const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(initialPlace ?? undefined);
+    const [readAt, setPlace] = useState<ArkCapturePlace | null | undefined>(initialPlace ?? undefined);
+    const place = useZooPlace(readAt);
+    const economy = useSurvivalOn(Boolean(readAt), "economy");
     const [why, setWhy] = useState(false);
     const [earnings, setEarnings] = useState<ArkCaptureEarnings | null | undefined>(undefined);
     const [earnInfo, setEarnInfo] = useState(false);
@@ -244,6 +249,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         : null;
     const revived = arkRevivedNote(life, words, locale);
     const lines = arkSheetLines(life, place ?? null, words, locale);
+    // With the economy on, one true line for where it lives.
+    const trueLine = !economy || !place?.place ? null
+        : survival36Words(locale)[place.place === "wild" ? "wildPlace" : place.area === "house" ? "homePlace" : place.area === "farm" ? "farmPlace" : "zooLine"];
     // The line that stood under the chat's bar ("Lives in the Ark zoo · kept until Dec 16, then 8 Credits a month"), now a row here.
     const chatLine = chatRows && living ? arkPlaceLine(place, words, locale, "dated") : null;
     // "The grassland · Wild": the habitat the Ark's header gives, then the place the card knows.
@@ -265,7 +273,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const zooHome = arkZooHome(place);
     const zooChoices = zooHome === "choose" || zooHome === "kept";
     // C34-FOLLOWUPS 4: "Back into the zoo" for a released animal (hidden once the server said it cannot).
-    const canZooReturn = !done && arkCanOfferZooReturn(life, place, zooReturnGone);
+    const canZooReturn = !done && !economy && arkCanOfferZooReturn(life, place, zooReturnGone);
     const zooReturnCredits = arkZooReturnCredits(place);
 
     const release = async () => {
@@ -458,7 +466,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                             <div className="mt-4 border-t border-white/10 pt-3" data-testid="ark-life-sheet-place" data-place={place?.place ?? ""}>
                                 {chatLine ? <p className="mb-1.5 text-[13px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-place-line">{chatLine}</p> : null}
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
-                                <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
+                                <p className="mt-0.5 text-sm leading-6 text-white/70">{trueLine ?? lines.place.body}</p>
                                 {lines.releasedOn ? <p className="text-[13px] leading-5 text-white/55" data-testid="ark-life-sheet-released">{lines.releasedOn}</p> : null}
                                 {zooChoices ? null : lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
                                 {place && zooChoices && !done ? (

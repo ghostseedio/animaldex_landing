@@ -1,5 +1,6 @@
 import {ARK_REVIVE_HEART_CREDITS} from "@/lib/ark-capture-lives";
 import {PRO_MONTHLY_CREDITS, type WebStoreBenefit, type WebStoreBenefitKey} from "@/lib/web-store-catalog";
+import {survival36Words} from "@/lib/survival-36-words";
 
 /**
  * The Credits page's words (`appCredits` in the locale files), as iOS
@@ -51,6 +52,17 @@ export function proBenefitLines(benefits: readonly WebStoreBenefit[], words: Par
 export function proPlanDetail(code: "pro_upgrade" | "pro_annual", words: Partial<CreditsWords>, english: string): string {
     const value = given(words, code === "pro_annual" ? "proDetailYearly" : "proDetailMonthly");
     return (value ?? english).replace("{credits}", String(PRO_MONTHLY_CREDITS));
+}
+
+/**
+ * Pro once it no longer covers upkeep (`survival_pro_upkeep`): the free-upkeep line and clause are gone and the monthly
+ * Credits lead their own line. `lines` are `proBenefitLines`'.
+ */
+export function proBenefitsWithUpkeepCharged(lines: readonly WebStoreBenefit[], locale: string): WebStoreBenefit[] {
+    const words = survival36Words(locale);
+    return lines.filter((line) => line.key !== "upkeep").map((line) => (line.key === "credits"
+        ? {key: line.key, title: words.proCredits.replace("{credits}", String(PRO_MONTHLY_CREDITS)), detail: words.proCreditsDetail}
+        : line));
 }
 
 /** "{count} Credits" with the count in, "1 Credit" for one. */

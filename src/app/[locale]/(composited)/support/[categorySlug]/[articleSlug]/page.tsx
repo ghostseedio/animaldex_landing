@@ -4,6 +4,7 @@ import Link from "@/app/[locale]/_components/link";
 import {EarnContentLink} from "@/app/[locale]/(composited)/_components/earn/earn-chrome";
 import SupportArticleFeedback from "@/app/[locale]/(composited)/support/_components/support-article-feedback";
 import {getSupportContent} from "@/data/support-content";
+import {readSurvivalPublicFlow} from "@/lib/survival-public-config";
 import {
     getRelatedSupportArticles,
     getSupportArticleBySlugs,
@@ -32,7 +33,7 @@ type ArticlePageProps = {
 
 export async function generateMetadata({params}: ArticlePageProps): Promise<Metadata> {
     const locale = params.locale;
-    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale);
+    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale, await readSurvivalPublicFlow());
     if (!article) return {};
 
     const path = getSupportArticlePath(article);
@@ -61,12 +62,13 @@ export async function generateMetadata({params}: ArticlePageProps): Promise<Meta
 
 export default async function SupportArticlePage({params}: ArticlePageProps) {
     const locale = params.locale;
-    const content = getSupportContent(locale);
-    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale);
+    const survives = await readSurvivalPublicFlow();
+    const content = getSupportContent(locale, survives);
+    const article = getSupportArticleBySlugs(params.categorySlug, params.articleSlug, locale, survives);
 
     if (!article) notFound();
 
-    const related = getRelatedSupportArticles(article, 3, locale);
+    const related = getRelatedSupportArticles(article, 3, locale, survives);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
     const feedbackStats = {
         articleId: article.id,
