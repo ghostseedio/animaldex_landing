@@ -6,16 +6,27 @@ import {LITE_MEETING_LAST, liteMeeting} from "@/ark-scene/lite/arrival-plan";
 import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 
 test("the first meeting never shows a kind with many coats in its plain one", () => {
-    for (const plain of ["domestic-cat", "domestic-dog", "cow", "koi", "human"]) assert.equal(meetsAsItself(plain), false, plain);
+    for (const plain of ["domestic-cat", "domestic-dog", "cow", "koi", "human"]) assert.equal(meetsAsItself({model_slug: plain}), false, plain);
 });
 
-test("an animal in a look of its own, or of a kind with one look, is met", () => {
-    for (const own of ["domestic-cat-grey-tabby", "golden-retriever", "european-robin", "red-fox"]) assert.equal(meetsAsItself(own), true, own);
+test("no cat or dog is met at all while looks are not matched, whatever model it wears", () => {
+    for (const slug of ["domestic-cat-grey-tabby", "domestic-cat-black", "persian", "maine-coon"]) assert.equal(meetsAsItself({model_slug: slug, scientific_name: "Felis catus"}), false, slug);
+    for (const slug of ["golden-retriever", "samoyed", "labrador-retriever"]) assert.equal(meetsAsItself({model_slug: slug, scientific_name: "Canis lupus familiaris"}), false, slug);
+    assert.equal(meetsAsItself({model_slug: "domestic-cat-grey"}), false, "not even without its scientific name");
+    assert.equal(meetsAsItself({model_slug: "some-breed", scientific_name: "Canis familiaris"}), false);
+});
+
+test("a breed standing in for its kind is not met; a wild animal, a wolf and a wildcat too, is", () => {
+    assert.equal(meetsAsItself({model_slug: "ankole-watusi", scientific_name: "Bos taurus", species_profile_id: "a", kind_species_profile_id: "b"}), false);
+    for (const [slug, name] of [["european-robin", "Erithacus rubecula"], ["red-fox", "Vulpes vulpes"], ["eurasian-wolf", "Canis lupus lupus"], ["european-wildcat", "Felis silvestris"]]) {
+        assert.equal(meetsAsItself({model_slug: slug, scientific_name: name, species_profile_id: "a", kind_species_profile_id: "a"}), true, slug);
+        assert.equal(meetsAsItself({model_slug: slug, scientific_name: name, species_profile_id: "a"}), true, slug);
+    }
 });
 
 test("no model, no meeting", () => {
-    assert.equal(meetsAsItself(null), false);
-    assert.equal(meetsAsItself(""), false);
+    assert.equal(meetsAsItself({model_slug: null}), false);
+    assert.equal(meetsAsItself({model_slug: ""}), false);
 });
 
 test("every place it can stand in has its picture, and a zone without one asks for none", () => {
@@ -27,7 +38,7 @@ test("only an app that asks for the first meeting gets it", () => {
     const page = readFileSync("public/ark/embed.html", "utf8");
     assert.match(page, /meet: Boolean\(message\.meet\)/);
     const view = readFileSync("src/ark-scene/lite/lite-view.ts", "utf8");
-    assert.match(view, /if \(meet && !meetsAsItself\(animal\.model_slug\)\) \{\s*told\("none"\);/);
+    assert.match(view, /if \(meet && !meetsAsItself\(animal\)\) \{\s*told\("none"\);/);
 });
 
 test("a first meeting whose files did not come is tried again, further apart, and not for ever", () => {

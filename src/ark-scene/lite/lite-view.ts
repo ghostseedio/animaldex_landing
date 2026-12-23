@@ -979,7 +979,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         arrive: ({animal, name, modelBase, reducedMotion, visible, covered, meet, told}) => {
             clearStage();
             // (Not surely the one in the photo: the app keeps the photo.)
-            if (meet && !meetsAsItself(animal.model_slug)) {
+            if (meet && !meetsAsItself(animal)) {
                 told("none");
                 return;
             }
