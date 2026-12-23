@@ -20,6 +20,11 @@
 // 60 s, a 30-45 s cut for YouTube Shorts and Instagram Reels): each distinct file is uploaded once and posted to its platforms.
 // `syntheticMedia: true` (every Ark story) sets YouTube's altered-or-synthetic disclosure and TikTok's AI-generated label;
 // YouTube uploads are never made for kids (publishers.ts selfDeclaredMadeForKids false).
+//
+// COVERS (12-23): `thumbnail` (an image file in the item folder) and/or `thumbnailAtSeconds`, with optional
+// `covers.youtube|tiktok|instagram` (a file or a second) replacing both for that platform (src/lib/social/cover.ts).
+// A cover that cannot be set never stops or repeats a post: it is logged "COVER FAILED", kept in posted.json
+// (cover / cover_error) and the run exits 4.
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
@@ -44,6 +49,7 @@ type Item = {
     slug: string; story: string; species: string; video: string; durationSeconds: number; uploadName: string; rowTitle: string;
     title: string; captions: Record<Platform, string>; aiGeneratedOpener?: boolean; syntheticMedia?: boolean;
     videos?: Partial<Record<Platform, Cut>>;
+    thumbnail?: string; thumbnailAtSeconds?: number; covers?: Partial<Record<Platform, string | number>>;
     tiktok: {privacyLevel: string; madeWithAi: boolean; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; brandContent: boolean; brandOrganic: boolean};
 };
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
@@ -75,20 +81,33 @@ const {withShareFormat} = await import("@/lib/social/post-format");
 const {getTikTokAccount} = await import("@/lib/social/zernio");
 const {EMPTY_TIKTOK_OPTIONS, tiktokOptionsProblem} = await import("@/lib/social/tiktok-options");
 const {reconcileZernioRows} = await import("@/lib/social/zernio-sync");
+const {coverSpecFor, coverProblem, prepareCover} = await import("@/lib/social/cover");
+const {uploadToZernio} = await import("@/lib/social/zernio");
 type SocialPostRow = Awaited<ReturnType<typeof listPosts>>[number];
 
 // Any share-log row for this film (by its upload file names, e.g. ".../2f393c33-kestrel-the-steady-eye-9x16.mp4").
 const stems = cuts.map((c) => c.uploadName.replace(/\.mp4$/, ""));
 const postsFor = async (mediaPaths?: string[]) => (await listPosts(1000)).filter((p) => mediaPaths ? mediaPaths.includes(p.media_path) : stems.some((stem) => p.media_path.endsWith(`-${stem}.mp4`)));
-const summary = (rows: SocialPostRow[]) => rows.map((p) => ({platform: p.platform, status: p.status, url: p.external_url ?? null, external_id: p.external_id ?? null, error: p.error ?? null, post_id: p.id, created_at: p.created_at}));
+// What became of each asked-for cover: from the share log, else from preparing it here.
+const coverNotes: Partial<Record<string, string>> = {};
+const coverOf = (p: SocialPostRow) => {
+    if (!coverSpecFor(item, p.platform as Platform) || p.status === "failed") return {};
+    const error = p.options?.coverError ?? coverNotes[p.platform] ?? (p.options?.coverSet ? null : "not confirmed (check the post)");
+    return error ? {cover: "failed", cover_error: error} : {cover: "set"};
+};
+const summary = (rows: SocialPostRow[]) => rows.map((p) => ({platform: p.platform, status: p.status, url: p.external_url ?? null, external_id: p.external_id ?? null, error: p.error ?? null, post_id: p.id, created_at: p.created_at, ...coverOf(p)}));
+const coverFailures = (rows: SocialPostRow[]) => summary(rows).filter((p) => "cover_error" in p).map((p) => p.platform);
 
 function finish(rows: SocialPostRow[], note: string) {
+    const uncovered = coverFailures(rows);
+    if (uncovered.length) note += `; cover NOT set on ${uncovered.join(", ")} (set by hand, do not repost)`;
     const posted = {slug: item.slug, item: name, note, day_wib: wibDay(), finished_at: new Date().toISOString(), posts: summary(rows)};
     writeFileSync(path.join(dir, "posted.json"), JSON.stringify(posted, null, 2) + "\n");
     mkdirSync(POSTED, {recursive: true});
     renameSync(dir, path.join(POSTED, name));
     writeFileSync(LAST, JSON.stringify({day: wibDay(), item: name, at: new Date().toISOString()}) + "\n");
     for (const p of posted.posts) log("RESULT", p.platform, p.status, p.url ?? "", p.error ? `ERR ${p.error}` : "");
+    for (const p of posted.posts) if ("cover_error" in p) log("COVER FAILED", p.platform, p.cover_error);
     log(`moved ${name} to ${Q}-posted/ (${note})`);
 }
 
@@ -101,6 +120,10 @@ if (earlier.length) {
 
 if (dryRun) {
     log("DRY RUN: never posted (share log checked); would post this:");
+    for (const p of PLATFORMS) {
+        const spec = coverSpecFor(item, p);
+        if (spec) log("cover", p, JSON.stringify(spec), await coverProblem(spec, dir, cutFor(p).durationSeconds) ?? "ok");
+    }
     console.log(JSON.stringify({file, cuts: cuts.map((c) => ({...c, platforms: platformsOf(c)})), title: item.title, captions: item.captions, tiktok: item.tiktok, aiGeneratedOpener: item.aiGeneratedOpener === true, syntheticMedia: item.syntheticMedia === true}, null, 2));
     process.exit(0);
 }
@@ -151,6 +174,15 @@ const tiktokOptions = {
     zernio: {postId: "", scheduledFor: null, timezone: null},
     ...(ai ? {syntheticMedia: true} : {})
 };
+const covers: Partial<Record<Platform, {cover?: object; coverError?: string}>> = {};
+for (const platform of PLATFORMS) {
+    const spec = coverSpecFor(item, platform);
+    if (!spec) continue;
+    const cut = cutFor(platform);
+    const made = await prepareCover(platform, spec, dir, cut.video, cut.durationSeconds, {upload: async (jpeg, filename) => (await uploadToZernio(jpeg, `${item.slug}-${filename}`, "image/jpeg")).publicUrl});
+    if (made.error) { coverNotes[platform] = made.error; log("cover problem", platform, made.error); }
+    covers[platform] = {...(made.cover ? {cover: made.cover} : {}), ...(made.error ? {coverError: made.error} : {})};
+}
 const rows: SocialPostRow[] = [];
 try {
     for (const {cut, video} of shareables) {
@@ -158,7 +190,7 @@ try {
             const row = await insertPost({
                 platform, media_path: video.mediaPath, media_kind: video.kind, species_profile_id: null, species_name: video.speciesName,
                 page_slug: null, capture_id: null, caption: item.captions[platform], title: item.title, mode: "post",
-                options: withShareFormat(platform === "tiktok" ? tiktokOptions as never : ai ? {syntheticMedia: true} : null, video.kind, null, null)
+                options: withShareFormat(platform === "tiktok" ? {...tiktokOptions, ...covers[platform]} as never : ai || covers[platform] ? {...(ai ? {syntheticMedia: true} : {}), ...covers[platform]} : null, video.kind, null, null)
             });
             if (row) rows.push(row); else log("insert skipped (already live/posted on)", platform);
         }
@@ -179,4 +211,4 @@ for (let i = 0; i < 16; i++) {
 if (!after.length) { log("NO POST ROWS were created; item stays in the queue"); process.exit(1); }
 const failed = after.filter((p) => p.status === "failed");
 finish(after, failed.length ? `PARTIAL: ${failed.map((p) => p.platform).join(", ")} failed (redo by hand)` : "posted");
-process.exit(failed.length ? 3 : 0);
+process.exit(failed.length ? 3 : coverFailures(after).length ? 4 : 0);
