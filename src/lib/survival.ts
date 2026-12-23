@@ -31,6 +31,8 @@ export type SurvivalCard = {
     plan: string | null;
     releaseNow: boolean;
     releaseAt: string | null;
+    /** Why a zoo animal has no release date, when something stops it. */
+    releaseBlocked: "no_room" | "no_food" | "wrong_time" | "lives_with_people" | null;
     goWild: boolean;
     goHome: boolean;
     /** `autoAt`: when one saved heart is spent by itself (ISO), or null. */
@@ -84,6 +86,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         plan: text(obj(raw.plan)?.text),
         releaseNow: actions.release_now === true,
         releaseAt: text(actions.release_at, 40),
+        releaseBlocked: ((why) => (why === null ? null : why === "no_room" || why === "no_food" || why === "lives_with_people" ? why : "wrong_time"))(text(actions.release_blocked, 40)),
         goWild: actions.go_wild === true,
         goHome: actions.go_home === true,
         revive: revive ? {credits: num(revive.credits) ?? 0, freeHearts: num(revive.free_hearts) ?? 0, autoAt: text(revive.auto_at, 40)} : null,
