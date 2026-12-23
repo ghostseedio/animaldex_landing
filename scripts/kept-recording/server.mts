@@ -2,6 +2,7 @@
 // account. No database, no engine-live (the session check passes from the store's own animal), no model call.
 import {readFileSync, createReadStream, existsSync, statSync} from "node:fs";
 import {createServer} from "node:http";
+import {connect} from "node:net";
 import {join, extname} from "node:path";
 import {Gate} from "../../ark-control/ws";
 import {EgressMeter} from "../../ark-control/meter";
@@ -65,8 +66,10 @@ app.start();
 
 let next = 9000;
 const TYPES: Record<string, string> = {".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".glb": "model/gltf-binary", ".webp": "image/webp", ".wasm": "application/wasm", ".ktx2": "image/ktx2", ".png": "image/png"};
-createServer((req, res) => {
+const pages = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
+    if (url.pathname === "/api/ark/voyage") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify(snapshot));
+    if (url.pathname === "/api/ark/live-config") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({reachable: true, on: true, allowed: true}));
     if (url.pathname === "/order") {
         const c = CAST[url.searchParams.get("who") as keyof typeof CAST];
         const chip = url.searchParams.get("chip") ?? "act.spin";
@@ -88,4 +91,16 @@ createServer((req, res) => {
     if (!existsSync(file) || statSync(file).isDirectory()) return void res.writeHead(404).end();
     res.writeHead(200, {"content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store"});
     createReadStream(file).pipe(res);
-}).listen(port, "127.0.0.1", () => log(`recording server: page http://127.0.0.1:${port}/ room ws://127.0.0.1:${port + 1}/v1/live`));
+});
+// (The embed connects to the page's own host, as production behind nginx: passed on to the room.)
+pages.on("upgrade", (req, socket, head) => {
+    const room = connect(port + 1, "127.0.0.1", () => {
+        const headers = req.rawHeaders.reduce((out, v, i) => (i % 2 ? `${out}${v}\r\n` : `${out}${v}: `), "");
+        room.write(`GET /v1/live${(req.url ?? "").replace(/^[^?]*/, "")} HTTP/1.1\r\n${headers}\r\n`);
+        room.write(head);
+        socket.pipe(room).pipe(socket);
+    });
+    room.on("error", () => socket.destroy());
+    socket.on("error", () => room.destroy());
+});
+pages.listen(port, "127.0.0.1", () => log(`recording server: page http://127.0.0.1:${port}/ room ws://127.0.0.1:${port + 1}/v1/live`));

@@ -13,6 +13,7 @@
  * read's @handle, while the server names founders), never a Voyager label or a display name.
  */
 
+import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
 import type {ArkBroodWords} from "@/lib/ark-broods";
@@ -95,6 +96,8 @@ export type ArkLiteHandle = {
     /** The host's Talk handler, and (`others`, once `ark_talk_others` is read) whether rows of other people's animals get a Talk button. */
     setOnTalk: (handler: ArkLiteOptions["onTalk"], others?: boolean) => void;
     setShown: (shown: boolean) => void;
+    /** First Story stage 1: this animal's order drawn on the stage at the top of Lite, as the room acts it; null: no more. */
+    watch: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; url: string} | null) => void;
     /**
      * Lane ARRIVAL-SCENE: a person's new animal comes in on a small stage at the top (`arrival-stage.ts`), when it can be
      * drawn soon enough; else nothing changes. `visible`: the host shows the page now; `told`: it has started, or it will not play.
@@ -892,6 +895,37 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 clearStage();
             }
             if (next && !was) readFeed();
+        },
+        watch: (ask) => {
+            clearStage();
+            if (!ask) return;
+            const {animal, name, modelBase, reducedMotion, visible, covered, url} = ask;
+            const at = stageAsk;
+            scroll.scrollTop = 0;
+            void Promise.all([import("@/ark-scene/lite/arrival-stage"), import("@/ark-scene/lite/order-watch")]).then(([{mountLiteStage}, {startLiteOrder}]) => {
+                if (disposed || at !== stageAsk) return;
+                const order = startLiteOrder({url, island: animal.island, animalId: animal.id, slug: animal.model_slug, length: Math.max(displayLength(animal), 0.02)});
+                const end = mountLiteStage({
+                    animal,
+                    name: name || animal.name,
+                    icon: isArkPlaceholderSlug(animal.model_slug) ? null : options.iconUrl(animal.model_slug) || null,
+                    modelBase,
+                    reducedMotion,
+                    covered,
+                    visible: () => shown && visible() && document.visibilityState === "visible",
+                    busy: () => openKind !== null,
+                    open: (element) => {
+                        stage = element;
+                        col.prepend(element);
+                    },
+                    told: () => undefined,
+                    act: order.now
+                });
+                endStage = () => {
+                    order.stop();
+                    end();
+                };
+            }, () => undefined);
         },
         arrive: ({animal, name, modelBase, reducedMotion, visible, covered, told}) => {
             clearStage();

@@ -518,9 +518,9 @@
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
  *   {type: "ark:view", view: "3d" | "lite"}                      Ark Lite or the 3D Ark (3.4 D2: the host's own Full 3D control, after
  *                                                                its own warning); "3d" is remembered as the device's choice
- *   {type: "ark:watch", on, animal?}                             draw orders as they are acted (the room's watcher); on: the 3D Ark is
- *                                                                shown for it, not kept as the reader's choice; ark:view lite when it
- *                                                                cannot be built. ark:select chooses the animal. Said: {type: "ark:can", watch: true}
+ *   {type: "ark:watch", on, animal?}                             draw orders as they are acted. In the 3D Ark, the room's watcher; on
+ *                                                                Ark Lite (no ark:view change), the animal (else ark:select's) on
+ *                                                                Lite's stage. Said: {type: "ark:can", watch: true}
  *   {type: "ark:visible", visible}                               the panel shown (true) or covered / the app in the background (false):
  *                                                                nothing is drawn while false, and the Ark is not read again
  *                                                                (docs/ark/runtime-bridge.md)
@@ -721,17 +721,38 @@ window.AnimalDexArkStart = function () {
     liteShown = true;
     lite.setShown(true);
     lite.set3dReady(Boolean(load.frame));
+    if (watching) liteWatch();
     tell({type: "ark:view", view: "lite"});
   }
-  // Orders watched in the 3D Ark (First Story stage 1): the host's {type: "ark:watch", on, animal}, or ?watch=1. The room's
-  // watcher (`control/scene-watch.ts`) draws what the animals are told to do. Lite draws none, so watching shows the 3D
-  // Ark, without keeping that as the reader's choice of view; if the 3D Ark cannot be built, ark:view lite says so.
+  // Orders watched (First Story stage 1): the host's {type: "ark:watch", on, animal}, or ?watch=1. In the 3D Ark the
+  // room's watcher (`control/scene-watch.ts`) draws what the animals are told to do. On Lite (what a phone opens) the one
+  // animal does it on Lite's stage (`lite/order-watch.ts`): a 3D Ark built after the order would be too late to see it.
   var watching = params.get("watch") === "1";
   var liveDevUrl = devBuild ? params.get("live") : null;
   function liveUrl() {
     return liveDevUrl || (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live/v1/live";
   }
+  // The animal watched on Lite: the host's ark:watch animal, else its last ark:select. Drawn once there is a snapshot.
+  var watched = null;
+  var watchedOn = null;
+  function liteWatch() {
+    if (!lite || !lite.watch) return;
+    var id = watching && liteShown && shown && shown.animals ? watched || liteOn : null;
+    var animal = id ? shown.animals.filter(function (one) { return one.id === id; })[0] : null;
+    if ((animal ? animal.id : null) === watchedOn) return;
+    watchedOn = animal ? animal.id : null;
+    lite.watch(animal ? {
+      animal: animal,
+      name: selectHeld && selectHeld.id === animal.id ? calledName(selectHeld) : null,
+      modelBase: models,
+      reducedMotion: motion.matches,
+      visible: function () { return hostVisible; },
+      covered: function () { return hostBottom; },
+      url: liveUrl()
+    } : null);
+  }
   function applyWatch() {
+    liteWatch();
     if (!scene || !scene.watchLive) return;
     if (!watching) { scene.watchLive(false); return; }
     if (liveDevUrl) { scene.watchLive(true); return; }
@@ -742,8 +763,7 @@ window.AnimalDexArkStart = function () {
   }
   function watch(on) {
     watching = on;
-    if (on && liteAble && loadFailed) { showLite(); return; }
-    if (on && liteAble && (liteShown || !want3d)) show3d();
+    if (on && liteAble && (loadFailed || !want3d) && !liteShown) showLite();
     applyWatch();
   }
   function open3d() {
@@ -752,7 +772,7 @@ window.AnimalDexArkStart = function () {
   }
   function show3d() {
     liteShown = false;
-    if (lite) lite.setShown(false);
+    if (lite) { liteWatch(); lite.setShown(false); }
     tell({type: "ark:view", view: "3d"});
     if (!want3d) {
       want3d = true;
@@ -929,7 +949,6 @@ window.AnimalDexArkStart = function () {
   loadStep("code");
   // Ark Lite (decision 358): at once on a phone it was chosen for; elsewhere offered on the card after 20 s without the
   // 3D Ark's first frame (the 3D Ark keeps loading behind, and Lite says when it is ready).
-  if (watching && liteAble) want3d = true;
   if (liteAble) {
     if (!want3d) showLite();
     else setTimeout(function () {
@@ -980,7 +999,7 @@ window.AnimalDexArkStart = function () {
     loadData(snapshot);
     if (hud) hud.snapshot(snapshot);
     if (ui) ui.snapshot(snapshot);
-    if (lite) { if (lite.setFounders) lite.setFounders(founders); lite.update(snapshot); liteArrival(); }
+    if (lite) { if (lite.setFounders) lite.setFounders(founders); lite.update(snapshot); liteArrival(); liteWatch(); }
     if (scene) { scene.update(snapshot); return; }
     if (mounting) { mounting.update(snapshot); return; }
     // (Ark Lite: the 3D Ark waits until it is asked for.)
@@ -1452,9 +1471,9 @@ window.AnimalDexArkStart = function () {
       tell(answer);
       return;
     }
-    if (message.type === "ark:select") { liteOn = message.id || null; if (lite && lite.select) lite.select(liteOn); }
+    if (message.type === "ark:select") { liteOn = message.id || null; watched = null; if (lite && lite.select) lite.select(liteOn); if (watching) liteWatch(); }
     if (message.type === "ark:activity") { activity(); return; }
-    if (message.type === "ark:watch") { watch(message.on !== false); return; }
+    if (message.type === "ark:watch") { watched = message.animal || null; watch(message.on !== false); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }
     if (message.type === "ark:visible" || message.type === "ark:power") {
       if (message.type === "ark:visible") {
