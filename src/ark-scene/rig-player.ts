@@ -444,9 +444,11 @@ export class RigLibrary {
 
     /**
      * `bases`: the rig sets in order (`rigBasesFrom`: the release's set, then
-     * the v1 fallback); one folder or null (no rigs) as before.
+     * the v1 fallback); one folder or null (no rigs) as before. `only`: "clips", the rig and its own clips,
+     * without the locomotion layer and the poses made for it as it loads (Ark Lite's stage: seconds of a phone's work it has no
+     * use for); "lying", with those it lies down and sleeps in.
      */
-    constructor(bases: readonly string[] | string | null, caps: RigCaps, private readonly concurrency = 2) {
+    constructor(bases: readonly string[] | string | null, caps: RigCaps, private readonly concurrency = 2, private readonly only: "clips" | "lying" | null = null) {
         this.caps = caps;
         this.loader = new GLTFLoader();
         this.loader.setMeshoptDecoder(MeshoptDecoder);
@@ -780,27 +782,39 @@ export class RigLibrary {
         let loco: LocoLayer | null = null;
         let rowsData = data;
         let posedLie: RigModel["posedLie"] = null;
-        try {
+        if (this.only !== "clips") try {
             const raw = rawSkeletonOf(mesh, extras.bones, geometry, slug, entry);
             // (Development: `__arkRigDump` set to {} before the page loads collects each rig's skeleton and rest mesh, as a
             // locomotion fixture's JSON, for posing offline: the harnesses' `--dump`.)
             const dump = (globalThis as {__arkRigDump?: Record<string, unknown>}).__arkRigDump;
             if (dump) dump[slug] = {...raw, positions: Array.from(raw.positions), joints: Array.from(raw.joints), weights: Array.from(raw.weights)};
+            if (this.only) await new Promise((next) => setTimeout(next));
             const locoRig = buildLocoRig(raw);
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
-            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug), sideOnPosedRig(entry.code, slug));
+            const steps = rigPoseSteps(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug), sideOnPosedRig(entry.code, slug), this.only === "lying");
+            let step = steps.next();
+            while (!step.done) {
+                if (this.only) await new Promise((next) => setTimeout(next));
+                step = steps.next();
+            }
+            const prepared = step.value;
             rowsData = prepared.data;
             posedLie = prepared.posedLie;
             look = prepared.look;
-            loco = new LocoLayer(locoRig, rowsData);
+            if (this.only === null) loco = new LocoLayer(locoRig, rowsData);
             if (rowsData !== data) {
                 texture.image = {data: rowsData, width: boneCount * 3, height: rowsData.length / (boneCount * 12)} as unknown as typeof texture.image;
                 texture.needsUpdate = true;
             }
             // ARK-CANOPY: a rig whose arms can take a hold may hang under the limbs (`locomotion/brachiate.ts`).
-            if (loco.rig.plan === "primate" && armsFit(loco.rig)) handsReady.add(slug);
+            if (loco?.rig.plan === "primate" && armsFit(loco.rig)) handsReady.add(slug);
         } catch (error) {
             console.warn(`[ark] loco ${slug}`, error instanceof Error ? error.message : error);
+        }
+        if (this.only && this.disposed) {
+            geometry.dispose();
+            texture.dispose();
+            return;
         }
         this.models.set(slug, {
             slug,
@@ -933,9 +947,23 @@ export class RigLibrary {
  * (`posedLieRows`) and a primate's posed sit (`posedSitRows`), their rows appended and their clips put into `clips`.
  * `data` is fixed in place; the rows returned are `data` itself, or a longer copy when a posed clip was appended.
  */
-export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false, sideOnPosed = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
+export function prepareRigPoses(...given: Parameters<typeof rigPoseSteps>): RigPoses {
+    return drained(rigPoseSteps(...given));
+}
+type RigPoses = {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null};
+
+/** All its steps at once. */
+function drained<T>(steps: Generator<void, T>): T {
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+}
+
+/** `prepareRigPoses`, a step at a time: a page that must stay quick (Ark Lite's stage) lets a frame through at each `yield`. */
+export function* rigPoseSteps(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false, sideOnPosed = false, lyingOnly = false): Generator<void, RigPoses> {
     // ARK-ANIM (owner, batch 13): the skin and the lying clips fixed as the rig loads (`skinAndClipFixes`).
     const fixes = (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix !== false ? skinAndClipFixes(rig, slug, plan, geometry, data, bones, clips) : {};
+    yield;
     let rowsData = data;
     let posedLie: RigModel["posedLie"] = null;
     let lying: LyingReport | null = null;
@@ -954,6 +982,7 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         const ground = geometry.boundingBox!.min.y;
         const ownClip = [clips.lie, clips.sleep].find((clip) => clip && clipBase(clip) === "lying") ?? null;
         const measured = gateOn && ownClip ? measureLyingClip(rig, skin, rowsData, bones, ownClip, ground) : null;
+        yield;
         // (PETS-RIG lean stage 12: a v3 rig whose lying set `lying.py` re-made, `madeLying` (`rig-clips.ts` lyingV3Rig), was
         // checked where it was made, every frame above the ground; it lies in its own clips, never the posed lie.)
         const own = measured && !measured.ok && (OWN_LIE_BY_EYE.has(slug) || madeLying) ? {...measured, ok: true} : measured;
@@ -962,7 +991,8 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         // (PETS-RIG: a baked rig that lies in clips of its own, `ownLyingRig`, is not a pilot: its lie is weighed as any rig's.)
         const overPilot = POSED_LIE_OVER_PILOT.has(slug) && !ownLie;
         if (posedOn && !madeLying && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own || sideOnPosed)) {
-            const posed = posedLieRows(rig, geometry, rowsData, bones, gateOn);
+            const posed = yield* posedLieSteps(rig, geometry, rowsData, bones, gateOn);
+            yield;
             posedLie = posed.check;
             posedMeasure = posed.measure;
             const passes = Boolean(posed.rows);
@@ -1009,6 +1039,7 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         }
         lying = {chose, own, posed: posedMeasure};
     }
+    if (lyingOnly) return {data: rowsData, posedLie, fixes, look, lying, neck: null, sit};
     // ANIMATIONS (the owner, 2026-12-05: the Sumatran tiger "appears frozen" in the sea; then "ensure no other animals are
     // frozen when swimming in the water"): a rig with no stroke of its own strokes in one posed from its skeleton by its
     // body plan (`locomotion/paddle-pose.ts` strokeFamilyOf: a four-legged mammal's, a primate's or a turtle's paddle, a
@@ -1189,7 +1220,13 @@ export const POSED_SIT_HELD: ReadonlySet<string> = new Set([]);
  * way down (`lie_down`, eased over `LIE_SECONDS`), the way back up (`get_up`), and the pose held (`lie` and `sleep`,
  * base lying). Null rows when the rig fails the pose's check (it keeps the scene's own posture, `sleep.ts`).
  */
-export function posedLieRows(rig: LocoRig, geometry: BufferGeometry, data: Uint16Array, bones: number, gate = false): {check: NonNullable<RigModel["posedLie"]>; rows: {data: Uint16Array; clips: RigClipData[]} | null; measure: LyingMeasure | null} {
+export function posedLieRows(...given: Parameters<typeof posedLieSteps>): PosedLieRows {
+    return drained(posedLieSteps(...given));
+}
+type PosedLieRows = {check: NonNullable<RigModel["posedLie"]>; rows: {data: Uint16Array; clips: RigClipData[]} | null; measure: LyingMeasure | null};
+
+/** `posedLieRows`, a step at a time (`rigPoseSteps`). */
+function* posedLieSteps(rig: LocoRig, geometry: BufferGeometry, data: Uint16Array, bones: number, gate = false): Generator<void, PosedLieRows> {
     const position = geometry.getAttribute("position");
     const joints = geometry.getAttribute("arkJoints");
     const weights = geometry.getAttribute("arkWeights");
@@ -1208,8 +1245,10 @@ export function posedLieRows(rig: LocoRig, geometry: BufferGeometry, data: Uint1
     const row1 = new Float32Array(bones * 12);
     for (const [fold, solved] of tries) {
         const next = new LiePose(rig, mesh, fold, solved);
+        yield;
         // (Measured as stored: half floats.)
         const m = gate && next.check.ok ? measureLying(rig, mesh, next.row(1, row1).map((v) => DataUtils.fromHalfFloat(DataUtils.toHalfFloat(v))), ground) : null;
+        yield;
         first ??= {check: next.check, measure: m};
         if (next.check.ok && (!m || m.ok)) {
             lie = next;

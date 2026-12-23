@@ -177,7 +177,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, hostCover, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -281,7 +281,7 @@ import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {slotPlanKnown, warmSlotPlan} from "@/ark-scene/behaviour-schedule";
-import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
+import {airPaces, awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, slotStartIn, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
@@ -438,7 +438,8 @@ import {ForestScene} from "@/ark-scene/forestry/forest-scene"; // p5 (humans): l
 import {LiveEscapes, type LimpOffsets} from "@/ark-scene/live-escapes";
 import {burstFlyer} from "@/ark-scene/burst-flyers";
 import {DipRipples, microDipAt, waterNear} from "@/ark-scene/egg-dip";
-import {entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
+import {arrivalLiePhase, entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
+import {ArrivalEntrance, EASE_LEAST, FLIGHT_PULL, easeBack, entranceRefusal, planEntrance, planRoomEntrance, type DayPose, type EntrancePlan, type EntranceView, type RoomPose} from "@/ark-scene/arrival-entrance"; // lane ARRIVAL-SCENE
 import {firstAir, posedAtStep, remembersBeforeWiring} from "@/ark-scene/first-pose";
 import {topOf} from "@/ark-scene/behaviour-water";
 import {AMBUSH_RECIPE, ambushHours, ambushNow, inAmbushHours, type AmbushNow, type AmbushPoint} from "@/ark-scene/micro-ambush";
@@ -1987,6 +1988,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** The card's own height at the foot (`setViewInset`), and that plus what the page draws over the top: the view's covered part. */
     let insetBottom = 0;
     let insetCovered = 0;
+    /** The page's own card (`setViewInset`), and the app's panel over the page while it is on (`setHostInset`): the higher one counts. */
+    let pageInset: {bottom: number; top: number | undefined} = {bottom: 0, top: 0};
+    let hostInset = {bottom: 0, top: 0};
+    /** However high the app's panel: the animal has at least this share of the view's height to itself (never a dot). */
+    const HOST_CLEAR_LEAST = 0.2;
+    const HOST_FOOT = 48;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
@@ -2838,6 +2845,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** On unless the page turns it off: every animal's behaviour from the time and its id (`behaviour-schedule.ts`). */
     const scheduleOn = options.behaviour !== false;
     let world: ScheduleWorld | null = null;
+    /** Lane ARRIVAL-SCENE: a pet indoors on its way in over its room's floor. */
+    /** Its real day, kept by while it comes in on a trip of its own (`walking`: not at its place yet). */
+    let entranceKept: {id: string; sched: NonNullable<Entry["sched"]>; trip: Trip | null; lead: Trip | null; walking: boolean} | null = null;
+    /** One is being watched coming in now (`ArrivalEntrance.playing`): the town's build, a new read's lay-out and a tier drop wait for it. */
+    let entrancePlaying = false;
+    /** The one that came in last: watched from close by, it lies down slowly. */
+    let entranceLies: string | null = null;
+    let entranceRoom: {id: string; pose: (epoch: number) => RoomPose; walking: boolean} | null = null;
     /**
      * The places and the walk grid, from the graphics lane's scenery interface: built a few milliseconds a frame
      * (`ScheduleWorldBuild`, the same world to the bit as all at once), not in one half-second stall at load. Until it
@@ -3356,6 +3371,12 @@ const walkOf = (slug: string): number => {
     const tripFor = (holder: Sched, key: "trip" | "lead", profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkAnimal["activity"], epoch: number): Trip => {
         // (LOCATION M4: the running trip while it lasts, else the next, chained from it: `plan-hold.ts`'s rule.)
         let trip = holder[key];
+        // (Coming in now: asked where it is at another moment, its real day answers, and it stays on its way in. The answer
+        // used to be put in its place, and it stood where its day had it, half its way in not seen.)
+        if (key === "trip" && entranceKept && entranceKept.sched === holder && trip !== entranceKept.trip && !planRunning(trip, epoch)) {
+            const day = {trip: entranceKept.trip, lead: null} as unknown as Sched;
+            return tripFor(day, "trip", profile, animal, activity, epoch);
+        }
         if (!planRunning(trip, epoch)) {
             // Part C: a zoo animal's feeding time takes it to its enclosure's station (its home for those slots), on the
             // island clock; a feeding's first and last slot start where the slot before ended, for every viewer alike.
@@ -3521,6 +3542,13 @@ const walkOf = (slug: string): number => {
                     own.animal.prey = moved.prey;
                 }
                 if (kept.has(e)) continue;
+                // (Coming in now (`arrival-entrance.ts`): it finishes; what starts again is the day it is given back to.)
+                if (entranceKept && entranceKept.sched === own) {
+                    entranceKept.trip = null;
+                    entranceKept.lead = null;
+                    entranceLaidOut++;
+                    continue;
+                }
                 // LOCATION M4 (`plan-hold.ts`): one on its way keeps the trip it began to its end; its new home, group or
                 // range take effect from its next trip, which starts where this one finishes (a re-layout dropped it, and
                 // the fresh plan's first pose was up to 78 m off in an hour's simulation). Dev A/B: `__arkPlanFixOff`.
@@ -3660,6 +3688,8 @@ const walkOf = (slug: string): number => {
     // resting spot and back to it; loaded with the town's world.
     let catWalls: CatWallsT | null = null;
     const sharedBase = (entry: Entry, epoch: number, pin = sharedPins.size ? sharedPins.get(entry.animal.id) : undefined) => {
+        // (Coming in, it is on that way in and nothing else: no herd's or pair's place of its real day.)
+        if (entranceKept && entranceKept.sched === entry.sched && entry.sched.trip !== entranceKept.trip) return schedulePose(entry, epoch);
         const fromTrip = liveliness.sharedPose(entry, schedulePose(entry, epoch), epoch);
         const walled = catWalls && entry.sched && townIds.has(entry.animal.id) ? catWalls.pose(entry.animal.model_slug, entry.animal.id, epoch, Math.max(entry.length, 0.2) * 1.3, (t) => schedulePose(entry, t)) : null; // gfx (fauna)
         const base = walled ? {...fromTrip, ...walled} : fromTrip;
@@ -4030,6 +4060,8 @@ const walkOf = (slug: string): number => {
     /** Each animal's state for the hour (and the act it is in): who is asleep, who is in the air. */
     const refreshState = (entry: Entry) => {
         entry.state = stateOf(entry);
+        // (On its way in over its room's floor it is on its feet; there, it sleeps if it really does.)
+        if ((entranceRoom?.id === entry.animal.id && entranceRoom.walking) || (entranceKept?.id === entry.animal.id && entranceKept.walking)) entry.state = {...entry.state, asleep: false};
         // Practice: steered, it is awake and on its feet whatever the hour says (asleep at the press, it sleeps on until its
         // first move: `steerHolds`).
         if (entry.steered) entry.state = {...entry.state, asleep: Boolean(steerHolds.get(entry)?.hold.held() && steerHolds.get(entry)?.hold.asleep), airborne: false};
@@ -4210,6 +4242,16 @@ const walkOf = (slug: string): number => {
     /** The selected animal's status as last worked out (about once a second), and what was last told. */
     let selectedStatus: ArkAnimalStatus | null = null;
     let statusAt = -Infinity;
+    /** Lane ARRIVAL-SCENE: the person's own name for the animal they came to watch, on this screen only. */
+    const calledHere = new Map<string, string>();
+    const callIt = (id: string, name: string) => {
+        if (calledHere.get(id) === name) return;
+        calledHere.set(id, name);
+        // (The box says it at its next read.)
+        toldStatus = "";
+        toldExtras = "";
+        statusAt = 0;
+    };
     let toldStatus = "";
     let toldRhythm: string | null = null;
     let selectionBars: ArkSelectionBars | null = null;
@@ -4389,10 +4431,11 @@ const walkOf = (slug: string): number => {
         if (signature === toldStatus && extrasSignature === toldExtras && rhythmState === toldRhythm) return;
         toldExtras = extrasSignature;
         toldRhythm = rhythmState;
-        // (Its species' name over them, as its card has it: never a nickname. Under it, "Brought by @handle" only when the
+        // (Its species' name over them, as its card has it: never a nickname, but the one its own person's app gives this
+        // screen for its arrival, `calledHere`. Under it, "Brought by @handle" only when the
         // server names its founder: docs/ark/CAPTURE-MEDIA-CONTRACT.md section 1.)
         (selectionBars ??= new ArkSelectionBars(labelLayer, reducedMotion, options.onSelectionLink ?? null))
-            .set(selectedStatus.bars, entry.animal.name, extras, {animalId: entry.animal.id, slug: entry.animal.model_slug}, rhythmState, heartsOf(entry.animal.id), selectedStatus.eatSoon?.kind === "chance" ? arkEatSoonPercent(selectedStatus.eatSoon.value, document.documentElement.lang || "en") : null);
+            .set(selectedStatus.bars, calledHere.get(entry.animal.id) ?? entry.animal.name, extras, {animalId: entry.animal.id, slug: entry.animal.model_slug}, rhythmState, heartsOf(entry.animal.id), selectedStatus.eatSoon?.kind === "chance" ? arkEatSoonPercent(selectedStatus.eatSoon.value, document.documentElement.lang || "en") : null);
         if (signature === toldStatus) return;
         toldStatus = signature;
         options.onStatus?.(entry.animal.id, selectedStatus);
@@ -4416,7 +4459,7 @@ const walkOf = (slug: string): number => {
         // (SEE-IT: not while Watching: the camera is close on it, and the name tag covered its head.)
         // (Nor over the animal being steered, practice or live (owner via coordinator 70, 12-05: no hover cards while
         // steering): the steering panel shows the same bars.)
-        if (!entry || !middle || entry.held || selectedStatus?.id !== entry.animal.id || watchOn || puppet?.id === entry.animal.id) return selectionBars.hide();
+        if (!entry || !middle || entry.held || arrivalEntrance.hidesName(entry.animal.id) || selectedStatus?.id !== entry.animal.id || watchOn || puppet?.id === entry.animal.id) return selectionBars.hide();
         // (Just over its back: 10 cm over a big animal, a fifth of its height over a small one. A cunner 8 cm tall,
         // framed from a metre, had its bars 150 px over it: ARK-CONTACT, the owner's Cunner.)
         barsPoint.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + (swimFixOff() ? 0.1 : Math.min(0.1, entry.drawnHeight * 0.2))).project(camera);
@@ -4990,7 +5033,7 @@ const walkOf = (slug: string): number => {
         for (const call of calls) call();
     });
     /** No pointer down, no flight, and the reader's last pointer, wheel or key a second ago or more (`inputAt`). */
-    const viewAtRest = () => arkViewAtRest(pointers, Boolean(flight), performance.now() - inputAt);
+    const viewAtRest = () => !entrancePlaying && arkViewAtRest(pointers, Boolean(flight), performance.now() - inputAt);
     /** The roster laid out again (`whole`: a new read; null: the snapshot as it is): now if the view is at rest, else once it is. */
     const relayout = (whole: ArkSnapshot | null, entrances: boolean) => {
         const atOnce = Boolean(options.recording) || !animalsIn;
@@ -7905,7 +7948,7 @@ const walkOf = (slug: string): number => {
             return {x, z, base: tank.base, yaw: tank.yaw, pitch: tank.pitch, roll: 0, afloat: true, water: tank.spec};
         }
         // p5 (homes): a pet indoors walks about its room's floor on the shared clock (`islands/town/home-rooms.ts`).
-        const room = island && !entry.visitor && !tank ? island.roomPose(entry.animal.id, entry.length, reducedMotion ? 0 : clockNow()) : null;
+        const room = island && !entry.visitor && !tank ? (entranceRoom?.id === entry.animal.id ? entranceRoom.pose(worldMs() / 1000) : island.roomPose(entry.animal.id, entry.length, reducedMotion ? 0 : clockNow())) : null;
         if (room) return {x: room.x, z: room.z, base: room.base, yaw: room.yaw, pitch: 0, roll: 0, afloat: false};
         // ARK-JUNGLE: a primate house resident that travels through trees goes out on the hall's climbing frames now and then
         // (up a post, along the beams the way its kind travels, back down: `islands/town/zoo-swing.ts`, the shared clock's).
@@ -9485,6 +9528,7 @@ const walkOf = (slug: string): number => {
         else if (dead) {
             // (held)
         } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
+        else if (want === "lie_down" && entranceLies === entry.animal.id) state.now.phase = arrivalLiePhase(state.now.phase, dt, playing.seconds);
         else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate) * (hurtLimp > 0 && limpMedium ? limpRate(state.now.phase, hurtLimp, limpMedium) : 1);
         if (hurtLimp > 0 && limpMedium) {
             const body = limpBody(state.now.phase, hurtLimp, limpMedium, entry.length);
@@ -10789,7 +10833,7 @@ const walkOf = (slug: string): number => {
                 const rest = Math.max(entry.place.ground, 0);
                 // (Lane SIG10: not drawn sunk unless its body is drawn below, `buriedNow`: a marker, an icon or the talking model.)
                 entry.buriedDrawn = 0;
-                const marked = selectedId === animal.id ? 2 : mineOnly && animal.mine ? 1 : cast?.marks.has(animal.id) ? 3 : 0;
+                const marked = selectedId === animal.id ? (arrivalEntrance.hidesName(animal.id) ? 0 : 2) : mineOnly && animal.mine ? 1 : cast?.marks.has(animal.id) ? 3 : 0;
                 // Too small to find on its own (a few pixels across: from far, or a beetle a few metres off): a soft dot over it,
                 // and its icon once tapped. Close by it is drawn true to size, and found by looking. (True scale, motion pass §3.)
                 const fromAfar = !entry.micro || entry.length >= entry.full * 0.999;
@@ -11683,7 +11727,10 @@ const walkOf = (slug: string): number => {
                         }
                     }
                 }
-                if (marked === 3 && entry.length < 0.05) {
+                // (Nor any ring under one on its way in: it comes with its name.)
+                if (marked && arrivalEntrance.hidesName(animal.id)) {
+                    // (none)
+                } else if (marked === 3 && entry.length < 0.05) {
                     // V1: the last of a kind's ring round a speck is its own size, where it lies (a 0.7 m ring round an aphid or
                     // a water flea filmed from a centimetre is nowhere in the picture; the rings are drawn 8 cm up, `marks.ts`).
                     ringList.push({x: where.x, y: where.base + 0.0008 - 0.08, z: where.z, radius: Math.max(entry.length * 1.6, 0.004), color: LAST_OF_KIND, alpha: 1});
@@ -12658,24 +12705,27 @@ const walkOf = (slug: string): number => {
      * How many of the four lines from a view's eye to the animal are blocked (5: the eye is no place to stand); counted
      * only up to `enough`. Each line: the ground and the camera's boxes first (cheap), then the drawn meshes.
      */
-    const blockedFrom = (entry: Entry, at: Vector3, view: CloseView, enough: number): number => {
+    const blockedFrom = (entry: Entry, at: Vector3, view: CloseView, enough: number, close = false): number => {
         sightEye.setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(at);
         if (heightAt(sightEye.x, sightEye.z) > sightEye.y - 0.2) return 5;
         if (runtime.eyeBlocked(sightEye, at)) return 5;
         const yaw = entry.yawNow ?? entry.place.yaw;
         const along = entry.length * 0.3;
-        const slack = Math.max(entry.length, entry.drawnHeight) * 0.6 + 0.08;
+        // (`close`: what stands right beside it counts too, a potted plant in a room.)
+        const tall = entry.held ? entranceTall(entry) : entry.drawnHeight;
+        const slack = close ? 0.05 : Math.max(entry.length, tall) * 0.6 + 0.08;
         let blocked = 0;
         for (let line = 0; line < 4 && blocked < enough; line++) {
             if (line === 0) sightPoint.copy(at);
-            else if (line === 3) sightPoint.set(at.x, at.y + entry.drawnHeight * 0.3, at.z);
+            else if (line === 3) sightPoint.set(at.x, at.y + tall * 0.3, at.z);
             else sightPoint.set(at.x + Math.sin(yaw) * along * (line === 1 ? 1 : -1), at.y, at.z + Math.cos(yaw) * along * (line === 1 ? 1 : -1));
             if (runtime.sightBlocked(sightEye, sightPoint, slack) || sight.blocked(sightEye, sightPoint, slack)) blocked++;
         }
         return blocked;
     };
     const stepClearView = (now: number) => {
-        if (options.recording) return;
+        // (Lane ARRIVAL-SCENE: the view an arrival is watched from was chosen clear already.)
+        if (options.recording || arrivalEntrance.holdsCamera()) return;
         const entry = selectedId ? findEntry(selectedId) : null;
         const at = entry?.middle ?? null;
         // (3.3 fix, mating tap: a pair framed together is kept by the pair's own tracking, not brought back to the one.)
@@ -13232,9 +13282,31 @@ const walkOf = (slug: string): number => {
      */
     const ARRIVE_UNSEEN_SECONDS = 90;
     const ARRIVE_MODEL_SECONDS = {close: 12, far: 4};
+    /**
+     * Lane ARRIVAL-SCENE: the animal kept out of sight for its own entrance: however late its entry comes in (a herd's
+     * member brought forward by the selection), and the flight to it waits for its day as a wild animal's does (a town
+     * animal's schedule is only made once the town's world is built: the camera came to its home place long before).
+     */
+    let entranceHeld: string | null = null;
+    /**
+     * Its day is known. (A held one, indoors, in a tank or behind the glass, never has a schedule: its place is its room's. Any
+     * other with none, once the worlds are built, is settled too: its `plan` then says so.)
+     */
+    const entranceSettled = (entry: Entry): boolean => (entry.sched ? Boolean(world) && Boolean(entry.sched.wired) : townIds.has(entry.animal.id) ? Boolean(island?.held(entry.animal.id)) || Boolean(townWorld) : Boolean(world));
+    const holdForEntrance = (id: string) => {
+        entranceHeld = id;
+        const entry = findEntry(id);
+        if (!entry) return;
+        entry.held = true;
+        if (selectedId !== id || arriving || entranceSettled(entry)) return;
+        // (Its flight set off already: it waits after all.)
+        flight = null;
+        arrived = null;
+        arriving = {id, close: true, since: performance.now() / 1000, seen: null};
+    };
     /** Whether the flight to it should still wait: not drawn yet (the frame loop's own rule), or its model not in. */
     const arrivalWaits = (entry: Entry, held: NonNullable<typeof arriving>, now: number): boolean => {
-        const unseen = Boolean(entry.sched) && (!world || !entry.sched!.wired) && !entry.visitor && !entry.act && !entry.moment;
+        const unseen = (Boolean(entry.sched) && (!world || !entry.sched!.wired) && !entry.visitor && !entry.act && !entry.moment) || (entranceHeld === entry.animal.id && !entranceSettled(entry));
         if (unseen) return now - held.since < ARRIVE_UNSEEN_SECONDS;
         held.seen ??= now;
         const model = library.get(entry.animal.model_slug);
@@ -13249,9 +13321,11 @@ const walkOf = (slug: string): number => {
     const flightHeld = (): {steps: number; done: number} | null => {
         const held = arriving;
         const entry = held && selectedId === held.id ? findEntry(held.id) : undefined;
+        // (One kept for its entrance that is not in the scene yet: the town's animals join it late.)
+        if (entranceHeld && !entry && (!selectedId || selectedId === entranceHeld) && !findEntry(entranceHeld)) return {steps: 4, done: 0};
         if (!held || !entry) return null;
         const model = library.get(entry.animal.model_slug);
-        const unseen = Boolean(entry.sched) && (!world || !entry.sched!.wired) && !entry.visitor && !entry.act && !entry.moment;
+        const unseen = (Boolean(entry.sched) && (!world || !entry.sched!.wired) && !entry.visitor && !entry.act && !entry.moment) || (entranceHeld === entry.animal.id && !entranceSettled(entry));
         const steps = [!entry.sched || Boolean(world), !unseen, Boolean(model?.far)];
         if (held.close) steps.push(Boolean(model?.near));
         return {steps: steps.length, done: steps.filter(Boolean).length};
@@ -13294,6 +13368,13 @@ const walkOf = (slug: string): number => {
         arriving = null;
         arrived = {id: held.id, close: held.close, wired: Boolean(entry.sched?.wired) || Boolean(entry.visitor)};
         flyToChosen(held.id, held.close);
+        // (Lane ARRIVAL-SCENE: nothing drawn there yet for `stepClearView` to clear the view of: cleared here, never into a trunk.)
+        if (entranceHeld === held.id && flight) {
+            const view = clearViewOf(entry, flight.to, {distance: flight.toDistance, polar: flight.toPolar, azimuth: flight.toAzimuth});
+            flight.toDistance = view.distance;
+            flight.toPolar = view.polar;
+            flight.toAzimuth = view.azimuth;
+        }
     };
     /**
      * The nearest a selected animal on the ground is framed from while a card covers the view's foot (`setViewInset`):
@@ -13301,10 +13382,29 @@ const walkOf = (slug: string): number => {
      */
     const cardFit = (entry: Entry): number => {
         if (insetCovered <= 0 || height <= 0) return 0;
-        return fitAboveCard(entry.length, entry.drawnHeight, width / Math.max(height, 1), (height - insetCovered) / height, FOV);
+        // (Over the app's panel by its body's own height: not drawn yet, `drawnHeight` is its icon's, a metre for a robin and a deer alike.)
+        return fitAboveCard(entry.length, hostInset.bottom > 0 ? entranceTall(entry) : entry.drawnHeight, width / Math.max(height, 1), Math.max((height - insetCovered) / height, hostInset.bottom > 0 ? HOST_CLEAR_LEAST : 0), FOV);
     };
     /** The animal last framed on the ground by a selection (until the reader moves the view): refitted when a card opens. */
     let framedOnGround: string | null = null;
+    /** What covers the view now: the page's card or the app's panel, whichever reaches higher. */
+    const applyViewInset = () => {
+        const before = insetCovered;
+        // (Its feet a little clear of the panel's edge.)
+        const hosted = hostCover(hostInset.bottom > 0 ? hostInset.bottom + HOST_FOOT : 0, hostInset.top + SELECTION_BARS_ROOM, height);
+        const host = hosted > pageInset.bottom;
+        const bottomPixels = host ? hosted : pageInset.bottom;
+        const topPixels = host ? hostInset.top : pageInset.top;
+        // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
+        // is framed below it, the box clear of the page's chips.)
+        const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
+        pageTop = Math.max(0, topPixels ?? 0);
+        insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
+        // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
+        insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
+        insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
+        if (insetCovered > before + 1) refitAboveCard();
+    };
     /** A card that opened (or grew) after the flight: back out until the animal fits above it, the flight still aiming at it. */
     const refitAboveCard = () => {
         const entry = framedOnGround && selectedId === framedOnGround ? findEntry(selectedId) : null;
@@ -13318,6 +13418,308 @@ const walkOf = (slug: string): number => {
         fly(aim(), fit, reducedMotion ? 0 : 0.9);
         if (flight) flight.aim = () => (selectedId === entry.animal.id ? aim() : null);
     };
+
+    /**
+     * Lane ARRIVAL-SCENE (`arrival-entrance.ts`): the person's new animal comes in to its place the way it moves, the camera
+     * waiting there. Its way in is a trip of its schedule's own kind, put on it for those seconds (`Sched.trip`), so all
+     * that draws its day draws it; the trip its real day has is kept aside and given back.
+     */
+    /** The view it is watched from, and how far over its schedule's own height it is drawn (its depth in the water). */
+    let entranceLook: {view: CloseView; lift: number} = {view: {distance: 1, polar: 1, azimuth: 0}, lift: 0};
+    let entrancePlanMs = 0;
+    /** Re-layouts that found one coming in, for the checks. */
+    let entranceLaidOut = 0;
+    /** Its real day at a time, the trips it is on left as they are. */
+    let entranceNext: {id: string; of: Trip | null; trip: Trip | null} | null = null;
+    const realPoseAt = (entry: Entry, epoch: number, read: (entry: Entry, epoch: number) => DayPose = sharedBase) => {
+        const own = entry.sched!;
+        const {trip, lead} = own;
+        // (Its next trip, worked out once: a path search.)
+        const next = entranceNext?.id === entry.animal.id && entranceNext.of === trip ? entranceNext.trip : null;
+        if (next && !planRunning(trip, epoch) && planRunning(next, epoch)) own.trip = next;
+        const at = read(entry, epoch);
+        if (own.trip !== trip) entranceNext = {id: entry.animal.id, of: trip, trip: own.trip};
+        own.trip = trip;
+        own.lead = lead;
+        return at;
+    };
+    /** Its body's height. (`drawnHeight` is its marker's or its icon's until its body is drawn: a gecko's view looked half a metre over it.) */
+    const entranceTall = (entry: Entry): number => {
+        const model = library.get(entry.animal.model_slug);
+        return model ? model.height * (entry.length / model.bodyLength) : entry.length * 0.6;
+    };
+    /** Where the camera looks for it standing at a pose of its day (as `select` aims). */
+    const entranceAim = (entry: Entry, at: {x: number; y: number; z: number}): Vector3 => {
+        const tall = entranceTall(entry);
+        const middle = {x: at.x, y: at.y + entranceLook.lift + tall / 2, z: at.z};
+        return entranceLook.lift ? new Vector3(middle.x, middle.y, middle.z) : new Vector3().copy(selectAim(middle, tall) as Vector3);
+    };
+    let entranceDepthAt = 0;
+    /**
+     * One in the water rises and sinks as it swims: the depth its view was made for is not the one it comes in at, and it
+     * passed over the picture's middle, behind its box. The waiting view goes gently to its height, never into the ground.
+     */
+    const stepEntranceDepth = (now: number) => {
+        const dt = Math.min(Math.max(now - entranceDepthAt, 0), 0.05);
+        entranceDepthAt = now;
+        const state = entrancePlaying && entranceLook.lift ? arrivalEntrance.state() : null;
+        if (!state?.shown || !state.camera || flight) return;
+        const entry = findEntry(state.id);
+        if (!entry?.middle) return;
+        const step = (entry.middle.y - controls.target.y) * (1 - Math.exp(-3 * dt));
+        const eye = camera.position;
+        if (step < 0 && eye.y + step < heightAt(eye.x, eye.z) + 0.15) return;
+        eye.y += step;
+        controls.target.y += step;
+    };
+    const viewNow = (): CloseView => {
+        const at = spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
+        return {distance: at.radius, polar: at.phi, azimuth: at.theta};
+    };
+    const entranceView = (target: Vector3, view: CloseView): EntranceView => {
+        const tanV = Math.tan((FOV * Math.PI) / 360);
+        return {eye: new Vector3().setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(target), target, tanV, tanH: tanV * (width / Math.max(height, 1))};
+    };
+    /** Its close look (`select`). */
+    const closeLook = (entry: Entry): number => Math.max(entry.length < 0.3 ? meetDistance(entry.length, width / Math.max(height, 1), FOV) : 3.5 + entry.length * 2, cardFit(entry));
+    /** The view the camera landed at; over the app's panel at the distance its body, which has come since, fits above it from. */
+    const entranceLanded = (entry: Entry): CloseView => (hostInset.bottom > 0 ? {...viewNow(), distance: closeLook(entry)} : viewNow());
+    /** The view asked for, or the nearest one round it from which it is seen whole (as `stepClearView` finds one for an animal that is drawn). */
+    const clearViewOf = (entry: Entry, look: Vector3, asked: CloseView, budget = 20, close = false): CloseView => {
+        const began = performance.now();
+        sight.reset();
+        sight.near(look, asked.distance + entry.length);
+        let best = asked;
+        let least = 6;
+        for (const view of closeUpViews(asked, close ? asked.distance * 0.55 : asked.distance)) {
+            const blocked = blockedFrom(entry, look, view, Math.min(least, 4), close);
+            if (blocked < least) {
+                least = blocked;
+                best = view;
+            }
+            if (blocked === 0 || performance.now() - began > budget) break;
+        }
+        return best;
+    };
+    /** A pet kept indoors: over its room's free floor (`planRoomEntrance`). One in a tank, a cage or behind the glass has the plain entrance. */
+    const entranceInRoom = (entry: Entry, from: number): EntrancePlan | {reason: string} => {
+        const id = entry.animal.id;
+        // (Its room keeps the page's clock, which a set hour does not move.)
+        const ahead = clockNow() - worldMs() / 1000;
+        const real = (t: number) => island?.roomPose(id, entry.length, t + ahead) ?? null;
+        const here = real(from);
+        if (reducedMotion || entry.act || entry.moment || entry.visitor || !here) return {reason: reducedMotion ? "reduced motion" : "off its schedule"};
+        const profile = behaviourProfile(entry.animal.model_slug, library.get(entry.animal.model_slug)?.behaviour?.plan);
+        const stands = (t: number) => real(t) ?? here;
+        const rest = stands(from + 3);
+        const height = entranceTall(entry);
+        entranceLook.lift = 0;
+        entranceLook.view = clearViewOf(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), entranceLanded(entry), 90, true);
+        // (Behind its plant or its sofa from everywhere tried: the plain entrance, not a film of the plant.)
+        if (blockedFrom(entry, entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z}), entranceLook.view, 3, true) > 1) return {reason: "no clear view of it"};
+        const others: Array<{x: number; z: number; r: number}> = [];
+        for (const e of allEntries()) if (e !== entry && e.middle && !e.held && Math.abs(e.middle.y - rest.base) < 2 && Math.hypot(e.middle.x - rest.x, e.middle.z - rest.z) < 8) others.push({x: e.middle.x, z: e.middle.z, r: bodyShape(e.animal.model_slug, e.length).radius});
+        const tried = (view: CloseView, after: number) => planRoomEntrance({profile, length: entry.length, height, from: from + after, real: stands, viewAt: (p) => entranceView(entranceAim(entry, p), view), free: (x, z) => Boolean(island?.roomFree(id, x, z, entry.length * 0.3)), others});
+        const landed = entranceLanded(entry);
+        // (The camera glides round to another view: s more.)
+        const glides = (view: CloseView) => Math.abs(Math.atan2(Math.sin(view.azimuth - landed.azimuth), Math.cos(view.azimuth - landed.azimuth))) * 0.7;
+        const first = tried(entranceLook.view, glides(entranceLook.view));
+        if ("way" in first) return {...first, glide: glides(entranceLook.view)};
+        // (Seen down the length of its room, or into a corner, it has nowhere to come in from: another clear view that has, the camera gliding round to it.)
+        const look = entranceAim(entry, {x: rest.x, y: rest.base, z: rest.z});
+        const began = performance.now();
+        for (const view of closeUpViews(landed, landed.distance * 0.55)) {
+            if (performance.now() - began > 30) break;
+            if (blockedFrom(entry, look, view, 1, true) > 0) continue;
+            const plan = tried(view, glides(view));
+            if (!("way" in plan)) continue;
+            entranceLook.view = view;
+            return {...plan, glide: glides(view)};
+        }
+        return first;
+    };
+    const arrivalEntrance = new ArrivalEntrance<Entry>({
+        find: (id) => findEntry(id),
+        free: (entry) => selectedId === entry.animal.id && !entry.act && !entry.moment && !entry.visitor && !entry.steered && !replay && !mealPins.has(entry.animal.id) && (!entranceKept || entranceKept.sched === entry.sched),
+        settled: entranceSettled,
+        ready: (entry) => {
+            const slug = drawSlug(entry);
+            return !library.has(slug) || (Boolean(library.get(slug)?.near) && (!rigs.available(slug) || Boolean(rigs.get(slug))));
+        },
+        plan: (entry, from) => {
+            const began = performance.now();
+            if (!entry.sched) return entranceInRoom(entry, from);
+            const own = entry.sched;
+            const epoch = worldMs() / 1000;
+            stepSchedule(entry, epoch, 0);
+            const at = realPoseAt(entry, epoch);
+            const place = realPoseAt(entry, from + 3);
+            const plain = realPoseAt(entry, from + 3, schedulePose);
+            const plan = library.get(entry.animal.model_slug)?.behaviour?.plan;
+            const refusal = entranceRefusal({
+                reducedMotion,
+                scheduled: scheduled(entry),
+                busy: Boolean(hunting.active && hunting.pose(entry.animal, epoch, entry.length, heightAt, () => at)),
+                // (Moved off its schedule's own place too: a kitten at heel, a cat up on a wall, out of the rain.)
+                // (Down in its den: nothing of it to see there.)
+                housed: Boolean(entry.place.micro || entry.place.canopy || entry.place.burrow || entry.place.hamlet || entry.riding || (entry.denIn ?? 0) > 0.05 || (plain as {ranged?: boolean}).ranged) || Math.hypot(place.x - plain.x, place.y - plain.y, place.z - plain.z) > 0.05,
+                trueLength: entry.trueLength,
+                insect: plan === "insect" || plan === "arthropod" || airPaces(own.profile, entry.length).kind === "insect",
+                fixed: own.profile.move === "sessile" || Boolean(own.profile.creep)
+            });
+            if (refusal) return {reason: refusal};
+            const body = bodyOf(entry);
+            // (One up on a rock or a branch is drawn where its day has it: no lift.)
+            const raised = own.profile.move !== "swim" && place.y > heightAt(place.x, place.z) + 0.12;
+            entranceLook.lift = !at.aloft && !raised && Math.abs(body.base - at.y) > 0.1 ? body.base - at.y : 0;
+            // The view the camera landed at, or the nearest clear one round its place there; for a flyer clear from as far back
+            // as it is watched from (never from inside a crown).
+            const landed = entranceLanded(entry);
+            const aim = entranceAim(entry, place);
+            let pull = 1;
+            entranceLook.view = clearViewOf(entry, aim, landed);
+            if (own.profile.move === "fly" || own.profile.moves.includes("fly")) {
+                for (const far of [FLIGHT_PULL, 1.8, 1.4]) {
+                    const back = clearViewOf(entry, aim, {...landed, distance: landed.distance * far});
+                    if (blockedFrom(entry, aim, back, 1) > 0) continue;
+                    pull = far;
+                    entranceLook.view = {...back, distance: back.distance / far};
+                    break;
+                }
+            }
+            // (Hidden from everywhere tried, a roost deep in a crown: a longer look once, then the plain entrance rather than a film of leaves.)
+            if (pull === 1 && blockedFrom(entry, aim, entranceLook.view, 3) > 2) {
+                entranceLook.view = clearViewOf(entry, aim, landed, 90);
+                if (blockedFrom(entry, aim, entranceLook.view, 3) > 2) return {reason: "no clear view of it"};
+            }
+            const others: Array<{x: number; z: number; r: number}> = [];
+            for (const e of allEntries()) if (e !== entry && e.middle && !e.held && Math.hypot(e.middle.x - place.x, e.middle.z - place.z) < 14) others.push({x: e.middle.x, z: e.middle.z, r: bodyShape(e.animal.model_slug, e.length).radius});
+            const made = planEntrance({
+                world: worldOf(own.animal),
+                animal: own.animal,
+                profile: own.profile,
+                height: entranceTall(entry),
+                from,
+                pull,
+                real: (t) => realPoseAt(entry, t),
+                // (In its schedule's own heights: the lift taken off again.)
+                viewAt: (p) => entranceView(entranceAim(entry, p).setY(entranceAim(entry, p).y - entranceLook.lift), entranceLook.view),
+                point: (p) => (own.trip && Math.hypot(own.trip.to.x - p.x, own.trip.to.y - p.y, own.trip.to.z - p.z) < 0.05 ? own.trip.to.point : null),
+                others
+            });
+            entrancePlanMs = performance.now() - began;
+            return made;
+        },
+        wait: (entry, plan, seconds) => fly(entranceAim(entry, plan.at), entranceLook.view.distance * plan.pull, seconds + (plan.glide ?? 0), entranceLook.view.polar, entranceLook.view.azimuth),
+        show: (entry, plan) => {
+            if (plan.room) {
+                entranceRoom = {id: entry.animal.id, pose: plan.room, walking: true};
+                entry.held = false;
+                entry.arrivedAt = null;
+                refreshState(entry);
+                return;
+            }
+            const own = entry.sched!;
+            if (plan.trip) {
+                entranceKept = {id: entry.animal.id, sched: own, trip: own.trip, lead: own.lead, walking: true};
+                own.trip = plan.trip;
+                refreshState(entry);
+            }
+            entry.held = false;
+            entry.arrivedAt = null;
+            entry.air = schedulePose(entry, worldMs() / 1000).aloft ? 1 : 0;
+        },
+        later: (entry, plan, by) => {
+            const over = plan.endAt + by;
+            const then = {...plan, showAt: plan.showAt + by, stopAt: plan.stopAt + by, endAt: over};
+            if (plan.room) {
+                const room = plan.room;
+                const real = island?.roomPose(entry.animal.id, entry.length, over + clockNow() - worldMs() / 1000) ?? null;
+                const at = room(plan.endAt);
+                if (!real || real.moving || Math.hypot(real.x - at.x, real.z - at.z) > 0.05) return null;
+                const pose = (epoch: number) => room(epoch - by);
+                if (entranceRoom) entranceRoom.pose = pose;
+                return {...then, room: pose};
+            }
+            const own = entry.sched;
+            if (!own || !plan.trip) return null;
+            const trip = {...plan.trip, start: plan.trip.start + by, arrive: plan.trip.arrive + by, end: plan.trip.end + by};
+            // (Not drawn yet: only the clock. Else its real day must still have it there by then, facing much the same way.)
+            if (entranceKept) {
+                if (entranceKept.sched !== own || own.trip !== plan.trip) return null;
+                own.trip = entranceKept.trip;
+                const real = realPoseAt(entry, over);
+                own.trip = plan.trip;
+                const {x, y, z} = plan.at;
+                const turned = Math.abs(Math.atan2(Math.sin(real.yaw - (plan.trip.stay[0]?.yaw ?? real.yaw)), Math.cos(real.yaw - (plan.trip.stay[0]?.yaw ?? real.yaw))));
+                if (real.aloft || real.moving || turned > 0.35 || Math.hypot(real.x - x, real.y - y, real.z - z) > Math.max(0.05, entry.length * 0.25)) return null;
+                own.trip = trip;
+            }
+            return {...then, trip};
+        },
+        stopped: (entry) => {
+            entranceLies = entry.animal.id;
+            if (entranceRoom) entranceRoom.walking = false;
+            if (entranceKept) entranceKept.walking = false;
+            refreshState(entry);
+        },
+        release: (entry) => {
+            entranceRoom = null;
+            if (entranceKept) {
+                entranceKept.sched.trip = entranceKept.trip;
+                entranceKept.sched.lead = entranceKept.lead;
+            }
+            entranceKept = null;
+            refreshState(entry);
+        },
+        plain: (entry, late, camera) => {
+            entry.held = false;
+            entry.air = 0;
+            entry.arrivedAt = late ? null : elapsedNow();
+            // (The view waited at its home place; its day may have it elsewhere, out of the picture, where it is never drawn
+            // and so never followed: the view goes to where it really is.)
+            const id = entry.animal.id;
+            if (!camera || selectedId !== id) return;
+            const view = viewNow();
+            const aim = () => new Vector3().copy(selectAim(middleNow(entry), entranceTall(entry)) as Vector3);
+            const to = aim();
+            if (to.distanceTo(controls.target) < Math.max(entry.length, 0.05) * 0.5) return;
+            const seen = clearViewOf(entry, to, view);
+            fly(to, seen.distance, Math.min(0.6 + to.distanceTo(controls.target) * 0.05, 1.6), seen.polar, seen.azimuth);
+            if (flight) flight.aim = () => (selectedId === id ? aim() : null);
+        },
+        ease: (entry, plan) => {
+            const near: Array<{x: number; y: number; z: number; r: number}> = [];
+            for (const e of allEntries()) if (e !== entry && e.middle && !e.held && e.level !== "token" && e.middle.distanceTo(controls.target) < 30) near.push({x: e.middle.x, y: e.middle.y, z: e.middle.z, r: e.length * 0.4});
+            const view = viewNow();
+            const id = entry.animal.id;
+            const aim = () => (entranceLook.lift ? middleNow(entry) : new Vector3().copy(selectAim(middleNow(entry), entry.drawnHeight) as Vector3));
+            // (From its close look; one that flew in is watched from further off already.)
+            const close = {...view, distance: view.distance / plan.pull};
+            // (One that flew in was watched from further off: the camera comes nearer to it.)
+            // (Over the app's panel it is as far off already as it reads.)
+            const far = close.distance * (hostInset.bottom > 0 ? 1 : plan.pull > 1 ? EASE_LEAST : easeBack(entranceView(controls.target.clone(), close), near));
+            // (Never back behind a leaf or a wall.)
+            const look = aim();
+            sight.near(look, Math.max(far, view.distance) + entry.length);
+            // (Only as far as it stays in sight all the way: a trunk the camera would back through is where it stops.)
+            const open = blockedFrom(entry, look, view, 4);
+            let to = view.distance;
+            for (let k = 1; k <= 10; k++) {
+                const at = view.distance + ((far - view.distance) * k) / 10;
+                if (blockedFrom(entry, look, {...view, distance: at}, open + 1) > open) break;
+                to = at;
+            }
+            fly(look, to, 2, view.polar, view.azimuth);
+            if (flight) flight.aim = () => (selectedId === id ? aim() : null);
+        }
+    });
+    // (A finger on the view: it is the person's from then on; the animal just finishes coming in.)
+    controls.addEventListener("start", () => {
+        if (!arrivalEntrance.holdsCamera()) return;
+        arrivalEntrance.touched();
+        endFollow();
+    });
 
     const arrive = (id: string | null, close: boolean) => {
         arriving = null;
@@ -17544,8 +17946,11 @@ const walkOf = (slug: string): number => {
             // button or finger down: `runtime.input.interacting()`. The same world, to the bit, in shorter slices meanwhile.)
             const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !runtime.input.interacting() && !options.recording;
             const buildSlice = awaited ? ARRIVAL_BUILD_SLICE_MS : BUILD_SLICE_MS;
-            stepWorldBuild(buildSlice, awaited);
-            if (world) stepSpacing(buildSlice);
+            // (Lane ARRIVAL-SCENE: the town's world done and its hundreds of animals worked out froze the picture in the middle of a walk in.)
+            if (!entrancePlaying) {
+                stepWorldBuild(buildSlice, awaited);
+                if (world) stepSpacing(buildSlice);
+            }
             // Reduced motion: the water, the grass and the animals hold still (A18).
             if (!reducedMotion) {
                 // The shared clock (shared-clock.ts): every viewer's water, wind, sway and idles in the same phase.
@@ -17562,7 +17967,7 @@ const walkOf = (slug: string): number => {
             // Part C: the other island's people implied, its clocks and its zoo's day, on the world's clock.
             // (A pinned hour, `?hour=` or `setHours`, pins the town's day too: its windows, bins and the zoo's feeding.)
             // Decision 153: the town shown a few chunks a frame as it joins.
-            if (townRevealing && island) {
+            if (townRevealing && island && !entrancePlaying) {
                 townRevealing = island.stepReveal(3);
                 if (!townRevealing && townJoin) townJoin();
             }
@@ -17599,6 +18004,17 @@ const walkOf = (slug: string): number => {
         perf.lap("town");
         try {
             stepArrival(now);
+            if (entranceHeld) {
+                const waiting = findEntry(entranceHeld);
+                const others = Boolean(selectedId && selectedId !== entranceHeld);
+                if (waiting) waiting.held = !others;
+                if (others) entranceHeld = null;
+            }
+            arrivalEntrance.step(now, worldMs() / 1000);
+            entrancePlaying = arrivalEntrance.playing();
+            stepEntranceDepth(now);
+            // (Nor is a drop of the picture's quality judged from its frames: every material would be built again.)
+            if (entrancePlaying) tierJudgedFrom = performance.now() + RELAYOUT_JUDGE_AFTER_MS;
             stepFlight(now);
             stepClearView(now);
             stepInset();
@@ -17676,7 +18092,9 @@ const walkOf = (slug: string): number => {
         perf.lap("scenery");
         try {
             // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
-            if (!replay && runtime.rotationDue(animalsLite()) && !relayoutHeld(startedAt)) relayout(null, true);
+            if (entrancePlaying) {
+                // (Waits.)
+            } else if (!replay && runtime.rotationDue(animalsLite()) && !relayoutHeld(startedAt)) relayout(null, true);
             else prewarmResting();
             // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
             if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
@@ -17734,7 +18152,7 @@ const walkOf = (slug: string): number => {
             // capuchin's take). Followed where its puppet is meanwhile.)
             const steeredAim = followed && !followed.middle && puppet && followId === puppet.id ? puppetMiddle(followed) : null;
             const aim = followed?.middle ?? steeredAim;
-            if (followed && aim && !flight && pointers === 0) {
+            if (followed && aim && !flight && pointers === 0 && !arrivalEntrance.holdsCamera()) {
                 // Runtime: per second, a little ahead by its speed (no lag), the same at 30, 60 or 120 fps.
                 const {x: dx, y: dy, z: dz} = runtime.follow(controls.target, followAim.set(aim.x, aim.y - followed.drawnHeight * 0.1, aim.z), reducedMotion ? 0 : frameDt);
                 controls.target.x += dx;
@@ -17748,7 +18166,7 @@ const walkOf = (slug: string): number => {
             if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
             indoorCut(followed?.steered || !cutWatched ? followed : findEntry(cutWatched) ?? followed); // PC-FEEL item 1 (GROWTH: a replay's subject too)
             // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
-            const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
+            const pairNow = selectedId && !followed && !flight && pointers === 0 && !arrivalEntrance.holdsCamera() ? pairAim(selectedId) : null;
             if (pairNow) {
                 const dx = easeToward(controls.target.x, pairNow.at.x, frameDt) - controls.target.x;
                 const dy = easeToward(controls.target.y, pairNow.at.y, frameDt) - controls.target.y;
@@ -17771,7 +18189,7 @@ const walkOf = (slug: string): number => {
             }
             // Otherwise a selected animal that moves (a swimmer's loop) is kept in view.
             const tracked = selectedId && !followed && !pairNow ? findEntry(selectedId)?.middle : null;
-            if (tracked && !flight && pointers === 0) {
+            if (tracked && !flight && pointers === 0 && !arrivalEntrance.holdsCamera()) {
                 if (lastTracked) {
                     const dx = tracked.x - lastTracked.x;
                     const dz = tracked.z - lastTracked.z;
@@ -18043,7 +18461,7 @@ const walkOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {entrance: () => ({state: arrivalEntrance.state(), reason: arrivalEntrance.reason, planMs: entrancePlanMs, laidOut: entranceLaidOut, onTrip: Boolean(entranceKept && entranceKept.sched.trip !== entranceKept.trip)}), day: (id: string) => { const e = findEntry(id); return e ? {sched: Boolean(e.sched), wired: e.sched?.wired ?? null, town: Boolean(townWorld), island: island?.scheduled(id) ?? null, held: island?.held(id) ?? null, kept: island?.kept(id) ?? null, onIt: onSchedule(e.place, e.animal.model_slug) && onBehaviourSchedule(e.animal.model_slug), spacing: Boolean(spacing)} : null; }, drawnAt: (id: string) => { const e = findEntry(id); return e?.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z, yaw: e.yawNow ?? null, level: e.level, rig: e.rig?.now.name ?? null, moving: Boolean(e.sched?.pose?.moving), aloft: Boolean(e.sched?.pose?.aloft)} : null; }, camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
         // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
         // solids within 0.4 m of it at its height, and what is between it and the steered one.)
         /** PC-FEEL (owner 12-03, the lost follow): the view's input state, a probe (pointers held, a flight, what it follows, the steered one). */
@@ -20103,16 +20521,27 @@ const walkOf = (slug: string): number => {
             talking.lastActive = talking.pulseAt;
         },
         setViewInset: (bottomPixels, topPixels = 0) => {
-            const before = insetCovered;
-            // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
-            // is framed below it, the box clear of the page's chips.)
-            const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
-            pageTop = Math.max(0, topPixels ?? 0);
-            insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
-            // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
-            insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
-            insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
-            if (insetCovered > before + 1) refitAboveCard();
+            pageInset = {bottom: bottomPixels, top: topPixels};
+            applyViewInset();
+        },
+        called: (id, name) => callIt(id, name),
+        setHostInset: (bottomPixels, topPixels) => {
+            const before = hostInset.bottom;
+            const topBefore = hostInset.top;
+            hostInset = {bottom: Math.max(0, bottomPixels), top: Math.max(0, topPixels)};
+            // (The top alone: the safe area is there once a page loaded ahead is shown.)
+            if (before === hostInset.bottom && Math.abs(topBefore - hostInset.top) < 1) return;
+            applyViewInset();
+            if (before === hostInset.bottom) return;
+            // (Lower than it was, or gone: eased back to its plain close look, unless the reader has the view.)
+            const entry = framedOnGround && selectedId === framedOnGround && !arrivalEntrance.holdsCamera() ? findEntry(selectedId) : null;
+            const flying = Boolean(flight);
+            if (!entry || hostInset.bottom > before || flying || followId !== entry.animal.id) return;
+            const aim = () => new Vector3().copy(selectAim(middleNow(entry), entry.drawnHeight) as Vector3);
+            const plain = closeLook(entry);
+            if (camera.position.distanceTo(controls.target) <= plain) return;
+            fly(aim(), plain, reducedMotion ? 0 : 0.9);
+            if (flight) flight.aim = () => (selectedId === entry.animal.id ? aim() : null);
         },
         setViewTop: (topPixels) => {
             chromeTop = Math.max(0, topPixels);
@@ -20234,7 +20663,8 @@ const walkOf = (slug: string): number => {
         },
         loading: () => library.busy || Boolean(worldBuild) || Boolean(spacing),
         flightHeld,
-        hold: (id) => {
+        hold: (id, entrance) => {
+            if (entrance && !options.recording) return holdForEntrance(id);
             const entry = findEntry(id);
             if (entry) entry.held = true;
         },
@@ -20262,13 +20692,24 @@ const walkOf = (slug: string): number => {
             toldStatus = "";
             statusAt = 0;
         },
-        arrive: (id) => {
+        arrive: (id, entrance, told, name) => {
+            if (entrance && name) callIt(id, name);
+            entranceHeld = null;
             const entry = findEntry(id);
-            if (!entry) return;
+            if (!entry) {
+                told?.("none");
+                return;
+            }
+            if (entrance && !options.recording) {
+                arrived = null;
+                arrivalEntrance.begin(id, performance.now() / 1000, told ?? null);
+                return;
+            }
             // As a replay's arrival: on the ground first (a flyer then takes to the air), with the entrance's grow and ripple.
             entry.held = false;
             entry.air = 0;
             entry.arrivedAt = elapsedNow();
+            told?.("plain");
         },
         attachIsland: (isl: ArkIslandScene, snapshot: ArkSnapshot, joined?: () => void) => {
             // Decision 153: the town built off the first frame joins the one world now (its meshes, sea floor, ground,
@@ -20313,6 +20754,10 @@ const walkOf = (slug: string): number => {
             let scheduledAtLast = false;
             const join = () => {
                 if (disposed || island !== isl) return;
+                if (entrancePlaying) {
+                    setTimeout(join, 250);
+                    return;
+                }
                 const scheduledNow = Boolean(townWorld);
                 batch = batch ? nextTownJoin(batch, joinMs, scheduledNow && !scheduledAtLast) : firstTownJoin(scheduledNow);
                 scheduledAtLast = scheduledNow;

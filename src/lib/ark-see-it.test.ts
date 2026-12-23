@@ -166,7 +166,10 @@ function staged(options: {flightHeldFor?: number} = {}) {
         select: (id, closeUp) => void calls.push(`select:${id}:${closeUp ? "close" : "wide"}`),
         follow: (id) => void calls.push(`follow:${id}`),
         hold: (id) => void calls.push(`hold:${id}`),
-        arrive: (id) => void calls.push(`arrive:${id}`),
+        arrive: (id, _entrance, told) => {
+            calls.push(`arrive:${id}`);
+            told?.("started");
+        },
         // The flight is held (the animal cannot be drawn yet) for the first `flightHeldFor` ms.
         flightHeld: () => (time.clock.now() - startedAt < (options.flightHeldFor ?? 0) ? {steps: 3, done: 1} : null)
     };
@@ -261,4 +264,64 @@ test("before the scene is up (it answers no selection) nothing is queued; the fo
     up = true;
     time.advance(1_000);
     assert.equal(calls.filter((call) => call.startsWith("follow")).length, 1);
+});
+
+test("with the scene's own entrance switched on the animal comes in the way it moves; off, or never landed, as before", async () => {
+    const run = async (on: boolean, flightHeldFor: number) => {
+        const r = staged({flightHeldFor});
+        const asked: Array<boolean | undefined> = [];
+        r.scene.arrive = (_, entrance) => void asked.push(entrance);
+        arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(on));
+        await later();
+        r.time.advance(ARK_SEE_IT_HOLD_MAX_MS + 2_000);
+        return asked;
+    };
+    assert.deepEqual(await run(true, 0), [true]);
+    assert.deepEqual(await run(false, 0), [undefined]);
+    assert.deepEqual(await run(true, Number.MAX_SAFE_INTEGER), [undefined], "given up on the camera: simply aboard");
+});
+
+test("the host hears `plain` only of one that could be seen: behind the loading card, or never landed on, it is still owed", async () => {
+    for (const {on, covered, flightHeldFor, state} of [
+        {on: false, covered: true, flightHeldFor: 0, state: "none"},
+        {on: false, covered: false, flightHeldFor: 0, state: "plain"},
+        {on: true, covered: true, flightHeldFor: 0, state: "none"},
+        {on: true, covered: false, flightHeldFor: Number.MAX_SAFE_INTEGER, state: "none"}
+    ]) {
+        const r = staged({flightHeldFor});
+        const told: string[] = [];
+        r.scene.arrive = (_, __, tell) => tell?.("plain");
+        arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(on), () => covered, () => false, (one) => void told.push(one));
+        await later();
+        r.time.advance(ARK_SEE_IT_HOLD_MAX_MS + 2_000);
+        assert.deepEqual(told, [state], JSON.stringify({on, covered}));
+    }
+});
+
+test("the scene's own entrance waits for the loading card to go", async () => {
+    const r = staged();
+    let covered = true;
+    arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(true), () => covered);
+    await later();
+    r.time.advance(20_000);
+    assert.ok(!r.calls.includes(`arrive:${wolf.id}`), "never behind it");
+    covered = false;
+    r.time.advance(500);
+    assert.ok(r.calls.includes(`arrive:${wolf.id}`));
+});
+
+test("told while the page is hidden: nothing starts until it is shown, however long that is, and the host hears once", async () => {
+    const r = staged();
+    let hidden = true;
+    const told: string[] = [];
+    arkSeeIt(r.scene, {id: wolf.id, arrival: true}, wolf, false, r.time.clock, () => Promise.resolve(true), () => false, () => hidden, (state) => void told.push(state));
+    await later();
+    await later();
+    r.time.advance(180_000);
+    assert.ok(!r.calls.some((call) => call.startsWith("arrive")), r.calls.join(","));
+    assert.deepEqual(told, []);
+    hidden = false;
+    r.time.advance(5_000);
+    assert.equal(r.calls.filter((call) => call.startsWith("arrive")).length, 1);
+    assert.deepEqual(told, ["started"]);
 });

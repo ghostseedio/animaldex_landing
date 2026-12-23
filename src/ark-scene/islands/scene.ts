@@ -177,7 +177,9 @@ export type ArkIslandScene = {
      * p5 (homes): a pet indoors (its garden room, a tower apartment: `islands/town/home-rooms.ts`): its pose now on its
      * room's floor at the shared clock (s), world frame; null for anyone else.
      */
-    roomPose: (id: string, length: number, clock: number) => {x: number; z: number; yaw: number; base: number} | null;
+    roomPose: (id: string, length: number, clock: number) => {x: number; z: number; yaw: number; base: number; moving: boolean} | null;
+    /** Whether a point is on its room's free floor, `margin` m in from its edge. */
+    roomFree: (id: string, x: number, z: number, margin: number) => boolean;
     /** Lane TB: held at its place (in a cage, a vivarium, a tank, a zoo house): never walks off it. */
     held: (id: string) => boolean;
     /** resume18 item 3: a road, a kerb, a pavement slab or a footpath drawn there (world frame): no buried sleeper digs in. */
@@ -273,7 +275,7 @@ export function nextTask(): Promise<void> {
  */
 export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"}): Promise<ArkIslandScene> {
     const pause = options.between === "task" ? nextTask : idle;
-    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome, zooFeedingAt}, {SLOT_SECONDS, slotOffset}, {townHeight}, {feedNow, feedStation, itemLeft, residentLength, visitOffsets, zooFed, zooFeedingTimes}] = await Promise.all([
+    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid, toLocal}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome, zooFeedingAt}, {SLOT_SECONDS, slotOffset}, {townHeight}, {feedNow, feedStation, itemLeft, residentLength, visitOffsets, zooFed, zooFeedingTimes}] = await Promise.all([
         import("@/ark-scene/islands/town/render/index"),
         import("@/ark-scene/islands/town/people"),
         import("@/ark-scene/islands/town/placement"),
@@ -914,7 +916,13 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             const room = towned.get(id)?.room;
             if (!room) return null;
             const pose = roomPose(room, id, length, clock);
-            return {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw, base: pose.base};
+            return {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw, base: pose.base, moving: pose.moving};
+        },
+        roomFree: (id, x, z, margin) => {
+            const room = towned.get(id)?.room;
+            if (!room) return false;
+            const l = toLocal(room.room.free, x - origin.x, z - origin.z);
+            return Math.abs(l.x) <= room.room.free.w / 2 - margin && Math.abs(l.z) <= room.room.free.d / 2 - margin;
         },
         roostFigure: (id, x, z) => {
             const info = towned.get(id);

@@ -95,6 +95,11 @@ export type ArkLiteHandle = {
     /** The host's Talk handler, and (`others`, once `ark_talk_others` is read) whether rows of other people's animals get a Talk button. */
     setOnTalk: (handler: ArkLiteOptions["onTalk"], others?: boolean) => void;
     setShown: (shown: boolean) => void;
+    /**
+     * Lane ARRIVAL-SCENE: a person's new animal comes in on a small stage at the top (`arrival-stage.ts`), when it can be
+     * drawn soon enough; else nothing changes. `visible`: the host shows the page now; `told`: it has started, or it will not play.
+     */
+    arrive: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; told: (state: "started" | "none") => void}) => void;
     dispose: () => void;
 };
 
@@ -321,6 +326,16 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     host.appendChild(root);
 
     const number = (n: number) => n.toLocaleString(locale);
+    /** An arrival's stage while there is one, and what ends it. */
+    let stage: HTMLElement | null = null;
+    let endStage: (() => void) | null = null;
+    let stageAsk = 0;
+    const clearStage = () => {
+        stageAsk++;
+        endStage?.();
+        endStage = null;
+        stage = null;
+    };
     const feedBox = el("section");
     // The ripple (C34-ARKLITE): its own module, fetched once Lite is up; the box keeps its place across redraws.
     const rippleBox = el("div");
@@ -804,6 +819,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         const model = arkLiteModel(snapshot, hearts);
         const top = scroll.scrollTop;
         col.replaceChildren();
+        if (stage) col.appendChild(stage);
         col.appendChild(header(model));
         col.appendChild(rippleBox);
         col.appendChild(feedBox);
@@ -871,11 +887,44 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             const was = shown;
             shown = next;
             root.hidden = !next;
-            if (!next) closeWarning(null);
+            if (!next) {
+                closeWarning(null);
+                clearStage();
+            }
             if (next && !was) readFeed();
+        },
+        arrive: ({animal, name, modelBase, reducedMotion, visible, covered, told}) => {
+            clearStage();
+            const ask = stageAsk;
+            void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage}) => {
+                if (disposed || ask !== stageAsk) {
+                    told("none");
+                    return;
+                }
+                endStage = mountLiteStage({
+                    animal,
+                    name: name || animal.name,
+                    icon: isArkPlaceholderSlug(animal.model_slug) ? null : options.iconUrl(animal.model_slug) || null,
+                    modelBase,
+                    reducedMotion,
+                    covered,
+                    visible: () => shown && visible() && document.visibilityState === "visible",
+                    busy: () => scroll.scrollTop > 40 || openKind !== null || root.querySelector("dialog,[role=dialog]") !== null,
+                    open: (element) => {
+                        stage = element;
+                        col.prepend(element);
+                    },
+                    told: (state) => {
+                        // (Closed again: not put back by the next redraw.)
+                        if (state === "none" && ask === stageAsk) stage = null;
+                        told(state);
+                    }
+                });
+            }, () => told("none"));
         },
         dispose: () => {
             disposed = true;
+            clearStage();
             ripple?.dispose();
             clearInterval(timer);
             if (dripTimer) clearTimeout(dripTimer);

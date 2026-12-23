@@ -588,6 +588,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * is then between the two, and a selected animal is framed whole in that part (`fitAboveCard`).
      */
     setViewInset: (bottomPixels: number, topPixels?: number) => void;
+    /** The person's own name for their animal, told by their app: over it on this screen only, for as long as the page is open. */
+    called?: (id: string, name: string) => void;
+    /** The app's own panel over the page's foot (`ark:inset`), while the animal it came with is watched: framed clear of it, eased. 0: none. */
+    setHostInset?: (bottomPixels: number, topPixels: number) => void;
     /** LOOK brief 4: how far the page's controls cover the view's top (CSS px); with no card open the view frames below them. */
     setViewTop?: (topPixels: number) => void;
     /**
@@ -1239,10 +1243,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * how many are in; null when no flight is held. The embed's loading card stays up meanwhile (`lib/ark-loading.ts`).
      */
     flightHeld?: () => {steps: number; done: number} | null;
-    /** Keep an animal out of sight until `arrive` (the recorder's new arrival). */
-    hold: (id: string) => void;
+    /** Keep an animal out of sight until `arrive` (the recorder's new arrival); `entrance`: for its own way in (`arrival-entrance.ts`), however late its entry or its day comes in. */
+    hold: (id: string, entrance?: boolean) => void;
     /** A held animal comes aboard now, with the entrance it has in a replay. */
-    arrive: (id: string) => void;
+    arrive: (id: string, entrance?: boolean, told?: (state: "started" | "plain" | "none") => void, name?: string | null) => void;
     /**
      * Hearts are lives (behind the server's `ark_hearts`): an animal back from recovering (its `revived` event) walks
      * out of its den, burrow or roost at its home spot, from the first frame it is aboard. Optional: an older scene

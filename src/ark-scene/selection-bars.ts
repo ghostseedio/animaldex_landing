@@ -21,6 +21,7 @@
  * readers. The box sits in its own layer beside the scene's labels, which are hidden from screen readers.
  */
 
+import {topCover} from "@/ark-scene/top-cover";
 import type {SdRhythmState} from "@/lib/ark-sd-rhythm";
 import {ARK_STATUS_BAR_KEYS, type ArkBarTone, type ArkStatusBarKey, type ArkStatusBars} from "@/lib/ark-animal-status";
 import {ARK_BAR_COLOUR, ARK_BAR_HINTS, ARK_BAR_MISSING, ARK_BAR_UNKNOWN, ARK_BAR_WORDS, arkBarIconSvg} from "@/ark-scene/bar-set";
@@ -460,7 +461,7 @@ export class ArkSelectionBars {
             this.size = {w: box.width || 76, h: box.height || 30};
         }
         const {w, h} = this.size;
-        // Clear of what the host draws over the top of the view (`--ark-inset-top`, the iOS panel's title), and of the
+        // Clear of what the host draws over the top of the view (the phone's notch and the app's bar, `top-cover.ts`), and of the
         // chips over it: close up on an animal near the top, the bars slid under the "aboard" chip.
         const chips = this.measureChips();
         const at = clearOfBoxes(
@@ -499,7 +500,7 @@ export class ArkSelectionBars {
                 if (box.width < 2 || box.height < 2) continue;
                 boxes.push({left: box.left - origin.left - CHIP_GAP, top: box.top - origin.top - CHIP_GAP, right: box.right - origin.left + CHIP_GAP, bottom: box.bottom - origin.top + CHIP_GAP});
             }
-            top = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ark-inset-top")) || 0;
+            top = topCover();
         }
         this.chips = {at: now, top, boxes};
         return this.chips;

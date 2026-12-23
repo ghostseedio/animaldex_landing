@@ -11,6 +11,24 @@
 
 export const ARRIVAL_WAIT_SECONDS = 12;
 
+/** One that comes in asleep now takes at least this long (s) to lie down, in Lite and in 3D: watched from close by, its rig's own 0.6 s was a drop. */
+export const ARRIVAL_LIE_SECONDS = 1.4;
+
+/**
+ * Where a rig's way down (`lie_down`, `seconds` long) is after `dt` s more of it, from `phase` (0 to 1). A quick one is the posed
+ * lie, its rows eased so steeply (a cubic) that all of it is in the middle third: even slowed it dropped. It goes down gently
+ * instead, over the whole time. A longer one is its own animation, played as it is.
+ */
+export function arrivalLiePhase(phase: number, dt: number, seconds: number): number {
+    const p = Math.min(Math.max(phase, 0), 1);
+    if (seconds >= 1) return Math.min(p + dt / Math.max(seconds, ARRIVAL_LIE_SECONDS), 1);
+    const down = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+    const u = Math.min(0.5 - Math.sin(Math.asin(1 - 2 * down) / 3) + dt / ARRIVAL_LIE_SECONDS, 1);
+    if (u >= 1 - 1e-9) return 1;
+    const next = u * u * (3 - 2 * u);
+    return next < 0.5 ? Math.cbrt(next / 4) : 1 - Math.cbrt(2 * (1 - next)) / 2;
+}
+
 export type ArrivalClock = {
     /** When its entrance started (s, the scene's clock), or null: no entrance. */
     arrivedAt: number | null;

@@ -23,6 +23,7 @@ import {inViewForHost} from "@/lib/ark-aware-view"; // ARK-AWARE: the animals in
 import {arkSyncMeals, mountArkHuntMarker} from "@/ark-scene/live-hunt-feed";
 import {mountArchipelago} from "@/ark-scene/islands/archipelago";
 import {arkSeeIt} from "@/ark-scene/see-it"; // See it in the Ark
+import {arkArrivalSceneOn} from "@/ark-scene/arrival-flag";
 import {arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
 import {mergeArkIslandsRouting} from "@/lib/ark-islands-local";
 import {arkDayForHost, arkStatusForHost} from "@/lib/ark-animal-status";
@@ -64,6 +65,7 @@ declare global {
             mountArchipelago: typeof mountArchipelago;
             /** See it in the Ark: `ark:select`'s `follow` and `arrival` (the capture's button; `src/ark-scene/see-it.ts`). */
             arkSeeIt: typeof arkSeeIt;
+            arkArrivalSceneOn: typeof arkArrivalSceneOn;
             /** Two islands in this read (the server's switch); the island to open on (decision 26). */
             arkTwoIslands: typeof arkTwoIslands;
             arkOpeningIsland: typeof arkOpeningIsland;
@@ -136,6 +138,7 @@ window.AnimalDexArk = {
     ArkLiveFixtureFeed: process.env.NODE_ENV !== "production" ? ArkLiveFixtureFeed : undefined,
     mountArchipelago,
     arkSeeIt,
+    arkArrivalSceneOn,
     arkTwoIslands,
     arkOpeningIsland,
     mergeArkIslandsRouting: process.env.NODE_ENV !== "production" ? mergeArkIslandsRouting : undefined,

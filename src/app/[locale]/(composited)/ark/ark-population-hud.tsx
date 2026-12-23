@@ -1,10 +1,10 @@
 "use client";
 
 import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
+import dynamic from "next/dynamic";
 import Link from "@/app/[locale]/_components/link";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
-import ArkLostList from "@/app/[locale]/(composited)/ark/ark-lost-list";
 import ArkAloneList from "@/app/[locale]/(composited)/ark/ark-alone-list";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
@@ -22,6 +22,8 @@ import type {ArkHistory, ArkPeriod, ArkSeries, ArkSeriesStats} from "@/lib/ark-p
 /** The graphs' module (`ark-population-graph.tsx`), loaded with a dynamic import: the page's first JavaScript is frozen (decision 371). */
 type GraphModule = typeof import("@/app/[locale]/(composited)/ark/ark-population-graph");
 type SortMode = "biggest" | "thriving" | "declining";
+// (Nothing of it shows until its own read answers: it loads after the page, not with it.)
+const ArkLostList = dynamic(() => import("@/app/[locale]/(composited)/ark/ark-lost-list"), {ssr: false});
 /** `/api/ark/population` (owner, 2026-11-17: a population line per species over a time period). */
 const POPULATION_URL = "/api/ark/population";
 
