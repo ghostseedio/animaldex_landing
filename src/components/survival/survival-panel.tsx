@@ -175,6 +175,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {compact ? null : <Art slug={slug} size="h-40 w-40" grey />}
                     <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight">{name}</h2>
                     <p className="mt-1 text-base font-semibold">{cause}</p>
+                    {death?.neededLevel != null ? <p className="mt-1 text-sm font-semibold text-[#ffd400]" data-testid="survival-would-have">{fill(words.wouldHave, {n: death.neededLevel})}</p> : null}
                     {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/60">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 </div>
                 {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at, death.daysLived)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
@@ -231,6 +232,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {card.danger ? <p data-testid="survival-danger" className="mt-1 text-sm font-semibold text-white">⚠ {fill(card.danger.near ? words.near : words.far, {animal: card.danger.name})}</p> : null}
                 </div>
             ) : null}
+
+            {card.lastEvent ? <LastEvent event={card.lastEvent} words={words} pad={pad} /> : null}
 
             {!compact && animalId ? <Link href={`/ark?focus=${encodeURIComponent(animalId)}&follow=1`} data-testid="survival-show" className={PRIMARY}>{words.boarding.show}</Link> : null}
 
@@ -299,6 +302,19 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             {talk ? <div className={talkDock}>{talk}</div> : null}
         </section>
     );
+}
+
+/** The last thing that happened to it, and what saved it; an escape or a catch opens its moment. */
+function LastEvent({event, words, pad}: {event: NonNullable<SurvivalCard["lastEvent"]>; words: SurvivalWords; pad: string}) {
+    const line = (
+        <>
+            <span className="block text-base font-bold">{fill(words.events[event.kind], {animal: event.other})}</span>
+            {event.saved ? <span className="block text-sm font-semibold text-primary-300">{words.savedBy[event.saved]}</span> : null}
+        </>
+    );
+    return event.replayId && (event.kind === "escaped" || event.kind === "caught")
+        ? <Link href={survivalReplayHref(event.replayId, event.at)} className={`${pad} block ${FOCUS}`} data-testid="survival-event">{line}</Link>
+        : <p className={pad} data-testid="survival-event">{line}</p>;
 }
 
 function Boarding({card, words, since, shell, pad, name, slug, compact, onClose}: {card: SurvivalCard; words: SurvivalWords; since: string | null; shell: string; pad: string; name: string; slug: string | null; compact: boolean; onClose: (() => void) | null}) {
