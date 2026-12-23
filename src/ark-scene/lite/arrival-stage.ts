@@ -14,7 +14,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {aquatic, awakeAt} from "@/ark-scene/behaviour-schedule";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
-import {liteArrival, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
+import {liteArrival, liteMeeting, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
 import type {LiteActNow} from "@/ark-scene/lite/order-watch";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, softBody, SWIM, swimBend, swimCycles, swimGain} from "@/ark-scene/locomotion/swim";
@@ -561,7 +561,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         measure();
         frameUp();
-        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake && !options.meet}); // (Just come aboard: it stands and looks; its own sleep is for the Ark.)
+        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : options.meet ? liteMeeting : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake && !options.meet}); // (Just come aboard: it stands and looks; its own sleep is for the Ark.)
         let plan = wayIn();
         if (!plan) return null;
         const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);

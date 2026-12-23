@@ -177,6 +177,21 @@ export function liteArrival(input: LiteArrivalIn): LiteArrival | null {
     };
 }
 
+/** How much of its way in a first meeting shows (s): about as long as the photo takes to lift off it, and a step more. */
+export const LITE_MEETING_LAST = 1.4;
+
+/**
+ * A first meeting (the photo lifts and the animal is there): already in the picture, only its last steps or strokes to go, never
+ * an empty place. On its feet if it has any use for them: a bird's model is painted with its wings folded, and close up an
+ * open wing is a smear. With no way of going, it stands there.
+ */
+export function liteMeeting(input: LiteArrivalIn): LiteArrival {
+    const way = liteArrival({...input, flies: false});
+    if (!way) return liteStanding(input);
+    const skip = Math.max(way.stopAt - LITE_MEETING_LAST, 0);
+    return {way: way.way, stopAt: way.stopAt - skip, doneAt: way.doneAt - skip, pose: (t) => way.pose(t + skip)};
+}
+
 function waterWay(input: LiteArrivalIn): LiteArrival | null {
     const {clips, style, out, metres} = input;
     const swim = clips ? first(clips, ["swim", "paddle"]) : null;

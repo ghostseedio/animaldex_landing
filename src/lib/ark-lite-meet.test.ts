@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import {test} from "node:test";
 import {MEET_PLACES, meetPlace} from "@/ark-scene/lite/arrival-stage";
+import {LITE_MEETING_LAST, liteMeeting} from "@/ark-scene/lite/arrival-plan";
 import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 
 test("the first meeting never shows a kind with many coats in its plain one", () => {
@@ -35,4 +36,18 @@ test("a first meeting whose files did not come is tried again, further apart, an
     const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
     // The time limit is every other arrival's: a person's first animal comes in however late it is ready.
     assert.match(stage, /!options\.meet && !ready && performance\.now\(\) - shownAt > LITE_STAGE_WAIT \* 1000/);
+});
+
+test("as the photo lifts the animal is already there, a last step to go, and no bird opens its wings", () => {
+    const base = {flies: false, swims: false, style: null, metres: 0.7, height: 0.8, out: 3, asleep: false};
+    const idle = {seconds: 3}, walk = {seconds: 1, ground_speed: 1};
+    const fox = liteMeeting({...base, clips: {idle, walk}});
+    assert.ok(Math.abs(fox.stopAt - LITE_MEETING_LAST) < 1e-9);
+    assert.ok(fox.pose(0).left > 0.3 && fox.pose(0).left < 1.5, "in the picture from the first frame");
+    assert.equal(fox.pose(fox.stopAt).left, 0);
+    const robin = liteMeeting({...base, flies: true, clips: {idle, flap: {seconds: 0.2}, land: {seconds: 0.8}, hop: {seconds: 0.4, ground_speed: 1.5}}});
+    for (let t = 0; t < 4; t += 0.1) assert.ok(robin.pose(t).up === 0 && robin.pose(t).plays.every((play) => play.name !== "flap" && play.name !== "land"));
+    // No way of going on the ground: it stands there.
+    const still = liteMeeting({...base, flies: true, clips: {idle, flap: {seconds: 0.2}, land: {seconds: 0.8}}});
+    assert.deepEqual([still.stopAt, still.pose(0).left, still.pose(0).plays[0].name], [0, 0, "idle"]);
 });
