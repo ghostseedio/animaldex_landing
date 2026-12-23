@@ -9,12 +9,13 @@
  * never opens. It draws only while it is on the screen.
  */
 
-import {AmbientLight, BufferAttribute, CanvasTexture, CircleGeometry, Color, DataUtils, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, ShadowMaterial, Skeleton, Bone, SkinnedMesh, DetachedBindMode, SRGBColorSpace, Vector3, WebGLRenderer, type BufferGeometry, type Texture} from "three";
+import {AmbientLight, BufferAttribute, CanvasTexture, CircleGeometry, Color, DataUtils, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, ShadowMaterial, Skeleton, Bone, SkinnedMesh, DetachedBindMode, SRGBColorSpace, Texture, LinearFilter, Vector3, WebGLRenderer, type BufferGeometry} from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {aquatic, awakeAt} from "@/ark-scene/behaviour-schedule";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {liteArrival, liteMeeting, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
+import {MEET_PICTURE_WAIT, meetCrop, meetPicture, within} from "@/ark-scene/lite/meet-look";
 import type {LiteActNow} from "@/ark-scene/lite/order-watch";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, softBody, SWIM, swimBend, swimCycles, swimGain} from "@/ark-scene/locomotion/swim";
@@ -51,9 +52,10 @@ export type LiteStageOptions = {
     /**
      * FIRST-MINUTES (the owner, 2026-12-23): the first meeting with a person's animal, over the whole screen: the camera low,
      * at its eyes, it comes toward us and stops looking our way, a picture of its own part of the Ark (`place`, taken in the
-     * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it.
+     * 3D Ark with nobody in it) behind it. No name, no box: the app says the words over it. The app lifts its photo off it, so
+     * all of it is one opaque picture, drawn with the animal: never the animal alone, over whatever the page has beneath.
      */
-    meet?: {place: string | null; horizon?: number; heading?: number};
+    meet?: {place: string | null; picture?: Promise<HTMLImageElement | null>; horizon?: number; heading?: number; tryMs?: number};
     /** It can never be shown here (no model, a kind that stands still): nothing to try again. `told("none")` follows. */
     refused?: () => void;
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
@@ -67,6 +69,8 @@ export const LITE_STAGE_CALM = 0.5;
 /** It is open for real, and the host may be told so, once this much of it is on the screen (px); not within this long (s): it never was. */
 export const LITE_STAGE_SEEN = 40;
 const LITE_STAGE_OPENS = 2;
+/** A first meeting on the screen this long (s) without being all there is tried again. */
+const MEET_WHOLE_WAIT = 6;
 /**
  * The stage's picture: `clear` px of it below what the app draws over the page's top (`top`, the safe area and its bar), which
  * its sky runs on under. From the window's own height: `vh` is 0 in some of Android's web views. Never 0 itself.
@@ -241,11 +245,7 @@ function groundTexture(tones: readonly [string, string]): CanvasTexture {
     return texture;
 }
 
-/** The Ark's own places, by zone, as the first meeting shows them behind the animal: photographed in the 3D Ark with nobody in
- *  them, each with its horizon at the same height. A zone without one has its plain ground. */
-export const MEET_PLACES: ReadonlySet<string> = new Set(["farm_garden", "grassland", "woodland", "rainforest", "river_lake", "seashore", "wetland", "desert"]);
-export const meetPlace = (zone: string): string | null => (MEET_PLACES.has(zone) ? `/ark/assets/meet/v1/${zone}.webp` : null);
-/** Where those pictures have their horizon. */
+/** Where the places' pictures (`meetPlace`) have their horizon. */
 const MEET_PLACE_HORIZON = 0.39;
 /** Where the first meeting's low camera sees the horizon (of the part the app leaves clear): the animal stands up against the sky. */
 const MEET_HORIZON = 0.6;
@@ -257,7 +257,7 @@ const MEET_HEADING_BIRD = -1.12;
 const CSS = `
 .arkl-stage.meet{position:fixed;inset:0;z-index:40;margin:0;height:0;transition:none}
 .arkl-stage.meet.on{height:100%;margin:0}
-.arkl-stage .place{position:absolute;max-width:none;object-fit:cover}
+.arkl-stage.meet canvas{opacity:1;transition:none}
 .arkl-stage.meet .nm,.arkl-stage.meet .calm{display:none}
 .arkl-stage{position:relative;overflow:hidden;height:0;margin:calc(-16px - env(safe-area-inset-top,0px) - var(--ark-inset-top,0px)) -16px 0;transition:height .4s cubic-bezier(.2,.8,.2,1),margin-bottom .4s}
 .arkl-stage.on{height:var(--arkl-stage-h,300px);margin-bottom:18px}
@@ -295,25 +295,9 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     label.className = "nm";
     label.textContent = options.name;
     stage.append(css, canvas, label);
-    /** Its place: behind it, its horizon at the camera's own height. */
-    const place0 = options.meet?.place && !water ? document.createElement("img") : null; // (In water: its water.)
-    if (place0 && options.meet?.place) {
-        stage.classList.add("meet");
-        place0.className = "place";
-        place0.alt = "";
-        place0.src = options.meet.place;
-        stage.prepend(place0);
-    } else if (options.meet) stage.classList.add("meet");
-    /** Whether its place is there to see; without it, the plain ground of its zone. */
-    const placeIn: Promise<boolean> = place0
-        ? place0.decode().then(
-              () => true,
-              () => {
-                  place0.remove();
-                  return false;
-              }
-          )
-        : Promise.resolve(false);
+    if (options.meet) stage.classList.add("meet");
+    /** Its place, behind it, its horizon at the camera's own height; without it, the plain ground of its zone. (In water: its water.) */
+    const placeIn: Promise<HTMLImageElement | null> = options.meet && !water ? options.meet.picture ?? meetPicture(options.meet.place) : Promise.resolve(null);
     const palette = ZONE_PALETTES[animal.zone as keyof typeof ZONE_PALETTES] ?? ZONE_PALETTES.farm_garden;
     const deep = new Color(WATER_OF[animal.zone] ?? WATER.shallow);
     const light = water ? `#${deep.clone().lerp(new Color("#bfeef0"), 0.45).getHexString()}` : palette.sky;
@@ -340,17 +324,12 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     const spread = () => {
         stage.style.setProperty("--arkl-stage-h", `${whole}px`);
         canvas.style.height = `${whole}px`;
-        if (place0) {
-            // (Large enough to fill the screen above and below the line the camera sees the horizon on.)
-            const line = height * MEET_HORIZON;
-            const own = options.meet?.horizon ?? MEET_PLACE_HORIZON;
-            const shape = place0.naturalWidth && place0.naturalHeight ? place0.naturalWidth / place0.naturalHeight : 0.46;
-            const tall0 = Math.max(line / own, (whole - line) / (1 - own), width / shape);
-            Object.assign(place0.style, {height: `${tall0}px`, width: `${tall0 * shape}px`, top: `${line - tall0 * own}px`, left: `${(width - tall0 * shape) / 2}px`});
-        }
-        stage.style.background = water ? `linear-gradient(180deg,${light} 0,${low} 100%)` : `linear-gradient(180deg,#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()} 0,${light} ${Math.round(above + height * 0.42)}px,${low} ${Math.round(above + height * 0.6)}px)`;
+        stage.style.background = `linear-gradient(180deg,${skies().map(([tone, at]) => `${tone} ${Math.round(at)}px`).join(",")})`;
         if (calm) calm.style.top = `${Math.round(above + height * 0.5)}px`;
     };
+    /** Its plain colours, from the top (px) down. */
+    const skies = (): Array<[string, number]> =>
+        water ? [[light, 0], [low, whole]] : [[`#${new Color(palette.sky).lerp(new Color("#ffffff"), 0.45).getHexString()}`, 0], [light, above + height * 0.42], [low, above + height * 0.6]];
     let there = false;
     const openStage = () => {
         if (there) return;
@@ -486,6 +465,10 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     }, 100);
     undo.push(() => clearInterval(watch));
 
+    // (A first meeting has no such limit to its wait, but each try at it has: the next may go better.)
+    const stalled = options.meet?.tryMs ? setTimeout(() => end(), options.meet.tryMs) : undefined;
+    undo.push(() => clearTimeout(stalled));
+
     loaded.then(
         ([near, rig]) => {
             if (disposed) {
@@ -497,6 +480,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             // Made ready at once, hidden or not: its programs compile off the page's thread, and it is drawn once before it is shown.
             prepare(near, rig)
                 .then((go) => {
+                    clearTimeout(stalled);
                     if (go && !disposed) ready = go;
                     else end();
                 })
@@ -511,7 +495,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     /** Everything it draws, drawn once out of sight; what it returns opens it. Null: nothing of its own to show. */
     async function prepare(near: {geometry: BufferGeometry; map: Texture | null}, rig: RigModel | null): Promise<(() => void) | null> {
         const style = locoStyle(slug, water ? "fish" : null).swim ?? null;
-        const hasPlace = await placeIn;
+        const placed0 = await within(placeIn, MEET_PICTURE_WAIT);
+        const hasPlace = placed0 !== null;
         const material = new MeshStandardMaterial({map: near.map, roughness: 0.85, metalness: 0});
         undo.push(() => material.dispose());
         const useRig = rig && (!water || rig.clips.swim || rig.clips.paddle || !style) ? rig : null;
@@ -568,7 +553,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         undo.push(body.dispose);
 
         stage.dataset.arkArrival = plan.way;
-        const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: "low-power"});
+        // (A first meeting's holds everything there is to see, so it is opaque.)
+        const renderer = new WebGLRenderer({canvas, alpha: !options.meet, antialias: true, powerPreference: "low-power"});
         undo.push(() => {
             renderer.dispose();
             renderer.forceContextLoss();
@@ -578,6 +564,31 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = PCFSoftShadowMap;
         const scene = new Scene();
+        /** Behind it, in the same picture: its place, or its plain colours. */
+        let backdrop: (() => void) | null = null;
+        if (options.meet) {
+            const picture = placed0 ?? Object.assign(document.createElement("canvas"), {width: 4, height: 512});
+            const behind = new Texture(picture);
+            Object.assign(behind, {colorSpace: SRGBColorSpace, generateMipmaps: false, minFilter: LinearFilter});
+            scene.background = behind;
+            undo.push(() => behind.dispose());
+            backdrop = () => {
+                if (placed0) {
+                    const shape = placed0.naturalWidth && placed0.naturalHeight ? placed0.naturalWidth / placed0.naturalHeight : 0.46;
+                    const {repeat, offset} = meetCrop({width, whole, line: height * MEET_HORIZON, own: options.meet?.horizon ?? MEET_PLACE_HORIZON, shape});
+                    behind.repeat.set(...repeat);
+                    behind.offset.set(...offset);
+                } else {
+                    const g = (picture as HTMLCanvasElement).getContext("2d")!;
+                    const fade = g.createLinearGradient(0, 0, 0, 512);
+                    for (const [tone, at] of skies()) fade.addColorStop(Math.min(at / whole, 1), tone);
+                    g.fillStyle = fade;
+                    g.fillRect(0, 0, 4, 512);
+                }
+                if (!placed0 || behind.version === 0) behind.needsUpdate = true;
+            };
+            backdrop();
+        }
         if (water) scene.fog = new Fog(new Color(low), far, far + out * 1.6);
         scene.add(new HemisphereLight("#ffffff", water ? low : palette.ground[1], 1.5), new AmbientLight("#ffffff", 0.45));
         const sun = new DirectionalLight("#fff1da", water ? 1.6 : 2.4);
@@ -661,6 +672,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         /** The stage's own size, its sky and its name's place, to the framing now. */
         const setOut = () => {
             spread();
+            backdrop?.();
             head.set(0, box.max.y, 0).project(camera);
             label.style.top = `${Math.max(Math.round((0.5 - head.y / 2) * whole) - 44, above + 10)}px`;
         };
@@ -694,6 +706,15 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         let seen = true;
         let opened = false;
         let opening = 0;
+        /** A first meeting's frames on the screen so far, and whether all of it is there to see: the photo goes on our word. */
+        let drawnThere = 0;
+        const allThere = (): boolean => {
+            const rect = canvas.getBoundingClientRect();
+            // (Each option by its older name too: a browser passes over the ones it does not know.)
+            const look = canvas as {checkVisibility?: (options: Record<string, boolean>) => boolean};
+            const sees = look.checkVisibility?.({opacityProperty: true, checkOpacity: true, visibilityProperty: true, checkVisibilityCSS: true, contentVisibilityAuto: true}) ?? true;
+            return sees && rect.top <= 1 && rect.bottom >= window.innerHeight - 1 && canvas.width > 0 && !renderer.getContext().isContextLost();
+        };
         const sight = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((rows) => (seen = rows[rows.length - 1].isIntersecting));
         const step = (now: number) => {
             if (disposed) return;
@@ -715,6 +736,16 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 if (stage.getBoundingClientRect().height < LITE_STAGE_SEEN) {
                     if (opening > LITE_STAGE_OPENS) end();
                     return;
+                }
+                if (options.meet) {
+                    draw(0, 0);
+                    // (Nor before two of its frames have been shown whole.)
+                    drawnThere = allThere() ? drawnThere + 1 : 0;
+                    if (drawnThere < 3) {
+                        // (Its canvas lost, or not all of it on the screen: put up again from new.)
+                        if (opening > MEET_WHOLE_WAIT) end();
+                        return;
+                    }
                 }
                 opened = true;
                 tell("started");
