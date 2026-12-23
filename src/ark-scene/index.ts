@@ -10090,6 +10090,11 @@ const walkOf = (slug: string): number => {
                 const drawn = drawSlug(entry);
                 const model = library.get(drawn);
                 if (entry.held || entry.act?.hidden) {
+                    // (The one the camera is on its way to: out of sight, its day goes on, so the camera lands where it is now.
+                    // Left unstepped, its place was its home's: it then came aboard somewhere else, too far off to be drawn. One with its own way
+                    // in is placed by that: `arrival-entrance.ts`.)
+                    const kept = entry.held && entranceHeld !== entry.animal.id && !entry.steered && (selectedId === entry.animal.id || followId === entry.animal.id) && world && entry.sched?.wired && scheduled(entry) ? entry.sched : null;
+                    if (kept) stepNow(entry, kept, !kept.trip || epochNow >= kept.trip.end || epochNow < kept.trip.start);
                     entry.middle = null;
                     continue;
                 }

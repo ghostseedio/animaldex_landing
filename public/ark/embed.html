@@ -1270,7 +1270,7 @@ window.AnimalDexArkStart = function () {
     }, function () {});
   }
   if (hasHost()) askArrivals();
-  // The app's own panel over the page's foot ({type: "ark:inset", bottom: px}). An animal watched as it comes in is framed
+  // The app's own panel over the page's foot ({type: "ark:inset", bottom: px}). The animal the app opened the Ark on is framed
   // clear of it, for as long as the panel is up on that animal; any other view is as it ever was.
   var hostBottom = 0;
   var raisedFor = null;
@@ -1329,12 +1329,11 @@ window.AnimalDexArkStart = function () {
   }
   function seeIt(target, message) {
     var id = message.id || null;
+    raise(id);
     if (message.arrival && arrivalsOn && panelHides()) {
       toldArrival(id, "3d")("none");
       message = Object.assign({}, message, {arrival: false});
-      raise(id);
-    } else if (message.arrival && arrivalsOn) raise(id);
-    else if (raisedFor && raisedFor !== id) raise(null);
+    }
     var animal = null;
     if (id && shown && shown.animals) {
       for (var i = 0; i < shown.animals.length; i++) if (shown.animals[i].id === id) { animal = shown.animals[i]; break; }
