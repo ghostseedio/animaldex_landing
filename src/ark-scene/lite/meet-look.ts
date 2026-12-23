@@ -16,6 +16,9 @@ const MANY_LOOKS: ReadonlySet<string> = new Set([
     "budgerigar", "domestic-canary", "domestic-pigeon", "domestic-goose", "human"
 ]);
 
+/** Models that do not look like their kind: they are not met until they are made again. The clownfish has no white bands (seen 2026-12-24). */
+const UNLIKE_ITS_KIND: ReadonlySet<string> = new Set(["ocellaris-clownfish"]);
+
 /** The server's looks are matched to the photo well enough to be shown as the very animal in it. */
 const LOOKS_ARE_MATCHED = false;
 const CAT_OR_DOG = /^\s*(felis\s+(silvestris\s+)?catus|canis\s+(lupus\s+)?familiaris)\b/i;
@@ -24,7 +27,7 @@ export type MeetLook = {model_slug?: string | null; scientific_name?: string | n
 
 /** Whether the model an animal wears can be taken for the one in its photo. */
 export function meetsAsItself(animal: MeetLook): boolean {
-    if (!animal.model_slug || MANY_LOOKS.has(animal.model_slug)) return false;
+    if (!animal.model_slug || MANY_LOOKS.has(animal.model_slug) || UNLIKE_ITS_KIND.has(animal.model_slug)) return false;
     if (LOOKS_ARE_MATCHED) return true;
     if (CAT_OR_DOG.test(animal.scientific_name ?? "") || /^domestic-(cat|dog)\b/.test(animal.model_slug)) return false;
     return !animal.kind_species_profile_id || animal.kind_species_profile_id === animal.species_profile_id;

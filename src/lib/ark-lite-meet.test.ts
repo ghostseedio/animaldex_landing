@@ -23,6 +23,10 @@ test("a breed standing in for its kind is not met; a wild animal, a wolf and a w
     }
 });
 
+test("a model that does not look like its kind is not met", () => {
+    assert.equal(meetsAsItself({model_slug: "ocellaris-clownfish", scientific_name: "Amphiprion ocellaris"}), false);
+});
+
 test("no model, no meeting", () => {
     assert.equal(meetsAsItself({model_slug: null}), false);
     assert.equal(meetsAsItself({model_slug: ""}), false);

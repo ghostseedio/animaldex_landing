@@ -68,7 +68,7 @@ function boxModel(): Buffer {
 
 const ENTRY = `
 import {mountArkLite} from "@/ark-scene/lite/lite-view";
-const animal = {id: "a1", name: "Clownfish", model_slug: "ocellaris-clownfish", zone: "coral_reef", island: 1, stage: "adult", scientific_name: "Amphiprion ocellaris", activity: "diurnal", mine: true};
+const animal = {id: "a1", name: "Blue Tang", model_slug: "blue-tang", zone: "coral_reef", island: 1, stage: "adult", scientific_name: "Paracanthurus hepatus", activity: "diurnal", mine: true};
 const lite = mountArkLite(document.body, {words: null, locale: "en", iconUrl: () => "", posterUrl: null, onOpen3d: () => undefined});
 const list = document.createElement("button");
 list.id = "list";
@@ -88,7 +88,7 @@ async function openPage(browser: Browser, code: string, models: "come" | "none",
     await page.route("http://ark.test/**", async (route) => {
         const at = new URL(route.request().url()).pathname;
         if (at === "/") return route.fulfill({contentType: "text/html", body: '<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"></body>'});
-        if (models === "come" && at === "/models/manifest.json") return route.fulfill({json: {models: {"ocellaris-clownfish": "1"}}});
+        if (models === "come" && at === "/models/manifest.json") return route.fulfill({json: {models: {"blue-tang": "1"}}});
         if (models === "come" && at.endsWith("/1.near.glb")) return route.fulfill({contentType: "model/gltf-binary", body: model});
         return route.fulfill({status: 404, body: ""});
     });
