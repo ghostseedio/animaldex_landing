@@ -1,5 +1,6 @@
 "use client";
 
+import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
 import React from "react";
 import BattleTierChip from "@/app/[locale]/(composited)/animals/battle-tier-chip";
 import {ArkHeartIcons} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
@@ -21,7 +22,7 @@ export function ArkCaptureBadges({life, words, ownHearts = null}: {life: ArkLife
     const hearts = typeof ownHearts === "number" ? ownHearts : typeof life?.capture_hearts === "number" ? life.capture_hearts : null;
     if (!tier && hearts === null) return null;
     const simple = {...ARK_SIMPLE_ENGLISH, ...(words.simple ?? {})};
-    const heartsLabel = fillArkWords(arkHeartsWords(words.hearts).label, {n: hearts ?? 0});
+    const heartsLabel = heartsAria(arkHeartsWords(words.hearts).label, hearts ?? 0, knownHeartNumbers().max);
     return (
         <>
             {tier ? <BattleTierChip tier={tier} compact square label={simple.tier} title={fillArkWords(simple.tierHint, {tier})} testId="ark-card-tier" labelClassName="hidden sm:inline" className="!h-[17px] !gap-0.5 !px-1.5" /> : null}

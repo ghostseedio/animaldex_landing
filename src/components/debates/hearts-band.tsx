@@ -2,8 +2,8 @@
 
 /**
  * The card's hearts (docs/debates/SPEC.md, sections 1.8 and 4), where the
- * battle tools were, on the owner's own card: the animal's 3 hearts, "Heal
- * a heart: 5 Credits" any time below 3, "All 3 hearts" or "Out of hearts."
+ * battle tools were, on the owner's own card: the animal's hearts, "Heal
+ * a heart" with its price any time below full, "All hearts full" or "Out of hearts."
  * beside that button, the public roster opt-in (the same switch as
  * Settings, off by default) and the debates it was in. The stats stay
  * where they are.
@@ -14,15 +14,17 @@ import Link from "@/app/[locale]/_components/link";
 import {DebateRow} from "@/components/debates/debate-views";
 import {healHeart, setDebateRoster, type useMyDebates} from "@/components/debates/use-debates";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
+import {useHeartNumbers} from "@/components/survival/survival-config";
 import {DEBATE_MAX_HEARTS, canHealHeart, clampHearts} from "@/lib/debates";
+import {heartsAria, withHeartNumbers} from "@/lib/heart-numbers";
 import {debateProblemText} from "@/lib/debate-words";
 
 const LISTED = 5;
 
-export function HeartsRow({hearts, size = 18}: {hearts: number; size?: number}) {
+export function HeartsRow({hearts, size = 18, max = DEBATE_MAX_HEARTS}: {hearts: number; size?: number; max?: number}) {
     return (
         <span className="flex shrink-0 gap-1 text-primary-400" aria-hidden="true">
-            {Array.from({length: DEBATE_MAX_HEARTS}, (_, index) => (
+            {Array.from({length: Math.max(max, hearts)}, (_, index) => (
                 <svg key={index} viewBox="0 0 24 24" style={{width: size, height: size}} fill={index < hearts ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
                     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
                 </svg>
@@ -31,7 +33,7 @@ export function HeartsRow({hearts, size = 18}: {hearts: number; size?: number}) 
     );
 }
 
-export default function HeartsBand({captureId, hearts: initialHearts, powerEarned, name, words, mine}: {
+export default function HeartsBand({captureId, hearts: initialHearts, powerEarned, name, words: given, mine}: {
     captureId: string;
     hearts: number;
     powerEarned: boolean;
@@ -41,13 +43,18 @@ export default function HeartsBand({captureId, hearts: initialHearts, powerEarne
     /** This card's debates, the switch and the opt-in (`useMyDebates({captureId})`), read once by the card. */
     mine: ReturnType<typeof useMyDebates>;
 }) {
-    const [hearts, setHearts] = useState(clampHearts(initialHearts));
+    const numbers = useHeartNumbers();
+    const words = withHeartNumbers(given, numbers);
+    const max = numbers.max ?? DEBATE_MAX_HEARTS;
+    // The card's own count as it came; how many it may hold is the reader's.
+    const [held, setHearts] = useState<number | null>(null);
+    const hearts = held ?? clampHearts(initialHearts, max);
     const [healing, setHealing] = useState(false);
     const [problem, setProblem] = useState<{text: string; credits: boolean} | null>(null);
     const [savingRoster, setSavingRoster] = useState(false);
-    const heal = canHealHeart(hearts, null);
+    const heal = canHealHeart(hearts, null, max);
     // Out of hearts, the heal button is right here: no need to say where (newcomer UX vet, P1-5).
-    const status = hearts <= 0 ? words.debateWeb.outOfHearts : hearts >= DEBATE_MAX_HEARTS ? words.heal.full
+    const status = hearts <= 0 ? words.debateWeb.outOfHearts : hearts >= max ? words.heal.full
         // Hearts are Ark lives (`ark_hearts` on): "2 lives in the Ark", "1 life in the Ark".
         : hearts === 1 && words.heal.life ? words.heal.life : words.heal.lives ? fillWords(words.heal.lives, {n: hearts}) : null;
     const web = words.debateWeb;
@@ -63,7 +70,7 @@ export default function HeartsBand({captureId, hearts: initialHearts, powerEarne
                 return;
             }
             if (result.code === "hearts_full") {
-                setHearts(DEBATE_MAX_HEARTS);
+                setHearts(max);
                 return;
             }
             setProblem({text: debateProblemText(result.code, words), credits: result.code === "insufficient_credits"});
@@ -86,8 +93,8 @@ export default function HeartsBand({captureId, hearts: initialHearts, powerEarne
             <p className="-mx-5 border-b border-white/[0.08] px-5 pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-white/45">{words.heal.title}</p>
             <div className="-mx-5 flex flex-col gap-3 border-b border-white/[0.08] px-5 py-4">
                 <div className="flex items-center gap-3">
-                    <HeartsRow hearts={hearts} size={20} />
-                    <span className="sr-only">{fillWords(web.hearts, {n: hearts})}</span>
+                    <HeartsRow hearts={hearts} size={20} max={max} />
+                    <span className="sr-only">{heartsAria(web.hearts, hearts, numbers.max)}</span>
                     {status ? <span className={`text-sm leading-5 ${hearts <= 0 ? "text-orange-300" : "text-white/65"}`}>{status}</span> : null}
                 </div>
                 {heal.can ? (

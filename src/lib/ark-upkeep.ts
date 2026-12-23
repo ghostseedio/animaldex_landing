@@ -241,7 +241,6 @@ export type ArkUpkeepWords = {
     keptRenews: string;
     keptUntil: string;
     pro: string;
-    keepAfter: string;
     renewLabel: string;
     renewShort: string;
     renewFailed: string;
@@ -286,7 +285,6 @@ export const ARK_UPKEEP_ENGLISH: ArkUpkeepWords = {
     keptRenews: "Kept on the Ark · renews {date} · {credits} Credits",
     keptUntil: "Kept on the Ark until {date}",
     pro: "Free on the Ark with Pro",
-    keepAfter: "Keep it on after its free week · {credits} Credits a month",
     renewLabel: "Renew every month · {credits} Credits",
     renewShort: "You have {credits} Credits. Without enough at renewal it leaves the Ark; its card stays yours.",
     renewFailed: "We couldn't change that. Try again.",

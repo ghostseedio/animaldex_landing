@@ -210,9 +210,9 @@ test("the Debates words are the SPEC's, word for word, and no battle word is lef
     assert.equal(fillWords(DEBATE_COPY.publicLine, {names: "Luna and Pip"}), "Luna and Pip: public debate");
     assert.equal(DEBATE_COPY.fromCall, "From your call");
     assert.equal(ROSTER_COPY.optIn, "Let my animals join public debates");
-    assert.equal(ROSTER_COPY.offRoster, "Out of hearts. Heal a heart for 5 Credits on its card.");
-    assert.equal(HEAL_COPY.one, "Heal a heart: 5 Credits");
-    assert.equal(HEAL_COPY.full, "All 3 hearts");
+    assert.equal(ROSTER_COPY.offRoster, "Out of hearts. Heal a heart for {credits} Credits on its card.");
+    assert.equal(HEAL_COPY.one, "Heal a heart: {credits} Credits");
+    assert.equal(HEAL_COPY.full, "All hearts full");
     assert.equal(COMPANION_WORDS_EN.debates.tab, "Debates");
     assert.equal(COMPANION_WORDS_EN.card.stats, "Stats");
     const said = (value: unknown): string[] => (typeof value === "string" ? [value] : Object.values(value as Record<string, unknown>).flatMap(said));
@@ -230,7 +230,7 @@ test("the Debates words are the SPEC's, word for word, and no battle word is lef
     // Hearts are Ark lives (owner, 2026-11-15; AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md section 6): the card's
     // "Restore a heart · 5 Credits" is the owner's own wording, so the Ark-lives heal words are not checked for "Restore".
     const {arkOne: _arkOne, arkRestoring: _arkRestoring, arkNoCredits: _arkNoCredits, ...healChecked} = HEAL_COPY;
-    assert.equal(HEAL_COPY.arkOne, "Restore a heart · 5 Credits");
+    assert.equal(HEAL_COPY.arkOne, "Restore a heart · {credits} Credits");
     const english = said({debate: retiredChecked, roster: ROSTER_COPY, heal: healChecked, web: webChecked}).join("\n");
     for (const retired of ["Battle", "battle", "Opponent", "Rival", "Arena", "Matchup", "Rulebook", "Restore", "stake", "Tier "]) {
         assert.equal(english.includes(retired), false, retired);

@@ -186,7 +186,7 @@ export function ArkUpkeepRow({entry, status, words, locale, Link, tone}: RowProp
                     <span aria-hidden="true" className={`flex h-4 w-7 shrink-0 items-center rounded-full px-[2px] transition-colors motion-reduce:transition-none ${renew ? "justify-end bg-primary-400" : "justify-start bg-white/[0.18]"}`}>
                         <span className="h-3 w-3 rounded-full bg-white" />
                     </span>
-                    <span className="min-w-0">{fillArkWords(line.kind === "free" ? words.keepAfter : words.renewLabel, {credits})}</span>
+                    <span className="min-w-0">{fillArkWords(words.renewLabel, {credits})}</span>
                 </button>
             ) : null}
             {short ? (

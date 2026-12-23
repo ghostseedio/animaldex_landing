@@ -5,8 +5,10 @@ import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import {healHeart} from "@/components/debates/use-debates";
-import {ARK_HEARTS_MAX, arkCanRestoreHeart, arkLivesRowText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
+import {arkCanRestoreHeart, arkHeartsMax, arkLivesRowText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import {fillArkWords} from "@/lib/ark-words";
+import {useHeartNumbers} from "@/components/survival/survival-config";
+import {heartsAria, pricedButton} from "@/lib/heart-numbers";
 import {ArkHeartIcons} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
 import {useArkLifeKnown} from "@/lib/ark-life-known";
 
@@ -15,8 +17,8 @@ export {ArkHeartIcons};
 /**
  * Hearts are lives (AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md, section 6, "Card UI"), on the owner's own card only
  * (3.4 round 3 R5: the restore row only while the alive tag's read is missing, see below):
- * ♥♥♡ with "2 lives in the Ark", "Recovering · returns tomorrow" while it is away, and "Restore a heart · 5 Credits"
- * whenever the card is below 3 (the existing path: `/api/app/hearts`, `heal_capture_heart_v1`), with "Each heart is one
+ * ♥♥♡ with "2 lives in the Ark", "Recovering · returns tomorrow" while it is away, and "Restore a heart · N Credits"
+ * whenever the card is below full (the existing path: `/api/app/hearts`, `heal_capture_heart_v1`), with "Each heart is one
  * more life for your animal in the Ark." under it. Out of Credits, a link to the site's Credits page.
  */
 
@@ -32,7 +34,9 @@ type LivesProps = {
 };
 
 /** The lives row and its restore button. */
-export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHeader = false}: LivesProps) {
+export function ArkLivesRow({entry, words, locale, onRestored, heartsInHeader = false}: LivesProps) {
+    // The price and the most are the reader's own, from the server.
+    const numbers = useHeartNumbers();
     const [restoring, setRestoring] = useState(false);
     const [problem, setProblem] = useState<{text: string; credits: boolean} | null>(null);
     const now = useNow(entry.status === "recovering");
@@ -48,9 +52,9 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
         void healHeart(entry.captureId).then((result) => {
             setRestoring(false);
             if (result.ok) return onRestored(entry.captureId, result.value.hearts);
-            if (result.code === "hearts_full") return onRestored(entry.captureId, ARK_HEARTS_MAX);
+            if (result.code === "hearts_full") return onRestored(entry.captureId, arkHeartsMax());
             const credits = result.code === "insufficient_credits";
-            setProblem({text: credits ? fillArkWords(words.noCredits, {credits: cost}) : words.failed, credits});
+            setProblem({text: credits ? (numbers.credits === null ? words.failed : fillArkWords(words.noCredits, {credits: numbers.credits})) : words.failed, credits});
         });
     };
     return (
@@ -60,7 +64,7 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
                     {heartsInHeader ? null : (
                         <>
                             <ArkHeartIcons hearts={entry.hearts} />
-                            <span className="sr-only">{fillArkWords(words.label, {n: entry.hearts})}</span>
+                            <span className="sr-only">{heartsAria(words.label, entry.hearts, numbers.max)}</span>
                             <span className="font-semibold text-ink-100" data-testid="ark-card-lives-text">{arkLivesRowText(entry, words, locale)}</span>
                         </>
                     )}
@@ -80,7 +84,7 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
                         data-testid="ark-card-restore"
                         className="inline-flex h-8 items-center rounded-full border border-[#ff8f8f]/50 bg-[#ff8f8f]/10 px-3 text-[12px] font-bold text-[#ffd0d0] transition-colors hover:bg-[#ff8f8f]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 disabled:opacity-60 motion-reduce:transition-none"
                     >
-                        {restoring ? words.restoring : fillArkWords(words.restore, {credits: cost})}
+                        {restoring ? words.restoring : pricedButton(words.restore, numbers.credits)}
                     </button>
                     <span className="text-[11.5px] leading-snug text-ink-400">{words.note}</span>
                 </div>

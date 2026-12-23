@@ -535,16 +535,16 @@ export const ROSTER_COPY = {
     /** `optInNote` once `hearts_in_debates` is false. */
     optInNoteXp: "Only animals with their lesson learned. A winning animal earns its card XP.",
     /** Newcomer UX vet (2026-10-30, P1-5): says what healing costs and where, away from the card. */
-    offRoster: "Out of hearts. Heal a heart for 5 Credits on its card."
+    offRoster: "Out of hearts. Heal a heart for {credits} Credits on its card."
 } as const;
 
 export const HEAL_COPY = {
     title: "Hearts",
-    one: "Heal a heart: 5 Credits",
-    full: "All 3 hearts",
+    one: "Heal a heart: {credits} Credits",
+    full: "All hearts full",
     /** Hearts are Ark lives (`ark_hearts` on): the card's hearts band says so (AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md section 6). */
     arkTitle: "Lives in the Ark",
-    arkOne: "Restore a heart · 5 Credits",
+    arkOne: "Restore a heart · {credits} Credits",
     arkLife: "1 life in the Ark",
     arkLives: "{n} lives in the Ark",
     arkNone: "No lives left in the Ark",
@@ -560,7 +560,7 @@ export const HEAL_COPY = {
     arkNoneEscape: "No hearts left in the Ark",
     arkNoteEscape: "Each heart lets your animal survive one attack or one hungry spell in the Ark. Hearts can't hold back old age.",
     arkNoteEscapeOld: "Each heart lets your animal survive one attack or one hungry spell in the Ark. A heart also brings it back from old age as a young adult.",
-    arkNoCredits: "You need 5 Credits to restore a heart.",
+    arkNoCredits: "You need {credits} Credits to restore a heart.",
     arkRestoring: "Restoring…",
     /** Filled only with `ark_hearts` on (`companionWordsForHearts`): the band's lives line and the note under its button. */
     lives: "",
@@ -620,7 +620,7 @@ export const DEBATE_WEB_COPY = {
     /** On its own card, beside the heal button. */
     outOfHearts: "Out of hearts.",
     heal: "Heal",
-    hearts: "{n} of 3 hearts",
+    hearts: "{n} of {max} hearts",
     choosing: "Opening the chat…",
     getCredits: "Get Credits",
     tryAgain: "Try again",
@@ -646,7 +646,7 @@ export const DEBATE_WEB_COPY = {
         notEligible: "You can vote once your account is a week old and has a public capture.",
         votingClosed: "Voting has closed.",
         notFound: "That debate isn't available.",
-        noCredits: "You need 5 Credits to heal a heart.",
+        noCredits: "You need {credits} Credits to heal a heart.",
         textTooLong: "Keep it to 400 characters.",
         generic: "That didn't go through. Try again in a moment."
     }
@@ -813,7 +813,7 @@ export function companionWordsForHearts(words: CompanionWords, flags: {heartsInD
         const note = survived ? arkHeartsVariant(flags.rules, heal.arkNote, heal.arkNoteEscape, heal.arkNoteEscapeOld) : heal.arkNote;
         out = {
             ...out,
-            heal: {...heal, title, one: heal.arkOne, full: fillWords(lives, {n: 3}), lives, life, note},
+            heal: {...heal, title, one: heal.arkOne, full: fillWords(lives, {n: "{max}"}), lives, life, note},
             debateWeb: {...out.debateWeb, outOfHearts: none, healing: heal.arkRestoring, problems: {...out.debateWeb.problems, noCredits: heal.arkNoCredits}}
         };
     }

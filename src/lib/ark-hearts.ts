@@ -12,6 +12,7 @@
  * Privacy: the owner's own animals only; never anyone else's card or Credits.
  */
 
+import {heartNumber, knownHeartNumbers} from "@/lib/heart-numbers";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkHeartsEscape, arkHeartsVariant, decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
 
@@ -96,7 +97,7 @@ export const ARK_HEARTS_ENGLISH: ArkHeartsWords = {
     livesOne: "1 life in the Ark",
     livesOther: "{n} lives in the Ark",
     livesNone: "No lives left in the Ark",
-    label: "{n} of 3 hearts",
+    label: "{n} of {max} hearts",
     recovering: "Recovering · returns {when}",
     whenHour: "within the hour",
     whenHours: "in about {n} hours",
@@ -146,9 +147,14 @@ export function arkHeartsWords(raw: Partial<ArkHeartsWords> | null | undefined, 
     return out;
 }
 
-export function clampArkHearts(value: unknown): number {
-    const n = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : ARK_HEARTS_MAX;
-    return Math.min(Math.max(n, 0), ARK_HEARTS_MAX);
+export function clampArkHearts(value: unknown, max: number = arkHeartsMax()): number {
+    const n = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : max;
+    return Math.min(Math.max(n, 0), max);
+}
+
+/** The reader's own most (testers and, from launch, everyone differ from today's 3), once the server has said it. */
+export function arkHeartsMax(): number {
+    return knownHeartNumbers().max ?? ARK_HEARTS_MAX;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -179,7 +185,7 @@ export function decodeArkOwnerHearts(raw: unknown, rulesRaw?: unknown): ArkOwner
         out[id.toLowerCase()] = {
             id: id.toLowerCase(),
             captureId: captureId.toLowerCase(),
-            hearts: clampArkHearts(item.hearts),
+            hearts: clampArkHearts(item.hearts, heartNumber(row.heartsMax) ?? arkHeartsMax()),
             status,
             returnsAt: returnsAt && !Number.isNaN(Date.parse(returnsAt)) ? returnsAt : null,
             cause: cause && CAUSES.has(cause as ArkRecoverCause) ? cause as ArkRecoverCause : null,
@@ -240,7 +246,7 @@ export function arkRecoveringText(entry: Pick<ArkAnimalHearts, "returnsAt"> & Pa
 
 /** The restore button shows whenever the card is below 3. */
 export function arkCanRestoreHeart(entry: Pick<ArkAnimalHearts, "hearts"> | null | undefined): boolean {
-    return Boolean(entry) && clampArkHearts(entry!.hearts) < ARK_HEARTS_MAX;
+    return Boolean(entry) && clampArkHearts(entry!.hearts) < arkHeartsMax();
 }
 
 /** The owner's animals away now, the soonest back first. */

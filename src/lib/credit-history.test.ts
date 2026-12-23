@@ -14,7 +14,7 @@ test("credit history lines read as iOS words them", () => {
     assert.equal(creditTransactionLabel(row(-1, "adjustment", {action: "stat_boost", stat: "top_speed"})), "Trained Top Speed");
     assert.equal(creditTransactionLabel(row(-1, "adjustment", {action: "animal_chat_message"})), "Animal chat");
     assert.equal(creditTransactionLabel(row(-3, "adjustment", {action: "capture_gift"})), "Sent a Gift");
-    assert.equal(creditTransactionLabel(row(-5, "other", {action: "heart_heal"})), "Heal a heart: 5 Credits");
+    assert.equal(creditTransactionLabel(row(-5, "other", {action: "heart_heal"})), "Hearts");
     assert.equal(creditTransactionLabel(row(-4, "mystery")), "Credits used");
 });
 

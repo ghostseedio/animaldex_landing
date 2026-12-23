@@ -1,7 +1,8 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {readArkHeartsRules} from "@/data/ark-hearts-rules";
-import {ARK_HEART_COST, arkDayToTime, clampArkHearts, type ArkAnimalHearts} from "@/lib/ark-hearts";
+import {heartNumber} from "@/lib/heart-numbers";
+import {ARK_HEART_COST, ARK_HEARTS_MAX, arkDayToTime, clampArkHearts, type ArkAnimalHearts} from "@/lib/ark-hearts";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
@@ -33,8 +34,14 @@ export async function GET() {
     const {data: {user}} = await supabase.auth.getUser();
     if (!user) return NextResponse.json({hearts: null}, {headers: HEADERS});
     try {
-        const hearts = await readOwnerHearts(service, user.id);
-        return NextResponse.json({hearts, rules: hearts ? await readArkHeartsRules(30) : null}, {headers: HEADERS});
+        // The reader's own most hearts and whether survival's rules apply to them.
+        const config = (await supabase.rpc("survival_config_v1")).data as {economy?: unknown; hearts_max?: unknown} | null;
+        const heartsMax = heartNumber(config?.hearts_max);
+        const hearts = await readOwnerHearts(service, user.id, heartsMax ?? ARK_HEARTS_MAX);
+        let rules = hearts ? await readArkHeartsRules(30) : null;
+        // Under survival a saved heart brings an animal back; it does not save it from an attack.
+        if (rules?.escape && config?.economy === true) rules = {...rules, escape: false};
+        return NextResponse.json({hearts: hearts ? {...hearts, heartsMax} : null, rules}, {headers: HEADERS});
     } catch (error) {
         console.warn("[ark] hearts read failed", error instanceof Error ? error.message.slice(0, 200) : error);
         return NextResponse.json({hearts: null}, {headers: HEADERS});
@@ -44,7 +51,7 @@ export async function GET() {
 type Service = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;
 type AnimalRow = {id: string; voyage_id: string; species_profile_id: string; status: string; recover_until_ark_day: number | null; recover_cause: string | null; revives: number | null};
 
-async function readOwnerHearts(service: Service, userId: string) {
+async function readOwnerHearts(service: Service, userId: string, max: number) {
     const enabled = await service.rpc("ark_hearts_enabled");
     if (enabled.error || enabled.data !== true) return null;
     const animalsRead = await service
@@ -70,7 +77,7 @@ async function readOwnerHearts(service: Service, userId: string) {
     // The reader's own cards only: a card traded or deleted is no one's lives (the server's rule).
     const cards = await service.from("captures").select("id, challenge_health").in("id", cardIds).eq("user_id", userId);
     if (cards.error) return null;
-    const heartsOf = new Map(((cards.data ?? []) as Array<{id: string; challenge_health: number | null}>).map((row) => [row.id, clampArkHearts(row.challenge_health ?? 3)]));
+    const heartsOf = new Map(((cards.data ?? []) as Array<{id: string; challenge_health: number | null}>).map((row) => [row.id, clampArkHearts(row.challenge_health ?? 3, max)]));
 
     // The recovering ones are not in the snapshot: their names, slugs and when they are back.
     const away = animals.filter((animal) => animal.status === "recovering" && heartsOf.has(cardOf.get(animal.id) ?? ""));

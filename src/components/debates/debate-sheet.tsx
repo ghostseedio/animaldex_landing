@@ -50,6 +50,8 @@ import {
     type DebateProblemCode,
     type DebateVisibility
 } from "@/lib/debates";
+import {useHeartNumbers} from "@/components/survival/survival-config";
+import {knownHeartNumbers, withHeartNumbers} from "@/lib/heart-numbers";
 import {debateProblemText, debateStakeNote, debatesUseHearts} from "@/lib/debate-words";
 import {approvePublicDebate, cancelDebate, createDebate, createDebateV2, fetchDebate, loadDebateCandidates, loadDebateCandidatesV2, noteDebateChanged, setDebateRoster} from "@/components/debates/use-debates";
 import {DebateWildTag} from "@/components/debates/debate-v2-views";
@@ -577,7 +579,7 @@ export default function DebateSetup({
                 stakeNote={!draft && visibility === "public" && picked.length > 0 && !publicBlocker ? (
                     hostOutOfHearts ? (
                         <>
-                            {words.roster.offRoster}{" "}
+                            {withHeartNumbers(words, knownHeartNumbers()).roster.offRoster}{" "}
                             <Link href={`/app/capture/${encodeURIComponent(heartless ?? host.captureId)}?tab=stats`} className="font-bold text-primary-200 underline-offset-2 hover:underline">{web.heal}</Link>
                         </>
                     ) : stakeLine(pickedOthers > 0, pickedOthers)
@@ -770,7 +772,7 @@ export default function DebateSetup({
                 <p className={`border-t border-white/[0.08] ${pad} py-3 text-xs leading-5 text-white/70`} data-testid="debate-stake">
                     {hostOutOfHearts ? (
                         <>
-                            {words.roster.offRoster}{" "}
+                            {withHeartNumbers(words, knownHeartNumbers()).roster.offRoster}{" "}
                             <Link href={`/app/capture/${encodeURIComponent(heartless ?? host.captureId)}?tab=stats`} className="font-bold text-primary-200 underline-offset-2 hover:underline">{web.heal}</Link>
                         </>
                     ) : stakeLine(pickedOthers > 0, pickedOthers)}

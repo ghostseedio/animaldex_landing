@@ -16,7 +16,8 @@ import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import {useZooPlace} from "@/components/ark/ark-places";
-import {useSurvivalOn} from "@/components/survival/survival-config";
+import {useHeartNumbers, useSurvivalOn} from "@/components/survival/survival-config";
+import {heartsAria} from "@/lib/heart-numbers";
 import {survival36Words} from "@/lib/survival-36-words";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useAppShellChrome, useArkPhase2Words, useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
@@ -168,6 +169,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
 }) {
+    const numbers = useHeartNumbers();
     const [readAt, setPlace] = useState<ArkCapturePlace | null | undefined>(initialPlace ?? undefined);
     const place = useZooPlace(readAt);
     const economy = useSurvivalOn(Boolean(readAt), "economy");
@@ -423,8 +425,8 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
-                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillPluralWords(words.heartsLabel, {n: String(hearts)})}>
-                                    {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
+                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={heartsAria(words.heartsLabel, hearts, numbers.max)}>
+                                    {Array.from({length: Math.max(numbers.max ?? 3, hearts)}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
                                 </span>
                             ) : null}
                         </p>

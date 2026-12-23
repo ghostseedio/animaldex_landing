@@ -268,7 +268,7 @@ test("the Companions card's hearts band: lives off, hearts on, old age said both
     assert.equal(final.heal.title, "Hearts in the Ark");
     assert.equal(final.heal.lives, "{n} hearts in the Ark");
     assert.equal(final.heal.life, "1 heart in the Ark");
-    assert.equal(final.heal.full, "3 hearts in the Ark");
+    assert.equal(final.heal.full, "{max} hearts in the Ark");
     assert.equal(final.debateWeb.outOfHearts, "No hearts left in the Ark");
     assert.match(final.heal.note, /Hearts can't hold back old age\.$/);
     assert.match(companionWordsForHearts(words0, {...flags, rules: RETURN}).heal.note, /young adult/);

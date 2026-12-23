@@ -5,6 +5,7 @@
  * the same way.
  */
 
+import {knownHeartNumbers, withHeartNumbers} from "@/lib/heart-numbers";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {
     debateAnimalName,
@@ -16,7 +17,8 @@ import {
     type DebateSolution
 } from "@/lib/debates";
 
-export function debateProblemText(code: DebateProblemCode | null | undefined, words: CompanionWords): string {
+export function debateProblemText(code: DebateProblemCode | null | undefined, given: CompanionWords): string {
+    const words = withHeartNumbers(given, knownHeartNumbers());
     const problems = words.debateWeb.problems;
     switch (code) {
         case "not_authenticated": return problems.signIn;

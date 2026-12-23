@@ -47,7 +47,7 @@ export function creditTransactionLabel(item: CreditTransaction): string {
     }
     // Debates (3.2): a public debate won, and a heart healed.
     if (action === "debate_win") return "Debates";
-    if (action === "heart_heal") return delta < 0 ? "Heal a heart: 5 Credits" : "Credits added";
+    if (action === "heart_heal") return delta < 0 ? "Hearts" : "Credits added";
     switch (item.reason.toLowerCase()) {
         case "analysis":
             if (action === "reanalysis") return delta < 0 ? "Re-analysis" : "Re-analysis credit returned";

@@ -44,7 +44,7 @@ export async function readArkCaptureFacts(animalId: string): Promise<ArkCaptureF
         const held = Boolean(card.user_id) && card.user_id === animal.data?.owner_user_id;
         return {
             tier: tier.error ? null : decodeArkCaptureTier(tier.data),
-            hearts: enabled.error || enabled.data !== true || !held ? null : clampArkHearts(card.challenge_health ?? 3)
+            hearts: enabled.error || enabled.data !== true || !held ? null : clampArkHearts(card.challenge_health ?? 3, 10)
         };
     } catch {
         return NONE;

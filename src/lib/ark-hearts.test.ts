@@ -164,6 +164,6 @@ test("debate words: hearts out of debates says XP and drops the heart lines; Ark
     assert.equal(off.debate.ownOnly, "");
     assert.equal(off.roster.offRoster, "");
     assert.equal(off.debate.draw, "Not enough votes came in.");
-    assert.equal(off.heal.one, "Restore a heart · 5 Credits");
-    assert.equal(off.heal.full, "3 lives in the Ark");
+    assert.equal(off.heal.one, "Restore a heart · {credits} Credits");
+    assert.equal(off.heal.full, "{max} lives in the Ark");
 });

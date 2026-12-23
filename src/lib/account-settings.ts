@@ -71,7 +71,7 @@ export const PUSH_PREFERENCE_ROWS: Array<{id: keyof PushPreferences; title: stri
     {id: "socialActivity", title: "Activity", subtitle: "New captures from people you follow."},
     {id: "directMessages", title: "Messages", subtitle: "New messages from collectors and AnimalDex Support."},
     {id: "animalMessages", title: "Animal messages", subtitle: "When an animal you talk with writes to you."},
-    {id: "arkUpkeep", title: "Your animals on the Ark", subtitle: "When a kept animal's free week is ending, or it has left the Ark."}
+    {id: "arkUpkeep", title: "Your animals on the Ark", subtitle: "When a kept animal's free days are ending, or it has left the Ark."}
     // No Credits row: Credit bonuses have been in-app only since 20261104162000
     // (AnimalDex docs/notifications-audit-2026-11.md), so a switch for their alert switched nothing.
     // The column stays in PushPreferences so a save never resets it.

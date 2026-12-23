@@ -13,6 +13,8 @@ import {
 } from "@/lib/ark-capture-lives";
 import {arkIsReleased, arkPlaceTile, type ArkPlaceTile} from "@/lib/ark-capture-place";
 import {fillArkWords} from "@/lib/ark-words";
+import {useHeartNumbers} from "@/components/survival/survival-config";
+import {heartsAria} from "@/lib/heart-numbers";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {usePathname} from "next/navigation";
 import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
@@ -136,6 +138,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const revived = arkRevivedNote(life, words, locale);
     const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
     const [open, setOpen] = useState(autoOpen && interactive);
+    const numbers = useHeartNumbers();
     useEffect(() => {
         if (autoOpen) onAutoOpened?.();
         // Once, when the tag first shows.
@@ -153,8 +156,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
         </svg>
     );
     const heartsView = hearts !== null ? (
-        <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
-            {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
+        <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={heartsAria(words.heartsLabel, hearts, numbers.max)}>
+            {Array.from({length: Math.max(numbers.max ?? 3, hearts)}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
         </span>
     ) : null;
     const body = pill ? (

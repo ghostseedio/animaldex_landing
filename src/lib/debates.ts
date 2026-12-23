@@ -750,14 +750,14 @@ export function decodeHeartsResult(raw: unknown): HeartsResult | null {
     return {hearts: clampHearts(hearts), credits: int(first(row, "credits", "credit_balance", "balance"))};
 }
 
-export function clampHearts(value: number | null | undefined): number {
-    return Math.max(0, Math.min(DEBATE_MAX_HEARTS, Math.round(value ?? DEBATE_MAX_HEARTS)));
+export function clampHearts(value: number | null | undefined, max: number = DEBATE_MAX_HEARTS): number {
+    return Math.max(0, Math.min(max, Math.round(value ?? max)));
 }
 
-/** Healing is any time below 3, a heart at a time. */
-export function canHealHeart(hearts: number | null | undefined, credits: number | null | undefined): {can: boolean; reason: "full" | "credits" | null} {
-    const now = clampHearts(hearts);
-    if (now >= DEBATE_MAX_HEARTS) return {can: false, reason: "full"};
+/** Healing is any time below full, a heart at a time. */
+export function canHealHeart(hearts: number | null | undefined, credits: number | null | undefined, max: number = DEBATE_MAX_HEARTS): {can: boolean; reason: "full" | "credits" | null} {
+    const now = clampHearts(hearts, max);
+    if (now >= max) return {can: false, reason: "full"};
     if (typeof credits === "number" && credits < HEART_HEAL_CREDITS) return {can: false, reason: "credits"};
     return {can: true, reason: null};
 }

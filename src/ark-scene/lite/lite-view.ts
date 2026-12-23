@@ -13,6 +13,7 @@
  * read's @handle, while the server names founders), never a Voyager label or a display name.
  */
 
+import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -695,8 +696,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     function heartsRow(count: number): HTMLElement {
         const row = el("span", "arkl-hearts");
         row.setAttribute("role", "img");
-        row.setAttribute("aria-label", fillArkWords(str(sub(words, "hearts").label, "{n} of 3 hearts"), {n: String(count)}));
-        for (let i = 0; i < 3; i++) row.appendChild(el("span", i < count ? undefined : "off", "♥"));
+        row.setAttribute("aria-label", heartsAria(str(sub(words, "hearts").label, "{n} of {max} hearts"), count, knownHeartNumbers().max));
+        for (let i = 0; i < Math.max(knownHeartNumbers().max ?? 3, count); i++) row.appendChild(el("span", i < count ? undefined : "off", "♥"));
         return row;
     }
 
