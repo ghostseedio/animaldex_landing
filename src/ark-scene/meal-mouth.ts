@@ -182,3 +182,9 @@ export function reachPitch(at: (pitch: number) => number, y: number, down: numbe
     }
     return Math.min(Math.max(p1, lo), hi);
 }
+
+/** A dead catch held off the ground by its eater (in its mouth, or carried in its feet): nothing sets it down (the seat's rule). */
+export function caughtUp(act: {dead?: boolean; atMouth?: {k: number}; x: number; z: number; base: number} | null | undefined, ground: (x: number, z: number) => number): boolean {
+    if (!act?.dead) return false;
+    return (act.atMouth?.k ?? 0) > 0 || act.base > Math.max(ground(act.x, act.z), 0) + 0.3;
+}

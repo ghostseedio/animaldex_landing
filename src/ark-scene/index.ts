@@ -488,7 +488,7 @@ import {DRAG_ROLL_TURNS, FEED_REACH, groundedCarcass, limpSide, practiceCarcass,
 import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/ark-scene/fmove-pick";
 import {arkActClipsOn, createArkActClips, type ArkActClips} from "@/ark-scene/act-clips";
 import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
-import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {caughtUp, heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
 import {SpeechScene} from "@/ark-scene/speech-scene";
@@ -7921,7 +7921,9 @@ const walkOf = (slug: string): number => {
                 const turn = act.atMouth.turn;
                 const along = Math.atan2(mouth.fx, mouth.fz) + turn;
                 const pitch = -Math.asin(Math.min(Math.max(mouth.fy, -1), 1)) * Math.cos(turn);
-                return {x: held.x, z: held.z, base: held.y - half, yaw: act.yaw + Math.atan2(Math.sin(along - act.yaw), Math.cos(along - act.yaw)) * k, pitch: act.pitch + (pitch - act.pitch) * k, roll: (act.roll + lying) * (1 - k), afloat: true};
+                // (DEATH-FILM: a dead one that is no swimmer hangs belly up from the bill; upright, it sat on the heron's bill as on a perch.)
+                const limp = act.dead && entry.sched?.profile.move !== "swim" ? Math.PI * k : 0;
+                return {x: held.x, z: held.z, base: held.y - half, yaw: act.yaw + Math.atan2(Math.sin(along - act.yaw), Math.cos(along - act.yaw)) * k, pitch: act.pitch + (pitch - act.pitch) * k, roll: (act.roll + lying) * (1 - k) + limp, afloat: true};
             }
             return {x: act.x, z: act.z, base: act.base, yaw: act.yaw, pitch: act.pitch, roll: act.roll + lying, afloat: Boolean(act.raised) || act.base < -0.02 || act.base > Math.max(heightAt(act.x, act.z), 0) + 0.3};
         }
@@ -11258,7 +11260,9 @@ const walkOf = (slug: string): number => {
                 const steeredAt = entry.steered ? puppetFor(entry.animal.id)?.at() ?? null : null;
                 // (MATING ACTS: one raised onto its mate by its act (`ActPose.raised`) is drawn where its act has it, as the
                 // steered one off the ground is: its seat kept it on the ground, a sparrow drawn inside his mate.)
-                const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water))) || Boolean(entry.act?.raised);
+                // (DEATH-FILM, 2026-12-23: and a catch held up in its eater's mouth or feet (`caughtUp`): its seat put it down on
+                // the ground, so a heron swallowed with its bill empty and the kingfisher stood at its feet, shrinking.)
+                const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water))) || Boolean(entry.act?.raised) || caughtUp(entry.act, heightAt);
                 if (steeredOff) entry.seat = undefined;
                 const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
                 // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
