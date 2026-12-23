@@ -558,8 +558,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 // (For measuring: when a new order was first drawn.)
                 if (doing && doing.id !== was) performance.mark?.("ark:lite-act");
                 if (doing) turned = doing.turn;
-                // (Its rise, never out of the picture: at most 0.6 of its own height here, the leap still in proportion.)
-                actor.position.y += doing ? Math.min(doing.up / metres, tall * 0.6) : 0;
+                // (Its rise, never out of the picture: at most 0.35 of its own height here, clear of its name, the leap still in proportion.)
+                actor.position.y += doing ? Math.min(doing.up / metres, tall * 0.35) : 0;
                 actor.rotation.set(doing?.lean.pitch ?? 0, heading0 + turned, doing?.lean.roll ?? 0, "YXZ");
             }
             sun.position.set(actor.position.x - reach * 1.2, actor.position.y + reach * 3, actor.position.z + reach * 1.4);
