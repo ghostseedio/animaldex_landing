@@ -359,7 +359,9 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         end();
         return end;
     }
-    const awake = awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
+    // (Under orders it is up and on its feet whatever the hour says, as a steered one is in the 3D Ark: a calm standing
+    // idle, the act, the idle again. A sleeping one is refused its order before this ever draws.)
+    const awake = Boolean(options.act) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
     const metres = Math.max(displayLength(animal), 0.02);
     const base = options.modelBase.replace(/\/+$/, "");
     const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake ? "clips" : "lying");
@@ -556,7 +558,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 // (For measuring: when a new order was first drawn.)
                 if (doing && doing.id !== was) performance.mark?.("ark:lite-act");
                 if (doing) turned = doing.turn;
-                actor.position.y += doing ? doing.up / metres : 0;
+                // (Its rise, never out of the picture: at most 0.6 of its own height here, the leap still in proportion.)
+                actor.position.y += doing ? Math.min(doing.up / metres, tall * 0.6) : 0;
                 actor.rotation.set(doing?.lean.pitch ?? 0, heading0 + turned, doing?.lean.roll ?? 0, "YXZ");
             }
             sun.position.set(actor.position.x - reach * 1.2, actor.position.y + reach * 3, actor.position.z + reach * 1.4);

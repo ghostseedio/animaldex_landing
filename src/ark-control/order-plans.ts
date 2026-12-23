@@ -878,7 +878,12 @@ export type OrderHead = {yaw: number; pitch: number; weight: number; camera?: bo
  * What a viewer draws on the body for an order beat: its roll (rad, + its right side down), pitch (rad, + nose down),
  * a drawn sway to its side (body lengths, + its left), and its head's look (null: its own).
  */
-export type OrderLean = {roll: number; pitch: number; side: number; head: OrderHead | null};
+/** `settle`: ordered to sleep, it takes its sleep posture though it is awake to the hour (`sleep.ts`). */
+export type OrderLean = {roll: number; pitch: number; side: number; head: OrderHead | null; settle?: "sleep"};
+
+/** A look out, where it stands: its head sweeps from side to side (rad, and seconds a sweep there and back). */
+export const LOOK_OUT_YAW = 1;
+export const LOOK_OUT_SWEEP_S = 3.2;
 
 const STILL: OrderLean = Object.freeze({roll: 0, pitch: 0, side: 0, head: null}) as OrderLean;
 const bump = (t: number) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t));
@@ -901,9 +906,11 @@ export const SPIN_HEAD = 0.5;
  * - bored: head away further than the body; wander_off: head low;
  * - alert: head snaps up (in ~0.15 s), nose up; alarm_call, look: head up.
  */
-export function orderLeanAt(w: Pick<OrderWire, "beat" | "s" | "n"> & {id?: string}, age: number): OrderLean {
+export function orderLeanAt(w: Pick<OrderWire, "beat" | "s" | "n"> & {id?: string; act?: string}, age: number): OrderLean {
     if (age < 0) return STILL;
     const id = w.id ?? "";
+    if (w.beat === "acts" && w.act === "look_out") return lean(0, 0, {yaw: orderSide(id) * LOOK_OUT_YAW * Math.sin((age / LOOK_OUT_SWEEP_S) * 2 * Math.PI), pitch: 0.12 * ease(age / 0.4), weight: ease(age / 0.4)});
+    if (w.beat === "acts" && w.act === "sleep") return {...STILL, settle: "sleep"};
     switch (w.beat) {
         case "spin": {
             const dir = spinDir(id);
