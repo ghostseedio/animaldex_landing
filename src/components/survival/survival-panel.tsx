@@ -220,7 +220,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 </div>
             </div>
 
-            {chance || days || card.danger ? (
+            {chance || days || card.danger || card.lastEvent ? (
                 <div className={pad}>
                     {chance ? (
                         <>
@@ -229,11 +229,10 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                         </>
                     ) : null}
                     {days ? <p className="mt-2 text-sm text-white/85" data-testid="survival-days">{days}</p> : null}
+                    {card.lastEvent ? <LastEvent event={card.lastEvent} words={words} /> : null}
                     {card.danger ? <p data-testid="survival-danger" className="mt-1 text-sm font-semibold text-white">⚠ {fill(card.danger.near ? words.near : words.far, {animal: card.danger.name})}</p> : null}
                 </div>
             ) : null}
-
-            {card.lastEvent ? <LastEvent event={card.lastEvent} words={words} pad={pad} /> : null}
 
             {!compact && animalId ? <Link href={`/ark?focus=${encodeURIComponent(animalId)}&follow=1`} data-testid="survival-show" className={PRIMARY}>{words.boarding.show}</Link> : null}
 
@@ -304,17 +303,18 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     );
 }
 
-/** The last thing that happened to it, and what saved it; an escape or a catch opens its moment. */
-function LastEvent({event, words, pad}: {event: NonNullable<SurvivalCard["lastEvent"]>; words: SurvivalWords; pad: string}) {
+/** The last thing that happened to it, and what saved it, in one line; it opens that moment when there is one. */
+function LastEvent({event, words}: {event: NonNullable<SurvivalCard["lastEvent"]>; words: SurvivalWords}) {
     const line = (
         <>
-            <span className="block text-base font-bold">{fill(words.events[event.kind], {animal: event.other})}</span>
-            {event.saved ? <span className="block text-sm font-semibold text-primary-300">{words.savedBy[event.saved]}</span> : null}
+            {fill(words.events[event.kind], {animal: event.other})}
+            {event.saved ? <span className="text-primary-300"> · {words.savedBy[event.saved]}</span> : null}
         </>
     );
-    return event.replayId && (event.kind === "escaped" || event.kind === "caught")
-        ? <Link href={survivalReplayHref(event.replayId, event.at)} className={`${pad} block ${FOCUS}`} data-testid="survival-event">{line}</Link>
-        : <p className={pad} data-testid="survival-event">{line}</p>;
+    const look = "mt-1.5 block text-sm font-semibold";
+    return event.replayId
+        ? <Link href={survivalReplayHref(event.replayId, event.at)} className={`${look} underline underline-offset-4 ${FOCUS}`} data-testid="survival-event">{line}</Link>
+        : <p className={look} data-testid="survival-event">{line}</p>;
 }
 
 function Boarding({card, words, since, shell, pad, name, slug, compact, onClose}: {card: SurvivalCard; words: SurvivalWords; since: string | null; shell: string; pad: string; name: string; slug: string | null; compact: boolean; onClose: (() => void) | null}) {
