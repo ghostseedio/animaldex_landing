@@ -61,7 +61,7 @@ export function turnsOnClip(w: TurnWatch, rig: LocoRig, input: LocoInput, settle
 // MARK: The driver
 
 export type TurnState = {
-    /** Its rig with only the legs it stands on (set as it starts). */
+    /** Its rig with only the legs it stands on now (a paw the clip puts down joins them, one it lifts leaves them). */
     rig: LocoRig | null;
     legs: LocoLeg[];
     feet: LeggedState | null;
@@ -86,12 +86,20 @@ function soleNow(rig: LocoRig, leg: LocoLeg, world: Matrix4[], out: Vector3): Ve
     return out.set(leg.contact[0], leg.contact[1], leg.contact[2]).applyMatrix4(m.copy(rig.bones[leg.foot].restWorld).invert()).applyMatrix4(world[leg.foot]);
 }
 
-/** The legs the pose stands on: their soles near its lowest (a raised paw, an upright animal's hands are not). */
-function standingRig(rig: LocoRig, world: Matrix4[]): LocoRig {
-    const soles = rig.legs.map((leg) => soleNow(rig, leg, world, new Vector3()).y);
+/**
+ * The legs the pose stands on: their soles near its lowest (a raised paw, an upright animal's hands are not). One it stands
+ * on (`before`) is let go a little higher than one is taken up, so none flickers.
+ */
+function standingLegs(rig: LocoRig, world: Matrix4[], before: readonly LocoLeg[]): LocoLeg[] {
+    const soles = rig.legs.map((leg) => soleNow(rig, leg, world, v).y);
     const low = Math.min(...soles);
-    const stand = rig.legs.filter((_, i) => soles[i] - low < 0.25 * rig.legHeight);
-    const legs = stand.length >= 2 ? stand : rig.legs;
+    const stand = rig.legs.filter((leg, i) => soles[i] - low < (before.includes(leg) ? 0.3 : 0.12) * rig.legHeight);
+    return stand.length >= 2 ? stand : rig.legs;
+}
+
+/** Its rig standing on those legs alone, as high as the pose stands. */
+function standingRig(rig: LocoRig, world: Matrix4[], legs: LocoLeg[]): LocoRig {
+    const soles = rig.legs.map((leg) => soleNow(rig, leg, world, new Vector3()).y);
     const height = legs.reduce((sum, leg) => sum + Math.max(v.setFromMatrixPosition(world[leg.upper]).y - soles[rig.legs.indexOf(leg)], 0), 0) / legs.length;
     return {...rig, legs, legHeight: height, gaitLength: height};
 }
@@ -114,10 +122,33 @@ export const turnDriver: LocoDriver = {
 };
 
 export function poseTurn(rig: LocoRig, drawn: LocoInput, world: Matrix4[], s: TurnState): GaitState | null {
-    if (!s.rig || !s.feet) {
-        s.rig = standingRig(rig, world);
-        s.legs = s.rig.legs;
+    const legs = standingLegs(rig, world, s.legs);
+    if (!s.rig || !s.feet || legs.length !== s.legs.length || legs.some((leg, i) => leg !== s.legs[i])) {
+        const was = s.feet && s.feet.started ? {feet: s.feet, legs: s.legs} : null;
+        s.rig = standingRig(rig, world, legs);
+        s.legs = legs;
         s.feet = initState(s.rig);
+        if (was) {
+            // (The feet it has down stay where they are; one just come down starts where the pose has it.)
+            const e = drawn.instance;
+            const {feet, ladder, offsets, poles, reachMiss, feetOut, ...body} = was.feet;
+            Object.assign(s.feet, body);
+            legs.forEach((leg, i) => {
+                const k = was.legs.indexOf(leg);
+                if (k >= 0) {
+                    s.feet!.feet[i] = feet[k];
+                    s.feet!.offsets[i] = offsets[k];
+                    return;
+                }
+                const f = s.feet!.feet[i];
+                soleNow(rig, leg, world, f.at).applyMatrix4(e);
+                f.at.x += s.hold.ox;
+                f.at.z += s.hold.oz;
+                f.ground = drawn.ground(f.at.x, f.at.z).height;
+                f.at.y = f.ground;
+                f.yaw = f.liftYaw = drawn.yaw;
+            });
+        }
         s.poles = s.legs.map((leg) => new Vector3(...restPole(rig, leg)));
         s.contacts = s.legs.map((leg) => soleNow(rig, leg, world, new Vector3()));
         s.pivot = {x: s.contacts.reduce((a, c) => a + c.x, 0) / s.legs.length, z: s.contacts.reduce((a, c) => a + c.z, 0) / s.legs.length};

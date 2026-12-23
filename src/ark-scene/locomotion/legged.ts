@@ -392,7 +392,9 @@ export function stepFeet(rig: LocoRig, input: LocoInput, s: LeggedState, how: Fe
         // Turning on the spot: shorter steps, and as many as keep a planted foot from being twisted under the body (feet
         // near the middle, a hen's, hardly travel: by distance alone they would turn a third of the way round on the spot).
         const twistHz = (turning * Math.abs(s.turn) * s.duty) / STANCE_TWIST;
-        s.cadence = Math.min(Math.max(st.cadence / (1 - (1 - TURN_STRIDE) * turning), twistHz), Math.max(MAX_CADENCE, st.cadence));
+        // (Never so many that a swing falls between two frames: the foot would seem to jump. `strideFor` allows two; a turn, 2.5.)
+        const fastest = Math.min(MAX_CADENCE, (1 - s.duty) * 24);
+        s.cadence = Math.min(Math.max(st.cadence / (1 - (1 - TURN_STRIDE) * turning), twistHz), fastest + Math.max(st.cadence - fastest, 0) * (1 - turning));
         s.stride = s.cadence > 1e-6 ? legSpeed / s.cadence : st.stride;
         s.phase += s.cadence * dt;
         // Footfall offsets ease to the new gait's (the shortest way round the cycle), over about a third of a second.
@@ -413,12 +415,18 @@ export function stepFeet(rig: LocoRig, input: LocoInput, s: LeggedState, how: Fe
         const leg = rig.legs[i];
         const home = nStand(rig, i, input, how.contacts, tmpV2);
         if (s.moving && !f.free) {
-            const u = frac(s.phase + s.offsets[i]);
+            let u = frac(s.phase + s.offsets[i]);
+            // Turning on the spot, a foot the body has turned past its leg's reach is lifted now, not dragged to its beat (one out of reach from the start keeps its beat).
+            if (turning > 0.7 && f.planted && u > 0.5 * s.duty && u < s.duty && s.reachMiss[i] > 0.03 * hipM) {
+                s.offsets[i] = frac(s.offsets[i] + s.duty - u + 1e-3);
+                u = frac(s.phase + s.offsets[i]);
+            }
             const stance = u < s.duty;
             // Its step count (one a cycle, counted at lift-off): a whole swing passed between two frames (a fast,
-            // small animal) still steps, landing where that swing would have.
+            // small animal) still steps, landing where that swing would have. (On the spot, only if a swing is that short: a
+            // foot lifted early has moved its beat.)
             const lifts = Math.floor(s.phase + s.offsets[i] - s.duty);
-            if (f.planted && stance && lifts > f.lifts && f.lifts > -1e9) {
+            if (f.planted && stance && lifts > f.lifts && f.lifts > -1e9 && (turning <= 0.7 || s.cadence * dt > 0.8 * (1 - s.duty))) {
                 const cycle = s.cadence > 1e-6 ? 1 / s.cadence : 0;
                 const home2 = nStand(rig, i, input, how.contacts, tmpV2);
                 f.at.set(home2.x + hipVel[i].x * (s.duty * cycle) / 2, f.at.y, home2.z + hipVel[i].z * (s.duty * cycle) / 2);

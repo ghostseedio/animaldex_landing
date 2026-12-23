@@ -9,7 +9,7 @@
  *   display | none) turned into a short list of steps, each a stick the planner holds:
  *   - `walk` to a goal (the intents' goals: water, den, cover, high ground, open ground, its group; `me` and the town's
  *     edge have no goal the room knows: none);
- *   - `spin` turns on the spot no quicker than its legs step it round (`SPIN_STEP_RATE`: a dog a turn in ~1.7 s, a zebra
+ *   - `spin` turns on the spot no quicker than its legs step it round (`SPIN_STEP_RATE`: a dog a turn in ~1.8 s, a zebra
  *     in ~2.7 s; without legs its kind's full turn rate), counted from the server's accepted poses;
  *   - `jump` its kind's standing jump (`jump.ts`), counted by its landings;
  *   - `hold` stands where it is while every viewer plays the beat's clips (`orderClipsAt`), for a catalog act its steps
@@ -210,10 +210,12 @@ export const SPIN_TURN_S = 1.0;
  * A spin on legs goes no quicker than they step it round (the owner, 12-23: "use their legs, not glide-turn"): this over
  * the square root of its length (rad/s, m). Its feet then go round at a brisk walk whatever its size, by dynamic
  * similarity (Alexander & Jayes 1983: animals of any size move alike at the same v²/gh; a foot about 0.35 of its length
- * from its middle, a hip about 0.4 of its length up: a Froude number near 0.36, a walk's being under 0.5). A cat turns in
- * ~1.3 s, a dog ~1.7, a zebra ~2.7, an elephant ~4.2. Shaped from that, not measured on turning animals.
+ * from its middle, a hip about 0.4 of its length up: a Froude number near 0.36, a walk's being under 0.5). A zebra turns in
+ * ~2.7 s, an elephant in ~4.2; nothing on legs quicker than `SPIN_LEGS_TURN_S`, where a small one's steps are a blur (a cat's,
+ * a hen's). Shaped from that, not measured on turning animals.
  */
 export const SPIN_STEP_RATE = 3.4;
+export const SPIN_LEGS_TURN_S = 1.8;
 /** The stick a spin holds: just over the mover's "moving" bar, so it turns at its gait clip almost in place. */
 export const SPIN_AMOUNT = 0.06;
 /** A spin's own speed over the ground at least (m/s): its walk clip plays (the scene's "moving" bar is 0.05). */
@@ -445,7 +447,7 @@ export function orderSide(orderId: string): 1 | -1 {
  */
 export function spinRate(turnRate: number, length?: number): number {
     const rate = Math.min(turnRate, (2 * Math.PI) / SPIN_TURN_S);
-    return length === undefined ? rate : Math.min(rate, SPIN_STEP_RATE / Math.sqrt(Math.max(length, 0.01)));
+    return length === undefined ? rate : Math.min(rate, (2 * Math.PI) / SPIN_LEGS_TURN_S, SPIN_STEP_RATE / Math.sqrt(Math.max(length, 0.01)));
 }
 
 const spinRateOf = (a: Abilities): number => spinRate(a.turnRate, stepsRound(a) ? a.D : undefined);
