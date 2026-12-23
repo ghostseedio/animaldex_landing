@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
+import {hostCover} from "@/ark-scene/runtime/camera";
 
 const html = readFileSync("public/ark/embed.html", "utf8");
 const BOTTOM = /env\(safe-area-inset-bottom, 0px\)\s*\+\s*var\(--ark-inset-bottom, 0px\)/;
@@ -49,4 +50,25 @@ test("embed: the foot overlays (the log, the reset button) keep clear of the hom
     assert.ok(/bottom: RESET_BOTTOM/.test(ui));
     assert.ok(/next > 0 \? `\$\{12 \+ next\}px` : RESET_BOTTOM/.test(ui), "over a tap band the band keeps the safe area; without one the button does");
     assert.ok(/insetInlineEnd: "12px"/.test(ui), "the end side, logical");
+});
+
+test("the app's panel (ark:inset): the animal the app opened the Ark on is framed clear of it, however high it is", () => {
+    assert.equal(hostCover(0, 270, 844), 0);
+    assert.equal(hostCover(200, 270, 844), 200);
+    for (const bottom of [473, 740, 4000]) assert.ok(844 - 270 - hostCover(bottom, 270, 844) >= 100, `${bottom}`);
+    assert.ok(hostCover(4000, 9000, 300) >= 0);
+    const raise = html.match(/function raise\(id\) \{[\s\S]*?\n {2}\}/)?.[0];
+    assert.ok(raise);
+    const told = vm.runInNewContext(`var told = [], mounting = null, raisedFor = null, hostBottom = 489, scene = {setHostInset: function (b, t) { told.push([b, t]); }}; function hostTop() { return 147; } ${raise}; raise("wolf"); raise(null); told`) as unknown;
+    assert.deepEqual(JSON.parse(JSON.stringify(told)), [[489, 147], [0, 147]], "on its animal; not once another is chosen");
+    assert.ok(/function seeIt\(target, message\) \{\s*var id = message\.id \|\| null;\s*raise\(id\);/.test(html), "counted before the camera sets off");
+    assert.ok(/if \(raisedFor && animal && animal\.id !== raisedFor\) raise\(null\)/.test(html));
+    assert.ok(/if \(hostVisible && raisedFor\) \{\s*raise\(raisedFor\)/.test(html), "shown: what covers the top is measured again");
+});
+
+test("an animal held for its arrival keeps its day, so the camera lands where it is and not at its home", () => {
+    const scene = readFileSync("src/ark-scene/index.ts", "utf8");
+    const held = scene.match(/if \(entry\.held \|\| entry\.act\?\.hidden\) \{[\s\S]*?continue;/)?.[0] ?? "";
+    assert.ok(/selectedId === entry\.animal\.id \|\| followId === entry\.animal\.id/.test(held), "the chosen one alone: the rest cost nothing");
+    assert.ok(held.indexOf("stepNow(entry, kept") >= 0 && held.indexOf("stepNow(entry, kept") < held.indexOf("entry.middle = null"), "stepped, still not drawn");
 });

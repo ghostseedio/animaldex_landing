@@ -526,6 +526,7 @@
  *   {type: "ark:day", id, from, to, request?}                    an animal's day over [from, to) (epoch ms; at most a day long, at most
  *                                                                a week back, clamped): answered with ark:day below; a newer request
  *                                                                replaces one still being worked out (docs/ark/ITS-DAY-CONTRACT.md)
+ * From the host: {type: "ark:inset", bottom: px}: how far its own panel covers the page's foot, before ark:select and at each change (0: gone).
  * To the host: {type: "ark:selected", animal, founders, status}, where founders is that animal's named founders and shared story
  * from the same answer (src/lib/ark-founders.ts ArkAnimalFounders: {brought_by, bringers, story}, each founder
  * {display_name, handle, avatar_url}; null while the server's founder_names switch is off or the animal has none), so the
@@ -976,6 +977,7 @@ window.AnimalDexArkStart = function () {
         return words && words.herd && words.herd.badge ? fill(words.herd.badge, {count: number}) : number;
       },
       onSelect: function (animal) {
+        if (raisedFor && animal && animal.id !== raisedFor) raise(null);
         if (hud) hud.setSelected(animal ? animal.id : null);
         if (ui) ui.setSelected(animal || null);
         var live = scene || mounting;
@@ -1237,10 +1239,30 @@ window.AnimalDexArkStart = function () {
       .catch(function () {});
   }
 
+  // The app's own panel over the page's foot ({type: "ark:inset", bottom: px}). The animal the app opened the Ark on is framed
+  // clear of it, for as long as the panel is up on that animal; any other view is as it ever was.
+  var hostBottom = 0;
+  var raisedFor = null;
+  function hostTop() {
+    // (The safe area, the app's bar and the page's own row of chips under it.)
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:0;height:calc(46px + env(safe-area-inset-top, 0px) + var(--ark-inset-top, 0px))";
+    document.body.appendChild(probe);
+    var px = probe.getBoundingClientRect().height;
+    probe.remove();
+    return px;
+  }
+  function raise(id) {
+    raisedFor = id || null;
+    var live = scene || mounting;
+    if (live && live.setHostInset) live.setHostInset(raisedFor ? hostBottom : 0, hostTop());
+  }
+
   // A selection from the host: the animal, close up when asked, followed when asked (and its arrival acted out first
   // the first time it comes aboard): the scene's own select / follow / play, in the order src/ark-scene/see-it.ts keeps.
   function seeIt(target, message) {
     var id = message.id || null;
+    raise(id);
     var animal = null;
     if (id && shown && shown.animals) {
       for (var i = 0; i < shown.animals.length; i++) if (shown.animals[i].id === id) { animal = shown.animals[i]; break; }
@@ -1325,11 +1347,22 @@ window.AnimalDexArkStart = function () {
       if (message.type === "ark:visible") {
         var shownBefore = hostVisible;
         hostVisible = !(message.visible === false || message.value === false);
+        // (Loaded ahead there was no safe area: what covers the top is measured again now it is shown, and once it has settled.)
+        if (hostVisible && raisedFor) {
+          raise(raisedFor);
+          setTimeout(function () { if (raisedFor) raise(raisedFor); }, 400);
+        }
         // Shown again with a read missed meanwhile: the Ark as it is now, once.
         if (!shownBefore && hostVisible && lastRead && Date.now() - lastRead >= refreshMs && document.visibilityState === "visible" && !(idleMs && Date.now() - lastActive >= idleMs)) read();
       }
       if (scene && scene.receive) scene.receive(message);
       else runtimeHeld[message.type] = message;
+      return;
+    }
+    if (message.type === "ark:inset") {
+      var covers = Number(message.bottom);
+      hostBottom = covers > 0 && isFinite(covers) ? Math.min(Math.round(covers), 4000) : 0;
+      if (raisedFor) raise(raisedFor);
       return;
     }
     // (With two islands the world's handle takes the scene's messages while it mounts and passes them on once it is up.)

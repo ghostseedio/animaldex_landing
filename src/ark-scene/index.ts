@@ -177,7 +177,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
-import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
+import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, hostCover, meetDistance, singleIslandReach, viewReachPull, wildSeaMargin, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
@@ -1987,6 +1987,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** The card's own height at the foot (`setViewInset`), and that plus what the page draws over the top: the view's covered part. */
     let insetBottom = 0;
     let insetCovered = 0;
+    /** The page's own card (`setViewInset`), and the app's panel over the page while it is on (`setHostInset`): the higher one counts. */
+    let pageInset: {bottom: number; top: number | undefined} = {bottom: 0, top: 0};
+    let hostInset = {bottom: 0, top: 0};
+    /** However high the app's panel: the animal has at least this share of the view's height to itself (never a dot). */
+    const HOST_CLEAR_LEAST = 0.2;
+    const HOST_FOOT = 48;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
@@ -10046,6 +10052,10 @@ const walkOf = (slug: string): number => {
                 const drawn = drawSlug(entry);
                 const model = library.get(drawn);
                 if (entry.held || entry.act?.hidden) {
+                    // (The one the camera is on its way to: out of sight, its day goes on, so the camera lands where it is now.
+                    // Left unstepped, its place was its home's: it then came aboard somewhere else, too far off to be drawn.)
+                    const kept = entry.held && !entry.steered && (selectedId === entry.animal.id || followId === entry.animal.id) && world && entry.sched?.wired && scheduled(entry) ? entry.sched : null;
+                    if (kept) stepNow(entry, kept, !kept.trip || epochNow >= kept.trip.end || epochNow < kept.trip.start);
                     entry.middle = null;
                     continue;
                 }
@@ -13301,10 +13311,31 @@ const walkOf = (slug: string): number => {
      */
     const cardFit = (entry: Entry): number => {
         if (insetCovered <= 0 || height <= 0) return 0;
-        return fitAboveCard(entry.length, entry.drawnHeight, width / Math.max(height, 1), (height - insetCovered) / height, FOV);
+        const model = hostInset.bottom > 0 ? library.get(entry.animal.model_slug) : undefined;
+        // (Over the app's panel by its body's own height: not drawn yet, `drawnHeight` is its icon's, a metre for a robin and a deer alike.)
+        const tall = model ? model.height * (entry.length / model.bodyLength) : entry.drawnHeight;
+        return fitAboveCard(entry.length, tall, width / Math.max(height, 1), Math.max((height - insetCovered) / height, hostInset.bottom > 0 ? HOST_CLEAR_LEAST : 0), FOV);
     };
     /** The animal last framed on the ground by a selection (until the reader moves the view): refitted when a card opens. */
     let framedOnGround: string | null = null;
+    /** What covers the view now: the page's card or the app's panel, whichever reaches higher. */
+    const applyViewInset = () => {
+        const before = insetCovered;
+        // (Its feet a little clear of the panel's edge.)
+        const hosted = hostCover(hostInset.bottom > 0 ? hostInset.bottom + HOST_FOOT : 0, hostInset.top + SELECTION_BARS_ROOM, height);
+        const host = hosted > pageInset.bottom;
+        const bottomPixels = host ? hosted : pageInset.bottom;
+        const topPixels = host ? hostInset.top : pageInset.top;
+        // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
+        // is framed below it, the box clear of the page's chips.)
+        const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
+        pageTop = Math.max(0, topPixels ?? 0);
+        insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
+        // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
+        insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
+        insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
+        if (insetCovered > before + 1) refitAboveCard();
+    };
     /** A card that opened (or grew) after the flight: back out until the animal fits above it, the flight still aiming at it. */
     const refitAboveCard = () => {
         const entry = framedOnGround && selectedId === framedOnGround ? findEntry(selectedId) : null;
@@ -20103,16 +20134,16 @@ const walkOf = (slug: string): number => {
             talking.lastActive = talking.pulseAt;
         },
         setViewInset: (bottomPixels, topPixels = 0) => {
-            const before = insetCovered;
-            // (With a top given, room for the selected animal's bars box over its head counts as covered too: the animal
-            // is framed below it, the box clear of the page's chips.)
-            const top = topPixels === undefined ? 0 : Math.max(0, Math.min(topPixels + SELECTION_BARS_ROOM, height * 0.6));
-            pageTop = Math.max(0, topPixels ?? 0);
-            insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
-            // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
-            insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
-            insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
-            if (insetCovered > before + 1) refitAboveCard();
+            pageInset = {bottom: bottomPixels, top: topPixels};
+            applyViewInset();
+        },
+        setHostInset: (bottomPixels, topPixels) => {
+            const before = hostInset.bottom;
+            const topBefore = hostInset.top;
+            hostInset = {bottom: Math.max(0, bottomPixels), top: Math.max(0, topPixels)};
+            // (The top alone: the safe area is there once a page loaded ahead is shown.)
+            if (before === hostInset.bottom && Math.abs(topBefore - hostInset.top) < 1) return;
+            applyViewInset();
         },
         setViewTop: (topPixels) => {
             chromeTop = Math.max(0, topPixels);
