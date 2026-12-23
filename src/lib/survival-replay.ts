@@ -20,6 +20,7 @@ export function survivalReplayEventId(events: readonly unknown[], id: string): s
 }
 
 /** The page a death's replay opens on (web and the apps' web view). `at`: when it died, so one read finds it. */
-export function survivalReplayHref(replayId: string, at: string | null): string {
-    return `/ark/moment/${encodeURIComponent(replayId)}${at ? `?at=${encodeURIComponent(at)}` : ""}`;
+export function survivalReplayHref(replayId: string, at: string | null, days: number | null = null): string {
+    const query = [at ? `at=${encodeURIComponent(at)}` : "", days !== null ? `days=${days}` : ""].filter(Boolean).join("&");
+    return `/ark/moment/${encodeURIComponent(replayId)}${query ? `?${query}` : ""}`;
 }

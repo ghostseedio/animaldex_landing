@@ -33,7 +33,8 @@ export type SurvivalCard = {
     releaseAt: string | null;
     goWild: boolean;
     goHome: boolean;
-    revive: {credits: number; freeHearts: number} | null;
+    /** `autoAt`: when one saved heart is spent by itself (ISO), or null. */
+    revive: {credits: number; freeHearts: number; autoAt: string | null} | null;
     death: {at: string | null; cause: (typeof SURVIVAL_CAUSES)[number]; by: string | null; daysLived: number | null; replayId: string | null} | null;
 };
 
@@ -85,7 +86,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         releaseAt: text(actions.release_at, 40),
         goWild: actions.go_wild === true,
         goHome: actions.go_home === true,
-        revive: revive ? {credits: num(revive.credits) ?? 0, freeHearts: num(revive.free_hearts) ?? 0} : null,
+        revive: revive ? {credits: num(revive.credits) ?? 0, freeHearts: num(revive.free_hearts) ?? 0, autoAt: text(revive.auto_at, 40)} : null,
         death: death ? {
             at: text(death.at, 40),
             cause: one(SURVIVAL_CAUSES, death.cause) ?? "other",

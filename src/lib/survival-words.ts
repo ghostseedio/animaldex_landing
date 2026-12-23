@@ -41,7 +41,10 @@ const EN = {
     noCredits: "Not enough Credits",
     death: {eaten: "Eaten", eatenBy: "Eaten by {animal}", hunger: "Died of hunger", old_age: "Died of old age", fight: "Lost a fight", fightBy: "Lost a fight to {animal}", other: "It died"},
     watch: "Watch what happened",
+    watchAgain: "Watch again",
     useHeart: "Use a heart",
+    comesBack: "Comes back by itself tomorrow",
+    comesBackSoon: "Comes back by itself today",
     price: "{n} Credits",
     catchAnother: "Catch another",
     boarding: {
@@ -104,7 +107,10 @@ const ID: SurvivalWords = {
     noCredits: "Kredit tidak cukup",
     death: {eaten: "Dimangsa", eatenBy: "Dimangsa {animal}", hunger: "Mati kelaparan", old_age: "Mati karena tua", fight: "Kalah bertarung", fightBy: "Kalah bertarung dengan {animal}", other: "Ia mati"},
     watch: "Lihat yang terjadi",
+    watchAgain: "Tonton lagi",
     useHeart: "Pakai satu hati",
+    comesBack: "Kembali sendiri besok",
+    comesBackSoon: "Kembali sendiri hari ini",
     price: "{n} Kredit",
     catchAnother: "Tangkap lagi",
     boarding: {
@@ -130,3 +136,6 @@ const ID: SurvivalWords = {
 export function survivalWords(locale: string | null | undefined): SurvivalWords {
     return /^(id|in)([-_]|$)/i.test(locale ?? "") ? ID : EN;
 }
+
+/** `{name}` in a line, filled. */
+export const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));

@@ -14,7 +14,7 @@ import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone,
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {survivalReplayHref} from "@/lib/survival-replay";
-import {survivalWords, type SurvivalWords} from "@/lib/survival-words";
+import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
 
 export type SurvivalPanelProps = {
     card: SurvivalCard;
@@ -38,7 +38,6 @@ export type SurvivalPanelProps = {
     economy?: boolean;
 };
 
-const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300";
 const BAND = `flex min-h-14 w-full items-center justify-center gap-2 px-5 text-base font-black transition-colors disabled:opacity-50 ${FOCUS}`;
 const PRIMARY = `${BAND} bg-primary-400 text-black hover:bg-primary-300`;
@@ -178,13 +177,17 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     <p className="mt-1 text-base font-semibold">{cause}</p>
                     {death?.daysLived != null ? <p className="mt-0.5 text-sm text-white/60">{fill(words.daysLived, {n: death.daysLived})}</p> : null}
                 </div>
-                {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
+                {death?.replayId ? <Link href={survivalReplayHref(death.replayId, death.at, death.daysLived)} className={`${BAND} bg-white text-black`} data-testid="survival-replay">{words.watch}</Link> : null}
                 {revive ? (
                     <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run("heart")} data-testid="survival-revive">
                         {words.useHeart} · {revive.freeHearts > 0 ? words.free : fill(words.price, {n: revive.credits})}
                     </button>
                 ) : null}
-                <Link href="/app/capture" className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
+                {revive?.autoAt ? <p className={`${pad} text-center text-sm text-white/70`} data-testid="survival-auto">{new Date(revive.autoAt).toDateString() === new Date().toDateString() ? words.comesBackSoon : words.comesBack}</p> : null}
+                {/* "Catch another" says no to the saved heart first, so it is not spent by itself; the camera opens either way. */}
+                <Link href="/app/capture" onClick={() => {
+                    if (revive?.autoAt) void fetch("/api/survival/let-go", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({captureId})}).catch(() => undefined);
+                }} className={SECOND} data-testid="survival-catch-another">{words.catchAnother}</Link>
                 {problemLine}
             </section>
         );
