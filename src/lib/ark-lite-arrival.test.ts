@@ -122,7 +122,9 @@ test("a slow phone: a model still coming is waited for, its place quiet meanwhil
     const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
     // The quiet stage only for one known to have a body and a way to move, and it says nothing to the host.
     assert.match(stage, /listed && moves && performance\.now\(\) - shownAt > LITE_STAGE_CALM/);
-    assert.match(stage, /if \(rigs\.available\(slug\)\) moves = true;\s*else end\(\);/);
+    // Known to have none, or the list itself did not come: not waited for either way (only the first is final).
+    assert.match(stage, /if \(rigs\.available\(slug\)\) moves = true;\s*(?:\/\/[^\n]*\s*)?else if \(index\) refuse\(\);\s*else end\(\);/);
+    assert.match(stage, /const refuse = \(\) => \{\s*if \(!disposed\) options\.refused\?\.\(\);\s*end\(\);/);
     assert.match(stage, /throw new Error\("no model"\)/);
     assert.match(stage, /\(\) => end\(\)\s*\);/);
     const calm = stage.slice(stage.indexOf("const showCalm"), stage.indexOf("shut = () =>"));

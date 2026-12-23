@@ -14,6 +14,7 @@
  */
 
 import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
+import {meetRetryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkFounders} from "@/lib/ark-founders";
@@ -106,7 +107,7 @@ export type ArkLiteHandle = {
      * Lane ARRIVAL-SCENE: a person's new animal comes in on a small stage at the top (`arrival-stage.ts`), when it can be
      * drawn soon enough; else nothing changes. `visible`: the host shows the page now; `told`: it has started, or it will not play.
      */
-    arrive: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; told: (state: "started" | "none") => void}) => void;
+    arrive: (ask: {animal: ArkAnimal; name: string | null; modelBase: string; reducedMotion: boolean; visible: () => boolean; covered?: () => number; meet?: boolean; told: (state: "started" | "none") => void}) => void;
     dispose: () => void;
 };
 
@@ -976,21 +977,31 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 };
             }, () => undefined);
         },
-        arrive: ({animal, name, modelBase, reducedMotion, visible, covered, told}) => {
+        arrive: ({animal, name, modelBase, reducedMotion, visible, covered, meet, told}) => {
             clearStage();
+            // (Not surely the one in the photo: the app keeps the photo.)
+            if (meet && !meetsAsItself(animal)) {
+                told("none");
+                return;
+            }
             const ask = stageAsk;
-            void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage}) => {
+            const mount = (go: number) => void import("@/ark-scene/lite/arrival-stage").then(({mountLiteStage, meetPlace}) => {
                 if (disposed || ask !== stageAsk) {
                     told("none");
                     return;
                 }
+                let refused = false;
                 endStage = mountLiteStage({
+                    refused: () => {
+                        refused = true;
+                    },
                     animal,
                     name: name || animal.name,
                     icon: isArkPlaceholderSlug(animal.model_slug) ? null : options.iconUrl(animal.model_slug) || null,
                     modelBase,
                     reducedMotion,
                     covered,
+                    meet: meet ? {place: meetPlace(animal.zone)} : undefined,
                     visible: () => shown && visible() && document.visibilityState === "visible",
                     busy: () => scroll.scrollTop > 40 || openKind !== null || root.querySelector("dialog,[role=dialog]") !== null,
                     open: (element) => {
@@ -1000,10 +1011,20 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     told: (state) => {
                         // (Closed again: not put back by the next redraw.)
                         if (state === "none" && ask === stageAsk) stage = null;
-                        told(state);
+                        // A first meeting whose model did not come (a weak connection) is tried again: the photo is still up.
+                        const again = meet && state === "none" && !refused && !disposed && ask === stageAsk ? meetRetryMs(go) : null;
+                        if (again === null) {
+                            told(state);
+                            return;
+                        }
+                        setTimeout(() => {
+                            if (disposed || ask !== stageAsk) told("none");
+                            else mount(go + 1);
+                        }, again);
                     }
                 });
             }, () => told("none"));
+            mount(0);
         },
         dispose: () => {
             disposed = true;

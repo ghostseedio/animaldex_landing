@@ -481,6 +481,7 @@
  * bundle, with ?fixture= by default): development's live feed, made-up arrivals, births, meals and deaths.
  * From the host (postMessage or window.AnimalDexArkHost):
  *   {type: "ark:snapshot", snapshot}  {type: "ark:mine", value}  {type: "ark:select", id, closeUp?, follow?, arrival?, name?}  {type: "ark:region", region}
+ *      (`meet: true` beside `arrival`, on Lite: the first meeting, over the whole screen, the app's own words over it.)
  *      "See it in the Ark" (the capture's button, iOS, Android and the web's ?focus=<animal id>&follow=1&arrival=1): `follow` keeps the camera
  *      on the animal as it goes about; `arrival` (the first time a person's animal comes aboard) acts the arrival out first, then comes close
  *      and follows (src/ark-scene/see-it.ts). Neither changes a plain select.
@@ -1317,13 +1318,18 @@ window.AnimalDexArkStart = function () {
   var liteArrives = Boolean(Ark.mountArkLite) && String(window.ARK_SCENE_SRC || "").indexOf("webgpu") < 0;
   var arrivalsAsked = false;
   // (Asked only for a host, or once an arrival is asked for.)
-  function askArrivals() {
+  function askArrivals(go) {
     if (arrivalsAsked || !Ark.arkArrivalSceneOn) return;
     arrivalsAsked = true;
     Ark.arkArrivalSceneOn().then(function (on) {
-      if (!on) return;
+      if (!on) {
+        // (No, or no answer on a weak connection: asked a few times more, further and further apart.)
+        var next = (go || 0) + 1;
+        if (hasHost() && next < 7) setTimeout(function () { arrivalsAsked = false; askArrivals(next); }, 1500 * Math.pow(2, next));
+        return;
+      }
       arrivalsOn = true;
-      tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}});
+      tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}, meet: liteArrives});
       liteArrival();
     }, function () {});
   }
@@ -1376,6 +1382,8 @@ window.AnimalDexArkStart = function () {
       reducedMotion: motion.matches,
       visible: function () { return hostVisible; },
       covered: function () { return hostBottom; },
+      // (The first meeting, over the whole screen: `meet` of `arrival-stage.ts`.)
+      meet: Boolean(message.meet),
       told: toldArrival(message.id, "lite")
     });
   }
