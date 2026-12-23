@@ -15,7 +15,7 @@ import {isFreeRangingDomestic} from "@/lib/capture-card-chips";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 const NEON = "#A7F432";
-const CHIP = "inline-flex h-[19px] shrink-0 items-center rounded-full border border-white/[0.12] bg-white/[0.04] px-2 text-[10.5px] font-extrabold uppercase leading-none tracking-[0.02em]";
+const CHIP = "inline-flex h-[19px] shrink-0 items-center rounded-md border border-white/[0.12] bg-white/[0.04] px-2 text-[10.5px] font-extrabold uppercase leading-none tracking-[0.02em]";
 
 export default function ArkCardSetting({setting, born, words}: {setting: ArkPhotoSetting | null; born: boolean; words: ArkWords["life"]}) {
     const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export default function ArkCardSetting({setting, born, words}: {setting: ArkPhot
                     <div className="relative z-10 w-full max-w-sm border border-white/10 bg-[#1f1f1f] p-5">
                         <h3 className="text-[17px] font-semibold text-white">{heading}</h3>
                         <p className="mt-3 text-[15px] font-medium leading-6 text-white/[0.62]">{intro}</p>
-                        <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full rounded-full bg-primary-400 px-4 py-3 text-xs font-bold text-black">{w.done}</button>
+                        <button type="button" onClick={() => setOpen(false)} className="mt-5 min-h-[52px] w-full rounded-lg bg-primary-400 px-4 py-3 text-xs font-bold text-black">{w.done}</button>
                     </div>
                 </div>
             ) : null}

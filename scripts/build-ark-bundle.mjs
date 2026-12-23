@@ -68,6 +68,9 @@ const embedShims = {
         // (Some of the card's parts take Next's own Link: the same plain anchor. Next's reads `process.env` in the browser.)
         pluginBuild.onResolve({filter: /^next\/link$/}, () => ({path: path.join(root, "src/ark-scene/embed-ui/link-shim.tsx")}));
         pluginBuild.onResolve({filter: /^next\/navigation$/}, () => ({path: path.join(root, "src/ark-scene/embed-ui/navigation-shim.ts")}));
+        // A sheet drawn on the body is drawn inside the reset's reach (`portal-shim.ts`). Ours only: React's own packages keep theirs.
+        const portal = path.join(root, "src/ark-scene/embed-ui/portal-shim.ts");
+        pluginBuild.onResolve({filter: /^react-dom$/}, (args) => (args.importer.startsWith(path.join(root, "src") + path.sep) && args.importer !== portal ? {path: portal} : null));
     }
 };
 
@@ -145,12 +148,12 @@ let uiCss = "";
     const arkRules = globals.slice(globals.indexOf("@keyframes rowsIn"), globals.indexOf("/* The Ark's loading screen"));
     if (!theme.includes("--c-canvas-950") || !arkRules.includes(".ark-glass")) throw new Error("globals.css: the theme or the Ark's rules moved");
     const input = `@tailwind base;\n@tailwind components;\n@tailwind utilities;\n${theme}\n:root { --ease-spring: cubic-bezier(.2, .8, .2, 1); }\n${arkRules}\n` +
-        ":where(#ark-ui) *, :where(#ark-ui) ::before, :where(#ark-ui) ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }\n" +
-        ":where(#ark-ui) button { background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }\n" +
-        ":where(#ark-ui) a { color: inherit; text-decoration: inherit; }\n:where(#ark-ui) ul, :where(#ark-ui) ol { list-style: none; }\n" +
-        ":where(#ark-ui) img, :where(#ark-ui) svg { display: block; vertical-align: middle; } :where(#ark-ui) img { max-width: 100%; height: auto; }\n" +
-        ":where(#ark-ui) h1, :where(#ark-ui) h2, :where(#ark-ui) h3, :where(#ark-ui) p { font-size: inherit; font-weight: inherit; }\n" +
-        ":where(#ark-ui) [hidden] { display: none; }\n";
+        ":where(#ark-ui, #ark-portals) *, :where(#ark-ui, #ark-portals) ::before, :where(#ark-ui, #ark-portals) ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }\n" +
+        ":where(#ark-ui, #ark-portals) button { background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }\n" +
+        ":where(#ark-ui, #ark-portals) a { color: inherit; text-decoration: inherit; }\n:where(#ark-ui, #ark-portals) ul, :where(#ark-ui, #ark-portals) ol { list-style: none; }\n" +
+        ":where(#ark-ui, #ark-portals) img, :where(#ark-ui, #ark-portals) svg { display: block; vertical-align: middle; } :where(#ark-ui, #ark-portals) img { max-width: 100%; height: auto; }\n" +
+        ":where(#ark-ui, #ark-portals) h1, :where(#ark-ui, #ark-portals) h2, :where(#ark-ui, #ark-portals) h3, :where(#ark-ui, #ark-portals) p { font-size: inherit; font-weight: inherit; }\n" +
+        ":where(#ark-ui, #ark-portals) [hidden] { display: none; }\n";
     const require = createRequire(import.meta.url);
     const config = require(path.join(root, "tailwind.config.js"));
     const postcss = require("postcss");

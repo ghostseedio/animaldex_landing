@@ -49,11 +49,11 @@ export default function ArkOverheard({animalId, locale}: {animalId: string; loca
         <section aria-label={words.title} data-ark-overheard="" className="-mx-4 mt-2 border-y border-white/10 md:-mx-8">
             <ul className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {items.map((item) => (
-                    <li key={item.id} className={`shrink-0 snap-start [&:first-child>button]:pl-4 md:[&:first-child>button]:pl-8 ${items.length > 1 ? "w-[88%] border-r border-white/10 sm:w-auto sm:min-w-[22rem] sm:flex-1 sm:last:border-r-0" : "w-full"}`}>
+                    <li key={item.id} className={`shrink-0 snap-start [&:first-child>button]:ps-4 md:[&:first-child>button]:ps-8 ${items.length > 1 ? "w-[88%] border-r border-white/10 sm:w-auto sm:min-w-[22rem] sm:flex-1 sm:last:border-r-0" : "w-full"}`}>
                         <button
                             type="button"
                             onClick={() => setOpen({id: item.id, hear: item.voiceState === "voiced"})}
-                            className="flex w-full items-center gap-2.5 py-2 pl-3 pr-3 text-left transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
+                            className="flex min-h-[48px] w-full items-center gap-2.5 py-2 pe-3 ps-3 text-start transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
                         >
                             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                 {item.speakers.slice(0, 2).map((species, at) => (
@@ -63,8 +63,8 @@ export default function ArkOverheard({animalId, locale}: {animalId: string; loca
                                 ))}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-ink-300">{words.heard} · {arkDialogueTitle(item, words)}</span>
-                                <span lang="en" className="block truncate text-[13px] leading-snug text-ink-100">{item.firstLine}</span>
+                                <span className="line-clamp-2 text-[11px] font-bold uppercase tracking-wide text-ink-300">{words.heard} · {arkDialogueTitle(item, words)}</span>
+                                <span lang="en" dir="auto" className="line-clamp-2 text-[13px] leading-snug text-ink-100">{item.firstLine}</span>
                             </span>
                             <span className="shrink-0 text-[12.5px] font-bold text-primary-300">{item.voiceState === "text_only" ? words.readIt : words.hearIt}</span>
                         </button>

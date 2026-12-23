@@ -186,7 +186,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
     // Who is who: "Your Great Egret", "Great Egret · Sam", "another Great Egret", "a wild Great Egret", so two of one kind never read as one.
     const pair = dialogue ? arkDialogueHeading(dialogue, words) : words.title;
     const names: Partial<Record<"a" | "b", string>> = dialogue ? arkDialogueSpeakerNames(dialogue, words) : {};
-    const button = "w-full bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
+    const button = "min-h-[52px] w-full rounded-lg bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
 
     return createPortal(
         // A portal's events still climb React's tree: they stop here, so the card underneath never acts on them.
@@ -207,7 +207,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                 tabIndex={-1}
                 data-ark-dialogue={dialogue?.voiceState ?? "loading"}
                 onClick={(event) => event.stopPropagation()}
-                className="flex max-h-[88dvh] w-full flex-col border-t border-white/10 bg-canvas-950 text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:border"
+                className="flex max-h-[88dvh] w-full flex-col rounded-t-xl border-t border-white/10 bg-canvas-950 text-ink-100 outline-none sm:max-h-[80dvh] sm:max-w-[34rem] sm:rounded-b-xl sm:border"
             >
                 <header className="flex items-start gap-3 border-b border-white/10 px-4 py-3">
                     <div className="min-w-0 flex-1">
@@ -215,11 +215,10 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                         {dialogue ? (
                             <p className="mt-0.5 text-[12px] leading-snug text-ink-300">
                                 {dialogue.overheard ? words.labelOverheard : words.labelEvent}
-                                {playable && dialogue.lines.some((one) => one.backupVoice) ? <span className="ml-1.5 whitespace-nowrap text-ink-400">· {words.backupVoice}</span> : null}
                             </p>
                         ) : null}
                     </div>
-                    <button type="button" onClick={onClose} aria-label={words.close} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-ink-200 hover:text-white">
+                    <button type="button" onClick={onClose} aria-label={words.close} className="-me-2 -mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-200 hover:text-white">
                         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                 </header>
@@ -232,7 +231,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className={`text-[11px] font-bold uppercase tracking-wide ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{names[one.speaker] ?? one.species}</p>
-                                <p lang="en" className="text-[15px] leading-6">
+                                <p lang="en" dir="auto" className="text-[15px] leading-6">
                                     {index === line && status !== "done" && one.words.length
                                         ? one.words.map((token, at) => (
                                             <span key={at} data-lit={at === word ? "" : undefined} className={at === word ? "text-primary-300" : undefined}>{at ? " " : ""}{token.text}</span>
@@ -246,7 +245,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                             {failed ? (
                                 <>
                                     <span className="block">{words.loadFailed}</span>
-                                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-3 border border-white/15 px-4 py-2 font-semibold text-ink-100 hover:text-white">{words.tryAgain}</button>
+                                    <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-3 min-h-[48px] rounded-lg border border-white/15 px-4 py-2 font-semibold text-ink-100 hover:text-white">{words.tryAgain}</button>
                                 </>
                             ) : words.loading}
                         </li>
@@ -258,7 +257,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                         {dialogue.lesson ? (
                             <p className="text-[13px] leading-snug text-ink-200">
                                 <span className="font-bold text-white">{words.lesson}: </span>
-                                <span lang="en">{dialogue.lesson}</span>
+                                <span lang="en" dir="auto">{dialogue.lesson}</span>
                             </p>
                         ) : null}
                         {playable ? (
@@ -276,7 +275,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                             </>
                         ) : null}
                         {refusal ? <p role="alert" className="text-center text-[13px] text-ink-100">{refusal}</p> : null}
-                        <p className="text-center">
+                        <p className="text-center" data-ark-overheard-more="">
                             <Link href={getLocalePath(locale, "/ark/overheard")} className="text-[12.5px] font-semibold text-ink-300 underline-offset-4 hover:text-white hover:underline">{words.more}</Link>
                         </p>
                     </footer>

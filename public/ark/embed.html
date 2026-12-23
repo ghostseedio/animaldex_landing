@@ -22,6 +22,8 @@
   /* The web Ark's own panel and card (lane ARK-SIMPLE: ark-ui.js, /ark's components): one layer over the world; the
      sound switch is its own then, and the live log steps aside while a card is open. "Endangered now" is the app's. */
   #ark-ui { position: fixed; inset: 0; z-index: 4; pointer-events: none; color: #fffcf4; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #ark-portals { color: #fffcf4; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #ark-portals [data-ark-overheard-more] { display: none; }
   #ark-ui [data-ark-endangered-link] { display: none; }
   :root[data-ark-ui] #ark-sound { display: none; }
   :root[data-ark-card] [data-ark-live="log"] { display: none !important; }

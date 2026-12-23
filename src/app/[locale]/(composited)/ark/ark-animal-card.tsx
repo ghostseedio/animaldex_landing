@@ -86,7 +86,9 @@ export {ArkFilled, useCardFocus};
 export type ArkCardLife = {id: string; life: ArkLife | null; loading: boolean};
 
 const pill = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-sans text-sm font-bold leading-none transition-colors duration-200 [transition-timing-function:cubic-bezier(.2,.8,.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
-const iconButton = `${pill} h-10 w-10 shrink-0 border`;
+const iconButton = `${pill} h-12 w-12 shrink-0 border`;
+// (The app's one look: a button with words takes the 8 px corner; only an icon alone is round.)
+const talkShape = "!rounded-lg h-[52px] [@media(max-width:359px)]:!px-3 [@media(max-width:359px)]:[&_svg]:hidden";
 
 function capitalise(text: string): string {
     return text ? text.charAt(0).toLocaleUpperCase() + text.slice(1) : text;
@@ -268,12 +270,12 @@ function ArkCycler({cycle, words, locale, onStep, wide, small = false}: {cycle: 
     const prev = card.cyclePrev || ARK_CARD_ENGLISH.cyclePrev;
     const next = card.cycleNext || ARK_CARD_ENGLISH.cycleNext;
     const count = fillArkWords(card.cycleCount || ARK_CARD_ENGLISH.cycleCount, {n: (cycle.index + 1).toLocaleString(locale), total: cycle.count.toLocaleString(locale)});
-    const button = `flex shrink-0 items-center justify-center rounded-none border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-11 w-14" : small ? "relative h-7 w-7 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-['']" : "h-9 w-9"}`;
+    const button = `flex shrink-0 items-center justify-center rounded-lg border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-12 w-14" : small ? "relative h-10 w-10 after:absolute after:-inset-x-1 after:-inset-y-1 after:content-['']" : "h-10 w-10 relative after:absolute after:-inset-1 after:content-['']"}`;
     const chevron = (d: string) => <svg viewBox="0 0 20 20" className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
     return (
         <div role="group" aria-label={count} data-testid="ark-card-cycle" data-index={cycle.index + 1} data-count={cycle.count} className={wide ? "mt-2 flex items-center justify-between gap-2" : `flex shrink-0 items-center${small ? " ms-auto" : ""}`}>
             <button type="button" onClick={() => onStep(-1)} aria-label={prev} title={prev} data-testid="ark-card-cycle-prev" className={button}>{chevron("M12.5 4.5 7 10l5.5 5.5")}</button>
-            <span aria-live="polite" className={`whitespace-nowrap text-center font-sans text-[12.5px] font-bold tabular-nums text-ink-100 ${wide ? "flex-1" : small ? "px-1.5 text-[11.5px]" : "min-w-[3.75rem] px-2"}`}>{count}</span>
+            <span aria-live="polite" className={`whitespace-nowrap text-center font-sans text-[12.5px] font-bold tabular-nums text-ink-100 ${wide ? "flex-1" : small ? "px-1.5 text-[11.5px] [@media(max-width:359px)]:px-1" : "min-w-[3.75rem] px-2"}`}>{count}</span>
             <button type="button" onClick={() => onStep(1)} aria-label={next} title={next} data-testid="ark-card-cycle-next" className={button}>{chevron("M7.5 4.5 13 10l-5.5 5.5")}</button>
         </div>
     );
@@ -413,18 +415,18 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
         <>
                 {/* One Talk on screen: the Survival panel's own while it is in view. */}
                 {survivalTalk && !storyOpen && !dayShown ? null : talkItself && onTalkAnimal ? (
-                    <button type="button" onClick={() => onTalkAnimal(animal, false)} aria-label={talkItself} title={talkItself} data-testid="ark-card-talk-itself" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
+                    <button type="button" onClick={() => onTalkAnimal(animal, false)} aria-label={talkItself} title={talkItself} data-testid="ark-card-talk-itself" className={`${pill} ${talkShape} shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
                         <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talkItself} short={simple?.talk ?? "Talk"} /></span>
                     </button>
                 ) : placeholder ? null : onTalkAnimal ? (
                     // Its kind (the species' public chat), in the same panel on the Ark: the page is never left.
-                    <button type="button" onClick={() => onTalkAnimal(animal, !animal.mine)} aria-label={talk} title={talk} data-testid="ark-card-talk" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
+                    <button type="button" onClick={() => onTalkAnimal(animal, !animal.mine)} aria-label={talk} title={talk} data-testid="ark-card-talk" className={`${pill} ${talkShape} shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
                         <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talk} short={simple?.talk ?? "Talk"} /></span>
                     </button>
                 ) : (
-                    <Link href={`/talk/${animal.model_slug}`} aria-label={talk} title={talk} className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px]`}>
+                    <Link href={`/talk/${animal.model_slug}`} aria-label={talk} title={talk} className={`${pill} ${talkShape} shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px]`}>
                         {/* On a phone the icon and one word, Steer's size (the owner via coordinator 70, 12-05); from md "Talk to a …" when it fits. */}
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
                         <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talk} short={simple?.talk ?? "Talk"} /></span>
@@ -438,7 +440,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         onClick={onGuide}
                         aria-label={guideLabel}
                         title={guideDanger ? `${guideLabel} · ${guideWords.danger}` : guideLabel}
-                        className={`${pill} h-10 min-w-0 shrink px-3.5 text-[12.5px] font-bold md:max-w-[15rem] ${guideDanger ? "animate-pulse text-black motion-reduce:animate-none" : "border border-primary-400 text-primary-100 hover:bg-primary-400/15"}`}
+                        className={`${pill} ${talkShape} min-w-0 shrink px-3.5 text-[12.5px] font-bold md:max-w-[15rem] ${guideDanger ? "animate-pulse text-black motion-reduce:animate-none" : "border border-primary-400 text-primary-100 hover:bg-primary-400/15"}`}
                         style={guideDanger ? {backgroundColor: ARK_GUIDE_DANGER, boxShadow: `0 0 14px ${ARK_GUIDE_DANGER}99`} : undefined}
                         data-testid="ark-card-guide"
                         data-danger={guideDanger ? "" : undefined}
@@ -448,7 +450,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                 ) : null}
                 {/* More (the owner, 12-05, UI clean-up: "anything secondary collapse it"): who brought it, its number, what it
                     eats, its carers, its life so far, its log, and the follow / its day / story / share icons. */}
-                <button type="button" aria-expanded={moreOpen} onClick={() => setMoreFor(moreOpen ? null : animal.id)} aria-label={moreOpen ? moreWords.less : moreWords.more} title={moreOpen ? moreWords.less : moreWords.more} data-testid="ark-card-more-toggle" className={`${iconButton} ${moreOpen ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-100 hover:border-primary-400"}`}>
+                <button type="button" aria-expanded={moreOpen} onClick={() => setMoreFor(moreOpen ? null : animal.id)} aria-label={moreOpen ? moreWords.less : moreWords.more} title={moreOpen ? moreWords.less : moreWords.more} data-testid="ark-card-more-toggle" className={`${iconButton} [@media(max-width:359px)]:relative [@media(max-width:359px)]:!h-10 [@media(max-width:359px)]:!w-10 [@media(max-width:359px)]:after:absolute [@media(max-width:359px)]:after:-inset-1 [@media(max-width:359px)]:after:content-[''] ${moreOpen ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-100 hover:border-primary-400"}`}>
                     <svg viewBox="0 0 20 20" className={`h-4 w-4 transition-transform motion-reduce:transition-none ${moreOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
                 </button>
         </>
@@ -502,7 +504,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     );
     const lifeSoFarProps = !placeholder ? {animalId: animal.id, self: animal.name, human: arkIsHuman(animal), locale, words: words.lifeSoFar ?? null, by: byLine, now: minute * 60_000 + 59_999} : null;
     return (
-        <div ref={bandRef} onKeyDown={onKeyDown} data-testid="ark-animal-card" className="ark-card-glass rows-in pointer-events-auto absolute inset-x-0 bottom-0 border-t border-white/[0.12]" role="region" aria-labelledby={`ark-card-${animal.id}`}>
+        <div ref={bandRef} onKeyDown={onKeyDown} data-testid="ark-animal-card" className="ark-card-glass rows-in pointer-events-auto absolute inset-x-0 bottom-0 rounded-t-xl border-t border-white/[0.12]" role="region" aria-labelledby={`ark-card-${animal.id}`}>
             <div className="mx-auto w-full max-w-[86rem] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-8 md:pb-4 md:pt-3.5">
                 {/* Who: icon, name, its sex and index number, what it is doing; who brought it under. */}
                 <div className="flex items-center gap-3">
@@ -523,7 +525,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 `capture_tier_for_capture` and `challenge_health`, only for an animal that arrived with its own capture. */}
                             <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} />
                             {activity ? (
-                                <span data-testid="ark-card-now" data-activity={activityKey ?? undefined} aria-live="polite" className={`hidden min-w-0 shrink items-center gap-1.5 truncate rounded-full px-2 py-[3px] text-[11.5px] font-semibold leading-none sm:inline-flex ${asleepNow ? "bg-[#7c8cff]/15 text-[#c9d6ff]" : "bg-primary-400/[0.12] text-primary-100"}`}>
+                                <span data-testid="ark-card-now" data-activity={activityKey ?? undefined} aria-live="polite" className={`hidden min-w-0 shrink items-center gap-1.5 truncate rounded-md px-2 py-[3px] text-[11.5px] font-semibold leading-none sm:inline-flex ${asleepNow ? "bg-[#7c8cff]/15 text-[#c9d6ff]" : "bg-primary-400/[0.12] text-primary-100"}`}>
                                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300 motion-safe:animate-pulse"}`} />
                                     <span className="truncate">{capitalise(activity)}</span>
                                 </span>
@@ -534,7 +536,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                           * status (the pill beside the name is from sm up) and its Wild / Zoo / Born-on-the-Ark chip, the chip cut first
                           * when the line is short. The small "‹ 9 of 12 ›" of its kind ends a phone's action row. Who brought it is under More.
                           */}
-                        <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                        <div className="mt-0.5 flex min-w-0 items-center gap-2 [@media(max-width:359px)]:flex-wrap [@media(max-width:359px)]:gap-y-1">
                             {activity ? (
                                 <p className="flex max-w-[65%] shrink-0 items-center gap-1.5 text-[12.5px] font-semibold leading-snug text-ink-200 sm:hidden">
                                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300"}`} />
@@ -548,7 +550,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     {shownPhoto ? <Suspense fallback={null}><ArkCardPhoto key={animal.id} part="thumb" photo={shownPhoto} species={animal.name} words={words} onLoaded={() => setLoadedPhoto(animal.id)} /></Suspense> : null}
                     {cycle && stepCycle ? <div className="hidden md:flex"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} /></div> : null}
                     <div className="hidden shrink-0 items-center gap-2 md:flex">{moves}</div>
-                    <button type="button" onClick={onClose} aria-label={words.close} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:-mr-1 md:h-9 md:w-9 text-ink-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300">
+                    <button type="button" onClick={onClose} aria-label={words.close} className="-me-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full md:-me-1 md:h-9 md:w-9 text-ink-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300">
                         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                 </div>
@@ -640,7 +642,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                 ) : null}
                 {storyOpen ? <ArkLifeStory animal={animal} life={life} state={state} facts={facts} words={words} locale={locale} rest={restWords} lifeSoFar={lifeSoFarProps ? <Suspense fallback={null}><ArkLifeSoFar part="list" {...lifeSoFarProps} /></Suspense> : null} /> : null}
 
-                <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2 md:hidden">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 [@media(max-width:359px)]:gap-1 sm:gap-2 md:hidden">
                     {moves}
                     {cycle && stepCycle ? <ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} small /> : null}
                 </div>

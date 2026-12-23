@@ -403,7 +403,6 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                         <h2 className="text-[15px] font-bold leading-snug text-white">{title}</h2>
                         <p className="mt-0.5 text-[12px] leading-snug text-ink-300">
                             {view.at === "talk" && gathering?.id ? words.label : name}
-                            {playable && gathering?.lines.some((one) => one.backupVoice) ? <span className="ml-1.5 whitespace-nowrap text-ink-400">· {words.backupVoice}</span> : null}
                         </p>
                     </div>
                     <button type="button" onClick={onClose} aria-label={words.close} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-ink-200 hover:text-white">
