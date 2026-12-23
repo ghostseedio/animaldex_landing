@@ -77,11 +77,14 @@ export default function ArkMoment({eventId, at, days, language, dir, modelBase}:
             if (off) return;
             const text = arkReplayText(moment.replay, moment.words, language);
             setLine(text.headline);
-            const showCard = (why: string) => {
-                if (off || !card.current) return;
-                console.info(`[survival] moment as a card: ${why}`);
+            // The words first: something to read while the 3D Ark loads, and all there is when it can't play.
+            if (card.current) {
                 card.current.replaceChildren();
                 renderArkReplayCard(card.current, moment.replay, text, getSpeciesArtworkUrl);
+            }
+            const showCard = (why: string) => {
+                if (off) return;
+                console.info(`[survival] moment as a card: ${why}`);
                 setState("card");
             };
             if (!moment.snapshot || !survivalMomentPlays(moment.replay.kind) || !can3d() || !stage.current) return showCard("no_3d");
@@ -125,10 +128,10 @@ export default function ArkMoment({eventId, at, days, language, dir, modelBase}:
         <div dir={dir} lang={language} data-testid="ark-moment" data-state={state} className="fixed inset-0 z-[90] bg-[#0b1422] text-white">
             {/* The 3D Ark; a touch does not move its camera. */}
             <div ref={stage} data-testid="ark-moment-stage" className={`pointer-events-none absolute inset-0 ${state === "playing" || state === "ended" ? "" : "opacity-0"}`} />
-            <div className={`absolute inset-0 flex overflow-y-auto p-4 ${state === "card" ? "" : "hidden"}`}>
+            <div className={`absolute inset-0 flex overflow-y-auto p-4 ${state === "card" || state === "loading" ? "" : "hidden"}`}>
                 <div ref={card} className="m-auto w-full max-w-md" />
             </div>
-            {state === "loading" ? <span role="status" aria-label="Loading" className="absolute left-1/2 top-1/2 -ml-4 -mt-4 h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-primary-400" /> : null}
+            {state === "loading" ? <span role="status" aria-label="Loading" className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] -ml-4 h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-primary-400" /> : null}
             {state === "failed" ? <p className="absolute inset-x-4 top-1/2 text-center text-sm text-white/70">{language === "id" ? "Momen ini tidak lagi tersedia." : "This moment can't be shown any more."}</p> : null}
             <div className="absolute inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)]">
                 {state === "ended" ? (

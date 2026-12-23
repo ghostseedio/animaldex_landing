@@ -11,9 +11,11 @@ import {arkChooseWorlds, arkWildIslandFor} from "@/ark-scene/islands/wild-defaul
 import {survivalMomentModelled, survivalMomentOver, survivalMomentSeen} from "@/lib/survival-moment";
 
 /** The longest the person waits for the first picture before the words-and-icons card takes over (ms). */
-const MOST_WAIT_MS = 20_000;
+const MOST_WAIT_MS = 45_000;
 /** Neighbours of the act drawn with it: enough for a living place, few enough for a phone to load. */
-const NEIGHBOURS = 40;
+const NEIGHBOURS = 12;
+/** A phone too slow to draw the shot: past this much real time (ms) the card takes over. */
+const MOST_PLAY_MS = 30_000;
 /** Frames drawn before the shot starts. */
 const WARM_FRAMES = 30;
 
@@ -114,14 +116,20 @@ export async function playArkMoment(options: {
     await draw(shot, 3);
     if (disposed) return {dispose};
     shot.settle();
-    // Clip time is counted in frames drawn (none longer than a tenth of a second), so a stall never skips the act.
+    // Clip time is counted in frames drawn (none longer than a quarter of a second), so a stall never skips the act.
     let t = 0;
     let last = performance.now();
     let first = true;
+    const start = last;
     const step = () => {
         if (disposed) return;
         const at = performance.now();
-        const dt = Math.min((at - last) / 1000, 0.1);
+        if (at - start > MOST_PLAY_MS) {
+            options.onFail("too_slow_to_play");
+            dispose();
+            return;
+        }
+        const dt = Math.min((at - last) / 1000, 0.25);
         last = at;
         t += dt;
         const view = shot.step(t, dt);
