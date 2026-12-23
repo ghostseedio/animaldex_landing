@@ -5,12 +5,18 @@
  * the place of the life rows (`children`), which stay while the card is unread.
  */
 
-import React from "react";
+import React, {useEffect} from "react";
 import SurvivalPanel from "@/components/survival/survival-panel";
+import {survivalBoarding} from "@/lib/survival";
 import {useSurvivalCard} from "@/components/survival/use-survival-card";
 
-export default function ArkSurvivalSlot({captureId, animalId, name, slug, locale, onTalk, children}: {captureId: string; animalId: string; name: string; slug: string | null; locale: string; onTalk: (() => void) | null; children: React.ReactNode}) {
+export default function ArkSurvivalSlot({captureId, animalId, name, slug, locale, onTalk, onUp, children}: {captureId: string; animalId: string; name: string; slug: string | null; locale: string; onTalk: (() => void) | null; /** Whether the panel is showing its own Talk, so the card drops its other one. */ onUp: (up: boolean) => void; children: React.ReactNode}) {
     const {card, reload} = useSurvivalCard(captureId);
+    const talks = card !== null && !survivalBoarding(card) && card.place !== "gone" && card.death === null;
+    useEffect(() => {
+        onUp(talks);
+        return () => onUp(false);
+    }, [talks, onUp]);
     if (!card) return <>{children}</>;
     return (
         <div className="max-h-[42svh] overflow-y-auto overscroll-contain md:max-h-none">

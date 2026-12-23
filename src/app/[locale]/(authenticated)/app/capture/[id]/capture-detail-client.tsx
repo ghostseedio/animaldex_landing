@@ -397,6 +397,8 @@ export default function CaptureDetailClient({
     const arkLifeKnown = Boolean(ownArkLife);
     // Survival (`survival_flow`): its card says place, hearts and the way back itself, so the older Ark rows step aside. Null when off.
     const survival = useSurvivalCard(viewer.isOwner ? capture.id : null);
+    // "What helps, Heart": the card's own hearts (their price and the healing), under the panel.
+    const [survivalHearts, setSurvivalHearts] = useState(false);
     const arkLifeWordsShell = useArkLifeWords();
     const [reveal, setReveal] = useState<CaptureReveal | null>(null);
     /** The reveal first (iOS `CaptureRevealFlowView`), then the card's reward cards. */
@@ -775,7 +777,14 @@ export default function CaptureDetailClient({
                             onTalk={() => talk()}
                             onChanged={survival.reload}
                             since={capture.createdAt}
+                            onTrial={() => setTab("bond")}
+                            onHeart={() => setSurvivalHearts(true)}
                         />
+                    ) : null}
+                    {survival.card && survivalHearts ? (
+                        <div className="px-5 pt-4">
+                            <HeartsBand captureId={capture.id} hearts={capture.challengeHealth} powerEarned={powerEarned} name={companionName} words={words} mine={myDebates} />
+                        </div>
                     ) : null}
 
                     <div className="px-5 pt-5">
@@ -1028,7 +1037,7 @@ export default function CaptureDetailClient({
                 </div>
             ) : null}
             {/* The one primary step, on a phone: a bar above the tab bar (the toolbar carries it on a desktop). */}
-            {viewer.isOwner && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
+            {viewer.isOwner && !survival.card && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
                     <div className="pointer-events-auto flex gap-2.5">
                         <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
