@@ -1993,6 +1993,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** However high the app's panel: the animal has at least this share of the view's height to itself (never a dot). */
     const HOST_CLEAR_LEAST = 0.2;
     const HOST_FOOT = 48;
+    /** How far up its height the view rests over that panel: its head clear of its bars box, its feet of the panel. */
+    const HOST_REST = 0.15;
     /**
      * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
      * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
@@ -12031,7 +12033,10 @@ const walkOf = (slug: string): number => {
         const person = heldHuman ? townHumans.out.find((h) => h.id === heldHuman) : undefined;
         const raisedPerson = Boolean(person && person.y > groundUnderTarget + 0.3 && Math.hypot(target.x - person.x, target.z - person.z) < 4);
         const aloft = diving || viewDistance < 6 || raised || raisedPerson || Boolean(looked && (looked.place.canopy || looked.place.micro || looked.air > 0.001));
-        const lift = (aloft ? Math.max(groundUnderTarget - target.y, 0) : groundUnderTarget - target.y) * 0.15;
+        // (Over the app's panel the view of a big one is further off than that, and its box is at the top already: rested on the
+        // ground, a standing wolf's ears reached into its box. A little over the ground, it stands that much lower.)
+        const rest = hostInset.bottom > 0 && !diving && !underFresh && looked?.middle && Math.hypot(target.x - looked.middle.x, target.z - looked.middle.z) < looked.length + 2 ? looked.drawnHeight * HOST_REST : 0;
+        const lift = (aloft ? Math.max(groundUnderTarget - target.y, 0) : groundUnderTarget + rest - target.y) * 0.15;
         // A golden shot may hold a view the user cannot (development only: golden-entry.ts sets it for one shot).
         const golden = process.env.NODE_ENV !== "production" ? (window as unknown as {__arkGoldenCamera?: {maxPolar?: number; free?: boolean}}).__arkGoldenCamera : undefined;
         // (Not while following: a flyer is followed up in the air.)
