@@ -1,6 +1,6 @@
 import {runWithAiFeature} from "@/lib/ai-usage-context";
 import {getFreshConnection, isOAuthPlatform} from "@/lib/social/oauth";
-import {imagePublishers, publishers, textPublishers} from "@/lib/social/publishers";
+import {imagePublishers, publishers, setYouTubeCover, textPublishers} from "@/lib/social/publishers";
 import {findAdminStoryVideo} from "@/lib/social/story-videos";
 import {findShareableContentVideoByPath} from "@/lib/content-video/share";
 import {CONTENT_VIDEO_MEDIA_KIND} from "@/lib/content-video/store";
@@ -103,7 +103,17 @@ async function shareVideo(rows: SocialPostRow[]) {
                 mode: row.mode,
                 options: row.options ?? null
             });
-            await updatePost(row.id, {status: "published", external_id: result.externalId, external_url: result.externalUrl, error: null});
+            const cover = row.options?.cover;
+            await updatePost(row.id, {
+                status: "published", external_id: result.externalId, external_url: result.externalUrl, error: null,
+                ...(cover && row.platform === "instagram" ? {options: {...row.options, ...(result.coverError ? {coverError: result.coverError} : {coverSet: true})}} : {})
+            });
+            // After the row says published, so nothing about the cover can turn it into a failed (and reposted) one.
+            if (row.platform === "youtube" && cover?.imageUrl) {
+                const problem = await setYouTubeCover(connection, result.externalId, cover.imageUrl);
+                await updatePost(row.id, {status: "published", options: {...row.options, ...(problem ? {coverError: problem} : {coverSet: true})}})
+                    .catch((error) => console.error(`[social-share] row ${row.id}: cover result not recorded`, problem, error));
+            }
         } catch (error) {
             await updatePost(row.id, {status: "failed", error: errorText(error)}).catch(() => undefined);
             // X out of API credits fails every post the same way: pause it until the admin turns it back on.
@@ -120,7 +130,17 @@ async function shareToTikTok(row: SocialPostRow, video: Buffer) {
         const filename = row.media_path.split("/").pop()?.replace(/\.[^.]+$/, "") || "animaldex";
         const {publicUrl} = await uploadVideoToZernio(video, `${filename}.mp4`);
         stage = "create";
-        snapshot = await createTikTokPostWithRetry(row, publicUrl);
+        const cover = row.options?.cover;
+        try {
+            snapshot = await createTikTokPostWithRetry(row, publicUrl);
+            if (cover) row = {...row, options: {...row.options, coverSet: true}};
+        } catch (error) {
+            // A 400 means Zernio created nothing: the same post again without the cover.
+            if (!cover || !(error instanceof ZernioError) || (error.kind !== "invalid_request" && error.kind !== "invalid_video")) throw error;
+            const coverError = `Zernio refused the cover: ${error.message.slice(0, 300)}`;
+            row = {...row, options: {...row.options, cover: undefined, coverError}};
+            snapshot = await createTikTokPostWithRetry(row, publicUrl, `${row.id}-nocover`);
+        }
     } catch (error) {
         const message = (error instanceof ZernioError ? describeZernioError(error) : errorText(error)).slice(0, 900);
         if (stage === "create" && error instanceof ZernioError && error.kind === "unavailable") {
@@ -161,7 +181,7 @@ async function draftOptions(): Promise<TikTokPostOptions> {
     return {...EMPTY_TIKTOK_OPTIONS, privacyLevel, previewConfirmed: true};
 }
 
-async function createTikTokPostWithRetry(row: SocialPostRow, videoUrl: string): Promise<ZernioPostSnapshot> {
+async function createTikTokPostWithRetry(row: SocialPostRow, videoUrl: string, requestId = row.id): Promise<ZernioPostSnapshot> {
     // A draft (TikTok Creator Inbox) has no options of its own: privacy and the
     // toggles are chosen in the TikTok app. The poster consented by sharing.
     const options = row.options?.tiktok ?? await draftOptions();
@@ -171,9 +191,10 @@ async function createTikTokPostWithRetry(row: SocialPostRow, videoUrl: string): 
         scheduledFor: row.options?.zernio?.scheduledFor ?? null,
         timezone: row.options?.zernio?.timezone ?? null,
         options,
+        cover: row.options?.cover,
         draft: row.mode === "draft",
         metadata: {source: "animaldex-admin", mediaPath: row.media_path, rowId: row.id},
-        requestId: row.id
+        requestId
     });
     try {
         return await create();
