@@ -12,10 +12,11 @@
  * written by /api/ark/moment/film. What failed twice is not tried again (state.json in the
  * work folder), and `deaths/none/<id>.json` tells the page so.
  */
+import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {filmEvent} from "./film.mjs";
-import {deathEventKind, inOrder, LAST_KINDS, lastEventOf, newestEach} from "./queue.mjs";
+import {battleMomentEvents, deathEventKind, inOrder, LAST_KINDS, lastEventOf, newestEach} from "./queue.mjs";
 import {openDeathStage} from "./stage.mjs";
 
 const BUCKET = "ark-moment-clips";
@@ -78,6 +79,24 @@ async function requests() {
     const ids = (await r.json()).map((o) => /^(\d{1,18})\.json$/.exec(o.name)?.[1]).filter(Boolean);
     return ids.length ? rows(`voyage_events?select=id,at,kind&id=in.(${ids})`) : [];
 }
+/** (BATTLE) The events of ordered battles (20270294100000; none before that migration is applied). */
+async function orderedBattles() {
+    const r = await fetch(`${base}/rest/v1/rpc/ark_battle_film_queue_v1`, {method: "POST", headers: {...auth, "Content-Type": "application/json"}, body: "{}"});
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error(`battle queue: ${r.status}`);
+    return r.json();
+}
+/** (BATTLE) A Discover battle moment takes the film of its event: the feed shows it only from then. */
+async function setClip(e) {
+    if (LOCAL || !e.momentIds) return;
+    const url = (ext) => `${base}/storage/v1/object/public/${BUCKET}/deaths/v1/${e.id}.${ext}`;
+    // (A film already up: its length is read off the file itself.)
+    const length = Number(e.seconds) > 0 ? Number(e.seconds)
+        : Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url("mp4")]));
+    const r = await fetch(`${base}/rest/v1/rpc/ark_moment_set_clip_v1`, {method: "POST", headers: {...auth, "Content-Type": "application/json"},
+        body: JSON.stringify({p_moment_ids: e.momentIds, p_video_url: url("mp4"), p_poster_url: url("jpg"), p_video_seconds: Math.min(30, Math.max(1, length))})});
+    if (!r.ok) throw new Error(`clip ${e.id}: ${r.status}`);
+}
 const filmed = async (id) => (await fetch(`${base}/storage/v1/object/public/${BUCKET}/deaths/v1/${id}.mp4`, {method: "HEAD", cache: "no-store"})).ok;
 async function put(name, file, type) {
     if (LOCAL) return;
@@ -94,14 +113,17 @@ const day = new Date().toISOString().slice(0, 10);
 
 const asked = ONLY.length ? await rows(`voyage_events?select=id,at,kind&id=in.(${ONLY})`) : await requests();
 const cards = ONLY.length ? [] : await cardEvents(await people());
+const moments = ONLY.length ? [] : battleMomentEvents(await rows(`ark_moments?select=id,happened_at,facts&kind=eq.battle&video_url=is.null&expires_at=gt.${new Date().toISOString()}&order=id`));
+const battles = ONLY.length ? [] : await orderedBattles();
 const todo = [];
-for (const e of inOrder(asked, cards)) {
+const wantsClip = new Map(moments.map((m) => [Number(m.id), m]));
+for (const e of inOrder(asked, [...cards, ...moments], battles).map((e) => ({...e, momentIds: wantsClip.get(Number(e.id))?.momentIds}))) {
     if (!ONLY.length && (state.failed[e.id] ?? 0) >= 2) continue;
-    if (!ONLY.length && await filmed(e.id)) { if (asked.some((a) => a.id === e.id) && !DRY) await answered(e.id); continue; }
+    if (!ONLY.length && await filmed(e.id)) { if (!DRY) { await setClip(e); if (asked.some((a) => a.id === e.id)) await answered(e.id); } continue; }
     todo.push(e);
 }
 const left = Math.max(CAP - (state.days[day] ?? 0), 0);
-log(`asked ${asked.length}, on cards ${cards.length}, to film ${todo.length}, left today ${left}`);
+log(`battles ${battles.length}+${moments.length}, asked ${asked.length}, on cards ${cards.length}, to film ${todo.length}, left today ${left}`);
 const now = ONLY.length ? todo : todo.slice(0, Math.min(PER_RUN, left));
 if (DRY || !now.length) {
     for (const e of todo) log("would film", e.id, e.kind, e.at);
@@ -130,6 +152,7 @@ try {
             await put(`deaths/v1/${id}.mp4`, file, "video/mp4");
             if (!LOCAL) rmSync(film.silent);
             await answered(id);
+            await setClip({...e, seconds: film.seconds});
             state.days[day] = (state.days[day] ?? 0) + 1;
             log(LOCAL ? "filmed" : "up", id, film.kind, `${film.seconds} s, filmed in ${film.took} s, ${Math.round((Date.now() - Date.parse(e.at)) / 60_000)} min after it happened`);
         } catch (error) {
