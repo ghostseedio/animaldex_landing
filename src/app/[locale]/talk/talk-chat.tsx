@@ -42,13 +42,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Before the first paint in the browser; a plain effect on the server, where there is no paint. */
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export default function TalkChat({slug, name, power, locale}: {
+export type TalkChatProps = {
     slug: string;
     name: string;
     /** Its Power, as the catalog has it: the header's second line from the first paint. */
     power: string | null;
     locale: string;
-}) {
+};
+
+export default function TalkChat({slug, name, power, locale}: TalkChatProps) {
     const router = useRouter();
     const pathname = usePathname() ?? `/talk/${slug}`;
     // The chat's words and labels come once with the layout, not with every chat page.
