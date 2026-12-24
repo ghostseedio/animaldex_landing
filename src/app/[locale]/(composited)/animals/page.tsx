@@ -27,6 +27,14 @@ import {withOgCard} from "@/lib/og/og-image";
 /** Kept in sync with buildDirectoryRequestUrl in ./species-directory. */
 const DIRECTORY_API_PATH = "/api/animals/directory";
 
+/**
+ * Starts the directory's first request once the page has painted (the first
+ * animation frame waits for the stylesheet), still well before hydration. As a
+ * preload link in the document it was fetched beside the stylesheet, and on a
+ * slow phone its 120 KB held back the page's text.
+ */
+const DIRECTORY_PRELOAD_SCRIPT = `requestAnimationFrame(function(){setTimeout(function(){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href="${DIRECTORY_API_PATH}?page=1";document.head.appendChild(l)})})`;
+
 function toSearchSuggestion(entry: SpeciesEntry): AnimalsSearchSuggestion {
     const identityKind = entry.databaseSource?.identityKind ?? null;
     return {
@@ -325,13 +333,13 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
         <section className="mx-auto flex w-full max-w-[88rem] flex-col gap-10 px-4 py-6 md:gap-14 md:px-8 md:py-8">
             {/* This page is statically rendered from the local catalog, so SpeciesDirectory
              *  always replaces the server-rendered grid with the database catalog on mount.
-             *  Preloading that first page lets the browser start the request while it is
-             *  still parsing this document, instead of after hydration. The href has to stay
+             *  Preloading that first page lets the browser start the request right after
+             *  the first paint, instead of after hydration. The href has to stay
              *  byte-identical to buildDirectoryRequestUrl(defaults, 1). A fetch preload
              *  must carry crossorigin="anonymous": fetch() runs in CORS mode, and a
              *  preload without it is a no-cors request the fetch can't reuse, so the
              *  page was fetched twice with a console warning (WEB-34). */}
-            <link rel="preload" as="fetch" href={`${DIRECTORY_API_PATH}?page=1`} crossOrigin="anonymous" />
+            <script dangerouslySetInnerHTML={{__html: DIRECTORY_PRELOAD_SCRIPT}} />
 
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 

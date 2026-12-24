@@ -51,6 +51,17 @@ test("the home page fetches its first picture ahead of the pictures lower down",
     for (const link of preloads) assert.match(link, /\{\.\.\.FETCH_FIRST\}/);
 });
 
+test("the animal list asks for its data after the first paint, once", () => {
+    const page = read("app/[locale]/(composited)/animals/page.tsx");
+    assert.doesNotMatch(page, /<link rel="preload" as="fetch"/, "a link in the document is fetched beside the stylesheet");
+    const script = /const DIRECTORY_PRELOAD_SCRIPT = `(requestAnimationFrame\([^`]*)`;/.exec(page)?.[1];
+    assert.ok(script);
+    // The page's own fetch reuses the preload only when the mode and the address are the same.
+    assert.match(script, /l\.crossOrigin="anonymous"/);
+    assert.match(script, /l\.href="\$\{DIRECTORY_API_PATH\}\?page=1"/);
+    assert.match(page, /<script dangerouslySetInnerHTML=\{\{__html: DIRECTORY_PRELOAD_SCRIPT\}\} \/>/);
+});
+
 test("a talk landing page loads the chat's code only for a reader who gets the chat", () => {
     const sw = read("app/[locale]/talk/[slug]/talk-landing-switch.tsx");
     assert.doesNotMatch(sw, /^import (?!type)[^;]*talk-chat"/m);
