@@ -1,4 +1,5 @@
 import {answerPages} from "@/data/answer-pages";
+import {type CoveragePage, coveringPage, ideaSearches} from "@/lib/blog-generator/coverage";
 import type {MaterialFile} from "@/lib/blog-generator/materials";
 import type {TopicIdea} from "@/lib/blog-generator/pipeline";
 import {listSupportArticles} from "@/lib/support-articles";
@@ -34,9 +35,9 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         "A crocodile's best move is usually waiting.", ["learn-from-animals", "talk-to-animals"], ["your-animals"])
 ];
 
-/** The next guide not yet written, in list order. */
-export function nextGuideTopic(done: ReadonlySet<string>): GuideTopic | null {
-    return GUIDE_TOPICS.find((entry) => !done.has(entry.id)) ?? null;
+/** The next guide not yet written and not already covered by one of `pages`, in list order. */
+export function nextGuideTopic(done: ReadonlySet<string>, pages: readonly CoveragePage[] = []): GuideTopic | null {
+    return GUIDE_TOPICS.find((entry) => !done.has(entry.id) && !coveringPage(ideaSearches(entry.idea), pages)) ?? null;
 }
 
 function answerPageMarkdown(slug: string) {

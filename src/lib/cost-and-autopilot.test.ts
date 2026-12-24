@@ -67,7 +67,7 @@ test("an uploaded real clip is stamped real_footage on its share row; page video
 
 // ── Decision 2: the blog ────────────────────────────────────────────────────
 
-const query = (overrides: Partial<OpportunityQuery> & {query: string}): OpportunityQuery => ({impressions: 400, clicks: 4, position: 9.5, page: "/animals/cheetah", ...overrides});
+const query = (overrides: Partial<OpportunityQuery> & {query: string}): OpportunityQuery => ({impressions: 400, clicks: 4, position: 9.5, page: null, ...overrides});
 
 test("Search Console goes first every day; one article a day", () => {
     for (let day = 0; day < 4; day += 1) assert.equal(blogLaneOrder(day)[0], SEARCH_CONSOLE_LANE);
@@ -75,19 +75,21 @@ test("Search Console goes first every day; one article a day", () => {
     const source = read("src/lib/blog-generator/auto-generate.ts");
     assert.match(source, /numberEnv\("BLOG_AUTO_PER_DAY", 1\)/);
     assert.match(source, /\[SEARCH_CONSOLE_LANE\]: writeFromSearchConsole/);
-    assert.match(source, /pickSearchConsoleTopic\(queries, await writtenTopics\("gscQuery"\)\)/);
+    assert.match(source, /pickSearchConsoleTopic\(queries, await writtenTopics\("gscQuery"\), pages\)/);
 });
 
-test("a Search Console query is written for when it has demand we can win, is not brand, not already a blog post, and passes the policy", () => {
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run"})), true);
-    assert.equal(isWritableQuery(query({query: "cheetah"})), false, "one word");
-    assert.equal(isWritableQuery(query({query: "animaldex app review"})), false, "brand");
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", impressions: 20})), false, "too few impressions");
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", position: 2})), false, "already top 3");
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", position: 48})), false, "out of reach");
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/blog/cheetah-speed"})), false, "a post already answers it");
-    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/id/blog/cheetah-speed"})), false);
-    assert.equal(isWritableQuery(query({query: "animal therapy for anxiety"})), false, "clinical");
+test("a Search Console query is written for when it has demand we can win, is not brand, has no page of ours ranking for it, and passes the policy", () => {
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run"}), []), true);
+    assert.equal(isWritableQuery(query({query: "cheetah"}), []), false, "one word");
+    assert.equal(isWritableQuery(query({query: "animaldex app review"}), []), false, "brand");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", impressions: 20}), []), false, "too few impressions");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", position: 2}), []), false, "already top 3");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", position: 48}), []), false, "out of reach");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/blog/cheetah-speed"}), []), false, "a post already ranks for it");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/animals/cheetah"}), []), false, "a species page ranks for it");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/id/tier-list/fastest-animals"}), []), false, "a list ranks for it, in another language");
+    assert.equal(isWritableQuery(query({query: "how fast can a cheetah run", page: "/id/blog/cheetah-speed"}), []), false);
+    assert.equal(isWritableQuery(query({query: "animal therapy for anxiety"}), []), false, "clinical");
 });
 
 test("the best unwritten query wins: most impressions, then the weakest click-through", () => {
@@ -97,13 +99,12 @@ test("the best unwritten query wins: most impressions, then the weakest click-th
         query({query: "how fast can a cheetah run", impressions: 900, clicks: 9}),
         query({query: "animaldex", impressions: 5000, clicks: 400})
     ];
-    assert.equal(pickSearchConsoleTopic(rows, new Set())?.query, "how fast can a cheetah run");
-    assert.equal(pickSearchConsoleTopic(rows, new Set([searchConsoleTopicId("How fast can a  cheetah run ")]))?.query, "how do bees choose a new home");
-    assert.equal(pickSearchConsoleTopic([], new Set()), null);
+    assert.equal(pickSearchConsoleTopic(rows, new Set(), [])?.query, "how fast can a cheetah run");
+    assert.equal(pickSearchConsoleTopic(rows, new Set([searchConsoleTopicId("How fast can a  cheetah run ")]), [])?.query, "how do bees choose a new home");
+    assert.equal(pickSearchConsoleTopic([], new Set(), []), null);
     const focus = searchConsoleFocus(rows[2]);
     assert.match(focus, /PROBLEM-LED SEARCH PAGE/);
     assert.match(focus, /"how fast can a cheetah run" \(900 impressions, 9 clicks, average position 9\.5/);
-    assert.match(focus, /Our page \/animals\/cheetah ranks for it now/);
 });
 
 // ── Decision 3: the AI ledger ───────────────────────────────────────────────

@@ -3,7 +3,9 @@ import {runWithAiFeature} from "@/lib/ai-usage-context";
 import {listAutomationRuns, recordAutomationRun} from "@/lib/automation-runs";
 import {loadOpportunityQueries} from "@/app/api/admin/growth/_lib/search-console";
 import {type BlogLane, blogLaneOrder, pickAutoFocus, SEARCH_CONSOLE_LANE, utcDayNumber} from "@/lib/blog-generator/auto-generate-plan";
+import {loadSiteCatalog} from "@/lib/blog-generator/catalog";
 import {isClaudeConfigured} from "@/lib/blog-generator/claude-client";
+import {type CoveragePage, coveringPage, ideaSearches} from "@/lib/blog-generator/coverage";
 import {formatCost} from "@/lib/blog-generator/cost-meter";
 import {guideMaterials, nextGuideTopic} from "@/lib/blog-generator/guide-topics";
 import {generateJobRunning, startGenerateJob, type GenerateInput, type Job} from "@/lib/blog-generator/jobs";
@@ -27,6 +29,8 @@ import {listTrendTopics, openTrendTopics, type TrendTopicRow, updateTrendTopic} 
 // - search: the next problem-led search page (SEO_TOPICS), then a product
 //   guide (guide-topics.ts);
 // and when every lane is empty, Claude picks an idea for a random focus.
+// Every lane skips a topic a page of ours already covers (coverage.ts), and so
+// does the pick Claude makes for a focus (jobs.ts).
 // Caps: BLOG_AUTO_PER_DAY and BLOG_AUTO_DAILY_BUDGET_USD (default $6). The
 // editor's draft rule still applies (below 6/10 → draft). A generation takes
 // 10–20 minutes; the run returns once it has started and logs a second row
@@ -126,36 +130,38 @@ async function writeTrendTopic(topic: TrendTopicRow, label: string) {
 }
 
 /**
- * The best open evergreen radar idea that passes the topic policy. Ideas that
- * break it are marked skipped with the reason, so they stop coming back.
+ * The best open evergreen radar idea that passes the topic policy and that no
+ * page of ours covers. The others are marked skipped with the reason, so they stop coming back.
  */
-async function bestRadarTopic(minScore: number) {
+async function bestRadarTopic(minScore: number, pages: readonly CoveragePage[]) {
     const open = await openTrendTopics().catch((): TrendTopicRow[] => []);
     for (const topic of open.filter((entry) => entry.kind === "evergreen" && entry.score >= minScore)) {
         const problems = topicPolicyProblems(topic.idea);
-        if (!problems.length) return topic;
-        await updateTrendTopic(topic.id, {status: "skipped", used_ref: `topic policy: ${problems.join("; ")}`.slice(0, 300)}).catch(() => undefined);
+        const page = coveringPage(ideaSearches(topic.idea), pages);
+        if (!problems.length && !page) return topic;
+        const reason = problems.length ? `topic policy: ${problems.join("; ")}` : `already covered: ${page?.href}`;
+        await updateTrendTopic(topic.id, {status: "skipped", used_ref: reason.slice(0, 300)}).catch(() => undefined);
     }
     return null;
 }
 
-async function writeFromRadar(): Promise<BlogAutoGenerateResult | null> {
-    const topic = await bestRadarTopic(RADAR_MIN_SCORE);
+async function writeFromRadar(pages: readonly CoveragePage[]): Promise<BlogAutoGenerateResult | null> {
+    const topic = await bestRadarTopic(RADAR_MIN_SCORE, pages);
     return topic ? writeTrendTopic(topic, "a radar idea") : null;
 }
 
-async function writeLesson(): Promise<BlogAutoGenerateResult | null> {
-    const lesson = nextLessonTopic(await writtenTopics("lessonTopic"));
+async function writeLesson(pages: readonly CoveragePage[]): Promise<BlogAutoGenerateResult | null> {
+    const lesson = nextLessonTopic(await writtenTopics("lessonTopic"), pages);
     if (!lesson) return null;
     return start({mode: "catalog", idea: lesson.idea, publish: true, depth: "standard"}, `Writing a lesson piece: “${lesson.idea.title}” (${lesson.idea.primaryKeyword})`, `lesson: ${lesson.idea.primaryKeyword}`, {lessonTopic: lesson.id});
 }
 
-async function writeSearchLed(): Promise<BlogAutoGenerateResult | null> {
+async function writeSearchLed(pages: readonly CoveragePage[]): Promise<BlogAutoGenerateResult | null> {
     if (process.env.BLOG_AUTO_SEO_TOPICS_DISABLED?.trim() !== "1") {
-        const seo = nextSeoTopic(await writtenTopics("seoTopic"));
+        const seo = nextSeoTopic(await writtenTopics("seoTopic"), pages);
         if (seo) return start({mode: "catalog", idea: seo.idea, publish: true, depth: "standard"}, `Writing a search-led article: “${seo.idea.title}” (${seo.idea.primaryKeyword})`, `seo: ${seo.idea.primaryKeyword}`, {seoTopic: seo.id});
     }
-    const guide = nextGuideTopic(await writtenTopics("guideTopic"));
+    const guide = nextGuideTopic(await writtenTopics("guideTopic"), pages);
     if (!guide) return null;
     return start(
         {mode: "catalog", idea: guide.idea, publish: true, depth: "standard", materialFiles: guideMaterials(guide)},
@@ -165,14 +171,14 @@ async function writeSearchLed(): Promise<BlogAutoGenerateResult | null> {
     );
 }
 
-/** The Search Console lane: the best query with measured demand that no post answers yet, as the focus Claude writes the topic for. */
-async function writeFromSearchConsole(): Promise<BlogAutoGenerateResult | null> {
+/** The Search Console lane: the best query with measured demand that no page of ours answers yet, as the focus Claude writes the topic for. */
+async function writeFromSearchConsole(pages: readonly CoveragePage[]): Promise<BlogAutoGenerateResult | null> {
     if (process.env.BLOG_AUTO_SEARCH_CONSOLE_DISABLED?.trim() === "1") return null;
     const queries = await loadOpportunityQueries().catch((error) => {
         console.warn("[blog-auto-generate] Search Console unavailable", error instanceof Error ? error.message : error);
         return [];
     });
-    const pick = pickSearchConsoleTopic(queries, await writtenTopics("gscQuery"));
+    const pick = pickSearchConsoleTopic(queries, await writtenTopics("gscQuery"), pages);
     if (!pick) return null;
     return start(
         {mode: "catalog", focus: searchConsoleFocus(pick), publish: true, depth: "standard"},
@@ -182,7 +188,7 @@ async function writeFromSearchConsole(): Promise<BlogAutoGenerateResult | null> 
     );
 }
 
-const LANES: Record<BlogLane | typeof SEARCH_CONSOLE_LANE, () => Promise<BlogAutoGenerateResult | null>> = {[SEARCH_CONSOLE_LANE]: writeFromSearchConsole, radar: writeFromRadar, lessons: writeLesson, search: writeSearchLed};
+const LANES: Record<BlogLane | typeof SEARCH_CONSOLE_LANE, (pages: readonly CoveragePage[]) => Promise<BlogAutoGenerateResult | null>> = {[SEARCH_CONSOLE_LANE]: writeFromSearchConsole, radar: writeFromRadar, lessons: writeLesson, search: writeSearchLed};
 
 /** Every lane empty: Claude picks the strongest idea for a random focus (an everyday idea through an animal). */
 async function writeFromFocus(): Promise<BlogAutoGenerateResult> {
@@ -193,8 +199,11 @@ async function writeFromFocus(): Promise<BlogAutoGenerateResult> {
 async function run(): Promise<BlogAutoGenerateResult> {
     const blocked = await capsProblem();
     if (blocked) return {ok: true, acted: false, summary: blocked};
+    const catalog = await loadSiteCatalog();
+    // Without our own posts a repeat cannot be told from a gap, so nothing is written.
+    if (!catalog.postsLoaded) return {ok: true, acted: false, summary: "Our published posts could not be read, so a topic cannot be checked against them"};
     for (const lane of blogLaneOrder(utcDayNumber())) {
-        const result = await LANES[lane]();
+        const result = await LANES[lane](catalog.items);
         if (result) return result;
     }
     return writeFromFocus();
