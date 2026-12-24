@@ -483,7 +483,8 @@
  * bundle, with ?fixture= by default): development's live feed, made-up arrivals, births, meals and deaths.
  * From the host (postMessage or window.AnimalDexArkHost):
  *   {type: "ark:snapshot", snapshot}  {type: "ark:mine", value}  {type: "ark:select", id, closeUp?, follow?, arrival?, name?}  {type: "ark:region", region}
- *      (`meet: true` beside `arrival`, on Lite: the first meeting, over the whole screen, the app's own words over it.)
+ *      (`meet: true` beside `arrival`, on Lite: the first meeting, over the whole screen, the app's own words over it.
+ *      `obeys: true`: an `ark:watch` of that animal keeps the meeting up, and it does what it is told right there.)
  *      "See it in the Ark" (the capture's button, iOS, Android and the web's ?focus=<animal id>&follow=1&arrival=1): `follow` keeps the camera
  *      on the animal as it goes about; `arrival` (the first time a person's animal comes aboard) acts the arrival out first, then comes close
  *      and follows (src/ark-scene/see-it.ts). Neither changes a plain select.
@@ -1333,7 +1334,7 @@ window.AnimalDexArkStart = function () {
         return;
       }
       arrivalsOn = true;
-      tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}, meet: liteArrives});
+      tell({type: "ark:can", arrival: {"3d": true, lite: liteArrives}, meet: liteArrives, obeys: liteArrives});
       liteArrival();
     }, function () {});
   }

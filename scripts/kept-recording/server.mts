@@ -102,6 +102,7 @@ const TYPES: Record<string, string> = {".html": "text/html", ".js": "application
 const pages = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === "/api/ark/voyage") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify(snapshot));
+    if (url.pathname === "/api/feature-flags") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({flags: {ark_arrival_scene: true}}));
     if (url.pathname === "/api/ark/live-config") return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({reachable: true, on: true, allowed: true}));
     // (Measurement: any snapshot animal does the act asked, the judge passed by; wild only.)
     if (url.pathname === "/force") {
