@@ -108,8 +108,9 @@ vec3 arkCoatUnpack(float p) {
 const VERTEX = `
 #ifdef ARK_PET_COAT
 vArkCoatHeight = clamp((position.y - arkCoatY.x) / max(arkCoatY.y - arkCoatY.x, 1e-4), 0.0, 1.0);
-if (arkVary.z < 0.0) {
-    float arkCoatFrac = arkVary.x - floor(arkVary.x + 0.5);
+float arkCoatFrac = arkVary.x - floor(arkVary.x + 0.5);
+// (Within 0.02 of 0: its photo's whole look, painted by pet-paint.ts.)
+if (arkVary.z < 0.0 && abs(arkCoatFrac) >= 0.02) {
     float arkCoatWhite = clamp((abs(arkCoatFrac) - 0.05) / 0.4, 0.0, 1.0);
     // w: the white share, or minus one minus it to keep the kind's own skin (a ginger).
     vArkCoatA = vec4(arkCoatUnpack(arkVary.y), arkCoatFrac < 0.0 ? -1.0 - arkCoatWhite : arkCoatWhite);

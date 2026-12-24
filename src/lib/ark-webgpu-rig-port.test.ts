@@ -72,7 +72,7 @@ test("the animal ports read every material value per draw and key every choice t
     assert.doesNotMatch(body, /\btrack\(|\.onRenderUpdate\(/);
     assert.match(body, /shareBuild\(material, options\);/);
     // A build holding values of its own is never shared (coats, the hen's map, the feather, a reflection).
-    assert.match(animal, /const own = Boolean\(options\.petCoat \|\| options\.sexCoat \|\| options\.feather \|\| options\.reflect\);/);
+    assert.match(animal, /const own = Boolean\(options\.petCoat \|\| options\.petPaint \|\| options\.sexCoat \|\| options\.feather \|\| options\.reflect\);/);
     assert.match(animal, /material\.userData\.arkSharedBuild = !own;/);
     // The look chain changes the graph and was not in WebGL's key.
     assert.match(animal, /options\.rig && options\.lookChain \? "-chain" : ""/);

@@ -100,7 +100,7 @@ export function sharesBuild(material: {userData: Record<string, unknown>}): bool
     return material.userData.arkRigShared === true;
 }
 function shareBuild(material: AnimalNodeMaterial, options: AnimalMaterialOptions) {
-    const own = Boolean(options.petCoat || options.sexCoat || options.feather || options.reflect);
+    const own = Boolean(options.petCoat || options.petPaint || options.sexCoat || options.feather || options.reflect);
     const key = material.customProgramCacheKey.bind(material);
     const chain = options.rig && options.lookChain ? "-chain" : "";
     material.customProgramCacheKey = () => `${key()}${chain}`;

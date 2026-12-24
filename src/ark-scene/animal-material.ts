@@ -46,6 +46,7 @@ import {lookCacheKey, lookDefines, lookUniforms, registerLookMaterial, type Spec
 import {FEATHER_LIGHT, SEX_COAT_FRAGMENT, type SexCoatUniforms} from "@/ark-scene/sex-coat";
 import {ANTLER_FOLD, LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
 import {coatShader, type PetCoatUniforms} from "@/ark-scene/pet-coat";
+import {paintShader, type PetPaintUniforms} from "@/ark-scene/pet-paint";
 import {varyShader} from "@/ark-scene/ark-variation";
 import {L2_BODY_NONE, type L2BodyUniforms} from "@/ark-scene/locomotion/swim";
 // 3.3 batch (A): defence moves (a ball, a shell, a swollen body, a shed tail, a wing flash).
@@ -688,6 +689,8 @@ export type AnimalMaterialOptions = {
     reflect?: ReflectUniforms | null;
     /** Lane COATS: a coat kind's coat uniforms (`pet-coat.ts` petCoatUniforms); absent: no coats (every other kind). */
     petCoat?: PetCoatUniforms | null;
+    /** Lane PET-LOOK: a cat or dog body's paint (`pet-paint.ts` petPaintUniforms); absent: never painted. */
+    petPaint?: PetPaintUniforms | null;
     /** Lane BAKEOFF: the kind's female map (`sex-coat.ts` sexCoatUniforms); absent: one map for both sexes. */
     sexCoat?: SexCoatUniforms | null;
     /** Lane BAKEOFF: the kind's feather strip (`sex-coat.ts` featherUniform: top, sheen, light through, back); absent: none. */
@@ -789,6 +792,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
     material.userData.arkPower = power;
     material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {}), ...lookDefines(material)};
     if (options.petCoat) material.defines.ARK_PET_COAT = "";
+    if (options.petPaint && options.map) material.defines.ARK_PET_PAINT = "";
     if (options.sexCoat) {
         material.defines.ARK_SEX_COAT = "";
         Object.assign(uniforms, options.sexCoat);
@@ -801,7 +805,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         material.defines.ARK_REFLECT = "";
         Object.assign(uniforms, options.reflect);
     }
-    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
+    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.petPaint && options.map ? "-paint" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
     material.customProgramCacheKey = () => key + lookCacheKey(material);
     if (options.look) registerLookMaterial(material);
     material.onBeforeCompile = (shader) => {
@@ -874,6 +878,8 @@ ${options.reflect ? REFLECT_FRAGMENT : ""}`);
         varyShader(shader, options.maxY - options.minY, power);
         // Lane COATS: a pet's own coat (its kind's materials only), set before the variation (which a coat skips).
         coatShader(shader, options.petCoat ?? null, options.minY, options.maxY);
+        // Lane PET-LOOK: its photo's whole look, likewise.
+        paintShader(shader, options.map ? (options.petPaint ?? null) : null);
     };
     // WEBGPU: the node build draws it by its TSL port (`gpu/webgpu/ports/rig/animal.ts`); here, the material itself.
     return gpuPort("rig:animal", material, options);

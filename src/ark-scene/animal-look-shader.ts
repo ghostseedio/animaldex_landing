@@ -423,6 +423,10 @@ if (arkLidAmount > 0.001) {
     vec3 arkLid = diffuseColor.rgb;
 #ifdef USE_MAP
     arkLid = texture2D(map, vMapUv, 5.0).rgb * 0.92;
+#ifdef ARK_PET_PAINT
+    // (Its own coat's colour there, not the body's.)
+    if (vArkPaint.x > -0.5) arkLid = arkPaintLid * 0.92;
+#endif
 #endif
     // Where the lids meet: a darker line across the eye, level in the model's rest pose.
     arkLid *= 1.0 - 0.55 * arkLidSeam;
@@ -497,6 +501,9 @@ export const LOOK_FINISH = `
     // Lane COATS: a pet's rim all its own coat's colour (a white rim broken into strands read as white flecks on a
     // dark coat, along the retriever's feathering).
     tint = diffuseColor.rgb * 2.4;
+#endif
+#ifdef ARK_PET_PAINT
+    if (vArkPaint.x > -0.5) tint = diffuseColor.rgb * 2.4;
 #endif
     float rimShape = pow(1.0 - facing, 3.0);
 #if ARK_LOOK_TIER > 0

@@ -52,6 +52,8 @@ export type AnimalLookInputs = {
 export type AnimalLookOptions = {
     /** ARK_LOOK_TIER: 0 low and every far model, 1 medium, 2 high. */
     tier: 0 | 1 | 2;
+    /** ARK_PET_PAINT (`pet-paint.ts`): what the paint left for the lids and the rim; null: never painted. */
+    paint?: {on: N; lid: N} | null;
     /** ARK_PET_COAT: the rim all the coat's own colour. */
     petCoat?: boolean;
     /** The skin's map (USE_MAP), for the shut lids' blurred skin. */
@@ -328,8 +330,10 @@ export const lookAnimalAlbedo = (i: AnimalLookInputs, k: LookUniforms, a: Amount
         // (The drawn material's own map, `rig/drawn.ts`: a shared build draws every species of its key.)
         const skinMap = options.map ? texture(options.map, uv()).onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => ((drawnAnimal(frame) as {map?: Texture | null} | null)?.map ?? undefined)) as never) : null;
         const skin = skinMap ? (skinMap as unknown as {level: (n: number) => N}).level(5).rgb.mul(0.92) : c;
+        // (A painted pet's own coat there, not its body's.)
+        const lid = options.paint ? mix(skin, options.paint.lid.mul(0.92), options.paint.on) : skin;
         If(lidAmount.greaterThan(0.001), () => {
-            c.assign(mix(c, skin.mul(float(1).sub(seam.mul(0.55))), lidAmount));
+            c.assign(mix(c, lid.mul(float(1).sub(seam.mul(0.55))), lidAmount));
         });
     });
     return c;
@@ -391,7 +395,8 @@ export function lookAnimalKeyLight(k: LookUniforms, a: Amounts, light: {lightDir
 export function lookAnimalFinish(i: AnimalLookInputs, k: LookUniforms, a: Amounts, options: AnimalLookOptions): N {
     const normal = transformedNormalView;
     const facing = saturate(dot(normal, positionViewDirection));
-    const tint = options.petCoat ? diffuseColor.rgb.mul(2.4) : mix(vec3(1), diffuseColor.rgb.mul(2.4), select(k.lookA.x.lessThan(1.5), float(0.6), float(0.2)));
+    const plain = mix(vec3(1), diffuseColor.rgb.mul(2.4), select(k.lookA.x.lessThan(1.5), float(0.6), float(0.2)));
+    const tint = options.petCoat ? diffuseColor.rgb.mul(2.4) : options.paint ? select(options.paint.on.greaterThan(0.5), diffuseColor.rgb.mul(2.4), plain) : plain;
     let rimShape: N = pow(float(1).sub(facing), 3) as N;
     if (options.tier > 0) {
         // Fur: the rim broken into strands, so the coat's edge glints hair by hair.

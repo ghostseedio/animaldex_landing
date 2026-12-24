@@ -11,6 +11,7 @@ import {ARK_LOW_GRADE} from "@/ark-scene/grade-low";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
 import {lookAnimal, lookFeatherLight, lookPetCoat, lookPetCoatRoughness, type AnimalLookPort, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
+import {lookPetPaint, lookPetPaintRoughness, paintMarks} from "@/ark-scene/gpu/webgpu/ports/look/pet-paint";
 import {materialRoughness, property, renderOutput, uniform, vec4} from "three/tsl";
 import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
 import {lookDefines} from "@/ark-scene/animal-look";
@@ -73,6 +74,9 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     if (options?.petCoat && coatSheen) {
         nodes.albedo.push(lookPetCoat(options.petCoat as never, {vary: nodes.vary, at: nodes.varyAt, minY: options.minY, maxY: options.maxY}, Boolean(material.map), coatSheen));
     }
+    // Lane PET-LOOK: its photo's whole look, first of all.
+    const paint = options?.petPaint && material.map ? paintMarks() : null;
+    if (options?.petPaint && paint) nodes.albedo.unshift(lookPetPaint(options.petPaint, {vary: nodes.list("arkVary") as never, through: nodes.vary as never, spare: !options.reflect}, paint) as never);
     // B20: a reflection's normal is flipped in before the look reads it (the mirror draws back faces, lit outward).
     if (options?.reflect) lookReflectNormal(material as never);
     if ("ARK_LOOK" in defines) {
@@ -81,6 +85,7 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
             shell: "ARK_SHELL" in defines,
             sexCoat: Boolean(options?.sexCoat),
             petCoat: Boolean(options?.petCoat),
+            paint: paint as never,
             map: (material.map ?? null) as never
         }, {rim: arkRim as never, daylight: arkDaylight as never});
         if (port.keyLight) terms.push(port.keyLight);
@@ -91,6 +96,10 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     if (coatSheen) {
         const node = material as unknown as {roughnessNode: unknown};
         node.roughnessNode = lookPetCoatRoughness(((node.roughnessNode as never) ?? materialRoughness) as never, coatSheen);
+    }
+    if (paint) {
+        const node = material as unknown as {roughnessNode: unknown};
+        node.roughnessNode = lookPetPaintRoughness(((node.roughnessNode as never) ?? materialRoughness) as never, paint.sheen);
     }
     // A8's train sheen and light through the vanes (ARK_FEATHER, with a map; the look pass on or off, as the GLSL).
     if (options?.feather && material.map) {

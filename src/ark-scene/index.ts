@@ -209,6 +209,7 @@ import {requestNavGround, resetNavGround} from "@/ark-scene/nav-ground";
 import {navCellsPending} from "@/ark-scene/behaviour-nav";
 import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
+import {paintReady, paintsLoading, petPaintUniforms, setPaint} from "@/ark-scene/pet-paint";
 import {buildVegetation} from "@/ark-scene/vegetation";
 import {decodeVegetation, grassKey, type ArkVegetation} from "@/ark-scene/grass-grazed";
 // (The environment layer's chasers' length: the flames' (`wildfire-scene.ts` FIRE_AGENT_LENGTH), here so the chunk stays lazy.)
@@ -5371,6 +5372,7 @@ const walkOf = (slug: string): number => {
                 tailHabit: tailHabitOf(kindOfModel(model.slug)), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
                 petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                petPaint: model.placeholder ? null : petPaintUniforms(model.slug, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE), // Lane PET-LOOK
                 // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`). (Lane STRUGGLE: on the far level too: its
                 // model shares the near model's UV layout and texture.)
                 sexCoat: !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
@@ -9715,6 +9717,7 @@ const walkOf = (slug: string): number => {
                 tailHabit: tailHabitOf(kindOfModel(model.slug)), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
                 petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                petPaint: petPaintUniforms(model.slug, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE), // Lane PET-LOOK
                 // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`).
                 sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase),
                 feather: featherUniform(model.slug)
@@ -9789,6 +9792,7 @@ const walkOf = (slug: string): number => {
                 look: speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, source.geometry),
                 tailHabit: tailHabitOf(kindOfModel(model.slug)),
                 petCoat: petCoatUniforms(model.slug, "far", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                petPaint: petPaintUniforms(model.slug, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE), // Lane PET-LOOK
                 sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase)
             });
             meshes.farRigMaterial = material;
@@ -10202,7 +10206,8 @@ const walkOf = (slug: string): number => {
                 const slug = entry.animal.model_slug;
                 // Lane STRUGGLE: the model it is drawn with (a female's own, `sex-models.ts`); its behaviour reads `slug`.
                 const drawn = drawSlug(entry);
-                const model = library.get(drawn);
+                // (Lane PET-LOOK: a pet whose coat is not in yet is a model still loading: never seen in another's coat.)
+                const model = paintReady(drawn, entry.animal.look, library.versionOf(drawn), options.assetBase ?? ASSET_BASE) ? library.get(drawn) : undefined;
                 if (entry.held || entry.act?.hidden) {
                     // (The one the camera is on its way to: out of sight, its day goes on, so the camera lands where it is now.
                     // Left unstepped, its place was its home's: it then came aboard somewhere else, too far off to be drawn. One with its own way
@@ -11567,7 +11572,8 @@ const walkOf = (slug: string): number => {
                 const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
                 (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(forcedFaces.size && level === "near" ? forcedFaces.get(animal.id)?.lids ?? nodding : nodding, 0, 0, 0)));
                 setVary(mesh.geometry, index, animal.id);
-                setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
+                setCoat(mesh.geometry, index, animal.model_slug, animal.look ? null : animal.coat);
+                setPaint(mesh.geometry, index, animal.model_slug, animal.look); // Lane PET-LOOK: its photo's look
                 if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
                 // The head look (near only; it fades out as the animal falls asleep).
                 const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
@@ -20869,7 +20875,7 @@ const walkOf = (slug: string): number => {
                 tokens.ensure(slug);
             }
         },
-        loading: () => library.busy || Boolean(worldBuild) || Boolean(spacing),
+        loading: () => library.busy || paintsLoading() || Boolean(worldBuild) || Boolean(spacing),
         flightHeld,
         hold: (id, entrance) => {
             if (entrance && !options.recording) return holdForEntrance(id);

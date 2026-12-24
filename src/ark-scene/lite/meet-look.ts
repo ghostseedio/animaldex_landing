@@ -23,10 +23,12 @@ const UNLIKE_ITS_KIND: ReadonlySet<string> = new Set(["ocellaris-clownfish"]);
 const LOOKS_ARE_MATCHED = false;
 const CAT_OR_DOG = /^\s*(felis\s+(silvestris\s+)?catus|canis\s+(lupus\s+)?familiaris)\b/i;
 
-export type MeetLook = {model_slug?: string | null; scientific_name?: string | null; species_profile_id?: string | null; kind_species_profile_id?: string | null};
+export type MeetLook = {model_slug?: string | null; scientific_name?: string | null; species_profile_id?: string | null; kind_species_profile_id?: string | null; look?: object | null};
 
 /** Whether the model an animal wears can be taken for the one in its photo. */
 export function meetsAsItself(animal: MeetLook): boolean {
+    // Lane PET-LOOK: a cat or dog drawn in the look its own photo gave it, sent only while that is switched on.
+    if (animal.look) return true;
     if (!animal.model_slug || MANY_LOOKS.has(animal.model_slug) || UNLIKE_ITS_KIND.has(animal.model_slug)) return false;
     if (LOOKS_ARE_MATCHED) return true;
     if (CAT_OR_DOG.test(animal.scientific_name ?? "") || /^domestic-(cat|dog)\b/.test(animal.model_slug)) return false;

@@ -9,6 +9,7 @@ import type {ArkSeenNow} from "@/lib/ark-live-log";
 import type {ArkActivityKey, ArkAnimalDay, ArkAnimalStatus, ArkRecordNote} from "@/lib/ark-animal-status";
 import type {ScheduleMomentKind} from "@/ark-scene/animal-status";
 import type {ArkRhythmStatus} from "@/ark-scene/rhythm-status";
+import type {PaintColour, PaintPattern} from "@/ark-scene/pet-paint-code";
 import type {ArkStats} from "@/ark-scene/stats";
 import type {ArkMomentKind} from "@/ark-scene/moments";
 import type {ArkBehaviourState} from "@/ark-scene/behaviour-state";
@@ -207,6 +208,8 @@ export type ArkAnimal = {
      * share of the coat that is white, 0-1). Absent: the kind's own skin. Drawn by `pet-coat.ts`.
      */
     coat?: ArkCoat | null;
+    /** Lane PET-LOOK: a cat's or dog's look from its photo, stored as it came aboard (`pet-paint-code.ts`); its `model_slug` is then the body it names. */
+    look?: ArkPetLook | null;
     // The species' stats (docs/ark-next.md, stats addendum): looks and behaviour only. When the
     // snapshot carries none, the scene reads the catalogue's (`stats.ts`, `species-stats.json`).
     /** The five stats, 0–100. */
@@ -1292,6 +1295,9 @@ export type ArkLiveActs = {
     /** ARK-MATING-SHOWN: the layings (when each began, laid yet, the mother) and the clutches drawn, each where it is. */
     clutches?: {layings: Array<{key: string; start: number | null; laid: boolean; mother: string | null}>; kept: Array<{key: string; at: {x: number; y: number; z: number; size: number} | null}>};
 };
+
+/** What a cat's or dog's photo showed (`ArkAnimal.look`): the body it is drawn on, its colours, its pattern and which colour each part is. */
+export type ArkPetLook = {body: string; /** The body's own skin is its coat. */ own: boolean; main: PaintColour; second: PaintColour | null; third: PaintColour | null; pattern: PaintPattern; /** `PAINT_PARTS`, a digit each: 0 main, 1 second, 2 third, 3 white. */ on: string; length: number | null};
 
 /** A pet's own coat colours (`ArkAnimal.coat`): its main colour, a second (patches) or null, the white share 0-1. */
 export type ArkCoat = {base: string; second: string | null; white: number};

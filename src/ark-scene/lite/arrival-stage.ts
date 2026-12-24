@@ -9,6 +9,8 @@
  * never opens. It draws only while it is on the screen.
  */
 
+import {paintMaterial} from "@/ark-scene/pet-paint";
+import {ASSET_BASE} from "@/ark-scene/tree-assets";
 import {AmbientLight, BufferAttribute, CanvasTexture, CircleGeometry, Color, DataUtils, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, ShadowMaterial, Skeleton, Bone, SkinnedMesh, DetachedBindMode, SRGBColorSpace, Texture, LinearFilter, Vector3, WebGLRenderer, type BufferGeometry} from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -284,6 +286,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
     let undo: Array<() => void> = [];
     let shut: (() => void) | null = null;
     let compiling: Promise<unknown> = Promise.resolve();
+    let published: string | null = null;
     const stage = document.createElement("section");
     stage.className = "arkl-stage";
     const css = document.createElement("style");
@@ -433,6 +436,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                     throw new Error("no model");
                 }
                 listed = true;
+                published = version;
                 return nearModel(`${base}/${encodeURIComponent(slug)}/${encodeURIComponent(version)}.near.glb`, abort.signal);
             }),
         rigOf(slug, rigs, options.meet ? () => disposed : undefined)
@@ -499,6 +503,8 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         const hasPlace = placed0 !== null;
         const material = new MeshStandardMaterial({map: near.map, roughness: 0.85, metalness: 0});
         undo.push(() => material.dispose());
+        // Lane PET-LOOK: a cat or dog in its photo's look, or not shown at all (its photo stays): never in another's coat.
+        if (animal.look && !(await paintMaterial(material, slug, animal.look, published, ASSET_BASE))) return null;
         const useRig = rig && (!water || rig.clips.swim || rig.clips.paddle || !style) ? rig : null;
         const box = (useRig?.geometry ?? near.geometry).boundingBox!;
         const long = box.max.z - box.min.z;

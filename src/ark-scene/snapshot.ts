@@ -11,6 +11,7 @@ import {arkActivity} from "@/lib/ark-daylight";
 import {arkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkArea, arkArrivalSource, arkThrive} from "@/ark-scene/thrive";
 import {arkCoatOf} from "@/ark-scene/pet-coat-colour";
+import {petLookOf} from "@/ark-scene/pet-paint-code";
 
 const ZONES = new Set<string>(ARK_ZONES);
 
@@ -105,6 +106,13 @@ function animal(raw: unknown): ArkAnimal | null {
     // Lane COATS: a pet's own coat colours, only when the server sent them, checked here (three small fields).
     const coat = arkCoatOf(row.coat);
     if (coat) life.coat = coat;
+    // Lane PET-LOOK: its photo's whole look, on the body it names (a tall prick-eared mix is not drawn on a retriever), at
+    // its own size. Its name and kind stay the server's.
+    const look = petLookOf(row.coat);
+    if (look) {
+        life.look = look;
+        if (look.length !== null) life.length_m = look.length;
+    }
     if (placeholder) life.placeholder = true;
     // The last of its kind aboard (sent only when true): no mate, it will age out; the card says so.
     if (row.last_of_kind === true) life.last_of_kind = true;
@@ -124,7 +132,7 @@ function animal(raw: unknown): ArkAnimal | null {
         species_profile_id: text(row.species_profile_id) ?? "",
         name,
         scientific_name: text(row.scientific_name),
-        model_slug: slug,
+        model_slug: look?.body ?? slug,
         zone: zone(row.zone),
         arrived_at: arrived,
         brought_by: {label: text(by.label) ?? "", named: by.named === true},
