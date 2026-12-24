@@ -1,0 +1,6 @@
+{
+    "host": "animaldex.app",
+    "tag": "page",
+    "neverStored": ["api", "app", "account", "auth", "admin", "checkout", "get", "u", "p", "ark", "compare", "dev", "challenges", "shop", "animals/search", "videos/card-video"],
+    "pageParams": ["animal", "ask", "card", "chat", "code", "donor", "error", "error_description", "fusion", "grade", "lang", "letter", "location", "order", "page", "perPage", "q", "quick", "receiver", "region", "sort", "species", "status", "talk", "tier", "type"]
+}
