@@ -15,8 +15,10 @@ const shim = (name: string, exports: unknown) => {
     require.cache[id] = {id, filename: id, loaded: true, exports} as unknown as NodeModule;
 };
 shim("server-only", {});
-let viewer = "ana";
-shim("next/headers", {cookies: () => ({getAll: () => [{name: "who", value: viewer}], set() {}})});
+/** Who is looking, and whether with a session the database would accept. */
+let viewer = "ana", signedIn = false;
+const session = () => `base64-${Buffer.from(JSON.stringify({access_token: "ana-token", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(now / 1000) + 3600, user: {id: "u9"}})).toString("base64url")}`;
+shim("next/headers", {cookies: () => ({getAll: () => signedIn ? [{name: "sb-database-auth-token", value: session()}] : [], set() {}})});
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://database.invalid";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-key";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
@@ -30,18 +32,28 @@ const DAY = 24 * HOUR;
 let now = Date.UTC(2026, 11, 24, 8);
 Date.now = () => now;
 const iso = (ms: number) => new Date(ms).toISOString();
+/** What a reader did, in order: the names it asked for, and how long it waited in between (ms: noted, not waited out). */
+const journal: Array<string | number> = [];
+const later = globalThis.setTimeout;
+globalThis.setTimeout = ((run: () => void, ms = 0) => later(ms < 100 ? run : () => (journal.push(ms), run()), ms < 100 ? ms : 0)) as typeof setTimeout;
+/** The time limit each question was given (ms). */
+const limits: number[] = [];
+const limit = AbortSignal.timeout.bind(AbortSignal);
+AbortSignal.timeout = (ms) => (limits.push(ms), limit(ms));
 
 type Args = Record<string, unknown>;
-type Call = {name: string; args: Args; query: URLSearchParams; init: RequestInit & {next?: {revalidate?: number}}};
+type Call = {name: string; args: Args; query: URLSearchParams; key: string | null; init: RequestInit & {next?: {revalidate?: number}}};
 type LogRow = {id: number; at: string; kind: string; [key: string]: unknown};
 
 /** What the stand-in holds. `down`: names that answer as the database's own time limit does. `absent`: functions it does not have. */
 const db = {
     guides: [] as Array<GuideCard & {species: string[]}>,
+    /** An animal's page and the species it stands for (a breed's), and what kind of page it is where that is not a breed's. */
     aliases: {} as Record<string, string>,
+    kinds: {} as Record<string, string>,
     sightings: {} as Record<string, {sightingCount: number; places: unknown[]; monthCounts: number[]}>,
     log: [] as LogRow[],
-    feed: [] as Array<{capture_id: string; feed_activity_at: string}>,
+    feed: [] as Array<{capture_id: string; feed_activity_at: string; media_assets?: unknown}>,
     /** Card purchases by the buyer page's key, and what each payment page was made for. */
     purchases: {} as Record<string, {id: string; status: string; buyer_email: string; charge_amount_minor: number; paddle_transaction_id: string | null}>,
     payments: [] as number[],
@@ -51,13 +63,18 @@ const db = {
 let calls: Call[] = [];
 /** The most questions the database had at one moment. */
 let inFlight = 0, peak = 0;
-/** Runs before an answer is given: a test's way to change the database, or cut a read off, part way. */
-let onCall: (call: Call, index: number) => void = () => undefined;
+/** Runs before an answer is given: a test's way to change the database part way, or to answer in its place. */
+let onCall: (call: Call, index: number) => Response | void = () => undefined;
 const asked = (name: string) => calls.filter((call) => call.name === name);
 
 const NONE = {threatened: false, sightingCount: 0, explorerCount: 0, monthCounts: Array.from({length: 12}, () => 0), places: []};
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {status, headers: {"Content-Type": "application/json"}});
-const subjectOf = (id: string) => db.aliases[id] ?? id;
+const timedOut = () => json({code: "57014", message: "canceling statement due to statement timeout"}, 500);
+/** The species the database answers about for a page (it takes no genus to its species). Its ids are the same in capitals. */
+function subjectOf(asked: string) {
+    const id = asked.toLowerCase();
+    return db.kinds[id] === "genus" ? id : db.aliases[id] ?? id;
+}
 /** The database's order: newest first, and by id within one moment. */
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
 const cardOf = ({species: _species, ...card}: GuideCard & {species: string[]}) => card;
@@ -73,7 +90,7 @@ function page(rows: LogRow[], args: Args) {
 function answer(call: Call): Response {
     const {name, args, query} = call;
     if (db.absent.has(name)) return json({code: "PGRST202", message: `Could not find the function public.${name} in the schema cache`}, 404);
-    if (db.down.has(name)) return json({code: "57014", message: "canceling statement due to statement timeout"}, 500);
+    if (db.down.has(name)) return timedOut();
     switch (name) {
         case "get_public_wildlife_guides":
             return json(newestFirst()
@@ -84,11 +101,13 @@ function answer(call: Call): Response {
                 .slice(0, Number(args.p_limit ?? 20)).map(cardOf));
         case "get_public_wildlife_guide": {
             const guide = db.guides.find((row) => row.id === args.p_listing_id);
-            return json(guide ? {...cardOf(guide), species: guide.species.map((speciesProfileId) => ({speciesProfileId}))} : null);
+            // (Only someone signed in is told what they bought.)
+            const mine = new Headers(call.init.headers).get("authorization") === "Bearer ana-token" ? {purchase: {status: "paid"}} : {};
+            return json(guide ? {...cardOf(guide), ...mine, species: guide.species.map((speciesProfileId) => ({speciesProfileId}))} : null);
         }
         case "species_profiles": {
             const wanted = (query.get("canonical_species_profile_id") ?? "").replace(/^in\.\(|\)$/g, "").split(",");
-            return json(Object.entries(db.aliases).filter(([, parent]) => wanted.includes(parent)).map(([id, parent]) => ({id, canonical_species_profile_id: parent, identity_kind: "breed"})));
+            return json(Object.entries(db.aliases).filter(([, parent]) => wanted.includes(parent)).map(([id, parent]) => ({id, canonical_species_profile_id: parent, identity_kind: db.kinds[id] ?? "breed"})));
         }
         case "get_public_species_sightings":
             return json(db.sightings[subjectOf(String(args.p_species_profile_id))] ?? NONE);
@@ -105,18 +124,32 @@ function answer(call: Call): Response {
             });
         case "discover_feed_v1": {
             const from = query.get("feed_activity_at")?.replace(/^gte\./, "");
-            return json([...db.feed].sort((a, b) => b.feed_activity_at.localeCompare(a.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000)));
+            const oldestFirst = query.get("order") === "feed_activity_at.desc" ? -1 : 1, columns = (query.get("select") ?? "").split(",");
+            return json([...db.feed].sort((a, b) => oldestFirst * a.feed_activity_at.localeCompare(b.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000))
+                .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
         }
         case "create_wildlife_guide_web_purchase":
-            return json(db.purchases[String(args.p_idempotency_key)] ??= {id: uuid(900), status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
+            return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
         case "transactions":
             db.payments.push(Number((args.items as Array<{price: {unit_price: {amount: string}}}>)[0].price.unit_price.amount));
             return json({data: {id: `txn_${db.payments.length}`}});
-        case "guide_purchases":
-            for (const row of Object.values(db.purchases)) Object.assign(row, args);
+        case "guide_purchases": {
+            const rows = Object.entries(db.purchases).filter(([key]) => !query.has("idempotency_key") || query.get("idempotency_key") === `eq.${key}`).map(([, row]) => row);
+            if (call.init.method === "GET") return json(rows.filter((row) => !query.has("status") || query.get("status")!.includes(row.status)));
+            for (const row of rows) Object.assign(row, args);
             return new Response(null, {status: 204});
+        }
+        case "user":
+            return json({id: "u9", aud: "authenticated", role: "authenticated", email: "ana@example.com"});
         case "get_my_wildlife_guide":
-            return json({id: args.p_listing_id, title: `${viewer}'s draft`});
+        case "get_bought_wildlife_guide":
+            return json({id: args.p_listing_id, title: viewer});
+        case "get_my_wildlife_guide_purchases":
+            return json([{title: viewer}]);
+        case "get_my_wildlife_guides":
+            return json({guides: [{title: viewer}], earnings: {title: viewer}});
+        case "voyage_hunting_v1":
+            return json({hunting: "pool", started_at: iso(START), predators: []});
         default:
             return json([]);
     }
@@ -130,13 +163,14 @@ globalThis.fetch = (async (input: string | URL | Request, init: Call["init"] = {
     } catch {
         // A GET has no body.
     }
-    const call = {name: url.pathname.split("/").pop() ?? "", args, query: url.searchParams, init};
+    const call = {name: url.pathname.split("/").pop() ?? "", args, query: url.searchParams, key: new Headers(init.headers).get("apikey"), init};
     calls.push(call);
-    onCall(call, calls.length - 1);
+    journal.push(call.name);
+    const instead = onCall(call, calls.length - 1);
     peak = Math.max(peak, ++inFlight);
     await new Promise((done) => setImmediate(done));
     inFlight--;
-    return answer(call);
+    return instead ?? answer(call);
 }) as typeof fetch;
 
 const warnings: string[] = [];
@@ -163,29 +197,94 @@ beforeEach(() => {
     clearPublicReads();
     calls = [];
     peak = 0;
-    warnings.length = 0;
+    warnings.length = journal.length = limits.length = 0;
     onCall = () => undefined;
     viewer = "ana";
-    Object.assign(db, {guides: [], aliases: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: []});
+    signedIn = false;
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: []});
     db.down.clear();
-    db.absent.add("voyage_population_events_v1").add("get_public_species_sightings_all");
+    db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
+});
+
+const onServer = <T>(run: () => Promise<T>) => run();
+/** Runs `run` as a release's build does. */
+async function inBuild<T>(run: () => Promise<T>): Promise<T> {
+    process.env.NEXT_PHASE = "phase-production-build";
+    try {
+        return await run();
+    } finally {
+        delete process.env.NEXT_PHASE;
+    }
+}
+
+// MARK: Every read
+
+type Landing = typeof import("@/data/ark-landing");
+type Week = typeof import("@/data/ark-events-window");
+type Feed = typeof import("@/data/discover-timeline");
+const readEvents = async (since: number) => {
+    const {GET} = require("@/app/api/ark/events/route") as typeof import("@/app/api/ark/events/route");
+    const response = await GET(new Request(`https://x.test/api/ark/events?since=${iso(since)}`));
+    return {kept: response.headers.get("cache-control"), ...await response.json() as {events: LogRow[]; more?: boolean; available: boolean; heartsRules?: unknown}};
+};
+
+test("each public read: with the public key, a time limit of its own, and kept no longer than what it shows may be old", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    const read = async (what: () => Promise<unknown>) => {
+        calls = [];
+        await what();
+        // (The public Ark itself is another module's read.)
+        const made = calls.filter((call) => call.name !== "voyage_public_v2");
+        assert.ok(made.length > 0);
+        for (const call of made) assert.deepEqual([call.key, Boolean(call.init.signal)], ["public-key", true], `${call.name}: as a visitor, and not for ever`);
+        return [...new Set(made.map((call) => call.init.cache ?? call.init.next?.revalidate))];
+    };
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as Week;
+    const {getDiscoverCapturePostsForSitemap} = require("@/data/discover-timeline") as Feed;
+    // What a buyer pays, and what happens on the Ark: always now.
+    assert.deepEqual(await read(() => guides.getLivePublicWildlifeGuide(uuid(1))), ["no-store"]);
+    assert.deepEqual(await read(() => readEvents(now - HOUR)), ["no-store"]);
+    for (const absent of [["voyage_population_events_v1"], []]) {
+        db.absent = new Set(absent);
+        assert.deepEqual(await read(() => fresh<Landing>("@/data/ark-landing").readArkLandingSummary()), ["no-store"]);
+    }
+    // A guide's page is made again in five minutes, and only a read made for it tells Next so: the second is read too.
+    for (let i = 0; i < 2; i++) assert.deepEqual(await read(() => guides.getPublicWildlifeGuide(uuid(1))), [300]);
+    for (let i = 0; i < 2; i++) assert.deepEqual(await read(() => guides.getAllPublicWildlifeGuides()), [300]);
+    // The animal pages are made again once a day, and no read of theirs makes them again every few minutes.
+    for (const where of [onServer, inBuild]) {
+        clearPublicReads();
+        assert.deepEqual(await read(() => where(() => titles("wolf"))), [86_400]);
+        assert.deepEqual(await read(() => where(() => guides.getPublicSpeciesSightings("wolf"))), [86_400]);
+    }
+    assert.deepEqual(await read(() => readArkEventsWindow()), [86_400]);
+    assert.deepEqual(await read(() => getDiscoverCapturePostsForSitemap(50)), [86_400]);
+    assert.ok(limits.length > 0 && limits.every((ms) => ms > 3000 && ms <= 10_000), "longer than the database's own limit, and no page waits a minute");
 });
 
 // MARK: Wildlife Guides
 
+const titles = async (speciesProfileId: string, limit = 3) => (await guides.getPublicWildlifeGuides({speciesProfileId, limit, revalidate: 86_400})).map((card) => card.title);
+
 test("an animal's guides: the newest that cover it, no more than asked, a breed's through its species", async () => {
     db.guides = [guide(1, ["wolf"], now - 5 * DAY), guide(2, ["bear"], now - 4 * DAY), guide(3, ["wolf", "bear"], now - 3 * DAY), guide(4, ["wolf"], now - 2 * DAY), guide(5, ["wolf"], now - DAY)];
-    db.aliases = {husky: "wolf"};
-    const titles = async (speciesProfileId: string, limit: number) => (await guides.getPublicWildlifeGuides({speciesProfileId, limit, revalidate: 86_400})).map((card) => card.title);
-    assert.deepEqual(await titles("wolf", 3), ["Guide 5", "Guide 4", "Guide 3"]);
-    assert.deepEqual(await titles("husky", 2), ["Guide 5", "Guide 4"]);
-    assert.deepEqual(await titles("bear", 3), ["Guide 3", "Guide 2"]);
-    assert.deepEqual(await titles("snail", 3), []);
+    db.aliases = {husky: "wolf", canis: "wolf"};
+    db.kinds = {canis: "genus"};
+    for (const where of [onServer, inBuild]) {
+        const shown = (speciesProfileId: string, limit?: number) => where(() => titles(speciesProfileId, limit));
+        assert.deepEqual(await shown("wolf"), ["Guide 5", "Guide 4", "Guide 3"]);
+        assert.deepEqual(await shown("WOLF", 1), ["Guide 5"], "an id is the same in capitals");
+        assert.deepEqual(await shown("husky", 2), ["Guide 5", "Guide 4"]);
+        assert.deepEqual(await shown("bear"), ["Guide 3", "Guide 2"]);
+        assert.deepEqual(await shown("canis"), [], "the database takes no genus to its species");
+        assert.deepEqual(await shown("snail"), []);
+    }
 });
 
 test("a person's guides and a country's are asked for by that person and that country", async () => {
     db.guides = [guide(1, ["wolf"], now - DAY, {countryCode: "NP", seller: {userId: "u1"}} as Partial<GuideCard>), guide(2, ["wolf"], now - 2 * DAY, {seller: {userId: "u2"}} as Partial<GuideCard>)];
     assert.deepEqual((await guides.getPublicWildlifeGuides({userId: "u2"})).map((card) => card.title), ["Guide 2"]);
+    assert.deepEqual((await inBuild(() => guides.getPublicWildlifeGuides({userId: "u1", speciesProfileId: "wolf"}))).map((card) => card.title), ["Guide 1"]);
     assert.deepEqual((await guides.getPublicWildlifeGuides({countryCode: "np"})).map((card) => card.title), ["Guide 1"]);
 });
 
@@ -203,73 +302,101 @@ test("guides published at the same moment are all listed, though the database pa
     const all = await guides.getAllPublicWildlifeGuides();
     assert.equal(all.length, 58);
     assert.deepEqual(all.map((card) => card.id), newestFirst().map((card) => card.id), "newest first");
+    // More of them than a page holds: the rest cannot be reached. It says so, and does not ask for that page for ever.
+    db.guides = Array.from({length: 60}, (_, i) => guide(i, ["wolf"], now - DAY));
+    calls = [];
+    assert.equal((await guides.getAllPublicWildlifeGuides()).length, 50);
+    assert.ok(calls.length <= 3 && warnings.some((line) => line.includes("more than 50 guides share the moment")));
 });
 
 test("a build's animal pages share one lookup: a read per guide, not per page, and never many at once", async () => {
     db.guides = Array.from({length: 58}, (_, i) => guide(i, [`s${i % 23}`, `s${i % 7}`], now - (i % 40) * HOUR));
     db.aliases = {breed: "s3"};
     const pages = Array.from({length: 400}, (_, i) => `s${i}`);
-    const ask = () => Promise.all(pages.map((speciesProfileId) => guides.getPublicWildlifeGuides({speciesProfileId, limit: 3, revalidate: 86_400})));
-    const first = await ask();
-    pages.forEach((id, i) => assert.deepEqual(first[i], newestFirst().filter((card) => card.species.includes(id)).slice(0, 3).map(cardOf), id));
+    const first = await inBuild(() => Promise.all(pages.map((id) => titles(id))));
+    pages.forEach((id, i) => assert.deepEqual(first[i], newestFirst().filter((card) => card.species.includes(id)).slice(0, 3).map((card) => card.title), id));
     assert.ok(calls.length <= 62 && peak <= 6, `${calls.length} reads, ${peak} at once`);
     calls = [];
-    now += 5 * HOUR;
-    await ask();
+    now += 10 * MINUTE;
+    await inBuild(() => titles("s5"));
     assert.equal(calls.length, 0);
-    // Past its life it is remade behind the pages, a few reads at a time.
-    now += 2 * HOUR;
-    peak = 0;
-    await ask();
-    for (let i = 0; i < 5; i++) await settle();
-    assert.ok(calls.length <= 62 && peak <= 6, `${calls.length} reads, ${peak} at once`);
-});
-
-test("a read that fails while the lookup is made takes no guide off a page", async () => {
-    db.guides = Array.from({length: 20}, (_, i) => guide(i, ["wolf"], now - i * HOUR));
-    let failed = 0;
-    onCall = (call) => void (call.args.p_listing_id === uuid(9) && !failed++ ? db.down.add(call.name) : db.down.delete("get_public_wildlife_guide"));
-    assert.equal((await guides.getPublicWildlifeGuides({speciesProfileId: "wolf", limit: 50})).length, 20);
-    assert.equal(asked("species_profiles").length, 1, "asked again, the lookup was made");
-    // Down for good: each page asks for its own animal, as it used to.
+    // A server makes a page again now and then: one read, for that animal, however often it is asked within the hour.
     clearPublicReads();
-    onCall = () => undefined;
-    db.down.add("get_public_wildlife_guide");
-    assert.equal((await guides.getPublicWildlifeGuides({speciesProfileId: "wolf", limit: 50})).length, 20);
+    for (let i = 0; i < 5; i++) await titles("s3");
+    assert.deepEqual(calls.map((call) => call.args.p_species_profile_id), ["s3"]);
 });
 
-test("a signed-in person's own guide is read for them every time, never kept for the next person", async () => {
-    assert.equal((await guides.getMyWildlifeGuide(uuid(1)))?.title, "ana's draft");
-    viewer = "ben";
-    assert.equal((await guides.getMyWildlifeGuide(uuid(1)))?.title, "ben's draft");
+test("every breed is taken to its species, past the first hundred species the guides cover", async () => {
+    db.guides = [guide(1, Array.from({length: 150}, (_, i) => `s${i}`), now - DAY)];
+    db.aliases = {husky: "s140"};
+    assert.deepEqual(await inBuild(() => titles("husky")), ["Guide 1"]);
+    assert.equal(asked("species_profiles").length, 2);
 });
 
-test("a guide taken down is gone at its next refresh; one that could not be read is not", async () => {
-    db.guides = [guide(1, ["wolf"], now - DAY)];
-    const read = async () => {
-        await guides.getPublicWildlifeGuide(uuid(1)).catch(() => undefined);
-        await settle();
-        return guides.getPublicWildlifeGuide(uuid(1));
-    };
-    assert.equal((await read())?.title, "Guide 1");
-    // The database cannot answer, for longer than the copy is meant to live: the guide stays up.
-    db.down.add("get_public_wildlife_guide");
-    now += 2 * DAY;
-    assert.equal((await read())?.title, "Guide 1");
-    // It answers again, and the author has taken the guide down.
+test("a read that fails while a build's lookup is made takes no guide off a page", async () => {
+    db.guides = [...Array.from({length: 60}, (_, i) => guide(i, ["wolf"], now - i * HOUR)), guide(99, ["bear"], now - 9 * DAY)];
+    // One slip of the list and one of a guide: each is asked again, and the lookup is made.
+    const slipped = new Set<string>();
+    onCall = (call) => !slipped.has(call.name) && slipped.add(call.name) ? timedOut() : undefined;
+    assert.deepEqual(await inBuild(() => titles("bear")), ["Guide 99"]);
+    assert.equal(slipped.size, 3);
+    assert.ok(calls.every((call) => !call.args.p_species_profile_id), "no page had to ask for its own animal");
+    // The list's second page down for good, then every guide's own read: each page asks for its own animal, as it used to.
+    for (const down of [(call: Call) => Boolean(call.args.p_cursor), (call: Call) => call.name === "get_public_wildlife_guide"]) {
+        clearPublicReads();
+        onCall = (call) => down(call) ? timedOut() : undefined;
+        assert.deepEqual(await inBuild(() => titles("bear")), ["Guide 99"]);
+        assert.equal((await inBuild(() => titles("wolf", 50))).length, 50);
+    }
+});
+
+test("guides that cannot be read are an error, which keeps the page that shows them; a build has no page to keep and goes on", async () => {
+    db.guides = Array.from({length: 120}, (_, i) => guide(i, ["wolf"], now - i * MINUTE, {seller: {userId: "u1"}} as Partial<GuideCard>));
+    // Part of the list is not the list.
+    onCall = (call) => call.args.p_cursor ? timedOut() : undefined;
+    await assert.rejects(guides.getAllPublicWildlifeGuides());
+    const list = "get_public_wildlife_guides";
+    assert.deepEqual(journal, [list, list, 500, list, 1000, list], "the page that failed is asked three times, a little further apart");
+    db.down.add(list);
+    await assert.rejects(titles("wolf"));
+    await assert.rejects(guides.getPublicWildlifeGuides({countryCode: "ID"}));
+    assert.deepEqual(await inBuild(() => titles("wolf")), []);
+    // Someone's profile opens without them, for this visit.
+    assert.deepEqual(await guides.getVirtualGuideProfile("u1", false), {kind: "public", guides: []});
+    // A minute on the database answers, and so do they.
     db.down.clear();
-    db.guides = [];
-    now += 6 * MINUTE;
-    assert.equal(await read(), null);
+    now += MINUTE;
+    assert.equal((await guides.getPublicWildlifeGuides({countryCode: "ID"})).length, 50);
+    // A database that has no guides at all is not a failure: nothing to list, and nothing to ask again.
+    db.absent.add(list);
+    calls = [];
+    assert.deepEqual([await guides.getAllPublicWildlifeGuides(), calls.length], [[], 1]);
 });
 
-test("a guide never read yet that cannot be read is an error, not a guide that does not exist", async () => {
+test("what a signed-in person has is read for them every time, never kept for the next person", async () => {
+    for (const read of [guides.getMyWildlifeGuides, () => guides.getMyWildlifeGuide(uuid(1)), guides.getMyWildlifeGuidePurchases, () => guides.getBoughtWildlifeGuide(uuid(1)), () => guides.getVirtualGuideProfile("u1", true)]) {
+        for (viewer of ["ana", "ben"]) assert.match(JSON.stringify(await read()), new RegExp(`"title":"${viewer}"`), read.toString());
+    }
+});
+
+test("a guide taken down is gone the next time it is read", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    assert.equal((await guides.getPublicWildlifeGuide(uuid(1)))?.title, "Guide 1");
+    db.guides = [];
+    assert.equal(await guides.getPublicWildlifeGuide(uuid(1)), null);
+});
+
+test("a guide that cannot be read is an error, which keeps its page up: never a guide that does not exist", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
     db.down.add("get_public_wildlife_guide");
     await assert.rejects(guides.getPublicWildlifeGuide(uuid(1)));
     assert.ok(warnings.some((line) => line.includes("get_public_wildlife_guide") && line.includes("statement timeout")), "and the log says why");
+    db.down.clear();
+    onCall = () => new Response("{\"id\": \"0000", {status: 200});
+    await assert.rejects(guides.getPublicWildlifeGuide(uuid(1)), "nor when the answer is cut off on its way");
 });
 
-type Checkout = {ok: boolean; code?: string; error?: string; transactionId?: string; chargeLabel?: string; price?: {amountMinor: number}};
+type Checkout = {ok: boolean; code?: string; error?: string; transactionId?: string; alreadyPaid?: boolean; alreadyBought?: boolean; purchaseId?: string; price?: {amountMinor: number}};
 async function pay(key: string, shownAmountMinor?: number): Promise<Checkout & {status: number}> {
     const {POST} = require("@/app/api/wildlife-guides/[id]/checkout/route") as typeof import("@/app/api/wildlife-guides/[id]/checkout/route");
     const body = JSON.stringify({email: "ana@example.com", idempotencyKey: `key-${key}`, buyerTermsVersion: "1", shownAmountMinor});
@@ -278,15 +405,16 @@ async function pay(key: string, shownAmountMinor?: number): Promise<Checkout & {
 }
 
 test("a card buyer pays the price the guide has now, and only if it is the one they were shown", async () => {
-    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 900})];
-    await guides.getPublicWildlifeGuide(uuid(1));
-    db.guides[0].amountMinor = 1500;
-    // The page (kept from before the change) still says 9 dollars: nothing is charged, and the reply says what it costs.
-    const old = await pay("page-one", 900);
-    assert.deepEqual([old.status, old.code, old.price?.amountMinor, db.payments.length], [409, "price_changed", 1500, 0]);
-    assert.match(old.error ?? "", /\$15/);
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 1500, creditsPrice: 77} as Partial<GuideCard>)];
+    // The page (kept from before the change) says 9 dollars, or 20: nothing is charged, and the reply says what it costs now.
+    for (const shown of [900, 2000]) {
+        const old = await pay(`page-${shown}`, shown);
+        assert.deepEqual([old.status, old.code, old.price, db.payments.length], [409, "price_changed", {amountMinor: 1500, currencyCode: "USD", creditsPrice: 77}, 0]);
+        assert.match(old.error ?? "", /\$15/);
+    }
     const agreed = await pay("page-two", 1500);
     assert.deepEqual([agreed.ok, agreed.transactionId, db.payments], [true, "txn_1", [1500]]);
+    assert.ok(asked("get_public_wildlife_guide").every((call) => call.init.cache === "no-store"), "read this moment, never the copy a page was made from");
     // A page that cannot say what it showed is asked to reload.
     assert.deepEqual([(await pay("old-page")).code, db.payments.length], ["price_changed", 1]);
 });
@@ -300,9 +428,22 @@ test("a payment page opened at an old price is not opened again at that price; a
     assert.deepEqual([reopened.status, reopened.code, db.payments], [409, "checkout_closed", [900]]);
 });
 
+test("someone who has paid, or has the guide, is told so and pays nothing more, whatever the price does", async () => {
+    // A guest closed the payment window before the page heard of it, and the author raised the price since.
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 900})];
+    await pay("paid", 900);
+    db.purchases["web:key-paid"].status = "paid";
+    db.guides[0].amountMinor = 1500;
+    for (const shown of [900, 1500, undefined]) assert.deepEqual([(await pay("paid", shown)).alreadyPaid, db.payments], [true, [900]], String(shown));
+    // Whether they have cannot be read: they are not offered it again.
+    db.down.add("guide_purchases");
+    assert.deepEqual([(await pay("paid", 900)).status, db.payments.length], [503, 1]);
+    signedIn = true;
+    assert.deepEqual([(await pay("their-own", 1500)).alreadyBought, db.payments.length], [true, 1]);
+});
+
 test("a checkout that cannot read the guide charges nothing and says to try again", async () => {
     db.guides = [guide(1, ["wolf"], now - DAY)];
-    await guides.getPublicWildlifeGuide(uuid(1));
     db.down.add("get_public_wildlife_guide");
     assert.deepEqual([(await pay("down", 900)).status, db.payments.length], [503, 0]);
     db.down.clear();
@@ -328,7 +469,7 @@ test("a build's animal pages share one sightings read once the database has it, 
     db.sightings = Object.fromEntries(Array.from({length: 40}, (_, i) => [`s${i}`, {...NONE, sightingCount: i + 1, places: [{place: `Place ${i}`, sightings: i + 1}]}]));
     db.aliases = {breed: "s3"};
     const pages = [...Array.from({length: 300}, (_, i) => `s${i}`), "breed"];
-    const ask = () => Promise.all(pages.map((id) => guides.getPublicSpeciesSightings(id)));
+    const ask = () => inBuild(() => Promise.all(pages.map((id) => guides.getPublicSpeciesSightings(id))));
     const before = await ask();
     assert.equal(asked("get_public_species_sightings_all").length, 1, "looked for once, not on every page");
     assert.equal(asked("get_public_species_sightings").length, 301);
@@ -338,54 +479,83 @@ test("a build's animal pages share one sightings read once the database has it, 
     calls = [];
     assert.deepEqual(await ask(), before);
     assert.deepEqual(calls.map((call) => call.name), ["get_public_species_sightings_all"]);
-    // It fails: the pages ask for their own animals, and nobody's sightings go missing.
-    now += 2 * DAY;
-    clearPublicReads();
-    db.down.add("get_public_species_sightings_all");
-    assert.deepEqual(await ask(), before);
+    assert.deepEqual(await inBuild(() => guides.getPublicSpeciesSightings("S3")), before[3], "an id is the same in capitals");
+    // A server asks for the animal whose page it makes again.
+    calls = [];
+    assert.deepEqual(await guides.getPublicSpeciesSightings("breed"), before[300]);
+    assert.deepEqual(calls.map((call) => call.name), ["get_public_species_sightings"]);
+    // It fails, or says nothing: the pages ask for their own animals, and nobody's sightings go missing.
+    for (const nothing of [timedOut, () => json(null)]) {
+        clearPublicReads();
+        onCall = (call) => call.name === "get_public_species_sightings_all" ? nothing() : undefined;
+        assert.deepEqual(await ask(), before);
+    }
+});
+
+test("a function the database does not have yet is looked for once in a build, not for every page", async () => {
+    for (let i = 0; i < 40; i++) {
+        await inBuild(() => guides.getPublicSpeciesSightings(`s${i}`));
+        now += MINUTE / 2;
+    }
+    assert.equal(asked("get_public_species_sightings_all").length, 1);
+    assert.deepEqual([journal.length, warnings], [41, []], "with no second try, and no complaint in the log");
 });
 
 // MARK: The Ark's event log
 
 const born = (id: number, at: number, extra: Args = {}): LogRow => ({id, at: iso(at), kind: "birth", species_profile_id: "s1", animal: {id: `b${id}`, species_profile_id: "s1", model_slug: "zebra", status: "present", island: "wild"}, ...extra});
 
-test("the public event log: no further back than 30 days, and a first read that failed is not \"nothing happened\"", async () => {
-    const {GET} = require("@/app/api/ark/events/route") as typeof import("@/app/api/ark/events/route");
-    const ask = async (since: number) => (await GET(new Request(`https://x.test/api/ark/events?since=${iso(since)}`))).json() as Promise<{events: LogRow[]; more?: boolean; available: boolean; heartsRules?: unknown}>;
+test("the public event log: no further back than 30 days, and what did not come is not \"nothing happened\"", async () => {
     db.log = [born(1, now - 60 * DAY), born(2, now - HOUR)];
-    const whole = await ask(now - 90 * DAY);
+    const whole = await readEvents(now - 90 * DAY);
     assert.deepEqual(whole.events.map((row) => row.id), [2]);
     assert.equal(whole.more, false);
     assert.ok(whole.heartsRules, "the server's rule for a heart is passed on");
+    const quiet = await readEvents(now - MINUTE);
+    assert.deepEqual([quiet.events, quiet.more, quiet.available], [[], false, true], "a quiet minute is an answer");
     db.log = Array.from({length: 1200}, (_, i) => born(i, now - HOUR + i));
-    const long = await ask(now - 2 * HOUR);
+    // (The database may say the rule on the first page only.)
+    onCall = ({args}, index) => index ? json({...page(db.log, args), hearts_rules: undefined}) : undefined;
+    calls = [];
+    const long = await readEvents(now - 2 * HOUR);
     assert.equal(long.events.length, 1000, "five pages of 200");
-    assert.equal(long.more, true);
+    assert.deepEqual([long.more, Boolean(long.heartsRules)], [true, true]);
+    // A failure is nobody's to keep; that there is no such function is, for a minute.
+    onCall = () => json(null);
+    assert.deepEqual(await readEvents(now - DAY), {kept: "no-store", events: [], available: false});
+    onCall = () => undefined;
     db.down.add("voyage_events_since_v1");
-    assert.deepEqual(await ask(now - DAY), {events: [], available: false});
+    assert.deepEqual(await readEvents(now - DAY), {kept: "no-store", events: [], available: false});
+    db.absent.add("voyage_events_since_v1");
+    assert.deepEqual(await readEvents(now - DAY), {kept: "public, s-maxage=60", events: [], available: false});
 });
 
 test("the public event log: a later page that failed gives what was read, and says there is more", async () => {
-    const {GET} = require("@/app/api/ark/events/route") as typeof import("@/app/api/ark/events/route");
     db.log = Array.from({length: 500}, (_, i) => born(i, now - HOUR + i));
-    onCall = (_call, index) => {
-        if (index === 1) db.down.add("voyage_events_since_v1");
-    };
-    const body = await (await GET(new Request(`https://x.test/api/ark/events?since=${iso(now - 2 * HOUR)}`))).json() as {events: LogRow[]; more: boolean; available: boolean};
+    onCall = (_call, index) => index === 1 ? timedOut() : undefined;
+    const body = await readEvents(now - 2 * HOUR);
     assert.deepEqual([body.events.length, body.more, body.available], [200, true, true]);
+    // An answer that does not move on is not followed round and round.
+    calls = [];
+    onCall = ({args}) => json({...page(db.log, args), next_since: args.p_since});
+    assert.deepEqual([(await readEvents(now - 2 * HOUR)).events.length, calls.length], [200, 1]);
 });
 
 test("the home page's Ark: nobody's name leaves it, and a birth is counted once", async () => {
-    const landing = require("@/data/ark-landing") as typeof import("@/data/ark-landing");
+    const landing = fresh<Landing>("@/data/ark-landing");
     db.log = [born(1, now - 5 * HOUR), born(2, now - 4 * HOUR), {...born(3, now - 3 * HOUR), kind: "courting"}, born(4, now - 30 * HOUR)].sort((a, b) => a.at.localeCompare(b.at));
     assert.doesNotMatch(await landing.readArkLandingSnapshotBody() ?? "", /@ana|"mine":true/);
     const summary = await landing.readArkLandingSummary();
     assert.equal(summary.today?.births, 2);
     assert.equal(summary.yesterday?.births, 1);
-    // Two minutes on: only what is new is read, and rows seen before are not counted again.
+    assert.deepEqual(summary.hunt, {state: "counting"});
+    // Two minutes on: only what is new is read, and a row that comes again is not counted again.
     now += 2 * MINUTE;
     db.log.push(born(5, now - MINUTE));
+    calls = [];
+    onCall = ({name}) => name === "voyage_events_since_v1" ? json({events: db.log.slice(-3), next_since: db.log.at(-1)!.at, more: false}) : undefined;
     assert.equal((await landing.readArkLandingSummary()).today?.births, 3);
+    assert.deepEqual(asked("voyage_events_since_v1").map((call) => call.args.p_since), [db.log[3].at], "from the last row it had");
 });
 
 /** A log as mixed as the real one: every tenth row changes who is aboard, the rest are courting and the like. */
@@ -396,14 +566,15 @@ const mixedLog = (rows: number, from: number, to: number): LogRow[] => Array.fro
 });
 
 test("the last week of the Ark: only the rows that count, a page after a page, and the same figures as the whole log", async () => {
-    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as Week;
     const {arkSpeciesTrends} = require("@/lib/ark-species-trend") as typeof import("@/lib/ark-species-trend");
     const {arkReadEvents} = require("@/lib/ark-rankings") as typeof import("@/lib/ark-rankings");
     db.absent.clear();
     db.log = mixedLog(120_000, now - 6 * DAY, now);
     const week = await readArkEventsWindow();
     assert.equal(week?.complete, true);
-    assert.equal(week?.events.length, 12_000, "past the 5,000 one page holds");
+    assert.equal(week?.events.length, 12_000, "past what one page holds");
+    assert.equal(asked("voyage_population_events_v1")[0].args.p_since, iso(Math.floor(now / DAY) * DAY - 7 * DAY), "from the midnight seven days back");
     assert.equal(asked("voyage_events_since_v1").length, 0, "the whole log is not read for it");
     assert.deepEqual(arkSpeciesTrends(week?.events, () => null), arkSpeciesTrends(db.log, () => null));
     assert.deepEqual(arkReadEvents(week?.events), arkReadEvents(db.log));
@@ -420,7 +591,7 @@ test("the last week of the Ark: only the rows that count, a page after a page, a
 });
 
 test("the last week of the Ark where the database cannot give it yet: nothing is said, and the log is left alone", async () => {
-    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as Week;
     db.log = mixedLog(20_000, now - 6 * DAY, now);
     for (let i = 0; i < 30; i++) assert.equal(await readArkEventsWindow(), null);
     assert.deepEqual([calls.length, asked("voyage_events_since_v1").length], [1, 0]);
@@ -428,19 +599,27 @@ test("the last week of the Ark where the database cannot give it yet: nothing is
 });
 
 test("the last week of the Ark, cut off part way: never passed on as the whole week, and asked again soon", async () => {
-    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as Week;
     db.absent.clear();
     db.log = mixedLog(120_000, now - 6 * DAY, now);
-    onCall = (_call, index) => void (index === 1 ? db.down.add("voyage_population_events_v1") : db.down.clear());
+    onCall = (_call, index) => index === 1 ? timedOut() : undefined;
     assert.equal(await readArkEventsWindow(), null);
     now += MINUTE;
     onCall = () => undefined;
-    db.down.clear();
     assert.equal((await readArkEventsWindow())?.events.length, 12_000);
+    assert.notEqual((await readArkEventsWindow(30))?.since, (await readArkEventsWindow())?.since, "another span is another answer");
+    // Nor when it is longer than the pages it is read in, or comes without rows.
+    clearPublicReads();
+    onCall = () => json(null);
+    assert.equal(await readArkEventsWindow(), null);
+    clearPublicReads();
+    onCall = () => undefined;
+    db.log = Array.from({length: 40_500}, (_, i) => born(i, now - 2 * DAY + i));
+    assert.equal(await readArkEventsWindow(), null);
+    assert.ok(warnings.some((line) => line.includes("longer than")));
 });
 
 test("the home page's Ark counts the same from the rows that count as from the whole log, in far fewer reads", async () => {
-    type Landing = typeof import("@/data/ark-landing");
     db.log = mixedLog(15_000, now - 3 * DAY, now);
     const before = await fresh<Landing>("@/data/ark-landing").readArkLandingSummary();
     const whole = asked("voyage_events_since_v1").length;
@@ -453,19 +632,38 @@ test("the home page's Ark counts the same from the rows that count as from the w
 });
 
 test("the home page's Ark: a read that failed part way goes on from there, and no row is counted twice", async () => {
-    type Landing = typeof import("@/data/ark-landing");
     const landing = fresh<Landing>("@/data/ark-landing");
     db.log = Array.from({length: 1500}, (_, i) => born(20_000 + i, now - 5 * HOUR + i));
-    onCall = (call) => {
-        if (call.name === "voyage_events_since_v1" && asked("voyage_events_since_v1").length === 2) db.down.add("voyage_events_since_v1");
-    };
+    onCall = (call) => call.name === "voyage_events_since_v1" && asked(call.name).length === 2 ? timedOut() : undefined;
     assert.equal((await landing.readArkLandingSummary()).today, null, "half a log is not the day");
     onCall = () => undefined;
-    db.down.clear();
     calls = [];
     now += 2 * MINUTE;
     assert.equal((await landing.readArkLandingSummary()).today?.births, 1500);
     assert.equal(asked("voyage_events_since_v1").length, 2, "only the two pages it had not read");
+    assert.equal(asked("voyage_population_events_v1").length, 0, "and the function that is not there yet is looked for once an hour");
+});
+
+test("the home page's Ark: a slow minute of the counted log is waited out; one that keeps failing gives way to the whole log", async () => {
+    const landing = fresh<Landing>("@/data/ark-landing");
+    const births = async () => (await landing.readArkLandingSummary()).today?.births ?? null;
+    db.absent.clear();
+    db.down.add("voyage_population_events_v1");
+    db.log = Array.from({length: 700}, (_, i) => born(i, now - 5 * HOUR + i));
+    for (let minute = 0; minute < 3; minute++) {
+        assert.equal(await births(), null);
+        now += 2 * MINUTE;
+    }
+    assert.equal(asked("voyage_events_since_v1").length, 0, "the whole history is not started on for one slow minute");
+    assert.equal(await births(), 700);
+    assert.equal(asked("voyage_events_since_v1").length, 2);
+    // Within the hour it is the whole log, from where it was; then the counted one is tried again.
+    now += HOUR;
+    db.down.clear();
+    db.log.push(born(900, now - MINUTE));
+    calls = [];
+    assert.equal(await births(), 701);
+    assert.deepEqual([asked("voyage_events_since_v1").length, asked("voyage_population_events_v1").length], [0, 1]);
 });
 
 // MARK: The shared cache
@@ -487,9 +685,28 @@ test("a burst of readers is one read, and a refresh that fails keeps the good an
     assert.equal(await cachedPublicRead<string>("k", 1000, failing, undefined, () => t), "good");
 });
 
+test("a read that keeps failing is asked for less and less often, until it answers", async () => {
+    const asks: number[] = [];
+    let t = 0, answers = false;
+    const load = async () => (asks.push(t / 1000), answers ? "good" : null);
+    for (; t <= 3 * HOUR; t += 10_000) await cachedPublicRead("slow", HOUR, load, undefined, () => t);
+    assert.deepEqual(asks, [0, 30, 90, 210, 450, 930, 1890, 3810, 7410], "at most once in the time a good answer is kept");
+    answers = true;
+    t = 5 * HOUR;
+    assert.equal(await cachedPublicRead("slow", HOUR, load, undefined, () => t), "good");
+    answers = false;
+    asks.length = 0;
+    for (t += HOUR; t <= 6 * HOUR + 40_000; t += 10_000) await cachedPublicRead("slow", HOUR, load, undefined, () => t).then(settle);
+    assert.deepEqual(asks, [6 * 3600, 6 * 3600 + 30], "and starts from the short wait again");
+});
+
 // MARK: The sitemap
 
-const posts = (count: number, from: number, step = MINUTE) => Array.from({length: count}, (_, i) => ({capture_id: `c${i}`, feed_activity_at: iso(from - i * step)}));
+/** Shared posts, the newest first; every third is a video. */
+const posts = (count: number, from: number, step = MINUTE) => Array.from({length: count}, (_, i) => ({
+    capture_id: `c${i}`, feed_activity_at: iso(from - i * step), capture_created_at: iso(from - i * step),
+    media_assets: [i % 3 ? {media_kind: "photo", storage_path: "a.jpg", mime_type: "image/jpeg"} : {media_kind: "video", storage_path: "a.mp4", mime_type: "video/mp4"}]
+}));
 
 test("the sitemap holds the newest shared posts, every guide and the species pages, each once", async () => {
     const {buildSitemapEntries} = require("@/lib/build-sitemap") as typeof import("@/lib/build-sitemap");
@@ -505,42 +722,48 @@ test("the sitemap holds the newest shared posts, every guide and the species pag
 });
 
 test("the sitemap's posts are the newest there are, however quiet the month, and never the whole feed at once", async () => {
-    const {getDiscoverCapturePostsForSitemap} = require("@/data/discover-timeline") as typeof import("@/data/discover-timeline");
+    const {getDiscoverCapturePostsForSitemap} = require("@/data/discover-timeline") as Feed;
     const reads = () => asked("discover_feed_v1").map((call) => call.query.get("feed_activity_at"));
     // A busy month: one read, of that month.
     db.feed = posts(3000, now - HOUR, 2 * HOUR).reverse();
     const busy = await getDiscoverCapturePostsForSitemap(300);
     assert.deepEqual([busy.length, busy[0].postId, busy[299].postId], [300, "capture-c0", "capture-c299"]);
     assert.equal(busy[0].date, iso(now - HOUR));
-    assert.equal(reads().length, 1);
-    assert.ok(reads().every((from) => from?.startsWith("gte.")), "always from a day on");
+    assert.deepEqual(busy.slice(0, 4).map((post) => post.hasVideoMedia), [true, false, false, true]);
+    assert.deepEqual(reads(), [`gte.${iso(Math.floor(now / DAY) * DAY - 30 * DAY)}`]);
+    // The same question all day, so the answer Next keeps for a day is the answer to it.
+    now += HOUR;
+    await getDiscoverCapturePostsForSitemap(300);
+    assert.equal(String(calls[1].query), String(calls[0].query));
     // A quiet year: further back until there are enough, or there is no more.
     calls = [];
     db.feed = posts(60, now - 20 * DAY, 5 * DAY);
     assert.equal((await getDiscoverCapturePostsForSitemap(50)).length, 50);
     assert.equal(reads().length, 3);
+    // Going further back fails: the month's posts are fewer than asked for, but they are the newest.
+    calls = [];
+    onCall = (_call, index) => index ? timedOut() : undefined;
+    assert.equal((await getDiscoverCapturePostsForSitemap(50)).length, 3);
 });
 
-test("a sitemap refresh that cannot read the posts keeps the last good list; without one it fails, and a build goes on", async () => {
-    type Sitemap = typeof import("@/lib/build-sitemap");
-    const postUrls = async (sitemap: Sitemap) => (await sitemap.buildSitemapEntries()).filter((entry) => entry.url.includes("/p/capture-")).length;
+test("a sitemap whose posts or guides cannot be read is not made, so Next keeps the one it serves; a build goes on without them", async () => {
+    const {buildSitemapEntries} = require("@/lib/build-sitemap") as typeof import("@/lib/build-sitemap");
+    const count = async () => {
+        const urls = (await buildSitemapEntries()).map((entry) => entry.url);
+        return [urls.filter((url) => url.includes("/p/capture-")).length, urls.filter((url) => url.includes("/guides/")).length];
+    };
     db.feed = posts(450, now - HOUR);
-    const server = fresh<Sitemap>("@/lib/build-sitemap");
-    assert.equal(await postUrls(server), 400);
-    db.down.add("discover_feed_v1");
-    assert.equal(await postUrls(server), 400, "the last good list");
-    assert.ok(warnings.some((line) => line.includes("Unable to load discover posts")), "and the log says so");
-    const started = fresh<Sitemap>("@/lib/build-sitemap");
-    await assert.rejects(postUrls(started), "Next keeps the sitemap it serves");
-    process.env.NEXT_PHASE = "phase-production-build";
-    try {
-        assert.equal(await postUrls(started), 0, "a release is not stopped by it");
-    } finally {
-        delete process.env.NEXT_PHASE;
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    for (const [read, left] of [["discover_feed_v1", [0, 1]], ["get_public_wildlife_guides", [400, 0]]] as const) {
+        db.down.add(read);
+        warnings.length = 0;
+        await assert.rejects(count());
+        assert.ok(warnings.some((line) => line.includes("sitemap")), "and the log says so");
+        assert.deepEqual(await inBuild(count), left, "a release is not stopped by it");
+        db.down.clear();
     }
     // One slip is not a failure: it is asked again.
-    db.down.clear();
-    let failed = 0;
-    onCall = (call) => void (call.name === "discover_feed_v1" && !failed++ ? db.down.add(call.name) : db.down.clear());
-    assert.equal(await postUrls(fresh<Sitemap>("@/lib/build-sitemap")), 400);
+    const slipped = new Set<string>();
+    onCall = (call) => !slipped.has(call.name) && slipped.add(call.name) ? timedOut() : undefined;
+    assert.deepEqual(await count(), [400, 1]);
 });

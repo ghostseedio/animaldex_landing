@@ -19,7 +19,8 @@ export type AskArkLog = (since: string) => Promise<SupabaseRead<ArkLogPage | nul
 /** Every row, as /ark replays them; the database gives 500 a page at most. */
 export const wholeArkLog = (limit: number, init: ReadInit): AskArkLog => (since) => readSupabaseRpc("voyage_events_since_v1", {p_since: since, p_limit: limit}, init);
 
-const COUNTED_PAGE = 5_000;
+/** (The database gives up to 5,000, but Next keeps an answer of 2 MB at most and those were 1.93 on 2026-12-24.) */
+const COUNTED_PAGE = 4_000;
 /**
  * Only the rows that change who is aboard, cut to what a count reads: about 7 of every 100 (a week was 88,000 rows on
  * 2026-12-24, and 6,100 of these). `missing` until the database has the function (handoff/animaldex-migrations).

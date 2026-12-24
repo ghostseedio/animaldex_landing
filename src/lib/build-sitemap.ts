@@ -30,7 +30,7 @@ import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
-import {getDiscoverCapturePostsForSitemap, type DiscoverSitemapPost} from "@/data/discover-timeline";
+import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
 import {getAllPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
@@ -94,20 +94,16 @@ function getSitemapChallengeEntries() {
     return Array.from(bySlug.values());
 }
 
-let lastSharedPosts: DiscoverSitemapPost[] | null = null;
-
 /**
- * The newest shared posts. When they cannot be read, a good list is never replaced by an empty one: a running server
- * uses the last it read, or fails this refresh, and Next then keeps the sitemap it is serving. A build has no earlier
- * list: it says so and goes on without them, so a database that is down cannot stop a release.
+ * A list of the sitemap's that comes from the database. When it cannot be read, a good list is never replaced by an
+ * empty one: this refresh fails, and Next goes on serving the sitemap it has and tries again. A build has no sitemap to
+ * keep: it says so and goes on without the list, so a database that is down cannot stop a release.
  */
-async function newestSharedPosts(): Promise<DiscoverSitemapPost[]> {
+async function listed<T>(what: string, list: Promise<T[]>): Promise<T[]> {
     try {
-        lastSharedPosts = await getDiscoverCapturePostsForSitemap(400);
-        return lastSharedPosts;
+        return await list;
     } catch (error) {
-        console.error("Unable to load discover posts for sitemap.", error);
-        if (lastSharedPosts) return lastSharedPosts;
+        console.error(`Unable to load ${what} for sitemap.`, error);
         if (isSeoSsgRemoteForbidden()) return [];
         throw error;
     }
@@ -127,13 +123,10 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         getManagedPages(),
         getBehaviorLessonIndex(),
         getPrincipleHubIndex(),
-        newestSharedPosts(),
+        listed("discover posts", getDiscoverCapturePostsForSitemap(400)),
         getSitemapChallengeEntries(),
         // Empty until virtual guides go public; the RPC then lists only public guides.
-        getAllPublicWildlifeGuides().catch((error) => {
-            console.error("Unable to load public Wildlife Guides for sitemap.", error);
-            return [];
-        })
+        listed("public Wildlife Guides", getAllPublicWildlifeGuides())
     ]);
     // Species pages: exactly the slugs the route serves (its static params, the
     // Oct snapshot), and only those whose page is indexable. The live catalog

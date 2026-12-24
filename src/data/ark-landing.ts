@@ -154,6 +154,9 @@ function takeNew(item: unknown): Row | null {
     return row;
 }
 
+/** After this many failed reads in a row the counted log is taken for missing: a slow minute is waited out, but the page does not lose its counts for good. */
+const COUNTED_LOG_TRIES = 3;
+let countedFails = 0;
 let wholeLogUntil = 0;
 
 /** What is new in the log since `from`: only the rows that count where the database can give those, else all of them. */
@@ -161,8 +164,9 @@ async function readNew(from: string): Promise<ArkLogRead<Row>> {
     if (viaLiveSite()) return followArkLog(askLiveSite, from, LOG_MAX_PAGES, takeNew);
     if (Date.now() >= wholeLogUntil) {
         const counted = await followArkLog(countedArkLog({cache: "no-store"}), from, LOG_MAX_PAGES, takeNew);
+        countedFails = counted.stopped === "failed" ? countedFails + 1 : 0;
+        if (counted.stopped === "missing" || countedFails >= COUNTED_LOG_TRIES) wholeLogUntil = Date.now() + COUNTED_LOG_RETRY_MS;
         if (counted.stopped !== "missing") return counted;
-        wholeLogUntil = Date.now() + COUNTED_LOG_RETRY_MS;
     }
     return followArkLog(wholeArkLog(LOG_PAGE, {cache: "no-store"}), from, LOG_MAX_PAGES, takeNew);
 }
