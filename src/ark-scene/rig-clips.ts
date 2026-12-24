@@ -232,6 +232,23 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
     // forelegs out, the hind legs folded; the sleep with the head down on the paws).
     "african-lion-female"]);
 /**
+ * Clips held on such a rig all the same: looked at asleep in both Arks (2026-12-25), the baked cat's and dog's curl leaves a
+ * hind leg over the back and the body off the ground, and on its side the body does not reach the ground either. Without them
+ * a cat and a dog sleep on the chest, the head down (`sleep`), as they lay down. The way onto the side and back goes too, or
+ * they would turn over for nothing. Take a row out once its re-made file has been looked at on screen.
+ */
+const CURL_AND_SIDE: ReadonlySet<string> = new Set(["sleep_curl", "sleep_side", "side_down", "side_up", "lie_side"]);
+export const OWN_LYING_HELD: Readonly<Record<string, ReadonlySet<string>>> = {
+    "domestic-dog": CURL_AND_SIDE,
+    "domestic-cat": CURL_AND_SIDE,
+    "domestic-cat-bicolor": CURL_AND_SIDE,
+    "domestic-cat-black": CURL_AND_SIDE,
+    "domestic-cat-brown-tabby": CURL_AND_SIDE,
+    "domestic-cat-calico": CURL_AND_SIDE,
+    "domestic-cat-dilute-calico": CURL_AND_SIDE,
+    "domestic-cat-tortoiseshell": CURL_AND_SIDE
+};
+/**
  * PETS-RIG lean stage 12 (the owner, 2026-12-01: "capybara's do not sleep standing up - we need sleeping positions for
  * it"; "same for kangaroos - they sleep lying down"): live v3 rigs whose lying set was made again (app repo
  * `scripts/talking-models/rig/pets/lying.py`, code "lying…"): the belly re-weighted onto the body, the legs folded above
@@ -289,6 +306,7 @@ export function rigClip(manifest: RigManifest | null | undefined, slug: string, 
     // baked pets, and the live cat's held lying clips (`RIG_CLIPS_HELD`) are not held on its baked rig.)
     const ownLying = ownLyingRig(entry.code, slug);
     if (!pilot && !ownLying && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
+    if (ownLying && OWN_LYING_HELD[slug]?.has(clip)) return null;
     if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip) && !(SIDE_SET.has(clip) && sideOnPosedRig(entry.code, slug))) return null;
     const found = entry.clips[clip];
     if (!found || typeof found !== "object") return null;

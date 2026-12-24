@@ -17,6 +17,7 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {liteArrival, liteMeeting, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
 import {MEET_PICTURE_WAIT, meetCrop, meetPicture, within} from "@/ark-scene/lite/meet-look";
 import type {LiteActNow} from "@/ark-scene/lite/order-watch";
+import {wearOwnCoat} from "@/ark-scene/lite/own-coat";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, softBody, SWIM, swimBend, swimCycles, swimGain} from "@/ark-scene/locomotion/swim";
 import {plainGeometry} from "@/ark-scene/models";
@@ -26,6 +27,7 @@ import {rigBasesFrom} from "@/ark-scene/rig-clips";
 import {islandHours} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {displayLength} from "@/ark-scene/sizes";
+import {arkSleepOf} from "@/ark-scene/sleep-hours";
 import {topCover} from "@/ark-scene/top-cover";
 import type {ArkAnimal, ArkZone} from "@/ark-scene/types";
 
@@ -85,8 +87,11 @@ export function liteStageHeight(view: number, top: number, covered: number): {to
     const free = tall - Math.max(covered, 0) - above;
     return {top: Math.round(above), clear: Math.round(Math.max(Math.min(300, tall * 0.52, free), 150))};
 }
-/** How long it goes on breathing there (s): then it holds still. */
-const LITE_STAGE_ALIVE = 90;
+/**
+ * How long it goes on breathing there (s): then it holds still. (Longer than anybody looks at one animal: at 90 s it froze while
+ * people were still reading its card. A hidden page draws nothing anyway.)
+ */
+const LITE_STAGE_ALIVE = 600;
 
 const WATER_OF: Partial<Record<ArkZone, string>> = {coral_reef: WATER.reef, open_ocean: WATER.open, seashore: WATER.shallow, river_lake: WATER.lake, wetland: WATER.lake};
 
@@ -418,7 +423,8 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
     }
     // (Under orders it is up and on its feet whatever the hour says, as a steered one is in the 3D Ark: a calm standing
     // idle, the act, the idle again. A sleeping one is refused its order before this ever draws.)
-    const awake = Boolean(options.act) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()));
+    // Its own sleep counts too, as on its card and in the 3D Ark: a duck, active at any hour, stood there beside "Asleep".
+    const awake = Boolean(options.act) || awakeAt(profile, animal.activity as never, islandHours(arkNowMs()), arkSleepOf(animal));
     const metres = Math.max(displayLength(animal), 0.02);
     const base = options.modelBase.replace(/\/+$/, "");
     const rigs = new RigLibrary(rigBasesFrom(options.modelBase), RIG_CAPS, 2, awake || options.meet ? "clips" : "lying");
@@ -517,6 +523,7 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
         const long = box.max.z - box.min.z;
         const tall = box.max.y - box.min.y;
         const wide = box.max.x - box.min.x;
+        wearOwnCoat(material, slug, animal.coat, box);
 
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
         const camera = new PerspectiveCamera(26, 1, 0.05, 60);
