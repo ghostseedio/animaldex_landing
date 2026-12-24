@@ -1,5 +1,5 @@
 import "server-only";
-import {arkMomentSitemapEntry, captureVideoRowFromRpc, captureVideoSource, videoIdOf, type ArkMomentClipRow, type CaptureVideoRow, type SitemapVideoEntry} from "@/lib/capture-video-page";
+import {publicFileIsThere, arkMomentSitemapEntry, captureVideoRowFromRpc, captureVideoSource, videoIdOf, type ArkMomentClipRow, type CaptureVideoRow, type SitemapVideoEntry} from "@/lib/capture-video-page";
 import {ARK_MOMENT_ENGLISH} from "@/lib/ark-moments";
 import {createSupabasePublicClient, createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 import {getDiscoverPostById} from "@/data/discover-timeline";
@@ -28,7 +28,9 @@ export async function getPublicCaptureVideo(rawId: string): Promise<CaptureVideo
     const supabase = createSupabasePublicClient();
     if (!supabase) throw new Error("capture_video_public_v1: no database client");
     const {data, error} = await supabase.rpc("capture_video_public_v1", {p_video_id: id});
-    return rowOrThrow("capture_video_public_v1", data, error);
+    const row = rowOrThrow("capture_video_public_v1", data, error);
+    if (row?.kind === "moment" && row.videoUrl && !await publicFileIsThere(row.videoUrl)) return null;
+    return row;
 }
 
 /** One video of the signed-in viewer's own card; null for anyone else (the RPC returns no row). Never cached: per viewer. */
@@ -145,7 +147,8 @@ export async function listArkMomentSitemapVideos(limit = SITEMAP_MOMENTS): Promi
             const entry = arkMomentSitemapEntry(row, names.get(String(row.species_profile_id)) ?? null, ARK_MOMENT_ENGLISH);
             if (entry) entries.push(entry);
         }
-        return entries;
+        const there = await Promise.all(entries.map(async (entry) => await publicFileIsThere(entry.videoUrl) && await publicFileIsThere(entry.posterUrl ?? entry.videoUrl)));
+        return entries.filter((_, index) => there[index]);
     } catch {
         return [];
     }

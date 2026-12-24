@@ -15,8 +15,6 @@ export type SpeciesVideoSchemaInput = {
     speciesName: string;
     /** One-line species summary, used when a clip has no narration of its own. */
     speciesSummary: string;
-    /** Absolute poster/thumbnail URL fallback (species artwork). */
-    fallbackThumbnailUrl: string;
     /** Page publish date, used when a clip carries no `created_at`. */
     fallbackUploadDate: string;
     /** Absolute URL of the AnimalDex publisher logo. */
@@ -37,10 +35,6 @@ type VideoScene = {
 function toIso8601Duration(seconds: number | null | undefined): string | null {
     if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return null;
     return `PT${Math.round(seconds)}S`;
-}
-
-function firstThumbnail(storyMedia: SpeciesStoryMedia, fallback: string): string {
-    return storyMedia.stills[0]?.stable_url || fallback;
 }
 
 /**
@@ -85,15 +79,16 @@ function collectScenes(storyMedia: SpeciesStoryMedia, input: SpeciesVideoSchemaI
 
 /**
  * Builds one schema.org VideoObject per story video, or `[]` when the species
- * has no playable video media (the page then emits no video schema at all).
+ * has no playable video media or no picture from it (the page then emits no video schema at all): a share card or
+ * artwork does not show the video, and Google rejects such thumbnails.
  */
 export function buildSpeciesVideoSchemas(
     storyMedia: SpeciesStoryMedia | null | undefined,
     input: SpeciesVideoSchemaInput
 ): Record<string, unknown>[] {
-    if (!storyMedia) return [];
+    const thumbnailUrl = storyMedia?.stills[0]?.stable_url;
+    if (!storyMedia || !thumbnailUrl) return [];
 
-    const thumbnailUrl = firstThumbnail(storyMedia, input.fallbackThumbnailUrl);
     const publisher = {
         "@type": "Organization",
         name: "AnimalDex",

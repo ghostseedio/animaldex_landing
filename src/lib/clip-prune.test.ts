@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import test from "node:test";
+import {publicFileIsThere} from "@/lib/capture-video-page";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore plain module of the clip job
+import {namesToDelete, publishedClipUrls} from "../../scripts/ark-moment-clips/prune.mjs";
+
+const B = "ark-moment-clips";
+const url = (path: string) => `https://x.supabase.co/storage/v1/object/public/${B}/${path}`;
+
+test("an old folder keeps the files of published public moments", () => {
+    const names = ["d/a-1.mp4", "d/a-1.jpg", "d/a-1.words.json", "d/b-2.mp4", "d/b-2.jpg"];
+    assert.deepEqual(namesToDelete(names, [url("d/a-1.mp4"), url("d/a-1.jpg"), null], B), ["d/b-2.mp4", "d/b-2.jpg"]);
+    assert.deepEqual(namesToDelete(names, [], B), names);
+});
+
+test("nothing is deleted when the published moments cannot be read", async () => {
+    await assert.rejects(publishedClipUrls("https://x", {}, async () => new Response("no", {status: 500})));
+    const job = readFileSync(join(process.cwd(), "scripts/ark-moment-clips/record.mjs"), "utf8");
+    assert.ok(job.indexOf("await publishedClipUrls(") < job.indexOf('method: "DELETE"'));
+    assert.match(job, /prefixes: names/);
+});
+
+test("a video page or sitemap entry needs its file", async () => {
+    const answer = (status: number) => async () => new Response(null, {status});
+    assert.equal(await publicFileIsThere("https://x/a.mp4", answer(200)), true);
+    assert.equal(await publicFileIsThere("https://x/a.mp4", answer(400)), false);
+    assert.equal(await publicFileIsThere("https://x/a.mp4", answer(503)), true);
+    assert.equal(await publicFileIsThere("https://x/a.mp4", async () => { throw new Error("slow"); }), true);
+});

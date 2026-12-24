@@ -55,10 +55,10 @@ test("JSON-LD share-card images are absolute and robots.txt lets Google fetch th
     assert.equal(robotsBlocks("https://animaldex.app/api/species-artwork/red-fox"), true);
 });
 
-test("the species page's Article and video fallback use the share card, not the artwork route", () => {
+test("the species page's Article uses the share card, not the artwork route", () => {
     const page = read(`${COMPOSITED}/animals/[slug]/page.tsx`);
     assert.match(page, /image: \[ogCardImageUrl\("species", entry\.slug\), \.\.\.\(ownArtworkUrl \? \[ownArtworkUrl\] : \[\]\)\]/);
-    assert.match(page, /fallbackThumbnailUrl: ogCardImageUrl\("species", entry\.slug\)/);
+    assert.match(page, /buildSpeciesVideoSchemas\(storyMedia, \{/);
     assert.doesNotMatch(page, /image: getAbsoluteUrl\(locale, getSpeciesImageRoute/);
 });
 
