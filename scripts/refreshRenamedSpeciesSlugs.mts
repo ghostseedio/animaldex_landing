@@ -8,9 +8,10 @@
  * european-otter), the refreshed snapshot drops the old slug, and because
  * /animals is a closed SSG namespace the old, already indexed URL would 404.
  * This compares the committed snapshot (HEAD) with the refreshed one and maps
- * each dropped slug to the same species' new slug. A dropped slug with no
- * successor (a species hidden and merged into another) is printed; add it to
- * the JSON by hand.
+ * each dropped slug to the same species' new slug. A species merged into
+ * another is followed by refreshPublishedSeoSlugs.mjs, the first step, which
+ * has the catalog; it writes the redirect and this script keeps it. A dropped
+ * slug with no successor is printed; add it to the JSON by hand.
  *
  *   npx tsx scripts/refreshRenamedSpeciesSlugs.mts
  *
@@ -91,7 +92,7 @@ for (const [from, to] of Object.entries(redirects)) {
 
 const sorted = Object.fromEntries(Object.entries(resolved).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(OUTPUT, `${JSON.stringify({
-    note: "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts; merges it cannot detect are added by hand.",
+    note: "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species.",
     redirects: sorted
 }, null, 2)}\n`);
 

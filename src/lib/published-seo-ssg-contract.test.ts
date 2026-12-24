@@ -29,8 +29,8 @@ test("published EN animal and lesson static params cover the slug index", () => 
 
     assert.ok(publishedSeoSlugs.animals.length >= 2300);
     assert.ok(publishedSeoSlugs.lessons.length >= 2400);
-    // Pinned to the last operator refresh (2026-12-24); bump when re-running refresh:published-seo.
-    assert.equal(animalSnapshot.entries.length, 1716);
+    // Pinned to the last operator refresh (2026-12-24, less three merged entries); bump when re-running refresh:published-seo.
+    assert.equal(animalSnapshot.entries.length, 1713);
     assert.equal(lessonSnapshot.entries.length, 1747);
     assert.deepEqual(
         animalSnapshot.entries.map((entry) => entry.slug),
@@ -70,13 +70,15 @@ test("every published animal slug has a page behind it", () => {
 
 test("renamed species slugs redirect from an unserved URL to a served page", () => {
     // /animals is closed SSG, so a slug a refresh renamed would 404 without
-    // these (89 indexed URLs on 2026-10-28, e.g. lutra-lutra → european-otter; 17 more on 2026-12-24).
+    // these (89 indexed URLs on 2026-10-28, e.g. lutra-lutra → european-otter; 17 more on 2026-12-24, and the
+    // three double entries merged that day).
     const redirects = Object.entries(renamedSpeciesSlugs.redirects);
     const config = readFileSync(join(root, "..", "next.config.js"), "utf8");
 
-    assert.ok(redirects.length >= 106);
+    assert.ok(redirects.length >= 109);
     assert.equal(renamedSpeciesSlugs.redirects["lutra-lutra"], "european-otter");
     assert.equal(renamedSpeciesSlugs.redirects["ardea-cinerea"], "grey-heron");
+    assert.equal(renamedSpeciesSlugs.redirects["phyllopteryx-eques"], "leafy-seadragon");
     for (const [from, to] of redirects) {
         assert.equal(isPublishedAnimalSlug(from), false, `${from} is published again; drop its redirect`);
         assert.equal(isPublishedAnimalSlug(to), true, `${from} redirects to ${to}, which is not published`);

@@ -1,5 +1,5 @@
 {
-  "note": "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts; merges it cannot detect are added by hand.",
+  "note": "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species.",
   "redirects": {
     "accipiter-cooperii": "coopers-hawk",
     "actitis-hypoleucos": "common-sandpiper",
@@ -44,6 +44,7 @@
     "egretta-caerulea": "little-blue-heron",
     "egretta-tricolor": "tricolored-heron",
     "eratigena-atrica": "giant-house-spider",
+    "eudocima-fullonia": "common-fruit-piercing-moth",
     "falco-tinnunculus": "common-kestrel",
     "fluvicola-nengeta": "masked-water-tyrant",
     "fulica-atra": "eurasian-coot",
@@ -73,6 +74,7 @@
     "motacilla-flava": "western-yellow-wagtail",
     "myzus-persicae": "green-peach-aphid",
     "nomascus-leucogenys": "northern-white-cheeked-gibbon",
+    "notamacropus-rufogriseus": "red-necked-wallaby",
     "ocypus-olens": "devils-coach-horse-beetle",
     "odontomantis-planiceps": "ant-mimic-mantis",
     "ommatoiulus-moreleti": "algerian-millipede",
@@ -85,6 +87,7 @@
     "pernis-orientalis": "oriental-honey-buzzard",
     "phasianus-colchicus": "common-pheasant",
     "phyllium-bioculatum": "grays-leaf-insect",
+    "phyllopteryx-eques": "leafy-seadragon",
     "plecturocebus-cupreus": "coppery-titi-monkey",
     "prionailurus-bengalensis": "leopard-cat",
     "psilopogon-pyrolophus": "fire-tufted-barbet",
