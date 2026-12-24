@@ -1,3 +1,4 @@
+import {Fragment} from "react";
 import type {Metadata} from "next";
 import {ArkCauses, ArkFaq, ArkOpenCta, ArkPlaceCards, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
@@ -11,6 +12,7 @@ import {
     arkRelatedItems,
     type ArkRankingProps
 } from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
+import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
@@ -177,10 +179,10 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                 <section className="flex flex-col gap-4">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{s.closeUpTitle}</h2>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {closeUps.map(({kind, row}) =>
-                            row ? (
+                        {closeUps.map(({kind, row}, index) => (
+                            <Fragment key={kind.kindId}>
+                            {row ? (
                                 <RankingEntryCard
-                                    key={kind.kindId}
                                     rank={row.rank}
                                     speciesSlug={kind.slug}
                                     speciesName={kind.name}
@@ -191,11 +193,15 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                                     readSpeciesLabel={w.seeInArk}
                                     href={row.href}
                                 />
-                            ) : null
-                        )}
+                            ) : null}
+                            {index === 0 ? <ListOffer slug={SLUG} language={props.lang ?? locale} className="md:col-span-2" /> : null}
+                            </Fragment>
+                        ))}
                     </div>
                 </section>
             ) : null}
+
+            {!closeUps.length && animalRows.length ? <ListOffer slug={SLUG} language={props.lang ?? locale} /> : null}
 
             {animalRows.length ? (
                 <RankingTable

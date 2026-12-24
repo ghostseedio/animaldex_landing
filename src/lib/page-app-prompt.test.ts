@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {LIST_SLUGS} from "./list-campaigns";
 import {appPromptFor} from "./page-app-prompt";
 
 const own = ["strongest-animals"];
@@ -26,4 +27,8 @@ test("the Ark scene gets no strip; pages with their own app block, and every oth
     assert.equal(appPromptFor("/account"), null);
     assert.equal(appPromptFor("/checkout"), null);
     assert.equal(appPromptFor(null), null);
+});
+
+test("no list carries a second offer: neither the strip nor the band", () => {
+    for (const slug of LIST_SLUGS) assert.equal(appPromptFor(`/tier-list/${slug}`, LIST_SLUGS), null, slug);
 });

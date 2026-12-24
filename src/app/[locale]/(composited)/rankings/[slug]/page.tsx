@@ -2,23 +2,23 @@ import {Metadata} from "next";
 import PageVideo from "@/app/[locale]/(composited)/_components/page-video/page-video";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import IntentCtaCard from "@/app/[locale]/(composited)/_components/intent-cta-card";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
 import RankingTable from "@/app/[locale]/(composited)/rankings/_components/ranking-table";
 import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
 import RankingMethodology from "@/app/[locale]/(composited)/rankings/_components/ranking-methodology";
 import RelatedRankingsSection from "@/app/[locale]/(composited)/rankings/_components/related-rankings-section";
+import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
+import MatchupLinks from "@/app/[locale]/(composited)/rankings/_components/matchup-links";
 import TierLegend from "@/app/[locale]/(composited)/rankings/_components/tier-legend";
 import TierListSummary from "@/app/[locale]/(composited)/rankings/_components/tier-list-summary";
-import RelatedChallengesSection from "@/app/[locale]/(composited)/challenges/_components/related-challenges-section";
 import {
     RankingApplySection,
     RankingTopTeachItem,
     RankingTopTeachSection,
     RankingWhySection
 } from "@/app/[locale]/(composited)/rankings/_components/ranking-life-lessons-sections";
-import {getChallenge} from "@/data/challenges";
+import {getChallenge, getChallengesForSpecies} from "@/data/challenges";
 import {rankingLifeLessons} from "@/data/ranking-life-lessons";
 import {resolveSpeciesBehaviorProfileForPage} from "@/data/species-behavior-lessons";
 import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
@@ -43,9 +43,8 @@ import {RankingStatLessonSection} from "@/app/[locale]/(composited)/rankings/_co
 import {statForRanking} from "@/lib/stat-lessons";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
-import InstallButtons from "@/components/store/install-buttons";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
-import {hasTierListAskBox, hasTierListInstallButtons, tierListAskQuestion, tierListUtmContent} from "@/lib/tier-list-ask";
+import {hasTierListAskBox, tierListAskQuestion} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
 
 type RankingPageProps = {
@@ -56,16 +55,6 @@ type RankingPageProps = {
 };
 
 export const revalidate = 86400;
-
-type RelatedChallengeCard = {
-    slug: string;
-    title: string;
-    quickVerdict: string;
-    animalAName: string;
-    animalBName: string;
-    comparisonTypeLabel: string;
-    image?: {src: string; alt: string; width: number; height: number};
-};
 
 function formatDate(locale: string, date: string) {
     return new Intl.DateTimeFormat(locale, {dateStyle: "long"}).format(new Date(date));
@@ -190,26 +179,14 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         shortReason: entry.shortReason,
         domain: getMovementDomain(entry.species, domainLabels)
     }));
-    const relatedChallenges = (ranking.relatedChallengeSlugs || [])
-        .map((challengeSlug) => getChallenge(challengeSlug))
-        .filter((challenge): challenge is NonNullable<ReturnType<typeof getChallenge>> => Boolean(challenge))
-        .flatMap((challenge): RelatedChallengeCard[] => {
+    // The list's own matchups; a list with none offers its #1 animal's.
+    const ownMatchups = (ranking.relatedChallengeSlugs || []).map((challengeSlug) => getChallenge(challengeSlug))
+        .filter((challenge): challenge is NonNullable<ReturnType<typeof getChallenge>> => Boolean(challenge));
+    const matchups = (ownMatchups.length > 0 || !entries[0] ? ownMatchups : getChallengesForSpecies(entries[0].species.slug, 4))
+        .flatMap((challenge) => {
             const animalA = getSpeciesBySlug(challenge.animalASlug);
             const animalB = getSpeciesBySlug(challenge.animalBSlug);
-
-            if (!animalA || !animalB) {
-                return [];
-            }
-
-            return [{
-                slug: challenge.slug,
-                title: challenge.title,
-                quickVerdict: challenge.quickVerdict,
-                animalAName: animalA.name,
-                animalBName: animalB.name,
-                comparisonTypeLabel: t(`challengeCategories.${challenge.comparisonType}`),
-                image: challenge.featuredImage
-            }];
+            return animalA && animalB ? [{slug: challenge.slug, animalAName: animalA.name, animalBName: animalB.name}] : [];
         });
     // An Ark ranking nearest this category takes the third place among the related lists (Ark survival beside the lists of
     // animals that endure, Ark breeders beside those that multiply).
@@ -236,20 +213,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         name: leader.species.name,
         question: tierListAskQuestion(title),
         avatarUrl: getSpeciesArtworkRoute(leader.species.slug),
-        words: await getInlineAskWords(locale),
-        install: hasTierListInstallButtons(ranking.slug)
+        words: await getInlineAskWords(locale)
     } : null;
-    const installButtons = askBox?.install ? (position: "top" | "after_first") => (
-        <InstallButtons
-            placement="tierlist"
-            utmContent={tierListUtmContent(ranking.slug)}
-            uiSource="tierlist"
-            position={position}
-            title={askBox.words.installTitle.replace("{animal}", askBox.name)}
-            body={askBox.words.installBody}
-            labels={{appStore: askBox.words.appStore, googlePlay: askBox.words.googlePlay}}
-        />
-    ) : null;
     const fastestHighlights = ranking.slug === "fastest-animals"
         ? [
             {label: t("fastestFlyingAnimal"), speciesSlug: "peregrine-falcon"},
@@ -271,11 +236,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             }];
         })
         : [];
-    const ctaSupportItems = [
-        t("ctaSupportOne"),
-        t("ctaSupportTwo"),
-        t("ctaSupportThree")
-    ];
     const pageUrl = getAbsoluteUrl(locale, `${RANKING_CANONICAL_BASE_PATH}/${ranking.slug}`);
     const articleSchema = {
         "@context": "https://schema.org",
@@ -412,6 +372,19 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 methodologyLabel={t("methodologyLink")}
             />
 
+            {/* The #1 animal first, the app offer and the matchups right under it. */}
+            <TierListSummary
+                title={ranking.immediateQuestion || t("quickAnswerTitle")}
+                answer={immediateAnswer}
+                clarification={ranking.quickAnswer}
+                readSpeciesLabel={t("readSpecies")}
+                items={tableItems.slice(0, 3)}
+                afterFirst={<>
+                    <ListOffer slug={ranking.slug} />
+                    <MatchupLinks title={t("relatedChallengesTitle")} items={matchups} />
+                </>}
+            />
+
             {askBox ? (
                 <>
                     <AskSubjectBridge
@@ -431,7 +404,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                         pageSlug={ranking.slug}
                         words={askBox.words}
                     />
-                    {installButtons?.("top")}
                 </>
             ) : null}
 
@@ -457,17 +429,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     ))}
                 </section>
             ) : null}
-
-            <TierListSummary
-                title={ranking.immediateQuestion || t("quickAnswerTitle")}
-                answer={immediateAnswer}
-                clarification={ranking.quickAnswer}
-                readSpeciesLabel={t("readSpecies")}
-                items={tableItems.slice(0, 3)}
-            />
-
-            {/* Again after the #1 entry (the quick answer names it), for the reader who scrolled past the top. */}
-            {installButtons?.("after_first")}
 
             {fastestHighlights.length > 0 ? (
                 <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
@@ -583,13 +544,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 items={relatedRankings}
             />
 
-            <RelatedChallengesSection
-                title={t("relatedChallengesTitle")}
-                description={t("relatedChallengesDescription")}
-                readChallengeLabel={t("readChallenge")}
-                items={relatedChallenges}
-            />
-
             {ranking.blogLinks && ranking.blogLinks.length > 0 && (
                 <section className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
@@ -628,13 +582,6 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                     </div>
                 </section>
             )}
-
-            <IntentCtaCard
-                title={t("ctaTitle")}
-                description={t("ctaDescription")}
-                buttonLabel={t("ctaButton")}
-                supportItems={ctaSupportItems}
-            />
 
             <Link href={RANKING_CANONICAL_BASE_PATH} className="w-fit text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100" underline>
                 {t("back")}

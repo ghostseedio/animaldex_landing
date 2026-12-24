@@ -3,7 +3,7 @@
  * real visitors land on, /tier-list, /rankings, /animals, /comparisons,
  * /blog and /ark, gave 34 store taps in a week): a one-line strip under the
  * header on a phone, and a store band before the footer. Pages that already
- * have their own app block (the twelve big tier lists' install buttons, the
+ * have their own app block (every list's offer under its #1 animal, the
  * blog's article call to action, the species pages) keep only what they lack.
  * No words of its own: the label is the header's "Get the app".
  *
@@ -22,8 +22,8 @@ export type AppPromptPlan = {
 };
 
 /**
- * `ownInstallSlugs`: the rankings that already show the install buttons at
- * the top and after the first entries (lib/tier-list-ask TIER_LIST_INSTALL_SLUGS).
+ * `ownInstallSlugs`: the lists that already carry their own app offer
+ * (lib/list-campaigns LIST_SLUGS).
  */
 export function appPromptFor(pathname: string | null | undefined, ownInstallSlugs: readonly string[] = []): AppPromptPlan | null {
     const {appPath} = splitLocalePath(pathname || "/");

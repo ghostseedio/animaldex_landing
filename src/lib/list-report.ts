@@ -1,0 +1,116 @@
+/** The pure half of the weekly list report (scripts/seo/list-report.ts). */
+
+export type Week = {from: string; to: string};
+
+const DAY = 86_400_000;
+const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** Monday to Monday: the week starting on `monday`, else the last full one (by the Jakarta calendar). */
+export function lastFullWeek(monday?: string | null, now = new Date()): Week {
+    let start: number;
+    if (monday) {
+        start = Date.parse(`${monday}T00:00:00Z`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || Number.isNaN(start) || new Date(start).getUTCDay() !== 1) throw new Error(`--week must be a Monday, as YYYY-MM-DD: ${monday}`);
+    } else {
+        const today = Date.parse(`${iso(now.getTime() + 7 * 3_600_000)}T00:00:00Z`);
+        start = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY - 7 * DAY;
+    }
+    return {from: iso(start), to: iso(start + 7 * DAY)};
+}
+
+/** A CSV as rows of cells; lines starting with # (GA4's header notes) and empty lines are skipped. */
+export function parseCsv(text: string): string[][] {
+    return text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim() && !line.startsWith("#")).map((line) => {
+        const cells: string[] = [];
+        let cell = "";
+        let quoted = false;
+        for (let index = 0; index < line.length; index++) {
+            const char = line[index];
+            if (quoted) {
+                if (char === "\"" && line[index + 1] === "\"") { cell += "\""; index++; } else if (char === "\"") quoted = false;
+                else cell += char;
+            } else if (char === "\"") quoted = true;
+            else if (char === "," || char === "\t") { cells.push(cell.trim()); cell = ""; } else cell += char;
+        }
+        cells.push(cell.trim());
+        return cells;
+    });
+}
+
+function column(header: string[], pattern: RegExp) {
+    return header.findIndex((name) => pattern.test(name.toLowerCase()));
+}
+
+const number = (cell: string | undefined) => {
+    const value = Number((cell ?? "").replace(/[,\s]/g, ""));
+    return cell && Number.isFinite(value) ? value : null;
+};
+
+export type Taps = {android: number; iphone: number};
+
+export function ga4TapsByList(csv: string, listOf: (path: string) => string | null): Map<string, Taps> {
+    const [header = [], ...rows] = parseCsv(csv);
+    const page = column(header, /page.?path|list/);
+    const store = column(header, /store|operating system/);
+    const count = column(header, /event count|taps/);
+    if (page < 0 || store < 0 || count < 0) throw new Error("The GA4 file needs the columns Page path, Store (or Operating system) and Event count");
+    const taps = new Map<string, Taps>();
+    for (const row of rows) {
+        const list = listOf(row[page] ?? "") ?? listOf(`/tier-list/${row[page]}`);
+        const where = (row[store] ?? "").toLowerCase();
+        const side = /google|android/.test(where) ? "android" : /app_store|ios|iphone|ipad/.test(where) ? "iphone" : null;
+        if (!list || !side) continue;
+        const entry = taps.get(list) ?? {android: 0, iphone: 0};
+        entry[side] += number(row[count]) ?? 0;
+        taps.set(list, entry);
+    }
+    return taps;
+}
+
+export type AppleRow = {units: number | null; views: number | null};
+
+export function appleByList(csv: string, campaigns: Record<string, string>): Map<string, AppleRow> {
+    const [header = [], ...rows] = parseCsv(csv);
+    const campaign = column(header, /campaign/);
+    const units = column(header, /app units|first.time downloads|downloads/);
+    const views = column(header, /product page views|taps/);
+    if (campaign < 0 || (units < 0 && views < 0)) throw new Error("The App Store Connect file needs a Campaign column and App Units or Product Page Views");
+    const byToken = new Map(Object.entries(campaigns).map(([list, token]) => [token, list]));
+    const out = new Map<string, AppleRow>();
+    for (const row of rows) {
+        const list = byToken.get((row[campaign] ?? "").trim());
+        if (list) out.set(list, {units: number(row[units]), views: number(row[views])});
+    }
+    return out;
+}
+
+export function listReportTable(input: {
+    week: Week;
+    lists: readonly string[];
+    signups: Map<string, number>;
+    taps: Map<string, Taps> | null;
+    apple: Map<string, AppleRow> | null;
+}): string {
+    const unknown = "not known";
+    const lines = [
+        `# Lists, week of ${input.week.from} (to ${input.week.to}, Asia/Jakarta)`,
+        "",
+        "Taps: GA4 `store_link_clicked` (browsers that allow measurement). Sign-ups: our accounts, Android only, testers left out.",
+        "Apple's columns are Apple's own campaign numbers, hidden when small; they are not sign-ups and are not added to ours.",
+        "",
+        "| List | Taps Android | Taps iPhone | Sign-ups Android | Sign-ups iPhone | Apple: page views | Apple: app units |",
+        "|---|--:|--:|--:|--:|--:|--:|"
+    ];
+    const total = {android: 0, iphone: 0, signups: 0};
+    for (const list of input.lists) {
+        const taps = input.taps ? input.taps.get(list) ?? {android: 0, iphone: 0} : null;
+        const apple = input.apple?.get(list);
+        const signups = input.signups.get(list) ?? 0;
+        total.android += taps?.android ?? 0;
+        total.iphone += taps?.iphone ?? 0;
+        total.signups += signups;
+        lines.push(`| ${list} | ${taps?.android ?? unknown} | ${taps?.iphone ?? unknown} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${apple?.units ?? unknown} |`);
+    }
+    lines.push(`| **All lists** | ${input.taps ? total.android : unknown} | ${input.taps ? total.iphone : unknown} | ${total.signups} | ${unknown} | | |`);
+    return `${lines.join("\n")}\n`;
+}

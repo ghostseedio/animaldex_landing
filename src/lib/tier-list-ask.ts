@@ -26,20 +26,8 @@ export const TIER_LIST_ASK_SLUGS = [
     "animals-with-best-teamwork"
 ] as const;
 
-/** The four that also carry install buttons under the box and after the #1 entry. */
-export const TIER_LIST_INSTALL_SLUGS = [
-    "strongest-animals",
-    "most-dangerous-animals",
-    "smartest-animals",
-    "animals-with-highest-mating-drive"
-] as const;
-
 export function hasTierListAskBox(slug: string) {
     return (TIER_LIST_ASK_SLUGS as readonly string[]).includes(slug);
-}
-
-export function hasTierListInstallButtons(slug: string) {
-    return (TIER_LIST_INSTALL_SLUGS as readonly string[]).includes(slug);
 }
 
 /** `utm_content` of a tier list's install buttons: "tierlist_strongest-animals". */
