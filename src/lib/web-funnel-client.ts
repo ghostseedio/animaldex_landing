@@ -23,6 +23,8 @@ import {
     withHeroAssignment,
     type FirstTouch
 } from "@/lib/first-touch";
+import {hasAgeRestrictedMark} from "@/lib/ai-chat-gate";
+import type {AppStoreName} from "@/lib/store-links";
 import {firstTouchCookieValue, isHeroVariant, type HeroVariant} from "@/lib/hero-variant";
 import {FUNNEL_VARIANT, type WebFunnelChipKind, type WebFunnelEvent} from "@/lib/web-funnel";
 
@@ -142,16 +144,22 @@ function sentThisSession(): string[] {
     }
 }
 
-/** Sends one step of the funnel for this visitor, once per tab session. */
-export function trackFunnel(event: Exclude<WebFunnelEvent, "signup">, options: {chipKind?: WebFunnelChipKind} = {}) {
+/**
+ * Sends one step of the funnel for this visitor, once per tab session; a store
+ * tap once per page and store, so each list's taps are counted.
+ */
+export function trackFunnel(event: Exclude<WebFunnelEvent, "signup">, options: {chipKind?: WebFunnelChipKind; store?: AppStoreName} = {}) {
     if (!inBrowser()) return;
+    // Nothing about a store tap is kept for a browser marked under 13.
+    if (options.store && hasAgeRestrictedMark(document.cookie)) return;
     if (navigator.webdriver) return;
     const identity = ensureFunnelIdentity();
     if (!identity) return;
     const sent = sentThisSession();
-    if (sent.includes(event)) return;
+    const key = options.store ? `${event}:${window.location.pathname}:${options.store}` : event;
+    if (sent.includes(key)) return;
     try {
-        session()?.setItem(SENT_KEY, JSON.stringify([...sent, event]));
+        session()?.setItem(SENT_KEY, JSON.stringify([...sent, key]));
     } catch {
         // Without session storage a step may be sent twice; the admin counts people, not events.
     }
@@ -160,6 +168,7 @@ export function trackFunnel(event: Exclude<WebFunnelEvent, "signup">, options: {
         variant: identity.variant,
         vid: identity.vid,
         chip_kind: options.chipKind ?? null,
+        ...(options.store ? {store: options.store} : {}),
         path: window.location.pathname
     });
     // A beacon outlives the page: a store tap or "Keep talking" navigates away at once.
@@ -221,7 +230,8 @@ export function listenForStoreClicks(): () => void {
     if (!inBrowser()) return () => undefined;
     const onClick = (event: MouseEvent) => {
         const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
-        if (target instanceof HTMLAnchorElement && STORE_HREF.test(target.href)) trackFunnel("store_click");
+        const store = target instanceof HTMLAnchorElement ? STORE_HREF.exec(target.href)?.[1] : undefined;
+        if (store) trackFunnel("store_click", {store: store === "apps.apple.com" ? "app_store" : "google_play"});
     };
     document.addEventListener("click", onClick, true);
     document.addEventListener("auxclick", onClick, true);

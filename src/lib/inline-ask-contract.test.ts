@@ -53,14 +53,12 @@ test("the inline Ask box keeps the tier lists and comparisons static: data after
     // The pages mount it under the H1 and declare the animal as the drawer's subject.
     assert.match(ranking, /hasTierListAskBox\(ranking\.slug\)/);
     assert.match(ranking, /tierListAskQuestion\(title\)/);
-    assert.match(ranking, /hasTierListInstallButtons\(ranking\.slug\)/);
-    assert.match(ranking, /tierListUtmContent\(ranking\.slug\)/);
-    assert.match(ranking, /uiSource="tierlist"/);
-    assert.match(ranking, /installButtons\?\.\("top"\)/);
-    assert.match(ranking, /installButtons\?\.\("after_first"\)/);
-    assert.ok(ranking.indexOf("<RankingHero") < ranking.indexOf("<InlineAskBox"), "the box follows the hero (H1)");
+    assert.ok(ranking.indexOf("<RankingHero") < ranking.indexOf("<TierListSummary") && ranking.indexOf("<TierListSummary") < ranking.indexOf("<InlineAskBox"), "the #1 animal follows the hero (H1), then the box");
     assert.ok(ranking.indexOf("<InlineAskBox") < ranking.indexOf("<PageVideo"), "the box sits above the fold, before the video");
-    assert.ok(ranking.indexOf("<TierListSummary") < ranking.indexOf('installButtons?.("after_first")'), "the second buttons follow the #1 entry");
+    // One app offer, under the #1 animal, with the matchups beside it (SEO plan, Dec 2026).
+    assert.match(ranking, /afterFirst=\{<>\s*<ListOffer slug=\{ranking\.slug\} \/>\s*<MatchupLinks/);
+    assert.equal(ranking.match(/<ListOffer/g)?.length, 1);
+    assert.doesNotMatch(ranking, /IntentCtaCard|StoreLinks|InstallButtons/);
     assert.match(article, /comparisonAskTarget\(/);
     assert.match(article, /scope="species"[\s\S]*slug=\{askTarget\.target\.slug\}/);
     assert.ok(article.indexOf("<ChallengeHero") < article.indexOf("<InlineAskBox"), "the comparison box follows the hero (H1)");
@@ -115,7 +113,8 @@ test("GA4 store_link_clicked carries ui_source (never `source`) and the page pat
         platform: "ios",
         placement: "ask_limit",
         ui_source: "ask_limit",
-        page_path: "/tier-list/strongest-animals"
+        page_path: "/tier-list/strongest-animals",
+        list: "strongest-animals"
     });
     assert.deepEqual(storeLinkClickedParameters({store: "google_play", placement: "home_download", effective: "species_hero", uiSource: null, pagePath: "/"}), {
         store: "google_play",

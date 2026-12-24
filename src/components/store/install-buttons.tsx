@@ -24,16 +24,17 @@ const STORE_LABEL: Record<AppStoreName, keyof InstallButtonsProps["labels"]> = {
 };
 
 /**
- * Both store buttons, square, the reader's own store first and filled once
- * the browser has said which it is (after hydration: the pages this sits on
- * are static). On a desktop both stay equal.
+ * The app offer: once the browser has said which phone it is (after
+ * hydration: the pages this sits on are static) one button to that phone's
+ * store, square and filled. A desktop keeps both.
  */
 export default function InstallButtons({placement, utmContent, uiSource, title, body = null, labels, position = "top", className = ""}: InstallButtonsProps) {
     const [platform, setPlatform] = useState<AppStoreName | null>(null);
     useEffect(() => {
         setPlatform(detectStorePlatform(navigator.userAgent, navigator.maxTouchPoints));
     }, []);
-    const stores = orderedStores(platform);
+    // One button, the reader's own store; a desktop (neither) keeps both.
+    const stores = platform ? orderedStores(platform).slice(0, 1) : orderedStores(platform);
     return (
         <section
             aria-label={title}
@@ -46,8 +47,7 @@ export default function InstallButtons({placement, utmContent, uiSource, title, 
                     {body ? <p className="mt-1 text-sm leading-6 text-ink-300">{body}</p> : null}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                    {stores.map((store, index) => {
-                        const primary = platform ? index === 0 : true;
+                    {stores.map((store) => {
                         return (
                             <StoreLink
                                 key={store}
@@ -56,9 +56,7 @@ export default function InstallButtons({placement, utmContent, uiSource, title, 
                                 utmContent={utmContent}
                                 uiSource={uiSource}
                                 data-position={position}
-                                className={primary
-                                    ? "inline-flex min-h-12 items-center justify-center bg-primary-400 px-6 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
-                                    : "inline-flex min-h-12 items-center justify-center border border-white/20 light:border-line-300 px-6 text-sm font-bold text-white transition-colors hover:border-primary-300/60 hover:text-primary-100"}
+                                className="inline-flex min-h-12 items-center justify-center whitespace-nowrap bg-primary-400 px-6 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
                             >
                                 {labels[STORE_LABEL[store]]}
                             </StoreLink>

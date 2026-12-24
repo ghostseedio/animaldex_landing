@@ -3,7 +3,9 @@
 import type {AnchorHTMLAttributes, ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import {hasAgeRestrictedMark} from "@/lib/ai-chat-gate";
 import {trackEvent} from "@/lib/analytics";
+import {listSlugForPage} from "@/lib/list-campaigns";
 import {
     buildStoreUrl,
     referringShareReferral,
@@ -52,7 +54,9 @@ export function storeLinkClickedParameters(input: {
         placement: input.effective,
         ...(input.effective !== input.placement ? {via: input.placement} : {}),
         ui_source: input.uiSource?.trim() || input.effective,
-        page_path: input.pagePath.slice(0, 300)
+        page_path: input.pagePath.slice(0, 300),
+        // The list's name, for the weekly report's taps per list.
+        ...(listSlugForPage(input.pagePath) ? {list: listSlugForPage(input.pagePath)!} : {})
     };
 }
 
@@ -76,7 +80,8 @@ export default function StoreLink({store, placement, button = "link", inheritPla
                 // A shared link's `?ref=`, kept for the tab: Play carries it to the app.
                 const href = buildStoreUrl({store, surface: effective, page, button: named, referral: referringShareReferral(), handoff});
                 if (event.currentTarget.href !== href) event.currentTarget.href = href;
-                trackEvent("store_link_clicked", {
+                // Nothing is measured for a browser marked under 13.
+                if (!hasAgeRestrictedMark(document.cookie)) trackEvent("store_link_clicked", {
                     ...storeLinkClickedParameters({store, placement, effective, uiSource, pagePath: page}),
                     page,
                     button: named

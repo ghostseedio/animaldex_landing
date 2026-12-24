@@ -11,6 +11,7 @@ import {
     arkRelatedItems,
     type ArkRankingProps
 } from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
+import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
@@ -153,6 +154,24 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
             <section className="max-w-4xl">
                 <p className="text-base leading-7 text-ink-200 md:text-lg">{s.intro}</p>
             </section>
+
+            {/* The list's #1 first, the app offer right under it. */}
+            {animalRows[0] ? (
+                <section className="flex max-w-4xl flex-col gap-4">
+                    <RankingEntryCard
+                        rank={animalRows[0].rank}
+                        speciesSlug={animalRows[0].speciesSlug}
+                        speciesName={animalRows[0].speciesName}
+                        iconSrc={animalRows[0].iconSrc}
+                        primaryMetric={animalRows[0].primaryMetric}
+                        shortReason={animalRows[0].shortReason}
+                        summary=""
+                        readSpeciesLabel={w.seeInArk}
+                        href={animalRows[0].href}
+                    />
+                    <ListOffer slug={SLUG} language={props.lang ?? locale} />
+                </section>
+            ) : null}
 
             {!report ? <ArkUnavailable text={w.unavailable} /> : null}
 
