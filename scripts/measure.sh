@@ -5,6 +5,8 @@
 #   scripts/measure.sh > after.md         (run it twice after switching on: the first run fills the copies)
 #   scripts/measure.sh --compare before.md after.md
 #
+# bash 3.2 is enough (what macOS has).
+#
 # The columns are milliseconds from the request to the first byte, the middle one of the three, and what Cloudflare said
 # of the third request (DYNAMIC: not stored at all; MISS: stored now; HIT: from the copy). A new connection each time, so
 # the connection's own time is part of every number, before and after. EDGE_MEASURE_BASE points it at another host.

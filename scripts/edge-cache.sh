@@ -6,6 +6,8 @@
 #   scripts/edge-cache.sh purge   throws away the stored pages (Cache-Tag: page), nothing else
 #   scripts/edge-cache.sh rules   prints the two rules; asks Cloudflare nothing
 #
+# bash 3.2 is enough (what macOS has).
+#
 # CLOUDFLARE_API_TOKEN holds the key. `purge` needs Zone > Cache Purge; `on` and `off` need Zone > Cache Rules (Edit) and
 # Zone > Zone Settings (Edit). The zone is looked up by name (Zone > Zone (Read)), or given in CLOUDFLARE_ZONE_ID.
 # `on`, `off` and `rules` need jq and a checkout (they read src/data/edge-cache.json); `purge` needs curl alone, as the
@@ -42,7 +44,7 @@ call() {
     local out data=()
     [ $# -ge 3 ] && data=(--data "$3")
     out="$(printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" \
-        | curl -sS --max-time 30 --config - -X "$1" -H 'Content-Type: application/json' "${data[@]}" -w '\n%{http_code}' "$API$2")" \
+        | curl -sS --max-time 30 --config - -X "$1" -H 'Content-Type: application/json' ${data[@]+"${data[@]}"} -w '\n%{http_code}' "$API$2")" \
         || die "$1 $2: no answer"
     status="${out##*$'\n'}"
     body="${out%$'\n'*}"
@@ -75,6 +77,9 @@ rules_json() {
             "http.request.method eq \"GET\"",
             "not http.cookie contains \"auth-token\"",
             "not any(http.request.headers[\"rsc\"][*] ne \"\")",
+            # Without rsc these two get an empty or half page with status 200 where Next holds no copy of its own.
+            "not any(http.request.headers[\"next-router-prefetch\"][*] ne \"\")",
+            "not any(http.request.headers[\"x-middleware-prefetch\"][*] ne \"\")",
             "not http.request.uri.path contains \".\"",
             "not starts_with(http.request.uri.path, \"/_next/\")",
             "not http.request.uri.path in {" + ($never | map(q) | join(" ")) + "}"

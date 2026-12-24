@@ -109,6 +109,7 @@ test("GET only, our own host only, and the rules stay inside Cloudflare's limits
     const cache = new FakeEdgeCache(origin().answer, rules);
     assert.equal(cache.ruleFor({url: `${SITE}/animals`, method: "POST"}), null);
     assert.equal(cache.ruleFor({url: `${SITE}/animals`, method: "HEAD"}), null);
+    for (const name of ["RSC", "Next-Router-Prefetch", "X-Middleware-Prefetch"]) assert.equal(cache.ruleFor({url: `${SITE}/animals`, headers: {[name]: "1"}}), null, name);
     assert.equal(cache.ruleFor({url: "https://other.animaldex.app/animals"}), null);
     assert.equal(rules.length, 2);
     for (const rule of rules) {
@@ -167,7 +168,7 @@ test("every parameter a public page reads is in the list, so none is ever left o
     assert.deepEqual([...found].filter((name) => !edgeCache.pageParams.includes(name) && !name.startsWith("utm_")), []);
 });
 
-/** A pretend Cloudflare API that keeps a zone's rules and switches. */
+/** A pretend Cloudflare API that keeps a zone's rules and switches. EDGE_CACHE_TEST_BASH runs the script in another bash. */
 async function withApi(run: (api: {zone: Zone; call: (command: string, env?: Record<string, string>) => Promise<{code: number | null; out: string}>}) => Promise<void>, zone: Zone) {
     const server = http.createServer((request, response) => {
         let text = "";
@@ -207,7 +208,7 @@ async function withApi(run: (api: {zone: Zone; call: (command: string, env?: Rec
     const {port} = server.address() as {port: number};
     try {
         await run({zone, call: (command, env = {}) => new Promise((done) => {
-            const child = spawn("bash", ["scripts/edge-cache.sh", command], {
+            const child = spawn(process.env.EDGE_CACHE_TEST_BASH ?? "bash", ["scripts/edge-cache.sh", command], {
                 cwd: root,
                 env: {PATH: process.env.PATH, HOME: process.env.HOME, NO_PROXY: "*", EDGE_CACHE_KEY_FILE: "/nowhere", CLOUDFLARE_API_BASE: `http://127.0.0.1:${port}`, CLOUDFLARE_API_TOKEN: "test-key", ...env} as unknown as NodeJS.ProcessEnv
             });
@@ -278,4 +279,10 @@ test("the release script purges after the new version answers, never fails on it
     for (const file of ["scripts/edge-cache.sh", "scripts/measure.sh", "scripts/deploy-selfhost.sh"]) {
         assert.equal(spawnSync("bash", ["-n", file], {cwd: root}).status, 0, file);
     }
+    // macOS has bash 3.2, where an empty array under `set -u` is an error and newer spellings are unknown.
+    for (const file of ["scripts/edge-cache.sh", "scripts/measure.sh"]) {
+        const code = read(file).split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+        assert.doesNotMatch(code, /\b(?:mapfile|readarray|coproc)\b|\b(?:declare|local|typeset) -[a-zA-Z]*[Ang]|\$\{\w+(?:,|\^|@[A-Za-z])|&>>|\|&/, file);
+    }
+    assert.match(read("scripts/edge-cache.sh"), /\$\{data\[@\]\+"\$\{data\[@\]\}"\}/);
 });

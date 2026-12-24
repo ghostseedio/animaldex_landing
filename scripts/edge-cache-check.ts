@@ -22,11 +22,37 @@ const NEVER = ["/account", "/app", "/app/capture", "/u/someone", "/ark", "/ark/h
 const REDIRECTS = ["/en/animals", "/id/animals/lion", "/animal-hybrids?page=2", "/tier-list/ark-survival?lang=es"];
 const MISSING = ["/animals/this-animal-does-not-exist", "/this-page-does-not-exist", "/blog/this-post-does-not-exist"];
 
+const ODD_PAGES = ["/", "/id", "/animals/lion", "/tier-list", "/blog/axolotl-symbolism"];
+const ODD_HEADERS: Array<[string, string]> = [
+    ["x-forwarded-host", "example.org"], ["x-forwarded-proto", "http"], ["x-original-url", "/account"], ["x-rewrite-url", "/account"],
+    ["x-invoke-path", "/account"], ["x-invoke-status", "404"], ["x-now-route-matches", "1"], ["x-matched-path", "/account"], ["x-nextjs-data", "1"],
+    ["x-middleware-prefetch", "1"], ["x-middleware-subrequest", "middleware"], ["next-router-prefetch", "1"], ["next-router-state-tree", "junk"],
+    ["next-action", "junk"], ["range", "bytes=0-10"], ["accept", "application/json"], ["accept-language", "ar"],
+    ["user-agent", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"],
+    ["user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"],
+    ["cookie", "NEXT_LOCALE=ar"], ["cookie", "__prerender_bypass=junk"]
+];
+
+/** What may not change between two answers for one address (the build's own ids in the HTML may). */
+type Seen = {status: number; type: string; tag: string; location: string; linkHeader: string; robots: string; lang: string; title: string; canonical: string; alternates: string; links: string; text: string};
+function seen(answer: EdgeAnswer): Seen {
+    const all = (pattern: RegExp) => (answer.body.match(pattern) ?? []).join("\n");
+    const header = (name: string) => answer.headers[name] ?? "";
+    return {
+        status: answer.status, type: header("content-type"), tag: header("cache-tag"), location: header("location"), linkHeader: header("link"), robots: header("x-robots-tag") + all(/<meta name="robots"[^>]*>/g),
+        lang: all(/<html[^>]*>/g), title: all(/<title>[^<]*<\/title>/g), canonical: all(/<link rel="canonical"[^>]*>/g), alternates: all(/<link rel="alternate"[^>]*>|<meta property="og:[^>]*>/g),
+        links: all(/<a [^>]*href="[^"]*"/g).replace(/<a [^>]*href=/g, ""),
+        text: answer.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, " ").replace(/\s+/g, " ")
+    };
+}
+const differences = (a: Seen, b: Seen) => (Object.keys(a) as Array<keyof Seen>).filter((key) => a[key] !== b[key]).map((key) => `${key} differs`);
+
 const origin: Origin = ({method, url, headers}) => new Promise((resolve, reject) => {
     const {pathname, search} = new URL(url);
     const request = http.request({
         host: base.hostname, port: base.port, method, path: pathname + search,
-        headers: {...headers, host: edgeCache.host, "x-forwarded-host": edgeCache.host, "x-forwarded-proto": "https"}
+        // As the proxy in front of the site sends them; a header the visitor sent goes through as it came, the worst case.
+        headers: {host: edgeCache.host, "x-forwarded-host": edgeCache.host, "x-forwarded-proto": "https", ...headers}
     }, (response) => {
         let body = "";
         response.setEncoding("utf8");
@@ -112,6 +138,25 @@ async function main() {
         await get(cache, disguised);
         const next = await get(cache, plain);
         check(`${disguised} does not change ${plain} for the next visitor`, next.status === honest.status && isHtml(next) && next.headers["content-type"] === honest.headers["content-type"] && next.body.length === honest.body.length);
+    }
+    // One odd request must not spoil the shared copy: the page it leaves behind is the normal one, or none.
+    const normal = new Map<string, Seen>();
+    for (const page of ODD_PAGES) normal.set(page, seen(await get(new FakeEdgeCache(origin), page)));
+    const [home, homeId] = [normal.get("/")!, normal.get("/id")!];
+    check("the comparison sees a page and tells two apart", [...normal.values()].every((page) => page.title && page.canonical && page.links && page.text.length > 500)
+        && ["lang", "title", "canonical", "links", "text"].every((key) => differences(home, homeId).some((d) => d.startsWith(key))), differences(home, homeId).join(", "));
+    for (const [name, value] of ODD_HEADERS) {
+        const wrong: string[] = [];
+        const kinds = new Set<string>();
+        for (const page of ODD_PAGES) {
+            const cache = new FakeEdgeCache(origin);
+            const odd = await get(cache, page, {[name]: value});
+            const next = await get(cache, page);
+            kinds.add(odd.edge === "MISS" ? "stored, the same page" : "not stored");
+            for (const [, answer] of cache.stored()) wrong.push(...differences(normal.get(page)!, seen(answer)).map((d) => `${page}: ${d}`));
+            wrong.push(...differences(normal.get(page)!, seen(next)).map((d) => `${page} for the next visitor: ${d}`));
+        }
+        check(`${name}: ${value.slice(0, 40)} leaves the normal page`, wrong.length === 0, wrong.length ? wrong.slice(0, 4).join("; ") : [...kinds].join(" / "));
     }
     console.log(failed ? `\n${failed} failed` : "\nall ok");
     process.exit(failed ? 1 : 0);
