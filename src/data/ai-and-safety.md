@@ -1,6 +1,6 @@
 # AI and safety
 
-**Last updated: December 26, 2026**
+**Last updated: December 25, 2026**
 
 The animals you talk to on AnimalDex are AI. This page explains what that means, what happens to what you write, and how we look after people, including the moments that matter most.
 

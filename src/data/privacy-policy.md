@@ -1,5 +1,5 @@
 ## AnimalDex Privacy Policy
-#### Effective December 26, 2026
+#### Effective December 25, 2026
 
 AnimalDex ("AnimalDex," "we," "our," or "the app") is operated by GHOSTSEED LTD for the AnimalDex mobile app and related services. For privacy questions, contact `support@animaldex.app`.
 
