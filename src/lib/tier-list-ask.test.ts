@@ -8,20 +8,16 @@ import {
     comparisonAskQuestion,
     comparisonAskTarget,
     hasTierListAskBox,
-    hasTierListInstallButtons,
     INLINE_ASK_WORDS_EN,
     inlineAskWords,
     rankingSubject,
     TIER_LIST_ASK_SLUGS,
-    TIER_LIST_INSTALL_SLUGS,
     tierListAskQuestion,
     tierListUtmContent
 } from "./tier-list-ask";
 
-test("the twelve tier lists with the box, and the four with install buttons, exist and have a #1 animal", () => {
+test("the twelve tier lists with the box exist and have a #1 animal", () => {
     assert.equal(TIER_LIST_ASK_SLUGS.length, 12);
-    assert.equal(TIER_LIST_INSTALL_SLUGS.length, 4);
-    for (const slug of TIER_LIST_INSTALL_SLUGS) assert.ok(hasTierListAskBox(slug), `${slug} has the box too`);
     for (const slug of TIER_LIST_ASK_SLUGS) {
         const page = rankingPages.find((entry) => entry.slug === slug);
         assert.ok(page, `${slug} is a ranking page`);
@@ -32,7 +28,6 @@ test("the twelve tier lists with the box, and the four with install buttons, exi
         assert.ok(species?.name, `${slug}'s #1 (${leader.speciesSlug}) has a name`);
     }
     assert.equal(hasTierListAskBox("biggest-animals"), false);
-    assert.equal(hasTierListInstallButtons("fastest-animals"), false);
 });
 
 test("the pre-filled question comes from the list's own headline, addressed to its #1 animal", () => {

@@ -18,6 +18,10 @@
  *   widens the table's check). It is sent alongside store_click, so the
  *   store_click step is unchanged.
  *
+ * A store_click also says which store: its stored path ends "#app_store" or
+ * "#google_play", which the weekly list report counts by (no column for it,
+ * so no migration; the funnel's own numbers count people and never read it).
+ *
  * Pure, so the request rules and the counting are tested.
  */
 
@@ -76,7 +80,9 @@ export function normalizeWebFunnelReport(raw: unknown): WebFunnelReport | null {
     if (body.variant !== "a" && body.variant !== "b") return null;
     if (typeof body.vid !== "string" || !VISITOR_ID.test(body.vid)) return null;
     const chipKind = body.event === "demo_start" && isWebFunnelChipKind(body.chip_kind) ? body.chip_kind : null;
-    return {event: body.event, variant: body.variant, visitorId: body.vid, chipKind, path: funnelPath(body.path)};
+    const path = funnelPath(body.path);
+    const store = body.event === "store_click" && (body.store === "app_store" || body.store === "google_play") ? body.store : null;
+    return {event: body.event, variant: body.variant, visitorId: body.vid, chipKind, path: path && store ? `${path.slice(0, WEB_FUNNEL_PATH_MAX - store.length - 1)}#${store}` : path};
 }
 
 /** Crawlers, link previews and headless browsers: never part of the test. */

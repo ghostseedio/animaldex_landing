@@ -1,3 +1,4 @@
+import {Fragment, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
@@ -15,9 +16,11 @@ type TierListSummaryProps = {
         iconSrc: string;
         primaryMetric: string;
     }>;
+    /** Sits right under the #1 animal: the app offer and the list's matchups. */
+    afterFirst?: ReactNode;
 };
 
-export default function TierListSummary({title, answer, clarification, readSpeciesLabel, items}: TierListSummaryProps) {
+export default function TierListSummary({title, answer, clarification, readSpeciesLabel, items, afterFirst}: TierListSummaryProps) {
     return (
         <section className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(28rem,1fr)]" aria-labelledby="quick-answer">
             <div className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
@@ -27,8 +30,9 @@ export default function TierListSummary({title, answer, clarification, readSpeci
             </div>
             <div className="rounded-lg border border-line-300 bg-surface-900/75 p-4">
                 <div className="flex flex-col gap-3">
-                    {items.map((item) => (
-                        <article key={`${item.rank}-${item.speciesSlug}`} className="grid grid-cols-[auto_1fr] gap-3 rounded-md border border-line-400 bg-canvas-900/45 p-3 sm:grid-cols-[auto_1fr_auto] sm:items-center">
+                    {items.map((item, index) => (
+                        <Fragment key={`${item.rank}-${item.speciesSlug}`}>
+                        <article className="grid grid-cols-[auto_1fr] gap-3 rounded-md border border-line-400 bg-canvas-900/45 p-3 sm:grid-cols-[auto_1fr_auto] sm:items-center">
                             <span className="flex h-11 w-11 items-center justify-center rounded-md border border-line-300 bg-surface-800 text-sm font-bold text-white">
                                 #{item.rank}
                             </span>
@@ -52,6 +56,8 @@ export default function TierListSummary({title, answer, clarification, readSpeci
                                 </Link>
                             </div>
                         </article>
+                        {index === 0 ? afterFirst : null}
+                        </Fragment>
                     ))}
                 </div>
             </div>

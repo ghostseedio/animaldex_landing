@@ -1,3 +1,4 @@
+import {Fragment} from "react";
 import type {Metadata} from "next";
 import {ArkFaq, ArkOpenCta, ArkStatStrip, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
@@ -11,6 +12,7 @@ import {
     arkRelatedItems,
     type ArkRankingProps
 } from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-page";
+import ListOffer from "@/app/[locale]/(composited)/rankings/_components/list-offer";
 import RankingBreadcrumbs from "@/app/[locale]/(composited)/rankings/_components/ranking-breadcrumbs";
 import RankingEntryCard from "@/app/[locale]/(composited)/rankings/_components/ranking-entry-card";
 import RankingHero from "@/app/[locale]/(composited)/rankings/_components/ranking-hero";
@@ -144,9 +146,9 @@ export async function ArkBreedersView(props: ArkRankingProps) {
                 <section className="flex flex-col gap-4">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{b.topTitle}</h2>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {topVertebrates.map(({row, item}) => (
+                        {topVertebrates.map(({row, item}, index) => (
+                            <Fragment key={row.kindId}>
                             <RankingEntryCard
-                                key={row.kindId}
                                 rank={item.rank}
                                 speciesSlug={row.slug}
                                 speciesName={row.name}
@@ -157,6 +159,8 @@ export async function ArkBreedersView(props: ArkRankingProps) {
                                 readSpeciesLabel={w.seeInArk}
                                 href={item.href}
                             />
+                            {index === 0 ? <ListOffer slug={SLUG} language={props.lang ?? locale} className="md:col-span-2" /> : null}
+                            </Fragment>
                         ))}
                     </div>
                 </section>
