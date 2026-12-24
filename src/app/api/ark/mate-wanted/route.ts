@@ -1,8 +1,8 @@
 import {NextResponse} from "next/server";
 import {arkAloneForHost, decodeArkAlone} from "@/lib/ark-mate-wanted";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,11 +15,10 @@ export const dynamic = "force-dynamic";
  * every surface then hides.
  */
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({available: false, alone: []}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_mate_wanted_v1", {p_voyage: "first"});
+    const read = await readArkShared("voyage_mate_wanted_v1", {args: () => ({p_voyage: "first"}), freshS: 300, staleS: 900});
+    if (!read) return NextResponse.json({available: false, alone: []}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_mate_wanted_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({available: false, alone: []}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     const list = decodeArkAlone(data);

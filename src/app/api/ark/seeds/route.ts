@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {ARK_SEEDS_ABSENT, shapeArkSeeds} from "@/lib/ark-seeds";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,12 +25,11 @@ export const dynamic = "force-dynamic";
 const CACHE = "public, s-maxage=300, stale-while-revalidate=600";
 
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json(ARK_SEEDS_ABSENT, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_year_seeds_public_v1", {p_voyage: "first"});
+    const read = await readArkShared("voyage_year_seeds_public_v1", {args: () => ({p_voyage: "first"}), freshS: 300, staleS: 600});
+    if (!read) return NextResponse.json(ARK_SEEDS_ABSENT, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
         if (isMissingArkFunction(error)) return NextResponse.json(ARK_SEEDS_ABSENT, {headers: {"Cache-Control": "public, s-maxage=300"}});
-        console.warn("[ark] voyage_year_seeds_public_v1 failed", error.message.slice(0, 200));
         return NextResponse.json(ARK_SEEDS_ABSENT, {status: 503, headers: {"Cache-Control": "no-store"}});
     }
     const body = shapeArkSeeds(data);

@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,11 +12,10 @@ export const dynamic = "force-dynamic";
  * until the function exists, and the scene then stays on today's behaviour (`src/lib/ark-hunting.ts`).
  */
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({available: false}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_hunting_v1", {p_voyage: "first"});
+    const read = await readArkShared("voyage_hunting_v1", {args: () => ({p_voyage: "first"}), freshS: 30, staleS: 60});
+    if (!read) return NextResponse.json({available: false}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_hunting_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({available: false}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     return NextResponse.json({available: true, hunting: data}, {headers: {"Cache-Control": "public, s-maxage=30, stale-while-revalidate=60"}});
