@@ -56,7 +56,7 @@ export default function InstallButtons({placement, utmContent, uiSource, title, 
                                 utmContent={utmContent}
                                 uiSource={uiSource}
                                 data-position={position}
-                                className="inline-flex min-h-12 items-center justify-center bg-primary-400 px-6 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
+                                className="inline-flex min-h-12 items-center justify-center whitespace-nowrap bg-primary-400 px-6 text-sm font-black text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500"
                             >
                                 {labels[STORE_LABEL[store]]}
                             </StoreLink>
