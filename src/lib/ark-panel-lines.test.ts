@@ -11,7 +11,7 @@ import {ARK_FOCUS_SECTIONS, arkFocusSubtitle} from "@/lib/ark-focus";
 import {
     arkAroundDayNow, arkBroodFamilyParts, arkBroodNextStep, arkBroodPanelLine, arkBroodStageHead, arkFamilyLine, arkFocusOwnerLine, arkFocusOwnerWho, arkOldAgeHabit,
     arkOldAgeHeadline, arkOldAgePercent, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone, arkOldAgeTone, arkSyncGeometry, arkSyncHardLine, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough,
-    arkSyncTone, arkSyncWhy
+    arkSyncDisturbed, arkSyncTone, arkSyncWhy
 } from "@/lib/ark-panel-lines";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
@@ -427,4 +427,15 @@ test("the focus panel's brood row and family row are fed the Ark day now and the
     const sections = read("src/components/ark/ark-focus-sections.tsx");
     assert.match(sections, /<FocusBroodSection [^>]*arkDay=\{read \? arkAroundDayNow\(read\) : null\}/);
     assert.match(sections, /<FocusOriginSection [^>]*broods=\{read\?\.broods \?\? \[\]\} arkDay=\{read \? arkAroundDayNow\(read\) : null\}/);
+});
+
+test("SYNC-SHAPE: a half hour nobody saw is a gap in its line, and a mere difference from its kind offers no Trial", () => {
+    const sync = decodeRhythmSync(syncRaw({levels: Array(48).fill(3), off: [1], unrecorded: [2, 99], counts: {strike: 0}}), 48) as ArkRhythmSync;
+    assert.deepEqual(sync.unrecorded, [2]);
+    assert.equal(arkSyncDisturbed(sync), false);
+    assert.equal(arkSyncDisturbed({...sync, alarms: 1}), true);
+    assert.equal(arkSyncWhy(sync, W, "en"), null, "differences alone are shown on the chart, with no reason made up for them");
+    const geometry = arkSyncGeometry(sync, Array(48).fill(0), 300, 120);
+    assert.equal(geometry?.levels.match(/M/g)?.length, 2, "the line stops and starts again");
+    assert.equal(geometry?.ideal.match(/M/g)?.length, 1);
 });

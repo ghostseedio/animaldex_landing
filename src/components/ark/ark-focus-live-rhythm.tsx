@@ -13,7 +13,7 @@ import {useEffect, useState} from "react";
 import {arkDayEventWord} from "@/components/ark/ark-day-track";
 import {FocusGlyph, FocusRow, FocusSection} from "@/components/ark/ark-focus-parts";
 import {arkAroundSay, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, type ArkLiveRhythm, type ArkRhythmSync} from "@/lib/ark-around-me";
-import {arkSyncGeometry, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
+import {arkSyncDisturbed, arkSyncGeometry, arkSyncHeadline, arkSyncLevelOnly, arkSyncNotEnough, arkSyncTone, arkSyncWhy} from "@/lib/ark-panel-lines";
 import type {MatchWords} from "@/lib/match-words";
 
 const LIVE = "#7CC4FF";
@@ -129,7 +129,7 @@ export function ArkFocusSyncSummary({sync, level, isMine, words, locale}: {sync:
     const tint = SYNC_TONE[tone];
     const notEnough = arkSyncNotEnough(sync);
     const why = sync.score !== null || notEnough ? arkSyncWhy(sync, words, locale) : null;
-    const tip = isMine && sync.off.length > 0 ? <p className="text-[13px] font-semibold leading-[18px]" style={{color: SD}} data-testid="ark-focus-in-sync-tip">{words.syncTrialHelps}</p> : null;
+    const tip = isMine && arkSyncDisturbed(sync) ? <p className="text-[13px] font-semibold leading-[18px]" style={{color: SD}} data-testid="ark-focus-in-sync-tip">{words.syncTrialHelps}</p> : null;
     return (
         <div className="flex flex-col gap-1.5" data-testid="ark-focus-in-sync" data-tone={tone}>
             {sync.score !== null ? (

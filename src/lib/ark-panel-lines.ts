@@ -151,6 +151,11 @@ export function arkSyncWhy(
     return parts.length ? say(words.syncOffBecause, {parts: parts.join(" \u00b7 ")}) : null;
 }
 
+/** Something broke its day (a half hour that merely differs from its kind's line is in `off` too, and a Trial is not offered for that). */
+export function arkSyncDisturbed(sync: Pick<ArkRhythmSync, "escapes" | "alarms" | "warned" | "hard">): boolean {
+    return sync.escapes > 0 || sync.alarms > 0 || sync.warned > 0 || sync.hard.length > 0;
+}
+
 /** The headline's colour: neon from 90% in sync, amber from 70%, else red (iOS `ArkFocusSyncSummary.tint`). */
 export function arkSyncTone(score: number | null): "none" | "good" | "caution" | "bad" {
     return score === null ? "none" : score >= 0.9 ? "good" : score >= 0.7 ? "caution" : "bad";
@@ -175,7 +180,7 @@ export type ArkSyncGeometry = {
 };
 
 /** The sync chart in a width x height box (iOS `ArkFocusSyncChart.draw`): each half hour held at its level on a 1-9 scale; "now" at the right. */
-export function arkSyncGeometry(sync: Pick<ArkRhythmSync, "levels" | "ideal" | "off">, asleep: number[], width: number, height: number): ArkSyncGeometry | null {
+export function arkSyncGeometry(sync: Pick<ArkRhythmSync, "levels" | "ideal" | "off"> & Partial<Pick<ArkRhythmSync, "unrecorded">>, asleep: number[], width: number, height: number): ArkSyncGeometry | null {
     const n = sync.levels.length;
     if (n < 2 || width <= ARK_SYNC_GUTTER + 10) return null;
     const left = ARK_SYNC_GUTTER;
@@ -183,18 +188,19 @@ export function arkSyncGeometry(sync: Pick<ArkRhythmSync, "levels" | "ideal" | "
     const slot = w / n;
     const y = (level: number) => height - SYNC_PAD - (height - 2 * SYNC_PAD) * (level - 1) / 8;
     const fixed = (value: number) => value.toFixed(2);
-    const steps = (levels: number[]) => levels
+    const steps = (levels: number[], gaps: ReadonlySet<number> = new Set()) => levels
         .map((level, index) => {
+            if (gaps.has(index)) return "";
             const x0 = left + index * slot;
             const x1 = x0 + slot;
-            return `${index === 0 ? "M" : "L"}${fixed(x0)} ${fixed(y(level))}L${fixed(x1)} ${fixed(y(level))}`;
+            return `${index === 0 || gaps.has(index - 1) ? "M" : "L"}${fixed(x0)} ${fixed(y(level))}L${fixed(x1)} ${fixed(y(level))}`;
         })
         .join("");
     const sleep = asleep.flatMap((share, index) => (share > 0.02 ? [{x: left + index * slot, width: slot + 0.5, opacity: 0.05 + 0.1 * share}] : []));
     const off = sync.off.filter((index) => index >= 0 && index < n).map((index) => ({index, x1: left + index * slot, x2: left + (index + 1) * slot, y: y(sync.levels[index]), cx: left + (index + 0.5) * slot}));
     return {
         ideal: steps(sync.ideal),
-        levels: steps(sync.levels),
+        levels: steps(sync.levels, new Set(sync.unrecorded)),
         sleep,
         scale: [1, 3, 5, 7, 9].map((level) => ({level, y: y(level), strong: level === 1 || level === 9})),
         off,
