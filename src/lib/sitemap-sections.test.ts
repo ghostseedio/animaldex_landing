@@ -48,6 +48,10 @@ test("the index lists each non-empty section once, with its newest lastmod", () 
     assert.doesNotMatch(xml, /sitemaps\/blog.xml/);
     assert.equal((xml.match(/<sitemap>/g) ?? []).length, 2);
     assert.ok(SITEMAP_SECTIONS.includes("captures"));
+    // One whose list could not be read is named too, without a date; one that is empty still is not.
+    const short = serializeSitemapIndexXml("https://animaldex.app", parts, ["captures"]);
+    assert.match(short, /<sitemap><loc>https:\/\/animaldex.app\/sitemaps\/captures.xml<\/loc><\/sitemap>/);
+    assert.equal((short.match(/<sitemap>/g) ?? []).length, 3);
 });
 
 test("the sitemap lists the Ark's pages in both languages, with lastmod", () => {
