@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getExpandedRankingEntries, getRankingPage, getSourcedRankingEntries} from "@/data/rankings";
-import {getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy} from "@/data/sourced-rankings";
+import {getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type SpeedRank} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
-const LISTS = ["strongest-animals"];
+const LISTS = ["strongest-animals", "fastest-animals"];
 
 test("ranks 11 to 100 are not published until the owner has seen them", () => {
     assert.equal(SOURCED_RANKS_PUBLISHED, false);
@@ -44,14 +44,43 @@ for (const slug of LISTS) {
                 assert.doesNotMatch(copy.metric + copy.reason, /\{|undefined/);
             }
 
-            assert.equal(sourcedRankCopy(rank, "en").status, rank.test ? "Measured" : "Estimate");
+            const measured = "speedKmh" in rank ? rank.measured : Boolean(rank.test);
+            assert.equal(sourcedRankCopy(rank, "en").status, measured ? "Measured" : "Estimate");
             assert.notEqual(sourcedRankCopy(rank, "en").metric, sourcedRankCopy(rank, "id").metric, rank.speciesSlug);
         }
     });
 }
 
 test("strongest-animals: ordered by weight alone, so an untested animal is never moved down", () => {
-    const weights = getSourcedRanking("strongest-animals", true)!.ranks.map((rank) => rank.weightKg);
+    const weights = getSourcedRanking("strongest-animals", true)!.ranks.map((rank) => rank.weightKg ?? 0);
 
     assert.deepEqual(weights, [...weights].sort((left, right) => right - left));
+});
+
+test("fastest-animals: ordered by speed alone, and a speed worked out from weight follows the study's formula", () => {
+    const ranks = getSourcedRanking("fastest-animals", true)!.ranks.filter((rank): rank is SpeedRank => "speedKmh" in rank);
+    const speeds = ranks.map((rank) => rank.speedKmh);
+
+    assert.equal(ranks.length, 90);
+    assert.deepEqual(speeds, [...speeds].sort((left, right) => right - left));
+
+    for (const rank of ranks.filter((entry) => entry.speedBasis === "weight")) {
+        const mass = rank.weightKg!;
+
+        assert.equal(rank.measured, false, rank.speciesSlug);
+        assert.ok(rank.weightSource, rank.speciesSlug);
+        assert.ok(Math.abs(25.5 * mass ** 0.26 * (1 - Math.exp(-22 * mass ** -0.6)) - rank.speedKmh) <= 0.51, rank.speciesSlug);
+    }
+});
+
+test("the page's line about how ranks are filled is the one the sourced sentence replaces", () => {
+    for (const slug of LISTS) {
+        const page = getRankingPage(slug)!;
+        const {replacesFromEnd} = getSourcedRanking(slug, true)!;
+
+        assert.ok(page.methodology.length >= replacesFromEnd && (page.rankingFactors ?? []).length >= replacesFromEnd, slug);
+    }
+
+    const fastest = getRankingPage("fastest-animals")!;
+    assert.match(fastest.methodology.at(-getSourcedRanking("fastest-animals", true)!.replacesFromEnd)!, /speed profile score/);
 });
