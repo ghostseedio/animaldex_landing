@@ -248,14 +248,19 @@ export async function getAllPublicWildlifeGuides(): Promise<GuideCard[]> {
     return guides;
 }
 
-/** One public guide, at most a few minutes old; null once its author or a moderator has taken it down. Throws when it cannot be read. */
+const readGuide = (listingId: string) => readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, {cache: "no-store"});
+
+/**
+ * One public guide, at most a few minutes old; null once its author or a moderator has taken it down. Throws when it
+ * cannot be read. (Kept by the process only: kept by Next as well, a guide taken down was shown for one round more.)
+ */
 export async function getPublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
-    return guideOf(await publicRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, GUIDE_S, [`public-wildlife-guide-${listingId}`]));
+    return guideOf(await cachedPublicRead(`guides:one:${listingId}`, publicReadTtlMs(GUIDE_S), () => readGuide(listingId), readFailed));
 }
 
 /** The same guide as the database has it this moment, never a kept copy: what a buyer is about to pay for. */
 export async function getLivePublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
-    return guideOf(await readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, {cache: "no-store"}));
+    return guideOf(await readGuide(listingId));
 }
 
 export async function getMyWildlifeGuides(): Promise<MyWildlifeGuides | null> {

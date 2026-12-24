@@ -253,7 +253,7 @@ test("each public read: with the public key, a time limit of its own, and kept n
         assert.deepEqual(await read(() => fresh<Landing>("@/data/ark-landing").readArkLandingSummary()), ["no-store"]);
     }
     // The pages of the guides are drawn for every visitor, from what was read in the last five minutes.
-    assert.deepEqual(await read(() => guides.getPublicWildlifeGuide(uuid(1))), [300]);
+    assert.deepEqual(await read(() => guides.getPublicWildlifeGuide(uuid(1))), ["no-store"], "kept by the process alone: a guide taken down is gone a round sooner");
     assert.deepEqual(await read(() => guides.getAllPublicWildlifeGuides()), [300]);
     // The animal pages are made again once a day, and no read of theirs makes them again every few minutes.
     for (const where of [onServer, inBuild]) {
