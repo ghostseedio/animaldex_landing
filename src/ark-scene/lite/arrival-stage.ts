@@ -60,6 +60,8 @@ export type LiteStageOptions = {
     refused?: () => void;
     /** Where it is on screen while it is up (`top`, `bottom`, the animal's `feet`); null: gone. */
     placed?: (at: {top: number; bottom: number; feet: number} | null) => void;
+    /** A new order's act is drawn for the first time. */
+    acting?: (order: string) => void;
 };
 
 /** The longest Lite waits for its model, still on its way or being made ready, once it is on the screen (s). None, or failed: not at all. */
@@ -653,7 +655,10 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 const was = doing?.id;
                 doing = options.act();
                 // (For measuring: when a new order was first drawn.)
-                if (doing && doing.id !== was) performance.mark?.("ark:lite-act");
+                if (doing && doing.id !== was) {
+                    performance.mark?.("ark:lite-act");
+                    options.acting?.(doing.id);
+                }
                 if (doing) turned = doing.turn;
                 // (Its rise, never out of the picture: at most 0.35 of its own height here, clear of its name, the leap still in proportion.)
                 actor.position.y += doing ? Math.min(doing.up / metres, tall * 0.35) : 0;
