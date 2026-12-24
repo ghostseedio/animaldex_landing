@@ -18,4 +18,8 @@ test("GA4 taps and Apple's campaigns are read by list; what is missing reads not
     assert.deepEqual(apple.get("strongest-animals"), {units: null, views: 12});
     const table = listReportTable({week: {from: "2026-12-21", to: "2026-12-28"}, lists: ["strongest-animals"], signups: new Map([["strongest-animals", 2]]), taps: null, apple});
     assert.match(table, /\| strongest-animals \| not known \| not known \| 2 \| not known \| 12 \| not known \|/);
+    const missing = listReportTable({week: {from: "2026-12-21", to: "2026-12-28"}, lists: ["fastest-animals"], signups: new Map(), taps: null, apple});
+    assert.match(missing, /\| fastest-animals \| not known \| not known \| 0 \| not known \| not known \| fewer than 5 \|/);
+    const noFile = listReportTable({week: {from: "2026-12-21", to: "2026-12-28"}, lists: ["fastest-animals"], signups: new Map(), taps: null, apple: null});
+    assert.doesNotMatch(noFile, /fewer than 5/);
 });

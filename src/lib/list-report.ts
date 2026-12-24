@@ -96,7 +96,8 @@ export function listReportTable(input: {
         `# Lists, week of ${input.week.from} (to ${input.week.to}, Asia/Jakarta)`,
         "",
         "Taps: GA4 `store_link_clicked` (browsers that allow measurement). Sign-ups: our accounts, Android only, testers left out.",
-        "Apple's columns are Apple's own campaign numbers, hidden when small; they are not sign-ups and are not added to ours.",
+        "Apple's columns are Apple's own campaign numbers (a list shows there only from 5 installs by different Apple accounts);",
+        "they are not sign-ups and are not added to ours.",
         "",
         "| List | Taps Android | Taps iPhone | Sign-ups Android | Sign-ups iPhone | Apple: page views | Apple: app units |",
         "|---|--:|--:|--:|--:|--:|--:|"
@@ -106,10 +107,13 @@ export function listReportTable(input: {
         const taps = input.taps ? input.taps.get(list) ?? {android: 0, iphone: 0} : null;
         const apple = input.apple?.get(list);
         const signups = input.signups.get(list) ?? 0;
+        // Apple lists a campaign only once 5 different Apple accounts have installed through it, so one that is
+        // not in its file had fewer than that: never 0.
+        const units = input.apple && !apple ? "fewer than 5" : apple?.units ?? unknown;
         total.android += taps?.android ?? 0;
         total.iphone += taps?.iphone ?? 0;
         total.signups += signups;
-        lines.push(`| ${list} | ${taps?.android ?? unknown} | ${taps?.iphone ?? unknown} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${apple?.units ?? unknown} |`);
+        lines.push(`| ${list} | ${taps?.android ?? unknown} | ${taps?.iphone ?? unknown} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${units} |`);
     }
     lines.push(`| **All lists** | ${input.taps ? total.android : unknown} | ${input.taps ? total.iphone : unknown} | ${total.signups} | ${unknown} | | |`);
     return `${lines.join("\n")}\n`;

@@ -2,7 +2,7 @@ import {splitLocalePath} from "@/lib/request-routing";
 
 /**
  * One App Store Connect campaign (`ct`) per list, so Apple's campaign report tells the lists apart (SEO plan, Dec 2026).
- * A token is never renamed or reused: the weekly report joins on it. At most 40 characters (Apple's limit).
+ * A token is never renamed or reused: the weekly report joins on it. At most 30 characters (the limit Apple's page gives).
  * Play needs no table: its `utm_campaign` already carries the page.
  */
 export const LIST_CAMPAIGNS = {

@@ -6,11 +6,11 @@ import {storeLinkClickedParameters} from "@/components/store/store-link";
 import {LIST_CAMPAIGNS, LIST_SLUGS, listSlugForPage} from "@/lib/list-campaigns";
 import {buildStoreUrl, storeLinkPage} from "@/lib/store-links";
 
-test("every list has its own App Store campaign: no doubles, at most 40 characters", () => {
+test("every list has its own App Store campaign: no doubles, at most 30 characters", () => {
     for (const slug of [...rankingPages.map((page) => page.slug), ...ARK_RANKING_SLUGS]) assert.ok(slug in LIST_CAMPAIGNS, `${slug} has a campaign token`);
     const tokens = Object.values(LIST_CAMPAIGNS);
     assert.equal(new Set(tokens).size, tokens.length, "no two lists share a token");
-    for (const token of tokens) assert.match(token, /^list_[a-z0-9_]{1,35}$/);
+    for (const token of tokens) assert.match(token, /^list_[a-z0-9_]{1,25}$/);
     assert.equal(LIST_SLUGS.length, rankingPages.length + ARK_RANKING_SLUGS.length, "no token for a list that does not exist");
 });
 
