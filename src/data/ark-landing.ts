@@ -23,7 +23,7 @@ export type {ArkLandingSummary};
  *
  * The log is read once from the voyage's start and then only what is new, kept per process (the rows cut to what the
  * counts need), so the Ark's whole history costs one full read per server start and a page or so a minute after. That
- * full read was 16 pages on 2026-11-12 and about 400 on 2026-12-24; of only the rows that count, it is 6.
+ * full read was 16 pages on 2026-11-12 and about 400 on 2026-12-24; of only the rows that count, it is 8.
  *
  * In development without Supabase keys (lanes run without them), both reads come from the live site's public routes
  * (`/api/ark/voyage`, `/api/ark/events`), so the local page shows the real Ark too, never a fixture.

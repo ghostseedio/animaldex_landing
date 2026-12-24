@@ -6,9 +6,9 @@
  * Per key: an answer younger than its time to live is served as is; an older one is served at once while one read
  * refreshes it in the background (stale-while-revalidate); with no answer yet every caller waits on one read (a
  * single read in flight per key). A failed read is kept `FAIL_MS`, then twice as long after each further failure, up to
- * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page), and never replaces a good answer: the pages
- * keep the last good one while the database is down (stale-if-error), and a crawl costs at most a read per key per
- * time to live, whatever its rate.
+ * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page). It never replaces a good
+ * answer: the pages keep the last good one while the database is down (stale-if-error), and a crawl costs at most a
+ * read per key per time to live, whatever its rate.
  */
 
 /** `fails`: failed reads in a row up to now; 0 for a good answer. */
