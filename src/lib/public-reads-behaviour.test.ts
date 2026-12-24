@@ -899,13 +899,20 @@ test("the sitemap's posts are the newest there are, however quiet the month, and
 /** One file of the sitemap as the site answers for it; null where making it fails, and Next goes on with the one it has. */
 async function sitemapFile(name: string): Promise<{status: number; xml: string; urls: string[]} | null> {
     type Route = {GET(request: Request, at: {params: {file: string}}): Promise<Response>};
-    const {GET} = (name === "index" ? require("@/app/sitemap.xml/route") : require("@/app/sitemaps/[file]/route")) as Route;
+    const own = new Map([["index", "@/app/sitemap.xml/route"], ["captures", "@/app/sitemaps/captures.xml/route"], ["locations", "@/app/sitemaps/locations.xml/route"]]);
+    const {GET} = require(own.get(name) ?? "@/app/sitemaps/[file]/route") as Route;
     const response = await GET(new Request("https://x.test/sitemap"), {params: {file: `${name}.xml`}}).catch(() => null);
     const xml = await response?.text() ?? "";
     return response && {status: response.status, xml, urls: Array.from(xml.matchAll(/<loc>([^<]+)</g), (match) => match[1])};
 }
 const {SITEMAP_SECTIONS} = require("@/lib/sitemap-sections") as typeof import("@/lib/sitemap-sections");
 const sectionsNamed = async () => (await sitemapFile("index"))?.urls.map((url) => url.replace(/.*\/|\.xml/g, ""));
+
+test("every section of the sitemap has one route: its own if it needs a list, so that a build without the list leaves out no other", () => {
+    const {generateStaticParams} = require("@/app/sitemaps/[file]/route") as typeof import("@/app/sitemaps/[file]/route");
+    const shared = generateStaticParams().map(({file}) => file.replace(".xml", ""));
+    assert.deepEqual([...shared, "captures", "locations"].sort(), [...SITEMAP_SECTIONS].sort());
+});
 
 test("the eleven files of the sitemap are made from one reading, kept for an hour", async () => {
     db.feed = posts(450, now - HOUR);

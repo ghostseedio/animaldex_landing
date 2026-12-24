@@ -10,6 +10,13 @@ import {escapeSitemapXml, type SitemapXmlEntry} from "@/lib/sitemap-xml";
 export const SITEMAP_SECTIONS = ["pages", "ark", "species", "powers", "comparisons", "hybrids", "captures", "blog", "locations", "id"] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
+/**
+ * The sections that need a list the database can refuse (the shared posts; the guides). Each has a route of its own beside
+ * `/sitemaps/[file]`: a build without the list leaves its file to the server, and Next would leave all of `[file]` with it.
+ */
+export const LISTED_SECTIONS = ["captures", "locations"] as const;
+export type ListedSection = (typeof LISTED_SECTIONS)[number];
+
 const PREFIXES: Array<[SitemapSection, RegExp]> = [
     ["id", /^\/id(\/|$)/],
     ["ark", /^\/(ark|about|animal-simulation|ecosystem-simulation|animal-survival)(\/|$)/],

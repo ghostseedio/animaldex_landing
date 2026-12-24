@@ -30,7 +30,7 @@ import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
-import type {SitemapSection} from "@/lib/sitemap-sections";
+import type {ListedSection} from "@/lib/sitemap-sections";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
@@ -96,14 +96,14 @@ function getSitemapChallengeEntries() {
 }
 
 /** Every URL of the sitemap. `unread`: in a build, the sections that are short of a list the database would not give, and are not to be published. */
-export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: SitemapSection[]};
+export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: ListedSection[]};
 
 export async function buildSitemapEntries(): Promise<SitemapUrls> {
-    const unread: SitemapSection[] = [];
-    // A list from the database. When it cannot be read, a good sitemap is never replaced by a shorter one: on a server this fails, and
-    // Next goes on serving every file it has (in an outage that saves the lists whose readers hide a failure too, as the videos' does).
-    // A build has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which section is short.
-    const listed = <T>(section: SitemapSection, list: Promise<T[]>) => list.catch((error): T[] => {
+    const unread: ListedSection[] = [];
+    // A list from the database. When it cannot be read, no file is made without it: on a server this fails, and Next goes on serving every
+    // file it has (while the database is down, that mostly spares the lists whose readers hide a failure too, as the videos' does). A build
+    // has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which section is short.
+    const listed = <T>(section: ListedSection, list: Promise<T[]>) => list.catch((error): T[] => {
         console.error(`The list for the sitemap's ${section} could not be read.`, error);
         if (!isSeoSsgRemoteForbidden()) throw error;
         unread.push(section);
