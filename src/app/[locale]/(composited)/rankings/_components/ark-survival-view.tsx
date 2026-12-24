@@ -1,4 +1,3 @@
-import {Fragment} from "react";
 import type {Metadata} from "next";
 import {ArkCauses, ArkFaq, ArkOpenCta, ArkPlaceCards, ArkUnavailable} from "@/app/[locale]/(composited)/rankings/_components/ark-ranking-sections";
 import {
@@ -156,6 +155,24 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                 <p className="text-base leading-7 text-ink-200 md:text-lg">{s.intro}</p>
             </section>
 
+            {/* The list's #1 first, the app offer right under it. */}
+            {animalRows[0] ? (
+                <section className="flex max-w-4xl flex-col gap-4">
+                    <RankingEntryCard
+                        rank={animalRows[0].rank}
+                        speciesSlug={animalRows[0].speciesSlug}
+                        speciesName={animalRows[0].speciesName}
+                        iconSrc={animalRows[0].iconSrc}
+                        primaryMetric={animalRows[0].primaryMetric}
+                        shortReason={animalRows[0].shortReason}
+                        summary=""
+                        readSpeciesLabel={w.seeInArk}
+                        href={animalRows[0].href}
+                    />
+                    <ListOffer slug={SLUG} language={props.lang ?? locale} />
+                </section>
+            ) : null}
+
             {!report ? <ArkUnavailable text={w.unavailable} /> : null}
 
             {report && cards.length ? <ArkPlaceCards title={s.placesTitle} description={fillArkWords(s.placesDescription, {days})} cards={cards} openLabel={w.openArk} /> : null}
@@ -179,10 +196,10 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                 <section className="flex flex-col gap-4">
                     <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{s.closeUpTitle}</h2>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {closeUps.map(({kind, row}, index) => (
-                            <Fragment key={kind.kindId}>
-                            {row ? (
+                        {closeUps.map(({kind, row}) =>
+                            row ? (
                                 <RankingEntryCard
+                                    key={kind.kindId}
                                     rank={row.rank}
                                     speciesSlug={kind.slug}
                                     speciesName={kind.name}
@@ -193,15 +210,11 @@ export async function ArkSurvivalView(props: ArkRankingProps) {
                                     readSpeciesLabel={w.seeInArk}
                                     href={row.href}
                                 />
-                            ) : null}
-                            {index === 0 ? <ListOffer slug={SLUG} language={props.lang ?? locale} className="md:col-span-2" /> : null}
-                            </Fragment>
-                        ))}
+                            ) : null
+                        )}
                     </div>
                 </section>
             ) : null}
-
-            {!closeUps.length && animalRows.length ? <ListOffer slug={SLUG} language={props.lang ?? locale} /> : null}
 
             {animalRows.length ? (
                 <RankingTable
