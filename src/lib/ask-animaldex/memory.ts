@@ -20,6 +20,7 @@ import {createAskFollowUp, loadAskJourneyNote, saveAskJourney} from "@/lib/ask-a
 import {applyLifeSimActions, lifeSimActions, loadRecentRevealedSteps} from "@/lib/ask-animaldex/ark-sim";
 import {applyBondToneDelta, type BondProfileAdmin, parseBondToneDelta, withBondToneRequest} from "@/lib/ask-animaldex/ark-bond-profile";
 import {applyPersonStyle, parsePersonStyle, withPersonStyleRequest} from "@/lib/ask-animaldex/chat-mind";
+import {mentionsPrivateNote} from "@/lib/ask-animaldex/private-matters";
 
 export type {AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
 
@@ -70,7 +71,8 @@ export async function loadAskMemory(userId: string | null): Promise<AskMemoryFac
         .select("facts")
         .eq("user_id", userId)
         .maybeSingle();
-    return parseAskMemoryFacts(data?.facts);
+    // A fact an older version kept about love life, health or money is read by no animal.
+    return parseAskMemoryFacts(data?.facts).filter((fact) => !mentionsPrivateNote(fact.fact));
 }
 
 /**
@@ -149,7 +151,8 @@ export async function rememberAskTurn(params: {
         const knownIds = new Set(params.existing.map((fact) => fact.id).filter((id): id is string => Boolean(id)));
         const delta = parseAskMemoryDelta(raw, knownIds, {
             teen: params.teen === true,
-            stepIds: new Set(revealed.map((step) => step.id))
+            stepIds: new Set(revealed.map((step) => step.id)),
+            said: params.userMessage
         });
         const tasks: Promise<unknown>[] = [];
         // Animal Bond: the tone delta, clamped to ±0.05 here and capped again by the database.
@@ -159,7 +162,7 @@ export async function rememberAskTurn(params: {
         }
         // CHAT-MIND: how this message shows they like to talk, kept to what may be stored (never-keep words, teen rules).
         if (params.personStyle) {
-            const style = parsePersonStyle((raw as Record<string, unknown>).person_style, {teen: params.personStyle.teen, excluded: EXCLUDED_MEMORY_FACT});
+            const style = parsePersonStyle((raw as Record<string, unknown>).person_style, {teen: params.personStyle.teen, excluded: EXCLUDED_MEMORY_FACT, said: params.userMessage});
             tasks.push(applyPersonStyle(service as unknown as Parameters<typeof applyPersonStyle>[0], userId, style));
         }
         if (lifeSim) {

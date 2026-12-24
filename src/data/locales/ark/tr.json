@@ -1877,6 +1877,7 @@
             "closeBar": "Kapat",
             "move": "Taşı",
             "call": {
+                "aiNotice": "Yanıtları yapay zekâ oluşturuyor. Bir insanla konuşmuyorsun.",
                 "talkTo": "{animal} ile konuş",
                 "endCall": "Aramayı bitir",
                 "live": "Canlı · {clock}",

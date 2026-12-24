@@ -96,9 +96,11 @@ export type BondGuardOptions = {
   /// Names the server knows must never be said (another person's name, when one is known). Matched as whole words,
   /// case-insensitively; a sentence holding one is dropped.
   blockNames?: readonly string[];
+  /// More sentences to drop for this person (under-18.ts).
+  also?: readonly RegExp[];
 };
 
-export type BondGuardHit = "guilt" | "handle" | "username" | "name" | "intent" | "stage";
+export type BondGuardHit = "guilt" | "handle" | "username" | "name" | "intent" | "stage" | "safety";
 
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -120,6 +122,7 @@ export function bondSentenceHit(sentence: string, options: BondGuardOptions = {}
   if (HANDLE.test(sentence)) return "handle";
   if (USERNAME.test(sentence) || UUID.test(sentence)) return "username";
   if (nameMatchers(options.blockNames).some((pattern) => pattern.test(sentence))) return "name";
+  if (options.also?.some((pattern) => pattern.test(text.trim()))) return "safety";
   return null;
 }
 

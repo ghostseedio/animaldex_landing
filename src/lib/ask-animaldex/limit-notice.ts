@@ -26,8 +26,11 @@ export function askLimitOffer(params: {
     isPro: boolean;
     reason: string | undefined;
     overflow: AskCreditOverflow | null | undefined;
+    /** False: nothing is offered to buy (the server's `can_buy`). The plain notice, and the messages come back tomorrow. */
+    canBuy?: boolean;
 }): AskLimitOffer {
     const {isPro, reason, overflow} = params;
+    if (params.canBuy === false) return {rate: null, offer: null, seePro: false, notice: true};
     const rate = rateOf(overflow?.messages_per_credit);
     const offer: AskLimitOffer["offer"] = overflow?.available
         ? "continue"

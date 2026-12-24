@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import {describe, it} from "node:test";
-import {AI_LINE_WORDS, splitAiLine, withoutAiLines} from "@/lib/ask-animaldex/ai-line";
+import {AI_LINE_WORDS, aiNoticeFor, splitAiLine, withoutAiLines} from "@/lib/ask-animaldex/ai-line";
+import {callCopy} from "@/lib/ask-animaldex/call-copy";
 import {createAskMessage, loadAskThreads, saveAskThreads} from "@/lib/ask-animaldex/thread";
 import {heroDemoAiLine, heroDemoThreadText, heroDemoVisibleText} from "@/lib/hero-demo";
 
@@ -67,5 +68,27 @@ describe("our line above an answer", () => {
         assert.equal(heroDemoThreadText(raw), "**Go** first.");
         assert.equal(heroDemoAiLine(raw), NOTICE);
         assert.equal(heroDemoAiLine("Go first."), null);
+    });
+});
+
+describe("where there is no first answer to stand above", () => {
+    it("a voice call has it under the name the whole time, in the page's language, and a long talk's reminder in its place", () => {
+        assert.deepEqual([callCopy("en").aiNotice, callCopy("id").aiNotice], [NOTICE, AI_LINE_WORDS.Indonesian.notice]);
+        const screen = read("src/components/ask-animaldex/voice-call/voice-call-screen.tsx");
+        assert.ok(screen.includes("{reminder ?? copy.aiNotice}") && screen.includes("state.finished?.done?.ai_line"));
+        // The Ark speaks more languages than the site: its calls use the words of its gatherings.
+        for (const file of readdirSync("src/data/locales/ark")) {
+            const {ark, arkGathering} = JSON.parse(read(`src/data/locales/ark/${file}`));
+            assert.ok(ark.bubbles.call.aiNotice && ark.bubbles.call.aiNotice === arkGathering.aiNotice, file);
+        }
+    });
+
+    it("a debate and the Wild Profile interview have it at their head", () => {
+        assert.deepEqual([aiNoticeFor("en"), aiNoticeFor("id"), aiNoticeFor(null)], [NOTICE, AI_LINE_WORDS.Indonesian.notice, NOTICE]);
+        for (const file of ["src/components/debates/debate-thread.tsx", "src/app/[locale]/(authenticated)/app/train/wild-profile/interview/wild-profile-interview.tsx"]) {
+            assert.ok(read(file).includes("<AiNotice text={aiNoticeFor(locale)}"), file);
+        }
+        // The server says it in a debate too: it is not part of an animal's turn.
+        assert.ok(read("src/components/debates/debate-thread.tsx").includes("director.received(event.index, splitAiLine(event.text).said);"));
     });
 });

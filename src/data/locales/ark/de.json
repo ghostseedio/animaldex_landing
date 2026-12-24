@@ -1877,6 +1877,7 @@
             "closeBar": "Schließen",
             "move": "Verschieben",
             "call": {
+                "aiNotice": "Die Antworten erstellt eine KI. Du sprichst nicht mit einem Menschen.",
                 "talkTo": "Sprich mit {animal}",
                 "endCall": "Anruf beenden",
                 "live": "Live · {clock}",

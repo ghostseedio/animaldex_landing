@@ -68,7 +68,7 @@ test("the route and the Ark chat lines use the read on a call only", () => {
     assert.equal(chat.includes("const onCall = turn.orders.callRead !== undefined;"), true);
     assert.equal(chat.includes("let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : fromWords?.order) ?? null;"), true);
     // The finished reply's hidden lines are looked for after the marker is made exact.
-    assert.equal(route.includes("extractAskOwnStory(normalizeFollowUpSentinel(full))"), true);
+    assert.equal(route.includes("extractAskOwnStory(normalizeFollowUpSentinel(raw))"), true);
 });
 
 test("a follow-up marker written almost right is still the marker (never shown, never spoken)", () => {

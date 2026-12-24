@@ -20,6 +20,7 @@ import "server-only";
 
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {buildChatTranscript, isMissingRpc, type ChatTranscriptInput} from "@/lib/ask-animaldex/chat-history";
+import {mentionsPrivateNote} from "@/lib/ask-animaldex/private-matters";
 import {requestAskJSONObject} from "@/lib/ask-animaldex/providers";
 import {parseAskOwnStories, type AskOwnStory} from "@/lib/ask-animaldex/stories";
 import {
@@ -180,7 +181,7 @@ export async function loadAskJourneyNote(userId: string, speciesProfileId: strin
         .eq("user_id", userId)
         .eq("species_profile_id", speciesProfileId)
         .maybeSingle();
-    return typeof data?.note === "string" ? data.note : null;
+    return typeof data?.note === "string" && !mentionsPrivateNote(data.note) ? data.note : null;
 }
 
 /**
@@ -203,7 +204,8 @@ export async function saveAskJourney(params: {
         .eq("species_profile_id", params.speciesProfileId)
         .maybeSingle();
     const exchanges = Number(existing?.exchanges ?? 0) + 1;
-    const note = params.note ?? (typeof existing?.note === "string" ? existing.note : "");
+    const kept = typeof existing?.note === "string" && !mentionsPrivateNote(existing.note) ? existing.note : "";
+    const note = params.note ?? kept;
     const {error} = await admin
         .from("animal_chat_capture_journey")
         .upsert({
@@ -306,7 +308,10 @@ export async function loadAskOwnerContext(params: {
             warn("animal_chat_owner_context", error);
             return null;
         }
-        return data && typeof data === "object" ? data as Record<string, unknown> : null;
+        if (!data || typeof data !== "object") return null;
+        const context = data as Record<string, unknown>;
+        // A note an older version wrote about love life, health or money is told to nobody.
+        return mentionsPrivateNote(JSON.stringify(context.journey ?? null)) ? {...context, journey: null} : context;
     } catch {
         return null;
     }

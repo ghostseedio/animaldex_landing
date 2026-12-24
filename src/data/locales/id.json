@@ -2958,7 +2958,7 @@
     "aiTagLabel": "Hewan ini adalah AI",
     "aiNotice": "Balasan di sini dibuat oleh AI. Lawan bicaramu bukan manusia.",
     "aiNoticeLong": "Kamu sudah mengobrol cukup lama. Balasan di sini dibuat oleh AI. Lawan bicaramu bukan manusia.",
-    "aiNoticeBreak": "Kamu sudah mengobrol cukup lama. Balasan di sini dibuat oleh AI. Lawan bicaramu bukan manusia. Istirahat sebentar mungkin membantu: hewan-hewanmu akan tetap di sini saat kamu kembali.",
+    "aiNoticeBreak": "Kamu sudah mengobrol cukup lama. Balasan di sini dibuat oleh AI. Lawan bicaramu bukan manusia. Istirahat sebentar mungkin membantu.",
     "aiSafetyLink": "AI & keamanan",
     "consentTitle": "Sebelum kamu mengobrol",
     "consentBody": "Hewan-hewan ini adalah AI. Apa yang kamu tulis dikirim ke penyedia AI kami untuk membuat balasan.",
@@ -7215,6 +7215,7 @@
       "closeBar": "Tutup",
       "move": "Pindahkan",
       "call": {
+        "aiNotice": "Balasan di sini dibuat oleh AI. Lawan bicaramu bukan manusia.",
         "talkTo": "Bicara dengan {animal}",
         "endCall": "Akhiri panggilan",
         "live": "Langsung · {clock}",

@@ -1877,6 +1877,7 @@
             "closeBar": "Tanca",
             "move": "Mou",
             "call": {
+                "aiNotice": "Les respostes les genera una IA. No estàs parlant amb una persona.",
                 "talkTo": "Parla amb {animal}",
                 "endCall": "Penja",
                 "live": "En directe · {clock}",

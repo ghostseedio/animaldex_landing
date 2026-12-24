@@ -1877,6 +1877,7 @@
             "closeBar": "Isara",
             "move": "Ilipat",
             "call": {
+                "aiNotice": "Gawa ng AI ang mga sagot. Hindi tao ang kausap mo.",
                 "talkTo": "Kausapin ang {animal}",
                 "endCall": "Tapusin ang tawag",
                 "live": "Live · {clock}",

@@ -211,7 +211,7 @@ test("the stream route asks for the mind where the app does: signed in with pers
 test("the memory call adds person_style and merges it through the database's own gate; a failure is quiet", () => {
   const memory = readFileSync("src/lib/ask-animaldex/memory.ts", "utf8");
   assertStringIncludes(memory, "const prompts = params.personStyle ? withPersonStyleRequest(toned, {teen: params.personStyle.teen}) : toned;");
-  assertStringIncludes(memory, "parsePersonStyle((raw as Record<string, unknown>).person_style, {teen: params.personStyle.teen, excluded: EXCLUDED_MEMORY_FACT})");
+  assertStringIncludes(memory, "parsePersonStyle((raw as Record<string, unknown>).person_style, {teen: params.personStyle.teen, excluded: EXCLUDED_MEMORY_FACT, said: params.userMessage})");
   assertStringIncludes(memory, "applyPersonStyle(service as unknown as Parameters<typeof applyPersonStyle>[0], userId, style)");
 });
 

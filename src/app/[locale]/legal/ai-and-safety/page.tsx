@@ -1,4 +1,5 @@
 import {legalMarkdownForPage} from "@/lib/legal-markdown";
+import {safetyPageText} from "@/lib/safety-report";
 import {remark} from "remark";
 import html from "remark-html";
 import policy from "@/data/ai-and-safety.md";
@@ -7,7 +8,8 @@ import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
 
-export const revalidate = 86400;
+// The yearly number comes from the database (`safety-report.ts`).
+export const revalidate = 3600;
 
 export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
@@ -18,7 +20,7 @@ const description = "The animals on AnimalDex are AI. How conversations work, wh
 
 /** /<locale>/legal/ai-and-safety: the same page as /legal/ai-and-safety, in the site's frame (the footer links here). */
 export default async function AiAndSafety() {
-    const contentHtml = (await remark().use(html).process(legalMarkdownForPage(policy))).toString();
+    const contentHtml = (await remark().use(html).process(legalMarkdownForPage(await safetyPageText(policy)))).toString();
     return (
         <div className="mx-auto my-16 w-full max-w-3xl px-4 text-ink-200">
             <div

@@ -2956,7 +2956,7 @@
     "aiTagLabel": "This animal is an AI",
     "aiNotice": "Replies are AI-generated. You're not talking to a person.",
     "aiNoticeLong": "You've been talking for a while. Replies are AI-generated. You're not talking to a person.",
-    "aiNoticeBreak": "You've been talking for a while. Replies are AI-generated. You're not talking to a person. A break might help: your animals will be here when you're back.",
+    "aiNoticeBreak": "You've been talking for a while. Replies are AI-generated. You're not talking to a person. A break might help.",
     "aiSafetyLink": "AI & safety",
     "consentTitle": "Before you talk",
     "consentBody": "The animals are AI. What you write is sent to our AI providers to create replies.",
@@ -7213,6 +7213,7 @@
       "closeBar": "Close",
       "move": "Move",
       "call": {
+        "aiNotice": "Replies are AI-generated. You're not talking to a person.",
         "talkTo": "Talk to {animal}",
         "endCall": "End call",
         "live": "Live · {clock}",

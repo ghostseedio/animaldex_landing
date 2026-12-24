@@ -123,6 +123,20 @@ describe("the line itself", () => {
         assert.equal(db.calls.length, 1);
     });
 
+    it("on a call only the reminder, for the call's own screen, with nothing to read out in it", async () => {
+        const db = stub(null);
+        const call = (safety: SafetyTurn) => planAiLine({admin: db, userId: "u1", chat: null, safety, languageName: "English"});
+        const due = call(rules([NOTICE, "safety_chat_reminder", "safety_page_link"], {notice: true, reminder: true}));
+        assert.equal(due.onCall, "You've been talking for a while. Replies are AI-generated. You're not talking to a person. A break might help.");
+        assert.deepEqual([due.lead, due.above("Hello.")], [null, "Hello."]);
+        due.answered();
+        await settled();
+        assert.deepEqual(db.calls, [{fn: "safety_told_v1", args: {p_user: "u1", p_chat: null, p_notice: false, p_reminder: true}}]);
+        assert.equal(call(rules([NOTICE], {notice: true})).onCall, null);
+        // In a chat the same reminder stands above the answer.
+        assert.equal(planAiLine({admin: db, userId: "u1", chat: "site", safety: rules([NOTICE], {reminder: true}), languageName: "English"}).onCall, null);
+    });
+
     it("keeps the clock when no line is due, and writes nothing for a guest or with its switches off", async () => {
         const talking = stub(null);
         const plan = planAiLine({admin: talking, userId: "u1", chat: "site", safety: rules([NOTICE]), languageName: "English"});

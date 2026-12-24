@@ -1877,6 +1877,7 @@
             "closeBar": "Fermer",
             "move": "Déplacer",
             "call": {
+                "aiNotice": "Les réponses sont générées par une IA. Tu ne parles pas à un être humain.",
                 "talkTo": "Parler à {animal}",
                 "endCall": "Raccrocher",
                 "live": "En direct · {clock}",

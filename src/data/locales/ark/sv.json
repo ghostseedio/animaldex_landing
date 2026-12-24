@@ -1877,6 +1877,7 @@
             "closeBar": "Stäng",
             "move": "Flytta",
             "call": {
+                "aiNotice": "Svaren skapas av AI. Du pratar inte med en människa.",
                 "talkTo": "Prata med {animal}",
                 "endCall": "Avsluta samtal",
                 "live": "Live · {clock}",

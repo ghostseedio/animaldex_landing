@@ -215,8 +215,8 @@ test("the stream route wires it: age gate, crisis before the limit, routing, the
     // (Animal Bond: the follow-ups are the guarded ones, the same as split.followUps while every Bond switch is off,
     // and an intent_chip rides along only when one was offered.)
     assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
-    assert.ok(route.includes("const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;"));
-    assert.ok(route.includes('return fixedResponse(text, {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"});'));
+    assert.ok(route.includes("const followUps = again !== null ? [] : bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;"));
+    assert.ok(/return fixedResponse\(text, \{\s+turn_kind: "crisis" as TurnKind,\s+angle: null,\s+signed_in: viewer\.signedIn,\s+conversation_mode: "auto",/.test(route));
     // A public chat's step only for a client that draws it.
     assert.ok(route.includes('const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting'));
 });

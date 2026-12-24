@@ -244,9 +244,10 @@ import {
     routeChatTurn
 } from "@/lib/ask-animaldex/chat-routing";
 import {withoutAiLines} from "@/lib/ask-animaldex/ai-line";
-import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey} from "@/lib/ask-animaldex/chat-safety";
-import {crisisCheckEnabled, crisisDecision, logSafetyEvent, requestCrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
-import {crisisAnswer} from "@/lib/ask-animaldex/crisis-turn";
+import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey, safetySoon, type SafetyTurn} from "@/lib/ask-animaldex/chat-safety";
+import {logSafetyEvent, type CrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
+import {askCrisis, crisisAnswer, crisisSoon, decideCrisis} from "@/lib/ask-animaldex/crisis-turn";
+import {isYoung, SAFETY_RETRY, safetyGuard, safetyPromptLines} from "@/lib/ask-animaldex/under-18";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
 import {chatsClosed, CLOSED_FIELDS, closedReply, withoutClosedTurns} from "@/lib/ask-animaldex/closed-chats";
 import {recentAnimalReplies, recordVocabulary, turnGuideLines} from "@/lib/ask-animaldex/reply-guards";
@@ -386,27 +387,41 @@ export async function POST(request: Request) {
         : null;
     heldStancesEarly?.catch(() => undefined);
     const viewer = await resolveAskViewer(request);
-    // 3.4 Companions S4 (`lib/ark-chat-death-lock.ts`): a turn on a card whose Ark animal is gone is refused with the
-    // server's own 409 `{code: "animal_gone"}`, before any allowance is taken; behind app_feature_flags
-    // `ark_chat_death_lock` (off: as today). Greetings and an emergency (the crisis word list) are never refused.
-    if (viewer.signedIn && !isGreeting && subject.captureId && await arkTurnRefused({
-        isGreeting,
-        isEmergency: ASK_CRISIS_PATTERN.test(question ?? ""),
-        captureId: subject.captureId,
-        service: createSupabaseServiceClient() as unknown as Parameters<typeof arkTurnRefused>[0]["service"],
-        lockOn: async () => isAppFeatureOn(await loadAppFeatureFlags(), ARK_CHAT_DEATH_LOCK_FLAG)
-    })) {
-        return askJson(arkAnimalGoneBody(subject.captureId.toLowerCase()), 409);
-    }
-    // Who they are by age (`age-band.ts`, SPEC 3.1): under 13, Talk is closed;
-    // 13 to 17, teen mode; unknown (and every signed-out reader), as before.
     const service = createSupabaseServiceClient();
-    // Our own line above the first answer, and the newer parts of the emergency reply, for this reader (`chat-safety.ts`): the database
-    // answers, for the apps and the website alike.
+    // Our own line above the first answer, the newer parts of the emergency check and reply, and what an animal keeps to with this reader
+    // (`chat-safety.ts`): the database answers, for the apps and the website alike.
     const safetyChat = safetyChatKey({captureId: subject.captureId, slug: subject.slug, call: body.call === true});
     const safetyPending = !service
         ? Promise.resolve(SAFETY_OFF)
         : viewer.userId ? loadSafetyTurn(service, viewer.userId, safetyChat) : loadGuestSafety(service);
+    // The history must not carry the message being sent; an older client
+    // still appends it, so a trailing copy of the question is dropped here.
+    const history = dedupeCurrentQuestion(resolveAskHistory(withoutAiLines(withoutClosedTurns(body.history))), question ?? "");
+    // Whether the message is an emergency (`crisis-turn.ts`), asked with this reader's rules.
+    const crisisKey = claudeAskKey();
+    const askForCrisis = (rules: SafetyTurn, timeoutMs?: number): Promise<CrisisCheck | null> => question && !isGreeting
+        ? askCrisis(rules, {message: question, history}, {apiKey: crisisKey, model: askVerdictModel(), timeoutMs})
+        : Promise.resolve(null);
+    let crisisRead: Promise<CrisisCheck | null> | null = null;
+    // 3.4 Companions S4 (`lib/ark-chat-death-lock.ts`): a turn on a card whose Ark animal is gone is refused with the
+    // server's own 409 `{code: "animal_gone"}`, before any allowance is taken; behind app_feature_flags
+    // `ark_chat_death_lock` (off: as today). Greetings and an emergency are never refused: the crisis word list says so, and
+    // (safety_crisis_check) the check, asked first; an emergency then gets its reply below, like any other.
+    if (viewer.signedIn && !isGreeting && subject.captureId && await arkTurnRefused({
+        isGreeting,
+        isEmergency: ASK_CRISIS_PATTERN.test(question ?? ""),
+        captureId: subject.captureId,
+        service: service as unknown as Parameters<typeof arkTurnRefused>[0]["service"],
+        lockOn: async () => isAppFeatureOn(await loadAppFeatureFlags(), ARK_CHAT_DEATH_LOCK_FLAG)
+    })) {
+        const rules = await safetyPending;
+        if (rules.on.has("safety_crisis_check")) crisisRead = askForCrisis(rules);
+        if (!crisisRead || !decideCrisis(rules, question ?? "", await crisisRead).crisis) {
+            return askJson(arkAnimalGoneBody(subject.captureId.toLowerCase()), 409);
+        }
+    }
+    // Who they are by age (`age-band.ts`, SPEC 3.1): under 13, Talk is closed;
+    // 13 to 17, teen mode; unknown (and every signed-out reader), as before.
     // Which model answers (`chat-routing.ts`), cached a minute per process:
     // a miss is read here, beside everything, not after the verdict.
     const routingConfigPending = service ? loadChatRoutingConfig(service) : null;
@@ -455,21 +470,17 @@ export async function POST(request: Request) {
         return askJson({error: "unavailable"}, 503);
     }
 
-    // The history must not carry the message being sent; an older client
-    // still appends it, so a trailing copy of the question is dropped here.
-    const history = dedupeCurrentQuestion(resolveAskHistory(withoutAiLines(withoutClosedTurns(body.history))), question ?? "");
-    // Whether it is an emergency (`crisis.ts`), read beside everything else;
-    // nothing is streamed before it says no. Not on a call, whose voice must
-    // start at once (the prompt's own exception holds there).
-    const crisisKey = claudeAskKey();
-    const checkCrisis = () => crisisKey && crisisCheckEnabled() && question && !isGreeting
-        ? requestCrisisCheck({apiKey: crisisKey, model: askVerdictModel(), input: {message: question, history}})
-        : Promise.resolve(null);
-    const crisisPending = body.call === true ? Promise.resolve(null) : checkCrisis();
+    // Whether it is an emergency, read beside everything else; nothing is
+    // streamed before it says no. A call's voice must start at once, so there
+    // the prompt's own exception holds, or (safety_crisis_everywhere) it is
+    // read while the reply's model starts.
+    const crisisPending: Promise<CrisisCheck | null> = crisisRead ?? (body.call === true
+        ? safetySoon(safetyPending).then((rules) => rules.on.has("safety_crisis_everywhere") ? askForCrisis(rules, 2_500) : null)
+        : crisisSoon(safetyPending, (rules) => askForCrisis(rules)));
     crisisPending.catch(() => undefined);
     const crisisFor = async (check = crisisPending): Promise<CrisisDecision> => isGreeting
         ? {crisis: false, category: null, source: null}
-        : crisisDecision({check: await check.catch(() => null), patternHit: ASK_CRISIS_PATTERN.test(question ?? "")});
+        : decideCrisis(safety, question ?? "", await check.catch(() => null));
     // The conversation as sent, whole, for the cards already offered in it: a
     // card at the end of a long reply still counts, as the apps read it.
     const sentHistory = (Array.isArray(body.history) ? body.history as unknown[] : [])
@@ -506,13 +517,17 @@ export async function POST(request: Request) {
      */
     const crisisResponse = async (decision: CrisisDecision): Promise<Response> => {
         await refund();
-        const text = crisisAnswer(safety, {
+        const reply = (call: boolean) => crisisAnswer(safety, {
             decision,
             languageName: askLanguageName(body.locale),
             requestCountry: request.headers.get("cf-ipcountry"),
-            teen: ageBand === "teen" || ageBand === "under_13",
-            call: body.call === true
+            teen: ageBand === "teen" || ageBand === "under_13" || isYoung(safety),
+            call
         });
+        // On a call it is read aloud, without links; the call's screen, the chat and their history have the one with them.
+        const onCall = body.call === true;
+        const text = reply(onCall);
+        const written = onCall ? reply(false) : text;
         if (service) {
             void logSafetyEvent(service, {
                 userId: viewer.userId,
@@ -534,14 +549,20 @@ export async function POST(request: Request) {
                 greeting: false,
                 requestId: resolveAskRequestId(body.requestId) ?? null,
                 question: question ?? "",
-                answer: text,
+                answer: written,
                 askedAt,
                 stepReport: null,
                 followUpId: null,
                 origin
             });
         }
-        return fixedResponse(text, {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"});
+        return fixedResponse(text, {
+            turn_kind: "crisis" as TurnKind,
+            angle: null,
+            signed_in: viewer.signedIn,
+            conversation_mode: "auto",
+            ...(onCall ? {chat_answer: written} : {})
+        });
     };
     // Under 13, Talk is closed (SPEC 3.1): the message goes back, nothing is
     // read or kept; an emergency still gets the helplines.
@@ -564,12 +585,16 @@ export async function POST(request: Request) {
     }
     // The animal chats are closed for them, whoever they are: the sentence, and the message goes back. An emergency first, on a call too.
     if (await closedPending) {
-        const crisis = await crisisFor(body.call === true ? checkCrisis() : crisisPending);
+        const crisis = await crisisFor(body.call === true && !safety.on.has("safety_crisis_everywhere") ? askForCrisis(safety) : crisisPending);
         if (crisis.crisis) return await crisisResponse(crisis);
         await refund();
         return fixedResponse(closedReply(askLanguageName(body.locale)), {...CLOSED_FIELDS, signed_in: viewer.signedIn, ...(isGreeting ? {greeting: true} : {})});
     }
-    const teen = ageBand === "teen";
+    // (Their Ark animal is gone, so nothing but the reply to the emergency follows.)
+    if (crisisRead) return await crisisResponse(await crisisFor());
+    // Under 18 with the rules for that on (`under-18.ts`): until the end of the year they turn 18.
+    const young = isYoung(safety);
+    const teen = ageBand === "teen" || young;
     if (rate && !rate.allowed) {
         // Out of messages is never a reason to miss an emergency.
         const crisis = await crisisFor();
@@ -578,19 +603,22 @@ export async function POST(request: Request) {
             error: "limit_reached",
             // The apps' reasons: the day's allowance is used, or the reader
             // chose to pay and the balance cannot cover a message.
-            reason: rate.reason ?? "daily_limit_reached",
+            reason: young ? "daily_limit_reached" : rate.reason ?? "daily_limit_reached",
             remaining: 0,
             limit: rate.limit,
             retryAfterSeconds: rate.retryAfterSeconds,
             resetsAt: rate.resetsAt,
             signedIn: viewer.signedIn,
             isPro: rate.isPro,
-            ...(rate.creditOverflow ? {creditOverflow: rate.creditOverflow} : {})
+            // (Nothing to buy so that the two can go on talking.)
+            ...(young ? {canBuy: false} : rate.creditOverflow ? {creditOverflow: rate.creditOverflow} : {})
         }, 429);
     }
     // VOICE-CONTROL: asleep (or dormant, or lying up): no model, the message goes back, the page says so.
     const sleepBlock = await sleepBlockPending.catch(() => null);
     if (sleepBlock) {
+        const crisis = safety.on.has("safety_crisis_check") ? await crisisFor() : null;
+        if (crisis?.crisis) return await crisisResponse(crisis);
         await refund();
         return askJson(arkAsleepBody(sleepBlock), 409);
     }
@@ -1048,9 +1076,9 @@ export async function POST(request: Request) {
     const visitorNotice = relayOn && relay && !relay.noticed ? askVisitorNoticeText(languageName, ownerName) : null;
     const relayThisTurn = relayOn && Boolean(relay?.noticed) && !isGreeting;
 
-    // A streamed small-talk turn reads its crisis check at the stream, where
-    // its reply's model starts beside it (below).
-    const deferCrisis = smallTalk && body.mode !== "complete";
+    // A streamed small-talk turn, and a call's (safety_crisis_everywhere), reads
+    // its crisis check at the stream, where its reply's model starts beside it (below).
+    const deferCrisis = (smallTalk || isCall && safety.on.has("safety_crisis_everywhere")) && body.mode !== "complete";
     // Every other typed turn: nothing is answered before the crisis check says
     // no, as in the apps' function. Until 2026-11-07 the web read it only for
     // the age gate and the limit, and answered an emergency in the animal's voice.
@@ -1691,8 +1719,10 @@ export async function POST(request: Request) {
         ? guidedFromRequest((body as {guided?: unknown}).guided)
         : null;
     const guidedLines = guidedNow ? guidedPromptLines(guidedNow) : [];
+    // What an animal keeps to with this person (`under-18.ts`): the last lines of the turn's guide, whoever they are talking with.
+    const safetyLines = safetyPromptLines(safety, {teenMode: isGreeting || !speaksAsAnimal});
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines];
+        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines, ...safetyLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({
@@ -1735,7 +1765,7 @@ export async function POST(request: Request) {
                         sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
                         columns: rich?.columns
                     }), ...extra]
-                    : null
+                    : safetyLines.length > 0 ? safetyLines : null
             });
     };
     const userPrompt = userPromptWith(true);
@@ -1766,8 +1796,8 @@ export async function POST(request: Request) {
                 ? {paid_with: rate.paidWith, credit_cost: rate.creditCost, credit_balance: rate.creditBalance}
                 : {}),
             // Lets the client offer credits as soon as the last free message is
-            // spent, instead of after a refused one.
-            ...(rate?.creditOverflow ? {credit_overflow: rate.creditOverflow} : {}),
+            // spent, instead of after a refused one. (Under 18: nothing to buy.)
+            ...(young ? {can_buy: false} : rate?.creditOverflow ? {credit_overflow: rate.creditOverflow} : {}),
             // The check-in this reply raised, for its Done / Not now / Stop asking.
             ...(dueFollowUp ? {follow_up: {id: dueFollowUp.id, topic: dueFollowUp.topic}} : {}),
             ...personaFrame,
@@ -1811,7 +1841,9 @@ export async function POST(request: Request) {
         intent && bondCaptureId ? bondIntentChip({captureId: bondCaptureId, intent, languageName}) : null;
     // Animal Bond's post-filter (`ark-bond-guard.ts`): whenever any Bond switch is on (bond_guard or another), in the
     // owner's card thread. All off: no guard, the stream is as it was.
-    const bondGuard = arkChat?.bondGuard ? new BondReplyGuard() : null;
+    // In every chat where more is left out for this person (`under-18.ts`).
+    const ownGuard = safetyGuard(safety);
+    const bondGuard = ownGuard ?? (arkChat?.bondGuard ? new BondReplyGuard() : null);
     /** The one-piece answer with its INTENT line taken out and the guard applied (unchanged when Bond is off). */
     const withBondIntent = <T extends {answer: string; followUps: string[]} | null>(whole: T): T & {intentChip?: BondIntentChip | null} => {
         if (!whole || (bondIntents.length === 0 && !bondGuard)) return whole as T & {intentChip?: BondIntentChip | null};
@@ -1844,7 +1876,8 @@ export async function POST(request: Request) {
     };
     // SHOWCASE: the choices under the reply to a bare @mention (the chat draws them; a tap sends the words with the mention).
     // ARK-AWARE: which animal on screen, "lead me closer", a counter-offer (`done.aware`; the chat draws them as chips).
-    const showcaseDone: Record<string, unknown> = {...(mentionChoicesNow ? {mention_choices: mentionChoicesNow} : {}), ...(arkChat?.awareDone ? {aware: arkChat.awareDone} : {})};
+    // On a call, the reminder of a long talk, for the call's own screen (`done.ai_line`).
+    const showcaseDone: Record<string, unknown> = {...(mentionChoicesNow ? {mention_choices: mentionChoicesNow} : {}), ...(arkChat?.awareDone ? {aware: arkChat.awareDone} : {}), ...(aiLine.onCall ? {ai_line: aiLine.onCall} : {})};
 
     // The one-piece answer, asked for by a client whose stream was cut off
     // mid-answer. A different request shape, which often survives what killed
@@ -1969,11 +2002,14 @@ export async function POST(request: Request) {
         : callDebateHandOver;
     // The shared rules first, then the animal's own block: each cached on its own.
     const streamingSystemBlocks = buildAskStreamingSystemBlocks(promptOptions);
-    const sourceFor = (provider: AskProviderName, signal: AbortSignal = request.signal): AnswerDeltaSource | null => {
-        const params = {systemPrompt: streamingSystemBlocks, userPrompt, history: historyTurns, effort, signal, route};
-        const source = call
+    const modelSource = (provider: AskProviderName, signal: AbortSignal, prompt = userPrompt): AnswerDeltaSource | null => {
+        const params = {systemPrompt: streamingSystemBlocks, userPrompt: prompt, history: historyTurns, effort, signal, route};
+        return call
             ? call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")})
             : askAnswerSource(provider, params);
+    };
+    const sourceFor = (provider: AskProviderName, signal: AbortSignal = request.signal): AnswerDeltaSource | null => {
+        const source = modelSource(provider, signal);
         if (!source) return source;
         // The visitor is told once: at the end of a hello, at the start of a reply.
         // (SHOWCASE: its chart fences are filled with the real data first; data-chart.ts.)
@@ -1982,6 +2018,36 @@ export async function POST(request: Request) {
         // Ark snaps: one snap fence passes, only with an id offered this turn; any other is taken out.
         // (A new photo or film goes last, before the follow-ups line.)
         return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest, ASK_FOLLOW_UP_SENTINEL, arkSnapEnsure);
+    };
+
+    /** A finished reply taken apart: the lines the page never shows, the answer and its follow-ups. */
+    const takenApart = (raw: string) => {
+        // The story line and the companion lines come out before the
+        // follow-ups are read, so they are never shown and never
+        // become chips.
+        // (VOICE-CONTROL: a marker the model wrote almost right is read as the marker, so nothing after it is shown or spoken.)
+        const told = extractAskOwnStory(normalizeFollowUpSentinel(raw));
+        // Animal Bond: the INTENT line, only when this turn offered intents.
+        const intented = bondIntents.length > 0 ? extractIntentLine(told.raw, bondIntents) : {raw: told.raw, intent: null};
+        // The NEXT line (`next.ts`) is taken out wherever it landed, and kept only when it is one of this
+        // turn's options with a label that speaks of no points.
+        const nexted: {raw: string; next: NextOffer | null} = drawsNext
+            ? extractNextLine(intented.raw, nextOptions)
+            : {raw: intented.raw, next: null};
+        const hidden = extractCompanionLines(nexted.raw);
+        return {story: told.story, intent: intented.intent, next: nexted.next, lines: hidden.lines, split: splitStreamedReply(hidden.raw)};
+    };
+    // Nothing of the animal's own words may be shown to this person: it is asked for once more, and only the new words count then.
+    const nothingLeft = (guarded: string) => !(visitorNotice ? guarded.replace(visitorNotice, "") : guarded).trim();
+    const sayAgain = async (): Promise<string> => {
+        const second = providers[0] ? modelSource(providers[0], request.signal, `${userPrompt}\n\n${SAFETY_RETRY}`) : null;
+        let raw = "";
+        await second?.((delta) => {
+            raw += delta;
+        });
+        const said = safetyGuard(safety)?.whole(takenApart(raw).split.answer).text.trim() ?? "";
+        if (!said) throw new Error("nothing_left_to_say");
+        return visitorNotice ? answerWithAskVisitorNotice(said, visitorNotice, isGreeting ? "tail" : "lead") : said;
     };
 
     // Small talk: the reply's model starts now, beside the crisis check, and
@@ -2053,35 +2119,24 @@ export async function POST(request: Request) {
             });
 
             const finish = async () => {
-                // The story line and the companion lines come out before the
-                // follow-ups are read, so they are never shown and never
-                // become chips.
-                // (VOICE-CONTROL: a marker the model wrote almost right is read as the marker, so nothing after it is shown or spoken.)
-                const told = extractAskOwnStory(normalizeFollowUpSentinel(full));
-                // Animal Bond: the INTENT line, only when this turn offered intents.
-                const intented = bondIntents.length > 0 ? extractIntentLine(told.raw, bondIntents) : {raw: told.raw, intent: null};
-                // The NEXT line (`next.ts`) is taken out wherever it landed, and kept only when it is one of this
-                // turn's options with a label that speaks of no points.
-                const nexted: {raw: string; next: NextOffer | null} = drawsNext
-                    ? extractNextLine(intented.raw, nextOptions)
-                    : {raw: intented.raw, next: null};
-                const hidden = extractCompanionLines(nexted.raw);
-                const split = withFallbackFollowUps(splitStreamedReply(hidden.raw), showcaseFollowUps);
+                const reply = takenApart(full);
+                const split = withFallbackFollowUps(reply.split, showcaseFollowUps);
                 // Animal Bond's post-filter on the finished answer and its follow-ups (absent: as it was).
                 const guarded = bondGuard ? bondGuard.whole(split.answer).text : split.answer;
+                const again = ownGuard && split.answer.trim() && nothingLeft(guarded) && !arkChat?.orderEmptyAnswer ? await sayAgain() : null;
                 // AWARE-FIX: an order turn whose words were all taken out still answers (its few words), never an empty bubble.
-                const answer = guarded.trim() || !arkChat?.orderEmptyAnswer ? guarded : arkChat.orderEmptyAnswer;
-                const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;
+                const answer = again ?? (guarded.trim() || !arkChat?.orderEmptyAnswer ? guarded : arkChat.orderEmptyAnswer);
+                const followUps = again !== null ? [] : bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;
                 if (answer.length > emitted) show(answer.slice(emitted));
                 // Ark cards v1: the turn's cards ride in `done` beside the companion's fields (nothing added, byte for byte, when there are none).
                 const companionFields = {
-                    ...(answer.trim() && onCompanion ? await onCompanion(hidden.lines, answer).catch(() => ({})) : {}),
+                    ...(answer.trim() && onCompanion ? await onCompanion(again === null ? reply.lines : extractCompanionLines("").lines, answer).catch(() => ({})) : {}),
                     ...(answer.trim() && arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})
                 };
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
-                const next = answer.trim() ? nexted.next : null;
-                const intentChip = answer.trim() ? bondChipFor(intented.intent) : null;
+                const next = answer.trim() && again === null ? reply.next : null;
+                const intentChip = answer.trim() && again === null ? bondChipFor(reply.intent) : null;
                 send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
@@ -2099,7 +2154,7 @@ export async function POST(request: Request) {
                     aiLine.answered();
                     afterAnswer(answer);
                     recordTranscript(answer);
-                    rememberStory(told.story);
+                    rememberStory(again === null ? reply.story : null);
                     // The animal it was sent to has now taken the problem up.
                     if (isGreeting && referral && owner && viewer.userId) {
                         void takeAnimalReferral(owner.service, viewer.userId, referral.id);
@@ -2159,7 +2214,7 @@ export async function POST(request: Request) {
             // stream — a buffering proxy, an SSE-hostile network.
             try {
                 const whole = await oneShot();
-                if (whole) {
+                if (whole && !(ownGuard && !whole.answer.trim())) {
                     show(shownWhole(whole.answer));
                     await speaker?.finish();
                     send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});

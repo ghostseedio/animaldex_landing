@@ -1470,7 +1470,7 @@ function AskConversation({
         text: pacedMessage?.text ?? "",
         sourceDone: pacedMessage?.status === "complete",
         persona,
-        instant: reducedMotion,
+        instant: reducedMotion || pacedMessage?.atOnce === true,
         onWordShown: ({isFirst, endsSentence}) => (isFirst ? sounds.replyBegan() : sounds.wordShown(endsSentence))
     });
     // A reply (or the hello) that has just arrived speaks by itself, once; one
@@ -2094,7 +2094,7 @@ function AskConversation({
         }
     };
     // While paying with credits the footer says what a message costs instead.
-    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow});
+    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow, canBuy: quota.canBuy});
     const remainingCopy = quota.paying
         ? (limitOffer.rate !== null
             ? labels.creditsFooterBundle.replace("{count}", String(limitOffer.rate))
@@ -2105,7 +2105,7 @@ function AskConversation({
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
     const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
-    const limitBody = limitTier === "pro"
+    const limitBody = limitTier === "pro" || quota.canBuy === false
         ? labels.limitBodyPro
         : limitTier === "free"
             ? labels.limitBodySignedIn
@@ -2930,12 +2930,12 @@ function AskConversation({
     );
     const [showsProIntro, setShowsProIntro] = useState(false);
     useEffect(() => {
-        if (showsProIntro || finishedReplies < 3 || quota.isPro !== false || quota.remaining === null) return;
+        if (showsProIntro || finishedReplies < 3 || quota.isPro !== false || quota.canBuy === false || quota.remaining === null) return;
         if (!ownerChat || aboutTrial || quota.reached || animalTalking || readFlag(PRO_INTRO_SHOWN_KEY)) return;
         writeFlag(PRO_INTRO_SHOWN_KEY);
         trackEvent("pro_intro_shown", {moment: "first_chat", surface: "web"});
         setShowsProIntro(true);
-    }, [showsProIntro, finishedReplies, quota.isPro, quota.remaining, quota.reached, ownerChat, aboutTrial, animalTalking]);
+    }, [showsProIntro, finishedReplies, quota.isPro, quota.canBuy, quota.remaining, quota.reached, ownerChat, aboutTrial, animalTalking]);
 
     /**
      * What a finished reply on the owner's chat carries, inside its last
@@ -4769,8 +4769,9 @@ function AskConversation({
                                 {context?.signedIn || quota.remaining !== null ? (
                                     <AskUsageRing labels={labels.usage} signedIn={context?.signedIn === true} quota={quota} focused={composerFocused} getCreditsHref={CREDITS_HREF} />
                                 ) : null}
-                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
+                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && (onCall || !showStop) ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
+                                    // The call's screen lives in this button, so it stays while the animal answers on a call.
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
                                         animalName={animalName}

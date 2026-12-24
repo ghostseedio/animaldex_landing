@@ -265,7 +265,7 @@ function AskUsagePanel({
     const warningKind = usageWarning(credits, live);
     const warning = warningKind ? labels[WARNING_KEY[warningKind]] : null;
     const out = usageLevel(credits, live) === "out";
-    const isPro = live?.isPro ?? usage?.speech?.isPro ?? false;
+    const isPro = usage?.chat?.isPro ?? live?.isPro ?? usage?.speech?.isPro ?? false;
     const speech = usage?.speech ?? null;
     const resetsAt = usage?.chat?.resetsAt ?? live?.resetsAt ?? null;
     const canBuy = usage?.canBuy !== false;

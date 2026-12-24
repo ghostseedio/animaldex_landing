@@ -1877,6 +1877,7 @@
             "closeBar": "關閉",
             "move": "移動",
             "call": {
+                "aiNotice": "回覆由 AI 產生。你不是在和真人聊天。",
                 "talkTo": "與{animal}對話",
                 "endCall": "結束通話",
                 "live": "通話中 · {clock}",

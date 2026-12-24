@@ -1877,6 +1877,7 @@
             "closeBar": "Sluit",
             "move": "Verplaatsen",
             "call": {
+                "aiNotice": "De antwoorden worden door AI gemaakt. Je praat niet met een mens.",
                 "talkTo": "Praat met {animal}",
                 "endCall": "Gesprek beëindigen",
                 "live": "Live · {clock}",
