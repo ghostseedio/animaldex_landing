@@ -123,3 +123,12 @@ export function readSupabaseRpc<T>(name: string, args: Record<string, unknown>, 
 export function readSupabaseRows<T>(table: string, query: URLSearchParams, init: ReadInit): Promise<SupabaseRead<T[]>> {
     return readPublic<T[]>(table, `${table}?${query}`, init);
 }
+
+/** Asks again when a read failed, up to `tries` times and a little further apart. For builds and refreshes, not for a visitor who is waiting. */
+export async function retryRead<T>(ask: () => Promise<SupabaseRead<T>>, tries = 3): Promise<SupabaseRead<T>> {
+    for (let attempt = 1; ; attempt++) {
+        const read = await ask();
+        if (!readFailed(read) || attempt >= tries) return read;
+        await new Promise((done) => setTimeout(done, attempt * 500));
+    }
+}

@@ -197,6 +197,47 @@ test("every public guide is listed, past the first page", async () => {
     assert.equal(all[0].title, "Guide 0");
 });
 
+test("guides published at the same moment are all listed, though the database pages by that moment", async () => {
+    // As on 2026-12-24: 19 newer guides, then 39 published together on launch day.
+    db.guides = Array.from({length: 58}, (_, i) => guide(i, ["wolf"], i < 19 ? now - i * DAY : now - 60 * DAY));
+    const all = await guides.getAllPublicWildlifeGuides();
+    assert.equal(all.length, 58);
+    assert.deepEqual(all.map((card) => card.id), newestFirst().map((card) => card.id), "newest first");
+});
+
+test("a build's animal pages share one lookup: a read per guide, not per page, and never many at once", async () => {
+    db.guides = Array.from({length: 58}, (_, i) => guide(i, [`s${i % 23}`, `s${i % 7}`], now - (i % 40) * HOUR));
+    db.aliases = {breed: "s3"};
+    const pages = Array.from({length: 400}, (_, i) => `s${i}`);
+    const ask = () => Promise.all(pages.map((speciesProfileId) => guides.getPublicWildlifeGuides({speciesProfileId, limit: 3, revalidate: 86_400})));
+    const first = await ask();
+    pages.forEach((id, i) => assert.deepEqual(first[i], newestFirst().filter((card) => card.species.includes(id)).slice(0, 3).map(cardOf), id));
+    assert.ok(calls.length <= 62 && peak <= 6, `${calls.length} reads, ${peak} at once`);
+    calls = [];
+    now += 5 * HOUR;
+    await ask();
+    assert.equal(calls.length, 0);
+    // Past its life it is remade behind the pages, a few reads at a time.
+    now += 2 * HOUR;
+    peak = 0;
+    await ask();
+    for (let i = 0; i < 5; i++) await settle();
+    assert.ok(calls.length <= 62 && peak <= 6, `${calls.length} reads, ${peak} at once`);
+});
+
+test("a read that fails while the lookup is made takes no guide off a page", async () => {
+    db.guides = Array.from({length: 20}, (_, i) => guide(i, ["wolf"], now - i * HOUR));
+    let failed = 0;
+    onCall = (call) => void (call.args.p_listing_id === uuid(9) && !failed++ ? db.down.add(call.name) : db.down.delete("get_public_wildlife_guide"));
+    assert.equal((await guides.getPublicWildlifeGuides({speciesProfileId: "wolf", limit: 50})).length, 20);
+    assert.equal(asked("species_profiles").length, 1, "asked again, the lookup was made");
+    // Down for good: each page asks for its own animal, as it used to.
+    clearPublicReads();
+    onCall = () => undefined;
+    db.down.add("get_public_wildlife_guide");
+    assert.equal((await guides.getPublicWildlifeGuides({speciesProfileId: "wolf", limit: 50})).length, 20);
+});
+
 test("a signed-in person's own guide is read for them every time, never kept for the next person", async () => {
     assert.equal((await guides.getMyWildlifeGuide(uuid(1)))?.title, "ana's draft");
     viewer = "ben";
@@ -281,6 +322,27 @@ test("an animal's sightings are its own, a breed's are its species', and none is
     now += 2 * DAY;
     clearPublicReads();
     assert.equal(await guides.getPublicSpeciesSightings("bear"), null, "a read that failed says nothing, not \"no sightings\"");
+});
+
+test("a build's animal pages share one sightings read once the database has it, with the same answers", async () => {
+    db.sightings = Object.fromEntries(Array.from({length: 40}, (_, i) => [`s${i}`, {...NONE, sightingCount: i + 1, places: [{place: `Place ${i}`, sightings: i + 1}]}]));
+    db.aliases = {breed: "s3"};
+    const pages = [...Array.from({length: 300}, (_, i) => `s${i}`), "breed"];
+    const ask = () => Promise.all(pages.map((id) => guides.getPublicSpeciesSightings(id)));
+    const before = await ask();
+    assert.equal(asked("get_public_species_sightings_all").length, 1, "looked for once, not on every page");
+    assert.equal(asked("get_public_species_sightings").length, 301);
+    db.absent.clear();
+    now += 2 * HOUR;
+    clearPublicReads();
+    calls = [];
+    assert.deepEqual(await ask(), before);
+    assert.deepEqual(calls.map((call) => call.name), ["get_public_species_sightings_all"]);
+    // It fails: the pages ask for their own animals, and nobody's sightings go missing.
+    now += 2 * DAY;
+    clearPublicReads();
+    db.down.add("get_public_species_sightings_all");
+    assert.deepEqual(await ask(), before);
 });
 
 // MARK: The Ark's event log
