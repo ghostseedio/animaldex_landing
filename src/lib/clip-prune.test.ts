@@ -3,7 +3,6 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
 import {publicFileIsThere} from "@/lib/capture-video-page";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore plain module of the clip job
 import {namesToDelete, publishedClipUrls} from "../../scripts/ark-moment-clips/prune.mjs";
 
