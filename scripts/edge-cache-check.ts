@@ -17,7 +17,7 @@ const RSC = {RSC: "1", "Next-Router-Prefetch": "1"};
 const SIGNED_IN = {cookie: "sb-check-auth-token=base64-e30"};
 
 const PAGES = ["/", "/id", "/animals", "/animals/lion", "/id/animals", "/blog", "/comparisons", "/comparisons/tiger-vs-lion", "/tier-list", "/animal-powers",
-    "/animal-hybrids", "/pokemon-animals", "/qualities/resilience", "/locations", "/talk", "/support", "/about", "/use-cases", "/legal/terms", "/wildlife-guides"];
+    "/animal-hybrids", "/pokemon-animals", "/qualities/resilience", "/locations", "/talk", "/support", "/about", "/use-cases", "/legal/terms", "/animal-frequencies"];
 const NEVER = ["/account", "/app", "/app/capture", "/u/someone", "/ark", "/ark/how-it-works", "/p/abc", "/animals/search?q=lion", "/challenges", "/shop", "/shop/abc", "/compare/lion-vs-wolf", "/checkout", "/api/health"];
 const REDIRECTS = ["/en/animals", "/id/animals/lion", "/animal-hybrids?page=2", "/tier-list/ark-survival?lang=es"];
 const MISSING = ["/animals/this-animal-does-not-exist", "/this-page-does-not-exist", "/blog/this-post-does-not-exist"];
@@ -78,7 +78,8 @@ async function main() {
         check(`${page} signed in: not from the cache`, mine.edge === "DYNAMIC", String(mine.status));
         await get(kept, page);
     }
-    check("every one of these pages is stored", kept.size === PAGES.length, `${kept.size} of ${PAGES.length}`);
+    check("every one of these pages is stored", kept.size === PAGES.length,
+        `${kept.size} of ${PAGES.length}${PAGES.filter((page) => !kept.stored().some(([key]) => key === edgeCache.host + page)).map((page) => `, not ${page}`).join("")}`);
     check("everything stored carries the tag", kept.stored().every(([, answer]) => answer.headers["cache-tag"] === edgeCache.tag));
     kept.purgeTag(edgeCache.tag);
     check("purge leaves nothing", kept.size === 0);

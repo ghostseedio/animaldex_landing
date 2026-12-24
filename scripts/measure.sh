@@ -12,7 +12,7 @@ set -euo pipefail
 
 BASE="${EDGE_MEASURE_BASE:-https://animaldex.app}"
 PAGES=(/ /id /animals /animals/lion /animals/red-fox /animals/great-white-shark /id/animals /blog /blog/axolotl-symbolism
-    /comparisons /comparisons/tiger-vs-lion /tier-list /animal-frequencies /wildlife-guides /animal-powers
+    /comparisons /comparisons/tiger-vs-lion /tier-list /animal-frequencies /support /animal-powers
     /animal-hybrids /pokemon-animals /qualities/resilience /locations /talk)
 
 if [ "${1:-}" = "--compare" ]; then
