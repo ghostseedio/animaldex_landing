@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getExpandedRankingEntries, getRankingPage, getSourcedRankingEntries} from "@/data/rankings";
-import {getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type SpeedRank} from "@/data/sourced-rankings";
+import {getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type BrainRank, type SpeedRank} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
-const LISTS = ["strongest-animals", "fastest-animals"];
+const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals"];
 
 test("ranks 11 to 100 are not published until the owner has seen them", () => {
     assert.equal(SOURCED_RANKS_PUBLISHED, false);
@@ -44,7 +44,7 @@ for (const slug of LISTS) {
                 assert.doesNotMatch(copy.metric + copy.reason, /\{|undefined/);
             }
 
-            const measured = "speedKmh" in rank ? rank.measured : Boolean(rank.test);
+            const measured = "speedKmh" in rank ? rank.measured : "neuronsMillion" in rank ? rank.neuronBasis === "count" : Boolean(rank.test);
             assert.equal(sourcedRankCopy(rank, "en").status, measured ? "Measured" : "Estimate");
             assert.notEqual(sourcedRankCopy(rank, "en").metric, sourcedRankCopy(rank, "id").metric, rank.speciesSlug);
         }
@@ -52,7 +52,7 @@ for (const slug of LISTS) {
 }
 
 test("strongest-animals: ordered by weight alone, so an untested animal is never moved down", () => {
-    const weights = getSourcedRanking("strongest-animals", true)!.ranks.map((rank) => rank.weightKg ?? 0);
+    const weights = getSourcedRanking("strongest-animals", true)!.ranks.map((rank) => ("weightKg" in rank && rank.weightKg) || 0);
 
     assert.deepEqual(weights, [...weights].sort((left, right) => right - left));
 });
@@ -83,4 +83,18 @@ test("the page's line about how ranks are filled is the one the sourced sentence
 
     const fastest = getRankingPage("fastest-animals")!;
     assert.match(fastest.methodology.at(-getSourcedRanking("fastest-animals", true)!.replacesFromEnd)!, /speed profile score/);
+});
+
+test("smartest-animals: ordered by nerve cells alone, and a figure from brain weight says so", () => {
+    const ranks = getSourcedRanking("smartest-animals", true)!.ranks.filter((rank): rank is BrainRank => "neuronsMillion" in rank);
+    const cells = ranks.map((rank) => rank.neuronsMillion);
+
+    assert.equal(ranks.length, 90);
+    assert.deepEqual(cells, [...cells].sort((left, right) => right - left));
+
+    for (const rank of ranks) {
+        assert.equal(rank.neuronBasis === "brain", Boolean(rank.brainGrams && rank.brainSource), rank.speciesSlug);
+    }
+
+    assert.match(getRankingPage("smartest-animals")!.methodology.at(-3)!, /intelligence profile score/);
 });

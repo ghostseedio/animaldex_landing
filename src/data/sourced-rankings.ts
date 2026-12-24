@@ -41,7 +41,21 @@ export type SpeedRank = {
     weightSource?: SourceLink;
 };
 
-export type SourcedRank = StrengthRank | SpeedRank;
+export type BrainRank = {
+    speciesSlug: string;
+    /** Nerve cells in the front brain (in mammals its cortex), in millions, to two figures. Orders the list. */
+    neuronsMillion: number;
+    /**
+     * count: counted in this species. brain: worked out from its brain weight and its counted relatives. relative: the
+     * count of its closest relative. part: worked out from a count in another part of its brain.
+     */
+    neuronBasis: "count" | "brain" | "relative" | "part";
+    neuronSource: SourceLink;
+    brainGrams?: number;
+    brainSource?: SourceLink;
+};
+
+export type SourcedRank = StrengthRank | SpeedRank | BrainRank;
 
 export type SourcedRanking = {
     /** The line of the page's methodology and factors that `method` and `factor` replace, counted from the end. */
@@ -248,6 +262,106 @@ const fastest: SpeedRank[] = [
     {speciesSlug: "mute-swan", speedKmh: 58, speedBasis: "steady", measured: true, speedSource: {name: "PLOS Biology, 2007", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.0050197"}}
 ];
 
+// Most nerve cells in the front brain first; equal counts by name. Birds: the whole front brain; mammals: the cortex,
+// the only part the papers give. An uncounted animal is worked out from its mean adult brain weight, along the line its
+// counted relatives follow (n in millions, b in g, n = e^a b^k): dolphin a 2.45 k 0.96; whale a 1.47 k 1.00; carn a 2.60 k 0.77; hoof a 2.42 k 0.78; parrot a 4.89 k 0.97; owl a 5.01 k 0.80; monkeys and
+// apes by the 2011 paper's own formula, 37.81 b^0.891. Carn's slope starts from the brown bear for bears. Baleen whales
+// follow the whale line, scaled to their thinner cortex (6,800 to 8,341 cells/mm3 against 11,282 in Cuvier's beaked
+// whale, same paper). Left out because a top ten row stands for them: the other ravens, crows, elephants and gorillas,
+// and the gray wolf. Left out for want of a brain weight or a counted relative: most fish, reptiles and invertebrates.
+const smartest: BrainRank[] = [
+    {speciesSlug: "short-finned-pilot-whale", neuronsMillion: 37000, neuronBasis: "relative", neuronSource: {name: "Frontiers in Neuroanatomy, 2014", url: "https://www.frontiersin.org/articles/10.3389/fnana.2014.00132/full"}},
+    {speciesSlug: "false-killer-whale", neuronsMillion: 36000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 4307, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "sperm-whale", neuronsMillion: 34000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 7818, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "humpback-whale", neuronsMillion: 21000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 6439, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "fin-whale", neuronsMillion: 19000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 7111, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "blue-whale", neuronsMillion: 18000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 6729, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "gray-whale", neuronsMillion: 13000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 4317, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "narwhal", neuronsMillion: 13000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 2997, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "sei-whale", neuronsMillion: 13000, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 4900, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "beluga-whale", neuronsMillion: 9300, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 2126, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "orangutan", neuronsMillion: 8900, neuronBasis: "part", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}},
+    {speciesSlug: "bonobo", neuronsMillion: 6600, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 330, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "spinner-dolphin", neuronsMillion: 4100, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 450, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "mandrill", neuronsMillion: 3700, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 173, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "olive-baboon", neuronsMillion: 3700, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 173, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "hamadryas-baboon", neuronsMillion: 3500, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 160, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "walrus", neuronsMillion: 3400, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 1349, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "southern-elephant-seal", neuronsMillion: 3200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 1248, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "gelada", neuronsMillion: 3000, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 133, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "harbor-porpoise", neuronsMillion: 2800, neuronBasis: "count", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}},
+    {speciesSlug: "siamang", neuronsMillion: 2800, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 125, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "amazon-river-dolphin", neuronsMillion: 2700, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 610, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "hoolock-gibbon", neuronsMillion: 2600, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 117, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "hyacinth-macaw", neuronsMillion: 2600, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 22, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "blue-and-yellow-macaw", neuronsMillion: 2500, neuronBasis: "count", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}},
+    {speciesSlug: "scarlet-macaw", neuronsMillion: 2500, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 21, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "green-winged-macaw", neuronsMillion: 2400, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 20, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "lar-gibbon", neuronsMillion: 2400, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 107, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "silvery-gibbon", neuronsMillion: 2400, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 107, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "stump-tailed-macaque", neuronsMillion: 2400, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 103, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "celebes-crested-macaque", neuronsMillion: 2200, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 95, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "francois-langur", neuronsMillion: 2200, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 94, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "leopard-seal", neuronsMillion: 2200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 738, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "patas-monkey", neuronsMillion: 2200, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 97, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "proboscis-monkey", neuronsMillion: 2200, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 96, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "barbary-macaque", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 92, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "northern-pig-tailed-macaque", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 89, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "palm-cockatoo", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 17, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "red-shanked-douc", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 89, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "tufted-gray-langur", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 91, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "woolly-monkey", neuronsMillion: 2100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 89, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "black-rhinoceros", neuronsMillion: 2000, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 790, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "dromedary-camel", neuronsMillion: 1900, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 762, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "black-and-white-colobus", neuronsMillion: 1800, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 77, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "weddell-seal", neuronsMillion: 1800, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 571, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "white-faced-capuchin", neuronsMillion: 1800, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 74, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "giraffe", neuronsMillion: 1700, neuronBasis: "count", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}},
+    {speciesSlug: "hippopotamus", neuronsMillion: 1700, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 631, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "salmon-crested-cockatoo", neuronsMillion: 1700, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 14, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "toque-macaque", neuronsMillion: 1700, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 71, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "cape-buffalo", neuronsMillion: 1600, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 583, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "de-brazzas-monkey", neuronsMillion: 1600, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 68, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "kea", neuronsMillion: 1600, neuronBasis: "count", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}},
+    {speciesSlug: "long-tailed-macaque", neuronsMillion: 1600, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 67, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "plains-zebra", neuronsMillion: 1600, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 588, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "vervet-monkey", neuronsMillion: 1600, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 65, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "bactrian-camel", neuronsMillion: 1500, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 540, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "bearded-seal", neuronsMillion: 1500, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 460, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "dusky-leaf-monkey", neuronsMillion: 1500, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 64, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "hooded-seal", neuronsMillion: 1500, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 471, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "sulphur-crested-cockatoo", neuronsMillion: 1500, neuronBasis: "count", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}},
+    {speciesSlug: "australian-sea-lion", neuronsMillion: 1400, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 403, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "common-eland", neuronsMillion: 1400, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 515, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "eurasian-eagle-owl", neuronsMillion: 1400, neuronBasis: "count", neuronSource: {name: "PNAS, 2022", url: "https://www.pnas.org/doi/10.1073/pnas.2121624119"}},
+    {speciesSlug: "silvery-lutung", neuronsMillion: 1400, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 59, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "umbrella-cockatoo", neuronsMillion: 1400, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 11, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "black-howler-monkey", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 53, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "california-sea-lion", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 391, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "great-horned-owl", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "PNAS, 2022", url: "https://www.pnas.org/doi/10.1073/pnas.2121624119"}, brainGrams: 15, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "indus-river-dolphin", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "PLOS ONE, 2019", url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0226206"}, brainGrams: 295, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "mantled-howler-monkey", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 53, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "okapi", neuronsMillion: 1300, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 475, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "snowy-owl", neuronsMillion: 1300, neuronBasis: "count", neuronSource: {name: "PNAS, 2022", url: "https://www.pnas.org/doi/10.1073/pnas.2121624119"}},
+    {speciesSlug: "donkey", neuronsMillion: 1200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 422, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "elk", neuronsMillion: 1200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 414, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "great-gray-owl", neuronsMillion: 1200, neuronBasis: "brain", neuronSource: {name: "PNAS, 2022", url: "https://www.pnas.org/doi/10.1073/pnas.2121624119"}, brainGrams: 14, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "moose", neuronsMillion: 1200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 424, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "new-zealand-fur-seal", neuronsMillion: 1200, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 332, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "tawny-owl", neuronsMillion: 1200, neuronBasis: "count", neuronSource: {name: "PNAS, 2022", url: "https://www.pnas.org/doi/10.1073/pnas.2121624119"}},
+    {speciesSlug: "african-grey-parrot", neuronsMillion: 1100, neuronBasis: "count", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}},
+    {speciesSlug: "aye-aye", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Brain, Behavior and Evolution, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3064932/"}, brainGrams: 45, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "blue-wildebeest", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 390, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "blue-winged-macaw", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 9, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "bongo", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 384, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "grey-seal", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2017", url: "https://www.frontiersin.org/articles/10.3389/fnana.2017.00118/full"}, brainGrams: 319, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "red-deer", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 354, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "red-fan-parrot", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 9, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "roan-antelope", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 386, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "yellow-crowned-amazon-parrot", neuronsMillion: 1100, neuronBasis: "brain", neuronSource: {name: "PNAS, 2016", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4932926/"}, brainGrams: 9, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}},
+    {speciesSlug: "american-bison", neuronsMillion: 1000, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 334, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}}
+];
+
 const sourcedRankings: Record<string, SourcedRanking> = {
     "strongest-animals": {
         replacesFromEnd: 1,
@@ -272,6 +386,18 @@ const sourcedRankings: Record<string, SourcedRanking> = {
             id: "Kecepatan tertinggi yang bersumber untuk peringkat 11 sampai 100"
         },
         ranks: fastest
+    },
+    "smartest-animals": {
+        replacesFromEnd: 3,
+        method: {
+            en: "Ranks 11 to 100 go by the number of nerve cells in the front of the brain, where thinking happens, which shows capacity and is not a test score; \"Measured\" means they were counted in that animal, and \"Estimate\" means they were worked out from its brain or from its closest counted relatives.",
+            id: "Peringkat 11 sampai 100 diurutkan menurut jumlah sel saraf di otak depan, tempat berpikir berlangsung, yang menunjukkan kapasitas dan bukan nilai ujian; \"Terukur\" berarti sel itu dihitung pada hewan tersebut, dan \"Perkiraan\" berarti jumlahnya dihitung dari otaknya atau dari kerabat terdekat yang sudah diteliti."
+        },
+        factor: {
+            en: "Nerve cells in the front brain for ranks 11 to 100",
+            id: "Sel saraf di otak depan untuk peringkat 11 sampai 100"
+        },
+        ranks: smartest
     }
 };
 
@@ -298,6 +424,12 @@ const SPEED_NOTES: Partial<Record<SpeedRank["speedBasis"], Words>> = {
     weight: {en: "No speed on record. Adults weigh up to {kg}\u00a0kg.", id: "Belum ada catatan kecepatan. Berat dewasa hingga {kg}\u00a0kg."}
 };
 
+const NEURON_NOTES: Partial<Record<BrainRank["neuronBasis"], Words>> = {
+    brain: {en: "Worked out from a brain of about {g}\u00a0g.", id: "Dihitung dari otak seberat sekitar {g}\u00a0g."},
+    relative: {en: "The count of its closest relative.", id: "Jumlah pada kerabat terdekatnya."},
+    part: {en: "Worked out from a count in another part of its brain.", id: "Dihitung dari jumlah sel di bagian lain otaknya."}
+};
+
 const STATUS_WORDS: Record<"measured" | "estimate", Words> = {
     measured: {en: "Measured", id: "Terukur"},
     estimate: {en: "Estimate", id: "Perkiraan"}
@@ -314,7 +446,22 @@ export function getSourcedRanking(slug: string, published = SOURCED_RANKS_PUBLIS
 
 /** What a row says, in the page's language: the number first, then what else is known, and its sources. */
 export function sourcedRankCopy(rank: SourcedRank, language: SourcedLanguage) {
-    return "speedKmh" in rank ? speedCopy(rank, language) : strengthCopy(rank, language);
+    if ("speedKmh" in rank) return speedCopy(rank, language);
+    if ("neuronsMillion" in rank) return brainCopy(rank, language);
+
+    return strengthCopy(rank, language);
+}
+
+function brainCopy(rank: BrainRank, language: SourcedLanguage) {
+    const format = (value: number) => value.toLocaleString(language === "id" ? "id-ID" : "en-US");
+    const billions = format(rank.neuronsMillion / 1000);
+
+    return {
+        metric: language === "id" ? `${billions}\u00a0miliar sel saraf` : `${billions}\u00a0billion nerve cells`,
+        reason: (NEURON_NOTES[rank.neuronBasis]?.[language] ?? "").replace("{g}", format(rank.brainGrams ?? 0)),
+        status: STATUS_WORDS[rank.neuronBasis === "count" ? "measured" : "estimate"][language],
+        sources: [rank.neuronSource, rank.brainSource].filter((source): source is SourceLink => Boolean(source))
+    };
 }
 
 function speedCopy(rank: SpeedRank, language: SourcedLanguage) {
