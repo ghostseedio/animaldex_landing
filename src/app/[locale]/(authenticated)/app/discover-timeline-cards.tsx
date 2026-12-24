@@ -41,6 +41,7 @@ import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/
 import LevelChip from "@/components/card-level/level-chip";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {entryHidden} from "@/lib/hidden-entry-points";
+import {shownDiscoverSetting} from "@/lib/capture-setting-label";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 import {keepingPosterIndexedCount} from "@/lib/poster-indexed-counts";
@@ -649,14 +650,14 @@ function sharePropsForItem(item: DiscoverTimelineItem, locale: string) {
         kind: item.kind,
         animalName: item.animalName,
         collectorName: item.collector.name,
-        contextLabel: item.contextLabel,
+        contextLabel: shownDiscoverSetting(item),
       }),
       text: discoverPostShareDescription({
         kind: item.kind,
         animalName: item.animalName,
         collectorName: item.collector.name,
         collectorUsername: item.collector.username,
-        contextLabel: item.contextLabel,
+        contextLabel: shownDiscoverSetting(item),
         locationLabel: item.locationLabel,
         hasVideoMedia: item.hasVideoMedia,
         scientificName: item.scientificName,
@@ -1212,14 +1213,14 @@ function CaptureCard({
       kind: "capture",
       animalName: activeItem.animalName,
       collectorName: activeItem.collector.name,
-      contextLabel: activeItem.contextLabel
+      contextLabel: shownDiscoverSetting(activeItem)
     }),
     text: discoverPostShareDescription({
       kind: "capture",
       animalName: activeItem.animalName,
       collectorName: activeItem.collector.name,
       collectorUsername: activeItem.collector.username,
-      contextLabel: activeItem.contextLabel,
+      contextLabel: shownDiscoverSetting(activeItem),
       locationLabel: activeItem.locationLabel,
       hasVideoMedia: activeItem.hasVideoMedia,
       scientificName: activeItem.scientificName
@@ -1833,7 +1834,7 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
             <div className="overflow-hidden"><MediaCarousel assets={item.mediaAssets} animalName={item.animalName} isUncertain={item.isUncertain} /></div>
             <div><div className="flex items-start justify-between gap-3"><h3 className="text-2xl font-black text-white">{item.animalName}</h3>{item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} /> : null}</div>{item.isUncertain ? <div className="mt-2"><UncertainBadge /></div> : null}{item.headlineSupportingName ? <p className="mt-1 text-sm text-white/55">{item.headlineSupportingName}</p> : null}{item.locationLabel ? <p className="mt-2 text-sm text-white/50">⌖ &nbsp;{item.locationLabel}</p> : null}</div>
             <div className="flex flex-wrap gap-2 text-[11px] font-bold">
-              {item.contextLabel ? <FeedPill>{item.contextLabel}</FeedPill> : null}
+              {shownDiscoverSetting(item) ? <FeedPill>{shownDiscoverSetting(item)}</FeedPill> : null}
               {item.identityKindLabel ? (
                 <IdentityKindChip
                   identityKind={item.identityKind}

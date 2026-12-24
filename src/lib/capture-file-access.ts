@@ -1,7 +1,6 @@
 import "server-only";
 
 import type {NextRequest} from "next/server";
-import {getPublicCaptureUsername} from "@/data/species-images";
 import {
     captureFileRowFilter,
     createPublicFileMemory,
@@ -10,6 +9,7 @@ import {
 } from "@/lib/capture-file-rules";
 import {requestHasSession, viewerTookPhoto} from "@/lib/capture-photo-viewer";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
+import {settleWithin} from "@/lib/settle-within";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
@@ -22,6 +22,8 @@ import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
  */
 
 const ASK_TIMEOUT_MS = 5_000;
+/** The two questions about the signed-in person go through several requests. No answer by then is a no. */
+const PERSON_LIMIT_MS = 10_000;
 
 async function askWhetherPublic(bucket: string, path: string): Promise<boolean | null> {
     const url = getSupabaseUrl();
@@ -72,25 +74,43 @@ async function viewerIsInvited(request: NextRequest, bucket: string, path: strin
 export async function captureFileAccess(request: NextRequest, bucket: string, path: string): Promise<CaptureFileAccess> {
     if (!isServableCaptureMediaReference(bucket, path)) return null;
     return decideCaptureFileAccess({
-        tookIt: () => viewerTookPhoto(request, path),
+        tookIt: () => settleWithin(viewerTookPhoto(request, path), PERSON_LIMIT_MS, false),
         isPublic: () => captureFileIsPublic(bucket, path),
-        isInvited: () => viewerIsInvited(request, bucket, path),
+        isInvited: () => settleWithin(viewerIsInvited(request, bucket, path), PERSON_LIMIT_MS, false),
         isOperator: async () => isSupportAdminRequestAuthorized(request)
     });
 }
 
-/** The name on a photo's credit: of the public card the file belongs to. Null when it has none. */
+/**
+ * The name on a photo's credit: of the public card the file belongs to. Null when it has none.
+ *
+ * Two small questions, neither through the framework's saved lookups: those are locked per address while one is under way,
+ * and a lock that is never given back kept every photo behind it waiting. The finished photo is kept for an hour anyway.
+ */
 export async function captureFileCredit(bucket: string, path: string): Promise<string | null> {
+    if (!isServableCaptureMediaReference(bucket, path)) return null;
+    const file = await askRow<{capture_id?: string | null}>("capture_images", getSupabaseServerReadKey(), {
+        select: "capture_id",
+        or: `(${captureFileRowFilter(bucket, path)})`
+    });
+    if (!file?.capture_id) return null;
+    // As the public sees it: a card that is not in the feed gives no name.
+    const card = await askRow<{profile_username?: string | null}>("discover_feed_v1", getSupabasePublicKey(), {
+        select: "profile_username",
+        capture_id: `eq.${file.capture_id}`
+    });
+    return card?.profile_username?.trim() || null;
+}
+
+async function askRow<T>(table: string, key: string | null | undefined, query: Record<string, string>): Promise<T | null> {
     const url = getSupabaseUrl();
-    const key = getSupabaseServerReadKey();
-    if (!url || !key || !isServableCaptureMediaReference(bucket, path)) return null;
-    const params = new URLSearchParams({select: "capture_id", or: `(${captureFileRowFilter(bucket, path)})`, limit: "1"});
-    const response = await fetch(`${url}/rest/v1/capture_images?${params}`, {
+    if (!url || !key) return null;
+    const response = await fetch(`${url}/rest/v1/${table}?${new URLSearchParams({...query, limit: "1"})}`, {
         headers: getSupabaseHeaders(key),
         cache: "no-store",
         signal: AbortSignal.timeout(ASK_TIMEOUT_MS)
     });
     if (!response.ok) return null;
-    const [row] = await response.json() as {capture_id?: string | null}[];
-    return row?.capture_id ? getPublicCaptureUsername(row.capture_id) : null;
+    const [row] = await response.json() as T[];
+    return row ?? null;
 }

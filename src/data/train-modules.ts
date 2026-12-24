@@ -5,6 +5,7 @@ import {getAppJournalEntries} from "@/data/authenticated-app";
 import {getUnifiedSpeciesEntries} from "@/data/database-species-pages";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getCaptureImageRoute} from "@/lib/capture-storage-image";
+import {getCaptureContextLabel} from "@/lib/capture-setting-label";
 import {comparePackBuilderCaptures} from "@/lib/pack-guarantee";
 import {captureBattlePower, captureBattleTier, isUnratedCard} from "@/lib/capture-battle-tier";
 import {APP_MODULE_THUMBNAILS, ARENA_MODULE_ACCENTS} from "@/lib/app-module-thumbnails";
@@ -232,24 +233,6 @@ function readNumber(row: QueryRow, key: string, fallback = 0) {
     return Number.isFinite(value) ? value : fallback;
 }
 
-function readableContext(row: QueryRow) {
-    const zooOrWild = typeof row.zoo_or_wild === "string" ? row.zoo_or_wild.trim() : "";
-    if (zooOrWild && zooOrWild !== "Unknown") return zooOrWild;
-
-    switch (typeof row.human_context === "string" ? row.human_context.trim() : "") {
-        case "Pet":
-            return "Domestic";
-        case "Livestock":
-            return "Farm";
-        case "Captive":
-            return "Zoo";
-        case "Free-ranging":
-            return "Wild";
-        default:
-            return null;
-    }
-}
-
 function tradeValue(stats: Record<string, number>) {
     return Math.min(100, Math.max(0, Math.round(
         (stats.dominance ?? 0) * 0.18
@@ -306,7 +289,7 @@ function toTrainPackCapture(row: QueryRow): TrainPackCapture | null {
         isDiscoverable: row.is_discoverable === true,
         isChallengeReady: row.is_challenge_ready === true,
         challengeHealth: readNumber(row, "challenge_health", 0),
-        contextLabel: readableContext(row),
+        contextLabel: getCaptureContextLabel(row),
         locationDisplayLabel: typeof row.location_display_label === "string" && row.location_display_label.trim() ? row.location_display_label.trim() : null,
         battlePower: power,
         // GRADING-3: bands + one-band ceiling over the species stats; rarity never boosted.

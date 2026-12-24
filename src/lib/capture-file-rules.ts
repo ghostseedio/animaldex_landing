@@ -3,6 +3,8 @@
  * answer is kept, and how a file's own row is found. Pure, so the tests run them as they are.
  */
 
+import {settleWithin} from "@/lib/settle-within";
+
 /**
  * Why a person may open a file:
  * - `taker`: they took it (their own folder); the original.
@@ -38,6 +40,8 @@ export const PUBLIC_FRESH_MS = 5 * 60_000;
 export const PRIVATE_FRESH_MS = 60_000;
 /** When the database does not answer, an earlier yes is used for up to an hour. Without one the answer is no. */
 export const PUBLIC_KEEP_MS = 60 * 60_000;
+/** No answer by then counts as none. Longer than the request's own limit (capture-file-access.ts). */
+export const ANSWER_LIMIT_MS = 6_000;
 const MAX_ENTRIES = 5_000;
 
 type Known = {isPublic: boolean; askedAt: number};
@@ -46,7 +50,11 @@ type Known = {isPublic: boolean; askedAt: number};
  * Remembers what the database said about each file. `ask` answers true, false, or null when there was no answer.
  * Requests for the same file at the same moment share one question.
  */
-export function createPublicFileMemory(ask: (bucket: string, path: string) => Promise<boolean | null>, now: () => number = Date.now) {
+export function createPublicFileMemory(
+    ask: (bucket: string, path: string) => Promise<boolean | null>,
+    now: () => number = Date.now,
+    limitMs = ANSWER_LIMIT_MS
+) {
     const known = new Map<string, Known>();
     const asking = new Map<string, Promise<boolean | null>>();
 
@@ -57,7 +65,7 @@ export function createPublicFileMemory(ask: (bucket: string, path: string) => Pr
 
         let question = asking.get(key);
         if (!question) {
-            question = ask(bucket, path).catch(() => null).finally(() => {
+            question = settleWithin(ask(bucket, path), limitMs, null).catch(() => null).finally(() => {
                 asking.delete(key);
             });
             asking.set(key, question);

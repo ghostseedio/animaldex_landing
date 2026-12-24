@@ -9,6 +9,7 @@ import type {PublicProfileCapture, ProfilePowerSetCompletion} from "@/data/publi
 import {getAuthenticatedUserProfile} from "@/data/user-captures";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {getCaptureImageRoute} from "@/lib/capture-storage-image";
+import {getCaptureContextLabel} from "@/lib/capture-setting-label";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 
@@ -54,24 +55,6 @@ function toSpeciesSlug(identityKey: string | null | undefined) {
     return value || null;
 }
 
-function getContextLabel(row: {zoo_or_wild?: string | null; human_context?: string | null}) {
-    const setting = row.zoo_or_wild?.trim();
-    if (setting && setting !== "Unknown") return setting;
-
-    switch (row.human_context?.trim()) {
-        case "Pet":
-            return "Domestic";
-        case "Livestock":
-            return "Farm";
-        case "Captive":
-            return "Zoo";
-        case "Free-ranging":
-            return "Wild";
-        default:
-            return null;
-    }
-}
-
 function toCaptureFromFeedRow(
     row: QueryRow,
     speciesByIdentity: Map<string, string>
@@ -86,7 +69,7 @@ function toCaptureFromFeedRow(
         speciesSlug,
         score: Number(row.score ?? 0),
         capturedAt: row.capture_created_at ?? null,
-        contextLabel: getContextLabel(row),
+        contextLabel: getCaptureContextLabel(row),
         href: speciesSlug ? `/animals/${speciesSlug}` : `/animals?q=${encodeURIComponent(row.animal_name?.trim() || "")}`,
         imageSrc: getCaptureImageRoute(row.capture_id),
         dominance: Number(stats.dominance ?? 0) + Number(row.dominance_boost ?? 0),

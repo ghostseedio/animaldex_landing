@@ -773,10 +773,10 @@ function RevealHero({capture, final}: {capture: TrainPackCapture; final: boolean
                 {SHOWS_BATTLE_TIER_AND_POWER ? <Chip>{fillAppMarketWords(words.packsPower, {power: capture.battlePower})}</Chip> : null}
                 {capture.speciesSlug ? <Chip>#{capture.speciesSlug.slice(0, 6).toUpperCase()}</Chip> : null}
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className={`mt-4 grid gap-2 ${capture.contextLabel ? "grid-cols-3" : "grid-cols-2"}`}>
                 <RevealMetric title={words.packsMetricValue} value={capture.tradeValue} />
                 <RevealMetric title={words.packsMetricRarity} value={`${capture.rarity}`} />
-                <RevealMetric title={words.packsMetricSetting} value={capture.contextLabel ?? words.packsUnknown} />
+                {capture.contextLabel ? <RevealMetric title={words.packsMetricSetting} value={capture.contextLabel} /> : null}
             </div>
         </article>
     );
