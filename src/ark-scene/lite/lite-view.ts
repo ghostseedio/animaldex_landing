@@ -1040,8 +1040,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     },
                     told: (state) => {
                         // (Closed again: not put back by the next redraw.)
+                        if (state === "none" && ask === stageAsk) stage = null;
+                        // (A first meeting that is over takes no more orders.)
                         if (state === "none" && ask === stageAsk) {
-                            stage = null;
                             met?.still();
                             met = null;
                         }
