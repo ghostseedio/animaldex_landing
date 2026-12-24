@@ -55,6 +55,12 @@ type CheckoutReply = {
     price?: Pick<GuideDetail, "amountMinor" | "currencyCode" | "creditsPrice">;
 };
 
+/** What buying sends. The price on the button goes with it: if that is not the price any more, the server charges nothing and says the new one. */
+export const creditsPurchase = (guide: GuideDetail, idempotencyKey: string) =>
+    ({idempotencyKey, buyerTermsVersion: guide.buyerTermsVersion, shownCreditsPrice: guide.creditsPrice});
+export const cardPurchase = (guide: GuideDetail, idempotencyKey: string | undefined, email: string | undefined) =>
+    ({email, idempotencyKey, buyerTermsVersion: guide.buyerTermsVersion, shownAmountMinor: guide.amountMinor});
+
 /** GA4 `begin_checkout` / `purchase` for a Wildlife Guide: one item, in the guide's own price (USD cards only). */
 function guideEcommerce(guide: {id: string; amountMinor: number; currencyCode: string}, orderId?: string) {
     const value = Math.round(guide.amountMinor) / 100;
@@ -398,7 +404,10 @@ function BuyState({guide, viewer, locale, onChange, words}: {
     onChange: (guide: GuideDetail) => void;
     words: AppGuidesWords;
 }) {
-    const [confirmCredits, setConfirmCredits] = useState(false);
+    // The Credits that "Buy this guide for 42 Credits?" was asked about. With a new price, whichever way it came, the question is gone and
+    // the button is back: buying at that one is a choice of its own.
+    const [askedCredits, setAskedCredits] = useState<number | null>(null);
+    const confirmCredits = askedCredits !== null && askedCredits === guide.creditsPrice;
     const [buying, setBuying] = useState(false);
     const [shortOfCredits, setShortOfCredits] = useState(false);
     const [card, setCard] = useState<CardState>("idle");
@@ -408,8 +417,6 @@ function BuyState({guide, viewer, locale, onChange, words}: {
     // Agreeing to the Buyer Terms (and to access straight away) comes before either way to pay.
     const [agreed, setAgreed] = useState(false);
     const creditsKey = useRef(newKey());
-    // "Buy this guide for 42 Credits?" is asked about one price. A new one, whichever way it came, is a choice of its own: back to the button.
-    useEffect(() => setConfirmCredits(false), [guide.creditsPrice]);
     // One card checkout per page and email: a retried tap reopens the same Paddle transaction.
     const cardKeys = useRef(new Map<string, string>());
     const dollars = formatGuidePrice(guide.amountMinor, guide.currencyCode, locale);
@@ -444,23 +451,18 @@ function BuyState({guide, viewer, locale, onChange, words}: {
             const response = await fetch(`/api/app/wildlife-guides/${encodeURIComponent(guide.id)}/purchase`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({
-                    idempotencyKey: creditsKey.current,
-                    buyerTermsVersion: guide.buyerTermsVersion,
-                    // What the button said: if it is not the price any more, nothing is charged.
-                    shownCreditsPrice: guide.creditsPrice
-                })
+                body: JSON.stringify(creditsPurchase(guide, creditsKey.current))
             });
             const payload = await response.json().catch(() => ({}));
             if (payload.code === "insufficient_credits") {
                 setShortOfCredits(true);
-                setConfirmCredits(false);
+                setAskedCredits(null);
                 return;
             }
             if (payload.price) onChange({...guide, ...payload.price});
             if (!response.ok || !payload.guide) throw new Error(payload.error || words.buyFailed);
             creditsKey.current = newKey();
-            setConfirmCredits(false);
+            setAskedCredits(null);
             onChange(payload.guide as GuideDetail);
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : words.buyFailed);
@@ -490,13 +492,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
             const response = await fetch(`/api/wildlife-guides/${encodeURIComponent(guide.id)}/checkout`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({
-                    email: viewer ? undefined : buyerEmail,
-                    idempotencyKey: cardKeys.current.get(keyFor),
-                    buyerTermsVersion: guide.buyerTermsVersion,
-                    // What the button said: the server charges this or nothing.
-                    shownAmountMinor: guide.amountMinor
-                })
+                body: JSON.stringify(cardPurchase(guide, cardKeys.current.get(keyFor), viewer ? undefined : buyerEmail))
             });
             const payload = await response.json().catch(() => ({})) as CheckoutReply;
             if (payload.code === "checkout_closed" || payload.code === "price_changed") cardKeys.current.delete(keyFor);
@@ -604,13 +600,13 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                                 <button type="button" disabled={buying} onClick={() => void buyWithCredits()} className={primaryButton} style={{backgroundColor: GUIDE_NEON}}>
                                     {buying ? words.buying : words.buyGuide}
                                 </button>
-                                <button type="button" disabled={buying} onClick={() => setConfirmCredits(false)} className={secondaryButton}>{words.cancel}</button>
+                                <button type="button" disabled={buying} onClick={() => setAskedCredits(null)} className={secondaryButton}>{words.cancel}</button>
                             </div>
                         </div>
                     ) : (
                         <div className="grid gap-2.5">
                             {guide.creditsPrice ? (
-                                <button type="button" disabled={buying || cardBusy} onClick={() => { if (requireAgreement()) setConfirmCredits(true); }} className={PRIMARY_CAPSULE} data-testid="guide-buy">
+                                <button type="button" disabled={buying || cardBusy} onClick={() => { if (requireAgreement()) setAskedCredits(guide.creditsPrice ?? null); }} className={PRIMARY_CAPSULE} data-testid="guide-buy">
                                     {fillGuideWords(words.buyForCredits, {credits: guide.creditsPrice})}
                                 </button>
                             ) : null}

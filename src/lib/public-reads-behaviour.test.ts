@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {beforeEach, test} from "node:test";
-import type {GuideCard} from "@/lib/virtual-wildlife-guides";
+import type {GuideCard, GuideDetail} from "@/lib/virtual-wildlife-guides";
 
 /*
  * What the site's public database reads do, checked by calling them: the real modules, a stand-in database behind
@@ -61,9 +61,8 @@ const db = {
     payments: [] as number[],
     /** What Paddle says of a payment, where it is not still open. */
     paddle: {} as Record<string, string>,
-    /** The guides that the person signed in has bought, and the Credits each cost them. `status`: what became of the purchases. */
-    bought: {} as Record<string, number>,
-    status: "paid",
+    /** What the person signed in has bought, by the buyer page's key, the Credits it cost them and what became of it. */
+    bought: {} as Record<string, {guide: string; credits: number; status: string}>,
     down: new Set<string>(),
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
@@ -86,6 +85,11 @@ function subjectOf(asked: string) {
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
 const cardOf = ({species: _species, ...card}: Guide) => card;
 const asAna = (call: Call) => new Headers(call.init.headers).get("authorization") === "Bearer ana-token";
+const owned = (id: string) => Object.values(db.bought).find((row) => row.guide === id && row.status !== "refunded");
+const purchaseOf = (id: string) => {
+    const row = owned(id) ?? Object.values(db.bought).find((other) => other.guide === id);
+    return row ? {purchase: {status: row.status}} : {};
+};
 const RISING = new Set(["arrival", "birth", "revived", "meal", "eaten", "death_old", "starved", "swatted"]);
 
 function page(rows: LogRow[], args: Args) {
@@ -111,7 +115,7 @@ function answer(call: Call): Response {
         case "get_public_wildlife_guide": {
             const guide = db.guides.find((row) => row.id === args.p_listing_id);
             // (Only someone signed in is told what they bought.)
-            const mine = asAna(call) && String(args.p_listing_id) in db.bought ? {purchase: {status: db.status}} : {};
+            const mine = asAna(call) ? purchaseOf(String(args.p_listing_id)) : {};
             return json(guide ? {...cardOf(guide), ...mine, species: guide.species.map((speciesProfileId) => ({speciesProfileId}))} : null);
         }
         case "species_profiles": {
@@ -138,14 +142,15 @@ function answer(call: Call): Response {
                 .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
         }
         case "purchase_wildlife_guide_with_credits": {
-            // As the database does it: what they have is theirs, whatever it costs now; else the price of this moment is taken.
-            const guide = db.guides.find((row) => row.id === args.p_listing_id);
+            // In the database's own order: this key's purchase, whatever became of it; a guide that is not for sale; one that is theirs
+            // already; and only then the Credits it costs at this moment.
+            const id = String(args.p_listing_id), key = String(args.p_idempotency_key), guide = db.guides.find((row) => row.id === id);
             if (!asAna(call)) return json({code: "42501", message: "auth_required"}, 403);
-            if (!guide && !(String(args.p_listing_id) in db.bought)) return json({code: "P0002", message: "guide_not_for_sale"}, 400);
-            if (db.status === "refunded") delete db.bought[String(args.p_listing_id)];
-            db.bought[String(args.p_listing_id)] ??= guide!.creditsPrice!;
-            db.status = "paid";
-            return json({...(guide && cardOf(guide)), purchase: {status: db.status}});
+            if (!db.bought[key]) {
+                if (!guide) return json({code: "P0002", message: "guide_not_for_sale"}, 400);
+                if (!owned(id)) db.bought[key] = {guide: id, credits: guide.creditsPrice!, status: "paid"};
+            }
+            return json({...(guide && cardOf(guide)), ...purchaseOf(id)});
         }
         case "create_wildlife_guide_web_purchase":
             return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), listing_id: args.p_listing_id, status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
@@ -221,7 +226,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}, status: "paid"});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -468,9 +473,12 @@ test("a guide never read yet that cannot be read is an error, which keeps its pa
 });
 
 type Checkout = {ok: boolean; code?: string; error?: string; transactionId?: string; alreadyPaid?: boolean; alreadyBought?: boolean; purchaseId?: string; price?: {amountMinor: number}};
+/** The guide as a page shows it that was made when it had this price (none: a page from before prices were sent). */
+const shownAt = (price: Record<string, unknown>) => ({...guide(1, ["wolf"], now), buyerTermsVersion: "1", amountMinor: undefined, ...price}) as unknown as GuideDetail;
+const {cardPurchase, creditsPurchase} = require("@/components/wildlife-guides/guide-buyer-sections") as typeof import("@/components/wildlife-guides/guide-buyer-sections");
 async function pay(key: string, shownAmountMinor?: number): Promise<Checkout & {status: number}> {
     const {POST} = require("@/app/api/wildlife-guides/[id]/checkout/route") as typeof import("@/app/api/wildlife-guides/[id]/checkout/route");
-    const body = JSON.stringify({email: "ana@example.com", idempotencyKey: `key-${key}`, buyerTermsVersion: "1", shownAmountMinor});
+    const body = JSON.stringify(cardPurchase(shownAt({amountMinor: shownAmountMinor}), `key-${key}`, "ana@example.com"));
     const response = await POST(new Request("https://x.test/checkout", {method: "POST", body}), {params: {id: uuid(1)}});
     return {status: response.status, ...await response.json() as Checkout};
 }
@@ -531,7 +539,7 @@ test("someone who has paid, or has the guide, is told so and pays nothing more, 
     db.purchases["web:key-paid"].paddle_transaction_id = null;
     assert.equal((await pay("paid", 900)).code, "price_changed");
     signedIn = true;
-    db.bought[uuid(1)] = 77;
+    db.bought.app = {guide: uuid(1), credits: 77, status: "paid"};
     assert.deepEqual([(await pay("their-own", 1500)).alreadyBought, db.payments.length], [true, 1]);
 });
 
@@ -545,9 +553,9 @@ test("a checkout that cannot read the guide charges nothing and says to try agai
 });
 
 type Bought = {guide?: {purchase?: unknown}; code?: string; error?: string; price?: Args; kept: string | null};
-async function spend(shownCreditsPrice?: unknown): Promise<Bought & {status: number}> {
+async function spend(shownCreditsPrice?: unknown, key = "credits-key"): Promise<Bought & {status: number}> {
     const {POST} = require("@/app/api/app/wildlife-guides/[id]/purchase/route") as typeof import("@/app/api/app/wildlife-guides/[id]/purchase/route");
-    const body = JSON.stringify({idempotencyKey: "credits-key", buyerTermsVersion: "1", shownCreditsPrice});
+    const body = JSON.stringify(creditsPurchase(shownAt({amountMinor: 7, creditsPrice: shownCreditsPrice}), key));
     const response = await POST(new Request("https://x.test/purchase", {method: "POST", body}), {params: {id: uuid(1)}});
     return {...await response.json() as Bought, status: response.status, kept: response.headers.get("cache-control")};
 }
@@ -562,15 +570,18 @@ test("a buyer with Credits pays the price the guide has now, and only if it is t
         assert.match(old.error ?? "", typeof shown === "number" ? /now costs 60 Credits\. Nothing was charged/ : /Reload the page/);
     }
     assert.ok(asked("get_public_wildlife_guide").every(asAna), "asked as the buyer, never from what other visitors were shown");
-    const agreed = await spend(60);
-    assert.deepEqual([agreed.status, Boolean(agreed.guide?.purchase), db.bought], [200, true, {[uuid(1)]: 60}]);
-    // The reply got lost, and the author has changed the price since: it is theirs, and costs nothing more (also once the author is paid out).
+    const agreed = await spend(60), first = db.bought["credits-key"], taken = () => Object.values(db.bought).map((row) => row.credits);
+    assert.deepEqual([agreed.status, Boolean(agreed.guide?.purchase), taken()], [200, true, [60]]);
+    // The reply got lost, or they tap in another tab, and the author has changed the price since: it is theirs, and costs nothing more
+    // (also once the author has been paid out).
     db.guides[0].creditsPrice = 90;
-    for (db.status of ["paid", "released"]) assert.deepEqual([(await spend(60)).status, db.bought], [200, {[uuid(1)]: 60}], db.status);
+    for (first.status of ["paid", "released"]) {
+        for (const key of ["credits-key", "another-tab"]) assert.deepEqual([(await spend(60, key)).status, taken()], [200, [60]], `${first.status} ${key}`);
+    }
     // Refunded, it is not theirs any more: buying it again is a purchase like any other.
-    db.status = "refunded";
-    assert.deepEqual([(await spend(60)).code, db.bought], ["price_changed", {[uuid(1)]: 60}]);
-    assert.deepEqual([(await spend(90)).status, db.bought], [200, {[uuid(1)]: 90}]);
+    first.status = "refunded";
+    assert.deepEqual([(await spend(60, "bought-again")).code, taken()], ["price_changed", [60]]);
+    assert.deepEqual([(await spend(90, "bought-again")).status, taken()], [200, [60, 90]]);
     // No price on either side is not an agreement.
     db.bought = {};
     db.guides[0].creditsPrice = undefined;

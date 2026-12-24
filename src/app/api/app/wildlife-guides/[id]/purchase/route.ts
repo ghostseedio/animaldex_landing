@@ -39,7 +39,7 @@ export async function POST(request: Request, {params}: {params: {id: string}}) {
     if (purchaseIsActive(guide?.purchase)) return NextResponse.json({guide}, {headers: NO_STORE});
     // (Null: a page from before prices were sent. It cannot say what it showed, so it reloads.)
     const shown = typeof body.shownCreditsPrice === "number" ? body.shownCreditsPrice : null;
-    // (A guide that is not public any more has no price here. The database does not sell it, but still opens it for who bought it.)
+    // (A guide that is not public any more has no price here, and the database does not sell it.)
     if (guide && (shown === null || shown !== guide.creditsPrice)) {
         return NextResponse.json({
             error: shown === null
