@@ -12,17 +12,21 @@
 --    voyage_events_since_v1 (next_since, more; never cut inside a commit) and nothing it does not already send.
 --
 -- SAFE TO APPLY AT ANY TIME. It only adds two read-only functions: no table, index, policy or existing function
--- changes. The website works before it (it asks as it does today) and starts using it within an hour of it landing.
+-- changes. The website works before it (it asks as it does today) and starts using it by itself: the sightings in its
+-- next build, the log within an hour.
 -- Rollback: 20270299000000_public_bulk_reads.rollback.sql. Steps: PUBLIC-BULK-READS.md.
 
 BEGIN;
 
+-- (Its own time limit, as voyage_population_history_v1 has: 1.3 s for 476 species on 2026-12-24, and it grows with them.
+-- Only the website's builds ask, once per build process; the 3 s of `anon` are meant for a visitor's read.)
 CREATE OR REPLACE FUNCTION public.get_public_species_sightings_all(p_limit integer DEFAULT 8)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
+SET statement_timeout = '8s'
 AS $$
     WITH seen AS MATERIALIZED (
         -- A wide net on purpose: any species on a public wild capture with a place. Today's function decides the rest.
