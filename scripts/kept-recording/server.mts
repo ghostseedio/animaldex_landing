@@ -18,11 +18,12 @@ import {townTanks} from "@/ark-control/water-tanks-town";
 import {townKeptPlace} from "@/ark-control/kept-place";
 import {decodeAtlas, homeOf as atlasHomeOf} from "@/ark-scene/positions/positions";
 import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
-import {judgeOrder} from "../../../fs2-server/supabase/functions/_shared/ark-will/judge.ts";
-import {temperamentOf} from "../../../fs2-server/supabase/functions/_shared/ark-will/hash.ts";
-import {chipOrderOf} from "../../../fs2-server/supabase/functions/_shared/ark-orders/chip-order.ts";
-import {vocabularyOf} from "../../../fs2-server/supabase/functions/_shared/ark-orders/acts.ts";
-import {buildOrder} from "../../../fs2-server/supabase/functions/_shared/ark-orders/turn.ts";
+import {judgeOrder} from "../../../first-choice-ios/supabase/functions/_shared/ark-will/judge.ts";
+import {temperamentOf} from "../../../first-choice-ios/supabase/functions/_shared/ark-will/hash.ts";
+import {chipOrderOf} from "../../../first-choice-ios/supabase/functions/_shared/ark-orders/chip-order.ts";
+import {vocabularyOf} from "../../../first-choice-ios/supabase/functions/_shared/ark-orders/acts.ts";
+import {buildOrder} from "../../../first-choice-ios/supabase/functions/_shared/ark-orders/turn.ts";
+import {handleArkOrderHints, resetArkOrderHintsCache} from "../../../first-choice-ios/supabase/functions/ark-order-hints/handler.ts";
 import {CAST, USER, fixture} from "./fixture";
 
 const [atlasDir, siteDir, port] = [process.argv[2], process.argv[3], Number(process.argv[4] ?? 8793)];
@@ -65,6 +66,38 @@ await app.listen(port + 1, "127.0.0.1");
 app.start();
 
 let next = 9000;
+/** What the database would answer for one made-up animal; its put gives the order to the real room. */
+const given = new Map<string, Array<{act: string; decision: string; request: string}>>();
+function localAdmin(c: (typeof CAST)[keyof typeof CAST]) {
+    const kind = `00000000-0000-4000-8000-0000000000f${Object.values(CAST).indexOf(c)}`;
+    const answers: Record<string, (args: any) => unknown> = {
+        ark_orders_allowed: () => true,
+        first_story_on: () => true,
+        ark_kept_orders_allowed: () => true,
+        user_age_band: () => "adult",
+        app_feature_enabled: () => false,
+        voyage_animal_now_v1: () => null,
+        server_texts: () => ({locale: "en", texts: {}}),
+        apply_animal_order_trust_v1: () => ({ok: true}),
+        ark_order_moment_put_v1: () => ({ok: true, story: false}),
+        voyage_animal_orders_state_v1: () => {
+            const had = given.get(c.id) ?? [];
+            return {ok: true, animal_id: c.id, ark_day: 1, last_order_at: had.length ? new Date().toISOString() : null, trust: {trust: 0.6}, recent: {}, orders: had.map((o) => ({act: o.act, decision: o.decision, reasons: [], status: "pending"}))};
+        },
+        voyage_chat_self_facts_v2: () => ({enabled: true, aboard: true, animal_id: c.id, kind_species_profile_id: kind, species: c.slug, status: "alive", age: {ark_days: 30, stage: "adult"}, place: {island: c.area ? "town" : "wild", zone: "grassland", ...(c.area ? {area: c.area, kept: true} : {})}}),
+        voyage_animal_order_put_v1: (a) => {
+            const had = given.get(c.id) ?? [];
+            if (had.some((o) => o.request === a.p_request)) return {ok: true, replay: true, layer: "scene", engine_on: true, effective_ark_day: 1};
+            given.set(c.id, [{act: a.p_act, decision: a.p_decision, request: a.p_request}, ...had]);
+            memory.ordersWaiting.push({orderId: String(++next), userId: USER, animalId: c.id, island: c.area ? "town" : "wild", decision: a.p_decision, layer: "scene", plan: a.p_plan, reportUnshown: true, askedMs: Date.now(), ...(c.area ? {kept: true} : {})} as never);
+            return {ok: true, replay: false, layer: "scene", engine_on: true, effective_ark_day: 1};
+        }
+    };
+    return {
+        rpc: async (fn: string, args: unknown) => (answers[fn] ? {data: answers[fn](args), error: null} : {data: null, error: {message: `none ${fn}`}}),
+        from: () => ({select: () => ({in: async () => ({data: [], error: null}), eq: () => ({maybeSingle: async () => ({data: {model_slug: c.slug}})})})})
+    };
+}
 const TYPES: Record<string, string> = {".html": "text/html", ".js": "application/javascript", ".json": "application/json", ".glb": "model/gltf-binary", ".webp": "image/webp", ".wasm": "application/wasm", ".ktx2": "image/ktx2", ".png": "image/png"};
 const pages = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
@@ -79,6 +112,22 @@ const pages = createServer((req, res) => {
         memory.ordersWaiting.push({orderId, userId: USER, animalId: row.id, island: "wild", decision: "accept", layer: "scene", plan: {kind: act === "jump" ? "routine" : "stay", act, asked: 1, count: 1, give_up_at: null, engine: false}} as never);
         return void res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({orderId, id: row.id}));
     }
+    // (The apps' first choice: the real ark-order-hints handler over this memory store. The card's id says which animal: its last digit.)
+    if (url.pathname === "/functions/v1/ark-order-hints") {
+        let body = "";
+        req.on("data", (d) => (body += d));
+        req.on("end", async () => {
+            const asked = JSON.parse(body || "{}");
+            const c = [CAST.wild, CAST.house, CAST.farm, CAST.zoo][Number(String(asked.capture_id ?? "").slice(-1)) || 0];
+            resetArkOrderHintsCache();
+            const answer = await handleArkOrderHints(new Request("http://x/", {method: "POST", headers: {Authorization: "Bearer local"}, body: JSON.stringify({...asked, species_profile_id: undefined})}), {admin: localAdmin(c) as never, userIdForToken: async () => USER});
+            const text = await answer.text();
+            log(`hints ${c.slug} ${body.slice(0, 160)} -> ${text.slice(0, 400)}`);
+            res.writeHead(answer.status, {"content-type": "application/json"}).end(text);
+        });
+        return;
+    }
+    if (url.pathname === "/again") { given.clear(); return void res.writeHead(200).end("ok"); }
     if (url.pathname === "/order") {
         const c = CAST[url.searchParams.get("who") as keyof typeof CAST];
         const chip = url.searchParams.get("chip") ?? "act.spin";
