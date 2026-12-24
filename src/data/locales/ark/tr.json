@@ -2836,6 +2836,7 @@
         "gather": "Yakındaki hayvanları topla",
         "ask": "Yakındaki hayvanlara sor",
         "label": "Gerçekte bulundukları yere göre hayal edildi",
+        "aiNotice": "Yanıtları yapay zekâ oluşturuyor. Bir insanla konuşmuyorsun.",
         "intro": "Şu an {name} için gerçekten ulaşılabilir olan hayvanlar gelip birlikte konuşur.",
         "askIntro": "Şu an {name} için gerçekten ulaşılabilir olan hayvanlar sana cevap verir, her biri kendi yolunda.",
         "questionLabel": "Sorun",

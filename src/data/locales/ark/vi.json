@@ -2836,6 +2836,7 @@
         "gather": "Tập hợp các con vật ở gần",
         "ask": "Hỏi các con vật ở gần",
         "label": "Tưởng tượng, dựa trên nơi chúng thực sự đang ở",
+        "aiNotice": "Câu trả lời do AI tạo ra. Bạn đang nói chuyện với AI, không phải người thật.",
         "intro": "Những con vật thật sự đến được chỗ {name} lúc này sẽ đến và trò chuyện cùng nhau.",
         "askIntro": "Những con vật thật sự đến được chỗ {name} lúc này sẽ trả lời bạn, mỗi con theo cách riêng.",
         "questionLabel": "Câu hỏi của bạn",

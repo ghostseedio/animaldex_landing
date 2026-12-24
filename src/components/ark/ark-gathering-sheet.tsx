@@ -522,6 +522,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     ) : view.at === "notice" ? (
                         <p role="status" className="px-5 py-8 text-center text-[15px] leading-6 text-ink-100">{view.text}</p>
                     ) : view.at === "live" ? null : (
+                        <>
+                        <p className="px-4 pt-3 text-center text-[11px] leading-4 text-ink-400" data-testid="ai-notice">{words.aiNotice}</p>
                         <ol>
                             {gathering?.question ? <li className="border-b border-white/10 px-4 py-3 text-[14px] leading-6 text-ink-200">{gathering.question}</li> : null}
                             {gathering?.lines.map((one, index) => {
@@ -547,6 +549,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                                 );
                             })}
                         </ol>
+                        </>
                     )}
                 </div>
 

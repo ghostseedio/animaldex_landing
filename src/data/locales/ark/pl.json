@@ -2836,6 +2836,7 @@
         "gather": "Zbierz zwierzęta w pobliżu",
         "ask": "Zapytaj zwierzęta w pobliżu",
         "label": "Wymyślone na podstawie tego, gdzie naprawdę są",
+        "aiNotice": "Odpowiedzi są generowane przez AI. Nie rozmawiasz z człowiekiem.",
         "intro": "Zwierzęta, do których {name} naprawdę może teraz dotrzeć, przychodzą i rozmawiają ze sobą.",
         "askIntro": "Zwierzęta, do których {name} naprawdę może teraz dotrzeć, odpowiadają ci, każde po swojemu.",
         "questionLabel": "Twoje pytanie",

@@ -2836,6 +2836,7 @@
         "gather": "Kokoa lähellä olevat eläimet",
         "ask": "Kysy lähellä olevilta eläimiltä",
         "label": "Kuviteltu sen mukaan, missä ne oikeasti ovat",
+        "aiNotice": "Vastaukset on tuottanut tekoäly. Et puhu ihmisen kanssa.",
         "intro": "Eläimet, jotka oikeasti tavoittavat tällä hetkellä eläimen {name}, tulevat ja juttelevat keskenään.",
         "askIntro": "Eläimet, jotka oikeasti tavoittavat tällä hetkellä eläimen {name}, vastaavat sinulle, kukin omalla tavallaan.",
         "questionLabel": "Kysymyksesi",

@@ -2836,6 +2836,7 @@
         "gather": "Kusanya wanyama walio karibu",
         "ask": "Waulize wanyama walio karibu",
         "label": "Ni ya kubuni, kulingana na mahali walipo kweli",
+        "aiNotice": "Majibu yanatengenezwa na AI. Huzungumzi na binadamu.",
         "intro": "Wanyama wanaoweza kumfikia {name} kwa kweli sasa hivi huja na kuzungumza pamoja.",
         "askIntro": "Wanyama wanaoweza kumfikia {name} kwa kweli sasa hivi wanakujibu, kila mmoja kwa njia yake.",
         "questionLabel": "Swali lako",

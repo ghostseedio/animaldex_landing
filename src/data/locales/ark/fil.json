@@ -2836,6 +2836,7 @@
         "gather": "Tipunin ang mga hayop sa malapit",
         "ask": "Tanungin ang mga hayop sa malapit",
         "label": "Kathang-isip, batay sa totoong kinaroroonan nila",
+        "aiNotice": "Gawa ng AI ang mga sagot. Hindi tao ang kausap mo.",
         "intro": "Ang mga hayop na talagang makakarating kay {name} ngayon ay lalapit at mag-uusap nang sama-sama.",
         "askIntro": "Ang mga hayop na talagang makakarating kay {name} ngayon ay sasagot sa iyo, bawat isa sa sarili nilang paraan.",
         "questionLabel": "Ang tanong mo",

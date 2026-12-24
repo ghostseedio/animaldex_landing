@@ -139,6 +139,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
                 </section>
 
                 {/* The talk, line by line at its moment. */}
+                {said > 0 ? <p className="px-4 pt-3 text-center text-[11px] leading-4 text-ink-400" data-testid="ai-notice">{words.aiNotice}</p> : null}
                 <ol ref={list}>
                     {g.lines.slice(0, said).map((line, index) => {
                         const speaker = byId.get(line.animalId);

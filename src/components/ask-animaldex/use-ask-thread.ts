@@ -19,6 +19,7 @@ import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {askConversationHistory} from "@/lib/ask-animaldex/grounding";
 import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
 import {arkAsleepHours, arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
+import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
 import {splitStreamedReply, visibleAnswerSoFar} from "@/lib/ask-animaldex/prompt";
 import {askStoppedReplyText} from "@/lib/ask-animaldex/stopped-reply";
 import {
@@ -565,7 +566,8 @@ export function useAskThread(params: {
             // Rendering it would put "§§FOLLOW_UPS§§" and three bare questions
             // into the middle of an answer, which is the one streaming failure a
             // reader would definitely notice — cheap enough to defend twice.
-            next[index] = {...next[index], text: visibleAnswerSoFar(answer), status: "streaming"};
+            const {line, said} = splitAiLine(answer);
+            next[index] = {...next[index], ...(line ? {aiLine: line} : {}), ...(said ? {text: visibleAnswerSoFar(said), status: "streaming" as const} : {})};
             replace(next);
         };
 
@@ -589,8 +591,10 @@ export function useAskThread(params: {
             if (index < 0) return;
             const next = [...thread];
             if (!failed) answered = text;
+            const {line} = splitAiLine(answer);
             next[index] = {
                 ...next[index],
+                ...(line ? {aiLine: line} : {}),
                 text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
@@ -635,6 +639,8 @@ export function useAskThread(params: {
             ...(options.onCallEvent ? {call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            // How long this chat was left alone: whether our line above the answer is due again (`ai-line.ts`).
+            ...(current.length > 0 ? {quiet_minutes: Math.floor((Date.now() - Date.parse(current[current.length - 1].createdAt)) / 60_000)} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
             // ARK-AWARE: the animals on the Ark screen (nearest first) and the one just tapped, for the owner's own card chat only (never a call).
             ...(callbacks.current.ownerChat && !subject.ark && !options.onCallEvent ? awareRequestFields() : {}),
@@ -749,7 +755,7 @@ export function useAskThread(params: {
                     didFinish = true;
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
-                    const split = splitStreamedReply(answer);
+                    const split = splitStreamedReply(splitAiLine(answer).said);
                     // Nothing is offered under a fixed text (an emergency, a closed chat).
                     const offers = event.turn_kind === "crisis" ? [] : offersFor(
                         event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps,
@@ -796,7 +802,7 @@ export function useAskThread(params: {
             });
 
             if (!didFinish) {
-                const partial = splitStreamedReply(answer);
+                const partial = splitStreamedReply(splitAiLine(answer).said);
 
                 // The connection ended before the answer did. Ask once more for
                 // the whole answer in one piece and put that in its place: half
@@ -825,7 +831,8 @@ export function useAskThread(params: {
 
                 if (whole?.answer?.trim()) {
                     const offers = whole.turn_kind === "crisis" ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
-                    settle(whole.answer, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
+                    answer = whole.answer;
+                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                         decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
                     if (typeof whole.remaining === "number") {
                         const paying = isPaying();
@@ -868,7 +875,7 @@ export function useAskThread(params: {
                 // with nothing shown, the placeholder goes and the question
                 // stays standing so it can be sent again.
                 // Leaving the chat mid-reply keeps what had arrived (`askStoppedReplyText`), as the hello does.
-                const kept = askStoppedReplyText({kept: keepOnStopRef.current, closing: closingRef.current, received: splitStreamedReply(answer).answer});
+                const kept = askStoppedReplyText({kept: keepOnStopRef.current, closing: closingRef.current, received: splitStreamedReply(splitAiLine(answer).said).answer});
                 keepOnStopRef.current = null;
                 if (kept) settle(kept, [], false);
                 else drop();
@@ -985,20 +992,23 @@ export function useAskThread(params: {
                 if (typeof event.delta === "string") {
                     answer += event.delta;
                     const now = Date.now();
-                    if (now - lastFlush >= 50) {
+                    const {line, said} = splitAiLine(answer);
+                    if (said && now - lastFlush >= 50) {
                         lastFlush = now;
-                        update({text: visibleAnswerSoFar(answer), status: "streaming"});
+                        update({...(line ? {aiLine: line} : {}), text: visibleAnswerSoFar(said), status: "streaming"});
                     }
                     return;
                 }
                 if (event.done) {
                     const companionEvent = takeCompanion(event.companion, event.bond);
-                    const split = splitStreamedReply(answer);
+                    const {line, said} = splitAiLine(answer);
+                    const split = splitStreamedReply(said);
                     if (!split.answer.trim()) return;
                     settled = true;
                     const offered = decodeAskNext(event.next);
                     const intentChip = decodeAskIntentChip(event.intent_chip);
                     update({
+                        ...(line ? {aiLine: line} : {}),
                         text: split.answer,
                         status: "complete",
                         followUpPrompts: (event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps).slice(0, 3),
@@ -1010,7 +1020,7 @@ export function useAskThread(params: {
                 }
             });
             if (!settled) {
-                const partial = splitStreamedReply(answer);
+                const partial = splitStreamedReply(splitAiLine(answer).said);
                 if (!partial.answer.trim()) throw new AskEmptyError();
                 settled = true;
                 update({text: partial.answer, status: "complete", followUpPrompts: partial.followUps});
@@ -1025,7 +1035,7 @@ export function useAskThread(params: {
                 greetedThreads.delete(threadKey);
                 return;
             }
-            const kept = keepOnStopRef.current ?? (controller.signal.aborted ? splitStreamedReply(answer).answer : "");
+            const kept = keepOnStopRef.current ?? (controller.signal.aborted ? splitStreamedReply(splitAiLine(answer).said).answer : "");
             keepOnStopRef.current = null;
             if (!settled && kept.trim()) {
                 update({text: kept, status: "complete", followUpPrompts: []});

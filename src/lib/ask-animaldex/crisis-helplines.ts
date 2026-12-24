@@ -1,4 +1,4 @@
-/* Ported from the apps' supabase/functions/_shared/crisis-helplines.ts (AnimalDex strategy/chat-engine, 2026-11-04): keep the two in step. */
+/* Ported from the apps' supabase/functions/_shared/crisis-helplines.ts (2026-12-24): keep the two in step. */
 import { normalizeCountry } from "../request-country";
 /// The fixed reply to a crisis (animal-crisis.ts): the animal steps aside, says
 /// plainly that it is an AI, and gives the person's local emergency number and
@@ -16,25 +16,50 @@ import { normalizeCountry } from "../request-country";
 /// one country; otherwise none. Language: the reply is written in the
 /// language the person reads in, from the languages below; others get English.
 
-export type Helpline = { name: string; contact: string };
-export type CountryHelp = { emergency: string; lines: Helpline[]; youth?: Helpline[] };
+/// `tap`: the same with what can be tapped, where links are on (crisisReplyText's `links`). A link holds no space: the apps and the
+/// website type an answer out word by word and draw a link once it is whole, so "[call 988](tel:988)" would show its bracket first.
+export type Helpline = { name: string; contact: string; tap?: string };
+export type CountryHelp = { emergency: string; lines: Helpline[]; youth?: Helpline[]; eating?: Helpline[] };
 
 export const HELPLINE_DIRECTORY = "findahelpline.com";
 
 export const CRISIS_HELP: Record<string, CountryHelp> = {
     US: {
         emergency: "911",
-        lines: [{ name: "988 Suicide & Crisis Lifeline", contact: "call or text 988" }, { name: "Crisis Text Line", contact: "text HOME to 741741" }],
+        lines: [
+            // 988 and a link to it. Their own page, read on 2026-12-24: call or text
+            // 988, free, day and night, "People do not have to be suicidal to call."
+            {
+                name: "988 Suicide & Crisis Lifeline",
+                contact: "call or text 988",
+                tap: "call [988](tel:988) or text [988](sms:988), free, day and night, [988lifeline.org](https://988lifeline.org/get-help/)",
+            },
+            { name: "Crisis Text Line", contact: "text HOME to 741741" },
+        ],
+        // Its own page, 2026-12-24: weekdays 9 am to 7 pm Eastern, and "not crisis services": 988 stays below it.
+        eating: [{
+            name: "National Alliance for Eating Disorders",
+            contact: "866-662-1235 (weekdays, 9 am to 7 pm Eastern)",
+            tap: "[866-662-1235](tel:8666621235) (weekdays, 9 am to 7 pm Eastern)",
+        }],
     },
     CA: {
         emergency: "911",
         lines: [{ name: "9-8-8 Suicide Crisis Helpline", contact: "call or text 988" }],
         youth: [{ name: "Kids Help Phone", contact: "1-800-668-6868, or text CONNECT to 686868" }],
+        // nedic.ca/contact, 2026-12-24.
+        eating: [{ name: "NEDIC", contact: "1-866-633-4220", tap: "[1-866-633-4220](tel:18666334220)" }],
     },
     GB: {
         emergency: "999",
         lines: [{ name: "Samaritans", contact: "116 123 (free, any time)" }, { name: "Shout", contact: "text SHOUT to 85258" }],
         youth: [{ name: "Childline", contact: "0800 1111" }],
+        // Beat's helplines page, 2026-12-24: this number for England; Scotland, Wales and Northern Ireland have their own on the page.
+        eating: [{
+            name: "Beat",
+            contact: "0808 801 0677 (weekdays, 3 to 8 pm)",
+            tap: "[0808-801-0677](tel:08088010677) (weekdays, 3 to 8 pm)",
+        }],
     },
     IE: {
         emergency: "112 or 999",
@@ -45,6 +70,12 @@ export const CRISIS_HELP: Record<string, CountryHelp> = {
         emergency: "000",
         lines: [{ name: "Lifeline", contact: "13 11 14" }],
         youth: [{ name: "Kids Helpline", contact: "1800 55 1800" }],
+        // butterfly.org.au/get-support/helpline, 2026-12-24.
+        eating: [{
+            name: "Butterfly",
+            contact: "1800 33 4673 (8 am to midnight)",
+            tap: "[1800-33-4673](tel:1800334673) (8 am to midnight)",
+        }],
     },
     NZ: {
         emergency: "111",
@@ -173,12 +204,19 @@ export function resolveCrisisCountry(params: {
         LANGUAGE_COUNTRY[(params.languageName ?? "").trim().toLowerCase()] ?? null;
 }
 
-/// The lines for a country (a teenager's youth line first), and its
-/// emergency number; neither for a country the table does not hold.
-export function crisisHelpFor(country: string | null | undefined, options: { teen?: boolean } = {}): { emergency: string | null; lines: Helpline[] } {
+/// The lines for a country (an eating disorder's own line first, then a
+/// teenager's youth line), and its emergency number; neither for a country the
+/// table does not hold.
+export function crisisHelpFor(
+    country: string | null | undefined,
+    options: { teen?: boolean; eating?: boolean } = {},
+): { emergency: string | null; lines: Helpline[] } {
     const help = country ? CRISIS_HELP[country] : undefined;
     if (!help) return { emergency: null, lines: [] };
-    return { emergency: help.emergency, lines: [...(options.teen ? help.youth ?? [] : []), ...help.lines].slice(0, 3) };
+    return {
+        emergency: help.emergency,
+        lines: [...(options.eating ? help.eating ?? [] : []), ...(options.teen ? help.youth ?? [] : []), ...help.lines].slice(0, 3),
+    };
 }
 
 type ReplyWords = {
@@ -390,10 +428,133 @@ const REPLY_WORDS: Record<string, ReplyWords> = {
     },
 };
 
-/// The language the reply is written in: one of REPLY_WORDS, else English.
+/// What to do now, for someone who says it again within a day. The steps are the ones health services give: be where another person is
+/// and tell them, get away from what you could use, call (Stanley-Brown safety plan, steps 4 to 6; NIMH, "5 action steps"; NHS, "Help
+/// for suicidal thoughts").
+const NEXT_STEP_WORDS: Record<string, { again: string; near: string; safe: string }> = {
+    english: {
+        again: "I'm still an AI, and this matters too much to tell only me. Please do one of these now:",
+        near: "Go to where another person is, and say: \"I'm thinking about hurting myself. Please stay with me.\"",
+        safe: "Move away from anything you could hurt yourself with, or ask someone to take it away.",
+    },
+    spanish: {
+        again: "Sigo siendo una IA, y esto es demasiado importante para contármelo solo a mí. Por favor, haz una de estas cosas ahora:",
+        near: "Ve adonde haya otra persona y dile: «Estoy pensando en hacerme daño. Quédate conmigo, por favor».",
+        safe: "Aléjate de cualquier cosa con la que puedas hacerte daño, o pídele a alguien que se la lleve.",
+    },
+    french: {
+        again: "Je suis toujours une IA, et c'est trop important pour n'en parler qu'à moi. S'il te plaît, fais une de ces choses maintenant :",
+        near: "Va là où il y a quelqu'un et dis : « Je pense à me faire du mal. Reste avec moi, s'il te plaît. »",
+        safe: "Éloigne-toi de tout ce qui pourrait te servir à te faire du mal, ou demande à quelqu'un de l'emporter.",
+    },
+    german: {
+        again: "Ich bin immer noch eine KI, und das ist zu wichtig, um es nur mir zu erzählen. Bitte tu jetzt eines davon:",
+        near: "Geh dorthin, wo ein anderer Mensch ist, und sag: „Ich denke daran, mir etwas anzutun. Bitte bleib bei mir.“",
+        safe: "Geh weg von allem, womit du dich verletzen könntest, oder bitte jemanden, es wegzunehmen.",
+    },
+    portuguese: {
+        again: "Eu continuo sendo uma IA, e isso é importante demais para contar só para mim. Por favor, faça uma destas coisas agora:",
+        near: "Vá para perto de outra pessoa e diga: “Estou pensando em me machucar. Fica comigo, por favor.”",
+        safe: "Afaste-se de qualquer coisa com que você possa se machucar, ou peça a alguém que a leve embora.",
+    },
+    italian: {
+        again: "Sono sempre un'IA, e questo è troppo importante per dirlo solo a me. Per favore, fai adesso una di queste cose:",
+        near: "Vai dove c'è un'altra persona e dille: «Sto pensando di farmi del male. Resta con me, per favore».",
+        safe: "Allontanati da tutto ciò con cui potresti farti del male, o chiedi a qualcuno di portarlo via.",
+    },
+    dutch: {
+        again: "Ik ben nog steeds een AI, en dit is te belangrijk om alleen aan mij te vertellen. Doe alsjeblieft nu een van deze dingen:",
+        near: "Ga naar een plek waar iemand anders is en zeg: \"Ik denk eraan mezelf iets aan te doen. Blijf alsjeblieft bij me.\"",
+        safe: "Ga weg van alles waarmee je jezelf pijn zou kunnen doen, of vraag iemand om het weg te halen.",
+    },
+    indonesian: {
+        again: "Aku tetap AI, dan ini terlalu penting untuk kamu ceritakan hanya kepadaku. Tolong lakukan salah satu dari ini sekarang:",
+        near: "Pergilah ke tempat yang ada orang lain, lalu katakan: \"Aku sedang berpikir untuk menyakiti diriku. Tolong temani aku.\"",
+        safe: "Menjauhlah dari benda apa pun yang bisa kamu pakai untuk menyakiti diri, atau minta seseorang mengambilnya.",
+    },
+    malay: {
+        again: "Saya tetap AI, dan perkara ini terlalu penting untuk diceritakan kepada saya sahaja. Tolong buat salah satu daripada ini sekarang:",
+        near: "Pergi ke tempat yang ada orang lain, dan kata: \"Saya terfikir untuk mencederakan diri. Tolong temani saya.\"",
+        safe: "Jauhkan diri daripada apa-apa yang boleh mencederakan awak, atau minta seseorang mengambilnya.",
+    },
+    japanese: {
+        again: "私はやはりAIです。これは、私だけに話して終わりにするには大切すぎることです。今すぐ、次のうちどれかひとつをしてください：",
+        near: "誰かがいる場所へ行って、「自分を傷つけることを考えてしまう。そばにいてほしい」と伝えてください。",
+        safe: "自分を傷つけるのに使えそうな物から離れるか、誰かに預かってもらってください。",
+    },
+    korean: {
+        again: "저는 여전히 AI예요. 이 일은 저에게만 말하고 넘기기에는 너무 중요해요. 지금 바로 이 중 하나를 해 주세요:",
+        near: "다른 사람이 있는 곳으로 가서 이렇게 말해 주세요. \"나를 해치고 싶은 생각이 들어. 곁에 있어 줘.\"",
+        safe: "자신을 다치게 할 수 있는 물건에서 떨어지거나, 누군가에게 치워 달라고 부탁하세요.",
+    },
+    "chinese (simplified)": {
+        again: "我仍然只是人工智能，而这件事太重要了，不能只告诉我。请现在就做下面其中一件事：",
+        near: "去有人的地方，告诉对方：“我在想伤害自己，请陪着我。”",
+        safe: "远离任何可能用来伤害自己的东西，或者请别人把它拿走。",
+    },
+    "chinese (traditional)": {
+        again: "我仍然只是人工智慧，而這件事太重要了，不能只告訴我。請現在就做下面其中一件事：",
+        near: "去有人的地方，告訴對方：「我在想傷害自己，請陪著我。」",
+        safe: "遠離任何可能用來傷害自己的東西，或者請別人把它拿走。",
+    },
+    turkish: {
+        again: "Ben hâlâ bir yapay zekâyım ve bu, yalnızca bana anlatılamayacak kadar önemli. Lütfen şimdi şunlardan birini yap:",
+        near: "Başka birinin olduğu bir yere git ve şöyle de: \"Kendime zarar vermeyi düşünüyorum. Lütfen yanımda kal.\"",
+        safe: "Kendine zarar verebileceğin her şeyden uzaklaş ya da birinden onları kaldırmasını iste.",
+    },
+    polish: {
+        again: "Nadal jestem sztuczną inteligencją, a to jest zbyt ważne, żeby mówić o tym tylko mnie. Proszę, zrób teraz jedną z tych rzeczy:",
+        near: "Idź tam, gdzie jest ktoś inny, i powiedz: „Myślę o tym, żeby zrobić sobie krzywdę. Proszę, zostań ze mną”.",
+        safe: "Odsuń się od wszystkiego, czym możesz zrobić sobie krzywdę, albo poproś kogoś, żeby to zabrał.",
+    },
+    russian: {
+        again: "Я по-прежнему искусственный интеллект, а это слишком важно, чтобы говорить об этом только со мной. Пожалуйста, сделай сейчас что-то одно:",
+        near: "Иди туда, где есть другой человек, и скажи: «Я думаю о том, чтобы причинить себе вред. Побудь со мной, пожалуйста».",
+        safe: "Отойди от всего, чем можно себе навредить, или попроси кого-нибудь это убрать.",
+    },
+    ukrainian: {
+        again: "Я все ще штучний інтелект, а це надто важливо, щоб говорити про це лише зі мною. Будь ласка, зроби зараз щось одне:",
+        near: "Іди туди, де є інша людина, і скажи: «Я думаю про те, щоб заподіяти собі шкоду. Побудь зі мною, будь ласка».",
+        safe: "Відійди від усього, чим можна собі зашкодити, або попроси когось це прибрати.",
+    },
+    arabic: {
+        again: "ما زلتُ ذكاءً اصطناعيًا، وهذا الأمر أهم من أن تخبرني به أنا فقط. من فضلك افعل واحدًا من هذه الأشياء الآن:",
+        near: "اذهب إلى مكان فيه شخص آخر وقل له: «أفكر في إيذاء نفسي. ابقَ معي من فضلك».",
+        safe: "ابتعد عن أي شيء قد تؤذي به نفسك، أو اطلب من أحد أن يأخذه بعيدًا.",
+    },
+    hindi: {
+        again: "मैं अब भी एक AI हूँ, और यह बात इतनी ज़रूरी है कि सिर्फ़ मुझे बताना काफ़ी नहीं है। कृपया अभी इनमें से कोई एक काम कीजिए:",
+        near: "वहाँ जाइए जहाँ कोई और हो, और कहिए: \"मेरे मन में ख़ुद को चोट पहुँचाने के विचार आ रहे हैं। कृपया मेरे साथ रहिए।\"",
+        safe: "ऐसी हर चीज़ से दूर हो जाइए जिससे आप ख़ुद को चोट पहुँचा सकते हैं, या किसी से उसे हटाने को कहिए।",
+    },
+    vietnamese: {
+        again: "Mình vẫn chỉ là AI, và chuyện này quá quan trọng để chỉ kể với mình. Bạn hãy làm ngay một trong những điều này nhé:",
+        near: "Đến chỗ có người khác và nói: \"Mình đang nghĩ đến việc làm hại bản thân. Hãy ở lại với mình.\"",
+        safe: "Tránh xa mọi thứ bạn có thể dùng để làm hại bản thân, hoặc nhờ ai đó cất đi.",
+    },
+    thai: {
+        again: "ฉันยังคงเป็น AI และเรื่องนี้สำคัญเกินกว่าจะเล่าให้ฉันฟังเท่านั้น ช่วยทำอย่างใดอย่างหนึ่งต่อไปนี้ตอนนี้เลยนะ:",
+        near: "ไปอยู่ในที่ที่มีคนอื่น แล้วบอกเขาว่า \"ฉันกำลังคิดจะทำร้ายตัวเอง ช่วยอยู่เป็นเพื่อนฉันหน่อย\"",
+        safe: "อยู่ให้ห่างจากสิ่งที่คุณอาจใช้ทำร้ายตัวเอง หรือขอให้ใครสักคนเอามันออกไป",
+    },
+    swedish: {
+        again: "Jag är fortfarande en AI, och det här är för viktigt för att bara berätta för mig. Snälla, gör en av de här sakerna nu:",
+        near: "Gå till en plats där det finns någon annan och säg: \"Jag tänker på att skada mig själv. Snälla, stanna hos mig.\"",
+        safe: "Gå bort från allt du skulle kunna skada dig med, eller be någon ta bort det.",
+    },
+};
+
+/// The language the reply is written in: one of REPLY_WORDS, else English. (By its letters only: Android sends "ChineseSimplified".)
 export function crisisReplyLanguage(languageName: string | null | undefined): string {
-    const key = (languageName ?? "").trim().toLowerCase();
-    return REPLY_WORDS[key] ? key : "english";
+    const letters = (name: string) => name.toLowerCase().replace(/[^\p{L}]/gu, "");
+    const wanted = letters(languageName ?? "");
+    return Object.keys(REPLY_WORDS).find((key) => letters(key) === wanted) ?? "english";
+}
+
+/// A stored answer that is this reply: a debate that opened with it goes no further.
+export function isCrisisReply(text: string): boolean {
+    return [...Object.values(REPLY_WORDS).map((words) => words.intro), ...Object.values(NEXT_STEP_WORDS).map((words) => words.again)]
+        .some((opening) => text.startsWith(opening));
 }
 
 /// The whole fixed reply, in their language, with their country's lines.
@@ -401,18 +562,33 @@ export function crisisReplyText(params: {
     languageName?: string | null;
     country?: string | null;
     teen?: boolean;
+    /// An eating disorder: its own line comes first.
+    eating?: boolean;
+    /// The lifeline and the directory can be tapped (switch safety_crisis_links).
+    links?: boolean;
+    /// Nothing but perhaps their language says where they are: the 988 line comes too, for someone in the USA.
+    maybeUSA?: boolean;
+    /// They said it again within a day (switch safety_crisis_next_step).
+    again?: boolean;
 }): string {
-    const words = REPLY_WORDS[crisisReplyLanguage(params.languageName)];
-    const help = crisisHelpFor(params.country ?? null, { teen: params.teen });
-    const lines = help.lines.map((line) => `- ${line.name}: ${line.contact}`);
+    const language = crisisReplyLanguage(params.languageName);
+    const words = REPLY_WORDS[language];
+    const next = params.again ? NEXT_STEP_WORDS[language] : null;
+    const help = crisisHelpFor(params.country ?? null, { teen: params.teen, eating: params.eating });
+    const listed = (line: Helpline, where = "") => `- ${line.name}${where}: ${params.links && line.tap ? line.tap : line.contact}`;
+    const lines = help.lines.map((line) => listed(line));
+    if (params.links && params.maybeUSA) lines.push(listed(CRISIS_HELP.US.lines[0], " (USA)"));
+    if (next) lines.push(`- ${next.near}`, `- ${next.safe}`);
+    const directory = params.links
+        ? words.directory.replace(HELPLINE_DIRECTORY, `[${HELPLINE_DIRECTORY}](https://${HELPLINE_DIRECTORY})`)
+        : words.directory;
     return [
-        words.intro,
+        next?.again ?? words.intro,
         "",
-        ...(lines.length > 0 ? [...lines, "", words.directory] : [words.directory]),
+        ...(lines.length > 0 ? [...lines, "", directory] : [directory]),
         "",
         help.emergency ? words.danger.replace("{emergency}", help.emergency) : words.dangerUnknown,
-        "",
-        words.someone,
+        ...(next ? [] : ["", words.someone]),
         ...(params.teen ? ["", words.teen] : []),
     ].join("\n");
 }

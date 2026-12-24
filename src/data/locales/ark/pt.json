@@ -2836,6 +2836,7 @@
         "gather": "Reunir os animais por perto",
         "ask": "Pergunte aos animais por perto",
         "label": "Imaginado, com base em onde eles estão de verdade",
+        "aiNotice": "As respostas são geradas por IA. Você não está falando com uma pessoa.",
         "intro": "Os animais que realmente conseguem chegar até {name} agora vêm conversar juntos.",
         "askIntro": "Os animais que realmente conseguem chegar até {name} agora respondem a você, cada um do seu jeito.",
         "questionLabel": "Sua pergunta",
