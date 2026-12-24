@@ -3,7 +3,7 @@
  * real visitors land on, /tier-list, /rankings, /animals, /comparisons,
  * /blog and /ark, gave 34 store taps in a week): a one-line strip under the
  * header on a phone, and a store band before the footer. Pages that already
- * have their own app block (every list's offer under its #1 animal, the
+ * have their own app block (every list, matchup and overview page's one offer, the
  * blog's article call to action, the species pages) keep only what they lack.
  * No words of its own: the label is the header's "Get the app".
  *
@@ -32,14 +32,9 @@ export function appPromptFor(pathname: string | null | undefined, ownInstallSlug
     switch (section) {
         case "tier-list":
         case "rankings":
-            // The index and its pages are lists too; a list with its own install buttons needs neither.
-            if (second && ownInstallSlugs.includes(second)) return null;
-            return {section, strip: true, band: parts.length > 1};
-        case "comparisons":
-            // The page already ends with the store buttons.
-            return {section, strip: true, band: false};
-        case "compare":
-            return {section, strip: parts.length > 1, band: parts.length > 1};
+            // The overview and its pages have their own offer, and so does every list that names itself here.
+            if (!second || second === "page" || ownInstallSlugs.includes(second)) return null;
+            return {section, strip: true, band: true};
         case "animals":
             // The index and its pages (/animals/page/2); a species page has its own app block.
             return parts.length === 1 || second === "page" ? {section, strip: true, band: false} : null;

@@ -24,6 +24,7 @@ import {
     getTranslatedTierListHubPath,
     TranslatedTierListHubLanguage
 } from "@/data/tier-list-hub-translations";
+import PageOffer from "@/components/store/page-offer";
 import {contentThumb} from "@/data/content-thumbnails";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteAssetUrl} from "@/lib/site";
@@ -159,6 +160,8 @@ export default function TranslatedTierListHub({language}: {language: TranslatedT
                     <TierListHubLanguageLinks label={copy.otherLanguages} current={language} />
                 </div>
             </header>
+
+            <PageOffer placement="page_tier-list" utmContent="hub" uiSource="list_hub_offer" language={language} />
 
             <TierListHubIntro title={copy.introTitle} paragraphs={copy.intro} />
 

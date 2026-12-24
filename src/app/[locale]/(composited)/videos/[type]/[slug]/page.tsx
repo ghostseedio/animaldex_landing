@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {templateSafeTitle} from "@/lib/brand-title";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import PageOffer from "@/components/store/page-offer";
 import {isVideoSourceType} from "@/lib/content-video/plan";
 import {SOURCE_LABELS, sourcePath} from "@/lib/content-video/source-paths";
 import {getPublishedVideoForWatch, listPublishedContentVideos} from "@/lib/content-video/store";
@@ -127,6 +128,7 @@ export default async function VideoWatchPage({params}: WatchPageProps) {
                         <Link href={articlePath} className="bg-primary-400 px-5 py-3 text-sm font-black text-canvas-950">{ark ? "See the Ark live" : `Read the full ${video.type === "comparison" ? "matchup" : video.type === "ranking" ? "ranking" : "story"}`}</Link>
                         <Link href="/talk-to-animals" className="border border-line-300 px-5 py-3 text-sm font-black text-white">Talk to any animal</Link>
                     </div>
+                    <PageOffer placement="page_videos" utmContent="video" uiSource="video_offer" />
                     <p className="text-xs text-ink-500">Published {new Date(video.publishedAt).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}. {ark ? "Recorded in the Ark; its 3D animal models are AI-made." : "AI-narrated, with motion added to some images."}</p>
                 </div>
             </div>

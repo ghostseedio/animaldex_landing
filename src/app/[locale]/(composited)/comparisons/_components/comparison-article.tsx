@@ -27,6 +27,7 @@ import {resolveLocalSpeciesStats} from "@/data/species-stats";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import InlineAskBox from "@/components/ask-animaldex/inline-ask-box";
+import PageOffer from "@/components/store/page-offer";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {comparisonAskTarget} from "@/lib/tier-list-ask";
 import {getInlineAskWords} from "@/loaders/inline-ask-words";
@@ -224,6 +225,8 @@ export async function renderComparisonArticle({locale, challenge}: ComparisonArt
 
             <ChallengeVerdictCard id="winner" title={t("quickVerdictTitle")} description={t("quickVerdictDescription")} summary={challenge.quickVerdict} paragraphs={challenge.shortAnswer} fullAnalysisLabel={t("fullAnalysis")} />
 
+            {/* The answer first, the page's one app offer right under it. */}
+            <PageOffer placement="page_comparisons" utmContent="matchup" uiSource="matchup_offer" language={locale} />
 
             <ComparisonVotePanel
                 slug={challenge.slug}
