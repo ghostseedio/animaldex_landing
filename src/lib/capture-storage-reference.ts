@@ -13,9 +13,9 @@
  * feed, trade history and challenge history carry (about 2,300): all of them
  * fit this shape, so nothing that renders today is refused.
  *
- * This decides what may be signed at all. It does not decide who may see a
- * given capture: a private capture's media is still reachable by somebody who
- * holds its exact path, which is two unguessable ids.
+ * This decides what may be asked for at all. Who may see a given file is
+ * decided by `captureFileAccess` (capture-file-access.ts), which every route
+ * that delivers one asks before it answers.
  */
 
 /** The buckets `attach_capture_image_v1` accepts, which is every bucket capture media is written to. */

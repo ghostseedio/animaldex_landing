@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
+import {captureFileAccess} from "@/lib/capture-file-access";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {getSiteUrl} from "@/lib/site";
@@ -35,6 +36,10 @@ export async function GET(
     }
 
     try {
+        if (!await captureFileAccess(request, bucket, path)) {
+            return redirectWithBrowserCache(buildFallbackUrl(request));
+        }
+
         const signedUrl = await createSignedStorageUrl(bucket, path);
         if (!signedUrl) {
             return redirectWithBrowserCache(buildFallbackUrl(request));
