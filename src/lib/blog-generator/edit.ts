@@ -2,6 +2,7 @@ import "server-only";
 import type {BlogPost} from "@/data/blog/types";
 import {blogPosts} from "@/data/blog";
 import {getContentEntry, listContentEntries, saveContentEntry} from "@/lib/admin-content";
+import {normalizeBlogPost} from "@/data/blog/normalize";
 import {assembleBlogPost, isNewImageSlot, normalizeUrl, sectionImageKey, toEditable} from "@/lib/blog-generator/article-spec";
 import {loadSiteCatalog, searchCatalog, type CatalogItem} from "@/lib/blog-generator/catalog";
 import {CostMeter, formatCost, withCostMeter, type CostReport} from "@/lib/blog-generator/cost-meter";
@@ -76,9 +77,9 @@ export async function listEditablePosts(): Promise<EditablePostSummary[]> {
 async function loadLivePost(slug: string) {
     const entry = await getContentEntry("blog", slug);
     const compiled = blogPosts.find((post) => post.slug === slug) ?? null;
-    if (entry?.is_published && looksLikePost(entry.payload)) return {post: entry.payload, entry};
+    if (entry?.is_published && looksLikePost(entry.payload)) return {post: normalizeBlogPost(entry.payload), entry};
     if (compiled) return {post: compiled, entry};
-    if (entry && looksLikePost(entry.payload)) return {post: entry.payload, entry};
+    if (entry && looksLikePost(entry.payload)) return {post: normalizeBlogPost(entry.payload), entry};
     throw new Error(`No blog post with the slug "${slug}"`);
 }
 

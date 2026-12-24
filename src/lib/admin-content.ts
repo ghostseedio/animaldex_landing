@@ -2,6 +2,7 @@ import "server-only";
 import {revalidatePath, revalidateTag} from "next/cache";
 import type {BlogPost} from "@/data/blog/types";
 import {blogPosts, getIndexedBlogPosts} from "@/data/blog";
+import {normalizeBlogPost} from "@/data/blog/normalize";
 import {answerPages} from "@/data/answer-pages";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 
@@ -149,7 +150,7 @@ function isBlogPost(value: unknown): value is BlogPost {
 export async function getManagedBlogPost(slug: string) {
     try {
         const entry = await getContentEntry("blog", slug, "public");
-        if (entry?.is_published && isBlogPost(entry.payload)) return entry.payload;
+        if (entry?.is_published && isBlogPost(entry.payload)) return normalizeBlogPost(entry.payload);
     } catch (error) {
         console.warn("[admin-content] Falling back to compiled blog post", {
             slug,
@@ -166,13 +167,13 @@ export async function getManagedBlogPosts() {
         const overrideMap = new Map(
             overrides
                 .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-                .map((entry) => [entry.slug, entry.payload as BlogPost])
+                .map((entry) => [entry.slug, normalizeBlogPost(entry.payload as BlogPost)])
         );
         const merged = compiled.map((post) => overrideMap.get(post.slug) ?? post);
         const compiledSlugs = new Set(compiled.map((post) => post.slug));
         overrides.forEach((entry) => {
             if (entry.is_published && isBlogPost(entry.payload) && !compiledSlugs.has(entry.slug)) {
-                merged.push(entry.payload);
+                merged.push(normalizeBlogPost(entry.payload));
             }
         });
         return merged.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -187,7 +188,7 @@ export async function getManagedBlogPosts() {
 export async function getManagedPage(slug: string) {
     try {
         const entry = await getContentEntry("page", slug, "public");
-        return entry?.is_published && isBlogPost(entry.payload) ? entry.payload : null;
+        return entry?.is_published && isBlogPost(entry.payload) ? normalizeBlogPost(entry.payload) : null;
     } catch (error) {
         console.warn("[admin-content] Unable to load managed page", {
             slug,
@@ -201,7 +202,7 @@ export async function getManagedPages() {
     try {
         return (await listContentEntries("page", "public"))
             .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-            .map((entry) => entry.payload as BlogPost);
+            .map((entry) => normalizeBlogPost(entry.payload as BlogPost));
     } catch {
         return [];
     }
@@ -372,7 +373,7 @@ export async function getManagedPageSummaries() {
         const overrideMap = new Map(
             overrides
                 .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-                .map((entry) => [entry.slug, entry.payload as BlogPost])
+                .map((entry) => [entry.slug, normalizeBlogPost(entry.payload as BlogPost)])
         );
         const merged = compiled.map((page) => {
             const override = overrideMap.get(page.slug);
