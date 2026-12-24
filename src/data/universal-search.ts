@@ -60,6 +60,8 @@ export type UniversalSearchSpeciesHit = {
     lifespan_estimate?: string | null;
     public_capture_count?: number | null;
     match_reasons?: string[];
+    /** Added by /api/animals/search: the slug of the hit's /animals page, null when it has none yet. */
+    page_slug?: string | null;
 };
 
 export type UniversalSearchLocationHit = {

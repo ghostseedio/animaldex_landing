@@ -17,6 +17,7 @@ import {getAppCaptures} from "@/data/authenticated-app";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
 import {buildCollectionDiscoveryIndex, isCatalogEntryDiscovered, latestCaptureForCatalogEntry} from "@/lib/collection-discovery";
+import {animalsWithPages} from "@/lib/published-animal-page";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep, serverTimingHeader} from "@/lib/dev-request-timing";
 
@@ -61,6 +62,9 @@ export async function GET(request: Request) {
 
     const timer = createDevRequestTimer("animals.directory", {sort, page, tier, letter, status});
     const catalogEntries = await timeDevStep(timer, "catalog", () => getUnifiedSpeciesEntries());
+    // The catalog is live, the pages are not: an animal numbered since the last snapshot refresh has no page yet, so
+    // it stays out (and out of the totals) until it has one instead of opening a 404.
+    const {listed, pageSlugs} = animalsWithPages(catalogEntries);
     const directoryPage = await timeDevStep(timer, "filter-sort-page", () => getSpeciesDirectoryPage({
         query,
         letter,
@@ -72,7 +76,7 @@ export async function GET(request: Request) {
         tier,
         page: Number.isFinite(page) ? page : 1,
         pageSize: perPage,
-        entries: catalogEntries
+        entries: listed
     }));
     const [captures, directoryImageState, artworkUrls] = await Promise.all([
         timeDevStep(timer, "captures", () => (signedIn ? getAppCaptures() : Promise.resolve([]))),
@@ -85,10 +89,12 @@ export async function GET(request: Request) {
             DIRECTORY_ARTWORK_THUMBNAIL_SIZE
         ).catch(() => new Map<string, string>()))
     ]);
-    const entries = directoryPage.entries.map((entry) => {
-        const artworkUrl = artworkUrls.get(entry.slug);
-        return artworkUrl ? {...entry, artworkUrl} : entry;
-    });
+    // Undefined fields are left out of the JSON.
+    const entries = directoryPage.entries.map((entry) => ({
+        ...entry,
+        artworkUrl: artworkUrls.get(entry.slug),
+        pageSlug: pageSlugs.get(entry.slug)
+    }));
     const discoveryIndex = buildCollectionDiscoveryIndex(captures);
     const capturedSpecies = Object.fromEntries(directoryPage.entries.map((entry) => [
         entry.slug,

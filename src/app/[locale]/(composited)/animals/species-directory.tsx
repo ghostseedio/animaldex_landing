@@ -57,8 +57,11 @@ type SpeciesDirectoryCopy = {
     rarityStatuses: Record<SpeciesRarityStatusKey, string>;
 };
 
-/** The directory API may attach a resolved artwork URL per entry; the static page does not. */
-type DirectoryEntry = SpeciesEntry & {artworkUrl?: string};
+/**
+ * The directory API may attach a resolved artwork URL per entry, and the slug of its page when that is not the
+ * entry's own (renamed since its page was published); the static page attaches neither.
+ */
+type DirectoryEntry = SpeciesEntry & {artworkUrl?: string; pageSlug?: string};
 
 type SpeciesDirectoryProps = {
     locale: string;
@@ -1195,7 +1198,7 @@ export default function SpeciesDirectory({
                     {entries.map((entry, index) => (
                         <Link
                             key={entry.slug}
-                            href={`/animals/${entry.slug}`}
+                            href={`/animals/${entry.pageSlug ?? entry.slug}`}
                             className="group block bg-black focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary-200"
                             aria-label={`${copy.readSpecies}: ${entry.name}`}
                         >
