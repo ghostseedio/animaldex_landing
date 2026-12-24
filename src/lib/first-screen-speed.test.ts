@@ -43,6 +43,16 @@ test("the tier list hub does not fetch its cards' pictures ahead of its text", (
     assert.doesNotMatch(read("app/[locale]/(composited)/rankings/_components/tier-list-filters.tsx"), /priority/);
 });
 
+test("the animal list does not fetch its tiles' pictures ahead of its text", () => {
+    const directory = read("app/[locale]/(composited)/animals/species-directory.tsx");
+    const images = directory.match(/<img\s[\s\S]*?\/>/g) ?? [];
+    assert.ok(images.length > 0);
+    for (const image of images) {
+        assert.match(image, /loading="lazy"/);
+        assert.doesNotMatch(image, /fetchPriority/);
+    }
+});
+
 test("the home page fetches its first picture ahead of the pictures lower down", () => {
     const home = read("app/[locale]/(composited)/(home)/page.tsx");
     assert.match(home, /const FETCH_FIRST = \{fetchPriority: "high"\};/);
