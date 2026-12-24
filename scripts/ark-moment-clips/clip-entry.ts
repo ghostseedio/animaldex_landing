@@ -392,12 +392,12 @@ async function main() {
         handle.setExposure?.(look.exposure * gain * 2 ** stops, look.fill);
         return dark;
     };
-    /** The picture taken, metered after dark (up to three more looks: each corrects the filmic curve). */
+    /** The picture taken, metered after dark (up to four more looks: each corrects the filmic curve). */
     const metered = (take: () => HTMLCanvasElement, span: number[] | null, stops = 0, night = STILL_NIGHT) => {
         let gain = 1;
         const dark = stillLight(gain, stops, night);
         let picture = take();
-        for (let look = 0; look < 3 && dark > 0 && !oldLight; look++) {
+        for (let look = 0; look < 4 && dark > 0 && !oldLight; look++) {
             const next = meterGain(readLight(picture, span), gain, dark);
             if (Math.abs(Math.log2(next / gain)) < 0.12) break;
             gain = next;

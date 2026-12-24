@@ -20,7 +20,7 @@ export const SUBJECT = {least: 76, most: 132};
 /** The picture's bright end (its 98th percentile) is held under this: a night has no white but a lamp or the moon. */
 export const HIGH_MOST = 205;
 /** The highlights never push the subject under this. */
-export const SUBJECT_FLOOR = 58;
+export const SUBJECT_FLOOR = 46;
 /** The whole picture's middle tone is brought up to this when the subject has room for it (a pale one in a dark place). */
 export const WHOLE_LEAST = 52;
 /** And held under this: past it a street at 2 am looks like a grey afternoon. */
@@ -47,8 +47,8 @@ export function stillLook(dark: number, night: StillLook = STILL_NIGHT): StillLo
     return {exposure: dusk.exposure + (night.exposure - dusk.exposure) * n, fill: dusk.fill + (night.fill - dusk.fill) * n};
 }
 
-/** An encoded tone's light, near enough for a meter that looks twice (the filmic curve and sRGB together). */
-const light = (tone: number) => Math.pow(clamp(tone, 2, 250) / 255, 2);
+/** An encoded tone's light, near enough for a meter that looks again: on the low side, so it closes in and never swings. */
+const light = (tone: number) => Math.pow(clamp(tone, 2, 250) / 255, 1.5);
 
 /**
  * The gain for the next look, from the gain the reading was taken at. The meter comes in
