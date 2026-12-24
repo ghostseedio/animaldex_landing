@@ -89,12 +89,13 @@ function guideOf(read: SupabaseRead<GuideDetail | null>): GuideDetail | null {
 }
 
 const GUIDES_A_PAGE = 50;
+const GUIDE_PAGES = 40;
 
 /** Every public guide, newest first, and why the list stops short if it does. */
-async function listPublicGuides(revalidate: number, maxPages = 40): Promise<{guides: GuideCard[]; gap: SupabaseReadGap | null}> {
+async function listPublicGuides(revalidate: number): Promise<{guides: GuideCard[]; gap: SupabaseReadGap | null}> {
     const guides = new Map<string, GuideCard>();
     let cursor: string | null = null;
-    for (let page = 0; page < maxPages; page += 1) {
+    for (let page = 0; page < GUIDE_PAGES; page += 1) {
         const args = {p_cursor: cursor, p_limit: GUIDES_A_PAGE};
         const read = await retryRead(() => readSupabaseRpc<GuideCard[]>("get_public_wildlife_guides", args, {next: {revalidate, tags: ["public-wildlife-guides"]}}));
         if (!read.ok) return {guides: Array.from(guides.values()), gap: read.gap};
