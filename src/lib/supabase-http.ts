@@ -77,3 +77,46 @@ export function getSupabaseHeaders(key: string, extraHeaders?: Record<string, st
 
     return headers;
 }
+
+/** Why a read has no answer. `missing`: this database does not have that function yet. `unconfigured`: no database here. */
+export type SupabaseReadGap = "unconfigured" | "missing" | "failed";
+/** What a public read came back with. An empty answer is an answer; a read that failed never looks like one. */
+export type SupabaseRead<T> = {ok: true; value: T} | {ok: false; gap: SupabaseReadGap};
+
+type ReadInit = {cache?: RequestCache; next?: {revalidate?: number | false; tags?: string[]}};
+
+/** Longer than the database's own limit for a visitor (3 s), so what we report is its answer, not our impatience. */
+const READ_TIMEOUT_MS = 8_000;
+
+async function readPublic<T>(name: string, path: string, init: RequestInit & ReadInit): Promise<SupabaseRead<T>> {
+    const url = getSupabaseUrl();
+    const key = getSupabasePublicKey();
+    if (!url || !key) return {ok: false, gap: "unconfigured"};
+    let reason: string;
+    try {
+        const response = await fetch(`${url}/rest/v1/${path}`, {
+            ...init,
+            headers: getSupabaseHeaders(key, {"Content-Type": "application/json", Accept: "application/json"}),
+            signal: AbortSignal.timeout(READ_TIMEOUT_MS)
+        });
+        const body = await response.json().catch(() => undefined) as unknown;
+        if (response.ok && body !== undefined) return {ok: true, value: body as T};
+        const {code, message} = (body ?? {}) as {code?: string; message?: string};
+        if (code === "PGRST202" || code === "42883") return {ok: false, gap: "missing"};
+        reason = `${response.status} ${code ?? ""} ${message ?? ""}`.trim();
+    } catch (error) {
+        reason = error instanceof Error ? error.message : String(error);
+    }
+    console.warn(`[public read] ${name} failed: ${reason.slice(0, 200)}`);
+    return {ok: false, gap: "failed"};
+}
+
+/** Calls a database function as a visitor would: the public key, a time limit, and never a throw. */
+export function readSupabaseRpc<T>(name: string, args: Record<string, unknown>, init: ReadInit): Promise<SupabaseRead<T>> {
+    return readPublic<T>(name, `rpc/${name}`, {...init, method: "POST", body: JSON.stringify(args)});
+}
+
+/** Reads a table's or a view's rows, the same way. `query` is PostgREST's (`select=...&limit=...`). */
+export function readSupabaseRows<T>(table: string, query: URLSearchParams, init: ReadInit): Promise<SupabaseRead<T[]>> {
+    return readPublic<T[]>(table, `${table}?${query}`, init);
+}

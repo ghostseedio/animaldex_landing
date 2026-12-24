@@ -1,6 +1,6 @@
 import "server-only";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {readSupabaseRpc, type SupabaseRead} from "@/lib/supabase-http";
 import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 import type {GuideBought, GuideCard, GuideDetail, GuideEarnings, GuideSale, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
 import type {GuideLocationQuery} from "@/data/wildlife-guide-locations";
@@ -64,27 +64,28 @@ export function normalizeMyGuides(payload: Record<string, unknown>): MyWildlifeG
     };
 }
 
-/** (Kept in the process, `public-read-cache.ts`: a crawl of the species and location pages costs a read per window.) */
-function publicRpc<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
-    return cachedPublicRead(`guides:${name}:${JSON.stringify(body)}`, publicReadTtlMs(revalidate), () => publicRpcNow<T>(name, body, revalidate, tags));
+/**
+ * A public read, kept in the process (`public-read-cache.ts`: a crawl of the species and location pages costs a read
+ * per window). "Not there" is an answer and is kept as one; only a read that failed leaves the last good answer.
+ */
+function publicRpc<T>(name: string, args: Record<string, unknown>, revalidate: number, tags: string[]): Promise<SupabaseRead<T>> {
+    return cachedPublicRead(
+        `guides:${name}:${JSON.stringify(args)}`,
+        publicReadTtlMs(revalidate),
+        () => readSupabaseRpc<T>(name, args, {next: {revalidate, tags}}),
+        (read) => !read.ok && read.gap === "failed"
+    );
 }
 
-async function publicRpcNow<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    if (!url || !key) return null;
-    try {
-        const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
-            method: "POST",
-            headers: getSupabaseHeaders(key, {"Content-Type": "application/json", Accept: "application/json"}),
-            body: JSON.stringify(body),
-            next: {revalidate, tags}
-        });
-        if (!response.ok) return null;
-        return await response.json() as T;
-    } catch {
-        return null;
-    }
+/** The rows of a list read; a read with no answer is no rows, and has said so in the log. */
+function rowsOf<T>(read: SupabaseRead<T[]>): T[] {
+    return read.ok && Array.isArray(read.value) ? read.value : [];
+}
+
+/** The guide a read came back with, or null when the database says there is no such public guide. A failed read throws: "gone" would put a 404 in the guide's place. */
+function guideOf(read: SupabaseRead<GuideDetail | null>): GuideDetail | null {
+    if (!read.ok && read.gap === "failed") throw new Error("The guide could not be read.");
+    return read.ok && read.value && typeof read.value === "object" && "id" in read.value ? read.value : null;
 }
 
 /**
@@ -103,8 +104,7 @@ export async function getPublicWildlifeGuides(query: PublicGuideQuery = {}): Pro
         p_limit: Math.min(Math.max(query.limit ?? 50, 1), 50)
     };
     const tags = ["public-wildlife-guides", ...(query.userId ? [`public-wildlife-guides-${query.userId}`] : [])];
-    const value = await publicRpc<unknown>("get_public_wildlife_guides", body, query.revalidate ?? 300, tags);
-    return Array.isArray(value) ? value as GuideCard[] : [];
+    return rowsOf(await publicRpc<GuideCard[]>("get_public_wildlife_guides", body, query.revalidate ?? 300, tags));
 }
 
 /**
@@ -112,13 +112,13 @@ export async function getPublicWildlifeGuides(query: PublicGuideQuery = {}): Pro
  * countries. Cached for a day, like the animal pages that show it.
  */
 export async function getPublicSpeciesSightings(speciesProfileId: string): Promise<SpeciesSightings | null> {
-    const value = await publicRpc<SpeciesSightings>(
+    const read = await publicRpc<SpeciesSightings>(
         "get_public_species_sightings",
         {p_species_profile_id: speciesProfileId, p_limit: 8},
         86400,
         ["species-sightings"]
     );
-    return value && Array.isArray(value.places) ? value : null;
+    return read.ok && Array.isArray(read.value?.places) ? read.value : null;
 }
 
 /** Public guides for a location page: by country, or near the place's centre. */
@@ -130,18 +130,10 @@ export function getPublicWildlifeGuidesForLocation(query: GuideLocationQuery) {
 
 /** Every public guide, paged by publish date (sitemap and index page). */
 export async function getAllPublicWildlifeGuides(maxPages = 40): Promise<GuideCard[]> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    if (!url || !key) return [];
     const guides: GuideCard[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < maxPages; page += 1) {
-        const rows: GuideCard[] = await publicRpc<unknown>(
-            "get_public_wildlife_guides",
-            {p_cursor: cursor, p_limit: 50},
-            300,
-            ["public-wildlife-guides"]
-        ).then((value) => (Array.isArray(value) ? value as GuideCard[] : []));
+        const rows: GuideCard[] = rowsOf(await publicRpc<GuideCard[]>("get_public_wildlife_guides", {p_cursor: cursor, p_limit: 50}, 300, ["public-wildlife-guides"]));
         guides.push(...rows);
         const next: string | undefined = rows[rows.length - 1]?.publishedAt;
         if (rows.length < 50 || !next || next === cursor) break;
@@ -150,9 +142,14 @@ export async function getAllPublicWildlifeGuides(maxPages = 40): Promise<GuideCa
     return Array.from(new Map(guides.map((guide) => [guide.id, guide])).values());
 }
 
+/** One public guide, at most a few minutes old; null once its author or a moderator has taken it down. Throws when it cannot be read. */
 export async function getPublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
-    const value = await publicRpc<unknown>("get_public_wildlife_guide", {p_listing_id: listingId}, 300, [`public-wildlife-guide-${listingId}`]);
-    return value && typeof value === "object" && !Array.isArray(value) && "id" in value ? value as GuideDetail : null;
+    return guideOf(await publicRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, 300, [`public-wildlife-guide-${listingId}`]));
+}
+
+/** The same guide as the database has it this moment, never a kept copy: what a buyer is about to pay for. */
+export async function getLivePublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
+    return guideOf(await readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, {cache: "no-store"}));
 }
 
 export async function getMyWildlifeGuides(): Promise<MyWildlifeGuides | null> {

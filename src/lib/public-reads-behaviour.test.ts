@@ -19,8 +19,10 @@ let viewer = "ana";
 shim("next/headers", {cookies: () => ({getAll: () => [{name: "who", value: viewer}], set() {}})});
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://database.invalid";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-key";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_ANON_KEY;
+Object.assign(process.env, {PADDLE_ENVIRONMENT: "production", PADDLE_API_KEY: "pdl_live_test", PADDLE_WEBHOOK_SECRET: "pdl_ntfset_test", NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: "live_test"});
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -40,6 +42,9 @@ const db = {
     sightings: {} as Record<string, {sightingCount: number; places: unknown[]; monthCounts: number[]}>,
     log: [] as LogRow[],
     feed: [] as Array<{capture_id: string; feed_activity_at: string}>,
+    /** Card purchases by the buyer page's key, and what each payment page was made for. */
+    purchases: {} as Record<string, {id: string; status: string; buyer_email: string; charge_amount_minor: number; paddle_transaction_id: string | null}>,
+    payments: [] as number[],
     down: new Set<string>(),
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
@@ -100,6 +105,14 @@ function answer(call: Call): Response {
             const from = query.get("feed_activity_at")?.replace(/^gte\./, "");
             return json([...db.feed].sort((a, b) => b.feed_activity_at.localeCompare(a.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000)));
         }
+        case "create_wildlife_guide_web_purchase":
+            return json(db.purchases[String(args.p_idempotency_key)] ??= {id: uuid(900), status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
+        case "transactions":
+            db.payments.push(Number((args.items as Array<{price: {unit_price: {amount: string}}}>)[0].price.unit_price.amount));
+            return json({data: {id: `txn_${db.payments.length}`}});
+        case "guide_purchases":
+            for (const row of Object.values(db.purchases)) Object.assign(row, args);
+            return new Response(null, {status: 204});
         case "get_my_wildlife_guide":
             return json({id: args.p_listing_id, title: `${viewer}'s draft`});
         default:
@@ -142,7 +155,7 @@ beforeEach(() => {
     warnings.length = 0;
     onCall = () => undefined;
     viewer = "ana";
-    Object.assign(db, {guides: [], aliases: {}, sightings: {}, log: [], feed: []});
+    Object.assign(db, {guides: [], aliases: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: []});
     db.down.clear();
     db.absent.add("voyage_population_events_v1").add("get_public_species_sightings_all");
 });
@@ -177,6 +190,72 @@ test("a signed-in person's own guide is read for them every time, never kept for
     assert.equal((await guides.getMyWildlifeGuide(uuid(1)))?.title, "ana's draft");
     viewer = "ben";
     assert.equal((await guides.getMyWildlifeGuide(uuid(1)))?.title, "ben's draft");
+});
+
+test("a guide taken down is gone at its next refresh; one that could not be read is not", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    const read = async () => {
+        await guides.getPublicWildlifeGuide(uuid(1)).catch(() => undefined);
+        await settle();
+        return guides.getPublicWildlifeGuide(uuid(1));
+    };
+    assert.equal((await read())?.title, "Guide 1");
+    // The database cannot answer, for longer than the copy is meant to live: the guide stays up.
+    db.down.add("get_public_wildlife_guide");
+    now += 2 * DAY;
+    assert.equal((await read())?.title, "Guide 1");
+    // It answers again, and the author has taken the guide down.
+    db.down.clear();
+    db.guides = [];
+    now += 6 * MINUTE;
+    assert.equal(await read(), null);
+});
+
+test("a guide never read yet that cannot be read is an error, not a guide that does not exist", async () => {
+    db.down.add("get_public_wildlife_guide");
+    await assert.rejects(guides.getPublicWildlifeGuide(uuid(1)));
+    assert.ok(warnings.some((line) => line.includes("get_public_wildlife_guide") && line.includes("statement timeout")), "and the log says why");
+});
+
+type Checkout = {ok: boolean; code?: string; error?: string; transactionId?: string; chargeLabel?: string; price?: {amountMinor: number}};
+async function pay(key: string, shownAmountMinor?: number): Promise<Checkout & {status: number}> {
+    const {POST} = require("@/app/api/wildlife-guides/[id]/checkout/route") as typeof import("@/app/api/wildlife-guides/[id]/checkout/route");
+    const body = JSON.stringify({email: "ana@example.com", idempotencyKey: `key-${key}`, buyerTermsVersion: "1", shownAmountMinor});
+    const response = await POST(new Request("https://x.test/checkout", {method: "POST", body}), {params: {id: uuid(1)}});
+    return {status: response.status, ...await response.json() as Checkout};
+}
+
+test("a card buyer pays the price the guide has now, and only if it is the one they were shown", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 900})];
+    await guides.getPublicWildlifeGuide(uuid(1));
+    db.guides[0].amountMinor = 1500;
+    // The page (kept from before the change) still says 9 dollars: nothing is charged, and the reply says what it costs.
+    const old = await pay("page-one", 900);
+    assert.deepEqual([old.status, old.code, old.price?.amountMinor, db.payments.length], [409, "price_changed", 1500, 0]);
+    assert.match(old.error ?? "", /\$15/);
+    const agreed = await pay("page-two", 1500);
+    assert.deepEqual([agreed.ok, agreed.transactionId, db.payments], [true, "txn_1", [1500]]);
+    // A page that cannot say what it showed is asked to reload.
+    assert.deepEqual([(await pay("old-page")).code, db.payments.length], ["price_changed", 1]);
+});
+
+test("a payment page opened at an old price is not opened again at that price; a retry at the same price is", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 900})];
+    assert.equal((await pay("same-key", 900)).transactionId, "txn_1");
+    assert.equal((await pay("same-key", 900)).transactionId, "txn_1", "the retry reopens the same payment");
+    db.guides[0].amountMinor = 1500;
+    const reopened = await pay("same-key", 1500);
+    assert.deepEqual([reopened.status, reopened.code, db.payments], [409, "checkout_closed", [900]]);
+});
+
+test("a checkout that cannot read the guide charges nothing and says to try again", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    await guides.getPublicWildlifeGuide(uuid(1));
+    db.down.add("get_public_wildlife_guide");
+    assert.deepEqual([(await pay("down", 900)).status, db.payments.length], [503, 0]);
+    db.down.clear();
+    db.guides = [];
+    assert.deepEqual([(await pay("gone", 900)).code, db.payments.length], ["not_for_sale", 0]);
 });
 
 // MARK: Sightings

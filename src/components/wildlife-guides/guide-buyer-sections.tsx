@@ -51,6 +51,8 @@ type CheckoutReply = {
     /** Our purchase row's id: GA4's `transaction_id`. */
     purchaseId?: string;
     customerEmail?: string;
+    /** With code `price_changed`: the guide's price now, which this page did not show. */
+    price?: Pick<GuideDetail, "amountMinor" | "currencyCode" | "creditsPrice">;
 };
 
 /** GA4 `begin_checkout` / `purchase` for a Wildlife Guide: one item, in the guide's own price (USD cards only). */
@@ -483,11 +485,14 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                 body: JSON.stringify({
                     email: viewer ? undefined : buyerEmail,
                     idempotencyKey: cardKeys.current.get(keyFor),
-                    buyerTermsVersion: guide.buyerTermsVersion
+                    buyerTermsVersion: guide.buyerTermsVersion,
+                    // What the button said: the server charges this or nothing.
+                    shownAmountMinor: guide.amountMinor
                 })
             });
             const payload = await response.json().catch(() => ({})) as CheckoutReply;
-            if (payload.code === "checkout_closed") cardKeys.current.delete(keyFor);
+            if (payload.code === "checkout_closed" || payload.code === "price_changed") cardKeys.current.delete(keyFor);
+            if (payload.price) onChange({...guide, ...payload.price});
             if (!response.ok || !payload.ok) throw new Error(payload.error || words.cardFailed);
             if (payload.alreadyBought || payload.alreadyPaid) {
                 if (viewer) await unlockAfterPayment();
