@@ -21,7 +21,6 @@ const input = {
     pageUrl: "https://animaldex.app/animals/peregrine-falcon",
     speciesName: "Peregrine Falcon",
     speciesSummary: "The fastest animal on Earth.",
-    fallbackThumbnailUrl: "https://animaldex.app/art.webp",
     fallbackUploadDate: "2026-09-01T00:00:00.000Z",
     publisherLogoUrl: "https://animaldex.app/images/logo.webp"
 };
@@ -60,18 +59,22 @@ test("builds one VideoObject per video with unique anchored @id and ISO duration
     assert.deepEqual(story.thumbnailUrl, ["https://cdn.example/still.webp"]);
 });
 
+test("no VideoObject without a picture from the video", () => {
+    assert.deepEqual(buildSpeciesVideoSchemas({storyVideo: video({}), hook: null, trialScenes: [], stills: []}, input), []);
+});
+
 test("falls back to species summary and omits duration when unknown", () => {
     const storyMedia: SpeciesStoryMedia = {
         storyVideo: null,
         hook: video({kind: "hook", hook: null, script: null, duration_seconds: null}),
         trialScenes: [],
-        stills: []
+        stills: [video({kind: "still", media_type: "image", stable_url: "https://cdn.example/still.webp"})]
     };
     const [hook] = buildSpeciesVideoSchemas(storyMedia, input);
     assert.equal(hook.name, "Peregrine Falcon in motion");
     assert.equal(hook.description, "The fastest animal on Earth.");
     assert.equal("duration" in hook, false);
-    assert.deepEqual(hook.thumbnailUrl, ["https://animaldex.app/art.webp"]);
+    assert.deepEqual(hook.thumbnailUrl, ["https://cdn.example/still.webp"]);
 });
 
 test("collectSpeciesVideoUrls returns only playable video urls", () => {

@@ -30,6 +30,7 @@ import {
     getRelatedRankings,
     RANKING_CANONICAL_BASE_PATH
 } from "@/data/rankings";
+import {getSourcedRanking, sourcedLanguage, sourcedRankCopy} from "@/data/sourced-rankings";
 import {getSpeciesBySlug, speciesEntries, SpeciesEntry} from "@/data/species";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
 import {commonNameInSentence} from "@/lib/animal-dream-reading";
@@ -85,6 +86,11 @@ function getMovementDomain(entry: SpeciesEntry, labels: {air: string; water: str
     }
 
     return labels.land;
+}
+
+/** A sourced row reads in the page's language and shows how sure it is and where it comes from. */
+function sourcedRowItem(copy: ReturnType<typeof sourcedRankCopy>) {
+    return {primaryMetric: copy.metric, shortReason: copy.reason, status: copy.status, sources: copy.sources};
 }
 
 /** "100 Fastest Animals in the World" → "fastest animals" (for appended headings). */
@@ -169,6 +175,14 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         land: t("domainLand"),
         mixed: t("domainMixed")
     };
+    // Ranks 11 to 100 with a source each, once they are published: their one sentence replaces the copy about the stat fill.
+    const sourcedRanking = getSourcedRanking(ranking.slug);
+    const language = sourcedLanguage(locale);
+    const introduction = sourcedRanking ? ranking.introduction.slice(0, 1) : ranking.introduction;
+    const methodology = sourcedRanking ? [...ranking.methodology.slice(0, -1), sourcedRanking.method[language]] : ranking.methodology;
+    const rankingFactors = sourcedRanking
+        ? [...(ranking.rankingFactors || []).slice(0, -1), sourcedRanking.factor[language]]
+        : ranking.rankingFactors;
     const tableItems = entries.map((entry) => ({
         rank: entry.rank,
         tier: entry.tier,
@@ -177,7 +191,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         iconSrc: buildSpeciesArtworkSrc(entry.species.slug, null),
         primaryMetric: entry.primaryMetric,
         shortReason: entry.shortReason,
-        domain: getMovementDomain(entry.species, domainLabels)
+        domain: getMovementDomain(entry.species, domainLabels),
+        ...(entry.sourced ? sourcedRowItem(sourcedRankCopy(entry.sourced, language)) : {})
     }));
     // The list's own matchups; a list with none offers its #1 animal's.
     const ownMatchups = (ranking.relatedChallengeSlugs || []).map((challengeSlug) => getChallenge(challengeSlug))
@@ -340,8 +355,8 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
         : [articleSchema, itemListSchema, breadcrumbSchema];
     const readingMinutes = estimateReadingMinutes(entries.length, [
         ranking.quickAnswer,
-        ...ranking.introduction,
-        ...ranking.methodology,
+        ...introduction,
+        ...methodology,
         ...ranking.breakdown,
         ...(ranking.faq || []).flatMap((item) => [item.question, item.answer])
     ]);
@@ -420,9 +435,9 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
                 </div>
             ) : null}
 
-            {ranking.introduction.length > 0 ? (
+            {introduction.length > 0 ? (
                 <section className="max-w-4xl">
-                    {ranking.introduction.map((paragraph) => (
+                    {introduction.map((paragraph) => (
                         <p key={paragraph} className="mt-4 text-base leading-7 text-ink-200 first:mt-0 md:text-lg">
                             {paragraph}
                         </p>
@@ -475,9 +490,9 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
             <RankingMethodology
                 title={t("methodologyTitle")}
                 description={t("methodologyDescription")}
-                items={ranking.methodology}
+                items={methodology}
                 factorsTitle={t("rankingFactorsTitle")}
-                factors={ranking.rankingFactors}
+                factors={rankingFactors}
             />
 
             <section className="rounded-lg border border-line-300 bg-surface-900/75 p-5 md:p-6">
