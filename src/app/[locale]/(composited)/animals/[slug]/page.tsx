@@ -706,7 +706,6 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         pageUrl,
         speciesName: entry.name,
         speciesSummary: entry.analysis.summary,
-        fallbackThumbnailUrl: ogCardImageUrl("species", entry.slug),
         fallbackUploadDate: entry.publishedAt,
         publisherLogoUrl: getAbsoluteAssetUrl("/images/logo.webp")
     });
