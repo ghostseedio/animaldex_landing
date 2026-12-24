@@ -408,6 +408,8 @@ function BuyState({guide, viewer, locale, onChange, words}: {
     // Agreeing to the Buyer Terms (and to access straight away) comes before either way to pay.
     const [agreed, setAgreed] = useState(false);
     const creditsKey = useRef(newKey());
+    // "Buy this guide for 42 Credits?" is asked about one price. A new one, whichever way it came, is a choice of its own: back to the button.
+    useEffect(() => setConfirmCredits(false), [guide.creditsPrice]);
     // One card checkout per page and email: a retried tap reopens the same Paddle transaction.
     const cardKeys = useRef(new Map<string, string>());
     const dollars = formatGuidePrice(guide.amountMinor, guide.currencyCode, locale);
@@ -445,7 +447,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                 body: JSON.stringify({
                     idempotencyKey: creditsKey.current,
                     buyerTermsVersion: guide.buyerTermsVersion,
-                    // What the button said: the server charges this or nothing.
+                    // What the button said: if it is not the price any more, nothing is charged.
                     shownCreditsPrice: guide.creditsPrice
                 })
             });
@@ -455,11 +457,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                 setConfirmCredits(false);
                 return;
             }
-            if (payload.price) {
-                // Back to the button, which now says the new price: buying at it is a choice of its own.
-                onChange({...guide, ...payload.price});
-                setConfirmCredits(false);
-            }
+            if (payload.price) onChange({...guide, ...payload.price});
             if (!response.ok || !payload.guide) throw new Error(payload.error || words.buyFailed);
             creditsKey.current = newKey();
             setConfirmCredits(false);

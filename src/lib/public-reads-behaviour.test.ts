@@ -61,8 +61,9 @@ const db = {
     payments: [] as number[],
     /** What Paddle says of a payment, where it is not still open. */
     paddle: {} as Record<string, string>,
-    /** The guides that the person signed in has bought, and the Credits each cost them. */
+    /** The guides that the person signed in has bought, and the Credits each cost them. `status`: what became of the purchases. */
     bought: {} as Record<string, number>,
+    status: "paid",
     down: new Set<string>(),
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
@@ -110,7 +111,7 @@ function answer(call: Call): Response {
         case "get_public_wildlife_guide": {
             const guide = db.guides.find((row) => row.id === args.p_listing_id);
             // (Only someone signed in is told what they bought.)
-            const mine = asAna(call) && String(args.p_listing_id) in db.bought ? {purchase: {status: "paid"}} : {};
+            const mine = asAna(call) && String(args.p_listing_id) in db.bought ? {purchase: {status: db.status}} : {};
             return json(guide ? {...cardOf(guide), ...mine, species: guide.species.map((speciesProfileId) => ({speciesProfileId}))} : null);
         }
         case "species_profiles": {
@@ -141,8 +142,10 @@ function answer(call: Call): Response {
             const guide = db.guides.find((row) => row.id === args.p_listing_id);
             if (!asAna(call)) return json({code: "42501", message: "auth_required"}, 403);
             if (!guide && !(String(args.p_listing_id) in db.bought)) return json({code: "P0002", message: "guide_not_for_sale"}, 400);
+            if (db.status === "refunded") delete db.bought[String(args.p_listing_id)];
             db.bought[String(args.p_listing_id)] ??= guide!.creditsPrice!;
-            return json({...(guide && cardOf(guide)), purchase: {status: "paid"}});
+            db.status = "paid";
+            return json({...(guide && cardOf(guide)), purchase: {status: db.status}});
         }
         case "create_wildlife_guide_web_purchase":
             return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), listing_id: args.p_listing_id, status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
@@ -218,7 +221,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}, status: "paid"});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -541,29 +544,33 @@ test("a checkout that cannot read the guide charges nothing and says to try agai
     assert.deepEqual([(await pay("gone", 900)).code, db.payments.length], ["not_for_sale", 0]);
 });
 
-type Bought = {guide?: {purchase?: unknown}; code?: string; error?: string; price?: Args};
+type Bought = {guide?: {purchase?: unknown}; code?: string; error?: string; price?: Args; kept: string | null};
 async function spend(shownCreditsPrice?: unknown): Promise<Bought & {status: number}> {
     const {POST} = require("@/app/api/app/wildlife-guides/[id]/purchase/route") as typeof import("@/app/api/app/wildlife-guides/[id]/purchase/route");
     const body = JSON.stringify({idempotencyKey: "credits-key", buyerTermsVersion: "1", shownCreditsPrice});
     const response = await POST(new Request("https://x.test/purchase", {method: "POST", body}), {params: {id: uuid(1)}});
-    return {status: response.status, ...await response.json() as Bought};
+    return {...await response.json() as Bought, status: response.status, kept: response.headers.get("cache-control")};
 }
 
 test("a buyer with Credits pays the price the guide has now, and only if it is the one they were shown", async () => {
     signedIn = true;
     db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 1500, creditsPrice: 60})];
-    // The page says 42 Credits, or 80, or cannot say: nothing is charged, and the reply says what it costs now.
-    for (const shown of [42, 80, undefined, null, "60"]) {
+    // The page says 42 Credits, or 61, or cannot say: nothing is charged, and the reply says what it costs now.
+    for (const shown of [42, 59, 61, undefined, null, "60"]) {
         const old = await spend(shown);
-        assert.deepEqual([old.status, old.code, old.price, db.bought], [409, "price_changed", {amountMinor: 1500, currencyCode: "USD", creditsPrice: 60}, {}], String(shown));
+        assert.deepEqual([old.status, old.code, old.price, db.bought, old.kept], [409, "price_changed", {amountMinor: 1500, currencyCode: "USD", creditsPrice: 60}, {}, "private, no-store"], String(shown));
         assert.match(old.error ?? "", typeof shown === "number" ? /now costs 60 Credits\. Nothing was charged/ : /Reload the page/);
     }
     assert.ok(asked("get_public_wildlife_guide").every(asAna), "asked as the buyer, never from what other visitors were shown");
     const agreed = await spend(60);
     assert.deepEqual([agreed.status, Boolean(agreed.guide?.purchase), db.bought], [200, true, {[uuid(1)]: 60}]);
-    // The reply got lost, and the author has changed the price since: it is theirs, and costs nothing more.
+    // The reply got lost, and the author has changed the price since: it is theirs, and costs nothing more (also once the author is paid out).
     db.guides[0].creditsPrice = 90;
-    assert.deepEqual([(await spend(60)).status, db.bought], [200, {[uuid(1)]: 60}]);
+    for (db.status of ["paid", "released"]) assert.deepEqual([(await spend(60)).status, db.bought], [200, {[uuid(1)]: 60}], db.status);
+    // Refunded, it is not theirs any more: buying it again is a purchase like any other.
+    db.status = "refunded";
+    assert.deepEqual([(await spend(60)).code, db.bought], ["price_changed", {[uuid(1)]: 60}]);
+    assert.deepEqual([(await spend(90)).status, db.bought], [200, {[uuid(1)]: 90}]);
     // No price on either side is not an agreement.
     db.bought = {};
     db.guides[0].creditsPrice = undefined;
