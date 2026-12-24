@@ -15,6 +15,10 @@
  * is cancelled and fails, so the room fails closed (a start is refused `store`; a heartbeat is skipped). There is no
  * memory fallback: without `ARK_CONTROL_DATABASE_URL` the server does not start (server.mts).
  *
+ * Connections that have gone silent are replaced (`STALE_CALLS`, `STALE_MS`): on 2026-12-24 the database restarted behind
+ * the pooler, the four old connections stayed open and answered nothing, and every call timed out for 28 minutes. The
+ * rooms and their live sessions stay. A store that is still silent after `STORE_GIVE_UP_MS` ends the process (server.mts).
+ *
  * The connection string carries the role's password: it is read from the environment once and never logged.
  */
 
@@ -30,6 +34,12 @@ import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** A call with no answer by then is cancelled (above the role's 8 s statement timeout, so the server's answer comes first). */
 export const CALL_TIMEOUT_MS = 10_000;
+/** This many calls in a row with no answer: every connection is dropped and new ones are opened ... */
+export const STALE_CALLS = 3;
+/** ... and so does one call with no answer when nothing has been answered for this long. */
+export const STALE_MS = 30_000;
+/** A store silent for this long ends the process, and Docker starts it again. */
+export const STORE_GIVE_UP_MS = 3 * 60_000;
 
 /** A jsonb parameter: sent as the value itself (a JSON string would be encoded again and arrive as a jsonb string). */
 export class Json {
@@ -58,6 +68,10 @@ export type PgStoreOptions = {
      * is required but unverified. */
     tls?: boolean;
     ca?: string;
+    log?: (line: string) => void;
+    now?: () => number;
+    /** Overrides `CALL_TIMEOUT_MS` (tests). */
+    callTimeoutMs?: number;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -66,35 +80,98 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** The `postgres` client as a `Query`, for the pooler (no named statements, no type lookups, quiet notices). */
+/**
+ * Give a call up: the client takes it off its queue, or asks the server to stop it over a connection of its own. It drops
+ * that request's promise (3.4.9), and a refused one (the pooler gone) would end this process: so it is asked here.
+ */
+function cancelCall(pending: unknown): void {
+    const call = pending as {canceller: ((call: unknown) => Promise<void>) | null};
+    const cancel = call.canceller;
+    call.canceller = null;
+    void cancel?.(call)?.catch(() => undefined);
+}
+
+/**
+ * The `postgres` client as a `Query`, for the pooler (no named statements, no type lookups, quiet notices). The client
+ * behind it is replaced when it falls silent; whoever holds this `Query` never notices.
+ */
 export function pgQuery(o: PgStoreOptions): {query: Query; close: () => Promise<void>} {
-    const sql = postgres(o.url, {
-        max: o.max ?? 4,
-        prepare: false,
-        fetch_types: false,
-        idle_timeout: 60,
-        connect_timeout: 5,
-        max_lifetime: 30 * 60,
-        ssl: o.tls === false ? false : o.ca ? {ca: o.ca, rejectUnauthorized: true} : "require",
-        onnotice: () => undefined,
-        connection: {application_name: "ark-control"}
-    });
-    const query: Query = (text, params) => {
+    const now = o.now ?? Date.now;
+    const callTimeoutMs = o.callTimeoutMs ?? CALL_TIMEOUT_MS;
+    const open = () =>
+        postgres(o.url, {
+            max: o.max ?? 4,
+            prepare: false,
+            fetch_types: false,
+            idle_timeout: 60,
+            connect_timeout: 5,
+            max_lifetime: 30 * 60,
+            ssl: o.tls === false ? false : o.ca ? {ca: o.ca, rejectUnauthorized: true} : "require",
+            onnotice: () => undefined,
+            connection: {application_name: "ark-control"}
+        });
+    let sql = open();
+    /** Calls in a row without an answer, when these connections were opened, and when the store last answered. */
+    let unanswered = 0;
+    let openedAt = now();
+    let answeredAt = openedAt;
+
+    /**
+     * A call had no answer. Cancelling it does not free its connection: the client waits on it for good, and once every
+     * connection waits, nothing gets through. So all of them go, with whatever is still waiting on them.
+     */
+    const noAnswer = (on: typeof sql) => {
+        // (A call of the connections already dropped says nothing about the new ones.)
+        if (on !== sql) return;
+        unanswered++;
+        if (unanswered < STALE_CALLS && now() - Math.max(answeredAt, openedAt) < STALE_MS) return;
+        o.log?.(`store: no answer to ${unanswered} call(s) in a row, the last answer ${Math.round((now() - answeredAt) / 1000)} s ago: dropping every connection and opening new ones`);
+        sql = open();
+        unanswered = 0;
+        openedAt = now();
+        void on.end({timeout: 0}).catch(() => undefined);
+    };
+
+    const query: Query = async (text, params) => {
+        const on = sql;
         // (The client serializes a jsonb parameter itself, from the statement's described type: hand it the value.)
-        const args = pgArgs(params, (value) => sql.json(value as never));
-        const pending = sql.unsafe(text, args as never[]);
+        const args = pgArgs(params, (value) => on.json(value as never));
+        const pending = on.unsafe(text, args as never[]);
         let timer: ReturnType<typeof setTimeout> | null = null;
         const timeout = new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
-                pending.cancel();
+                cancelCall(pending);
                 reject(new Error("store call timed out"));
-            }, CALL_TIMEOUT_MS);
+            }, callTimeoutMs);
         });
-        return Promise.race([pending.then((rows) => rows as unknown as Array<Record<string, unknown>>), timeout]).finally(() => {
+        const answered = () => {
+            if (on !== sql) return;
+            unanswered = 0;
+            answeredAt = now();
+        };
+        try {
+            const rows = await Promise.race([pending.then((r) => r as unknown as Array<Record<string, unknown>>), timeout]);
+            answered();
+            return rows;
+        } catch (error) {
+            // (The database's own refusal is an answer. A FATAL one is the pooler giving up on the connection.)
+            if (error instanceof postgres.PostgresError && error.severity === "ERROR") answered();
+            else noAnswer(on);
+            throw error;
+        } finally {
             if (timer) clearTimeout(timer);
-        });
+        }
     };
     return {query, close: () => sql.end({timeout: 5})};
+}
+
+/** The store's probes, one at a time: true once it has answered none for `STORE_GIVE_UP_MS`. */
+export function storeSilence(limitMs: number = STORE_GIVE_UP_MS): (ok: boolean, now: number) => boolean {
+    let since: number | null = null;
+    return (ok, now) => {
+        since = ok ? null : since ?? now;
+        return since !== null && now - since >= limitMs;
+    };
 }
 
 /** Read M1's start answer into the room's shape; anything else is a store failure (the room refuses `store`). */
