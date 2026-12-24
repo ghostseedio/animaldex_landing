@@ -5,7 +5,7 @@ import {useAnimalPower} from "@/components/animal-detail/animal-powers/use-anima
 import {useSpeciesUnlock} from "@/components/animal-detail/animal-trials/use-species-unlock";
 import {chatCaptureIdFor, useCompanionCards, useCompanions} from "@/components/companions/use-companions";
 import {askAboutAnimal} from "@/lib/ask-animaldex/events";
-import {bondPowerLine, companionRowHref, fillWords, type CompanionWords} from "@/lib/companion-bond";
+import {bondPowerLine, companionRowHref, fillWords, type SpeciesOwnershipWords} from "@/lib/companion-bond";
 
 const NEON = "#A7F432";
 
@@ -32,7 +32,7 @@ export default function SpeciesPowerOwnership({
 }: {
     speciesProfileId: string | null | undefined;
     animalName: string;
-    words: CompanionWords;
+    words: SpeciesOwnershipWords;
     labels: {
         /** "Capture a {animal}, and it's yours when you finish one step it gives you." */
         visitor: string;

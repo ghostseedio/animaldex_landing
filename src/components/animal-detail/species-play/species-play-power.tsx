@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import {TrialRows} from "@/components/companions/step-views";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import type {AnimalTrial} from "@/lib/animal-trials";
-import type {CompanionWords} from "@/lib/companion-bond";
+import type {TrialWords} from "@/lib/companion-bond";
 
 /**
  * The species page's Play tab (3.2, docs/your-step/SPEC.md section 5):
@@ -23,7 +23,7 @@ export default function SpeciesPlayPower({
 }: {
     speciesProfileId: string | null | undefined;
     animalName: string;
-    words: CompanionWords;
+    words: TrialWords;
 }) {
     const [trials, setTrials] = useState<AnimalTrial[]>([]);
     const captionLanguage = useTrialMotionCaptionLanguage();
