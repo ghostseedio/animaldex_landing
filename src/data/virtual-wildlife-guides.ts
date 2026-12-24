@@ -81,6 +81,8 @@ function publicRpc<T>(name: string, args: Record<string, unknown>, revalidate: n
 
 /** Seconds. The animal pages are made again once a day, and no read of theirs makes them again sooner. */
 const DAY_S = 86_400;
+/** Seconds. Guide pages are drawn for every visitor, from an answer the process keeps this long. */
+const GUIDE_S = 300;
 
 /**
  * Making a release's pages, not serving them. A build makes every animal's page, so it asks once for all animals; a
@@ -90,7 +92,11 @@ const isBuild = isSeoSsgRemoteForbidden;
 
 const unreadable = (what: string) => new Error(`${what} could not be read.`);
 
-/** The rows of a list read. A read that failed throws, so that Next keeps the page it has with the guides on it; a build has no page to keep and goes on without. */
+/**
+ * The rows of a list read. A read that failed throws: an animal's page is then kept as it is, guides and all, and a page
+ * drawn for each visitor says that something went wrong, not that there are no guides. A build has no page to keep and
+ * goes on without.
+ */
 function rowsOf<T>(read: SupabaseRead<T[]>): T[] {
     if (readFailed(read) && !isBuild()) throw unreadable("The guides");
     return read.ok && Array.isArray(read.value) ? read.value : [];
@@ -107,11 +113,13 @@ const GUIDE_PAGES = 40;
 
 /** Every public guide, newest first, and why the list stops short if it does. */
 async function listPublicGuides(revalidate: number): Promise<{guides: GuideCard[]; gap: SupabaseReadGap | null}> {
+    // (On a server a visitor may be waiting for it: one try.)
+    const tries = isBuild() ? 3 : 1;
     const guides = new Map<string, GuideCard>();
     let cursor: string | null = null;
     for (let page = 0; page < GUIDE_PAGES; page += 1) {
         const args: Record<string, unknown> = {p_cursor: cursor, p_limit: GUIDES_A_PAGE};
-        const read = await retryRead(() => readSupabaseRpc<GuideCard[]>("get_public_wildlife_guides", args, {next: {revalidate, tags: ["public-wildlife-guides"]}}));
+        const read = await retryRead(() => readSupabaseRpc<GuideCard[]>("get_public_wildlife_guides", args, {next: {revalidate, tags: ["public-wildlife-guides"]}}), tries);
         if (!read.ok) return {guides: Array.from(guides.values()), gap: read.gap};
         const rows = rowsOf(read);
         const known = guides.size;
@@ -233,20 +241,16 @@ export function getPublicWildlifeGuidesForLocation(query: GuideLocationQuery) {
         : {near: {lat: query.lat, lng: query.lng, radiusM: query.radiusM}, limit: 50});
 }
 
-// The guide pages' own two reads are kept by Next and not by the process as well: making the read is what tells Next to
-// make the page again in five minutes. (Answered by the process, a page was kept for its route's whole day, and a guide
-// taken down stayed up at its address for as long.)
-
 /** Every public guide (sitemap and index page), newest first. Throws when any could not be read: a shorter list would take guides off both. */
 export async function getAllPublicWildlifeGuides(): Promise<GuideCard[]> {
-    const {guides, gap} = await listPublicGuides(300);
+    const {guides, gap} = await cachedPublicRead("guides:all", publicReadTtlMs(GUIDE_S), () => listPublicGuides(GUIDE_S), (list) => list.gap === "failed");
     if (gap === "failed") throw unreadable("The guides");
     return guides;
 }
 
 /** One public guide, at most a few minutes old; null once its author or a moderator has taken it down. Throws when it cannot be read. */
 export async function getPublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
-    return guideOf(await readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, {next: {revalidate: 300, tags: [`public-wildlife-guide-${listingId}`]}}));
+    return guideOf(await publicRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, GUIDE_S, [`public-wildlife-guide-${listingId}`]));
 }
 
 /** The same guide as the database has it this moment, never a kept copy: what a buyer is about to pay for. */

@@ -55,8 +55,10 @@ const db = {
     log: [] as LogRow[],
     feed: [] as Array<{capture_id: string; feed_activity_at: string; media_assets?: unknown}>,
     /** Card purchases by the buyer page's key, and what each payment page was made for. */
-    purchases: {} as Record<string, {id: string; status: string; buyer_email: string; charge_amount_minor: number; paddle_transaction_id: string | null}>,
+    purchases: {} as Record<string, {id: string; listing_id: unknown; status: string; buyer_email: string; charge_amount_minor: number; paddle_transaction_id: string | null}>,
     payments: [] as number[],
+    /** What Paddle says of a payment, where it is not still open. */
+    paddle: {} as Record<string, string>,
     down: new Set<string>(),
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
@@ -91,6 +93,7 @@ function answer(call: Call): Response {
     const {name, args, query} = call;
     if (db.absent.has(name)) return json({code: "PGRST202", message: `Could not find the function public.${name} in the schema cache`}, 404);
     if (db.down.has(name)) return timedOut();
+    if (name.startsWith("txn_")) return json({data: {id: name, status: db.paddle[name] ?? "ready"}});
     switch (name) {
         case "get_public_wildlife_guides":
             return json(newestFirst()
@@ -129,13 +132,13 @@ function answer(call: Call): Response {
                 .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
         }
         case "create_wildlife_guide_web_purchase":
-            return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
+            return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), listing_id: args.p_listing_id, status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
         case "transactions":
             db.payments.push(Number((args.items as Array<{price: {unit_price: {amount: string}}}>)[0].price.unit_price.amount));
             return json({data: {id: `txn_${db.payments.length}`}});
         case "guide_purchases": {
             const rows = Object.entries(db.purchases).filter(([key]) => !query.has("idempotency_key") || query.get("idempotency_key") === `eq.${key}`).map(([, row]) => row);
-            if (call.init.method === "GET") return json(rows.filter((row) => !query.has("status") || query.get("status")!.includes(row.status)));
+            if (call.init.method === "GET") return json(rows.filter((row) => !query.has("listing_id") || query.get("listing_id") === `eq.${row.listing_id}`));
             for (const row of rows) Object.assign(row, args);
             return new Response(null, {status: 204});
         }
@@ -193,7 +196,8 @@ const guide = (n: number, species: string[], publishedAt: number, extra: Partial
 } as GuideCard & {species: string[]});
 
 beforeEach(() => {
-    now += 3 * DAY;
+    // Three days on, at eight in the morning, wherever the last test left the clock.
+    now = (Math.floor(now / DAY) + 3) * DAY + 8 * HOUR;
     clearPublicReads();
     calls = [];
     peak = 0;
@@ -201,7 +205,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: []});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -248,9 +252,9 @@ test("each public read: with the public key, a time limit of its own, and kept n
         db.absent = new Set(absent);
         assert.deepEqual(await read(() => fresh<Landing>("@/data/ark-landing").readArkLandingSummary()), ["no-store"]);
     }
-    // A guide's page is made again in five minutes, and only a read made for it tells Next so: the second is read too.
-    for (let i = 0; i < 2; i++) assert.deepEqual(await read(() => guides.getPublicWildlifeGuide(uuid(1))), [300]);
-    for (let i = 0; i < 2; i++) assert.deepEqual(await read(() => guides.getAllPublicWildlifeGuides()), [300]);
+    // The pages of the guides are drawn for every visitor, from what was read in the last five minutes.
+    assert.deepEqual(await read(() => guides.getPublicWildlifeGuide(uuid(1))), [300]);
+    assert.deepEqual(await read(() => guides.getAllPublicWildlifeGuides()), [300]);
     // The animal pages are made again once a day, and no read of theirs makes them again every few minutes.
     for (const where of [onServer, inBuild]) {
         clearPublicReads();
@@ -304,6 +308,7 @@ test("guides published at the same moment are all listed, though the database pa
     assert.deepEqual(all.map((card) => card.id), newestFirst().map((card) => card.id), "newest first");
     // More of them than a page holds: the rest cannot be reached. It says so, and does not ask for that page for ever.
     db.guides = Array.from({length: 60}, (_, i) => guide(i, ["wolf"], now - DAY));
+    clearPublicReads();
     calls = [];
     assert.equal((await guides.getAllPublicWildlifeGuides()).length, 50);
     assert.ok(calls.length <= 3 && warnings.some((line) => line.includes("more than 50 guides share the moment")));
@@ -354,9 +359,13 @@ test("guides that cannot be read are an error, which keeps the page that shows t
     db.guides = Array.from({length: 120}, (_, i) => guide(i, ["wolf"], now - i * MINUTE, {seller: {userId: "u1"}} as Partial<GuideCard>));
     // Part of the list is not the list.
     onCall = (call) => call.args.p_cursor ? timedOut() : undefined;
-    await assert.rejects(guides.getAllPublicWildlifeGuides());
     const list = "get_public_wildlife_guides";
-    assert.deepEqual(journal, [list, list, 500, list, 1000, list], "the page that failed is asked three times, a little further apart");
+    await assert.rejects(guides.getAllPublicWildlifeGuides());
+    assert.deepEqual(journal, [list, list], "asked once: a visitor may be waiting");
+    journal.length = 0;
+    clearPublicReads();
+    await assert.rejects(inBuild(() => guides.getAllPublicWildlifeGuides()));
+    assert.deepEqual(journal, [list, list, 500, list, 1000, list], "in a build the page that failed is asked three times, a little further apart");
     db.down.add(list);
     await assert.rejects(titles("wolf"));
     await assert.rejects(guides.getPublicWildlifeGuides({countryCode: "ID"}));
@@ -379,19 +388,63 @@ test("what a signed-in person has is read for them every time, never kept for th
     }
 });
 
-test("a guide taken down is gone the next time it is read", async () => {
+test("the pages of the guides, drawn for every visitor: one read in five minutes for all of them, and no more while it fails", async () => {
     db.guides = [guide(1, ["wolf"], now - DAY)];
-    assert.equal((await guides.getPublicWildlifeGuide(uuid(1)))?.title, "Guide 1");
-    db.guides = [];
-    assert.equal(await guides.getPublicWildlifeGuide(uuid(1)), null);
+    const pages: Array<[string, () => Promise<unknown>]> = [
+        ["get_public_wildlife_guide", () => guides.getPublicWildlifeGuide(uuid(1))],
+        ["get_public_wildlife_guides", () => guides.getAllPublicWildlifeGuides()],
+        ["get_public_wildlife_guides", () => guides.getPublicWildlifeGuides({countryCode: "ID"})]
+    ];
+    for (const [name, page] of pages) {
+        const crowd = async () => {
+            calls = [];
+            const seen = await Promise.allSettled(Array.from({length: 20}, page));
+            await settle();
+            return [calls.length, new Set(seen.map((one) => one.status)).size === 1 && seen[0].status];
+        };
+        clearPublicReads();
+        assert.deepEqual(await crowd(), [1, "fulfilled"], "the first of the day");
+        now += 4 * MINUTE;
+        assert.deepEqual(await crowd(), [0, "fulfilled"]);
+        now += 2 * MINUTE;
+        assert.deepEqual(await crowd(), [1, "fulfilled"], "past the five minutes");
+        // The database fails: what was read before is still shown; to a server that has just started it is an error.
+        db.down.add(name);
+        now += 6 * MINUTE;
+        assert.deepEqual([await crowd(), await crowd()], [[1, "fulfilled"], [0, "fulfilled"]]);
+        clearPublicReads();
+        assert.deepEqual([await crowd(), await crowd()], [[1, "rejected"], [0, "rejected"]]);
+        db.down.clear();
+    }
 });
 
-test("a guide that cannot be read is an error, which keeps its page up: never a guide that does not exist", async () => {
+test("a guide taken down is gone at its next refresh; one that could not be read is not", async () => {
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    // (The first reader past the five minutes sets off the refresh, the next one has it.)
+    const read = async () => {
+        await guides.getPublicWildlifeGuide(uuid(1));
+        await settle();
+        return guides.getPublicWildlifeGuide(uuid(1));
+    };
+    assert.equal((await read())?.title, "Guide 1");
+    // The database cannot answer, for longer than the copy is meant to live: the guide stays up.
+    db.down.add("get_public_wildlife_guide");
+    now += 12 * HOUR;
+    assert.equal((await read())?.title, "Guide 1");
+    // It answers again, and the author has taken the guide down.
+    db.down.clear();
+    db.guides = [];
+    now += 6 * MINUTE;
+    assert.equal(await read(), null);
+});
+
+test("a guide never read yet that cannot be read is an error, which keeps its page up: never a guide that does not exist", async () => {
     db.guides = [guide(1, ["wolf"], now - DAY)];
     db.down.add("get_public_wildlife_guide");
     await assert.rejects(guides.getPublicWildlifeGuide(uuid(1)));
     assert.ok(warnings.some((line) => line.includes("get_public_wildlife_guide") && line.includes("statement timeout")), "and the log says why");
     db.down.clear();
+    now += MINUTE;
     onCall = () => new Response("{\"id\": \"0000", {status: 200});
     await assert.rejects(guides.getPublicWildlifeGuide(uuid(1)), "nor when the answer is cut off on its way");
 });
@@ -433,11 +486,32 @@ test("someone who has paid, or has the guide, is told so and pays nothing more, 
     db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 900})];
     await pay("paid", 900);
     db.purchases["web:key-paid"].status = "paid";
+    assert.deepEqual([(await pay("paid", 900)).alreadyPaid, db.payments], [true, [900]]);
     db.guides[0].amountMinor = 1500;
     for (const shown of [900, 1500, undefined]) assert.deepEqual([(await pay("paid", shown)).alreadyPaid, db.payments], [true, [900]], String(shown));
-    // Whether they have cannot be read: they are not offered it again.
-    db.down.add("guide_purchases");
-    assert.deepEqual([(await pay("paid", 900)).status, db.payments.length], [503, 1]);
+    // (A key that paid for another guide has not paid for this one.)
+    db.purchases["web:key-paid"].listing_id = uuid(2);
+    assert.equal((await pay("paid", 900)).code, "price_changed");
+    db.purchases["web:key-paid"].listing_id = uuid(1);
+    // Paddle knows before we do.
+    Object.assign(db.purchases["web:key-paid"], {status: "pending", paddle_transaction_id: "txn_1"});
+    for (const status of ["paid", "completed"]) {
+        db.paddle.txn_1 = status;
+        for (const shown of [900, 1500, undefined]) assert.deepEqual([(await pay("paid", shown)).alreadyPaid, db.payments], [true, [900]], `${status} ${shown}`);
+    }
+    // Whether they have cannot be found out: they are not offered it again, nor told that nothing was charged.
+    for (const down of ["txn_1", "guide_purchases"]) {
+        db.down.add(down);
+        const unsure = await pay("paid", 900);
+        assert.deepEqual([unsure.status, unsure.code, db.payments.length], [503, undefined, 1], down);
+        db.down.clear();
+    }
+    // The payment is still open: it was for the old price, and the buyer is told the new one.
+    db.paddle.txn_1 = "ready";
+    assert.deepEqual([(await pay("paid", 900)).code, (await pay("paid", 1500)).code, db.payments.length], ["price_changed", "checkout_closed", 1]);
+    // Or it was never opened.
+    db.purchases["web:key-paid"].paddle_transaction_id = null;
+    assert.equal((await pay("paid", 900)).code, "price_changed");
     signedIn = true;
     assert.deepEqual([(await pay("their-own", 1500)).alreadyBought, db.payments.length], [true, 1]);
 });
@@ -689,8 +763,8 @@ test("a read that keeps failing is asked for less and less often, until it answe
     const asks: number[] = [];
     let t = 0, answers = false;
     const load = async () => (asks.push(t / 1000), answers ? "good" : null);
-    for (; t <= 3 * HOUR; t += 10_000) await cachedPublicRead("slow", HOUR, load, undefined, () => t);
-    assert.deepEqual(asks, [0, 30, 90, 210, 450, 930, 1890, 3810, 7410], "at most once in the time a good answer is kept");
+    for (; t <= HOUR / 2; t += 10_000) await cachedPublicRead("slow", HOUR, load, undefined, () => t);
+    assert.deepEqual(asks, [0, 30, 90, 210, 450, 750, 1050, 1350, 1650], "and at least every five minutes, so that it is right again soon after an outage");
     answers = true;
     t = 5 * HOUR;
     assert.equal(await cachedPublicRead("slow", HOUR, load, undefined, () => t), "good");
@@ -761,9 +835,12 @@ test("a sitemap whose posts or guides cannot be read is not made, so Next keeps 
         assert.ok(warnings.some((line) => line.includes("sitemap")), "and the log says so");
         assert.deepEqual(await inBuild(count), left, "a release is not stopped by it");
         db.down.clear();
+        clearPublicReads();
     }
-    // One slip is not a failure: it is asked again.
+    // One slip is not a failure: it is asked again (the guides, which a visitor may be waiting for elsewhere, only in a build).
     const slipped = new Set<string>();
     onCall = (call) => !slipped.has(call.name) && slipped.add(call.name) ? timedOut() : undefined;
+    assert.deepEqual(await inBuild(count), [400, 1]);
+    slipped.delete("discover_feed_v1");
     assert.deepEqual(await count(), [400, 1]);
 });

@@ -38,6 +38,24 @@ function jsonError(message: string, status = 400, code?: string, more?: Record<s
 }
 
 const alreadyPaid = (purchaseId: string) => NextResponse.json({ok: true, alreadyPaid: true, purchaseId}, {headers: NO_STORE});
+const tryAgain = () => jsonError("Checkout could not be started. Try again.", 503);
+
+/**
+ * The reply for a purchase that has been paid for, or that may have been; null when it is known to be unpaid. The
+ * payment window can be closed before the page hears that it went through, and Paddle knows before our webhook does, so
+ * an open payment is asked about there. If Paddle cannot say, nothing is called unpaid and nothing more is sold.
+ */
+async function paidReply(row: Pick<PurchaseRow, "id" | "status" | "paddle_transaction_id">): Promise<NextResponse | null> {
+    if (row.status === "paid" || row.status === "released") return alreadyPaid(row.id);
+    if (row.status !== "pending" || !row.paddle_transaction_id) return null;
+    try {
+        const {data} = await paddleApiRequest<{data?: {status?: string}}>(`/transactions/${encodeURIComponent(row.paddle_transaction_id)}`);
+        return data?.status === "paid" || data?.status === "completed" ? alreadyPaid(row.id) : null;
+    } catch (error) {
+        console.error("[wildlife-guide-checkout] Paddle transaction could not be read", row.id, error);
+        return tryAgain();
+    }
+}
 
 /**
  * Card checkout for a Wildlife Guide (Paddle overlay). Works signed out: a
@@ -93,21 +111,21 @@ export async function POST(request: Request, {params}: {params: {id: string}}) {
     if (!isValidBuyerEmail(email)) return jsonError("Enter the email to send your guide to.", 400, "email_required");
 
     const guide = await getLivePublicWildlifeGuide(params.id).catch(() => undefined);
-    if (guide === undefined) return jsonError("Checkout could not be started. Try again.", 503);
+    if (guide === undefined) return tryAgain();
     if (!guide) return jsonError("This guide is not for sale right now.", 409, "not_for_sale");
     const charge = guideCardCharge(guide);
     if (!charge) return jsonError("Card payment is not available for this guide.", 409, "not_for_sale");
     const chargeLabel = formatGuidePrice(charge.amountMinor, charge.currency, "en");
     if (body.shownAmountMinor !== charge.amountMinor) {
-        // The payment window can be closed before the page hears that it was paid. The key is kept as "web:<key>" (create_wildlife_guide_web_purchase).
-        const {data: paid, error: paidError} = await service
+        // This page's own purchase, if it made one at the price it showed. (create_wildlife_guide_web_purchase keeps the key as "web:<key>".)
+        const {data: earlier, error: earlierError} = await service
             .from("guide_purchases")
-            .select("id")
+            .select("id, status, paddle_transaction_id")
             .eq("idempotency_key", `web:${idempotencyKey}`)
-            .in("status", ["paid", "released"])
+            .eq("listing_id", guide.id)
             .maybeSingle();
-        if (paidError) return jsonError("Checkout could not be started. Try again.", 503);
-        if (paid) return alreadyPaid(paid.id);
+        const paid = earlierError ? tryAgain() : earlier && await paidReply(earlier);
+        if (paid) return paid;
         // (A page from before prices were sent cannot say what it showed: it reloads.)
         if (typeof body.shownAmountMinor !== "number") return jsonError("Reload the page to see the current price, then try again.", 409, "price_changed");
         return jsonError(`The price of this guide is now ${chargeLabel}. Nothing was charged.`, 409, "price_changed", {
@@ -136,8 +154,8 @@ export async function POST(request: Request, {params}: {params: {id: string}}) {
     if (!row?.id) return jsonError("Checkout could not be started. Try again.", 500);
     if (row.status === "paid" || row.status === "released") return alreadyPaid(row.id);
     if (row.status === "refunded") return jsonError("This checkout is closed. Reload the page to buy again.", 409, "checkout_closed");
-    // Opened at another price and never paid: its payment page would still charge that one.
-    if (row.charge_amount_minor !== charge.amountMinor) return jsonError("The price changed. Try again to buy at the current one.", 409, "checkout_closed");
+    // Opened at another price: its payment page would still charge that one, if it has not already.
+    if (row.charge_amount_minor !== charge.amountMinor) return await paidReply(row) ?? jsonError("The price changed. Try again to buy at the current one.", 409, "checkout_closed");
     if ((row.buyer_email ?? "") !== email) {
         // Same page key, different email: the client starts a new key per email, so this is a stale retry.
         return jsonError("Checkout could not be started. Reload the page and try again.", 409, "checkout_closed");
