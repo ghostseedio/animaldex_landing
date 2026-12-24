@@ -27,7 +27,7 @@ function origin() {
         asked.push(url);
         const {pathname, search, searchParams} = new URL(url);
         const vary = "RSC, Next-Router-State-Tree, Next-Router-Prefetch";
-        const page = {"cache-control": "s-maxage=86400, stale-while-revalidate", "cache-tag": "page", vary};
+        const page: Record<string, string> = {"cache-control": "s-maxage=86400, stale-while-revalidate", "cache-tag": "page", vary};
         if (headers.cookie?.includes("auth-token")) return {status: 200, headers: page, body: "html for one person"};
         if (pathname === "/old") return {status: 308, headers: {...page, location: `/new${search}`}, body: ""};
         if (pathname === "/gone") return {status: 404, headers: page, body: "404"};
