@@ -5,6 +5,7 @@ import {isLegendaryEarthBeastSpeciesSlug} from "@/data/legendary-earth-beasts";
 import {qualityRankingPages} from "@/data/quality-ranking-pages";
 import {getQualityRankingCandidates, type QualityRankingConfig} from "@/data/quality-rankings";
 import {buildDeterministicCanonicalStats} from "@/data/species-stats-deterministic";
+import {getSourcedRanking, sourcedRankCopy, type SourcedRank} from "@/data/sourced-rankings";
 import type {SpeciesStats} from "@/lib/battle-tier";
 import {speciesEntries, SpeciesEntry} from "@/data/species";
 import {tierListHeroImage} from "@/data/tier-list-hero-images";
@@ -48,6 +49,8 @@ export type RankingStatKey = keyof SpeciesStats;
 
 export type ResolvedRankingEntry = RankingEntry & {
     tier: RankingTier;
+    /** Ranks 11 to 100 once they are published: the row's number and its sources (see sourced-rankings.ts). */
+    sourced?: SourcedRank;
 };
 
 export type RankingFAQ = {
@@ -2056,8 +2059,25 @@ function getQualityRankingEntries(page: RankingPage, config: QualityRankingConfi
     return renumberRankingEntries([...pinned, ...generated].slice(0, limit));
 }
 
+/** The curated top ten, then the sourced rows in the order they are written. */
+export function getSourcedRankingEntries(page: RankingPage, ranks: SourcedRank[]): ResolvedRankingEntry[] {
+    return renumberRankingEntries([
+        ...page.entries.map((entry): ResolvedRankingEntry => ({...entry, tier: getCuratedRankingTier(entry.rank)})),
+        ...ranks.map((sourced): ResolvedRankingEntry => {
+            const copy = sourcedRankCopy(sourced, "en");
+
+            return {rank: 0, speciesSlug: sourced.speciesSlug, primaryMetric: copy.metric, shortReason: copy.reason, tier: "C", sourced};
+        })
+    ]);
+}
+
 export function getExpandedRankingEntries(page: RankingPage, minEntries = MIN_RANKING_TABLE_ENTRIES, entries = speciesEntries): ResolvedRankingEntry[] {
     const rankableEntries = getRankableSpeciesEntries(entries);
+    const sourced = getSourcedRanking(page.slug);
+
+    if (sourced) {
+        return getSourcedRankingEntries(page, sourced.ranks);
+    }
 
     if (page.statRankingKey) {
         return getStatRankingEntries(page, rankableEntries);
