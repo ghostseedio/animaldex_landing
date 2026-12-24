@@ -219,13 +219,15 @@ export type ArkLiveRhythm = {
 
 /**
  * IOS-PANEL: `ark-around-me`'s `rhythm.sync` (`ark-around-live.ts` `rhythmSync`): 48 half hours, whole numbers 1-9. `off` are the half hours that broke
- * its rhythm (it got away from a hunter, raised an alarm, was warned, or warned a friend); `score` is the share of its awake half hours that were
- * whole (null: asleep all day).
+ * its rhythm (it got away from a hunter, raised an alarm, was warned, or warned a friend) or did not agree with its kind's line; `score` is the share
+ * of its recorded awake half hours that agree (null: asleep all day, or too little recorded).
  */
 export type ArkRhythmSync = {
     levels: number[];
     ideal: number[];
     off: number[];
+    /** SYNC-SHAPE: its awake half hours with no record: nobody knows their level, so the solid line leaves a gap. */
+    unrecorded: number[];
     strikes: number;
     escapes: number;
     alarms: number;
@@ -642,12 +644,14 @@ export function decodeRhythmSync(raw: unknown, slots: number): ArkRhythmSync | n
     if (!levels || !ideal) return null;
     const counts = obj(o.counts);
     const count = (key: string) => Math.max(0, whole(counts?.[key]) ?? 0);
-    const off = Array.from(new Set((Array.isArray(o.off) ? o.off : []).map(whole).filter((index): index is number => index !== null && index >= 0 && index < slots))).sort((a, b) => a - b);
+    const indexes = (value: unknown): number[] => Array.from(new Set((Array.isArray(value) ? value : []).map(whole).filter((index): index is number => index !== null && index >= 0 && index < slots))).sort((a, b) => a - b);
+    const off = indexes(o.off);
     const score = num(o.score);
     return {
         levels,
         ideal,
         off,
+        unrecorded: indexes(o.unrecorded),
         strikes: count("strike"),
         escapes: count("escape"),
         alarms: count("alarm"),
