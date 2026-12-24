@@ -886,42 +886,55 @@ test("the sitemap's posts are the newest there are, however quiet the month, and
 });
 
 /** One file of the sitemap as the site answers for it; null where making it fails, and Next goes on with the one it has. */
-async function sitemapFile(name: string): Promise<{status: number; urls: string[]} | null> {
+async function sitemapFile(name: string): Promise<{status: number; xml: string; urls: string[]} | null> {
     type Route = {GET(request: Request, at: {params: {file: string}}): Promise<Response>};
     const {GET} = (name === "index" ? require("@/app/sitemap.xml/route") : require("@/app/sitemaps/[file]/route")) as Route;
     const response = await GET(new Request("https://x.test/sitemap"), {params: {file: `${name}.xml`}}).catch(() => null);
-    return response && {status: response.status, urls: Array.from((await response.text()).matchAll(/<loc>([^<]+)</g), (match) => match[1])};
+    const xml = await response?.text() ?? "";
+    return response && {status: response.status, xml, urls: Array.from(xml.matchAll(/<loc>([^<]+)</g), (match) => match[1])};
 }
+const {SITEMAP_SECTIONS} = require("@/lib/sitemap-sections") as typeof import("@/lib/sitemap-sections");
+const sectionsNamed = async () => (await sitemapFile("index"))?.urls.map((url) => url.replace(/.*\/|\.xml/g, ""));
 
-test("a section of the sitemap whose list cannot be read is not made: a build leaves out that one, a server keeps the one it has", async () => {
-    const {SITEMAP_SECTIONS} = require("@/lib/sitemap-sections") as typeof import("@/lib/sitemap-sections");
+test("the eleven files of the sitemap are made from one reading, kept for an hour", async () => {
     db.feed = posts(450, now - HOUR);
     db.guides = [guide(1, ["wolf"], now - DAY)];
-    const whole = async () => {
-        assert.deepEqual((await sitemapFile("index"))?.urls.map((url) => url.replace(/.*\/|\.xml/g, "")), [...SITEMAP_SECTIONS]);
-        assert.equal((await sitemapFile("captures"))?.urls.filter((url) => url.includes("/p/capture-")).length, 400);
-        assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
-    };
-    await whole();
-    for (const [read, short] of [["discover_feed_v1", "captures"], ["get_public_wildlife_guides", "locations"]] as const) {
-        db.down.add(read);
+    assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
+    await Promise.all(SITEMAP_SECTIONS.map(sitemapFile));
+    now += 50 * MINUTE;
+    assert.equal((await sitemapFile("captures"))?.urls.filter((url) => url.includes("/p/capture-")).length, 400);
+    assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
+    assert.equal(asked("discover_feed_v1").length, 1);
+    now += 20 * MINUTE;
+    await sitemapFile("species");
+    assert.equal(asked("discover_feed_v1").length, 2);
+});
+
+test("a sitemap short of a list is never published: a build leaves that section out, and a server keeps every file it has", async () => {
+    db.feed = posts(450, now - HOUR);
+    db.guides = [guide(1, ["wolf"], now - DAY)];
+    const outages = {captures: ["discover_feed_v1"], locations: ["get_public_wildlife_guides"], "captures, locations": ["discover_feed_v1", "get_public_wildlife_guides"]};
+    for (const [short, reads] of Object.entries(outages)) {
+        for (const read of reads) db.down.add(read);
         now += 2 * HOUR;
         clearPublicReads();
         warnings.length = 0;
-        // Next keeps no error answer of a build, so the server makes that section when it is first asked for. A release is not stopped:
-        // the others are made, and the index, which names them all.
+        // Next keeps no error answer of a build, so the server makes that section when it is asked for. A release is not stopped: the
+        // others are made, and the index, which names them all and makes up no date for the one it could not read.
         await inBuild(async () => {
-            for (const section of SITEMAP_SECTIONS) assert.equal((await sitemapFile(section))?.status, section === short ? 503 : 200, section);
-            assert.deepEqual((await sitemapFile("index"))?.urls.map((url) => url.replace(/.*\/|\.xml/g, "")), [...SITEMAP_SECTIONS]);
+            for (const section of SITEMAP_SECTIONS) assert.equal((await sitemapFile(section))?.status, short.includes(section) ? 503 : 200, `${section}, without ${short}`);
+            assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
+            assert.equal((await sitemapFile("index"))?.xml.includes("captures.xml</loc></sitemap>"), short.includes("captures"));
         });
-        assert.ok(warnings.some((line) => line.includes(short)), "and the log says which");
+        for (const section of short.split(", ")) assert.ok(warnings.some((line) => line.includes(section)), "and the log says which");
+        // On a server nothing is made while a list cannot be read: other lists may be missing too, whose readers do not say so.
         now += 2 * HOUR;
-        assert.deepEqual([await sitemapFile(short), await sitemapFile("index")], [null, null]);
-        assert.equal((await sitemapFile("species"))?.status, 200, "the others go on");
-        // The database answers again: they do not wait the hour that a whole sitemap is kept.
+        for (const file of ["index", ...SITEMAP_SECTIONS]) assert.equal(await sitemapFile(file), null, `${file}, without ${short}`);
+        // The database answers again, and so does the sitemap: it does not wait the hour that a whole one is kept.
         db.down.clear();
         now += MINUTE;
-        await whole();
+        assert.equal((await sitemapFile("captures"))?.urls.length, 400);
+        assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
     }
 });
 

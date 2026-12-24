@@ -29,6 +29,7 @@ import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
+import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import type {SitemapSection} from "@/lib/sitemap-sections";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
@@ -94,13 +95,17 @@ function getSitemapChallengeEntries() {
     return Array.from(bySlug.values());
 }
 
-/** Every URL of the sitemap, and the sections that are short of a list the database would not give: those are not to be published. */
+/** Every URL of the sitemap. `unread`: in a build, the sections that are short of a list the database would not give, and are not to be published. */
 export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: SitemapSection[]};
 
 export async function buildSitemapEntries(): Promise<SitemapUrls> {
     const unread: SitemapSection[] = [];
+    // A list from the database. When it cannot be read, a good sitemap is never replaced by a shorter one: on a server this fails, and
+    // Next goes on serving every file it has (in an outage that saves the lists whose readers hide a failure too, as the videos' does).
+    // A build has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which section is short.
     const listed = <T>(section: SitemapSection, list: Promise<T[]>) => list.catch((error): T[] => {
         console.error(`The list for the sitemap's ${section} could not be read.`, error);
+        if (!isSeoSsgRemoteForbidden()) throw error;
         unread.push(section);
         return [];
     });

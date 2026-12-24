@@ -1,7 +1,6 @@
 import {getSiteUrl} from "@/lib/site";
 import {partitionSitemap, serializeSitemapIndexXml} from "@/lib/sitemap-sections";
 import {cachedSitemapEntries} from "@/lib/sitemap-entries-cache";
-import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 
 export const revalidate = 86400;
 
@@ -12,10 +11,6 @@ export const revalidate = 86400;
  */
 export async function GET() {
     const {entries, unread} = await cachedSitemapEntries();
-    // On a server this refresh fails, and Next goes on serving the index it has. In a build the index is made all the same (a release
-    // needs it): it names every section, and is only short of the dates that were not read.
-    if (unread.length && !isSeoSsgRemoteForbidden()) throw new Error(`The lists for the sitemap's ${unread.join(" and ")} could not be read.`);
-
     return new Response(serializeSitemapIndexXml(getSiteUrl(), partitionSitemap(entries), unread), {
         headers: {
             "Content-Type": "application/xml; charset=utf-8",

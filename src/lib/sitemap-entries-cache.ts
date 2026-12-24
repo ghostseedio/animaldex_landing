@@ -7,18 +7,15 @@ import {buildSitemapEntries, type SitemapUrls} from "@/lib/build-sitemap";
  * crawler fetching all of them builds the list once.
  */
 const TTL_MS = 3_600_000;
-/** One that is short of a list is made again this soon. */
-const UNREAD_TTL_MS = 30_000;
-let memo: {until: number; urls: Promise<SitemapUrls>} | null = null;
+let memo: {at: number; promise: Promise<SitemapUrls>} | null = null;
 
 export function cachedSitemapEntries(): Promise<SitemapUrls> {
-    if (memo && Date.now() < memo.until) return memo.urls;
-    const kept = {until: Date.now() + TTL_MS, urls: buildSitemapEntries()};
-    memo = kept;
-    kept.urls.then(({unread}) => {
-        if (unread.length) kept.until = Date.now() + UNREAD_TTL_MS;
-    }, () => {
-        kept.until = 0;
+    const now = Date.now();
+    if (memo && now - memo.at < TTL_MS) return memo.promise;
+    const promise = buildSitemapEntries().catch((error) => {
+        memo = null;
+        throw error;
     });
-    return kept.urls;
+    memo = {at: now, promise};
+    return promise;
 }
