@@ -450,7 +450,7 @@
         },
         {
           "slug": "golden-jewel-beetle",
-          "name": "Jewel Beetle",
+          "name": "Japanese Jewel Beetle",
           "count": 2
         },
         {
@@ -1609,7 +1609,7 @@
         },
         {
           "slug": "australian-stingless-bee",
-          "name": "Australian Stingless Bee",
+          "name": "Sugarbag Bee",
           "count": 1
         },
         {
@@ -1809,7 +1809,7 @@
         {
           "captureId": "f2813605-a8e8-436f-acf4-2ee5fb5eed7c",
           "speciesSlug": "australian-stingless-bee",
-          "animalName": "Australian Stingless Bee",
+          "animalName": "Sugarbag Bee",
           "capturedAt": "2026-10-08T02:34:31.11+00:00",
           "setting": "wild",
           "area": "Victoria, Australia",
@@ -2361,7 +2361,7 @@
         },
         {
           "slug": "periwinkle",
-          "name": "Periwinkle",
+          "name": "Common Periwinkle",
           "count": 1
         },
         {
@@ -3575,7 +3575,7 @@
         },
         {
           "slug": "sri-lankan-skink",
-          "name": "Sri Lankan Skink",
+          "name": "Thwaites' Skink",
           "count": 1
         },
         {
@@ -9226,7 +9226,7 @@
         },
         {
           "slug": "green-blotched-moth",
-          "name": "Green-blotched Moth",
+          "name": "Green Fruit-piercing Moth",
           "count": 1
         },
         {
@@ -10208,7 +10208,7 @@
         },
         {
           "slug": "semi-slug",
-          "name": "Semi-slug",
+          "name": "Yellow-shelled Semi-slug",
           "count": 1
         },
         {
@@ -10543,7 +10543,7 @@
         },
         {
           "slug": "trashline-orb-weaver",
-          "name": "Trashline Orb-weaver",
+          "name": "Common Garbage-line Web Spider",
           "count": 1
         }
       ],
@@ -10575,7 +10575,7 @@
         {
           "captureId": "bafad4dc-049f-4010-85a8-6db4c9d9cd8a",
           "speciesSlug": "trashline-orb-weaver",
-          "animalName": "Trashline Orb-weaver",
+          "animalName": "Common Garbage-line Web Spider",
           "capturedAt": "2026-08-28T10:42:08.691104+00:00",
           "setting": "wild",
           "area": "Central Visayas, Philippines",
@@ -14286,7 +14286,7 @@
         },
         {
           "slug": "tadpole-shrimp",
-          "name": "Tadpole Shrimp",
+          "name": "European Tadpole Shrimp",
           "count": 1
         },
         {
@@ -14371,7 +14371,7 @@
         {
           "captureId": "0a89a802-b237-4dd3-8dc8-ae91906c9775",
           "speciesSlug": "tadpole-shrimp",
-          "animalName": "Tadpole Shrimp",
+          "animalName": "European Tadpole Shrimp",
           "capturedAt": "2026-07-13T11:20:21.980692+00:00",
           "setting": "zoo",
           "area": "Lisboa, Portugal",
@@ -14669,7 +14669,7 @@
         },
         {
           "slug": "tadpole-shrimp",
-          "name": "Tadpole Shrimp",
+          "name": "European Tadpole Shrimp",
           "count": 1
         }
       ],
@@ -14677,7 +14677,7 @@
         {
           "captureId": "0a89a802-b237-4dd3-8dc8-ae91906c9775",
           "speciesSlug": "tadpole-shrimp",
-          "animalName": "Tadpole Shrimp",
+          "animalName": "European Tadpole Shrimp",
           "capturedAt": "2026-07-13T11:20:21.980692+00:00",
           "setting": "zoo",
           "area": "Lisboa, Portugal",
@@ -17284,7 +17284,7 @@
         {
           "captureId": "7fe92ecb-2d1c-4779-a92e-a15006b6adb9",
           "speciesSlug": "orange-moth",
-          "animalName": "Orange Moth",
+          "animalName": "Coa Jewel Caterpillar Moth",
           "capturedAt": "2026-06-22T21:00:38.537222+00:00",
           "setting": "unknown",
           "area": "North Carolina, United States",
@@ -17430,7 +17430,7 @@
         },
         {
           "slug": "grass-veneer-moth",
-          "name": "Grass-veneer Moth",
+          "name": "Double-banded Grass-veneer Moth",
           "count": 1
         },
         {
@@ -19130,7 +19130,7 @@
         },
         {
           "slug": "grass-veneer-moth",
-          "name": "Grass-veneer Moth",
+          "name": "Double-banded Grass-veneer Moth",
           "count": 1
         },
         {
@@ -19195,7 +19195,7 @@
         },
         {
           "slug": "ruby-pyrausta-moth",
-          "name": "Ruby Pyrausta Moth",
+          "name": "Variable Reddish Pyrausta Moth",
           "count": 1
         },
         {
@@ -19553,7 +19553,7 @@
         },
         {
           "slug": "periwinkle",
-          "name": "Periwinkle",
+          "name": "Common Periwinkle",
           "count": 1
         },
         {
@@ -21606,7 +21606,7 @@
         },
         {
           "slug": "algerian-millipede",
-          "name": "Algerian Millipede",
+          "name": "Portuguese Millipede",
           "count": 1
         },
         {

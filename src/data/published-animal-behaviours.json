@@ -3015,7 +3015,7 @@
     },
     {
       "slug": "banana-slug",
-      "name": "Banana Slug",
+      "name": "Pacific Banana Slug",
       "archetype": "Mucus-Costed Locomotion",
       "frequency": "LOW",
       "modes": [
@@ -5777,7 +5777,7 @@
     },
     {
       "slug": "bolas-spider",
-      "name": "Bolas Spider",
+      "name": "Cornfield Bolas Spider",
       "archetype": "A Borrowed Scent on a Swinging Thread",
       "frequency": "LOW",
       "modes": [
@@ -15765,7 +15765,7 @@
     },
     {
       "slug": "flashlight-fish",
-      "name": "Flashlight Fish",
+      "name": "Splitfin Flashlightfish",
       "archetype": "Occlusible Bacterial Headlights",
       "frequency": "MID",
       "modes": [
@@ -17031,7 +17031,7 @@
     },
     {
       "slug": "giant-chameleon",
-      "name": "Giant Chameleon",
+      "name": "Oustalet's Chameleon",
       "archetype": "Outsized Open-Country Tongue Catapult",
       "frequency": "LOW",
       "modes": [
@@ -17857,7 +17857,7 @@
     },
     {
       "slug": "glaucus-marginatus",
-      "name": "Glaucus Marginatus",
+      "name": "Margined Sea Lizard",
       "archetype": "Upside-Down Drifter Armed by Its Prey",
       "frequency": "LOW",
       "modes": [
@@ -19843,7 +19843,7 @@
     },
     {
       "slug": "green-blotched-moth",
-      "name": "Green-blotched Moth",
+      "name": "Green Fruit-piercing Moth",
       "archetype": "Larvae on Forest Vines",
       "frequency": "LOW",
       "modes": [
@@ -21131,7 +21131,7 @@
     },
     {
       "slug": "honeypot-ant",
-      "name": "Honeypot Ant",
+      "name": "Mexican Honeypot Ant",
       "archetype": "Desert Replete Pantry",
       "frequency": "LOW",
       "modes": [
@@ -22699,7 +22699,7 @@
     },
     {
       "slug": "golden-jewel-beetle",
-      "name": "Jewel Beetle",
+      "name": "Japanese Jewel Beetle",
       "archetype": "Iridescent Bark Armor",
       "frequency": "MID",
       "modes": [
@@ -23529,7 +23529,7 @@
     },
     {
       "slug": "lantern-bug",
-      "name": "Lanternfly",
+      "name": "Longan Lanternfly",
       "archetype": "A Snout That Never Glows",
       "frequency": "LOW",
       "modes": [
@@ -28885,7 +28885,7 @@
     },
     {
       "slug": "orange-moth",
-      "name": "Orange Moth",
+      "name": "Coa Jewel Caterpillar Moth",
       "archetype": "Detachable Spines That Gum Jaws",
       "frequency": "LOW",
       "modes": [
@@ -30469,7 +30469,7 @@
     },
     {
       "slug": "periwinkle",
-      "name": "Periwinkle",
+      "name": "Common Periwinkle",
       "archetype": "A Door Pulled Shut",
       "frequency": "LOW",
       "modes": [
@@ -34061,7 +34061,7 @@
     },
     {
       "slug": "ring-necked-dove",
-      "name": "Ring-necked Dove",
+      "name": "Barbary Dove",
       "archetype": "Drinking Without Lifting the Head",
       "frequency": "MID",
       "modes": [
@@ -35833,7 +35833,7 @@
     },
     {
       "slug": "semi-slug",
-      "name": "Semi-slug",
+      "name": "Yellow-shelled Semi-slug",
       "archetype": "Half a Shell, No Retreat",
       "frequency": "LOW",
       "modes": [
@@ -36605,7 +36605,7 @@
     },
     {
       "slug": "skeleton-shrimp",
-      "name": "Skeleton Shrimp",
+      "name": "Japanese Skeleton Shrimp",
       "archetype": "A Stick Body Anchored by Hind Claws",
       "frequency": "LOW",
       "modes": [
@@ -39865,7 +39865,7 @@
     },
     {
       "slug": "tadpole-shrimp",
-      "name": "Tadpole Shrimp",
+      "name": "European Tadpole Shrimp",
       "archetype": "Eggs That Wait Out Drought",
       "frequency": "HIGH",
       "modes": [
@@ -40249,7 +40249,7 @@
     },
     {
       "slug": "tent-making-bat",
-      "name": "Tent-making Bat",
+      "name": "Common Tent-making Bat",
       "archetype": "Leaf Canopy Carpenter",
       "frequency": "LOW",
       "modes": [
@@ -40663,7 +40663,7 @@
     },
     {
       "slug": "tiger-wolf-spider",
-      "name": "Tiger Wolf Spider",
+      "name": "Wetland Giant Wolf Spider",
       "archetype": "Tremor-Cued Night Lunge",
       "frequency": "LOW",
       "modes": [
@@ -40909,7 +40909,7 @@
     },
     {
       "slug": "trashline-orb-weaver",
-      "name": "Trashline Orb-weaver",
+      "name": "Common Garbage-line Web Spider",
       "archetype": "Sitting Among Its Own Rubbish",
       "frequency": "LOW",
       "modes": [
@@ -41299,7 +41299,7 @@
     },
     {
       "slug": "tunnelweb-spider",
-      "name": "Tunnelweb Spider",
+      "name": "Black Tunnelweb Spider",
       "archetype": "Breaking Shells Instead of Injecting",
       "frequency": "LOW",
       "modes": [
@@ -44095,7 +44095,7 @@
     },
     {
       "slug": "xantuss-murrelet",
-      "name": "Xantus's Murrelet",
+      "name": "Guadalupe Murrelet",
       "archetype": "Darkness-Only Colony Attendance",
       "frequency": "MID",
       "modes": [

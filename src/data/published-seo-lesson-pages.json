@@ -311,7 +311,7 @@
     },
     {
       "slug": "algerian-millipede",
-      "displayName": "Algerian Millipede",
+      "displayName": "Portuguese Millipede",
       "normalizedIdentityKey": "ommatoiulus_moreleti",
       "principleName": "Segmented Resilience",
       "principleExpression": "Build resilience by layering small, consistent efforts.",
@@ -2038,7 +2038,7 @@
     },
     {
       "slug": "australian-stingless-bee",
-      "displayName": "Australian Stingless Bee",
+      "displayName": "Sugarbag Bee",
       "normalizedIdentityKey": "australian_stingless_bee",
       "principleName": "Spiral Hive",
       "principleExpression": "Design your workspace for natural growth and efficiency.",
@@ -2290,7 +2290,7 @@
     },
     {
       "slug": "banana-slug",
-      "displayName": "Banana Slug",
+      "displayName": "Pacific Banana Slug",
       "normalizedIdentityKey": "banana_slug",
       "principleName": "Moisture Wisdom",
       "principleExpression": "Stay close to the conditions that let you keep moving.",
@@ -4107,7 +4107,7 @@
     },
     {
       "slug": "bolas-spider",
-      "displayName": "Bolas Spider",
+      "displayName": "Cornfield Bolas Spider",
       "normalizedIdentityKey": "bolas_spider",
       "principleName": "Scented Snare",
       "principleExpression": "Call the target with the exact signal it already follows.",
@@ -12099,7 +12099,7 @@
     },
     {
       "slug": "flashlight-fish",
-      "displayName": "Flashlight Fish",
+      "displayName": "Splitfin Flashlightfish",
       "normalizedIdentityKey": "flashlight_fish",
       "principleName": "Blinking Dark",
       "principleExpression": "Carry a signal that can be covered and revealed.",
@@ -13071,7 +13071,7 @@
     },
     {
       "slug": "giant-chameleon",
-      "displayName": "Giant Chameleon",
+      "displayName": "Oustalet's Chameleon",
       "normalizedIdentityKey": "giant_chameleon",
       "principleName": "High Casque",
       "principleExpression": "The largest body in the group can live in open country the smaller ones avoid.",
@@ -13503,7 +13503,7 @@
     },
     {
       "slug": "glaucus-marginatus",
-      "displayName": "Glaucus Marginatus",
+      "displayName": "Margined Sea Lizard",
       "normalizedIdentityKey": "glaucus_marginatus",
       "principleName": "Tiny Blue Warning",
       "principleExpression": "Floats at the ocean surface with striking blue coloration and defense borrowed from dangerous prey.",
@@ -13647,7 +13647,7 @@
     },
     {
       "slug": "golden-jewel-beetle",
-      "displayName": "Jewel Beetle",
+      "displayName": "Japanese Jewel Beetle",
       "normalizedIdentityKey": "jewel_beetle",
       "principleName": "Metallic Warning",
       "principleExpression": "Let beauty carry the message of toughness.",
@@ -13791,7 +13791,7 @@
     },
     {
       "slug": "grass-veneer-moth",
-      "displayName": "Grass-veneer Moth",
+      "displayName": "Double-banded Grass-veneer Moth",
       "normalizedIdentityKey": "grass_veneer_moth",
       "principleName": "Grass Alignment",
       "principleExpression": "Align yourself with your surroundings to become less conspicuous.",
@@ -14349,12 +14349,12 @@
     },
     {
       "slug": "green-blotched-moth",
-      "displayName": "Green-blotched Moth",
+      "displayName": "Green Fruit-piercing Moth",
       "normalizedIdentityKey": "green_blotched_moth",
       "principleName": "Night Navigation Strategy",
       "principleExpression": "Embrace the night to find your way with clarity.",
-      "coreLesson": "The green-blotched moth uses the cover of night to navigate and find resources, demonstrating the power of operating in less crowded, quieter times.",
-      "biologicalBasis": "Green-blotched moths are nocturnal, using their keen senses to navigate and forage under the cover of darkness.",
+      "coreLesson": "The green fruit-piercing moth uses the cover of night to navigate and find resources, demonstrating the power of operating in less crowded, quieter times.",
+      "biologicalBasis": "Green fruit-piercing moths are nocturnal, using their keen senses to navigate and forage under the cover of darkness.",
       "shortMotto": "Navigate the night.",
       "bestUseCases": [
         "Sense of Direction",
@@ -15500,7 +15500,7 @@
     },
     {
       "slug": "honeypot-ant",
-      "displayName": "Honeypot Ant",
+      "displayName": "Mexican Honeypot Ant",
       "normalizedIdentityKey": "honeypot_ant",
       "principleName": "Living Pantry",
       "principleExpression": "Hold sweetness in the body for the whole nest.",
@@ -17084,7 +17084,7 @@
     },
     {
       "slug": "lantern-bug",
-      "displayName": "Lanternfly",
+      "displayName": "Longan Lanternfly",
       "normalizedIdentityKey": "lantern_bug",
       "principleName": "False Lantern",
       "principleExpression": "Uses unusual head shape and bright wing patterns to create a confusing, memorable signal.",
@@ -20628,7 +20628,7 @@
     },
     {
       "slug": "orange-moth",
-      "displayName": "Orange Moth",
+      "displayName": "Coa Jewel Caterpillar Moth",
       "normalizedIdentityKey": "orange_moth",
       "principleName": "Quiet Change",
       "principleExpression": "Transform slowly, follow the light, and trust small shifts.",
@@ -21834,7 +21834,7 @@
     },
     {
       "slug": "periwinkle",
-      "displayName": "Periwinkle",
+      "displayName": "Common Periwinkle",
       "normalizedIdentityKey": "littorina_littorea",
       "principleName": "Tidal Resilience",
       "principleExpression": "Adapt to changing environments by staying grounded.",
@@ -24228,12 +24228,12 @@
     },
     {
       "slug": "ring-necked-dove",
-      "displayName": "Ring-necked Dove",
+      "displayName": "Barbary Dove",
       "normalizedIdentityKey": "ring_necked_dove",
       "principleName": "Soft Collar Calm",
       "principleExpression": "Keep company gently and the path stays open.",
       "coreLesson": "Soft presence can hold a place without needing to dominate it.",
-      "biologicalBasis": "Ring-necked Doves move in pale, steady pairs, mark space with a thin nape collar and soft coos, and settle near people without needing a hard fight for the ground.",
+      "biologicalBasis": "Barbary Doves move in pale, steady pairs, mark space with a thin nape collar and soft coos, and settle near people without needing a hard fight for the ground.",
       "shortMotto": "Coo, then stay.",
       "bestUseCases": [
         "Quiet Confidence",
@@ -24552,12 +24552,12 @@
     },
     {
       "slug": "ruby-pyrausta-moth",
-      "displayName": "Ruby Pyrausta Moth",
+      "displayName": "Variable Reddish Pyrausta Moth",
       "normalizedIdentityKey": "ruby_pyrausta_moth",
       "principleName": "Scent Trail Navigation",
       "principleExpression": "Follow subtle cues to find your path through complexity.",
       "coreLesson": "Pay attention to faint signals and subtle cues to guide your decisions and find your way through complex situations.",
-      "biologicalBasis": "Like other moths whose mate-finding has been studied, male Ruby Pyrausta Moths are thought to find females by following the broken plume of scent a female releases, flying upwind while they detect it and sweeping across the wind when they lose it.",
+      "biologicalBasis": "Like other moths whose mate-finding has been studied, male Variable Reddish Pyrausta Moths are thought to find females by following the broken plume of scent a female releases, flying upwind while they detect it and sweeping across the wind when they lose it.",
       "shortMotto": "Follow the scent.",
       "bestUseCases": [
         "Sensitivity",
@@ -25522,7 +25522,7 @@
     },
     {
       "slug": "semi-slug",
-      "displayName": "Semi-slug",
+      "displayName": "Yellow-shelled Semi-slug",
       "normalizedIdentityKey": "semi_slug",
       "principleName": "Half-Shell Glide",
       "principleExpression": "Reduced-Shell Crevice Climbing",
@@ -26116,7 +26116,7 @@
     },
     {
       "slug": "skeleton-shrimp",
-      "displayName": "Skeleton Shrimp",
+      "displayName": "Japanese Skeleton Shrimp",
       "normalizedIdentityKey": "skeleton_shrimp",
       "principleName": "Minimal Frame",
       "principleExpression": "Uses a thin gripping body to cling, feed, and move through small marine habitats.",
@@ -27502,7 +27502,7 @@
     },
     {
       "slug": "sri-lankan-skink",
-      "displayName": "Sri Lankan Skink",
+      "displayName": "Thwaites' Skink",
       "normalizedIdentityKey": "chalcidoseps_thwaitesi",
       "principleName": "Burrow Retreat",
       "principleExpression": "Create a safe space to retreat when needed.",
@@ -28240,7 +28240,7 @@
     },
     {
       "slug": "tadpole-shrimp",
-      "displayName": "Tadpole Shrimp",
+      "displayName": "European Tadpole Shrimp",
       "normalizedIdentityKey": "tadpole_shrimp",
       "principleName": "Rainstart",
       "principleExpression": "Wake the old design when brief water opens.",
@@ -28402,7 +28402,7 @@
     },
     {
       "slug": "tent-making-bat",
-      "displayName": "Tent-making Bat",
+      "displayName": "Common Tent-making Bat",
       "normalizedIdentityKey": "tent_making_bat",
       "principleName": "Folded Leaf Home",
       "principleExpression": "Change the shelter without owning the tree.",
@@ -28708,12 +28708,12 @@
     },
     {
       "slug": "tiger-wolf-spider",
-      "displayName": "Tiger Wolf Spider",
+      "displayName": "Wetland Giant Wolf Spider",
       "normalizedIdentityKey": "tiger_wolf_spider",
       "principleName": "Nocturnal Pursuit",
       "principleExpression": "Use your senses to navigate and seize opportunities in the dark.",
-      "coreLesson": "The Tiger Wolf Spider excels by leveraging its keen night vision and sensitive hairs to actively hunt prey, demonstrating the power of sensory awareness and agility in low-light conditions.",
-      "biologicalBasis": "The Tiger Wolf Spider is a ground-dwelling predator that uses its excellent night vision and sensitive hairs to detect vibrations, allowing it to effectively hunt at night without a web.",
+      "coreLesson": "The Wetland Giant Wolf Spider excels by leveraging its keen night vision and sensitive hairs to actively hunt prey, demonstrating the power of sensory awareness and agility in low-light conditions.",
+      "biologicalBasis": "The Wetland Giant Wolf Spider is a ground-dwelling predator that uses its excellent night vision and sensitive hairs to detect vibrations, allowing it to effectively hunt at night without a web.",
       "shortMotto": "Sense and seize.",
       "bestUseCases": [
         "Sensitivity",
@@ -28852,7 +28852,7 @@
     },
     {
       "slug": "trashline-orb-weaver",
-      "displayName": "Trashline Orb-weaver",
+      "displayName": "Common Garbage-line Web Spider",
       "normalizedIdentityKey": "trashline_orb_weaver",
       "principleName": "Debris-Column Seat",
       "principleExpression": "Use your environment to blend in and protect yourself.",
@@ -29104,7 +29104,7 @@
     },
     {
       "slug": "tunnelweb-spider",
-      "displayName": "Tunnelweb Spider",
+      "displayName": "Black Tunnelweb Spider",
       "normalizedIdentityKey": "tunnelweb_spider",
       "principleName": "No Trap Needed",
       "principleExpression": "Choose the doorway well and you need no trap at all.",
@@ -30940,12 +30940,12 @@
     },
     {
       "slug": "xantuss-murrelet",
-      "displayName": "Xantus's Murrelet",
+      "displayName": "Guadalupe Murrelet",
       "normalizedIdentityKey": "xantus_murrelet",
       "principleName": "Night Timing",
       "principleExpression": "Nocturnal Island Return",
       "coreLesson": "The same journey becomes safer when taken under the right darkness.",
-      "biologicalBasis": "Xantus’s Murrelets are small seabirds that visit nesting islands at night, reducing predation risk while commuting between sea and nest sites.",
+      "biologicalBasis": "Guadalupe Murrelets are small seabirds that visit nesting islands at night, reducing predation risk while commuting between sea and nest sites.",
       "shortMotto": "Return after dark.",
       "bestUseCases": [
         "Right Timing",

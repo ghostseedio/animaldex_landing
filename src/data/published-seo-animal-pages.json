@@ -1386,25 +1386,25 @@
     },
     {
       "slug": "algerian-millipede",
-      "name": "Algerian Millipede",
+      "name": "Portuguese Millipede",
       "speciesProfileId": "4616e774-d1a4-486c-abfa-f382feec4765",
       "normalizedIdentityKey": "ommatoiulus_moreleti",
-      "heroTitle": "Algerian Millipede — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Portuguese Millipede — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-05T17:18:02.236166+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/algerian-millipede",
-        "alt": "Algerian Millipede AnimalDex species guide",
+        "alt": "Portuguese Millipede AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Algerian Millipede",
+        "Portuguese Millipede",
         "Ommatoiulus moreleti",
-        "Algerian Millipede facts",
-        "Algerian Millipede habitat",
-        "Algerian Millipede animal lesson",
-        "Algerian Millipede identification"
+        "Portuguese Millipede facts",
+        "Portuguese Millipede habitat",
+        "Portuguese Millipede animal lesson",
+        "Portuguese Millipede identification"
       ],
       "analysis": {
         "summary": "A glossy, dark cylindrical millipede native to the Iberian Peninsula, where it lives in leaf litter and soil. Carried to southern Australia in the twentieth century, it now occurs there in enormous numbers, and on damp autumn nights thousands can wander onto paths and into houses, drawn towards lights.",
@@ -3021,7 +3021,7 @@
       "normalizedIdentityKey": "american_kestrel",
       "heroTitle": "American Kestrel — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-31T22:47:45.593652+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/american-kestrel",
         "alt": "American Kestrel AnimalDex species guide",
@@ -3076,7 +3076,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 1864,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 19,
           "speed": 63,
@@ -3098,36 +3098,36 @@
     },
     {
       "slug": "american-leopard-frog",
-      "name": "American Leopard Frog",
+      "name": "Northern Leopard Frog",
       "speciesProfileId": "dfccccf1-b603-4be9-a56f-0247503b78c7",
       "normalizedIdentityKey": "american_leopard_frog",
-      "heroTitle": "American Leopard Frog — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Northern Leopard Frog — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:01.337368+00:00",
-      "updatedAt": "2026-12-22T18:13:28.068391+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/american-leopard-frog",
-        "alt": "American Leopard Frog AnimalDex species guide",
+        "alt": "Northern Leopard Frog AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "American Leopard Frog",
+        "Northern Leopard Frog",
         "Lithobates pipiens",
-        "American Leopard Frog facts",
-        "American Leopard Frog habitat",
-        "American Leopard Frog animal lesson",
-        "American Leopard Frog identification"
+        "Northern Leopard Frog facts",
+        "Northern Leopard Frog habitat",
+        "Northern Leopard Frog animal lesson",
+        "Northern Leopard Frog identification"
       ],
       "analysis": {
-        "summary": "American Leopard Frog is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
+        "summary": "Northern Leopard Frog is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
         "scientificName": "Lithobates pipiens",
         "category": "Amphibian",
         "identification": [
-          "Recognized in AnimalDex as American Leopard Frog",
+          "Recognized in AnimalDex as Northern Leopard Frog",
           "Indexed profile #2598"
         ],
-        "habitat": "American Leopard Frog habitat data is maintained in the live AnimalDex field guide.",
-        "nativeRange": "American Leopard Frog habitat data is maintained in the live AnimalDex field guide.",
+        "habitat": "Northern Leopard Frog habitat data is maintained in the live AnimalDex field guide.",
+        "nativeRange": "Northern Leopard Frog habitat data is maintained in the live AnimalDex field guide.",
         "rarityScore": 17,
         "rarityReason": "AnimalDex canonical rarity score: 17/100, maintained by the live indexed species profile."
       },
@@ -9103,25 +9103,25 @@
     },
     {
       "slug": "australian-stingless-bee",
-      "name": "Australian Stingless Bee",
+      "name": "Sugarbag Bee",
       "speciesProfileId": "8f60ca54-0b35-4ed6-ac56-287ebf6f5f8e",
       "normalizedIdentityKey": "australian_stingless_bee",
-      "heroTitle": "Australian Stingless Bee — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Sugarbag Bee — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-08T02:35:22.158306+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/australian-stingless-bee",
-        "alt": "Australian Stingless Bee AnimalDex species guide",
+        "alt": "Sugarbag Bee AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Australian Stingless Bee",
+        "Sugarbag Bee",
         "Tetragonula carbonaria",
-        "Australian Stingless Bee facts",
-        "Australian Stingless Bee habitat",
-        "Australian Stingless Bee animal lesson",
-        "Australian Stingless Bee identification"
+        "Sugarbag Bee facts",
+        "Sugarbag Bee habitat",
+        "Sugarbag Bee animal lesson",
+        "Sugarbag Bee identification"
       ],
       "analysis": {
         "summary": "One of Australia's native stingless bees, a shiny black insect about 4 millimetres long whose sting is too small to use. Colonies of several thousand workers live in hollow trees or wooden boxes and store a tangy honey, known as sugarbag, in clusters of resin-and-wax pots.",
@@ -9990,30 +9990,30 @@
     },
     {
       "slug": "banana-slug",
-      "name": "Banana Slug",
+      "name": "Pacific Banana Slug",
       "speciesProfileId": "856d8b70-84fd-47fc-943e-6211412fc1fd",
       "normalizedIdentityKey": "banana_slug",
-      "heroTitle": "Banana Slug — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Pacific Banana Slug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-28T22:22:22.537854+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/banana-slug",
-        "alt": "Banana Slug AnimalDex species guide",
+        "alt": "Pacific Banana Slug AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Banana Slug",
+        "Pacific Banana Slug",
         "Ariolimax columbianus",
-        "Banana Slug facts",
-        "Banana Slug habitat",
-        "Banana Slug animal lesson",
-        "Banana Slug identification"
+        "Pacific Banana Slug facts",
+        "Pacific Banana Slug habitat",
+        "Pacific Banana Slug animal lesson",
+        "Pacific Banana Slug identification"
       ],
       "analysis": {
         "summary": "One of the largest land slugs in the world, it can stretch to about 25 centimetres. It glides on a film of mucus laid down by the foot, at roughly 15 to 20 centimetres a minute, and its droppings return the nutrients locked in forest debris to the soil beneath redwoods and other conifers.",
         "scientificName": "Ariolimax columbianus",
-        "category": "Marine invertebrate",
+        "category": "Invertebrate",
         "identification": [
           "Bright yellow to olive body, often with black blotches",
           "Two pairs of tentacles; the longer upper pair carry the eyes",
@@ -10078,7 +10078,7 @@
       "normalizedIdentityKey": "telostylinus_lineolatus",
       "heroTitle": "Banana Stalk Fly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-11T03:40:58.55059+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/banana-stalk-fly",
         "alt": "Banana Stalk Fly AnimalDex species guide",
@@ -10133,7 +10133,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 2251,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 2,
           "speed": 15,
@@ -11520,36 +11520,36 @@
     },
     {
       "slug": "batocera-lineata",
-      "name": "Longhorn Beetle",
+      "name": "White-striped Longhorn Beetle",
       "speciesProfileId": "23110afb-2f81-4603-9949-e51f6c227d63",
       "normalizedIdentityKey": "batocera_lineata",
-      "heroTitle": "Longhorn Beetle — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "White-striped Longhorn Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-21T02:33:51.256975+00:00",
-      "updatedAt": "2026-12-21T02:33:56.920003+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/batocera-lineata",
-        "alt": "Longhorn Beetle AnimalDex species guide",
+        "alt": "White-striped Longhorn Beetle AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Longhorn Beetle",
-        "Batocera lineata",
-        "Longhorn Beetle facts",
-        "Longhorn Beetle habitat",
-        "Longhorn Beetle animal lesson",
-        "Longhorn Beetle identification"
+        "White-striped Longhorn Beetle",
+        "Batocera lineolata",
+        "White-striped Longhorn Beetle facts",
+        "White-striped Longhorn Beetle habitat",
+        "White-striped Longhorn Beetle animal lesson",
+        "White-striped Longhorn Beetle identification"
       ],
       "analysis": {
-        "summary": "Longhorn Beetle is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
-        "scientificName": "Batocera lineata",
+        "summary": "White-striped Longhorn Beetle is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
+        "scientificName": "Batocera lineolata",
         "category": "Invertebrate",
         "identification": [
-          "Recognized in AnimalDex as Longhorn Beetle",
+          "Recognized in AnimalDex as White-striped Longhorn Beetle",
           "Indexed profile #2589"
         ],
-        "habitat": "Longhorn Beetle habitat data is maintained in the live AnimalDex field guide.",
-        "nativeRange": "Longhorn Beetle habitat data is maintained in the live AnimalDex field guide.",
+        "habitat": "White-striped Longhorn Beetle habitat data is maintained in the live AnimalDex field guide.",
+        "nativeRange": "White-striped Longhorn Beetle habitat data is maintained in the live AnimalDex field guide.",
         "rarityScore": 25,
         "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
       },
@@ -17119,7 +17119,7 @@
       "normalizedIdentityKey": "psittacula_sumatrana",
       "heroTitle": "Blue-rumped Parrot — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-16T06:07:46.421292+00:00",
-      "updatedAt": "2026-09-30T04:28:14.236293+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/blue-rumped-parrot",
         "alt": "Blue-rumped Parrot AnimalDex species guide",
@@ -17128,15 +17128,15 @@
       },
       "searchIntents": [
         "Blue-rumped Parrot",
-        "Psittacula sumatrana",
+        "Psittinus cyanurus",
         "Blue-rumped Parrot facts",
         "Blue-rumped Parrot habitat",
         "Blue-rumped Parrot animal lesson",
         "Blue-rumped Parrot identification"
       ],
       "analysis": {
-        "summary": "Psittacula sumatrana, as listed here for the Blue-rumped Parrot, is a compact green lowland parrot of southern Myanmar through Sumatra and Borneo, about eighteen centimetres long with a short square tail.",
-        "scientificName": "Psittacula sumatrana",
+        "summary": "The Blue-rumped Parrot, Psittinus cyanurus, is a compact green lowland parrot of southern Myanmar, the Malay Peninsula, Sumatra and Borneo, about eighteen centimetres long with a short square tail.",
+        "scientificName": "Psittinus cyanurus",
         "category": "Bird",
         "identification": [
           "Male with blue head, blue rump and black mantle",
@@ -17145,8 +17145,8 @@
           "Short square-cut greenish-yellow tail",
           "Compact body about eighteen centimetres long"
         ],
-        "habitat": "Native range keys: southeast_asia, indonesia. Blue-rumped Parrots are native to parts of island Southeast Asia, particularly Sulawesi and neighbouring islands. They occupy tropical lowland forest, forest edge, secondary woodland and cultivated tree-rich habitats where fruiting and flowering trees provide food.",
-        "nativeRange": "Native range keys: southeast_asia, indonesia. Blue-rumped Parrots are native to parts of island Southeast Asia, particularly Sulawesi and neighbouring islands. They occupy tropical lowland forest, forest edge, secondary woodland and cultivated tree-rich habitats where fruiting and flowering trees provide food.",
+        "habitat": "Native range keys: southeast_asia, indonesia. Blue-rumped Parrots are native to southern Myanmar, the Malay Peninsula, Sumatra, Borneo and nearby islands. They occupy tropical lowland forest, forest edge, secondary woodland and cultivated tree-rich habitats where fruiting and flowering trees provide food.",
+        "nativeRange": "Native range keys: southeast_asia, indonesia. Blue-rumped Parrots are native to southern Myanmar, the Malay Peninsula, Sumatra, Borneo and nearby islands. They occupy tropical lowland forest, forest edge, secondary woodland and cultivated tree-rich habitats where fruiting and flowering trees provide food.",
         "rarityScore": 64,
         "rarityReason": "AnimalDex canonical rarity score: 64/100, maintained by the live indexed species profile."
       },
@@ -18094,30 +18094,30 @@
     },
     {
       "slug": "blunt-tailed-snake",
-      "name": "Blunt-tailed Snake",
+      "name": "Blunt-tailed Snake Millipede",
       "speciesProfileId": "cfeac11f-080c-4e63-93a6-5a472850fbac",
       "normalizedIdentityKey": "blunt_tailed_snake",
-      "heroTitle": "Blunt-tailed Snake — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Blunt-tailed Snake Millipede — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-28T12:47:33.440567+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/blunt-tailed-snake",
-        "alt": "Blunt-tailed Snake AnimalDex species guide",
+        "alt": "Blunt-tailed Snake Millipede AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Blunt-tailed Snake",
+        "Blunt-tailed Snake Millipede",
         "Cylindroiulus punctatus",
-        "Blunt-tailed Snake facts",
-        "Blunt-tailed Snake habitat",
-        "Blunt-tailed Snake animal lesson",
-        "Blunt-tailed Snake identification"
+        "Blunt-tailed Snake Millipede facts",
+        "Blunt-tailed Snake Millipede habitat",
+        "Blunt-tailed Snake Millipede animal lesson",
+        "Blunt-tailed Snake Millipede identification"
       ],
       "analysis": {
         "summary": "A slim, shiny brown millipede, usually 15 to 25 millimetres long, that lives in rotting wood and leaf litter across Europe. It is called a blunt-tailed snake millipede for its long, smooth, cylindrical body and its rounded tail end, which lacks the pointed spike of some relatives, and it is a many-legged invertebrate, not a snake.",
         "scientificName": "Cylindroiulus punctatus",
-        "category": "Reptile",
+        "category": "Invertebrate",
         "identification": [
           "Slim cylindrical body about 15 to 25 millimetres long",
           "Shiny brown body made of many smooth rings",
@@ -18501,25 +18501,25 @@
     },
     {
       "slug": "bolas-spider",
-      "name": "Bolas Spider",
+      "name": "Cornfield Bolas Spider",
       "speciesProfileId": "b332ff77-b9ab-4a20-921f-2d3f89e120ff",
       "normalizedIdentityKey": "bolas_spider",
-      "heroTitle": "Bolas Spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Cornfield Bolas Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/bolas-spider",
-        "alt": "Bolas Spider AnimalDex species guide",
+        "alt": "Cornfield Bolas Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Bolas Spider",
+        "Cornfield Bolas Spider",
         "Mastophora hutchinsoni",
-        "Bolas Spider facts",
-        "Bolas Spider habitat",
-        "Bolas Spider animal lesson",
-        "Bolas Spider identification"
+        "Cornfield Bolas Spider facts",
+        "Cornfield Bolas Spider habitat",
+        "Cornfield Bolas Spider animal lesson",
+        "Cornfield Bolas Spider identification"
       ],
       "analysis": {
         "summary": "The adult female builds no capture web. After dark she hangs from a single horizontal thread and lets down a short line tipped with a sticky globule, swinging it at any moth that flies close.",
@@ -23303,25 +23303,25 @@
     },
     {
       "slug": "caddisfly",
-      "name": "Caddisfly",
+      "name": "Cinnamon Sedge",
       "speciesProfileId": "d68fb92a-cd77-4881-bdb0-67289ae83240",
       "normalizedIdentityKey": "limnephilus_lunatus",
-      "heroTitle": "Caddisfly — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Cinnamon Sedge — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-18T12:45:28.846076+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/caddisfly",
-        "alt": "Caddisfly AnimalDex species guide",
+        "alt": "Cinnamon Sedge AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Caddisfly",
+        "Cinnamon Sedge",
         "Limnephilus lunatus",
-        "Caddisfly facts",
-        "Caddisfly habitat",
-        "Caddisfly animal lesson",
-        "Caddisfly identification"
+        "Cinnamon Sedge facts",
+        "Cinnamon Sedge habitat",
+        "Cinnamon Sedge animal lesson",
+        "Cinnamon Sedge identification"
       ],
       "analysis": {
         "summary": "A mottled brown, moth-like insect of ponds, ditches and slow rivers, common across Britain and much of Europe. Its wings are held roof-like over the body and are covered in fine hairs, which is the origin of the order name Trichoptera, meaning hairy wings. The larvae are aquatic, while the adult is a short-lived flier that comes to lights.",
@@ -24852,7 +24852,7 @@
       "normalizedIdentityKey": "carpenter_ant",
       "heroTitle": "Carpenter Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-05T14:51:00.793085+00:00",
-      "updatedAt": "2026-09-30T04:28:14.236293+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/carpenter-ant",
         "alt": "Carpenter Ant AnimalDex species guide",
@@ -28347,7 +28347,7 @@
       "normalizedIdentityKey": "citrus_flatid_planthopper",
       "heroTitle": "Citrus Flatid Planthopper — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-09T04:36:57.914335+00:00",
-      "updatedAt": "2026-09-29T18:15:12.939+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/citrus-flatid-planthopper",
         "alt": "Citrus Flatid Planthopper AnimalDex species guide",
@@ -28400,7 +28400,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 1900,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 2,
           "speed": 15,
@@ -31346,7 +31346,7 @@
       "normalizedIdentityKey": "common_earthworm",
       "heroTitle": "Common Earthworm — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-03T01:56:25.704763+00:00",
-      "updatedAt": "2026-09-30T04:28:20.639817+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/common-earthworm",
         "alt": "Common Earthworm AnimalDex species guide",
@@ -31355,7 +31355,7 @@
       },
       "searchIntents": [
         "Common Earthworm",
-        "Lumbricina",
+        "Lumbricus terrestris",
         "Common Earthworm facts",
         "Common Earthworm habitat",
         "Common Earthworm animal lesson",
@@ -31363,7 +31363,7 @@
       ],
       "analysis": {
         "summary": "Common Earthworm teaches Common Earthworm · Transformation through its real biology: Worms break down dead material and create fertile soil for new growth. In AnimalDex, the lesson is tied to the animal itself — its body, habitat, movement, feeding, danger, and timing — so the principle feels earned instead of generic.",
-        "scientificName": "Lumbricina",
+        "scientificName": "Lumbricus terrestris",
         "category": "Animal",
         "identification": [
           "Transformation expressed through real body design",
@@ -46861,25 +46861,25 @@
     },
     {
       "slug": "echinaster-sepositus",
-      "name": "Sea Star",
+      "name": "Mediterranean Red Sea Star",
       "speciesProfileId": "817813dc-eb76-487a-a01b-1d4fecef00e4",
       "normalizedIdentityKey": "echinaster_sepositus",
-      "heroTitle": "Sea Star — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Mediterranean Red Sea Star — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-26T13:15:10.487905+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/echinaster-sepositus",
-        "alt": "Sea Star AnimalDex species guide",
+        "alt": "Mediterranean Red Sea Star AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Sea Star",
+        "Mediterranean Red Sea Star",
         "Echinaster sepositus",
-        "Sea Star facts",
-        "Sea Star habitat",
-        "Sea Star animal lesson",
-        "Sea Star identification"
+        "Mediterranean Red Sea Star facts",
+        "Mediterranean Red Sea Star habitat",
+        "Mediterranean Red Sea Star animal lesson",
+        "Mediterranean Red Sea Star identification"
       ],
       "analysis": {
         "summary": "A bright red-orange sea star of Mediterranean and nearby Atlantic waters, with five thick, rounded arms and a slightly bristly, gritty skin. Most are smaller, but the largest span about 30 centimetres. It creeps over rock, rubble and seagrass meadows on hundreds of tiny tube feet, and can regrow arms it has lost.",
@@ -50773,7 +50773,7 @@
       "normalizedIdentityKey": "mole_cricket",
       "heroTitle": "European Mole Cricket — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:21:20.69879+00:00",
-      "updatedAt": "2026-09-28T05:28:04.149038+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/european-mole-cricket",
         "alt": "European Mole Cricket AnimalDex species guide",
@@ -50828,7 +50828,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 1528,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 6,
           "speed": 14,
@@ -51673,7 +51673,7 @@
       "normalizedIdentityKey": "bacillus_rossius",
       "heroTitle": "European Stick Insect — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-28T00:32:16.01723+00:00",
-      "updatedAt": "2026-10-16T11:09:32.281+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/european-stick-insect",
         "alt": "European Stick Insect AnimalDex species guide",
@@ -51726,7 +51726,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 2342,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 4,
           "speed": 5,
@@ -52402,25 +52402,25 @@
     },
     {
       "slug": "false-widow-spider",
-      "name": "False Widow Spider",
+      "name": "Cupboard Spider",
       "speciesProfileId": "8cbf06b2-3ed0-4959-b3e1-aee4b5299a28",
       "normalizedIdentityKey": "false_widow_spider",
-      "heroTitle": "False Widow Spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Cupboard Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-20T11:30:34.038011+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/false-widow-spider",
-        "alt": "False Widow Spider AnimalDex species guide",
+        "alt": "Cupboard Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "False Widow Spider",
+        "Cupboard Spider",
         "Steatoda grossa",
-        "False Widow Spider facts",
-        "False Widow Spider habitat",
-        "False Widow Spider animal lesson",
-        "False Widow Spider identification"
+        "Cupboard Spider facts",
+        "Cupboard Spider habitat",
+        "Cupboard Spider animal lesson",
+        "Cupboard Spider identification"
       ],
       "analysis": {
         "summary": "A rounded, glossy, dark brown to purplish-black spider, the female up to roughly 10 mm long, that lives in dark corners of houses and outbuildings. It spins an untidy tangle of silk, and its common names, false widow and cupboard spider, come from its resemblance to the true widows and its liking for cupboards.",
@@ -54508,25 +54508,25 @@
     },
     {
       "slug": "flashlight-fish",
-      "name": "Flashlight Fish",
+      "name": "Splitfin Flashlightfish",
       "speciesProfileId": "726ad604-21e0-4f6e-ab2b-1173cd43430d",
       "normalizedIdentityKey": "flashlight_fish",
-      "heroTitle": "Flashlight Fish — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Splitfin Flashlightfish — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-30T04:28:25.547488+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/flashlight-fish",
-        "alt": "Flashlight Fish AnimalDex species guide",
+        "alt": "Splitfin Flashlightfish AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Flashlight Fish",
+        "Splitfin Flashlightfish",
         "Anomalops katoptron",
-        "Flashlight Fish facts",
-        "Flashlight Fish habitat",
-        "Flashlight Fish animal lesson",
-        "Flashlight Fish identification"
+        "Splitfin Flashlightfish facts",
+        "Splitfin Flashlightfish habitat",
+        "Splitfin Flashlightfish animal lesson",
+        "Splitfin Flashlightfish identification"
       ],
       "analysis": {
         "summary": "Beneath each eye this small, dark reef fish carries a large organ packed with glowing bacteria that shine all the time. Unable to switch the bacteria off, it blinks by rotating each organ downward into a dark pocket, turning its light on and off many times a minute.",
@@ -58563,25 +58563,25 @@
     },
     {
       "slug": "giant-chameleon",
-      "name": "Giant Chameleon",
+      "name": "Oustalet's Chameleon",
       "speciesProfileId": "b0ce3ab2-4890-4871-8ad7-9d118d00f7c1",
       "normalizedIdentityKey": "giant_chameleon",
-      "heroTitle": "Giant Chameleon — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Oustalet's Chameleon — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-13T05:01:03.911942+00:00",
-      "updatedAt": "2026-09-30T06:04:44.849636+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/giant-chameleon",
-        "alt": "Giant Chameleon AnimalDex species guide",
+        "alt": "Oustalet's Chameleon AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Giant Chameleon",
+        "Oustalet's Chameleon",
         "Furcifer oustaleti",
-        "Giant Chameleon facts",
-        "Giant Chameleon habitat",
-        "Giant Chameleon animal lesson",
-        "Giant Chameleon identification"
+        "Oustalet's Chameleon facts",
+        "Oustalet's Chameleon habitat",
+        "Oustalet's Chameleon animal lesson",
+        "Oustalet's Chameleon identification"
       ],
       "analysis": {
         "summary": "The largest chameleon is heavy and grey-brown, with a high bony casque. It uses forest edge and farmland across Madagascar.",
@@ -60726,30 +60726,30 @@
     },
     {
       "slug": "glaucus-marginatus",
-      "name": "Glaucus Marginatus",
+      "name": "Margined Sea Lizard",
       "speciesProfileId": "2d13d5f2-b8d7-4609-be9b-8d995cc0a5a6",
       "normalizedIdentityKey": "glaucus_marginatus",
-      "heroTitle": "Glaucus Marginatus — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Margined Sea Lizard — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-30T04:28:29.703732+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/glaucus-marginatus",
-        "alt": "Glaucus Marginatus AnimalDex species guide",
+        "alt": "Margined Sea Lizard AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Glaucus Marginatus",
+        "Margined Sea Lizard",
         "Glaucus marginatus",
-        "Glaucus Marginatus facts",
-        "Glaucus Marginatus habitat",
-        "Glaucus Marginatus animal lesson",
-        "Glaucus Marginatus identification"
+        "Margined Sea Lizard facts",
+        "Margined Sea Lizard habitat",
+        "Margined Sea Lizard animal lesson",
+        "Margined Sea Lizard identification"
       ],
       "analysis": {
-        "summary": "Glaucus Marginatus teaches that danger is not always large. Its bright beauty carries protection taken from what it consumes.",
+        "summary": "Margined Sea Lizard teaches that danger is not always large. Its bright beauty carries protection taken from what it consumes.",
         "scientificName": "Glaucus marginatus",
-        "category": "Animal",
+        "category": "Marine invertebrate",
         "identification": [
           "Rarely more than a few centimetres long",
           "Flattened body tapering to a slender, pointed tail",
@@ -61049,25 +61049,25 @@
     },
     {
       "slug": "golden-algae-eater",
-      "name": "Golden Algae Eater",
+      "name": "Chinese Algae Eater",
       "speciesProfileId": "175be5ab-92e0-4663-b45e-8550c8a09a07",
       "normalizedIdentityKey": "golden_algae_eater",
-      "heroTitle": "Golden Algae Eater — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Chinese Algae Eater — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T09:17:16.589877+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/golden-algae-eater",
-        "alt": "Golden Algae Eater AnimalDex species guide",
+        "alt": "Chinese Algae Eater AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Golden Algae Eater",
+        "Chinese Algae Eater",
         "Gyrinocheilus aymonieri",
-        "Golden Algae Eater facts",
-        "Golden Algae Eater habitat",
-        "Golden Algae Eater animal lesson",
-        "Golden Algae Eater identification"
+        "Chinese Algae Eater facts",
+        "Chinese Algae Eater habitat",
+        "Chinese Algae Eater animal lesson",
+        "Chinese Algae Eater identification"
       ],
       "analysis": {
         "summary": "A slender, sucker-mouthed fish whose golden colour is a captive-bred form of the Chinese algae eater, a species native to rivers of mainland South-East Asia. Wild fish are olive-brown with a dark stripe along the side. It clamps its round, lipped mouth to stones and wood in fast water, and grows to about 25 cm in aquariums.",
@@ -61293,25 +61293,25 @@
     },
     {
       "slug": "golden-jewel-beetle",
-      "name": "Jewel Beetle",
+      "name": "Japanese Jewel Beetle",
       "speciesProfileId": "e7706aeb-10d1-4d1b-aaaf-a964f815cca2",
       "normalizedIdentityKey": "jewel_beetle",
-      "heroTitle": "Jewel Beetle — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Japanese Jewel Beetle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-23T22:58:45.832+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/golden-jewel-beetle",
-        "alt": "Jewel Beetle AnimalDex species guide",
+        "alt": "Japanese Jewel Beetle AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Jewel Beetle",
+        "Japanese Jewel Beetle",
         "Chrysochroa fulgidissima",
-        "Jewel Beetle facts",
-        "Jewel Beetle habitat",
-        "Jewel Beetle animal lesson",
-        "Jewel Beetle identification"
+        "Japanese Jewel Beetle facts",
+        "Japanese Jewel Beetle habitat",
+        "Japanese Jewel Beetle animal lesson",
+        "Japanese Jewel Beetle identification"
       ],
       "analysis": {
         "summary": "Jewel Beetle's power is Metallic Warning: hard beetle bodies and metallic color that turns armor into visual identity. In woodlands and host plants, this is not a decorative trait; it is how the animal turns iridescent identity into survival. The lesson is specific: use the exact body, rhythm, or tool that your world rewards, instead of forcing a strategy built for somewhere else.",
@@ -61935,25 +61935,25 @@
     },
     {
       "slug": "grass-veneer-moth",
-      "name": "Grass-veneer Moth",
+      "name": "Double-banded Grass-veneer Moth",
       "speciesProfileId": "adaa5acc-9de1-4ba8-b8da-f81a66facca6",
       "normalizedIdentityKey": "grass_veneer_moth",
-      "heroTitle": "Grass-veneer Moth — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Double-banded Grass-veneer Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-09T22:24:30.888141+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/grass-veneer-moth",
-        "alt": "Grass-veneer Moth AnimalDex species guide",
+        "alt": "Double-banded Grass-veneer Moth AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Grass-veneer Moth",
+        "Double-banded Grass-veneer Moth",
         "Crambus agitatellus",
-        "Grass-veneer Moth facts",
-        "Grass-veneer Moth habitat",
-        "Grass-veneer Moth animal lesson",
-        "Grass-veneer Moth identification"
+        "Double-banded Grass-veneer Moth facts",
+        "Double-banded Grass-veneer Moth habitat",
+        "Double-banded Grass-veneer Moth animal lesson",
+        "Double-banded Grass-veneer Moth identification"
       ],
       "analysis": {
         "summary": "A small, slender grass moth of North American lawns and meadows. Its caterpillar is a sod webworm, living in a silk-lined tunnel at the base of grass plants and coming out at night to chew stems, so the species spends most of its life hidden in turf.",
@@ -64710,25 +64710,25 @@
     },
     {
       "slug": "green-blotched-moth",
-      "name": "Green-blotched Moth",
+      "name": "Green Fruit-piercing Moth",
       "speciesProfileId": "f823aa7d-9879-4225-9261-acd9bd7176e1",
       "normalizedIdentityKey": "green_blotched_moth",
-      "heroTitle": "Green-blotched Moth — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Green Fruit-piercing Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-25T10:34:41.394106+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/green-blotched-moth",
-        "alt": "Green-blotched Moth AnimalDex species guide",
+        "alt": "Green Fruit-piercing Moth AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Green-blotched Moth",
+        "Green Fruit-piercing Moth",
         "Eudocima salaminia",
-        "Green-blotched Moth facts",
-        "Green-blotched Moth habitat",
-        "Green-blotched Moth animal lesson",
-        "Green-blotched Moth identification"
+        "Green Fruit-piercing Moth facts",
+        "Green Fruit-piercing Moth habitat",
+        "Green Fruit-piercing Moth animal lesson",
+        "Green Fruit-piercing Moth identification"
       ],
       "analysis": {
         "summary": "A large fruit-piercing moth of tropical forest edges and orchards. After dark, adults drive a stout proboscis, its tip armed with small barbs and ridges, through the skin of ripe fruit and drink the juice inside.",
@@ -67221,25 +67221,25 @@
     },
     {
       "slug": "hairy-shore-crab",
-      "name": "Hairy Shore Crab",
+      "name": "Hairy-handed Crab",
       "speciesProfileId": "9d407a80-ab86-408b-aed8-eb22b341fac4",
       "normalizedIdentityKey": "hairy_shore_crab",
-      "heroTitle": "Hairy Shore Crab — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Hairy-handed Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-08T19:12:04.033507+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/hairy-shore-crab",
-        "alt": "Hairy Shore Crab AnimalDex species guide",
+        "alt": "Hairy-handed Crab AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Hairy Shore Crab",
+        "Hairy-handed Crab",
         "Hemigrapsus crenulatus",
-        "Hairy Shore Crab facts",
-        "Hairy Shore Crab habitat",
-        "Hairy Shore Crab animal lesson",
-        "Hairy Shore Crab identification"
+        "Hairy-handed Crab facts",
+        "Hairy-handed Crab habitat",
+        "Hairy-handed Crab animal lesson",
+        "Hairy-handed Crab identification"
       ],
       "analysis": {
         "summary": "Between the tides on muddy and stony shores and in estuaries lives this stocky, square-shouldered crab, with a carapace up to about 5 cm wide, dark olive to brown, and a thick patch of hair on the male's claws. It copes with water that is partly fresh as well as with the tide's constant rise and fall.",
@@ -69736,25 +69736,25 @@
     },
     {
       "slug": "honeypot-ant",
-      "name": "Honeypot Ant",
+      "name": "Mexican Honeypot Ant",
       "speciesProfileId": "72e47767-b5e8-4f93-ae7d-2b9fd2095f77",
       "normalizedIdentityKey": "honeypot_ant",
-      "heroTitle": "Honeypot Ant — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Mexican Honeypot Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T23:42:14.980145+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/honeypot-ant",
-        "alt": "Honeypot Ant AnimalDex species guide",
+        "alt": "Mexican Honeypot Ant AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Honeypot Ant",
+        "Mexican Honeypot Ant",
         "Myrmecocystus mexicanus",
-        "Honeypot Ant facts",
-        "Honeypot Ant habitat",
-        "Honeypot Ant animal lesson",
-        "Honeypot Ant identification"
+        "Mexican Honeypot Ant facts",
+        "Mexican Honeypot Ant habitat",
+        "Mexican Honeypot Ant animal lesson",
+        "Mexican Honeypot Ant identification"
       ],
       "analysis": {
         "summary": "Honeypot Ant repletes hang inside the nest with swollen abdomens full of liquid food. Their bodies become shared reserves, storing sweetness until the desert colony needs it.",
@@ -70961,36 +70961,36 @@
     },
     {
       "slug": "house-spider",
-      "name": "House Spider",
+      "name": "Red House Spider",
       "speciesProfileId": "b08453f4-1b7b-422b-948e-b685dd585956",
       "normalizedIdentityKey": "house_spider",
-      "heroTitle": "House Spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Red House Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-30T07:15:12.243362+00:00",
-      "updatedAt": "2026-12-22T18:12:50.384443+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/house-spider",
-        "alt": "House Spider AnimalDex species guide",
+        "alt": "Red House Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "House Spider",
+        "Red House Spider",
         "Nesticodes rufipes",
-        "House Spider facts",
-        "House Spider habitat",
-        "House Spider animal lesson",
-        "House Spider identification"
+        "Red House Spider facts",
+        "Red House Spider habitat",
+        "Red House Spider animal lesson",
+        "Red House Spider identification"
       ],
       "analysis": {
-        "summary": "House Spider is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
+        "summary": "Red House Spider is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
         "scientificName": "Nesticodes rufipes",
         "category": "Arachnid",
         "identification": [
-          "Recognized in AnimalDex as House Spider",
+          "Recognized in AnimalDex as Red House Spider",
           "Indexed profile #2596"
         ],
-        "habitat": "House Spider habitat data is maintained in the live AnimalDex field guide.",
-        "nativeRange": "House Spider habitat data is maintained in the live AnimalDex field guide.",
+        "habitat": "Red House Spider habitat data is maintained in the live AnimalDex field guide.",
+        "nativeRange": "Red House Spider habitat data is maintained in the live AnimalDex field guide.",
         "rarityScore": 5,
         "rarityReason": "AnimalDex canonical rarity score: 5/100, maintained by the live indexed species profile."
       },
@@ -76461,25 +76461,25 @@
     },
     {
       "slug": "lantern-bug",
-      "name": "Lanternfly",
+      "name": "Longan Lanternfly",
       "speciesProfileId": "5770f59e-aaf9-4fde-9041-915a5e2de386",
       "normalizedIdentityKey": "lantern_bug",
-      "heroTitle": "Lanternfly — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Longan Lanternfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:04:42.068703+00:00",
-      "updatedAt": "2026-09-28T23:41:44.990762+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/lantern-bug",
-        "alt": "Lanternfly AnimalDex species guide",
+        "alt": "Longan Lanternfly AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Lanternfly",
+        "Longan Lanternfly",
         "Pyrops candelaria",
-        "Lanternfly facts",
-        "Lanternfly habitat",
-        "Lanternfly animal lesson",
-        "Lanternfly identification"
+        "Longan Lanternfly facts",
+        "Longan Lanternfly habitat",
+        "Longan Lanternfly animal lesson",
+        "Longan Lanternfly identification"
       ],
       "analysis": {
         "summary": "The Lantern Bug teaches that perception can be shaped by form. Even a misunderstood signal can still make attention move.",
@@ -76874,30 +76874,30 @@
     },
     {
       "slug": "lasiodora-parahybana",
-      "name": "Salmon Pink Bird",
+      "name": "Brazilian Salmon Pink Birdeater",
       "speciesProfileId": "1b9ea57c-15f1-462f-ae51-f09f4293210c",
       "normalizedIdentityKey": "lasiodora_parahybana",
-      "heroTitle": "Salmon Pink Bird — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Brazilian Salmon Pink Birdeater — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T04:16:15.973071+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/lasiodora-parahybana",
-        "alt": "Salmon Pink Bird AnimalDex species guide",
+        "alt": "Brazilian Salmon Pink Birdeater AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Salmon Pink Bird",
+        "Brazilian Salmon Pink Birdeater",
         "Lasiodora parahybana",
-        "Salmon Pink Bird facts",
-        "Salmon Pink Bird habitat",
-        "Salmon Pink Bird animal lesson",
-        "Salmon Pink Bird identification"
+        "Brazilian Salmon Pink Birdeater facts",
+        "Brazilian Salmon Pink Birdeater habitat",
+        "Brazilian Salmon Pink Birdeater animal lesson",
+        "Brazilian Salmon Pink Birdeater identification"
       ],
       "analysis": {
         "summary": "One of the largest spiders in the world, with a leg span of up to about 25 centimetres and a body clothed in thick brown hair with salmon-pink tints on the legs. Native to north-eastern Brazil, this ground-dwelling tarantula shelters in a silk-lined burrow, and when alarmed it flicks irritating hairs from its abdomen.",
         "scientificName": "Lasiodora parahybana",
-        "category": "Bird",
+        "category": "Arachnid",
         "identification": [
           "Leg span up to about 25 centimetres",
           "Brown body covered in thick hairs",
@@ -84703,25 +84703,25 @@
     },
     {
       "slug": "mediterranean-sand-smelt",
-      "name": "Mediterranean Sand Smelt",
+      "name": "Big-scale Sand Smelt",
       "speciesProfileId": "17bd0482-e66b-423a-acb3-943cfeef7d9f",
       "normalizedIdentityKey": "atherina_boyeri",
-      "heroTitle": "Mediterranean Sand Smelt — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Big-scale Sand Smelt — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-18T11:15:13.684813+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/mediterranean-sand-smelt",
-        "alt": "Mediterranean Sand Smelt AnimalDex species guide",
+        "alt": "Big-scale Sand Smelt AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Mediterranean Sand Smelt",
+        "Big-scale Sand Smelt",
         "Atherina boyeri",
-        "Mediterranean Sand Smelt facts",
-        "Mediterranean Sand Smelt habitat",
-        "Mediterranean Sand Smelt animal lesson",
-        "Mediterranean Sand Smelt identification"
+        "Big-scale Sand Smelt facts",
+        "Big-scale Sand Smelt habitat",
+        "Big-scale Sand Smelt animal lesson",
+        "Big-scale Sand Smelt identification"
       ],
       "analysis": {
         "summary": "A small, slender, silvery fish of Mediterranean and nearby Atlantic coasts, usually 8 to 12 centimetres long, with a bright silver stripe along each flank, large eyes and two separate dorsal fins. It forms dense shimmering schools in shallow water, and unusually for a marine fish also thrives in brackish lagoons and some freshwater lakes.",
@@ -91679,28 +91679,28 @@
     },
     {
       "slug": "orange-moth",
-      "name": "Orange Moth",
+      "name": "Coa Jewel Caterpillar Moth",
       "speciesProfileId": "53d32218-087f-4de2-8e6e-142d2fa10a6a",
       "normalizedIdentityKey": "orange_moth",
-      "heroTitle": "Orange Moth — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Coa Jewel Caterpillar Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-06-22T21:01:09.586519+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/orange-moth",
-        "alt": "Orange Moth AnimalDex species guide",
+        "alt": "Coa Jewel Caterpillar Moth AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Orange Moth",
+        "Coa Jewel Caterpillar Moth",
         "Acraga coa",
-        "Orange Moth facts",
-        "Orange Moth habitat",
-        "Orange Moth animal lesson",
-        "Orange Moth identification"
+        "Coa Jewel Caterpillar Moth facts",
+        "Coa Jewel Caterpillar Moth habitat",
+        "Coa Jewel Caterpillar Moth animal lesson",
+        "Coa Jewel Caterpillar Moth identification"
       ],
       "analysis": {
-        "summary": "Orange Moth carries Quiet Change through a life built around metamorphosis, soft night movement, and small visual signals. Its orange adult form, fuzzy body, and short adult stage show that transformation can be real without becoming loud.",
+        "summary": "Coa Jewel Caterpillar Moth carries Quiet Change through a life built around metamorphosis, soft night movement, and small visual signals. Its orange adult form, fuzzy body, and short adult stage show that transformation can be real without becoming loud.",
         "scientificName": "Acraga coa",
         "category": "Invertebrate",
         "identification": [
@@ -91750,7 +91750,7 @@
         "fieldGuide": {
           "dietSummary": "Larvae feed on host-plant leaves, while adults may take little or no food.",
           "predatorsSummary": "Birds, bats, spiders, mantises, and parasitic wasps threaten moths. Camouflage, timing, and short adult activity make Quiet Change safer.",
-          "sleepPattern": "Orange Moth is treated as mostly nocturnal or crepuscular, resting under cover by day and moving when darkness makes soft change less exposed.",
+          "sleepPattern": "Coa Jewel Caterpillar Moth is treated as mostly nocturnal or crepuscular, resting under cover by day and moving when darkness makes soft change less exposed.",
           "lifespanEstimate": "How long it lives, as a caterpillar or as an adult moth, has not been recorded.",
           "femaleOffspringNotes": "Females lay eggs on or near suitable host plants, giving caterpillars immediate access to leaves.",
           "sexDifferenceNotes": "Sex differences can be subtle without close examination, though moth males often use antennae and flight to locate females. The principle stays focused on transformation, not display alone."
@@ -96999,25 +96999,25 @@
     },
     {
       "slug": "periwinkle",
-      "name": "Periwinkle",
+      "name": "Common Periwinkle",
       "speciesProfileId": "8a2f87d9-01d7-4015-91e1-5ae19d11174a",
       "normalizedIdentityKey": "littorina_littorea",
-      "heroTitle": "Periwinkle — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Common Periwinkle — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-15T20:43:35.135491+00:00",
-      "updatedAt": "2026-09-28T23:49:00.517628+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/periwinkle",
-        "alt": "Periwinkle AnimalDex species guide",
+        "alt": "Common Periwinkle AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Periwinkle",
+        "Common Periwinkle",
         "Littorina littorea",
-        "Periwinkle facts",
-        "Periwinkle habitat",
-        "Periwinkle animal lesson",
-        "Periwinkle identification"
+        "Common Periwinkle facts",
+        "Common Periwinkle habitat",
+        "Common Periwinkle animal lesson",
+        "Common Periwinkle identification"
       ],
       "analysis": {
         "summary": "The largest of the common periwinkles, this sea snail grows a thick shell commonly around 3 centimetres tall and occasionally more than 4. When the tide leaves it exposed, it pulls back inside and seals the opening with a horny plate, keeping a reserve of seawater in the shell until the sea returns.",
@@ -101211,25 +101211,25 @@
     },
     {
       "slug": "prochoerodes-transversata",
-      "name": "Maple Spanworm Moth",
+      "name": "Large Maple Spanworm Moth",
       "speciesProfileId": "a5c0a007-4678-41fd-af1b-7e94f9659350",
       "normalizedIdentityKey": "prochoerodes_transversata",
-      "heroTitle": "Maple Spanworm Moth — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Large Maple Spanworm Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-04T04:10:09.95642+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/prochoerodes-transversata",
-        "alt": "Maple Spanworm Moth AnimalDex species guide",
+        "alt": "Large Maple Spanworm Moth AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Maple Spanworm Moth",
+        "Large Maple Spanworm Moth",
         "Prochoerodes transversata",
-        "Maple Spanworm Moth facts",
-        "Maple Spanworm Moth habitat",
-        "Maple Spanworm Moth animal lesson",
-        "Maple Spanworm Moth identification"
+        "Large Maple Spanworm Moth facts",
+        "Large Maple Spanworm Moth habitat",
+        "Large Maple Spanworm Moth animal lesson",
+        "Large Maple Spanworm Moth identification"
       ],
       "analysis": {
         "summary": "A medium-sized, slender-bodied moth of eastern North America, with a wingspan of about three to four and a half centimetres. Its forewings end in a pointed tip, and its tan to rusty wings are crossed by a fine dark line, so a resting moth looks like a dry, curled leaf. Its caterpillar is an inchworm that feeds on the leaves of maples and other trees.",
@@ -101259,7 +101259,7 @@
           "Spanworm is another name for an inchworm, from the looping way the caterpillar moves by bringing its rear end up to its front legs.",
           "Individual moths vary widely in colour, from pale yellow-tan to deep reddish brown, so no two look quite alike.",
           "The caterpillar can stand stiff and straight on a twig, held by its hind legs, and looks like a bare, pointed stem.",
-          "In older books, the species was listed as Prochoerodes lineola, and is often still called the large maple spanworm."
+          "It was long listed as Prochoerodes transversata, and many lists now call it Prochoerodes lineola."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -102185,7 +102185,7 @@
       "normalizedIdentityKey": "trichoglossus_haematodus",
       "heroTitle": "Rainbow Lorikeet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-11T20:42:23.619947+00:00",
-      "updatedAt": "2026-09-30T04:28:14.236293+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/rainbow-lorikeet",
         "alt": "Rainbow Lorikeet AnimalDex species guide",
@@ -102194,15 +102194,15 @@
       },
       "searchIntents": [
         "Rainbow Lorikeet",
-        "Trichoglossus haematodus",
+        "Trichoglossus moluccanus",
         "Rainbow Lorikeet facts",
         "Rainbow Lorikeet habitat",
         "Rainbow Lorikeet animal lesson",
         "Rainbow Lorikeet identification"
       ],
       "analysis": {
-        "summary": "Trichoglossus haematodus is the coconut lorikeet within the broad rainbow-lorikeet complex of eastern Indonesia, New Guinea and nearby islands, not the Australian Trichoglossus moluccanus alone.",
-        "scientificName": "Trichoglossus haematodus",
+        "summary": "The Rainbow Lorikeet is a noisy, brightly coloured parrot of eastern Australia, with a blue head, a green back and an orange-red breast. It licks up nectar and pollen with a brush-tipped tongue.",
+        "scientificName": "Trichoglossus moluccanus",
         "category": "Animal",
         "identification": [
           "Dark blue head with a yellow nape collar",
@@ -102211,8 +102211,8 @@
           "Brush-tipped tongue for nectar feeding",
           "Fast, noisy flight in tight flocks"
         ],
-        "habitat": "Native range keys: australia_oceania. Lowland and hill woodland, mangroves, swamp forest, coconut plantations, gardens and suburban trees, favouring edges and disturbed growth more than deep closed canopy, from coasts into lower mountains.",
-        "nativeRange": "Native range keys: australia_oceania. Lowland and hill woodland, mangroves, swamp forest, coconut plantations, gardens and suburban trees, favouring edges and disturbed growth more than deep closed canopy, from coasts into lower mountains.",
+        "habitat": "Native range keys: australia_oceania. Woodland, rainforest edges, mangroves, heath, coconut groves, parks, gardens and suburban trees in eastern Australia, from the coast into lower ranges. It favours edges and open growth more than deep closed forest.",
+        "nativeRange": "Native range keys: australia_oceania. Woodland, rainforest edges, mangroves, heath, coconut groves, parks, gardens and suburban trees in eastern Australia, from the coast into lower ranges. It favours edges and open growth more than deep closed forest.",
         "rarityScore": 19,
         "rarityReason": "AnimalDex canonical rarity score: 19/100, maintained by the live indexed species profile."
       },
@@ -102225,10 +102225,10 @@
           "Fast, noisy flight in tight flocks"
         ],
         "whyInteresting": [
-          "Several former “rainbow lorikeet” forms are now split; this name covers the coconut lorikeet complex.",
+          "Several former “rainbow lorikeet” forms are now species of their own; the Rainbow Lorikeet itself lives in eastern Australia.",
           "Birds favour forest edges and disturbed woodland over the deep interior of closed canopy.",
           "Communal roost trees can hold large evening gatherings before the flock falls quiet.",
-          "Breeding months shift by island, from New Guinea’s long season to narrower southern windows."
+          "It nests in tree hollows; in southern Australia mostly from August to January."
         ],
         "respectfulSpotting": [
           "Observe from a respectful distance and avoid changing the animal's behavior.",
@@ -104525,7 +104525,7 @@
       "normalizedIdentityKey": "harvester_ant",
       "heroTitle": "Red Harvester Ant — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:08:17.803828+00:00",
-      "updatedAt": "2026-09-28T05:28:04.149038+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/red-harvester-ant",
         "alt": "Red Harvester Ant AnimalDex species guide",
@@ -104580,7 +104580,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 1428,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 1,
           "speed": 15,
@@ -107606,28 +107606,28 @@
     },
     {
       "slug": "ring-necked-dove",
-      "name": "Ring-necked Dove",
+      "name": "Barbary Dove",
       "speciesProfileId": "bc211f06-2be3-4d7c-b726-667999840d2f",
       "normalizedIdentityKey": "ring_necked_dove",
-      "heroTitle": "Ring-necked Dove — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Barbary Dove — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-22T07:46:41.990243+00:00",
-      "updatedAt": "2026-09-19T05:51:45.269449+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/ring-necked-dove",
-        "alt": "Ring-necked Dove AnimalDex species guide",
+        "alt": "Barbary Dove AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Ring-necked Dove",
+        "Barbary Dove",
         "Streptopelia risoria",
-        "Ring-necked Dove facts",
-        "Ring-necked Dove habitat",
-        "Ring-necked Dove animal lesson",
-        "Ring-necked Dove identification"
+        "Barbary Dove facts",
+        "Barbary Dove habitat",
+        "Barbary Dove animal lesson",
+        "Barbary Dove identification"
       ],
       "analysis": {
-        "summary": "Ring-necked Dove teaches Soft Collar Calm through a pale sandy body, thin dark half-collar on the nape, and a soft coo that holds company close without forcing the space. Steady pair movement and a tame edge around people make gentleness the practical claim.",
+        "summary": "Barbary Dove teaches Soft Collar Calm through a pale sandy body, thin dark half-collar on the nape, and a soft coo that holds company close without forcing the space. Steady pair movement and a tame edge around people make gentleness the practical claim.",
         "scientificName": "Streptopelia risoria",
         "category": "Bird",
         "identification": [
@@ -107649,9 +107649,9 @@
           "Often settles near yards, cages, and human-edge habitat."
         ],
         "whyInteresting": [
-          "Ring-necked Dove here is Streptopelia risoria, the Barbary / domestic ringneck dove.",
+          "The Barbary Dove, Streptopelia risoria, is the domestic ringneck dove.",
           "Keep it separate from Eurasian Collared Dove (Streptopelia decaocto), which has a thicker black collar and different overall form.",
-          "African wild Ring-necked Dove (Streptopelia capicola) is a related lookalike with a different native range.",
+          "The wild ring-necked dove of Africa (Streptopelia capicola) is a related lookalike with a different native range.",
           "Pairs often stay close and use soft calls more than hard territorial fights."
         ],
         "respectfulSpotting": [
@@ -107678,7 +107678,7 @@
           "dietSummary": "Seeds, grains, and small plant foods.",
           "predatorsSummary": "Kept birds are lost mainly to cats, rats and snakes that get into aviaries at night, and to hawks and falcons when allowed to fly free. A startled dove bursts upward with clattering wings, and a panicking flock can injure itself against the wire.",
           "sleepPattern": "Active by day with soft contact calling; rests and roosts in pairs or small groups near cover.",
-          "lifespanEstimate": "In protected conditions Ring-necked Doves can live many years, repeating the same gentle pair rhythm across seasons.",
+          "lifespanEstimate": "In protected conditions Barbary Doves can live many years, repeating the same gentle pair rhythm across seasons.",
           "femaleOffspringNotes": "Pairs typically raise small clutches and share nest care, so young begin life inside the same calm companionship pattern.",
           "sexDifferenceNotes": "Sexes look similar; soft calling, pair following, and nest attendance are clearer than strong plumage differences."
         }
@@ -108983,25 +108983,25 @@
     },
     {
       "slug": "ruby-pyrausta-moth",
-      "name": "Ruby Pyrausta Moth",
+      "name": "Variable Reddish Pyrausta Moth",
       "speciesProfileId": "f02f0373-6b1f-4ca4-a315-499ab6223df7",
       "normalizedIdentityKey": "ruby_pyrausta_moth",
-      "heroTitle": "Ruby Pyrausta Moth — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Variable Reddish Pyrausta Moth — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-04T17:35:39.262103+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/ruby-pyrausta-moth",
-        "alt": "Ruby Pyrausta Moth AnimalDex species guide",
+        "alt": "Variable Reddish Pyrausta Moth AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Ruby Pyrausta Moth",
+        "Variable Reddish Pyrausta Moth",
         "Pyrausta rubricalis",
-        "Ruby Pyrausta Moth facts",
-        "Ruby Pyrausta Moth habitat",
-        "Ruby Pyrausta Moth animal lesson",
-        "Ruby Pyrausta Moth identification"
+        "Variable Reddish Pyrausta Moth facts",
+        "Variable Reddish Pyrausta Moth habitat",
+        "Variable Reddish Pyrausta Moth animal lesson",
+        "Variable Reddish Pyrausta Moth identification"
       ],
       "analysis": {
         "summary": "A small, slender moth of the grass-moth family Crambidae, with red to reddish-brown forewings carrying paler, variable markings. It lives in North America, in open, flowery ground, where it flicks up from low plants and is easily overlooked. Much of its natural history, including what its caterpillars eat, is poorly recorded.",
@@ -111815,36 +111815,36 @@
     },
     {
       "slug": "schistocerca-americana",
-      "name": "Spur-throated Grasshopper",
+      "name": "American Bird Grasshopper",
       "speciesProfileId": "b42d0160-e651-482c-9609-b9a6652a838e",
       "normalizedIdentityKey": "schistocerca_americana",
-      "heroTitle": "Spur-throated Grasshopper — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "American Bird Grasshopper — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-22T22:15:09.383907+00:00",
-      "updatedAt": "2026-12-22T22:15:15.28208+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/schistocerca-americana",
-        "alt": "Spur-throated Grasshopper AnimalDex species guide",
+        "alt": "American Bird Grasshopper AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Spur-throated Grasshopper",
+        "American Bird Grasshopper",
         "Schistocerca americana",
-        "Spur-throated Grasshopper facts",
-        "Spur-throated Grasshopper habitat",
-        "Spur-throated Grasshopper animal lesson",
-        "Spur-throated Grasshopper identification"
+        "American Bird Grasshopper facts",
+        "American Bird Grasshopper habitat",
+        "American Bird Grasshopper animal lesson",
+        "American Bird Grasshopper identification"
       ],
       "analysis": {
-        "summary": "Spur-throated Grasshopper is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
+        "summary": "American Bird Grasshopper is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
         "scientificName": "Schistocerca americana",
         "category": "Invertebrate",
         "identification": [
-          "Recognized in AnimalDex as Spur-throated Grasshopper",
+          "Recognized in AnimalDex as American Bird Grasshopper",
           "Indexed profile #2604"
         ],
-        "habitat": "Spur-throated Grasshopper habitat data is maintained in the live AnimalDex field guide.",
-        "nativeRange": "Spur-throated Grasshopper habitat data is maintained in the live AnimalDex field guide.",
+        "habitat": "American Bird Grasshopper habitat data is maintained in the live AnimalDex field guide.",
+        "nativeRange": "American Bird Grasshopper habitat data is maintained in the live AnimalDex field guide.",
         "rarityScore": 12,
         "rarityReason": "AnimalDex canonical rarity score: 12/100, maintained by the live indexed species profile."
       },
@@ -113018,30 +113018,30 @@
     },
     {
       "slug": "semi-slug",
-      "name": "Semi-slug",
+      "name": "Yellow-shelled Semi-slug",
       "speciesProfileId": "905a436d-c0de-4718-94db-84a1aef85005",
       "normalizedIdentityKey": "semi_slug",
-      "heroTitle": "Semi-slug — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Yellow-shelled Semi-slug — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-12T02:04:52.457316+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/semi-slug",
-        "alt": "Semi-slug AnimalDex species guide",
+        "alt": "Yellow-shelled Semi-slug AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Semi-slug",
+        "Yellow-shelled Semi-slug",
         "Parmarion martensi",
-        "Semi-slug facts",
-        "Semi-slug habitat",
-        "Semi-slug animal lesson",
-        "Semi-slug identification"
+        "Yellow-shelled Semi-slug facts",
+        "Yellow-shelled Semi-slug habitat",
+        "Yellow-shelled Semi-slug animal lesson",
+        "Yellow-shelled Semi-slug identification"
       ],
       "analysis": {
         "summary": "A semi-slug: part way between snail and slug, it carries a small, thin shell partly covered by the mantle on its back, far too small to retreat into. With so little shell to carry, the soft, tapering body can climb plants and walls and squeeze into narrow crevices.",
         "scientificName": "Parmarion martensi",
-        "category": "Marine invertebrate",
+        "category": "Invertebrate",
         "identification": [
           "Mantle forms a raised hump over the middle of the back",
           "Pale yellowish to tan body, often with a darker mantle",
@@ -115108,25 +115108,25 @@
     },
     {
       "slug": "skeleton-shrimp",
-      "name": "Skeleton Shrimp",
+      "name": "Japanese Skeleton Shrimp",
       "speciesProfileId": "e3691245-84b3-41d4-b9fe-b402fc255004",
       "normalizedIdentityKey": "skeleton_shrimp",
-      "heroTitle": "Skeleton Shrimp — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Japanese Skeleton Shrimp — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-08T13:13:23.972997+00:00",
-      "updatedAt": "2026-09-28T23:43:24.392511+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/skeleton-shrimp",
-        "alt": "Skeleton Shrimp AnimalDex species guide",
+        "alt": "Japanese Skeleton Shrimp AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Skeleton Shrimp",
+        "Japanese Skeleton Shrimp",
         "Caprella mutica",
-        "Skeleton Shrimp facts",
-        "Skeleton Shrimp habitat",
-        "Skeleton Shrimp animal lesson",
-        "Skeleton Shrimp identification"
+        "Japanese Skeleton Shrimp facts",
+        "Japanese Skeleton Shrimp habitat",
+        "Japanese Skeleton Shrimp animal lesson",
+        "Japanese Skeleton Shrimp identification"
       ],
       "analysis": {
         "summary": "The Skeleton Shrimp teaches the power of economy. Its body looks spare, but every part supports gripping, feeding, or survival.",
@@ -120529,7 +120529,7 @@
       "normalizedIdentityKey": "lanternfly",
       "heroTitle": "Spotted Lanternfly — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:16:31.885081+00:00",
-      "updatedAt": "2026-09-28T05:28:04.149038+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/spotted-lanternfly",
         "alt": "Spotted Lanternfly AnimalDex species guide",
@@ -120584,7 +120584,7 @@
       "relatedSpecies": [],
       "databaseSource": {
         "animalDexNumber": 1460,
-        "identityKind": "group",
+        "identityKind": "species",
         "canonicalGameStats": {
           "size": 6,
           "speed": 30,
@@ -121420,25 +121420,25 @@
     },
     {
       "slug": "sri-lankan-skink",
-      "name": "Sri Lankan Skink",
+      "name": "Thwaites' Skink",
       "speciesProfileId": "c899f1ae-098d-4061-9d15-9f859e7af637",
       "normalizedIdentityKey": "chalcidoseps_thwaitesi",
-      "heroTitle": "Sri Lankan Skink — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Thwaites' Skink — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-09-29T21:15:10.566799+00:00",
-      "updatedAt": "2026-11-20T09:37:45.661238+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/sri-lankan-skink",
-        "alt": "Sri Lankan Skink AnimalDex species guide",
+        "alt": "Thwaites' Skink AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Sri Lankan Skink",
+        "Thwaites' Skink",
         "Chalcidoseps thwaitesi",
-        "Sri Lankan Skink facts",
-        "Sri Lankan Skink habitat",
-        "Sri Lankan Skink animal lesson",
-        "Sri Lankan Skink identification"
+        "Thwaites' Skink facts",
+        "Thwaites' Skink habitat",
+        "Thwaites' Skink animal lesson",
+        "Thwaites' Skink identification"
       ],
       "analysis": {
         "summary": "A small, glossy skink found only in Sri Lanka, with a slender body and short legs. It is the only member of its genus and is rarely seen, because it spends almost all its time out of sight beneath leaf litter, logs and loose soil in hill forest.",
@@ -124656,25 +124656,25 @@
     },
     {
       "slug": "tadpole-shrimp",
-      "name": "Tadpole Shrimp",
+      "name": "European Tadpole Shrimp",
       "speciesProfileId": "761e678c-7b94-4a20-b626-a8e6dd223105",
       "normalizedIdentityKey": "tadpole_shrimp",
-      "heroTitle": "Tadpole Shrimp — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "European Tadpole Shrimp — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T15:31:16.261403+00:00",
-      "updatedAt": "2026-09-28T23:45:24.072425+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/tadpole-shrimp",
-        "alt": "Tadpole Shrimp AnimalDex species guide",
+        "alt": "European Tadpole Shrimp AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Tadpole Shrimp",
+        "European Tadpole Shrimp",
         "Triops cancriformis",
-        "Tadpole Shrimp facts",
-        "Tadpole Shrimp habitat",
-        "Tadpole Shrimp animal lesson",
-        "Tadpole Shrimp identification"
+        "European Tadpole Shrimp facts",
+        "European Tadpole Shrimp habitat",
+        "European Tadpole Shrimp animal lesson",
+        "European Tadpole Shrimp identification"
       ],
       "analysis": {
         "summary": "Tadpole Shrimp teaches Rainstart through resistant eggs, temporary pools, rapid development, and ancient body design. Ancient survival depends on responding fast to rare chances.",
@@ -125300,25 +125300,25 @@
     },
     {
       "slug": "tent-making-bat",
-      "name": "Tent-making Bat",
+      "name": "Common Tent-making Bat",
       "speciesProfileId": "47cf55b9-11c3-4457-bb8e-49919727b741",
       "normalizedIdentityKey": "tent_making_bat",
-      "heroTitle": "Tent-making Bat — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Common Tent-making Bat — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:59:08.25476+00:00",
-      "updatedAt": "2026-09-30T04:28:22.720182+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/tent-making-bat",
-        "alt": "Tent-making Bat AnimalDex species guide",
+        "alt": "Common Tent-making Bat AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Tent-making Bat",
+        "Common Tent-making Bat",
         "Uroderma bilobatum",
-        "Tent-making Bat facts",
-        "Tent-making Bat habitat",
-        "Tent-making Bat animal lesson",
-        "Tent-making Bat identification"
+        "Common Tent-making Bat facts",
+        "Common Tent-making Bat habitat",
+        "Common Tent-making Bat animal lesson",
+        "Common Tent-making Bat identification"
       ],
       "analysis": {
         "summary": "A tailless fruit bat of Neotropical forest that builds its own shelter. It bites a line of cuts across the ribs of a large leaf, often a palm or banana leaf, until the leaf folds down into a tent that hides the bats and sheds rain.",
@@ -125380,25 +125380,25 @@
     },
     {
       "slug": "tent-web-spider",
-      "name": "Tent-web spider",
+      "name": "Red Tent Spider",
       "speciesProfileId": "0f1e42be-9c37-4e86-994b-40242898683e",
       "normalizedIdentityKey": "cyrtophora_unicolor",
-      "heroTitle": "Tent-web spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Red Tent Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-17T05:57:23.229155+00:00",
-      "updatedAt": "2026-12-20T09:52:34.500464+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/tent-web-spider",
-        "alt": "Tent-web spider AnimalDex species guide",
+        "alt": "Red Tent Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Tent-web spider",
+        "Red Tent Spider",
         "Cyrtophora unicolor",
-        "Tent-web spider facts",
-        "Tent-web spider habitat",
-        "Tent-web spider animal lesson",
-        "Tent-web spider identification"
+        "Red Tent Spider facts",
+        "Red Tent Spider habitat",
+        "Red Tent Spider animal lesson",
+        "Red Tent Spider identification"
       ],
       "analysis": {
         "summary": "A tropical Asian orb-weaver that builds not a flat wheel but a fine, horizontal dome of silk mesh hung inside a tangle of support threads, like a tent with guy ropes. The spider hangs upside down beneath the top of the dome. Insects that hit the tangle drop onto the dome and are caught.",
@@ -126271,25 +126271,25 @@
     },
     {
       "slug": "thyme-plume",
-      "name": "Thyme Plume",
+      "name": "Brown Plume",
       "speciesProfileId": "de42d060-a123-473d-964f-9803bdfad219",
       "normalizedIdentityKey": "stenoptilia_pterodactyla",
-      "heroTitle": "Thyme Plume — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Brown Plume — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-11-08T13:15:20.267489+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/thyme-plume",
-        "alt": "Thyme Plume AnimalDex species guide",
+        "alt": "Brown Plume AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Thyme Plume",
+        "Brown Plume",
         "Stenoptilia pterodactyla",
-        "Thyme Plume facts",
-        "Thyme Plume habitat",
-        "Thyme Plume animal lesson",
-        "Thyme Plume identification"
+        "Brown Plume facts",
+        "Brown Plume habitat",
+        "Brown Plume animal lesson",
+        "Brown Plume identification"
       ],
       "analysis": {
         "summary": "The forewings of this slim, long-legged moth are split into two narrow lobes and the hindwings into three feathery plumes, the pattern that names the whole family. The wingspan is about 20 to 26 mm, and the moth is mostly brown with paler and darker flecks. At rest it rolls the wings tight and holds them out in a thin T-shape.",
@@ -126683,25 +126683,25 @@
     },
     {
       "slug": "tiger-wolf-spider",
-      "name": "Tiger Wolf Spider",
+      "name": "Wetland Giant Wolf Spider",
       "speciesProfileId": "3c32b4d1-4cc1-4348-bd32-47149d62e64e",
       "normalizedIdentityKey": "tiger_wolf_spider",
-      "heroTitle": "Tiger Wolf Spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Wetland Giant Wolf Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-12T23:50:44.844979+00:00",
-      "updatedAt": "2026-09-28T22:21:53.809255+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/tiger-wolf-spider",
-        "alt": "Tiger Wolf Spider AnimalDex species guide",
+        "alt": "Wetland Giant Wolf Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Tiger Wolf Spider",
+        "Wetland Giant Wolf Spider",
         "Tigrosa helluo",
-        "Tiger Wolf Spider facts",
-        "Tiger Wolf Spider habitat",
-        "Tiger Wolf Spider animal lesson",
-        "Tiger Wolf Spider identification"
+        "Wetland Giant Wolf Spider facts",
+        "Wetland Giant Wolf Spider habitat",
+        "Wetland Giant Wolf Spider animal lesson",
+        "Wetland Giant Wolf Spider identification"
       ],
       "analysis": {
         "summary": "A large, brown wolf spider of eastern North America that hunts on the ground without a web. It is a leading predator among the small animals of fields and woodland edges, and eats other wolf spiders. Laboratory studies have found that a smaller species, Pardosa milvina, moves less on surfaces carrying this spider's silk and droppings.",
@@ -127337,30 +127337,30 @@
     },
     {
       "slug": "trashline-orb-weaver",
-      "name": "Trashline Orb-weaver",
+      "name": "Common Garbage-line Web Spider",
       "speciesProfileId": "d4caa55a-a65b-4823-9e81-cc9e28e3912a",
       "normalizedIdentityKey": "trashline_orb_weaver",
-      "heroTitle": "Trashline Orb-weaver — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Common Garbage-line Web Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-28T10:42:42.030909+00:00",
-      "updatedAt": "2026-10-11T01:28:29.236164+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/trashline-orb-weaver",
-        "alt": "Trashline Orb-weaver AnimalDex species guide",
+        "alt": "Common Garbage-line Web Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Trashline Orb-weaver",
+        "Common Garbage-line Web Spider",
         "Cyclosa insulana",
-        "Trashline Orb-weaver facts",
-        "Trashline Orb-weaver habitat",
-        "Trashline Orb-weaver animal lesson",
-        "Trashline Orb-weaver identification"
+        "Common Garbage-line Web Spider facts",
+        "Common Garbage-line Web Spider habitat",
+        "Common Garbage-line Web Spider animal lesson",
+        "Common Garbage-line Web Spider identification"
       ],
       "analysis": {
         "summary": "Many webs of this small orb-weaver carry a vertical band of rubbish through the middle: sucked-out insect husks, shed skins and scraps of plant, bound together with silk. The spider sits in a gap in the band with its legs folded, and its mottled body is hard to tell from the debris around it.",
         "scientificName": "Cyclosa insulana",
-        "category": "Animal",
+        "category": "Arachnid",
         "identification": [
           "Abdomen extends past the spinnerets into a blunt, humped tip",
           "Body is mottled in silver-grey, brown and black",
@@ -128476,25 +128476,25 @@
     },
     {
       "slug": "tunnelweb-spider",
-      "name": "Tunnelweb Spider",
+      "name": "Black Tunnelweb Spider",
       "speciesProfileId": "09c92164-a477-4aa1-bd86-3c2229215339",
       "normalizedIdentityKey": "tunnelweb_spider",
-      "heroTitle": "Tunnelweb Spider — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Black Tunnelweb Spider — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-08-12T08:36:30.21113+00:00",
-      "updatedAt": "2026-09-19T08:26:08.117932+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/tunnelweb-spider",
-        "alt": "Tunnelweb Spider AnimalDex species guide",
+        "alt": "Black Tunnelweb Spider AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Tunnelweb Spider",
+        "Black Tunnelweb Spider",
         "Porrhothele antipodum",
-        "Tunnelweb Spider facts",
-        "Tunnelweb Spider habitat",
-        "Tunnelweb Spider animal lesson",
-        "Tunnelweb Spider identification"
+        "Black Tunnelweb Spider facts",
+        "Black Tunnelweb Spider habitat",
+        "Black Tunnelweb Spider animal lesson",
+        "Black Tunnelweb Spider identification"
       ],
       "analysis": {
         "summary": "Tunnelweb Spider teaches Patient Ambush from a sheet of silk under a log. It builds no snare in the air, only a tube it retreats into, and takes what walks across the doorway.",
@@ -130027,7 +130027,7 @@
       "normalizedIdentityKey": "onychophora_peripatus",
       "heroTitle": "Velvet Worm — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-07-03T14:46:32.799108+00:00",
-      "updatedAt": "2026-09-28T05:28:04.149038+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/velvet-worm",
         "alt": "Velvet Worm AnimalDex species guide",
@@ -130036,7 +130036,7 @@
       },
       "searchIntents": [
         "Velvet Worm",
-        "Onychophora peripatus",
+        "Onychophora",
         "Velvet Worm facts",
         "Velvet Worm habitat",
         "Velvet Worm animal lesson",
@@ -130044,8 +130044,8 @@
       ],
       "analysis": {
         "summary": "Velvet Worm carries Sticky Aim through a specific body plan, habitat choice, and survival rhythm. The principle is visible in how it feeds, moves, avoids danger, and places the next generation.",
-        "scientificName": "Onychophora peripatus",
-        "category": "Marine invertebrate",
+        "scientificName": "Onychophora",
+        "category": "Invertebrate",
         "identification": [
           "Soft, cylindrical body covered in fine velvety papillae",
           "Between 13 and 43 pairs of stubby, unjointed legs",
@@ -131894,36 +131894,36 @@
     },
     {
       "slug": "warty-crab",
-      "name": "Warty Crab",
+      "name": "Scaly Rock Crab",
       "speciesProfileId": "d2dca14a-8abf-4bcd-a821-ddd07806b548",
       "normalizedIdentityKey": "warty_crab",
-      "heroTitle": "Warty Crab — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Scaly Rock Crab — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-12-18T17:35:51.154248+00:00",
-      "updatedAt": "2026-12-20T09:52:34.500464+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/warty-crab",
-        "alt": "Warty Crab AnimalDex species guide",
+        "alt": "Scaly Rock Crab AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Warty Crab",
+        "Scaly Rock Crab",
         "Plagusia squamosa",
-        "Warty Crab facts",
-        "Warty Crab habitat",
-        "Warty Crab animal lesson",
-        "Warty Crab identification"
+        "Scaly Rock Crab facts",
+        "Scaly Rock Crab habitat",
+        "Scaly Rock Crab animal lesson",
+        "Scaly Rock Crab identification"
       ],
       "analysis": {
-        "summary": "Warty Crab is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
+        "summary": "Scaly Rock Crab is an indexed AnimalDex species with a field profile connected to live captures, canonical stats, and collection progress.",
         "scientificName": "Plagusia squamosa",
         "category": "Marine invertebrate",
         "identification": [
-          "Recognized in AnimalDex as Warty Crab",
+          "Recognized in AnimalDex as Scaly Rock Crab",
           "Indexed profile #2586"
         ],
-        "habitat": "Warty Crab habitat data is maintained in the live AnimalDex field guide.",
-        "nativeRange": "Warty Crab habitat data is maintained in the live AnimalDex field guide.",
+        "habitat": "Scaly Rock Crab habitat data is maintained in the live AnimalDex field guide.",
+        "nativeRange": "Scaly Rock Crab habitat data is maintained in the live AnimalDex field guide.",
         "rarityScore": 25,
         "rarityReason": "AnimalDex canonical rarity score: 25/100, maintained by the live indexed species profile."
       },
@@ -134818,25 +134818,25 @@
     },
     {
       "slug": "white-throated-magpie",
-      "name": "White-throated Magpie",
+      "name": "White-throated Magpie-Jay",
       "speciesProfileId": "b6b8490e-ae88-4b7e-8060-6edc2e0a3030",
       "normalizedIdentityKey": "white_throated_magpie",
-      "heroTitle": "White-throated Magpie — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "White-throated Magpie-Jay — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-10-31T12:09:35.523586+00:00",
-      "updatedAt": "2026-12-09T06:36:04.730437+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/white-throated-magpie",
-        "alt": "White-throated Magpie AnimalDex species guide",
+        "alt": "White-throated Magpie-Jay AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "White-throated Magpie",
+        "White-throated Magpie-Jay",
         "Calocitta formosa",
-        "White-throated Magpie facts",
-        "White-throated Magpie habitat",
-        "White-throated Magpie animal lesson",
-        "White-throated Magpie identification"
+        "White-throated Magpie-Jay facts",
+        "White-throated Magpie-Jay habitat",
+        "White-throated Magpie-Jay animal lesson",
+        "White-throated Magpie-Jay identification"
       ],
       "analysis": {
         "summary": "A black crest curling forward over the bill, a white face and underparts, blue wings and back, and a tail nearly as long as the body make this jay one of the showiest birds of dry Pacific forest from Mexico to Costa Rica. Loud and sociable, it lives in groups that share the work of watching and raising the young.",
@@ -136918,28 +136918,28 @@
     },
     {
       "slug": "xantuss-murrelet",
-      "name": "Xantus's Murrelet",
+      "name": "Guadalupe Murrelet",
       "speciesProfileId": "ee119243-2870-441c-bd93-d1a69e6ad3d9",
       "normalizedIdentityKey": "xantus_murrelet",
-      "heroTitle": "Xantus's Murrelet — Identification, Habitat, Animal Lesson & Facts",
+      "heroTitle": "Guadalupe Murrelet — Identification, Habitat, Animal Lesson & Facts",
       "publishedAt": "2026-04-15T08:06:56.530801+00:00",
-      "updatedAt": "2026-08-12T07:33:17.487847+00:00",
+      "updatedAt": "2026-12-24T15:18:46.278092+00:00",
       "featuredImage": {
         "src": "/api/species-images/xantuss-murrelet",
-        "alt": "Xantus's Murrelet AnimalDex species guide",
+        "alt": "Guadalupe Murrelet AnimalDex species guide",
         "width": 1200,
         "height": 1500
       },
       "searchIntents": [
-        "Xantus's Murrelet",
+        "Guadalupe Murrelet",
         "Synthliboramphus hypoleucus",
-        "Xantus's Murrelet facts",
-        "Xantus's Murrelet habitat",
-        "Xantus's Murrelet animal lesson",
-        "Xantus's Murrelet identification"
+        "Guadalupe Murrelet facts",
+        "Guadalupe Murrelet habitat",
+        "Guadalupe Murrelet animal lesson",
+        "Guadalupe Murrelet identification"
       ],
       "analysis": {
-        "summary": "Xantus's Murrelet teaches Night Timing through a tiny seabird that saves its most dangerous return for darkness. Its island nesting, quick sea commute, and nocturnal arrivals show that safety is often not about changing the journey, but choosing the hour when the world is least exposed.",
+        "summary": "Guadalupe Murrelet teaches Night Timing through a tiny seabird that saves its most dangerous return for darkness. Its island nesting, quick sea commute, and nocturnal arrivals show that safety is often not about changing the journey, but choosing the hour when the world is least exposed.",
         "scientificName": "Synthliboramphus hypoleucus",
         "category": "Animal",
         "identification": [

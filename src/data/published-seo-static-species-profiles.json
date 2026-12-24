@@ -723,7 +723,7 @@
         },
         {
           "slug": "giant-chameleon",
-          "name": "Giant Chameleon",
+          "name": "Oustalet's Chameleon",
           "animalDexNumber": 2393
         },
         {
@@ -1085,7 +1085,7 @@
         },
         {
           "slug": "hairy-shore-crab",
-          "name": "Hairy Shore Crab",
+          "name": "Hairy-handed Crab",
           "animalDexNumber": 2502
         },
         {
@@ -1095,7 +1095,7 @@
         },
         {
           "slug": "warty-crab",
-          "name": "Warty Crab",
+          "name": "Scaly Rock Crab",
           "animalDexNumber": 2586
         }
       ]
@@ -3396,7 +3396,7 @@
         },
         {
           "slug": "blue-ringed-octopus",
-          "name": "Blue-ringed Octopus",
+          "name": "Greater Blue-ringed Octopus",
           "animalDexNumber": 716
         },
         {
@@ -4797,7 +4797,7 @@
         },
         {
           "slug": "blunt-tailed-snake",
-          "name": "Blunt-tailed Snake",
+          "name": "Blunt-tailed Snake Millipede",
           "animalDexNumber": 2562
         }
       ]
