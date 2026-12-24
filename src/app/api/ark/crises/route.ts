@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {arkCrisisIdParam, shapeArkCrises} from "@/lib/ark-crises-server";
+import {readArkShared, type ArkSharedAnswer} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
@@ -20,19 +21,27 @@ export const dynamic = "force-dynamic";
  *
  *   200 {available: true, ...}      the list (empty most days)
  *   200 {available: false}          the read is not there yet, or its flag is off: the calm empty state
- *   503                             the read failed now: the clients say "Can't check right now", never the empty state
+ *   503                             the read failed and no earlier list is held: the clients say "Can't check right now", never the empty state
  */
 const CACHE = "public, s-maxage=30, stale-while-revalidate=60";
 const ABSENT = {available: false, crises: []};
 
-export async function GET(request: Request) {
+/** A shared link's own crisis: a read for this request alone (its id is the visitor's, so it is never a key). */
+async function askFor(crisis: string): Promise<ArkSharedAnswer | null> {
     const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json(ABSENT, {headers: {"Cache-Control": "no-store"}});
-    const crisis = arkCrisisIdParam(new URL(request.url).searchParams.get("crisis"));
+    if (!supabase) return null;
     const {data, error} = await supabase.rpc("voyage_crises_v1", {p_voyage: "first", p_crisis: crisis});
+    if (error && !isMissingArkFunction(error)) console.warn("[ark] voyage_crises_v1 failed", error.message.slice(0, 200));
+    return {data, error};
+}
+
+export async function GET(request: Request) {
+    const crisis = arkCrisisIdParam(new URL(request.url).searchParams.get("crisis"));
+    const read = crisis ? await askFor(crisis) : await readArkShared("voyage_crises_v1", {args: () => ({p_voyage: "first", p_crisis: null}), freshS: 30, staleS: 60});
+    if (!read) return NextResponse.json(ABSENT, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
         if (isMissingArkFunction(error)) return NextResponse.json(ABSENT, {headers: {"Cache-Control": "public, s-maxage=300"}});
-        console.warn("[ark] voyage_crises_v1 failed", error.message.slice(0, 200));
         return NextResponse.json(ABSENT, {status: 503, headers: {"Cache-Control": "no-store"}});
     }
     const body = shapeArkCrises(data, isPublishedAnimalSlug);

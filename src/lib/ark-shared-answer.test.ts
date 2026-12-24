@@ -78,6 +78,7 @@ const ROUTES: Array<{route: string; query?: string; rpc: string; data: unknown; 
     {route: "broods", rpc: "voyage_broods_v1", data: {on: true, broods: [{id: "b"}], ended: []}, seen: (b) => b.broods, expect: [{id: "b"}], freshS: 30, staleS: 60},
     {route: "carcasses", rpc: "voyage_carcasses_v1", data: [{id: "c"}], seen: (b) => b.carcasses, expect: [{id: "c"}], freshS: 60, staleS: 120},
     {route: "carers", rpc: "voyage_carers_v1", data: {v: 1, keepers: 4, farmers: 2, homes: 3}, seen: (b) => b.carers.keepers, expect: 4, freshS: 300, staleS: 600},
+    {route: "crises", rpc: "voyage_crises_v1", data: {available: true, crises: []}, seen: (b) => b.available, expect: true, freshS: 30, staleS: 60},
     {route: "dormant", rpc: "voyage_dormant_v1", data: [KIND], seen: (b) => b.dormant, expect: [KIND], freshS: 300, staleS: 600},
     {route: "extinct", rpc: "voyage_extinctions_v1", data: {extinctions: []}, seen: (b) => b.available, expect: true, freshS: 60, staleS: 300},
     {route: "forestry", rpc: "voyage_forestry_v1", data: {fromDay: 7, v: 1}, seen: (b) => b.forestry.fromDay, expect: 7, freshS: 300, staleS: 600},
@@ -224,4 +225,13 @@ test("population: any span asked is one of three answers", async () => {
     answer = () => ({base: [], steps: []});
     for (const span of ["week", "month", "all", "x", "y", ""]) await get("population", `?span=${span}`);
     assert.equal(calls.length, 3);
+});
+
+test("crises: a shared link's own crisis is a read of its own, and no key", async () => {
+    answer = () => ({available: true, crises: []});
+    await get("crises");
+    await get("crises", `?crisis=${ID}`);
+    await get("crises", `?crisis=${ID}`);
+    await get("crises", "?crisis=nonsense");
+    assert.deepEqual(calls.map((call) => call.args.p_crisis), [null, ID, ID]);
 });
