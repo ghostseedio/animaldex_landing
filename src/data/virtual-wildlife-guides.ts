@@ -1,6 +1,6 @@
 import "server-only";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {readSupabaseRpc, type SupabaseRead} from "@/lib/supabase-http";
+import {readFailed, readSupabaseRpc, type SupabaseRead} from "@/lib/supabase-http";
 import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 import type {GuideBought, GuideCard, GuideDetail, GuideEarnings, GuideSale, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
 import type {GuideLocationQuery} from "@/data/wildlife-guide-locations";
@@ -73,7 +73,7 @@ function publicRpc<T>(name: string, args: Record<string, unknown>, revalidate: n
         `guides:${name}:${JSON.stringify(args)}`,
         publicReadTtlMs(revalidate),
         () => readSupabaseRpc<T>(name, args, {next: {revalidate, tags}}),
-        (read) => !read.ok && read.gap === "failed"
+        readFailed
     );
 }
 
@@ -84,7 +84,7 @@ function rowsOf<T>(read: SupabaseRead<T[]>): T[] {
 
 /** The guide a read came back with, or null when the database says there is no such public guide. A failed read throws: "gone" would put a 404 in the guide's place. */
 function guideOf(read: SupabaseRead<GuideDetail | null>): GuideDetail | null {
-    if (!read.ok && read.gap === "failed") throw new Error("The guide could not be read.");
+    if (readFailed(read)) throw new Error("The guide could not be read.");
     return read.ok && read.value && typeof read.value === "object" && "id" in read.value ? read.value : null;
 }
 

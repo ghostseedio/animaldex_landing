@@ -83,7 +83,10 @@ export type SupabaseReadGap = "unconfigured" | "missing" | "failed";
 /** What a public read came back with. An empty answer is an answer; a read that failed never looks like one. */
 export type SupabaseRead<T> = {ok: true; value: T} | {ok: false; gap: SupabaseReadGap};
 
-type ReadInit = {cache?: RequestCache; next?: {revalidate?: number | false; tags?: string[]}};
+/** For `cachedPublicRead`: an answer, a function that is not there yet and no database are all kept; only a failure is asked again soon. */
+export const readFailed = (read: SupabaseRead<unknown>): boolean => !read.ok && read.gap === "failed";
+
+export type ReadInit = {cache?: RequestCache; next?: {revalidate?: number | false; tags?: string[]}};
 
 /** Longer than the database's own limit for a visitor (3 s), so what we report is its answer, not our impatience. */
 const READ_TIMEOUT_MS = 8_000;

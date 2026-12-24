@@ -49,6 +49,8 @@ const db = {
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
 let calls: Call[] = [];
+/** The most questions the database had at one moment. */
+let inFlight = 0, peak = 0;
 /** Runs before an answer is given: a test's way to change the database, or cut a read off, part way. */
 let onCall: (call: Call, index: number) => void = () => undefined;
 const asked = (name: string) => calls.filter((call) => call.name === name);
@@ -131,6 +133,9 @@ globalThis.fetch = (async (input: string | URL | Request, init: Call["init"] = {
     const call = {name: url.pathname.split("/").pop() ?? "", args, query: url.searchParams, init};
     calls.push(call);
     onCall(call, calls.length - 1);
+    peak = Math.max(peak, ++inFlight);
+    await new Promise((done) => setImmediate(done));
+    inFlight--;
     return answer(call);
 }) as typeof fetch;
 
@@ -141,7 +146,12 @@ const START = now - 40 * DAY;
 const {clearPublicReads, cachedPublicRead} = require("@/lib/public-read-cache") as typeof import("@/lib/public-read-cache");
 const guides = require("@/data/virtual-wildlife-guides") as typeof import("@/data/virtual-wildlife-guides");
 const settle = async () => {
-    for (let i = 0; i < 20; i++) await new Promise((done) => setImmediate(done));
+    for (let i = 0; i < 40; i++) await new Promise((done) => setImmediate(done));
+};
+/** A module as a server that has just started has it. */
+const fresh = <T>(name: string): T => {
+    delete require.cache[require.resolve(name)];
+    return require(name) as T;
 };
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const guide = (n: number, species: string[], publishedAt: number, extra: Partial<GuideCard> = {}) => ({
@@ -152,6 +162,7 @@ beforeEach(() => {
     now += 3 * DAY;
     clearPublicReads();
     calls = [];
+    peak = 0;
     warnings.length = 0;
     onCall = () => undefined;
     viewer = "ana";
@@ -313,6 +324,86 @@ test("the home page's Ark: nobody's name leaves it, and a birth is counted once"
     now += 2 * MINUTE;
     db.log.push(born(5, now - MINUTE));
     assert.equal((await landing.readArkLandingSummary()).today?.births, 3);
+});
+
+/** A log as mixed as the real one: every tenth row changes who is aboard, the rest are courting and the like. */
+const mixedLog = (rows: number, from: number, to: number): LogRow[] => Array.from({length: rows}, (_, i) => {
+    const kind = i % 10 ? "courting" : ["birth", "arrival", "death_old", "eaten", "meal"][(i / 10) % 5];
+    const animal = {id: `m${i}`, species_profile_id: "s1", model_slug: "zebra", status: kind === "death_old" ? "died_old" : kind === "eaten" ? "eaten" : "present", island: "wild"};
+    return {id: 10_000 + i, at: iso(from + Math.floor(((to - from) * i) / rows)), kind, species_profile_id: "s1", animal, ...(kind === "meal" ? {other: {id: `prey${i}`, species_profile_id: "s2"}} : {})};
+});
+
+test("the last week of the Ark: only the rows that count, a page after a page, and the same figures as the whole log", async () => {
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    const {arkSpeciesTrends} = require("@/lib/ark-species-trend") as typeof import("@/lib/ark-species-trend");
+    const {arkReadEvents} = require("@/lib/ark-rankings") as typeof import("@/lib/ark-rankings");
+    db.absent.clear();
+    db.log = mixedLog(120_000, now - 6 * DAY, now);
+    const week = await readArkEventsWindow();
+    assert.equal(week?.complete, true);
+    assert.equal(week?.events.length, 12_000, "past the 5,000 one page holds");
+    assert.equal(asked("voyage_events_since_v1").length, 0, "the whole log is not read for it");
+    assert.deepEqual(arkSpeciesTrends(week?.events, () => null), arkSpeciesTrends(db.log, () => null));
+    assert.deepEqual(arkReadEvents(week?.events), arkReadEvents(db.log));
+
+    // An hour and a half on, forty pages ask at once: they get the kept week, behind it one read goes page by page.
+    now += 90 * MINUTE;
+    calls = [];
+    peak = 0;
+    const answers = await Promise.all(Array.from({length: 40}, () => readArkEventsWindow()));
+    assert.ok(answers.every((answer) => answer === week));
+    await settle();
+    assert.deepEqual([asked("voyage_population_events_v1").length, peak], [3, 1]);
+    assert.notEqual(await readArkEventsWindow(), week, "and then the new one");
+});
+
+test("the last week of the Ark where the database cannot give it yet: nothing is said, and the log is left alone", async () => {
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    db.log = mixedLog(20_000, now - 6 * DAY, now);
+    for (let i = 0; i < 30; i++) assert.equal(await readArkEventsWindow(), null);
+    assert.deepEqual([calls.length, asked("voyage_events_since_v1").length], [1, 0]);
+    assert.deepEqual(warnings, [], "it is expected until the function is there, so the log stays quiet");
+});
+
+test("the last week of the Ark, cut off part way: never passed on as the whole week, and asked again soon", async () => {
+    const {readArkEventsWindow} = require("@/data/ark-events-window") as typeof import("@/data/ark-events-window");
+    db.absent.clear();
+    db.log = mixedLog(120_000, now - 6 * DAY, now);
+    onCall = (_call, index) => void (index === 1 ? db.down.add("voyage_population_events_v1") : db.down.clear());
+    assert.equal(await readArkEventsWindow(), null);
+    now += MINUTE;
+    onCall = () => undefined;
+    db.down.clear();
+    assert.equal((await readArkEventsWindow())?.events.length, 12_000);
+});
+
+test("the home page's Ark counts the same from the rows that count as from the whole log, in far fewer reads", async () => {
+    type Landing = typeof import("@/data/ark-landing");
+    db.log = mixedLog(15_000, now - 3 * DAY, now);
+    const before = await fresh<Landing>("@/data/ark-landing").readArkLandingSummary();
+    const whole = asked("voyage_events_since_v1").length;
+    calls = [];
+    db.absent.clear();
+    const after = await fresh<Landing>("@/data/ark-landing").readArkLandingSummary();
+    assert.ok((before.today?.births ?? 0) > 50 && (before.series?.total.length ?? 0) > 10);
+    assert.deepEqual(after, before);
+    assert.deepEqual([whole, asked("voyage_events_since_v1").length, asked("voyage_population_events_v1").length], [30, 0, 1]);
+});
+
+test("the home page's Ark: a read that failed part way goes on from there, and no row is counted twice", async () => {
+    type Landing = typeof import("@/data/ark-landing");
+    const landing = fresh<Landing>("@/data/ark-landing");
+    db.log = Array.from({length: 1500}, (_, i) => born(20_000 + i, now - 5 * HOUR + i));
+    onCall = (call) => {
+        if (call.name === "voyage_events_since_v1" && asked("voyage_events_since_v1").length === 2) db.down.add("voyage_events_since_v1");
+    };
+    assert.equal((await landing.readArkLandingSummary()).today, null, "half a log is not the day");
+    onCall = () => undefined;
+    db.down.clear();
+    calls = [];
+    now += 2 * MINUTE;
+    assert.equal((await landing.readArkLandingSummary()).today?.births, 1500);
+    assert.equal(asked("voyage_events_since_v1").length, 2, "only the two pages it had not read");
 });
 
 // MARK: The shared cache

@@ -1,7 +1,6 @@
 import {NextResponse} from "next/server";
-import {decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
-import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
+import {followArkLog, wholeArkLog} from "@/data/ark-events-window";
+import {decodeArkHeartsRules} from "@/lib/ark-hearts-rules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,25 +35,10 @@ export async function GET(request: Request) {
     const from = new Date(Math.max(since, Date.now() - OLDEST_MS));
     // Rounded to the minute, so readers who came back at much the same time share a cached answer.
     from.setUTCSeconds(0, 0);
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({events: [], available: false}, {headers: {"Cache-Control": "no-store"}});
-    const events: unknown[] = [];
-    let cursor = from.toISOString();
-    let more = false;
-    let heartsRules: ArkHeartsRules | null = null;
-    for (let page = 0; page < PAGES; page++) {
-        const {data, error} = await supabase.rpc("voyage_events_since_v1", {p_since: cursor, p_limit: LIMIT});
-        if (error) {
-            if (!isMissingArkFunction(error)) console.warn("[ark] voyage_events_since_v1 failed", error.message.slice(0, 200));
-            if (page > 0) break;
-            return NextResponse.json({events: [], available: false}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=60" : "no-store"}});
-        }
-        const answer = data && typeof data === "object" ? data as {events?: unknown; next_since?: unknown; more?: unknown; hearts_rules?: unknown} : {};
-        if (Array.isArray(answer.events)) events.push(...answer.events);
-        heartsRules ??= decodeArkHeartsRules(answer.hearts_rules);
-        more = answer.more === true;
-        if (!more || typeof answer.next_since !== "string" || answer.next_since === cursor) break;
-        cursor = answer.next_since;
+    const read = await followArkLog(wholeArkLog(LIMIT, {cache: "no-store"}), from.toISOString(), PAGES, (row) => row);
+    if (!read.rows.length && read.stopped !== "end") {
+        return NextResponse.json({events: [], available: false}, {headers: {"Cache-Control": read.stopped === "missing" ? "public, s-maxage=60" : "no-store"}});
     }
-    return NextResponse.json({events, more, available: true, ...(heartsRules ? {heartsRules} : {})}, {headers: {"Cache-Control": "public, s-maxage=30, stale-while-revalidate=60"}});
+    const heartsRules = decodeArkHeartsRules(read.heartsRules);
+    return NextResponse.json({events: read.rows, more: read.stopped !== "end", available: true, ...(heartsRules ? {heartsRules} : {})}, {headers: {"Cache-Control": "public, s-maxage=30, stale-while-revalidate=60"}});
 }

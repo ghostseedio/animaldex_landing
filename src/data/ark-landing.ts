@@ -1,13 +1,13 @@
 import "server-only";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import type {ArkSnapshot} from "@/ark-scene/types";
+import {countedArkLog, followArkLog, wholeArkLog, type ArkLogRead, type AskArkLog} from "@/data/ark-events-window";
 import {readPublicArk} from "@/data/ark-public";
 import {arkLandingHunt, decodeArkHunting, decodeArkHuntingResponse, type ArkLandingHunt} from "@/lib/ark-hunting";
 import {arkActivity, isAwake, sunElevation} from "@/lib/ark-daylight";
 import {arkHappeningsBetween, arkHappeningsSince, arkPopulationSeries, arkSeriesTimes} from "@/lib/ark-population-series";
 import {arkSpeciesKey} from "@/lib/ark-population";
-import {isMissingArkFunction} from "@/lib/ark-story";
-import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {getSupabasePublicKey, getSupabaseUrl, readSupabaseRpc} from "@/lib/supabase-http";
 import type {ArkLandingSummary} from "@/lib/ark-landing";
 
 export type {ArkLandingSummary};
@@ -22,7 +22,8 @@ export type {ArkLandingSummary};
  * Counts and species only: a bringer's label, a step, a debate or a chat never reaches the page.
  *
  * The log is read once from the voyage's start and then only what is new, kept per process (the rows cut to what the
- * counts need), so the Ark's whole history costs one full read per server start and a page or so a minute after.
+ * counts need), so the Ark's whole history costs one full read per server start and a page or so a minute after. That
+ * full read was 16 pages on 2026-11-12 and about 400 on 2026-12-24; of only the rows that count, it is 6.
  *
  * In development without Supabase keys (lanes run without them), both reads come from the live site's public routes
  * (`/api/ark/voyage`, `/api/ark/events`), so the local page shows the real Ark too, never a fixture.
@@ -31,8 +32,10 @@ export type {ArkLandingSummary};
 const SUMMARY_TTL_MS = 60_000;
 const LOG_REFRESH_MS = 60_000;
 const LOG_PAGE = 500;
-/** Pages per read: the first read walks the whole log (about 16 pages on 2026-11-12); later ones a page or two. */
+/** Pages per read: the first reads walk the whole log, a minute apart; later ones read a page or two. */
 const LOG_MAX_PAGES = 60;
+/** How long a database without the counted log is asked for the whole one before it is looked for again. */
+const COUNTED_LOG_RETRY_MS = 3_600_000;
 /** Moments on the chart, from the voyage's start to now. */
 const SERIES_POINTS = 48;
 const SERIES_SPECIES = 6;
@@ -126,34 +129,42 @@ function slim(item: unknown): Row | null {
     return {id: row.id ?? null, at: text(row.at), kind, species_profile_id: text(row.species_profile_id), animal: animalOf(row.animal), other: animalOf(row.other), ...(encounter ? {encounter: true} : {})};
 }
 
-async function readLogPage(since: string): Promise<{events: unknown[]; next: string | null; more: boolean} | null> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    try {
-        if (url && key) {
-            const response = await fetch(`${url}/rest/v1/rpc/voyage_events_since_v1`, {
-                method: "POST",
-                headers: getSupabaseHeaders(key, {"Content-Type": "application/json"}),
-                body: JSON.stringify({p_since: since, p_limit: LOG_PAGE}),
-                cache: "no-store"
-            });
-            const body = response.ok ? record(await response.json().catch(() => null)) : null;
-            if (!body || !Array.isArray(body.events)) {
-                if (body && isMissingArkFunction(body as {code?: string; message?: string})) return null;
-                return null;
-            }
-            return {events: body.events, next: text(body.next_since), more: body.more === true};
-        }
-        if (!viaLiveSite()) return null;
-        // (Development without keys: the live site's public route, which follows a few pages itself.)
-        const response = await fetch(`${LIVE_SITE}/api/ark/events?since=${encodeURIComponent(since)}`, {cache: "no-store"});
-        const body = response.ok ? record(await response.json()) : null;
-        if (!body || !Array.isArray(body.events)) return null;
-        const last = body.events.length ? text(record(body.events[body.events.length - 1])?.at) : null;
-        return {events: body.events, next: last, more: body.more === true};
-    } catch {
-        return null;
+/** Development without keys: the live site's public route, which follows a few pages itself and starts at a whole minute. */
+const askLiveSite: AskArkLog = async (since) => {
+    const response = await fetch(`${LIVE_SITE}/api/ark/events?since=${encodeURIComponent(since)}`, {cache: "no-store"}).catch(() => null);
+    const body = response?.ok ? record(await response.json().catch(() => null)) : null;
+    if (!body || !Array.isArray(body.events)) return {ok: false, gap: "failed"};
+    const minute = Math.floor(Date.parse(since) / 60_000);
+    let next = body.events.length ? text(record(body.events[body.events.length - 1])?.at) : null;
+    const nothingNew = body.events.every((item) => log.ids.has(String(record(item)?.id)));
+    if (next && nothingNew && Math.floor(Date.parse(next) / 60_000) === minute) {
+        // (A minute holding more rows than the route pages through is stepped over, and the animals it brought are counted as arriving then.)
+        log.gapAt ??= Date.parse(since);
+        next = new Date((minute + 1) * 60_000).toISOString();
     }
+    return {ok: true, value: {events: body.events, next_since: next, more: body.more}};
+};
+
+/** A row not seen before, cut to what the counts need. (Rows at the cursor's moment can come again.) */
+function takeNew(item: unknown): Row | null {
+    const row = slim(item);
+    const id = row && (typeof row.id === "number" || typeof row.id === "string") ? String(row.id) : null;
+    if (!row || (id !== null && log.ids.has(id))) return null;
+    if (id !== null) log.ids.add(id);
+    return row;
+}
+
+let wholeLogUntil = 0;
+
+/** What is new in the log since `from`: only the rows that count where the database can give those, else all of them. */
+async function readNew(from: string): Promise<ArkLogRead<Row>> {
+    if (viaLiveSite()) return followArkLog(askLiveSite, from, LOG_MAX_PAGES, takeNew);
+    if (Date.now() >= wholeLogUntil) {
+        const counted = await followArkLog(countedArkLog({cache: "no-store"}), from, LOG_MAX_PAGES, takeNew);
+        if (counted.stopped !== "missing") return counted;
+        wholeLogUntil = Date.now() + COUNTED_LOG_RETRY_MS;
+    }
+    return followArkLog(wholeArkLog(LOG_PAGE, {cache: "no-store"}), from, LOG_MAX_PAGES, takeNew);
 }
 
 async function refreshLog(startedAt: string): Promise<void> {
@@ -166,36 +177,10 @@ async function refreshLog(startedAt: string): Promise<void> {
         log.complete = false;
         log.gapAt = null;
     }
-    let cursor = log.cursor ?? startedAt;
-    for (let page = 0; page < LOG_MAX_PAGES; page++) {
-        const read = await readLogPage(cursor);
-        if (!read) return;
-        let last: string | null = null;
-        for (const item of read.events) {
-            const row = slim(item);
-            const id = row && (typeof row.id === "number" || typeof row.id === "string") ? String(row.id) : null;
-            if (!row || (id !== null && log.ids.has(id))) continue;
-            if (id !== null) log.ids.add(id);
-            log.rows.push(row);
-            last = text(row.at) ?? last;
-        }
-        // (The route starts a page at a time; rows at the cursor's moment come again and are skipped by id.)
-        if (!read.more) {
-            log.complete = true;
-            log.cursor = last ?? cursor;
-            return;
-        }
-        let next = read.next ?? last;
-        if (viaLiveSite() && next && Math.floor(Date.parse(next) / 60_000) === Math.floor(Date.parse(cursor) / 60_000) && !last) {
-            // (Development's public route starts at a minute: a minute holding more rows than it pages through is
-            // stepped over, and the animals it brought are counted as arriving then.)
-            log.gapAt ??= Date.parse(cursor);
-            next = new Date((Math.floor(Date.parse(cursor) / 60_000) + 1) * 60_000).toISOString();
-        }
-        if (!next || next === cursor) break;
-        cursor = next;
-        log.cursor = cursor;
-    }
+    const read = await readNew(log.cursor ?? startedAt);
+    for (const row of read.rows) log.rows.push(row);
+    log.cursor = read.cursor;
+    if (read.stopped === "end") log.complete = true;
 }
 
 async function readLog(startedAt: string): Promise<{rows: Row[]; complete: boolean; gapAt: number | null}> {
@@ -213,24 +198,12 @@ async function readLog(startedAt: string): Promise<{rows: Row[]; complete: boole
 
 /** `voyage_hunting_v1` (mode, clock, every living predator's next hunt), or null when it cannot be read. */
 async function readHunting(): Promise<ReturnType<typeof decodeArkHunting>> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    try {
-        if (url && key) {
-            const response = await fetch(`${url}/rest/v1/rpc/voyage_hunting_v1`, {
-                method: "POST",
-                headers: getSupabaseHeaders(key, {"Content-Type": "application/json"}),
-                body: JSON.stringify({p_voyage: "first"}),
-                cache: "no-store"
-            });
-            return response.ok ? decodeArkHunting(await response.json().catch(() => null)) : null;
-        }
-        if (!viaLiveSite()) return null;
-        const response = await fetch(`${LIVE_SITE}/api/ark/hunting`, {cache: "no-store"});
-        return response.ok ? decodeArkHuntingResponse(await response.json().catch(() => null)) : null;
-    } catch {
-        return null;
+    if (viaLiveSite()) {
+        const response = await fetch(`${LIVE_SITE}/api/ark/hunting`, {cache: "no-store"}).catch(() => null);
+        return response?.ok ? decodeArkHuntingResponse(await response.json().catch(() => null)) : null;
     }
+    const read = await readSupabaseRpc<unknown>("voyage_hunting_v1", {p_voyage: "first"}, {cache: "no-store"});
+    return read.ok ? decodeArkHunting(read.value) : null;
 }
 
 // MARK: The summary
