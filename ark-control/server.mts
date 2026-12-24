@@ -73,7 +73,7 @@ import {arkDayAt, weatherAt} from "@/lib/ark-clock";
 import {OrderRecorder, type ReplayEnv} from "@/ark-control/order-recorder";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
-import {townKeptPlace} from "@/ark-control/kept-place";
+import {buildTownSpots, townKeptPlace} from "@/ark-control/kept-place";
 import {decodeAtlas, homeOf as atlasHomeOf, sheetOf} from "@/ark-scene/positions/positions";
 import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
 import positionsAtlasV3 from "@/ark-scene/positions/atlas-v3.json";
@@ -255,6 +255,13 @@ for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
     rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels, orderTargetAt: orderTargetAt(island), keptPlace: townKeptPlace, ...(orderPollMs ? {orderPollMs} : {})} : {}), ...(gatherings ? {gatherings, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(replays && pg ? {orderRecorder: new OrderRecorder({island, sink: pg, envAt: replayEnv, log})} : {})}));
+}
+
+// Before the port opens: the first order for a kept animal finds the town built.
+if (orders && rooms.has("town")) {
+    const from = performance.now();
+    const spots = buildTownSpots();
+    log(`town built for kept orders: ${spots} spots in ${Math.round(performance.now() - from)} ms`);
 }
 
 const app = new ControlApp({
