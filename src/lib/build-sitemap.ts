@@ -24,15 +24,13 @@ import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, pokemonAnimalEntries, pokemonAnimalG
 import {publishedAnimalFusions} from "@/data/animal-fusions";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, animalHybridEntries} from "@/data/animal-hybrids";
 import {getBehaviorLessonIndex, getLocalPrincipleSlugs, getPrincipleHubIndex} from "@/data/species-behavior-lessons";
-import {getSitemapSpeciesEntries} from "@/data/database-species-pages";
 import {listPublishedContentVideos} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
-import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
+import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
-import {speciesEntries} from "@/data/species";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
 import {getAllPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
 import {locationsWithGuides} from "@/data/wildlife-guide-locations";
@@ -101,7 +99,6 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         managedPages,
         behaviorLessons,
         principleHubs,
-        sitemapSpeciesEntries,
         discoverPosts,
         mergedChallengeEntries,
         guideListings
@@ -110,10 +107,6 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         getManagedPages(),
         getBehaviorLessonIndex(),
         getPrincipleHubIndex(),
-        getSitemapSpeciesEntries().catch((error) => {
-            console.error("Unable to load unified species catalog for sitemap. Falling back to static species entries.", error);
-            return speciesEntries.map((entry) => ({slug: entry.slug, updatedAt: entry.updatedAt}));
-        }),
         getDiscoverCapturePostsForSitemap(400).catch((error) => {
             console.error("Unable to load discover posts for sitemap.", error);
             return [];
@@ -128,7 +121,6 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     // Species pages: exactly the slugs the route serves (its static params, the
     // Oct snapshot), and only those whose page is indexable. The live catalog
     // listed newer species the route 404s and thin ones it noindexes.
-    const speciesUpdatedAt = new Map(sitemapSpeciesEntries.map((entry) => [entry.slug, entry.updatedAt]));
     const indexableSpeciesSlugs = Array.from(new Set(publishedSeoSlugs.animals)).filter((slug) => {
         const entry = getPublishedSpeciesForContent(slug);
         return entry !== null && entry.slug === slug && isSpeciesPageIndexable(entry, slug);
@@ -229,9 +221,10 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
             lastModified: new Date(entry.updatedAt)
         }));
 
+        // The page's own dateModified, not the catalogue row's updated_at, which maintenance moves.
         const speciesPages = indexableSpeciesSlugs.map((slug) => ({
             url: getAbsoluteUrl(locale, `/animals/${slug}`),
-            ...(speciesUpdatedAt.has(slug) ? {lastModified: new Date(speciesUpdatedAt.get(slug)!)} : {})
+            lastModified: new Date(speciesContentModifiedAt(getPublishedSpeciesForContent(slug)!))
         }));
 
         const collectorLandingPages = collectorPages.map((entry) => ({
