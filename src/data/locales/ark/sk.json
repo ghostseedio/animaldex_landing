@@ -2836,6 +2836,7 @@
         "gather": "Zvolať zvieratá nablízku",
         "ask": "Opýtaj sa zvierat v okolí",
         "label": "Vymyslené podľa toho, kde naozaj sú",
+        "aiNotice": "Odpovede vytvára AI. Nehovoríš s človekom.",
         "intro": "Zvieratá, ku ktorým sa {name} práve teraz naozaj môže dostať, sa zídu a rozprávajú sa spolu.",
         "askIntro": "Zvieratá, ku ktorým sa {name} práve teraz naozaj môže dostať, ti odpovedajú, každé po svojom.",
         "questionLabel": "Tvoja otázka",

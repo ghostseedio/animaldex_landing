@@ -2836,6 +2836,7 @@
         "gather": "Adună animalele din apropiere",
         "ask": "Întreabă animalele din apropiere",
         "label": "Imaginat, pe baza locului unde sunt cu adevărat",
+        "aiNotice": "Răspunsurile sunt generate de IA. Nu vorbești cu o persoană.",
         "intro": "Animalele la care {name} poate ajunge cu adevărat acum vin și vorbesc împreună.",
         "askIntro": "Animalele la care {name} poate ajunge cu adevărat acum îți răspund, fiecare în felul ei.",
         "questionLabel": "Întrebarea ta",

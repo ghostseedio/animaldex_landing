@@ -303,7 +303,7 @@ export function arkGatheringButtons(locale: string): {gather: string; ask: strin
 }
 
 export const ARK_GATHERING_WORD_KEYS = [
-    "gather", "ask", "label", "intro", "askIntro", "questionLabel", "questionPlaceholder", "find", "finding", "with", "yours",
+    "gather", "ask", "label", "aiNotice", "intro", "askIntro", "questionLabel", "questionPlaceholder", "find", "finding", "with", "yours",
     "resting", "cost", "start", "talking", "nobody", "nobodyWhy", "across_water", "on_land", "too_far", "asleep",
     "hunting", "lineFailed", "again", "earlier", "remove", "removeConfirm", "back", "close", "loading",
     "loadFailed", "tryAgain", "interrupted", "signIn", "signInAction", "age", "notYours", "notOnArk", "animalResting",

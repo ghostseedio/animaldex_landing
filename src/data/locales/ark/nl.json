@@ -2836,6 +2836,7 @@
         "gather": "Dieren in de buurt verzamelen",
         "ask": "Vraag het de dieren in de buurt",
         "label": "Verzonnen, op basis van waar ze echt zijn",
+        "aiNotice": "De antwoorden worden door AI gemaakt. Je praat niet met een mens.",
         "intro": "Dieren die {name} nu echt kunnen bereiken, komen samen praten.",
         "askIntro": "Dieren die {name} nu echt kunnen bereiken, antwoorden jou, ieder op hun eigen manier.",
         "questionLabel": "Jouw vraag",

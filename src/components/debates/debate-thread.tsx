@@ -303,7 +303,7 @@ export default function DebateThread({
             const response = await fetch("/api/ask/debate", {
                 method: "POST",
                 headers: {"Content-Type": "application/json", Accept: "text/event-stream"},
-                body: JSON.stringify({debateId: seed.id, locale})
+                body: JSON.stringify({debateId: seed.id, locale, utc_offset_minutes: -new Date().getTimezoneOffset()})
             });
             if (!response.ok || !response.body || !(response.headers.get("content-type") ?? "").includes("text/event-stream")) {
                 const payload = await response.json().catch(() => null) as Record<string, unknown> | null;

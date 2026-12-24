@@ -161,7 +161,8 @@ import {
     resolveAskRequestId,
     resolveAskQuestion,
     resolveAskSubject,
-    resolveAskViewer
+    resolveAskViewer,
+    resolveUtcOffset
 } from "@/lib/ask-animaldex/request";
 import {buildAskGreetingUserPrompt, buildAskUserPrompt, shortWordsFor} from "@/lib/ask-animaldex/grounding";
 import {
@@ -242,9 +243,12 @@ import {
     loadChatRoutingConfig,
     routeChatTurn
 } from "@/lib/ask-animaldex/chat-routing";
+import {withoutAiLines} from "@/lib/ask-animaldex/ai-line";
+import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey} from "@/lib/ask-animaldex/chat-safety";
 import {crisisCheckEnabled, crisisDecision, logSafetyEvent, requestCrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
-import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
+import {crisisAnswer} from "@/lib/ask-animaldex/crisis-turn";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
+import {chatsClosed, CLOSED_FIELDS, closedReply, withoutClosedTurns} from "@/lib/ask-animaldex/closed-chats";
 import {recentAnimalReplies, recordVocabulary, turnGuideLines} from "@/lib/ask-animaldex/reply-guards";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {
@@ -318,12 +322,6 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 function askJson(body: unknown, status = 200) {
     return NextResponse.json(body, {status, headers: ASK_RESPONSE_HEADERS});
-}
-
-/** The reader's clock, minutes ahead of UTC, as the drawer reports it; null when unknown. */
-function resolveUtcOffset(raw: unknown): number | null {
-    const value = typeof raw === "number" ? raw : Number.NaN;
-    return Number.isFinite(value) && Math.abs(value) <= 14 * 60 ? Math.round(value) : null;
 }
 
 const STREAM_HEADERS = {
@@ -403,12 +401,22 @@ export async function POST(request: Request) {
     // Who they are by age (`age-band.ts`, SPEC 3.1): under 13, Talk is closed;
     // 13 to 17, teen mode; unknown (and every signed-out reader), as before.
     const service = createSupabaseServiceClient();
+    // Our own line above the first answer, and the newer parts of the emergency reply, for this reader (`chat-safety.ts`): the database
+    // answers, for the apps and the website alike.
+    const safetyChat = safetyChatKey({captureId: subject.captureId, slug: subject.slug, call: body.call === true});
+    const safetyPending = !service
+        ? Promise.resolve(SAFETY_OFF)
+        : viewer.userId ? loadSafetyTurn(service, viewer.userId, safetyChat) : loadGuestSafety(service);
     // Which model answers (`chat-routing.ts`), cached a minute per process:
     // a miss is read here, beside everything, not after the verdict.
     const routingConfigPending = service ? loadChatRoutingConfig(service) : null;
     routingConfigPending?.catch(() => undefined);
     const ageBandPending: Promise<AgeBand> = viewer.userId && service ? loadAgeBand(service, viewer.userId) : Promise.resolve("unknown");
     ageBandPending.catch(() => undefined);
+    // Whether the animal chats are closed for this reader (`closed-chats.ts`), account or not: asked beside everything, answered below.
+    const closedPending = service
+        ? chatsClosed(service, viewer.userId, {clock: resolveUtcOffset(body.utc_offset_minutes), country: request.headers.get("cf-ipcountry")})
+        : Promise.resolve(false);
 
     // A greeting is free: it never touches the message allowance or credits.
     // Every other message takes one from today's budget (or one credit past
@@ -449,18 +457,19 @@ export async function POST(request: Request) {
 
     // The history must not carry the message being sent; an older client
     // still appends it, so a trailing copy of the question is dropped here.
-    const history = dedupeCurrentQuestion(resolveAskHistory(body.history), question ?? "");
+    const history = dedupeCurrentQuestion(resolveAskHistory(withoutAiLines(withoutClosedTurns(body.history))), question ?? "");
     // Whether it is an emergency (`crisis.ts`), read beside everything else;
     // nothing is streamed before it says no. Not on a call, whose voice must
     // start at once (the prompt's own exception holds there).
     const crisisKey = claudeAskKey();
-    const crisisPending = crisisKey && crisisCheckEnabled() && question && !isGreeting && body.call !== true
+    const checkCrisis = () => crisisKey && crisisCheckEnabled() && question && !isGreeting
         ? requestCrisisCheck({apiKey: crisisKey, model: askVerdictModel(), input: {message: question, history}})
         : Promise.resolve(null);
+    const crisisPending = body.call === true ? Promise.resolve(null) : checkCrisis();
     crisisPending.catch(() => undefined);
-    const crisisFor = async (): Promise<CrisisDecision> => isGreeting
+    const crisisFor = async (check = crisisPending): Promise<CrisisDecision> => isGreeting
         ? {crisis: false, category: null, source: null}
-        : crisisDecision({check: await crisisPending.catch(() => null), patternHit: ASK_CRISIS_PATTERN.test(question ?? "")});
+        : crisisDecision({check: await check.catch(() => null), patternHit: ASK_CRISIS_PATTERN.test(question ?? "")});
     // The conversation as sent, whole, for the cards already offered in it: a
     // card at the end of a long reply still counts, as the apps read it.
     const sentHistory = (Array.isArray(body.history) ? body.history as unknown[] : [])
@@ -476,6 +485,20 @@ export async function POST(request: Request) {
         ratePending ?? Promise.resolve(null)
     ]);
     const ageBand = await ageBandPending;
+    // (A hello from another animal's referral comes into a chat that is already going, and sends none of it.)
+    const safety = pageSafetyTurn(await safetyPending, {
+        key: safetyChat,
+        signedIn: Boolean(viewer.userId),
+        history,
+        goesOn: isGreeting && body.referral_id !== undefined,
+        quietMinutes: body.quiet_minutes
+    });
+    /** One fixed text, in the shape they asked for. */
+    const fixedResponse = (text: string, fields: Record<string, unknown>): Response => {
+        if (body.mode === "complete") return askJson({answer: text, follow_up_prompts: [], ...fields});
+        const frames = `data: ${JSON.stringify({delta: text})}\n\ndata: ${JSON.stringify({done: true, follow_up_prompts: [], ...fields})}\n\n`;
+        return new Response(frames, {status: 200, headers: STREAM_HEADERS});
+    };
     /**
      * The fixed reply to a crisis (`crisis-helplines.ts`): the reader's
      * language and country (Cloudflare's), never charged, nothing offered or
@@ -483,11 +506,12 @@ export async function POST(request: Request) {
      */
     const crisisResponse = async (decision: CrisisDecision): Promise<Response> => {
         await refund();
-        const languageNameNow = askLanguageName(body.locale);
-        const text = crisisReplyText({
-            languageName: languageNameNow,
-            country: resolveCrisisCountry({requestCountry: request.headers.get("cf-ipcountry"), languageName: languageNameNow}),
-            teen: ageBand === "teen" || ageBand === "under_13"
+        const text = crisisAnswer(safety, {
+            decision,
+            languageName: askLanguageName(body.locale),
+            requestCountry: request.headers.get("cf-ipcountry"),
+            teen: ageBand === "teen" || ageBand === "under_13",
+            call: body.call === true
         });
         if (service) {
             void logSafetyEvent(service, {
@@ -517,10 +541,7 @@ export async function POST(request: Request) {
                 origin
             });
         }
-        const fields = {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"};
-        if (body.mode === "complete") return askJson({answer: text, follow_up_prompts: [], ...fields});
-        const frames = `data: ${JSON.stringify({delta: text})}\n\ndata: ${JSON.stringify({done: true, follow_up_prompts: [], ...fields})}\n\n`;
-        return new Response(frames, {status: 200, headers: STREAM_HEADERS});
+        return fixedResponse(text, {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"});
     };
     // Under 13, Talk is closed (SPEC 3.1): the message goes back, nothing is
     // read or kept; an emergency still gets the helplines.
@@ -540,6 +561,13 @@ export async function POST(request: Request) {
             });
         }
         return askJson(ageRestrictedBody(askLanguageName(body.locale)), 403);
+    }
+    // The animal chats are closed for them, whoever they are: the sentence, and the message goes back. An emergency first, on a call too.
+    if (await closedPending) {
+        const crisis = await crisisFor(body.call === true ? checkCrisis() : crisisPending);
+        if (crisis.crisis) return await crisisResponse(crisis);
+        await refund();
+        return fixedResponse(closedReply(askLanguageName(body.locale)), {...CLOSED_FIELDS, signed_in: viewer.signedIn, ...(isGreeting ? {greeting: true} : {})});
     }
     const teen = ageBand === "teen";
     if (rate && !rate.allowed) {
@@ -1750,6 +1778,10 @@ export async function POST(request: Request) {
             ...(warmupVoiceDone ? {warmup_voice: warmupVoiceDone} : {})
         };
 
+    // Our own line, that the replies are AI, when it is due: it goes out just before the first visible word, and it is not the animal's:
+    // never spoken, kept in their history or remembered.
+    const aiLine = planAiLine({admin: service, userId: viewer.userId ?? null, chat: safetyChat, safety, languageName: askLanguageName(body.locale)});
+
     // Ark cards v1 (`ark-cards/turn.ts`, CONTRACT-CARDS §1.1): only a build that lists `ark_card`, only the owner's own turn (never a visitor,
     // a call or a hello). The database is asked ONCE, at `done`, for the cards the turn created: the order it wrote, the needs strip after an
     // order or an Ark question, the Circle link after an Ark question. `{}` without the capability: `done` is exactly what it was.
@@ -1822,10 +1854,11 @@ export async function POST(request: Request) {
         try {
             const whole = await oneShot();
             if (whole?.answer.trim()) {
+                aiLine.answered();
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
                 rememberStory(cleanAskOwnStory(whole.ownStory));
-                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
+                return askJson({answer: aiLine.above(shownWhole(whole.answer)), follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
             }
         } catch (error) {
             console.error("[ask-animaldex] one-piece answer failed", error instanceof Error ? error.message.slice(0, 200) : "unknown");
@@ -1996,6 +2029,17 @@ export async function POST(request: Request) {
             // Everything up to the sentinel is answer text; once it appears,
             // the rest is follow-ups and must not be shown as part of the answer.
             let emitted = 0;
+            let lead = aiLine.lead;
+            const show = (words: string) => {
+                if (lead && words) {
+                    const {text, onSent} = lead;
+                    lead = null;
+                    send({delta: `${text}\n\n`});
+                    onSent();
+                }
+                send({delta: words});
+                speaker?.hear(words);
+            };
 
             const pump = (source: AnswerDeltaSource) => source((delta) => {
                 if (!delta) return;
@@ -2003,8 +2047,7 @@ export async function POST(request: Request) {
                 const unguarded = visibleAnswerSoFar(full);
                 const visible = bondGuard ? bondGuard.visible(unguarded) : unguarded;
                 if (visible.length > emitted) {
-                    send({delta: visible.slice(emitted)});
-                    speaker?.hear(visible.slice(emitted));
+                    show(visible.slice(emitted));
                     emitted = visible.length;
                 }
             });
@@ -2029,10 +2072,7 @@ export async function POST(request: Request) {
                 // AWARE-FIX: an order turn whose words were all taken out still answers (its few words), never an empty bubble.
                 const answer = guarded.trim() || !arkChat?.orderEmptyAnswer ? guarded : arkChat.orderEmptyAnswer;
                 const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;
-                if (answer.length > emitted) {
-                    send({delta: answer.slice(emitted)});
-                    speaker?.hear(answer.slice(emitted));
-                }
+                if (answer.length > emitted) show(answer.slice(emitted));
                 // Ark cards v1: the turn's cards ride in `done` beside the companion's fields (nothing added, byte for byte, when there are none).
                 const companionFields = {
                     ...(answer.trim() && onCompanion ? await onCompanion(hidden.lines, answer).catch(() => ({})) : {}),
@@ -2056,6 +2096,7 @@ export async function POST(request: Request) {
                 // What it drew, by its fence markers only, like the apps' timing line.
                 console.info(askTimingLine({answer: answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                 if (answer.trim()) {
+                    aiLine.answered();
                     afterAnswer(answer);
                     recordTranscript(answer);
                     rememberStory(told.story);
@@ -2119,11 +2160,11 @@ export async function POST(request: Request) {
             try {
                 const whole = await oneShot();
                 if (whole) {
-                    send({delta: shownWhole(whole.answer)});
-                    speaker?.hear(shownWhole(whole.answer));
+                    show(shownWhole(whole.answer));
                     await speaker?.finish();
                     send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
+                    aiLine.answered();
                     afterAnswer(whole.answer);
                     recordTranscript(shownWhole(whole.answer));
                     rememberStory(cleanAskOwnStory(whole.ownStory));

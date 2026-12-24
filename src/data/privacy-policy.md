@@ -1,5 +1,5 @@
 ## AnimalDex Privacy Policy
-#### Effective December 4, 2026
+#### Effective December 25, 2026
 
 AnimalDex ("AnimalDex," "we," "our," or "the app") is operated by GHOSTSEED LTD for the AnimalDex mobile app and related services. For privacy questions, contact `support@animaldex.app`.
 
@@ -72,7 +72,7 @@ Users can talk with the animals in their collection, and with any animal on the 
    - from 13 to 17, conversations run in teen mode, where the animals do not keep sensitive details in their notes and do not send messages first.
 
    The birth year is private to the account. Without an account, the agreement is kept only in that browser.
-6. **Safety records**: If a conversation suggests someone may be in crisis, the animal stops and shows helplines for their country. AnimalDex records only that this happened, with a short category and the date. The message itself is not stored in that record. See [AI and Safety](/legal/ai-and-safety).
+6. **Safety records**: If a conversation suggests someone may be in crisis, the animal stops and shows helplines for their country. AnimalDex records that this happened: the date, a short category, the animal, whether it was in the app or on the website, your age group, and your account if you are signed in. The message itself is not stored in that record. See [AI and Safety](/legal/ai-and-safety).
 
 ## User Choices and Controls
 Users can:
