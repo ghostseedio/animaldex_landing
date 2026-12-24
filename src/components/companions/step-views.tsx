@@ -17,7 +17,7 @@ import Image from "next/image";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {type AnimalTrial, instructionsPreview, trialFirstInstruction, trialId} from "@/lib/animal-trials";
-import {fillWords, trialDifficulty, trialDifficultyText, type CompanionWords} from "@/lib/companion-bond";
+import {fillWords, trialDifficulty, trialDifficultyText, type CompanionWords, type TrialWords} from "@/lib/companion-bond";
 import {
     isStepVideoFile,
     STEP_MEDIA_ACCEPT,
@@ -307,7 +307,7 @@ export function TrialRows({
 }: {
     trials: AnimalTrial[];
     name: string;
-    words: CompanionWords;
+    words: TrialWords;
     openStep?: AnimalStep | null;
     onMakeStep?: (trial: AnimalTrial) => void;
     busyFrequency?: StepFrequency | null;

@@ -771,6 +771,25 @@ type Words<T> = {[K in keyof T]: T[K] extends string ? string : Words<T[K]>};
 
 export type CompanionWords = Words<typeof COMPANION_WORDS_EN>;
 
+/** The words a list of Trials is shown in (`TrialRows`). */
+export type TrialWords = {journey: {trial: CompanionWords["journey"]["trial"]; step: Pick<CompanionWords["journey"]["step"], "pinnedLabel">}};
+/** The words that say how a Power was earned, or how it will be (`bondPowerLine`). */
+export type BondPowerWords = {earned: CompanionWords["earned"]; journey: {power: Pick<CompanionWords["journey"]["power"], "notEarnedLine">}};
+/** The words under a species page's lesson (`SpeciesPowerOwnership`). */
+export type SpeciesOwnershipWords = BondPowerWords & {bond: Pick<CompanionWords["bond"], "talkToIt">};
+
+/**
+ * Only the words those parts show, for a page that hands them to the browser: a client component's props are part of the
+ * page, ahead of its stylesheet, so the whole list is never one of them on a page people arrive at.
+ */
+export function trialWords({journey}: CompanionWords): TrialWords {
+    return {journey: {trial: journey.trial, step: {pinnedLabel: journey.step.pinnedLabel}}};
+}
+
+export function speciesOwnershipWords({bond, earned, journey}: CompanionWords): SpeciesOwnershipWords {
+    return {bond: {talkToIt: bond.talkToIt}, earned, journey: {power: {notEarnedLine: journey.power.notEarnedLine}}};
+}
+
 function overlay<T extends Record<string, unknown>>(base: T, raw: unknown): T {
     const given = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     return Object.fromEntries(Object.entries(base).map(([key, value]) => {
@@ -1004,7 +1023,7 @@ export function bondLevelProgress(bond: Pick<AnimalBond, "xp" | "levelXp" | "nex
 export function bondPowerLine(
     bond: Pick<AnimalBond, "power">,
     name: string,
-    words: CompanionWords = COMPANION_WORDS_EN
+    words: BondPowerWords = COMPANION_WORDS_EN
 ): string {
     if (bond.power.earned) {
         switch (bond.power.via) {
@@ -1084,7 +1103,7 @@ export function ownCardLevel(rows: CompanionSummary[], card: CardSpeciesKey, car
 export type TrialDifficulty = "Easy" | "Medium" | "Hard";
 
 /** "Easy", "Medium" or "Hard", in the reader's words (SPEC `trial.easy / medium / hard`). */
-export function trialDifficultyText(difficulty: TrialDifficulty, words: CompanionWords = COMPANION_WORDS_EN): string {
+export function trialDifficultyText(difficulty: TrialDifficulty, words: TrialWords = COMPANION_WORDS_EN): string {
     switch (difficulty) {
         case "Easy": return words.journey.trial.easy;
         case "Medium": return words.journey.trial.medium;
