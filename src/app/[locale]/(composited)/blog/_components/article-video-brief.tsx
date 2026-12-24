@@ -1,6 +1,7 @@
 "use client";
 
-import {useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
+import {optimizedImageUrl} from "@/lib/optimized-image-url";
 
 type Chapter = {start: number; label: string};
 
@@ -27,6 +28,9 @@ function clock(seconds: number) {
  * headline and the video's key moments, each of which jumps the player to it.
  * Nothing autoplays; the first tap plays with sound (the captions are burned
  * in for anyone who mutes it).
+ *
+ * The module sits below the first screen, and a browser fetches a `poster` as soon as it reads the tag, ahead of the
+ * page's own first picture. So the poster is asked for only once the reader is near it, at the size it is shown.
  */
 export default function ArticleVideoBrief({
     videoUrl,
@@ -41,6 +45,22 @@ export default function ArticleVideoBrief({
     const videoRef = useRef<HTMLVideoElement>(null);
     const [started, setStarted] = useState(false);
     const [current, setCurrent] = useState(0);
+    const [near, setNear] = useState(false);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || typeof IntersectionObserver === "undefined") {
+            setNear(true);
+            return;
+        }
+        const observer = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            setNear(true);
+            observer.disconnect();
+        }, {rootMargin: "600px 0px"});
+        observer.observe(video);
+        return () => observer.disconnect();
+    }, []);
 
     function play(at?: number) {
         const video = videoRef.current;
@@ -62,7 +82,7 @@ export default function ArticleVideoBrief({
                     <video
                         ref={videoRef}
                         src={videoUrl}
-                        poster={posterUrl ?? undefined}
+                        poster={near && posterUrl ? optimizedImageUrl(posterUrl, 640) : undefined}
                         controls={started}
                         playsInline
                         preload="none"
