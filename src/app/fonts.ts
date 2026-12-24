@@ -1,7 +1,16 @@
 import type {CSSProperties} from "react";
 import localFont from "next/font/local";
 
-/** Self-hosted so production builds do not download webfonts over the network. */
+/**
+ * Self-hosted so production builds do not download webfonts over the network.
+ * Every page fetches this file ahead of its first text, so it holds only what
+ * the site sets: every character of the Latin file, weights 500 to 700
+ * (lighter text shows as 500, heavier as 700), and tabular numbers. Made from
+ * Inter's Latin variable file with
+ *   fonttools varLib.instancer <file> wght=500:700 -o inter-500-700.ttf
+ *   pyftsubset inter-500-700.ttf --unicodes='*' --flavor=woff2
+ *     --layout-features=calt,ccmp,kern,locl,mark,mkmk,tnum
+ */
 export const inter = localFont({
     src: [
         {
