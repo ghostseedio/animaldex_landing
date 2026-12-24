@@ -420,7 +420,8 @@ test("the pages of the guides, drawn for every visitor: one read in five minutes
 });
 
 test("a guide taken down is gone at its next refresh; one that could not be read is not", async () => {
-    db.guides = [guide(1, ["wolf"], now - DAY)];
+    db.guides = [guide(1, ["wolf"], now - DAY), guide(2, ["bear"], now - DAY)];
+    assert.equal((await guides.getPublicWildlifeGuide(uuid(2)))?.title, "Guide 2");
     // (The first reader past the five minutes sets off the refresh, the next one has it.)
     const read = async () => {
         await guides.getPublicWildlifeGuide(uuid(1));
