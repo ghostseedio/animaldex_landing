@@ -19,7 +19,7 @@ type LocationCaptureProofSectionProps = {
         speciesDescription: string;
         speciesCount: (count: number) => string;
         featuredTitle: string;
-        settings: Record<LocationCaptureSetting, string>;
+        settings: Record<LocationCaptureSetting, string | null>;
         by: (name: string) => string;
         viewPost: string;
         imageAlt: (animal: string, area: string) => string;
@@ -84,9 +84,11 @@ export default function LocationCaptureProofSection({locale, locationName, proof
                                     />
                                 </Link>
                                 <div className="flex flex-1 flex-col gap-2 p-3 md:p-4">
-                                    <span className={`w-fit rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${SETTING_TONE[capture.setting]}`}>
-                                        {labels.settings[capture.setting]}
-                                    </span>
+                                    {labels.settings[capture.setting] ? (
+                                        <span className={`w-fit rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${SETTING_TONE[capture.setting]}`}>
+                                            {labels.settings[capture.setting]}
+                                        </span>
+                                    ) : null}
                                     <Link href={`/animals/${capture.speciesSlug}`} className="break-words font-display text-lg font-bold leading-tight text-white transition-colors hover:text-primary-100 md:text-xl">
                                         {capture.animalName}
                                     </Link>
