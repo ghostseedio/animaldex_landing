@@ -1,4 +1,4 @@
-import {LIST_CAMPAIGNS, listSlugForPage} from "@/lib/list-campaigns";
+import {pageCampaign} from "@/lib/list-campaigns";
 import {splitLocalePath} from "@/lib/request-routing";
 import {storePlatformFromUserAgent} from "@/lib/store-platform";
 
@@ -161,9 +161,9 @@ export function buildStoreUrl(input: StoreUrlInput): string {
         if (!providerToken) return appStoreUrl;
         const url = new URL(appStoreUrl);
         url.searchParams.set("pt", providerToken);
-        // A website link on a list carries the list's own campaign (lib/list-campaigns), so Apple can report list by list.
-        const list = isWebsiteStoreSource(source) ? listSlugForPage(page) : null;
-        url.searchParams.set("ct", list ? LIST_CAMPAIGNS[list] : appStoreCampaignToken(source, surface));
+        // A website link on a list, matchup or video page carries that page's own campaign (lib/list-campaigns), so Apple can report page by page.
+        const own = isWebsiteStoreSource(source) ? pageCampaign(page) : null;
+        url.searchParams.set("ct", own ?? appStoreCampaignToken(source, surface));
         url.searchParams.set("mt", "8");
         return url.toString();
     }

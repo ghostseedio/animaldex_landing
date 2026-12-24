@@ -93,6 +93,11 @@ function sourcedRowItem(copy: ReturnType<typeof sourcedRankCopy>) {
     return {primaryMetric: copy.metric, shortReason: copy.reason, status: copy.status, sources: copy.sources};
 }
 
+/** The page's own lines, with the one about how ranks are filled replaced. */
+function withSourcedLine(lines: string[], line: string, fromEnd: number) {
+    return lines.map((own, index) => (index === lines.length - fromEnd ? line : own));
+}
+
 /** "100 Fastest Animals in the World" → "fastest animals" (for appended headings). */
 function getRankingSubject(headline: string) {
     return headline
@@ -179,9 +184,9 @@ export default async function RankingDetailPage({params}: RankingPageProps) {
     const sourcedRanking = getSourcedRanking(ranking.slug);
     const language = sourcedLanguage(locale);
     const introduction = sourcedRanking ? ranking.introduction.slice(0, 1) : ranking.introduction;
-    const methodology = sourcedRanking ? [...ranking.methodology.slice(0, -1), sourcedRanking.method[language]] : ranking.methodology;
+    const methodology = sourcedRanking ? withSourcedLine(ranking.methodology, sourcedRanking.method[language], sourcedRanking.replacesFromEnd) : ranking.methodology;
     const rankingFactors = sourcedRanking
-        ? [...(ranking.rankingFactors || []).slice(0, -1), sourcedRanking.factor[language]]
+        ? withSourcedLine(ranking.rankingFactors || [], sourcedRanking.factor[language], sourcedRanking.replacesFromEnd)
         : ranking.rankingFactors;
     const tableItems = entries.map((entry) => ({
         rank: entry.rank,

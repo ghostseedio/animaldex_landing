@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {languageAlternates} from "@/lib/seo/page-metadata";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import PageOffer from "@/components/store/page-offer";
 import {SOURCE_LABELS} from "@/lib/content-video/source-paths";
 import {listPublishedContentVideos} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
@@ -32,6 +33,7 @@ export default async function VideosPage({params}: {params: {locale: string}}) {
                 <h1 className="font-display text-4xl leading-tight text-white sm:text-6xl">Animal videos</h1>
                 <p className="max-w-3xl text-lg leading-8 text-ink-300">The fastest and strongest animals ranked, imagined hybrids and the strangest true facts, each under a minute and each with the full story behind it.</p>
             </header>
+            <PageOffer placement="page_videos" utmContent="hub" uiSource="video_offer" />
             <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
                 {videos.map((video) => (
                     <li key={`${video.type}/${video.slug}`}>

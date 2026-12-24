@@ -1,4 +1,4 @@
-/** The one app offer under a list's #1 animal (SEO plan, Dec 2026). Lists are English; the Ark's two are also read in Indonesian. */
+/** The words of the one app offer on list, matchup and video pages (SEO plan, Dec 2026). Another language shows the app's name instead. */
 export const LIST_OFFER_TITLE: Record<string, string> = {
     en: "Catch a real animal. Keep it alive.",
     id: "Tangkap hewan sungguhan. Jaga agar tetap hidup."

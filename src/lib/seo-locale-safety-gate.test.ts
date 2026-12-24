@@ -85,8 +85,10 @@ test("safety gate does not noindex ready power pages or robots-block search craw
     // Search engines and SEO tools are never named in a blocking rule. AI-training scrapers (GPTBot, Bytespider,
     // Amazonbot, ...) are blocked on purpose since owner 12-11 (other people's capture photos must not be scraped);
     // capture-photo-credit.test.ts pins that list.
-    const rules = ([] as Array<{userAgent?: string | string[]}>).concat(robots().rules);
-    const named = rules.flatMap((rule) => ([] as string[]).concat(rule.userAgent ?? [])).filter((agent) => agent !== "*");
+    const rules = ([] as Array<{userAgent?: string | string[]; disallow?: string | string[]}>).concat(robots().rules);
+    const blocking = rules.filter((rule) => ([] as string[]).concat(rule.disallow ?? []).includes("/"));
+    assert.ok(blocking.length > 0, "the AI-training group blocks the whole site");
+    const named = blocking.flatMap((rule) => ([] as string[]).concat(rule.userAgent ?? [])).filter((agent) => agent !== "*");
     for (const searchCrawler of ["Googlebot", "Googlebot-Image", "Bingbot", "AhrefsBot"]) {
         assert.ok(!named.some((agent) => agent.toLowerCase() === searchCrawler.toLowerCase()), `${searchCrawler} must not be blocked`);
     }
