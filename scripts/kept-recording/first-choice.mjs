@@ -4,7 +4,7 @@ const {chromium} = await import(process.env.PLAYWRIGHT_CORE);
 import {existsSync, mkdirSync, readdirSync, writeFileSync} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-const [out, who = "house", nth = "0", rate = "4", port = "8793"] = process.argv.slice(2); let chip = "";
+const [out, who = "house", nth = "0", rate = "4", port = "8793", how = "ark"] = process.argv.slice(2); let chip = "";
 mkdirSync(out, {recursive: true});
 const ids = {wild: "00000000-0000-4000-8000-0000000000c0", house: "00000000-0000-4000-8000-0000000000c1", farm: "00000000-0000-4000-8000-0000000000c2", zoo: "00000000-0000-4000-8000-0000000000c3"};
 const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
@@ -27,14 +27,18 @@ await page.goto(`http://127.0.0.1:${port}/ark/embed.html?view=lite&hud=0`, {wait
 await page.waitForSelector(".arkl-col", {timeout: 60000});
 await page.waitForTimeout(3000);
 const watchAt = await page.evaluate(() => performance.now());
-await post({type: "ark:select", id: ids[who]});
-await post({type: "ark:watch", on: true, animal: ids[who]});
+// (`meet`: the first meeting over the whole screen, as the reveal has it; then the watch, which keeps it up.)
+await post({type: "ark:inset", bottom: how === "meet" ? 250 : 200});
+await post(how === "meet" ? {type: "ark:select", id: ids[who], closeUp: true, arrival: true, meet: true} : {type: "ark:select", id: ids[who]});
+if (how !== "meet") await post({type: "ark:watch", on: true, animal: ids[who]});
 let stageS = null;
 try {
     await page.waitForSelector(".arkl-stage.in", {timeout: 40000});
     stageS = Math.round((await page.evaluate(() => performance.now())) - watchAt) / 1000;
 } catch (e) { errors.push("no stage"); }
 await page.waitForTimeout(2500);
+if (how === "meet") await post({type: "ark:watch", on: true, animal: ids[who]});
+await page.waitForTimeout(1500);
 await page.screenshot({path: path.join(out, "before.png")});
 const card = `00000000-0000-4000-8000-00000000000${["wild", "house", "farm", "zoo"].indexOf(who)}`;
 await fetch(`http://127.0.0.1:${port}/again`);
@@ -53,10 +57,10 @@ try {
     actS = await page.evaluate((t) => Math.round(performance.getEntriesByName("ark:lite-act").find((m) => m.startTime > t).startTime - t) / 1000, tap.at);
 } catch (e) { errors.push("act never drawn"); }
 for (let i = 0; i < 12; i++) {
-    await page.screenshot({path: path.join(out, `act-${String(i).padStart(2, "0")}.png`), clip: {x: 0, y: 0, width: 390, height: 440}});
+    await page.screenshot({path: path.join(out, `act-${String(i).padStart(2, "0")}.png`), clip: {x: 0, y: 0, width: 390, height: how === "meet" ? 844 : 440}});
     await page.waitForTimeout(350);
 }
-const report = {who, chip, offered: offer.choices.map((c) => c.id), answeredS, rate: Number(rate), stageS, decision: tap.decision, tapToDrawnS: actS, tapVideo, told: await page.evaluate(() => window.__told.filter((m) => /ark:(can|view|stage|acting)/.test(m.type))), errors};
+const report = {who, chip, offered: offer.choices.map((c) => c.id), answeredS, rate: Number(rate), stageS, decision: tap.decision, tapToDrawnS: actS, tapVideo, told: await page.evaluate(() => window.__told.filter((m) => /ark:(can|view|stage|acting|arrival)/.test(m.type))), errors};
 const video = page.video();
 await context.close();
 report.video = await video.path();
