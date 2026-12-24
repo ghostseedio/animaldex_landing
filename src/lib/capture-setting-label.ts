@@ -5,7 +5,38 @@ export type CaptureSettingRow = {
     human_context?: string | null;
 };
 
-/** Matches iOS `parseSettingTag` / `SettingTag.fromLegacyStorageString`. */
+/** True for the word the analysis stores when nobody could tell ("Unknown"), in any case or spacing. */
+export function isUnknownCaptureLabel(value: string | null | undefined) {
+    return value?.trim().toLowerCase() === "unknown";
+}
+
+/**
+ * The first of a capture's setting and how the animal lives with people that says something, as stored. "Unknown" and
+ * empty say nothing, so the chip, the line or the part of the sentence is left out (null).
+ */
+export function knownCaptureLabel(...values: Array<string | null | undefined>): string | null {
+    for (const value of values) {
+        const label = value?.trim();
+        if (label && !isUnknownCaptureLabel(label)) return label;
+    }
+    return null;
+}
+
+/**
+ * A Discover post's setting as it may be shown. Its own label can read "Unknown", or Wild for a setting nobody could
+ * tell; neither is said.
+ */
+export function shownDiscoverSetting(item: {contextLabel?: string | null; settingTag?: string | null; humanContext?: string | null}): string | null {
+    if (isUnknownCaptureLabel(item.settingTag)) {
+        return parseCaptureSettingLabel({zoo_or_wild: item.settingTag, human_context: item.humanContext});
+    }
+    return knownCaptureLabel(item.contextLabel);
+}
+
+/**
+ * iOS `parseSettingTag` / `SettingTag.fromLegacyStorageString`, except that a setting stored as "Unknown" is never
+ * Wild: "Free-ranging" alone does not say where the animal lives.
+ */
 export function parseCaptureSettingLabel(row: CaptureSettingRow): CaptureSettingLabel | null {
     const raw = row.zoo_or_wild?.trim() ?? "";
 
@@ -19,7 +50,7 @@ export function parseCaptureSettingLabel(row: CaptureSettingRow): CaptureSetting
         if (lower.includes("wild")) return "Wild";
         if (lower.includes("domestic")) return "Domestic";
         if (lower.includes("farm")) return "Farm";
-        if (lower !== "unknown") {
+        if (!isUnknownCaptureLabel(raw)) {
             return null;
         }
     }
@@ -32,7 +63,7 @@ export function parseCaptureSettingLabel(row: CaptureSettingRow): CaptureSetting
         case "Captive":
             return "Zoo";
         case "Free-ranging":
-            return "Wild";
+            return raw ? null : "Wild";
         default:
             return null;
     }

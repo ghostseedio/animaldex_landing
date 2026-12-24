@@ -177,11 +177,12 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     });
     // Public captures inside the area, snapshotted at build time (no DB read in SSG).
     const captureProof = getLocationCaptureProof(location.slug);
-    const captureSettingLabels: Record<LocationCaptureSetting, string> = {
+    const captureSettingLabels: Record<LocationCaptureSetting, string | null> = {
         wild: t("capturesSettingWild"),
         zoo: t("capturesSettingZoo"),
         farm: t("capturesSettingFarm"),
-        unknown: t("capturesSettingUnknown")
+        // Nobody could tell: the chip and the words are left out.
+        unknown: null
     };
     const mapCaptures: WildlifeMapCapture[] = (captureProof?.featured ?? []).map((capture) => ({
         lat: capture.lat,

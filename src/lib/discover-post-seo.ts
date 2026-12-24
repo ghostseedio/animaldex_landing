@@ -1,5 +1,6 @@
 import type {DiscoverTimelineItem} from "@/data/discover-timeline";
 import {APP_HOME_WORDS_EN, fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {shownDiscoverSetting} from "@/lib/capture-setting-label";
 
 /**
  * What a shared post (`/p/<post id>`) tells search engines and link previews
@@ -43,7 +44,8 @@ export function discoverPostSeoFields(item: DiscoverTimelineItem, words: AppHome
     const on = date ? ` ${fillAppHome(words.seoOnDate, {date})}` : "";
     if (item.kind === "capture") {
         const animal = item.animalName?.trim() || words.seoAnimal;
-        const place = setting(item.contextLabel, words);
+        const context = shownDiscoverSetting(item);
+        const place = setting(context, words);
         const scientific = item.scientificName?.trim();
         const media = item.hasVideoMedia ? ` ${words.seoWatchVideo}` : "";
         return {
@@ -54,8 +56,8 @@ export function discoverPostSeoFields(item: DiscoverTimelineItem, words: AppHome
             keywords: [
                 animal,
                 scientific ?? null,
-                item.contextLabel ? `${animal} ${item.contextLabel.toLowerCase()}` : null,
-                item.contextLabel?.toLowerCase() === "wild" ? fillAppHome(words.seoKeywordInTheWild, {animal}) : null,
+                context ? `${animal} ${context.toLowerCase()}` : null,
+                context?.toLowerCase() === "wild" ? fillAppHome(words.seoKeywordInTheWild, {animal}) : null,
                 item.hasVideoMedia ? fillAppHome(words.seoKeywordVideo, {animal}) : null,
                 "AnimalDex",
                 words.seoKeywordIdentification

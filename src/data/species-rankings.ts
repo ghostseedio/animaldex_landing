@@ -5,6 +5,7 @@ import {
     captureMatchesSpeciesEntry
 } from "@/lib/species-breed";
 import type {CaptureGradeSource} from "@/lib/capture-grade";
+import {getCaptureContextLabel} from "@/lib/capture-setting-label";
 import {storedCaptureGrade} from "@/lib/stored-capture-grade";
 import {SPECIES_RANKING_ORDER, compareSpeciesRankingRows} from "@/lib/species-ranking-order";
 import {fetchServerSpeciesRankingRows, isLikelyNonLiveRankingRow} from "@/lib/species-server-rankings";
@@ -110,27 +111,6 @@ async function resolveSpeciesEntryForRankings(entry: SpeciesEntry): Promise<Spec
     };
 }
 
-function getContextLabel(row: Pick<DiscoverFeedRankingRow, "zoo_or_wild" | "human_context">) {
-    const zooOrWild = row.zoo_or_wild?.trim();
-
-    if (zooOrWild && zooOrWild !== "Unknown") {
-        return zooOrWild;
-    }
-
-    switch (row.human_context?.trim()) {
-        case "Pet":
-            return "Domestic";
-        case "Livestock":
-            return "Farm";
-        case "Captive":
-            return "Zoo";
-        case "Free-ranging":
-            return "Wild";
-        default:
-            return null;
-    }
-}
-
 function normalizeAnimalName(value: string) {
     return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -161,7 +141,7 @@ function toRankingItem(row: DiscoverFeedRankingRow, rank: number): SpeciesRankin
         animalName: row.animal_name?.trim() ?? "Animal",
         username: row.profile_username?.trim() ?? null,
         displayName: row.profile_display_name?.trim() ?? null,
-        contextLabel: getContextLabel(row),
+        contextLabel: getCaptureContextLabel(row),
         locationDisplayLabel: row.location_display_label?.trim() ?? null,
         imageBucket: row.image_bucket ?? null,
         imagePath: row.image_path ?? null,
