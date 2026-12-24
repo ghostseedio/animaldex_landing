@@ -21,7 +21,7 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 
 ## Ages
 - **Under 13:** AnimalDex isn't available. If the age check shows someone is under 13, we close the account and delete what's in it.
-- **13 to 17:** conversations run in teen mode. The animals don't remember sensitive details, and keep to stricter safety rules. A break is suggested after three hours.
+- **13 to 17:** conversations run in teen mode. The animals don't send messages first, don't remember sensitive details, and keep to stricter safety rules. If a chat goes on, we say again at least once an hour that the replies are AI-generated, and suggest a break.
 - We ask for your birth year once, before your first conversation, to set this up. It stays private to your account.
 
 ## Questions or concerns
