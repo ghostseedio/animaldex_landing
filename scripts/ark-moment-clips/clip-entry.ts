@@ -23,6 +23,7 @@ import {islandHours} from "@/lib/ark-clock";
 import {arkIsHuman} from "@/lib/ark-human";
 import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {daylightAt} from "@/lib/ark-daylight";
+import {meterGain, STILL_NIGHT, STILL_ROOM, stillLook, type LightReading} from "@/lib/ark-snaps/night-light";
 import type {ArkAnimal, ArkCameraView, ArkLocated, ArkSnapshot} from "@/ark-scene/types";
 import {Vector3, type PerspectiveCamera} from "three";
 import {attachArkCast, type ArkCast} from "@/ark-scene/replay/cast";
@@ -47,6 +48,33 @@ const NIGHT_FILL = 3.2;
 export const MACRO_BELOW = 0.1;
 /** CLIP-MACRO: its size in the picture in a macro view (a share of the picture, as `arkFillScale` measures). */
 const MACRO_FILL = {least: 0.34, most: 0.46};
+
+/**
+ * NIGHT-LIGHT: what a still's meter reads (`night-light.ts`), on a 135×169 copy: the middle tone of the subject's box
+ * (its middle part, where the animal is; the picture's middle without a box) and the picture's 98th percentile.
+ */
+function readLight(source: HTMLCanvasElement, span: number[] | null): LightReading {
+    const w = 135;
+    const h = 169;
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", {willReadFrequently: true})!;
+    g.drawImage(source, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    const [l, r, b, t] = span ?? [-0.6, 0.6, -0.6, 0.6];
+    const inside = (from: number, to: number, at: number) => Math.abs(at - (from + to) / 2) <= Math.max(((to - from) / 2) * 0.65, 0.03);
+    const all: number[] = [];
+    const own: number[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const lum = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        all.push(lum);
+        if (inside(l, r, ((x + 0.5) / w) * 2 - 1) && inside(b, t, 1 - ((y + 0.5) / h) * 2)) own.push(lum);
+    }
+    const at = (values: number[], q: number) => values.sort((a, z) => a - z)[Math.floor((values.length - 1) * q)] ?? 0;
+    return {subject: at(own.length ? own : all.slice(), 0.5), whole: at(all, 0.5), high: at(all, 0.98)};
+}
 
 export type ClipTarget = {
     /** The moment's animal (`ark_moments.subject_animal_id`), when it has one. */
@@ -352,6 +380,32 @@ async function main() {
         handle.setExposure?.(1 + (NIGHT_EXPOSURE - 1) * dark, 1 + (NIGHT_FILL - 1) * dark);
         return dark;
     };
+    /**
+     * NIGHT-LIGHT: a still's own light (`night-light.ts`), never the clips' lift above: the Ark's night with a little of
+     * its sky, then metered on what the picture shows (`metered`). `stops`: the ladder's brighter try. By day: as it is.
+     */
+    let oldLight = false;
+    const stillLight = (gain = 1, stops = 0, night = STILL_NIGHT) => {
+        if (oldLight) return exposure();
+        const dark = clamp01((1 - daylightAt(islandHours(arkEpochSeconds() * 1000)).daylight) / 0.75);
+        const look = stillLook(dark, night);
+        handle.setExposure?.(look.exposure * gain * 2 ** stops, look.fill);
+        return dark;
+    };
+    /** The picture taken, metered after dark (up to three more looks: each corrects the filmic curve). */
+    const metered = (take: () => HTMLCanvasElement, span: number[] | null, stops = 0, night = STILL_NIGHT) => {
+        let gain = 1;
+        const dark = stillLight(gain, stops, night);
+        let picture = take();
+        for (let look = 0; look < 3 && dark > 0 && !oldLight; look++) {
+            const next = meterGain(readLight(picture, span), gain, dark);
+            if (Math.abs(Math.log2(next / gain)) < 0.12) break;
+            gain = next;
+            stillLight(gain, stops, night);
+            picture = take();
+        }
+        return {picture, gain: Math.round(gain * 100) / 100};
+    };
     const bodies = () => (shot ? [shot.subject, ...shot.with].filter((id): id is string => Boolean(id)).map((id) => handle.locate(id)).filter((at): at is ArkLocated => Boolean(at)) : []);
     const zoneCentre = (): Point | null => {
         if (!shot?.zone) return null;
@@ -563,6 +617,10 @@ async function main() {
         /** SNAP-ROBUST (measurement only): the next shot's world at this time (epoch ms), or null: the page's own. */
         setClock: (at: number | null) => {
             offset = typeof at === "number" && Number.isFinite(at) && at > 0 ? at - Date.now() : pageOffset;
+        },
+        /** NIGHT-LIGHT (measurement only): stills with the light they had before (a "before"). */
+        setOldLight: (on: boolean) => {
+            oldLight = on;
         },
         snapMode: (on: boolean) => {
             snapMode = on;
@@ -870,7 +928,7 @@ async function main() {
             const first = handle.locate(id);
             if (!first) return {error: "not in the scene"};
             const all = () => [id, ...withIds].map((other) => handle.locate(other)).filter((at): at is ArkLocated => Boolean(at));
-            const dark = exposure();
+            const dark = stillLight();
             // SNAP-ROBUST: the cutaway (the scene's own, as the tap card opens it for an underground animal) shows one down
             // in its burrow; it is closed again at the end.
             if (opts.cutaway) handle.setCutaway?.(true);
@@ -883,7 +941,7 @@ async function main() {
             const tiny = opts.legacy || opts.macro === false || wet ? null : macroOf(id);
             setMacro(tiny);
             photoApi?.enter();
-            photoApi?.set({stops: Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10, aperture: wet && !opts.legacy ? 0 : 0.35, filter: "natural"});
+            photoApi?.set({stops: oldLight ? Math.round((dark * 1.6 + (opts.stops ?? 0)) * 10) / 10 : 0, aperture: wet && !opts.legacy ? 0 : 0.35, filter: "natural"});
             // On a wall or a perch (well off the ground under it): the camera level with it, from the side.
             const lifted = first.y - first.height * 0.5 - first.ground > Math.max(first.height * 1.5, 0.15);
             // On something drawn: a surface under it, or (on a wall) beside it, within its own size. An animal drawn in
@@ -975,7 +1033,7 @@ async function main() {
                     const rect = c.getBoundingClientRect();
                     photoApi.pick(rect.left + ((seen.x + 1) / 2) * rect.width, rect.top + ((1 - seen.y) / 2) * rect.height);
                 }
-                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const {picture: shot, gain} = metered(() => (photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!), tiny !== null ? realSpan : span, opts.stops ?? 0);
                 const check = pictureCheck(shot, tiny !== null ? realSpan : span, front);
                 const why: string[] = [];
                 // (SNAP-ROBUST: drawn this frame, strictly: one `locate` places without drawing it is not in the picture.)
@@ -999,7 +1057,7 @@ async function main() {
                 const oddRed = check.red > 0.004 ? 0.8 : 0;
                 const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (close ? index * 0.1 : index >= 6 ? 0.8 : index >= 3 ? 0.5 : 0) - oddRed;
                 const image = shot.toDataURL("image/jpeg", 0.95);
-                tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: tiny !== null ? Math.round(view.distance * 10000) / 10000 : Math.round(view.distance * 100) / 100, real: Math.round(realView.distance * 10000) / 10000, realFill: Math.round(realFill * 100) / 100, macro: tiny, feet, front: front ? front.cells.filter(Boolean).length : null, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: tiny !== null ? Math.round(view.distance * 10000) / 10000 : Math.round(view.distance * 100) / 100, real: Math.round(realView.distance * 10000) / 10000, realFill: Math.round(realFill * 100) / 100, macro: tiny, feet, front: front ? front.cells.filter(Boolean).length : null, hidden, fill: Math.round(fill * 100) / 100, ...check, gain, box: tiny !== null ? realSpan : span, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
             }
             photoApi?.exit();
@@ -1027,10 +1085,10 @@ async function main() {
             const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; pick: (x: number, y: number) => unknown; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
             const at = handle.locate(id);
             if (!at) return {error: "not in the scene"};
-            const dark = exposure();
+            const dark = stillLight();
             photoApi?.enter();
             const wet = rung === "water" || (at.under ?? 0) > 0.05;
-            photoApi?.set({stops: Math.round((dark * 1.6 + stops) * 10) / 10, aperture: wet ? 0 : rung === "spot" ? 0.2 : 0.3, filter: "natural"});
+            photoApi?.set({stops: oldLight ? Math.round((dark * 1.6 + stops) * 10) / 10 : 0, aperture: wet ? 0 : rung === "spot" ? 0.2 : 0.3, filter: "natural"});
             const ground = Number.isFinite(at.ground) ? at.ground : at.y - at.height * 0.5;
             const size = Math.max(at.length, at.height, 0.15);
             // The point the picture is of: the ground where it is (a den's way in is there), or the water's top over it.
@@ -1064,7 +1122,7 @@ async function main() {
                         photoApi.pick(rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height);
                     }
                 }
-                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const {picture: shot, gain} = metered(() => (photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!), rung === "spot" ? arkBodiesSpan(handle.view(), [handle.locate(id) ?? at], aspect(), fov()) : null, stops);
                 const check = pictureCheck(shot, null);
                 const why: string[] = [];
                 if (!onScreenNow) why.push("not in the picture");
@@ -1074,7 +1132,7 @@ async function main() {
                 if (check.light < 12) why.push(`dark ${check.light}`);
                 const score = why.length ? -1 : 1 + Math.min(check.sharp, 60) / 60 - index * 0.15;
                 const image = shot.toDataURL("image/jpeg", 0.95);
-                tries.push({index, rung, polar: view.polar, azimuth: view.azimuth, distance: Math.round(distance * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                tries.push({index, rung, polar: view.polar, azimuth: view.azimuth, distance: Math.round(distance * 100) / 100, ...check, gain, box: null, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
                 if (best && index >= 1) break;
             }
@@ -1113,9 +1171,9 @@ async function main() {
             // (Not following it: the follow keeps the camera off its body, a metre or two away.)
             handle.follow(null);
             handle.setWatchedCut?.(null);
-            const dark = exposure();
+            const dark = stillLight();
             photoApi?.enter();
-            photoApi?.set({stops: Math.round(dark * 1.6 * 10) / 10, aperture: 0, lensMm: 24, filter: "natural"});
+            photoApi?.set({stops: oldLight ? Math.round(dark * 1.6 * 10) / 10 : 0, aperture: 0, lensMm: 24, filter: "natural"});
             const ahead = {x: Math.sin(at.yaw), z: Math.cos(at.yaw)};
             const eye = {x: at.x + ahead.x * at.length * 0.6, y: at.y + at.height * 0.3, z: at.z + ahead.z * at.length * 0.6};
             const target = lookAt ? handle.locate(lookAt) : null;
@@ -1153,7 +1211,7 @@ async function main() {
                     clock.tick(1000 / FPS);
                 }
                 const c = canvas();
-                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const {picture: shot, gain} = metered(() => (photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!), null);
                 const check = pictureCheck(shot, null);
                 const cam = debug()?.camera;
                 const moved = cam ? Math.hypot(cam.position.x - eye.x, cam.position.y - eye.y, cam.position.z - eye.z) : null;
@@ -1166,7 +1224,7 @@ async function main() {
                 if (moved !== null && moved > Math.max(at.height * 2, 0.6)) why.push(`camera moved ${moved.toFixed(2)} m`);
                 const score = why.length ? -1 : 1 + Math.min(check.sharp, 60) / 60 - index * 0.1;
                 const image = shot.toDataURL("image/jpeg", 0.95);
-                tries.push({index, heading: Math.round(h * 100) / 100, moved: moved === null ? null : Math.round(moved * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                tries.push({index, heading: Math.round(h * 100) / 100, moved: moved === null ? null : Math.round(moved * 100) / 100, ...check, gain, box: null, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
             }
             goldenHook.__arkGoldenCamera = goldenBefore;
@@ -1257,7 +1315,7 @@ async function main() {
             const first = find();
             if (!first) return {error: "indoors or away: not drawn in the town now", tries: []};
             const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
-            const dark = exposure();
+            const dark = stillLight();
             const lying = first.pose === "lie" || first.pose === "sleep" || first.what === "sleep";
             // (Lying, the figure is tipped back from its feet: it lies behind `yaw` from the point it is placed at, `along`
             // metres that way. A sleeper's head is down in the pillow, so the picture is of them in their room, the bed
@@ -1265,7 +1323,7 @@ async function main() {
             const spot = (h: Person, along: number, up: number) => ({x: h.x - Math.sin(h.yaw) * along, y: h.y + up, z: h.z - Math.cos(h.yaw) * along});
             const aim = (h: Person) => (lying ? spot(h, 0.8, 0.6) : spot(h, 0, 0.95));
             photoApi?.enter();
-            photoApi?.set({stops: lying ? -0.5 : Math.round(dark * 1.6 * 10) / 10, aperture: 0.2, filter: "natural"});
+            photoApi?.set({stops: !oldLight ? 0 : lying ? -0.5 : Math.round(dark * 1.6 * 10) / 10, aperture: 0.2, filter: "natural"});
             const front = first.face ?? first.yaw;
             const tries: Array<Record<string, unknown>> = [];
             let best: {score: number; image: string; index: number} | null = null;
@@ -1293,7 +1351,10 @@ async function main() {
                 const middleOf = aim(now);
                 const v = cam ? new Vector3(middleOf.x, middleOf.y, middleOf.z).project(cam) : null;
                 const c = canvas()!;
-                const image = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c;
+                // (The meter's box: from their middle, about a person's half width and height as this camera has them.)
+                const half = v && cam ? (lying ? 0.7 : 0.6) / (view.distance * Math.tan((fov() * Math.PI) / 360)) : 0;
+                const own = v ? [v.x - (half * 0.4) / aspect(), v.x + (half * 0.4) / aspect(), v.y - half * 0.5, v.y + half * 0.8] : null;
+                const {picture: image, gain} = metered(() => (photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c), own, 0, lying ? STILL_ROOM : STILL_NIGHT);
                 const check = pictureCheck(image, null);
                 const why: string[] = [];
                 if (!v || Math.abs(v.x) > 0.6 || Math.abs(v.y) > 0.6 || v.z >= 1) why.push("not in the picture");
@@ -1303,7 +1364,7 @@ async function main() {
                 if (check.light < 12) why.push(`dark ${check.light}`);
                 const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 3 + Math.min(check.sharp, 60) / 60 - (index >= 3 ? 0.3 : 0);
                 const jpeg = image.toDataURL("image/jpeg", 0.95);
-                tries.push({index, distance: view.distance, hidden, ...check, why, score: Math.round(score * 100) / 100, image: jpeg});
+                tries.push({index, distance: view.distance, hidden, ...check, gain, box: own, why, score: Math.round(score * 100) / 100, image: jpeg});
                 if (score > 0 && (!best || score > best.score)) best = {score, image: jpeg, index};
             }
             photoApi?.exit();

@@ -23,12 +23,13 @@
  *   --keep-tries        also save every angle tried (<animal>-try<n>.jpg) beside the stills
  *   --leave-out <ids>   (a measurement, with --dry) these animals are not in the first read, as if they arrived after it
  *   --no-catch-up       (a measurement, with --dry) no fresh read for a missing animal, as before
+ *   --old-light         (a measurement, with --dry) the stills' light after dark as it was before `night-light.ts`
  *
  * Owner 2026-12-14: on demand only (no scheduled run); one still per animal (ark_snap_record_v1 replaces the row and
  * returns the old file, deleted here). A still is kept only when the animal itself was drawn and clearly seen (never one
  * of its kind, never just its zone). Each is one JPEG, 1080×1350, at most 300 KB, a close camera from in front and to one
- * side of it (the clips' framing), its young in the picture when they are near it; at the Ark's night the clips' own lift
- * of the dark. The words stored with it (`src/lib/ark-snaps/state.ts`) are the scene's own state at that moment.
+ * side of it (the clips' framing), its young in the picture when they are near it; after dark its own light,
+ * metered on the animal (`src/lib/ark-snaps/night-light.ts`), not the clips' lift. The words stored with it (`src/lib/ark-snaps/state.ts`) are the scene's own state at that moment.
  * Needs a GPU (WebGL; a Mac), ffmpeg and playwright-core's Chromium. launchd keeps the watcher alive (job.sh beside this
  * file); it runs at low priority and is not queued behind heavy.sh's batch jobs (a shot is a few seconds of one page).
  */
@@ -74,6 +75,8 @@ const ladder = !flag("no-ladder");
 /** SNAP-ROBUST (a measurement or a check, with --dry): `--force-rung portrait` skips straight to the portrait. */
 const forceRung = arg("force-rung", "");
 const keepTries = flag("keep-tries");
+/** NIGHT-LIGHT (a measurement, with --dry): the stills' light after dark as it was before `night-light.ts`. */
+const oldLight = dry && flag("old-light");
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const MAX_BYTES = 300 * 1024;
@@ -222,6 +225,7 @@ async function openArk(page) {
     await page.waitForFunction(() => window.__clips?.ready || window.__clipsError, null, {timeout: 600_000, polling: 500});
     const failed = await page.evaluate(() => window.__clipsError ?? null);
     if (failed) throw new Error(`the page failed: ${failed}`);
+    if (oldLight) await page.evaluate(() => window.__clips.setOldLight(true));
     log(`mounted in ${((Date.now() - t0) / 1000).toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => window.__clips.counts())));
 }
 
@@ -410,7 +414,7 @@ async function shoot(page, item) {
             for (const t of result.tries ?? []) writeFileSync(path.join(out, `${name}-${label}-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
         }
         const triesLog = (result.tries ?? []).map(({image, ...t}) => t);
-        log(`  ${label} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}${t.macro ? ` macro ${t.macro} m at ${t.real} m (asked ${t.distance}) feet ${t.feet ?? "-"} front ${t.front ?? "-"}` : ""}`).join(" | ")}${label === kind ? `; drawn ${JSON.stringify(result.drawn ?? null)}` : ""}${label === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
+        log(`  ${label} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light} gain ${t.gain ?? "-"}${t.macro ? ` macro ${t.macro} m at ${t.real} m (asked ${t.distance}) feet ${t.feet ?? "-"} front ${t.front ?? "-"}` : ""}`).join(" | ")}${label === kind ? `; drawn ${JSON.stringify(result.drawn ?? null)}` : ""}${label === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
         return triesLog;
     };
     const whyOf = (triesLog, result) => triesLog.map((t) => t.why.join("/")).join(" | ") || result.error || "no tries";
@@ -496,14 +500,14 @@ async function shootPerson(page, item) {
     if (item.kind === "pov" || item.kind === "clip") throw new Error(`no ${item.kind} of a person`);
     const id = item.voyage_animal_id;
     const t0 = Date.now();
-    const name = id.slice(0, 8);
+    const name = `${id.slice(0, 8)}${item.at ? `-${new Date(item.at).toISOString().slice(5, 19).replace(/[-:]/g, "")}` : ""}`;
     await page.evaluate((t) => window.__clips.setClock?.(t), item.at ?? null);
     const snapped = await page.evaluate((a) => window.__clips.person(a), id);
     const hourNow = await page.evaluate(() => window.__clips.hourNow());
     await page.evaluate(() => window.__clips.end());
     const tries = (snapped.tries ?? []).map(({image, ...t}) => t);
     if (keepTries) for (const t of snapped.tries ?? []) writeFileSync(path.join(out, `${name}-person-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
-    log(`  person (${snapped.what ?? "-"}, ${snapped.pose ?? "-"}) tries: ${tries.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} hidden ${t.hidden ?? "-"} light ${t.light}`).join(" | ") || snapped.error}`);
+    log(`  person (${snapped.what ?? "-"}, ${snapped.pose ?? "-"}) tries: ${tries.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} hidden ${t.hidden ?? "-"} light ${t.light} gain ${t.gain ?? "-"}`).join(" | ") || snapped.error}`);
     if (!snapped.best) {
         const why = `no photo of this person: ${snapped.error ?? tries.map((t) => t.why.join("/")).join(" | ")}`.slice(0, 300);
         return lastResort(page, item, t0, name, why, hourNow, [], {portrait: false});
