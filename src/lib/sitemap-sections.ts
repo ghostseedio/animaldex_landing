@@ -59,9 +59,9 @@ function newest(entries: SitemapXmlEntry[]): string | null {
     return best ? new Date(best).toISOString() : null;
 }
 
-/** The sitemap index: one <sitemap> per section that has URLs. */
-export function serializeSitemapIndexXml(siteUrl: string, sections: Record<SitemapSection, SitemapXmlEntry[]>): string {
-    const items = SITEMAP_SECTIONS.filter((section) => sections[section].length > 0).map((section) => {
+/** The sitemap index: one <sitemap> per section that has URLs, or that would have if its list could have been read (`unread`). */
+export function serializeSitemapIndexXml(siteUrl: string, sections: Record<SitemapSection, SitemapXmlEntry[]>, unread: SitemapSection[] = []): string {
+    const items = SITEMAP_SECTIONS.filter((section) => sections[section].length > 0 || unread.includes(section)).map((section) => {
         const lastmod = newest(sections[section]);
         return `<sitemap><loc>${escapeSitemapXml(`${siteUrl}${sitemapSectionPath(section)}`)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</sitemap>`;
     }).join("");

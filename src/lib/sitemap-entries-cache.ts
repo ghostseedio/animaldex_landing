@@ -1,6 +1,5 @@
 import "server-only";
-import type {MetadataRoute} from "next";
-import {buildSitemapEntries} from "@/lib/build-sitemap";
+import {buildSitemapEntries, type SitemapUrls} from "@/lib/build-sitemap";
 
 /**
  * One build of every sitemap URL per process per hour, shared by the index
@@ -8,15 +7,18 @@ import {buildSitemapEntries} from "@/lib/build-sitemap";
  * crawler fetching all of them builds the list once.
  */
 const TTL_MS = 3_600_000;
-let memo: {at: number; promise: Promise<MetadataRoute.Sitemap>} | null = null;
+/** One that is short of a list is made again this soon. */
+const UNREAD_TTL_MS = 30_000;
+let memo: {until: number; urls: Promise<SitemapUrls>} | null = null;
 
-export function cachedSitemapEntries(): Promise<MetadataRoute.Sitemap> {
-    const now = Date.now();
-    if (memo && now - memo.at < TTL_MS) return memo.promise;
-    const promise = buildSitemapEntries().catch((error) => {
-        memo = null;
-        throw error;
+export function cachedSitemapEntries(): Promise<SitemapUrls> {
+    if (memo && Date.now() < memo.until) return memo.urls;
+    const kept = {until: Date.now() + TTL_MS, urls: buildSitemapEntries()};
+    memo = kept;
+    kept.urls.then(({unread}) => {
+        if (unread.length) kept.until = Date.now() + UNREAD_TTL_MS;
+    }, () => {
+        kept.until = 0;
     });
-    memo = {at: now, promise};
-    return promise;
+    return kept.urls;
 }

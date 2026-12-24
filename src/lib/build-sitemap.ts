@@ -29,7 +29,7 @@ import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
-import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
+import type {SitemapSection} from "@/lib/sitemap-sections";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
@@ -94,22 +94,16 @@ function getSitemapChallengeEntries() {
     return Array.from(bySlug.values());
 }
 
-/**
- * A list of the sitemap's that comes from the database. When it cannot be read, a good list is never replaced by an
- * empty one: this refresh fails, and Next goes on serving the sitemap it has and tries again. A build has no sitemap to
- * keep: it says so and goes on without the list, so a database that is down cannot stop a release.
- */
-async function listed<T>(what: string, list: Promise<T[]>): Promise<T[]> {
-    try {
-        return await list;
-    } catch (error) {
-        console.error(`Unable to load ${what} for sitemap.`, error);
-        if (isSeoSsgRemoteForbidden()) return [];
-        throw error;
-    }
-}
+/** Every URL of the sitemap, and the sections that are short of a list the database would not give: those are not to be published. */
+export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: SitemapSection[]};
 
-export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+export async function buildSitemapEntries(): Promise<SitemapUrls> {
+    const unread: SitemapSection[] = [];
+    const listed = <T>(section: SitemapSection, list: Promise<T[]>) => list.catch((error): T[] => {
+        console.error(`The list for the sitemap's ${section} could not be read.`, error);
+        unread.push(section);
+        return [];
+    });
     const [
         managedBlogPosts,
         managedPages,
@@ -123,10 +117,10 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         getManagedPages(),
         getBehaviorLessonIndex(),
         getPrincipleHubIndex(),
-        listed("discover posts", getDiscoverCapturePostsForSitemap(400)),
+        listed("captures", getDiscoverCapturePostsForSitemap(400)),
         getSitemapChallengeEntries(),
         // Empty until virtual guides go public; the RPC then lists only public guides.
-        listed("public Wildlife Guides", getAllPublicWildlifeGuides())
+        listed("locations", getAllPublicWildlifeGuides())
     ]);
     // Species pages: exactly the slugs the route serves (its static params, the
     // Oct snapshot), and only those whose page is indexable. The live catalog
@@ -377,7 +371,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         ];
     });
 
-    return uniqueSitemapEntries(localizedEntries);
+    return {entries: uniqueSitemapEntries(localizedEntries), unread};
 }
 
 export {serializeSitemapXml, uniqueSitemapEntries} from "@/lib/sitemap-xml";
