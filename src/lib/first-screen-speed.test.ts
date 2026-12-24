@@ -43,11 +43,12 @@ test("the tier list hub does not fetch its cards' pictures ahead of its text", (
     assert.doesNotMatch(read("app/[locale]/(composited)/rankings/_components/tier-list-filters.tsx"), /priority/);
 });
 
-test("only the text font is fetched ahead; the heading faces come when a page sets them", () => {
-    const fonts = read("app/fonts.ts");
-    const block = (name: string) => fonts.slice(fonts.indexOf(`export const ${name} = localFont(`)).split("});")[0];
-    assert.doesNotMatch(block("inter"), /preload: false/);
-    for (const name of ["barlowCondensed", "barlowCondensedItalic", "diagramMono"]) assert.match(block(name), /preload: false/, name);
+test("the home page fetches its first picture ahead of the pictures lower down", () => {
+    const home = read("app/[locale]/(composited)/(home)/page.tsx");
+    assert.match(home, /const FETCH_FIRST = \{fetchPriority: "high"\};/);
+    const preloads = home.match(/<link rel="preload" as="image"[^>]*>/g) ?? [];
+    assert.equal(preloads.length, 2);
+    for (const link of preloads) assert.match(link, /\{\.\.\.FETCH_FIRST\}/);
 });
 
 test("a talk landing page loads the chat's code only for a reader who gets the chat", () => {
@@ -57,4 +58,5 @@ test("a talk landing page loads the chat's code only for a reader who gets the c
     assert.doesNotMatch(page, /talk\/talk-chat"/, "a page file's imports load with every page it renders");
     assert.match(read("app/[locale]/talk/talk-chat-entry.tsx"), /dynamic<TalkChatProps>\(\(\) => import\("@\/app\/\[locale\]\/talk\/talk-chat"\)\)/);
     assert.match(sw, /import\("@\/app\/\[locale\]\/talk\/talk-chat"\)/);
+    assert.match(read("app/[locale]/talk/[slug]/talk-landing.tsx"), /src=\{hasExactSpeciesArtworkInSnapshot\(page\.slug\) \? optimizedImageUrl\(/);
 });

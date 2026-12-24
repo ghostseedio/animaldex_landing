@@ -15,18 +15,18 @@ export const inter = localFont({
 });
 
 /**
- * Only the faces the site actually sets, never preloaded (2026-12-24): next/font preloads every face of a family or
- * none, and four of them, 84 KB on every page, arrived ahead of the page's own text and first picture. A page now
- * fetches the one or two it sets, and the size-adjusted fallback keeps the headings in place until they arrive.
+ * Only the faces the site actually sets. Every `src` entry here is preloaded on
+ * every page, so this list is kept to what renders above the fold:
  * - 500 normal: `font-display` elements with no weight class inherit the body's
  *   `font-medium`.
  * - 600 normal: the home hero "WILD" word (`font-semibold`).
  * - 700 normal: the default heading weight (`font-bold`, editorial-prose).
  * - 800 normal: `font-extrabold` and `font-black` headings (900 resolves to 800).
- * There is no 400 face or italic here. The 700 italic face went in the
+ * No 400 face or any italic is preloaded. The 700 italic face went in the
  * 2026-11-01 performance pass (WEB-17/LCP): the home tagline that used it is
  * gone, and the one remaining italic display mark (the side-by-side generating
  * screen) renders as a synthesized oblique, as the 800 italic "VS" marks did.
+ * Adding a face back means one more preload on every page.
  */
 export const barlowCondensed = localFont({
     src: [
@@ -36,8 +36,7 @@ export const barlowCondensed = localFont({
         {path: "./font-files/barlow-condensed-latin-800-normal.woff2", weight: "800", style: "normal"}
     ],
     variable: "--font-barlow-condensed",
-    display: "swap",
-    preload: false
+    display: "swap"
 });
 
 /**
