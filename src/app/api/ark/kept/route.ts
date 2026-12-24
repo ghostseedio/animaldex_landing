@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,11 +11,10 @@ export const dynamic = "force-dynamic";
  * says nothing that depends on them). Cached for minutes.
  */
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({kept: null}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_kept_populations_v1");
+    const read = await readArkShared("voyage_kept_populations_v1", {freshS: 300, staleS: 600});
+    if (!read) return NextResponse.json({kept: null}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_kept_populations_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({kept: null}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     const row = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
