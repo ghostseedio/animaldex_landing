@@ -5,6 +5,7 @@ import TalkLandingSwitch from "@/app/[locale]/talk/[slug]/talk-landing-switch";
 import {AiNotice} from "@/components/ai-gate/ai-notices";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import StoreLink from "@/components/store/store-link";
+import {hasExactSpeciesArtworkInSnapshot} from "@/data/species-artwork-index";
 import type {TalkLandingPage} from "@/data/talk-landing-pages";
 import {getScopedTranslator} from "@/loaders/translation";
 import {breadcrumbJsonLd, jsonLdHtml, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
@@ -61,6 +62,8 @@ export default async function TalkLanding({page, locale}: {page: TalkLandingPage
                 <header className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
                     <SpeciesArtworkImage
                         slug={page.slug}
+                        // The file itself when the committed listing has it: the page's largest picture, without the route's redirect.
+                        imageFile={hasExactSpeciesArtworkInSnapshot(page.slug) ? `${page.slug}.webp` : null}
                         alt={page.imageAlt}
                         priority
                         fit="padded"

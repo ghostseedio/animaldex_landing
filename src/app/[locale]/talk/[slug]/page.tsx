@@ -8,7 +8,7 @@ import {ogImagePath} from "@/lib/og/og-image";
 import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
 import {getTalkLandingPage, getTalkLandingStaticParams, isTalkLandingSlug, type TalkLandingPage} from "@/data/talk-landing-pages";
-import TalkChat from "@/app/[locale]/talk/talk-chat";
+import TalkChat from "@/app/[locale]/talk/talk-chat-entry";
 import TalkLanding from "@/app/[locale]/talk/[slug]/talk-landing";
 
 /**
