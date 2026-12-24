@@ -15,6 +15,7 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 - Before your first conversation, we ask for your OK to send what you write to our AI providers so they can write the replies. You can keep using the rest of AnimalDex without agreeing.
 - Your messages are processed by the AI providers listed in our [Privacy Policy](/legal/privacy) (currently Anthropic, Google (Gemini) and OpenAI, plus ElevenLabs when you play a spoken reply), through AnimalDex's servers.
 - The animals can remember useful things you tell them, so they don't ask twice. You can see and delete what they remember in the app. We have set that memory up to leave out your love life, your health and your money.
+- To learn what people use the chats for, an AI also reads the first messages you wrote in a chat that is kept in your account, a few hours later, and notes one word about it, such as "learning", "problem" or "play". Your animals use these words to talk the way you like, and we look only at the totals. We leave out everyone under 18, everyone whose age we don't know, and everything written within three hours of a crisis reply. Turn off "Personalise conversations" and it stops. Delete the chat and its word goes too.
 
 ## If you're going through something serious
 - If you might be in danger, or you're thinking about hurting yourself or someone else, please contact your local emergency number now.

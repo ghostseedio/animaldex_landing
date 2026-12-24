@@ -33,6 +33,33 @@ test("both addresses of the page show it, and are read again every hour", async 
     }
 });
 
+test("both documents say what an AI notes about a chat", () => {
+    const policy = readFileSync("src/data/privacy-policy.md", "utf8").split("\n").find((line) => line.startsWith("7. **One word about a chat**")) ?? "";
+    const safety = page.split("\n").find((line) => line.startsWith("- To learn what people use the chats for")) ?? "";
+    // What is stored: the columns of `animal_chat_use_labels` in the apps' database.
+    const stored: Record<string, RegExp> = {
+        use_label: /notes one word/,
+        wants_follow_through: /asked for something to happen later/,
+        user_id: /with the user's account/,
+        thread_key: /which chat/,
+        species_profile_id: /chat and animal/,
+        first_message_id: /the message it began with/,
+        started_at: /when it began/,
+        last_message_at: /began and ended/,
+        user_message_count: /how many messages the user wrote/,
+        surface: /in the app or on the website/,
+        origin: /how the user came to the chat/,
+        model: /which AI read it/,
+        labelled_at: /read it and when/
+    };
+    for (const [column, words] of Object.entries(stored)) assert.match(policy, words, column);
+    // What it is for, who is left out, and how it ends.
+    for (const words of [/only at (the )?totals/, /talk the way/, /under 18/, /whose age we do(n't| not) know/, /within three hours of a crisis reply/, /"Personalise conversations"/, /[Dd]eleted? (the chat|with its conversation)/]) {
+        assert.match(policy, words);
+        assert.match(safety, words);
+    }
+});
+
 test("both documents name everything a safety record holds", () => {
     const said: Record<string, RegExp> = {
         user_id: /your account if you are signed in/,
