@@ -2,6 +2,172 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Heading stand-ins: what a heading shows in until Barlow Condensed is here (src/app/fonts.ts). A font the phone has
+   itself, sized so that a text is as wide as in Barlow Condensed and its line as high (1em above the baseline, 0.2em
+   below), so a heading keeps its place and its lines when the font arrives. Arial is on iPhones and computers, with
+   Helvetica of the same widths; Roboto is on Android, as a bold file of its own or as one file for all weights, which
+   the browser thickens. Each has a size for spaces and signs, for capitals and digits, and for small letters: the
+   average widths over the site's own headings. `unicode-range` is exactly the characters Barlow Condensed has. */
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 500 700;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 72.81%;
+    ascent-override: 137.34%;
+    descent-override: 27.47%;
+    line-gap-override: 0%;
+    unicode-range: U+20-2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-A9, U+AB-B1, U+B4, U+B6-B8, U+BB-BF, U+D7, U+F7, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 500 700;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 68.31%;
+    ascent-override: 146.40%;
+    descent-override: 29.28%;
+    line-gap-override: 0%;
+    unicode-range: U+30-39, U+41-5A, U+B2-B3, U+B9, U+C0-D6, U+D8-DE, U+152, U+2074;
+}
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 500 700;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 76.87%;
+    ascent-override: 130.09%;
+    descent-override: 26.02%;
+    line-gap-override: 0%;
+    unicode-range: U+61-7A, U+AA, U+B5, U+BA, U+DF-F6, U+F8-FF, U+131, U+153;
+}
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 800;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 73.37%;
+    ascent-override: 136.30%;
+    descent-override: 27.26%;
+    line-gap-override: 0%;
+    unicode-range: U+20-2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-A9, U+AB-B1, U+B4, U+B6-B8, U+BB-BF, U+D7, U+F7, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 800;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 69.87%;
+    ascent-override: 143.13%;
+    descent-override: 28.63%;
+    line-gap-override: 0%;
+    unicode-range: U+30-39, U+41-5A, U+B2-B3, U+B9, U+C0-D6, U+D8-DE, U+152, U+2074;
+}
+@font-face {
+    font-family: "Heading stand-in Arial";
+    font-weight: 800;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold");
+    size-adjust: 78.77%;
+    ascent-override: 126.94%;
+    descent-override: 25.39%;
+    line-gap-override: 0%;
+    unicode-range: U+61-7A, U+AA, U+B5, U+BA, U+DF-F6, U+F8-FF, U+131, U+153;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 500 700;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 81.36%;
+    ascent-override: 122.91%;
+    descent-override: 24.58%;
+    line-gap-override: 0%;
+    unicode-range: U+20-2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-A9, U+AB-B1, U+B4, U+B6-B8, U+BB-BF, U+D7, U+F7, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 500 700;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 73.32%;
+    ascent-override: 136.39%;
+    descent-override: 27.28%;
+    line-gap-override: 0%;
+    unicode-range: U+30-39, U+41-5A, U+B2-B3, U+B9, U+C0-D6, U+D8-DE, U+152, U+2074;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 500 700;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 81.30%;
+    ascent-override: 123.00%;
+    descent-override: 24.60%;
+    line-gap-override: 0%;
+    unicode-range: U+61-7A, U+AA, U+B5, U+BA, U+DF-F6, U+F8-FF, U+131, U+153;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 800;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 81.98%;
+    ascent-override: 121.97%;
+    descent-override: 24.39%;
+    line-gap-override: 0%;
+    unicode-range: U+20-2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-A9, U+AB-B1, U+B4, U+B6-B8, U+BB-BF, U+D7, U+F7, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 800;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 75.00%;
+    ascent-override: 133.34%;
+    descent-override: 26.67%;
+    line-gap-override: 0%;
+    unicode-range: U+30-39, U+41-5A, U+B2-B3, U+B9, U+C0-D6, U+D8-DE, U+152, U+2074;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto";
+    font-weight: 800;
+    src: local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 83.31%;
+    ascent-override: 120.03%;
+    descent-override: 24.01%;
+    line-gap-override: 0%;
+    unicode-range: U+61-7A, U+AA, U+B5, U+BA, U+DF-F6, U+F8-FF, U+131, U+153;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto Regular";
+    font-weight: 500;
+    src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+    size-adjust: 82.92%;
+    ascent-override: 120.59%;
+    descent-override: 24.12%;
+    line-gap-override: 0%;
+    unicode-range: U+20-2F, U+3A-40, U+5B-60, U+7B-7E, U+A0-A9, U+AB-B1, U+B4, U+B6-B8, U+BB-BF, U+D7, U+F7, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto Regular";
+    font-weight: 500;
+    src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+    size-adjust: 74.16%;
+    ascent-override: 134.85%;
+    descent-override: 26.97%;
+    line-gap-override: 0%;
+    unicode-range: U+30-39, U+41-5A, U+B2-B3, U+B9, U+C0-D6, U+D8-DE, U+152, U+2074;
+}
+@font-face {
+    font-family: "Heading stand-in Roboto Regular";
+    font-weight: 500;
+    src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+    size-adjust: 82.53%;
+    ascent-override: 121.17%;
+    descent-override: 24.23%;
+    line-gap-override: 0%;
+    unicode-range: U+61-7A, U+AA, U+B5, U+BA, U+DF-F6, U+F8-FF, U+131, U+153;
+}
+/* Characters Barlow Condensed does not have (other scripts), as next/font set them for it before. */
+@font-face {
+    font-family: "Heading other scripts";
+    src: local("Arial");
+    ascent-override: 126.37%;
+    descent-override: 25.27%;
+    line-gap-override: 0%;
+    size-adjust: 79.13%;
+}
+
 /* ==========================================================================
    Theme tokens
    --------------------------------------------------------------------------
@@ -1052,7 +1218,7 @@ body:has([data-ark-full="immersive"]) div:has(> [data-testid="ark-talk-notice"])
 }
 :root[data-theme="light"] .brand-lockup--lg:not(.theme-dark *) .brand-mark { background-image: url("/images/brand/tile-v2-512.webp"); }
 .brand-word {
-    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-wordmark), var(--font-display), ui-sans-serif, system-ui, sans-serif;
     font-weight: 800;
     letter-spacing: 0.005em;
     white-space: nowrap;
