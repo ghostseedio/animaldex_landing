@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getExpandedRankingEntries, getRankingPage, getSourcedRankingEntries} from "@/data/rankings";
-import {getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type BrainRank, type SpeedRank} from "@/data/sourced-rankings";
+import {dangerShare, getSourcedRanking, SOURCED_RANKS_PUBLISHED, sourcedRankCopy, type BrainRank, type DangerRank, type SpeedRank} from "@/data/sourced-rankings";
 import {getSpeciesBySlug} from "@/data/species";
 import publishedPages from "@/data/published-seo-animal-pages.json";
 
 const published = new Set((publishedPages as unknown as {entries: {slug: string}[]}).entries.map((entry) => entry.slug));
-const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals"];
+const LISTS = ["strongest-animals", "fastest-animals", "smartest-animals", "most-dangerous-animals"];
 
 test("ranks 11 to 100 are not published until the owner has seen them", () => {
     assert.equal(SOURCED_RANKS_PUBLISHED, false);
@@ -44,7 +44,7 @@ for (const slug of LISTS) {
                 assert.doesNotMatch(copy.metric + copy.reason, /\{|undefined/);
             }
 
-            const measured = "speedKmh" in rank ? rank.measured : "neuronsMillion" in rank ? rank.neuronBasis === "count" : Boolean(rank.test);
+            const measured = "speedKmh" in rank ? rank.measured : "neuronsMillion" in rank ? rank.neuronBasis === "count" : "deaths" in rank ? rank.dangerBasis === "count" : Boolean(rank.test);
             assert.equal(sourcedRankCopy(rank, "en").status, measured ? "Measured" : "Estimate");
             assert.notEqual(sourcedRankCopy(rank, "en").metric, sourcedRankCopy(rank, "id").metric, rank.speciesSlug);
         }
@@ -97,4 +97,25 @@ test("smartest-animals: ordered by nerve cells alone, and a figure from brain we
     }
 
     assert.match(getRankingPage("smartest-animals")!.methodology.at(-3)!, /intelligence profile score/);
+});
+
+test("most-dangerous-animals: ordered by the share that killed alone, and a borrowed or thin count says so", () => {
+    const ranks = getSourcedRanking("most-dangerous-animals", true)!.ranks.filter((rank): rank is DangerRank => "deaths" in rank);
+    const shares = ranks.map(dangerShare);
+
+    assert.equal(ranks.length, 90);
+    assert.deepEqual(shares, [...shares].sort((left, right) => right - left));
+
+    const harmless = ranks.filter((rank) => rank.deaths === 0).map((rank) => rank.cases);
+    assert.deepEqual(harmless, [...harmless].sort((left, right) => left - right));
+
+    for (const rank of ranks) {
+        assert.ok(Number.isInteger(rank.deaths) && Number.isInteger(rank.cases) && rank.deaths <= rank.cases, rank.speciesSlug);
+        assert.equal(rank.dangerBasis === "group" || rank.dangerBasis === "relative", Boolean(rank.countedIn), rank.speciesSlug);
+        if (rank.dangerBasis === "count") assert.ok(rank.cases >= 10, rank.speciesSlug);
+        if (rank.dangerBasis === "few") assert.ok(rank.cases < 10, rank.speciesSlug);
+        assert.doesNotMatch(sourcedRankCopy(rank, "en").metric, rank.deaths > 0 ? /^0%/ : /^[1-9]/, rank.speciesSlug);
+    }
+
+    assert.match(getRankingPage("most-dangerous-animals")!.methodology.at(-1)!, /dominance, size, and speed profiles/);
 });

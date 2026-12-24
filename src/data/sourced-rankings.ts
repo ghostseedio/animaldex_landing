@@ -55,7 +55,27 @@ export type BrainRank = {
     brainSource?: SourceLink;
 };
 
-export type SourcedRank = StrengthRank | SpeedRank | BrainRank;
+export type DangerRank = {
+    speciesSlug: string;
+    /** People killed and people attacked, bitten or stung, in the same record. Their share orders the list. */
+    deaths: number;
+    cases: number;
+    harm: "attack" | "bite" | "sting" | "injury";
+    /**
+     * count: this animal's own record. group: the record of the wider group it belongs to. relative: the record of its
+     * closest counted relative. few: its own record, but under ten cases.
+     */
+    dangerBasis: "count" | "group" | "relative" | "few";
+    /** Whose record it is, when it is not the animal's own. */
+    countedIn?: Words;
+    /** Where the record is narrower than it sounds: a place, a time, or only severe cases. */
+    scope?: Words;
+    dangerSource: SourceLink;
+    /** Where the number of cases comes from, when it is not the source of the deaths. */
+    casesSource?: SourceLink;
+};
+
+export type SourcedRank = StrengthRank | SpeedRank | BrainRank | DangerRank;
 
 export type SourcedRanking = {
     /** The line of the page's methodology and factors that `method` and `factor` replace, counted from the end. */
@@ -362,6 +382,106 @@ const smartest: BrainRank[] = [
     {speciesSlug: "american-bison", neuronsMillion: 1000, neuronBasis: "brain", neuronSource: {name: "Frontiers in Neuroanatomy, 2015", url: "https://www.frontiersin.org/articles/10.3389/fnana.2015.00039/full"}, brainGrams: 334, brainSource: {name: "Nature Ecology & Evolution, 2018", url: "https://doi.org/10.6084/m9.figshare.6803276"}}
 ];
 
+// The biggest share of deaths first; equal shares by name, and where nobody died the thinnest record first, since a few
+// cases prove little. Counts are of the wound, bite or sting itself: no diseases carried, no car crashes, nothing eaten.
+// Domestic cattle: 0.87% of 572 patients, printed as a share. Indian rhinoceros: 19.9% of 31.8% of 506 attacks, also
+// printed as shares. US poison centres: thirteen yearly tables added up. Left out because a top ten row stands for
+// them: the true crocodiles. Left out because the only record says zero while deaths are known elsewhere: chimpanzee,
+// Burmese and Indian pythons, the big river stingrays. Left out for want of any count: green anaconda, African rock
+// python, moose, elk, giraffe, leopard seal, walrus and orca, among others. Mosquitoes kill by the disease they carry.
+const mostDangerous: DangerRank[] = [
+    {speciesSlug: "wolf", deaths: 268, cases: 409, harm: "attack", dangerBasis: "count", scope: {en: "Most of the victims were children.", id: "Sebagian besar korbannya anak-anak."}, dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "polar-bear", deaths: 13, cases: 26, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "false-gharial", deaths: 10, cases: 31, harm: "attack", dangerBasis: "count", dangerSource: {name: "Marine and Freshwater Research, 2022", url: "https://doi.org/10.1071/MF22015"}},
+    {speciesSlug: "gaur", deaths: 5, cases: 16, harm: "attack", dangerBasis: "count", dangerSource: {name: "Kerala Forest Department, in Onmanorama", url: "https://www.onmanorama.com/news/kerala/2023/05/23/wild-animal-attacks-in-kerala-man-wildlife-conflict-on-rise-kerala.html"}},
+    {speciesSlug: "black-caiman", deaths: 18, cases: 58, harm: "attack", dangerBasis: "count", dangerSource: {name: "Herpetological Journal, 2023", url: "https://www.thebhs.org/publications/the-herpetological-journal/volume-33-number-3-july-2023/3840-03-incidence-and-characteristics-of-crocodilian-incidents-on-humans-in-brazil-in-the-period-2000-2022-1"}},
+    {speciesSlug: "jaguar", deaths: 7, cases: 24, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "tiger-shark", deaths: 39, cases: 142, harm: "attack", dangerBasis: "count", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "spotted-hyena", deaths: 3, cases: 11, harm: "bite", dangerBasis: "count", scope: {en: "Severe cases in one hospital.", id: "Kasus berat di satu rumah sakit."}, dangerSource: {name: "Journal of Surgical Case Reports, 2020", url: "https://doi.org/10.1093/jscr/rjaa446"}},
+    {speciesSlug: "leopard", deaths: 44, cases: 162, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "geography-cone-snail", deaths: 36, cases: 141, harm: "sting", dangerBasis: "group", countedIn: {en: "cone snails, more than half of them this one", id: "siput kerucut, lebih dari separuhnya spesies ini"}, dangerSource: {name: "Toxins, 2018", url: "https://doi.org/10.3390/toxins11010010"}},
+    {speciesSlug: "reticulated-python", deaths: 6, cases: 24, harm: "attack", dangerBasis: "count", scope: {en: "Remembered by one forest people in the Philippines, 1934 to 1973.", id: "Menurut ingatan satu masyarakat hutan di Filipina, 1934 sampai 1973."}, dangerSource: {name: "PNAS, 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3248510/"}},
+    {speciesSlug: "egyptian-cobra", deaths: 17, cases: 77, harm: "bite", dangerBasis: "relative", countedIn: {en: "West African cobras and mambas", id: "kobra dan mamba Afrika Barat"}, scope: {en: "Only severe poisonings, with no breathing machines.", id: "Hanya keracunan berat, tanpa alat bantu napas."}, dangerSource: {name: "Journal of Venomous Animals and Toxins including Tropical Diseases, 2013", url: "https://doi.org/10.1186/1678-9199-19-6"}},
+    {speciesSlug: "green-mamba", deaths: 17, cases: 77, harm: "bite", dangerBasis: "group", countedIn: {en: "West African cobras and mambas", id: "kobra dan mamba Afrika Barat"}, scope: {en: "Only severe poisonings, with no breathing machines.", id: "Hanya keracunan berat, tanpa alat bantu napas."}, dangerSource: {name: "Journal of Venomous Animals and Toxins including Tropical Diseases, 2013", url: "https://doi.org/10.1186/1678-9199-19-6"}},
+    {speciesSlug: "bull-shark", deaths: 26, cases: 119, harm: "attack", dangerBasis: "count", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "gaboon-viper", deaths: 1, cases: 5, harm: "bite", dangerBasis: "few", scope: {en: "Bites by captive snakes.", id: "Gigitan ular peliharaan."}, dangerSource: {name: "Clinical Toxicology, 2007", url: "https://doi.org/10.1080/15563650600795693"}},
+    {speciesSlug: "oceanic-whitetip-shark", deaths: 3, cases: 15, harm: "attack", dangerBasis: "count", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "rhinoceros-viper", deaths: 1, cases: 5, harm: "bite", dangerBasis: "relative", countedIn: {en: "the Gaboon viper", id: "ular Gaboon"}, scope: {en: "Bites by captive snakes.", id: "Gigitan ular peliharaan."}, dangerSource: {name: "Clinical Toxicology, 2007", url: "https://doi.org/10.1080/15563650600795693"}},
+    {speciesSlug: "black-rhinoceros", deaths: 32, cases: 161, harm: "attack", dangerBasis: "relative", countedIn: {en: "the Indian rhinoceros", id: "badak India"}, dangerSource: {name: "Scientific Reports, 2025", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12378417/"}},
+    {speciesSlug: "indian-rhinoceros", deaths: 32, cases: 161, harm: "attack", dangerBasis: "count", dangerSource: {name: "Scientific Reports, 2025", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12378417/"}},
+    {speciesSlug: "blue-ringed-octopus", deaths: 2, cases: 12, harm: "bite", dangerBasis: "count", scope: {en: "Only written-up cases, which are mostly severe.", id: "Hanya kasus yang dilaporkan, sebagian besar berat."}, dangerSource: {name: "Northern Territory Naturalist, 2008", url: "https://archive.org/download/biostor-254152/biostor-254152.pdf"}},
+    {speciesSlug: "brown-bear", deaths: 95, cases: 663, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "american-black-bear", deaths: 55, cases: 395, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "komodo-dragon", deaths: 5, cases: 36, harm: "bite", dangerBasis: "count", dangerSource: {name: "Komodo National Park, in Mongabay", url: "https://mongabay.co.id/2024/04/16/mengapa-ada-kasus-manusia-digigit-komodo/"}},
+    {speciesSlug: "cape-buffalo", deaths: 1, cases: 8, harm: "attack", dangerBasis: "few", dangerSource: {name: "Oryx, 2010", url: "https://doi.org/10.1017/S003060530999086X"}},
+    {speciesSlug: "water-buffalo", deaths: 1, cases: 8, harm: "attack", dangerBasis: "relative", countedIn: {en: "the Cape buffalo", id: "kerbau Afrika"}, dangerSource: {name: "Oryx, 2010", url: "https://doi.org/10.1017/S003060530999086X"}},
+    {speciesSlug: "cougar", deaths: 19, cases: 156, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "boomslang", deaths: 5, cases: 43, harm: "bite", dangerBasis: "relative", countedIn: {en: "the tiger keelback, a rear-fanged snake of Japan", id: "yamakagashi, ular bertaring belakang dari Jepang"}, scope: {en: "Mostly severe cases.", id: "Sebagian besar kasus berat."}, dangerSource: {name: "Frontiers in Public Health, 2021", url: "https://doi.org/10.3389/fpubh.2021.775458"}},
+    {speciesSlug: "common-warthog", deaths: 172, cases: 1532, harm: "attack", dangerBasis: "relative", countedIn: {en: "the wild boar", id: "babi hutan"}, dangerSource: {name: "Human-Wildlife Interactions, 2023", url: "https://research.fs.usda.gov/treesearch/68334"}},
+    {speciesSlug: "wild-boar", deaths: 172, cases: 1532, harm: "attack", dangerBasis: "count", scope: {en: "Worldwide, 2000 to 2019.", id: "Seluruh dunia, 2000 sampai 2019."}, dangerSource: {name: "Human-Wildlife Interactions, 2023", url: "https://research.fs.usda.gov/treesearch/68334"}},
+    {speciesSlug: "shortfin-mako", deaths: 1, cases: 10, harm: "attack", dangerBasis: "count", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "asiatic-black-bear", deaths: 47, cases: 591, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "sun-bear", deaths: 47, cases: 591, harm: "attack", dangerBasis: "relative", countedIn: {en: "the Asiatic black bear", id: "beruang hitam Asia"}, dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "sea-krait", deaths: 8, cases: 101, harm: "bite", dangerBasis: "group", countedIn: {en: "sea snakes, before antivenom was common", id: "ular laut, sebelum antibisa umum dipakai"}, dangerSource: {name: "Epidemiology of Sea-Snake Bites, 1975", url: "https://pubmed.ncbi.nlm.nih.gov/1152101/"}},
+    {speciesSlug: "australian-funnel-web-spider", deaths: 13, cases: 198, harm: "bite", dangerBasis: "count", scope: {en: "All before the antivenom of 1981.", id: "Semuanya sebelum ada antibisa pada 1981."}, dangerSource: {name: "Medical Journal of Australia, 2005", url: "https://www.mja.com.au/journal/2005/182/8/funnel-web-spider-bite-systematic-review-recorded-clinical-cases"}},
+    {speciesSlug: "american-alligator", deaths: 26, cases: 453, harm: "bite", dangerBasis: "count", scope: {en: "Florida, 1948 to 2022.", id: "Florida, 1948 sampai 2022."}, dangerSource: {name: "Florida Fish and Wildlife Conservation Commission, 2023", url: "https://myfwc.com/media/1716/alligator-gatorbites.pdf"}},
+    {speciesSlug: "sloth-bear", deaths: 59, cases: 1189, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "coyote", deaths: 2, cases: 146, harm: "attack", dangerBasis: "count", dangerSource: {name: "PLOS Biology, 2023", url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3001946"}},
+    {speciesSlug: "monocled-cobra", deaths: 1, cases: 85, harm: "bite", dangerBasis: "count", dangerSource: {name: "Military Medicine, 2005", url: "https://doi.org/10.7205/milmed.170.4.336"}},
+    {speciesSlug: "crown-of-thorns-starfish", deaths: 1, cases: 109, harm: "sting", dangerBasis: "count", dangerSource: {name: "Okinawa Prefectural Institute of Health, 2012", url: "https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/005/070/h24report.pdf"}},
+    {speciesSlug: "domestic-cattle", deaths: 5, cases: 572, harm: "injury", dangerBasis: "count", scope: {en: "Hospital patients gored by bulls, over 40 years.", id: "Pasien rumah sakit yang diseruduk sapi jantan, selama 40 tahun."}, dangerSource: {name: "American Journal of Surgery, 2021", url: "https://doi.org/10.1016/j.amjsurg.2020.11.031"}},
+    {speciesSlug: "mangshan-pit-viper", deaths: 11, cases: 1285, harm: "bite", dangerBasis: "relative", countedIn: {en: "the habu, a pit viper of Japan", id: "habu, ular beludak dari Jepang"}, dangerSource: {name: "Nippon Eiseigaku Zasshi, 1978", url: "https://www.jstage.jst.go.jp/article/jjh1946/33/4/33_4_606/_article/-char/en"}},
+    {speciesSlug: "bushmaster", deaths: 71, cases: 8861, harm: "bite", dangerBasis: "count", dangerSource: {name: "Epidemiologia e Servicos de Saude, 2026", url: "https://doi.org/10.1590/s2237-96222026v35e20250181.en"}},
+    {speciesSlug: "bactrian-camel", deaths: 1, cases: 128, harm: "injury", dangerBasis: "relative", countedIn: {en: "the dromedary", id: "unta dromedaris"}, scope: {en: "Hospital patients in Qatar.", id: "Pasien rumah sakit di Qatar."}, dangerSource: {name: "Injury, 2023", url: "https://doi.org/10.1016/j.injury.2023.111093"}},
+    {speciesSlug: "dromedary-camel", deaths: 1, cases: 128, harm: "injury", dangerBasis: "count", scope: {en: "Hospital patients in Qatar.", id: "Pasien rumah sakit di Qatar."}, dangerSource: {name: "Injury, 2023", url: "https://doi.org/10.1016/j.injury.2023.111093"}},
+    {speciesSlug: "ostrich", deaths: 1, cases: 150, harm: "attack", dangerBasis: "relative", countedIn: {en: "the southern cassowary", id: "kasuari selatan"}, dangerSource: {name: "Memoirs of the Queensland Museum", url: "https://archive.org/download/biostor-239786/biostor-239786.pdf"}},
+    {speciesSlug: "southern-cassowary", deaths: 1, cases: 150, harm: "attack", dangerBasis: "count", dangerSource: {name: "Memoirs of the Queensland Museum", url: "https://archive.org/download/biostor-239786/biostor-239786.pdf"}},
+    {speciesSlug: "australian-box-jellyfish", deaths: 1, cases: 225, harm: "sting", dangerBasis: "count", scope: {en: "One region, 1991 to 2004; about 70 deaths are known in all of Australia.", id: "Satu wilayah, 1991 sampai 2004; sekitar 70 kematian diketahui di seluruh Australia."}, dangerSource: {name: "Medical Journal of Australia, 2005", url: "https://www.mja.com.au/journal/2005/183/11/prospective-study-chironex-fleckeri-and-other-box-jellyfish-stings-top-end"}},
+    {speciesSlug: "desert-horned-viper", deaths: 4, cases: 1019, harm: "bite", dangerBasis: "group", countedIn: {en: "snakes around Riyadh, mostly horned vipers", id: "ular di sekitar Riyadh, sebagian besar ular bertanduk"}, dangerSource: {name: "Saudi Journal of Biological Sciences, 2015", url: "https://doi.org/10.1016/j.sjbs.2014.09.008"}},
+    {speciesSlug: "western-honey-bee", deaths: 216, cases: 66283, harm: "sting", dangerBasis: "count", scope: {en: "Reported cases in Brazil.", id: "Kasus yang dilaporkan di Brasil."}, dangerSource: {name: "Journal of Venomous Animals and Toxins including Tropical Diseases, 2015", url: "https://doi.org/10.1186/s40409-015-0011-1"}},
+    {speciesSlug: "chinese-cobra", deaths: 6, cases: 2150, harm: "bite", dangerBasis: "group", countedIn: {en: "the Chinese cobra and the many-banded krait", id: "kobra Tiongkok dan krait banyak pita"}, dangerSource: {name: "PLoS Neglected Tropical Diseases, 2023", url: "https://doi.org/10.1371/journal.pntd.0011376"}},
+    {speciesSlug: "asian-hornet", deaths: 4, cases: 1524, harm: "sting", dangerBasis: "group", countedIn: {en: "hornets in France", id: "tabuhan di Prancis"}, dangerSource: {name: "Anses, 2025", url: "https://fredon.fr/hauts-de-france/sites/default/files/Envenimations%20par%20des%20frelons%20%C3%A0%20pattes%20jaunes.pdf"}},
+    {speciesSlug: "european-hornet", deaths: 4, cases: 1524, harm: "sting", dangerBasis: "group", countedIn: {en: "hornets in France", id: "tabuhan di Prancis"}, dangerSource: {name: "Anses, 2025", url: "https://fredon.fr/hauts-de-france/sites/default/files/Envenimations%20par%20des%20frelons%20%C3%A0%20pattes%20jaunes.pdf"}},
+    {speciesSlug: "brazilian-wandering-spider", deaths: 1, cases: 422, harm: "bite", dangerBasis: "count", dangerSource: {name: "Revista do Instituto de Medicina Tropical de Sao Paulo, 2000", url: "https://doi.org/10.1590/s0036-46652000000100003"}},
+    {speciesSlug: "domestic-horse", deaths: 3, cases: 1756, harm: "injury", dangerBasis: "count", scope: {en: "A year in Sweden, falls while riding included.", id: "Setahun di Swedia, termasuk jatuh saat berkuda."}, dangerSource: {name: "BMC Sports Science, Medicine and Rehabilitation, 2023", url: "https://doi.org/10.1186/s13102-023-00646-y"}},
+    {speciesSlug: "red-bellied-piranha", deaths: 1, cases: 711, harm: "bite", dangerBasis: "group", countedIn: {en: "piranhas in Brazil", id: "piranha di Brasil"}, scope: {en: "The one victim may already have been dead.", id: "Satu-satunya korban mungkin sudah meninggal sebelumnya."}, dangerSource: {name: "Revista da Sociedade Brasileira de Medicina Tropical, 2025", url: "https://doi.org/10.1590/0037-8682-0213-2025"}},
+    {speciesSlug: "pigmy-rattlesnake", deaths: 21, cases: 15917, harm: "bite", dangerBasis: "group", countedIn: {en: "pit vipers of the United States", id: "ular beludak Amerika Serikat"}, dangerSource: {name: "BMC Emergency Medicine, 2009", url: "https://doi.org/10.1186/1471-227X-9-13"}},
+    {speciesSlug: "sidewinder", deaths: 21, cases: 15917, harm: "bite", dangerBasis: "group", countedIn: {en: "pit vipers of the United States", id: "ular beludak Amerika Serikat"}, dangerSource: {name: "BMC Emergency Medicine, 2009", url: "https://doi.org/10.1186/1471-227X-9-13"}},
+    {speciesSlug: "western-diamondback-rattlesnake", deaths: 21, cases: 15917, harm: "bite", dangerBasis: "group", countedIn: {en: "pit vipers of the United States", id: "ular beludak Amerika Serikat"}, dangerSource: {name: "BMC Emergency Medicine, 2009", url: "https://doi.org/10.1186/1471-227X-9-13"}},
+    {speciesSlug: "european-wasp-german-wasp", deaths: 2, cases: 2197, harm: "sting", dangerBasis: "group", countedIn: {en: "wasps in France", id: "tawon di Prancis"}, dangerSource: {name: "Anses, 2025", url: "https://fredon.fr/hauts-de-france/sites/default/files/Envenimations%20par%20des%20frelons%20%C3%A0%20pattes%20jaunes.pdf"}},
+    {speciesSlug: "sundas-pit-viper", deaths: 2, cases: 3387, harm: "bite", dangerBasis: "group", countedIn: {en: "green pit vipers of Asia", id: "ular beludak hijau Asia"}, dangerSource: {name: "Journal of Clinical Medicine, 2026", url: "https://doi.org/10.3390/jcm15218569"}},
+    {speciesSlug: "bald-faced-hornet", deaths: 17, cases: 41106, harm: "sting", dangerBasis: "group", countedIn: {en: "bees, wasps and hornets in the United States", id: "lebah, tawon, dan tabuhan di Amerika Serikat"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "bumblebee", deaths: 17, cases: 41106, harm: "sting", dangerBasis: "group", countedIn: {en: "bees, wasps and hornets in the United States", id: "lebah, tawon, dan tabuhan di Amerika Serikat"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "paper-wasp", deaths: 17, cases: 41106, harm: "sting", dangerBasis: "group", countedIn: {en: "bees, wasps and hornets in the United States", id: "lebah, tawon, dan tabuhan di Amerika Serikat"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "yellowjacket-hornet", deaths: 17, cases: 41106, harm: "sting", dangerBasis: "group", countedIn: {en: "bees, wasps and hornets in the United States", id: "lebah, tawon, dan tabuhan di Amerika Serikat"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "brown-recluse", deaths: 5, cases: 12097, harm: "bite", dangerBasis: "count", dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "red-imported-fire-ant", deaths: 3, cases: 8749, harm: "sting", dangerBasis: "count", dangerSource: {name: "PLOS ONE, 2026", url: "https://doi.org/10.1371/journal.pone.0350501"}},
+    {speciesSlug: "domestic-dog", deaths: 43, cases: 344201, harm: "bite", dangerBasis: "count", scope: {en: "A year in the United States, hospital visits only.", id: "Setahun di Amerika Serikat, hanya kunjungan rumah sakit."}, dangerSource: {name: "CDC MMWR QuickStats, 2023, and Injury Epidemiology, 2020", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10495186/"}, casesSource: {name: "Injury Epidemiology, 2020", url: "https://doi.org/10.1186/s40621-020-00281-y"}},
+    {speciesSlug: "nurse-shark", deaths: 0, cases: 9, harm: "attack", dangerBasis: "few", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "blacktip-reef-shark", deaths: 0, cases: 14, harm: "attack", dangerBasis: "count", dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "platypus", deaths: 0, cases: 16, harm: "sting", dangerBasis: "count", dangerSource: {name: "Australian Mammalogy, 1998", url: "https://connectsci.au/am/article/20/2/314/36638/Platypus-Venom-and-Envenomation"}},
+    {speciesSlug: "scalloped-hammerhead", deaths: 0, cases: 18, harm: "attack", dangerBasis: "group", countedIn: {en: "hammerhead sharks", id: "hiu martil"}, dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "trapdoor-spider", deaths: 0, cases: 20, harm: "bite", dangerBasis: "count", dangerSource: {name: "Toxicon, 2004", url: "https://doi.org/10.1016/j.toxicon.2003.11.009"}},
+    {speciesSlug: "lionfish", deaths: 0, cases: 23, harm: "sting", dangerBasis: "count", dangerSource: {name: "Veterinary and Human Toxicology, 1989", url: "https://pubmed.ncbi.nlm.nih.gov/2929130/"}},
+    {speciesSlug: "common-caiman", deaths: 0, cases: 24, harm: "attack", dangerBasis: "group", countedIn: {en: "the smaller caimans of Brazil", id: "kaiman kecil di Brasil"}, dangerSource: {name: "Herpetological Journal, 2023", url: "https://www.thebhs.org/publications/the-herpetological-journal/volume-33-number-3-july-2023/3840-03-incidence-and-characteristics-of-crocodilian-incidents-on-humans-in-brazil-in-the-period-2000-2022-1"}},
+    {speciesSlug: "false-widow-spider", deaths: 0, cases: 24, harm: "bite", dangerBasis: "count", dangerSource: {name: "Clinical Toxicology, 2022", url: "https://doi.org/10.1080/15563650.2021.1928165"}},
+    {speciesSlug: "american-bison", deaths: 0, cases: 25, harm: "attack", dangerBasis: "count", scope: {en: "Yellowstone National Park, 2000 to 2015.", id: "Taman Nasional Yellowstone, 2000 sampai 2015."}, dangerSource: {name: "US National Park Service, 2016", url: "https://www.nps.gov/orgs/1778/bisoninjury.htm"}},
+    {speciesSlug: "tasselled-wobbegong", deaths: 0, cases: 38, harm: "attack", dangerBasis: "group", countedIn: {en: "wobbegong sharks", id: "hiu wobbegong"}, dangerSource: {name: "International Shark Attack File", url: "https://www.floridamuseum.ufl.edu/shark-attacks/factors/species-implicated/"}},
+    {speciesSlug: "boa-constrictor", deaths: 0, cases: 42, harm: "bite", dangerBasis: "count", dangerSource: {name: "Toxins, 2022", url: "https://doi.org/10.3390/toxins14080570"}},
+    {speciesSlug: "yellow-sac-spider", deaths: 0, cases: 59, harm: "bite", dangerBasis: "count", dangerSource: {name: "American Journal of Tropical Medicine and Hygiene, 2006", url: "https://doi.org/10.4269/ajtmh.2006.74.1043"}},
+    {speciesSlug: "gila-monster", deaths: 0, cases: 105, harm: "bite", dangerBasis: "count", dangerSource: {name: "Clinical Toxicology, 2015", url: "https://doi.org/10.3109/15563650.2014.988791"}},
+    {speciesSlug: "mexican-beaded-lizard", deaths: 0, cases: 105, harm: "bite", dangerBasis: "relative", countedIn: {en: "the Gila monster", id: "monster Gila"}, dangerSource: {name: "Clinical Toxicology, 2015", url: "https://doi.org/10.3109/15563650.2014.988791"}},
+    {speciesSlug: "reef-stonefish", deaths: 0, cases: 135, harm: "sting", dangerBasis: "count", dangerSource: {name: "International Journal of Emergency Medicine, 2025", url: "https://doi.org/10.1186/s12245-025-00940-1"}},
+    {speciesSlug: "giant-huntsman-spider", deaths: 0, cases: 168, harm: "bite", dangerBasis: "group", countedIn: {en: "huntsman spiders of Australia", id: "laba-laba pemburu Australia"}, dangerSource: {name: "Toxicon, 2003", url: "https://doi.org/10.1016/s0041-0101(03)00129-6"}},
+    {speciesSlug: "golden-jackal", deaths: 0, cases: 220, harm: "attack", dangerBasis: "count", dangerSource: {name: "Indian Forester, 2009", url: "https://indianforester.co.in/index.php/indianforester/article/download/572/504/554"}},
+    {speciesSlug: "amazonian-giant-centipede", deaths: 0, cases: 245, harm: "bite", dangerBasis: "group", countedIn: {en: "centipedes, in a Bangkok hospital", id: "kelabang, di sebuah rumah sakit Bangkok"}, dangerSource: {name: "Clinical Toxicology, 2021", url: "https://doi.org/10.1080/15563650.2020.1865543"}},
+    {speciesSlug: "goliath-birdeater", deaths: 0, cases: 500, harm: "bite", dangerBasis: "group", countedIn: {en: "tarantulas", id: "tarantula"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "red-kneed-tarantula", deaths: 0, cases: 500, harm: "bite", dangerBasis: "group", countedIn: {en: "tarantulas", id: "tarantula"}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}},
+    {speciesSlug: "wolf-spider", deaths: 0, cases: 515, harm: "bite", dangerBasis: "count", dangerSource: {name: "Toxicon, 1990", url: "https://doi.org/10.1016/0041-0101(90)90260-e"}},
+    {speciesSlug: "portuguese-man-o-war", deaths: 0, cases: 1079, harm: "sting", dangerBasis: "count", scope: {en: "Atlantic coast of France, 2008 to 2011.", id: "Pesisir Atlantik Prancis, 2008 sampai 2011."}, dangerSource: {name: "Clinical Toxicology, 2012", url: "https://doi.org/10.3109/15563650.2012.707657"}},
+    {speciesSlug: "southern-black-widow", deaths: 0, cases: 18053, harm: "bite", dangerBasis: "count", scope: {en: "All black widows in the United States, 2012 to 2024.", id: "Semua janda hitam di Amerika Serikat, 2012 sampai 2024."}, dangerSource: {name: "US National Poison Data System annual reports 2012-2024", url: "https://poisoncenters.org/annual-reports/"}}
+];
+
 const sourcedRankings: Record<string, SourcedRanking> = {
     "strongest-animals": {
         replacesFromEnd: 1,
@@ -398,6 +518,18 @@ const sourcedRankings: Record<string, SourcedRanking> = {
             id: "Sel saraf di otak depan untuk peringkat 11 sampai 100"
         },
         ranks: smartest
+    },
+    "most-dangerous-animals": {
+        replacesFromEnd: 1,
+        method: {
+            en: "Ranks 11 to 100 go by danger face to face, the share of recorded attacks, bites or stings that killed, and not by how many people an animal kills in a year; \"Measured\" means its own cases were counted, and \"Estimate\" means the count is from its group or closest relative, or rests on fewer than ten cases.",
+            id: "Peringkat 11 sampai 100 diurutkan menurut bahaya saat berhadapan langsung, yaitu bagian serangan, gigitan, atau sengatan tercatat yang berakibat fatal, bukan jumlah orang yang tewas dalam setahun; \"Terukur\" berarti kasusnya sendiri dihitung, dan \"Perkiraan\" berarti angkanya dari kelompok atau kerabat terdekatnya, atau hanya dari kurang dari sepuluh kasus."
+        },
+        factor: {
+            en: "Share of recorded attacks that killed for ranks 11 to 100",
+            id: "Bagian serangan tercatat yang berakibat fatal untuk peringkat 11 sampai 100"
+        },
+        ranks: mostDangerous
     }
 };
 
@@ -430,6 +562,19 @@ const NEURON_NOTES: Partial<Record<BrainRank["neuronBasis"], Words>> = {
     part: {en: "Worked out from a count in another part of its brain.", id: "Dihitung dari jumlah sel di bagian lain otaknya."}
 };
 
+const HARM_WORDS: Record<DangerRank["harm"], {many: Words; one: Words}> = {
+    attack: {many: {en: "attacks", id: "serangan"}, one: {en: "attack", id: "serangan"}},
+    bite: {many: {en: "bites", id: "gigitan"}, one: {en: "bite", id: "gigitan"}},
+    sting: {many: {en: "stings", id: "sengatan"}, one: {en: "sting", id: "sengatan"}},
+    injury: {many: {en: "injuries", id: "cedera"}, one: {en: "injury", id: "cedera"}}
+};
+
+const DANGER_NOTES: Record<Exclude<DangerRank["dangerBasis"], "count">, Words> = {
+    group: {en: "Counted for its whole group: {who}.", id: "Dihitung untuk seluruh kelompoknya: {who}."},
+    relative: {en: "Counted for its closest relative on record: {who}.", id: "Dihitung untuk kerabat terdekat yang tercatat: {who}."},
+    few: {en: "Very few on record.", id: "Sangat sedikit yang tercatat."}
+};
+
 const STATUS_WORDS: Record<"measured" | "estimate", Words> = {
     measured: {en: "Measured", id: "Terukur"},
     estimate: {en: "Estimate", id: "Perkiraan"}
@@ -448,8 +593,32 @@ export function getSourcedRanking(slug: string, published = SOURCED_RANKS_PUBLIS
 export function sourcedRankCopy(rank: SourcedRank, language: SourcedLanguage) {
     if ("speedKmh" in rank) return speedCopy(rank, language);
     if ("neuronsMillion" in rank) return brainCopy(rank, language);
+    if ("deaths" in rank) return dangerCopy(rank, language);
 
     return strengthCopy(rank, language);
+}
+
+/** The share of recorded attacks that killed, in percent. */
+export function dangerShare(rank: Pick<DangerRank, "deaths" | "cases">) {
+    return (rank.deaths / rank.cases) * 100;
+}
+
+function dangerCopy(rank: DangerRank, language: SourcedLanguage) {
+    const format = (value: number, digits = 0) => value.toLocaleString(language === "id" ? "id-ID" : "en-US", {maximumFractionDigits: digits});
+    const share = dangerShare(rank);
+    const percent = format(share, share >= 10 ? 0 : share >= 0.1 ? 1 : 3);
+    const harm = HARM_WORDS[rank.harm][rank.cases === 1 ? "one" : "many"][language];
+    const counts = language === "id"
+        ? `${format(rank.deaths)} kematian dari ${format(rank.cases)} ${harm}.`
+        : `${format(rank.deaths)} ${rank.deaths === 1 ? "death" : "deaths"} in ${format(rank.cases)} ${harm}.`;
+    const note = rank.dangerBasis === "count" ? "" : DANGER_NOTES[rank.dangerBasis][language].replace("{who}", rank.countedIn?.[language] ?? "");
+
+    return {
+        metric: language === "id" ? `${percent}% ${harm} berakibat fatal` : `${percent}% of ${HARM_WORDS[rank.harm].many.en} are fatal`,
+        reason: [counts, note, rank.scope?.[language]].filter(Boolean).join(" "),
+        status: STATUS_WORDS[rank.dangerBasis === "count" ? "measured" : "estimate"][language],
+        sources: [rank.dangerSource, rank.casesSource].filter((source): source is SourceLink => Boolean(source))
+    };
 }
 
 function brainCopy(rank: BrainRank, language: SourcedLanguage) {
