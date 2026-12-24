@@ -43,6 +43,20 @@ export type CaptureVideoRow = {
     isPublic: boolean;
 };
 
+/**
+ * False only when storage says the public file is not there (400 or 404). Older moment clips were pruned from storage
+ * while their pages stayed listed; a video page is not served, and not in the sitemap, without its film. Anything else
+ * (a slow or failing request) keeps the page.
+ */
+export async function publicFileIsThere(url: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+    try {
+        const response = await fetcher(url, {method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(5_000)});
+        return response.status !== 400 && response.status !== 404;
+    } catch {
+        return true;
+    }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A UUID in lower case, or null (a page id from the URL is checked before it reaches the database). */

@@ -65,6 +65,7 @@ import {addSound} from "./sound.mjs";
 import {momentScene, voiceClip} from "./voice.mjs";
 import {cameraShake} from "./camera-shake.mjs";
 import {holdFriendsForSocial} from "./social-hold.mjs";
+import {namesToDelete, publishedClipUrls} from "./prune.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -608,10 +609,12 @@ if (!dry) {
     try {
         const folders = await (await fetch(`${supabaseUrl}/storage/v1/object/list/${BUCKET}`, {method: "POST", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefix: "", limit: 1000})})).json();
         const cutoff = new Date(Date.now() - keepDays * 86_400_000).toISOString().slice(0, 10);
+        // Read first: a published public moment's files stay (its video page is indexed).
+        const kept = await publishedClipUrls(supabaseUrl, authHeaders);
         for (const folder of Array.isArray(folders) ? folders : []) {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(folder.name) || folder.name >= cutoff) continue;
             const files = await (await fetch(`${supabaseUrl}/storage/v1/object/list/${BUCKET}`, {method: "POST", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefix: `${folder.name}/`, limit: 1000})})).json();
-            const names = (Array.isArray(files) ? files : []).map((f) => `${folder.name}/${f.name}`);
+            const names = namesToDelete((Array.isArray(files) ? files : []).map((f) => `${folder.name}/${f.name}`), kept, BUCKET);
             if (!names.length) continue;
             await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {method: "DELETE", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefixes: names})});
             log(`pruned ${names.length} file(s) of ${folder.name}`);

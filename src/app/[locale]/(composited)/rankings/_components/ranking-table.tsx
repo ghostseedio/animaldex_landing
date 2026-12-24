@@ -16,6 +16,9 @@ type RankingTableItem = {
     domain: string;
     /** Where the row goes (default: the species page). The Ark rankings link into /ark. */
     href?: string;
+    /** A sourced row: how sure its number is, and where it comes from. */
+    status?: string;
+    sources?: {name: string; url: string}[];
 };
 
 type RankingTableProps = {
@@ -43,6 +46,23 @@ type RankingTableProps = {
     /** Prefix for the element ids, so a page may hold several tables (default: none, the original ids). */
     idPrefix?: string;
 };
+
+function RowSources({item}: {item: RankingTableItem}) {
+    if (!item.status) {
+        return null;
+    }
+
+    return (
+        <p className="mt-2 flex flex-wrap gap-x-3 text-sm leading-6 text-ink-300 first:mt-0">
+            <span className="font-semibold text-white">{item.status}</span>
+            {(item.sources || []).map((source) => (
+                <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="underline transition-colors hover:text-primary-100 focus-visible:text-primary-100">
+                    {source.name}
+                </a>
+            ))}
+        </p>
+    );
+}
 
 export default function RankingTable({title, description, labels, items, showTier = true, idPrefix = ""}: RankingTableProps) {
     const headingId = `${idPrefix}ranking-table-heading`;
@@ -180,7 +200,7 @@ export default function RankingTable({title, description, labels, items, showTie
                                 </td>
                                 {showTier ? <td className="px-4 py-3"><TierBadge tier={item.tier} /></td> : null}
                                 <td className="px-4 py-3 text-base font-semibold text-primary-100">{item.primaryMetric}</td>
-                                <td className="px-4 py-3 text-sm leading-6 text-ink-200">{item.shortReason}</td>
+                                <td className="px-4 py-3 text-sm leading-6 text-ink-200">{item.shortReason}<RowSources item={item} /></td>
                                 <td className="px-4 py-3">
                                     <Link
                                         href={hrefOf(item)}
@@ -216,7 +236,8 @@ export default function RankingTable({title, description, labels, items, showTie
                                     {showTier ? <TierBadge tier={item.tier} /> : null}
                                     <span className="rounded-md border border-line-400 bg-canvas-900/50 px-2.5 py-1 text-sm font-semibold text-primary-100">{item.primaryMetric}</span>
                                 </div>
-                                <p className="mt-3 text-sm leading-6 text-ink-200">{item.shortReason}</p>
+                                {item.shortReason ? <p className="mt-3 text-sm leading-6 text-ink-200">{item.shortReason}</p> : null}
+                                <RowSources item={item} />
                                 <Link href={hrefOf(item)} className="mt-3 inline-block text-sm font-semibold text-primary-200 transition-colors hover:text-primary-100 focus-visible:text-primary-100" underline>
                                     {labels.readSpecies}
                                 </Link>
