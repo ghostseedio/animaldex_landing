@@ -34,7 +34,7 @@ test("robots.txt keeps crawlers off every /api path, and off nothing new", () =>
     assert.equal(rule?.userAgent, "*");
 });
 
-test("only Google and Bing may open people's own pages, where they read the noindex; nothing else differs for them", () => {
+test("only Google, Bing and the link preview robots may open people's own pages; nothing else differs for them", () => {
     const rules = ([] as Array<{userAgent?: string | string[]; allow?: string | string[]; disallow?: string | string[]}>).concat(robots().rules);
     const list = (value?: string | string[]) => ([] as string[]).concat(value ?? []);
     // A robot reads the group that names it, and "*" only when no group does.
@@ -59,6 +59,19 @@ test("only Google and Bing may open people's own pages, where they read the noin
     assert.deepEqual(list(search?.allow), list(everyone.allow));
     assert.deepEqual(list(everyone.disallow).filter((path) => !list(search?.disallow).includes(path)), ["/u/", "/id/u/"]);
     assert.deepEqual(list(search?.disallow).filter((path) => !list(everyone.disallow).includes(path)), []);
+
+    // A shared profile link keeps its preview card.
+    const previews = groupFor("Twitterbot");
+    assert.notEqual(previews, everyone);
+    assert.deepEqual([list(previews?.allow), list(previews?.disallow)], [list(search?.allow), list(search?.disallow)]);
+    for (const robot of ["Twitterbot", "facebookexternalhit", "Facebot", "LinkedInBot", "Slackbot-LinkExpanding", "Slackbot", "WhatsApp", "TelegramBot", "Discordbot", "redditbot", "SkypeUriPreview"]) {
+        assert.equal(groupFor(robot), previews, robot);
+        assert.equal(blocked(robot, "/u/somebody"), false, robot);
+        assert.equal(blocked(robot, "/admin"), true, robot);
+    }
+    // No robot stands in two groups, so the AI list always wins.
+    const names = rules.flatMap((rule) => list(rule.userAgent)).map((name) => name.toLowerCase());
+    assert.equal(new Set(names).size, names.length);
 
     // The other half of the bargain: the pages really say noindex.
     assert.match(readRepo("src/app/[locale]/(composited)/u/[handle]/page.tsx"), /index: false/);

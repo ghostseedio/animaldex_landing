@@ -41,6 +41,24 @@ const AI_SCRAPER_USER_AGENTS = [
  */
 const SEARCH_ENGINE_USER_AGENTS = ["Googlebot", "bingbot"];
 
+/**
+ * Robots that fetch a shared link to draw its preview card. Same rules as Google and Bing, so that a shared profile keeps
+ * its card. A robot that is also in the AI list stays out of the whole site: that list wins.
+ */
+const LINK_PREVIEW_USER_AGENTS = [
+    "Twitterbot",
+    "facebookexternalhit",
+    "Facebot",
+    "LinkedInBot",
+    "Slackbot-LinkExpanding",
+    "Slackbot",
+    "WhatsApp",
+    "TelegramBot",
+    "Discordbot",
+    "redditbot",
+    "SkypeUriPreview"
+].filter((robot) => !AI_SCRAPER_USER_AGENTS.some((scraper) => scraper.toLowerCase() === robot.toLowerCase()));
+
 // /api/og/: the share-card images link previews fetch (X, Slack, iMessage); still noindex by header.
 const ALLOW = ["/", "/api/og/"];
 
@@ -55,14 +73,14 @@ const ALLOW = ["/", "/api/og/"];
 const DISALLOW = ["/admin", "/api/admin", "/app", "/api/app", "/api/", "/compare/", "/get/", "/get$"];
 
 /**
- * People's own pages, in both languages. They are noindex. Google and Bing must be able to open them to read that, so only
- * the other robots are kept out.
+ * People's own pages, in both languages. They are noindex. Google and Bing must be able to open them to read that, and
+ * the link preview robots to draw the card, so only the other robots are kept out.
  */
 const PEOPLES_PAGES = ["/u/", "/id/u/"];
 
 export default function robots(): MetadataRoute.Robots {
     return {
-        // The order is read by tests: [0] every other robot, [1] AI training, [2] Google and Bing.
+        // The order is read by tests: [0] every other robot, [1] AI training, [2] Google and Bing, [3] link previews.
         rules: [{
             userAgent: "*",
             allow: ALLOW,
@@ -72,6 +90,10 @@ export default function robots(): MetadataRoute.Robots {
             disallow: "/"
         }, {
             userAgent: SEARCH_ENGINE_USER_AGENTS,
+            allow: ALLOW,
+            disallow: DISALLOW
+        }, {
+            userAgent: LINK_PREVIEW_USER_AGENTS,
             allow: ALLOW,
             disallow: DISALLOW
         }],
