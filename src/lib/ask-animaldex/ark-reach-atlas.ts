@@ -12,7 +12,7 @@ import {type Atlas, decodeAtlas} from "@/ark-scene/positions/positions";
 import {setSenseTable, senseTableReady, type SenseTable} from "@/ark-scene/senses";
 
 /** The v3 atlas's pinned copy (the app's voyage-world/engine-deps.ts WORLD_V3_FILES["atlas-v3.json"]). */
-export const ATLAS_V3_PIN = {file: "atlas-v3.97a144d2f0d5.json.gz", sha256: "97a144d2f0d5abc8e743d0c22e31e8a78d86e6ff7ef6fbb42b40c29f8c2367b4"};
+export const ATLAS_V3_PIN = {file: "atlas-v3.2d9a919b05ca.json.gz", sha256: "2d9a919b05ca4464bbcfed53e39aeefd65ea8f907c7fed1060c804251b8fd341"};
 const SENSE_FILE = "search-ability.json";
 const DATA_URL = process.env.ARK_WORLD_DATA_URL || "https://animaldex.app/ark/engine/";
 

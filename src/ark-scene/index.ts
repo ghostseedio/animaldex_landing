@@ -2881,7 +2881,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      */
     const atSeaOf = (entry: {place: Placement; animal: ArkAnimal}) => entry.place.sea ?? ZONE_SITES[entry.animal.zone]?.kind === "sea";
     /** A bird of the air over land: it flies while awake. */
-    const fliesOver = (animal: ArkAnimal) => (FLYERS.has(animal.model_slug) && ZONE_SITES[animal.zone]?.kind !== "sea") || Boolean(heldOffWater(animal.model_slug));
+    const fliesOver = (animal: ArkAnimal) => (FLYERS.has(animal.model_slug) && ZONE_SITES[animal.zone]?.kind !== "sea") || Boolean(heldOffWater(animal.model_slug, animal.zone));
 
     // MARK: The behaviour schedule (NPC-style, visual only)
 
@@ -3405,7 +3405,7 @@ const walkOf = (slug: string): number => {
         // Everyone but a true micro animal and an underground one (`map/place.ts` onSchedule); a perched bird or bat from its perch.
         // (Nor one the depth classifier holds off the water: the schedule would land a frigatebird on the sea to rest.)
         // (`statusOnly`: its day as its card's bars read it, never drawn: `statusSchedOf`.)
-        if (!scheduleOn || (!statusOnly && (!onSchedule(place, animal.model_slug) || !onBehaviourSchedule(animal.model_slug)))) return null;
+        if (!scheduleOn || (!statusOnly && (!onSchedule(place, animal.model_slug) || !onBehaviourSchedule(animal.model_slug, animal.zone)))) return null;
         // (Part C: a town animal kept still at a window, behind the glass or in a tank stays at its spot.)
         const inTown = Boolean(island?.has(animal));
         // (Until the town's behaviour world is in, its animals stand at their places: `townWorldReady` wires them then.)
@@ -4018,7 +4018,7 @@ const walkOf = (slug: string): number => {
         // (Awake on the schedule: the breath its breathe trip carries, on its way: `breath-trip.ts`.)
         const breather = depth?.breathes && waterMotion(depth) !== "float" ? {seed: entry.seed ?? depthSeed(entry.animal.id), clock: clockNow(), breath: onSchedule ? scheduledBreath(entry.sched!) : null} : null;
         // One the classifier holds off the water (a frigatebird) stays aloft, asleep or not: it never comes down onto the sea.
-        const aloftAlways = Boolean(heldOffWater(entry.animal.model_slug));
+        const aloftAlways = Boolean(heldOffWater(entry.animal.model_slug, entry.animal.zone));
         return behaviourState({
             activity: entry.animal.activity,
             elevation: sunElevation,
@@ -14290,7 +14290,7 @@ const walkOf = (slug: string): number => {
                 while (roostQueue && roostQueue.length && performance.now() - started < 12) {
                     const animal = roostQueue.pop()!;
                     const place = placedAll.get(animal.id);
-                    if (place && scheduleOn && onSchedule(place, animal.model_slug) && onBehaviourSchedule(animal.model_slug)) mapRoostOf(place, animal.zone);
+                    if (place && scheduleOn && onSchedule(place, animal.model_slug) && onBehaviourSchedule(animal.model_slug, animal.zone)) mapRoostOf(place, animal.zone);
                 }
                 return !roostQueue || roostQueue.length === 0;
             },
@@ -18665,7 +18665,7 @@ const walkOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {entrance: () => ({state: arrivalEntrance.state(), reason: arrivalEntrance.reason, planMs: entrancePlanMs, laidOut: entranceLaidOut, onTrip: Boolean(entranceKept && entranceKept.sched.trip !== entranceKept.trip)}), day: (id: string) => { const e = findEntry(id); return e ? {sched: Boolean(e.sched), wired: e.sched?.wired ?? null, town: Boolean(townWorld), island: island?.scheduled(id) ?? null, held: island?.held(id) ?? null, kept: island?.kept(id) ?? null, onIt: onSchedule(e.place, e.animal.model_slug) && onBehaviourSchedule(e.animal.model_slug), spacing: Boolean(spacing)} : null; }, drawnAt: (id: string) => { const e = findEntry(id); return e?.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z, yaw: e.yawNow ?? null, level: e.level, rig: e.rig?.now.name ?? null, moving: Boolean(e.sched?.pose?.moving), aloft: Boolean(e.sched?.pose?.aloft)} : null; }, camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {entrance: () => ({state: arrivalEntrance.state(), reason: arrivalEntrance.reason, planMs: entrancePlanMs, laidOut: entranceLaidOut, onTrip: Boolean(entranceKept && entranceKept.sched.trip !== entranceKept.trip)}), day: (id: string) => { const e = findEntry(id); return e ? {sched: Boolean(e.sched), wired: e.sched?.wired ?? null, town: Boolean(townWorld), island: island?.scheduled(id) ?? null, held: island?.held(id) ?? null, kept: island?.kept(id) ?? null, onIt: onSchedule(e.place, e.animal.model_slug) && onBehaviourSchedule(e.animal.model_slug, e.animal.zone), spacing: Boolean(spacing)} : null; }, drawnAt: (id: string) => { const e = findEntry(id); return e?.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z, yaw: e.yawNow ?? null, level: e.level, rig: e.rig?.now.name ?? null, moving: Boolean(e.sched?.pose?.moving), aloft: Boolean(e.sched?.pose?.aloft)} : null; }, camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
         // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
         // solids within 0.4 m of it at its height, and what is between it and the steered one.)
         /** PC-FEEL (owner 12-03, the lost follow): the view's input state, a probe (pointers held, a flight, what it follows, the steered one). */

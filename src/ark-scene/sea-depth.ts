@@ -68,6 +68,7 @@ type Row = [string, string, string, string, string, string];
 const ROWS = (table as unknown as {species: Record<string, Row>}).species;
 /** The classifier's reviewed hold list: species at sea that are not water species (a frigatebird, a catalogue error). */
 const HELD = (table as unknown as {held?: Record<string, [string, string]>}).held ?? {};
+const OVER_SEA: ReadonlySet<string> = new Set(["coral_reef", "open_ocean"]);
 const known = new Map<string, SpeciesDepth | null>();
 
 /**
@@ -75,9 +76,10 @@ const known = new Map<string, SpeciesDepth | null>();
  * with the reason): it flies over its zone, awake or asleep, and never
  * comes down onto the sea. Null for every other species.
  */
-export function heldOffWater(slug: string): {show: "air"; reason: string} | null {
+export function heldOffWater(slug: string, zone?: string): {show: "air"; reason: string} | null {
     const row = HELD[slug];
-    return row ? {show: "air", reason: row[1]} : null;
+    // (Only over the sea: the misfiled butterfly comes down like any other once its zone is a meadow.)
+    return row && (zone === undefined || OVER_SEA.has(zone)) ? {show: "air", reason: row[1]} : null;
 }
 
 /** The hold list (for the tests and the report). */
@@ -122,7 +124,8 @@ export function speciesDepth(slug: string, zone: string): SpeciesDepth | null {
         known.set(key, null);
         return null;
     }
-    const row = ROWS[slug];
+    // A corrected zone's own row first (`slug#zone`, docs/ark/zone-corrections.md): the old one keeps who is still in the old zone.
+    const row = ROWS[key] ?? ROWS[slug];
     const found: SpeciesDepth | null = row
         ? {band: row[0] as DepthBand, water: row[1] as WaterKind, home: row[2] as WaterHome, breathes: row[3].includes("b"), crevice: row[3].includes("c"), deepFloor: row[3].includes("f"), glow: row[3].includes("g"), reason: row[4], source: row[5]}
         : (diverDepth(slug) ?? fallback(zone));
@@ -221,7 +224,7 @@ export function swimDepth(slug: string, zone: string): SpeciesDepth | null {
     const kind = profile.water;
     let found: SpeciesDepth | null = null;
     if (own) found = waterMotion(own) === "float" ? {...own, kind, sink: floatLine(kind)} : {...own, kind};
-    else if (!heldOffWater(slug) && (profile.move === "swim" || profile.moves.includes("swim"))) {
+    else if (!heldOffWater(slug, zone) && (profile.move === "swim" || profile.moves.includes("swim"))) {
         const salt = SALT_ZONES.has(zone);
         const swims = kind !== null && SWIM_KINDS.has(kind);
         const bed = kind !== null && BED_KINDS.has(kind);
@@ -246,7 +249,7 @@ export function swimDepth(slug: string, zone: string): SpeciesDepth | null {
 
 /** Every water species in the table (for the tests and the report). */
 export function depthTable(): Record<string, SpeciesDepth> {
-    return Object.fromEntries(Object.keys(ROWS).map((slug) => [slug, speciesDepth(slug, "")!]));
+    return Object.fromEntries(Object.keys(ROWS).filter((key) => !key.includes("#")).map((slug) => [slug, speciesDepth(slug, "")!]));
 }
 
 /** How it moves in its band: swims loops in the water, walks slowly on the floor, keeps to its hole, or floats on the surface. */

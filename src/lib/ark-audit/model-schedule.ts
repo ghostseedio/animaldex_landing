@@ -97,7 +97,7 @@ export async function scheduleModel(fixture: AuditFixture, data: SceneData, meta
         const place = places.get(animal.id)!;
         const plan = data.modelPlan.get(animal.model_slug) ?? null;
         const body = arkBody(animal, plan);
-        const sched = place.micro || place.burrow || (water && !water.onBehaviourSchedule(animal.model_slug)) ? null : {
+        const sched = place.micro || place.burrow || (water && !water.onBehaviourSchedule(animal.model_slug, animal.zone)) ? null : {
             profile: behaviourProfile(animal.model_slug, plan),
             animal: {id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length: body.display, sea: ZONE_SITES[animal.zone]?.kind === "sea"},
             trip: null,
@@ -235,7 +235,7 @@ export async function scheduleModel(fixture: AuditFixture, data: SceneData, meta
         const elevation = daylightAt(hours).elevation;
         const depth = sea.speciesDepth(animal.model_slug, animal.zone);
         const breather = depth?.breathes && sea.waterMotion(depth) !== "float" ? {seed: sea.depthSeed(animal.id), clock: epoch} : null;
-        const aloftAlways = Boolean(sea.heldOffWater?.(animal.model_slug));
+        const aloftAlways = Boolean(sea.heldOffWater?.(animal.model_slug, animal.zone));
         const flyer = ARK_FLYERS.has(animal.model_slug) && ZONE_SITES[animal.zone]?.kind !== "sea";
         if (!holder.sched) {
             const state = behaviourState({activity: animal.activity, elevation, flyer: false, acting: false, visitor: false, reducedMotion: false, breather, aloftAlways} as never);

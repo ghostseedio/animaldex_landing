@@ -84,7 +84,8 @@ export function mapSpecies(slug: string, zone: ArkZone): MapSpecies | null {
     const key = `${slug}#${zone}`;
     if (known.has(key)) return known.get(key)!;
     let out: MapSpecies | null;
-    const row = TABLE.species[slug];
+    // A corrected zone's own row first (`slug#zone`, docs/ark/zone-corrections.md): the old one keeps who is still in the old zone.
+    const row = TABLE.species[key] ?? TABLE.species[slug];
     if (HELD.has(slug)) out = null;
     else if (row) {
         const flags = row[7];
@@ -168,7 +169,7 @@ export function mapHolds(): {decision: string[]; reviewed: Record<string, string
 
 /** Every listed slug (for the tests and the probes). */
 export function mapSlugs(): string[] {
-    return Object.keys(TABLE.species);
+    return Object.keys(TABLE.species).filter((key) => !key.includes("#"));
 }
 
 /** b bird, t bat, m mammal, r reptile, a amphibian, f fish, i invertebrate (`body.json`, from the rig plans' body plan and taxonomy). */

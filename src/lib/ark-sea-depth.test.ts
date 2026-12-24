@@ -207,7 +207,8 @@ test("fresh-water species are never in the sea, salt-water species never in the 
     const places = placeAnimals(animals);
     let checked = 0;
     for (const animal of animals) {
-        const depth = table[animal.model_slug];
+        // (Its row for this zone: a corrected zone has its own, docs/ark/zone-corrections.md.)
+        const depth = speciesDepth(animal.model_slug, animal.zone)!;
         const place = places.get(animal.id)!;
         const ground = sampleGround(place.x, place.z);
         const inLake = Math.hypot(place.x - LAKE.x, place.z - LAKE.z) < LAKE.r + 1.5;

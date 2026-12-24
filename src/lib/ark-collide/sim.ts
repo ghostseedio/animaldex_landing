@@ -66,7 +66,7 @@ export function buildSim(list: ArkAnimal[], options: {planOf?: (slug: string) =>
         const body = arkBody(a, plan);
         const length = body.display * sexLook(a.id, a.model_slug).scale;
         const profile = behaviourProfile(a.model_slug, plan ?? undefined);
-        const scheduled = onSchedule(place, a.model_slug) && onBehaviourSchedule(a.model_slug);
+        const scheduled = onSchedule(place, a.model_slug) && onBehaviourSchedule(a.model_slug, a.zone);
         const sched = scheduled ? withLazyRoost({id: a.id, zone: a.zone, home: {x: place.x, y: place.ground, z: place.z}, length: body.display, sea: ZONE_SITES[a.zone]?.kind === "sea", thrive: arkThriveOf(a)}, () => scheduleRoost(place, a.zone)) : null;
         return {a, place, profile, sched, resident: Boolean(place.hamlet), length, body: bodyShape(a.model_slug, length)};
     });

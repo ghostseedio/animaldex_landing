@@ -170,7 +170,7 @@ export function groundingSubjects(animals: ArkAnimal[]): {subjects: Subject[]; w
         const body = arkBody(animal, plan);
         const size = base?.size ?? {x: 0.3, y: 0.5, z: 1};
         const scale = body.display / Math.max(bodyAxisExtent(animal.model_slug, plan, size), 0.05);
-        const sched = onSchedule(place, animal.model_slug) && onBehaviourSchedule(animal.model_slug)
+        const sched = onSchedule(place, animal.model_slug) && onBehaviourSchedule(animal.model_slug, animal.zone)
             ? {
                   profile: behaviourProfile(animal.model_slug, plan),
                   animal: withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length: body.display, sea: ZONE_SITES[animal.zone]?.kind === "sea"}, () => scheduleRoost(place, animal.zone)),
