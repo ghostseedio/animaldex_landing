@@ -4,7 +4,7 @@ import {fit, liftOf, momentsOf, pathOf, SEEN_LEAST, seenShare, shotsOf} from "..
 import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
 import {survivalReplayRows} from "@/lib/survival-replay";
-import {deathEventKind, inOrder, lastEventOf, newestEach} from "../../scripts/ark-death-films/queue.mjs";
+import {battleMomentEvents, deathEventKind, inOrder, lastEventOf, newestEach} from "../../scripts/ark-death-films/queue.mjs";
 import {castVoyage, filmPlay} from "../../scripts/ark-death-films/record.mjs";
 
 const at = "2026-12-23T06:00:00Z", hen = {id: "hen", name: "Hen"}, fox = {id: "fox", name: "Red Fox"};
@@ -84,4 +84,11 @@ test("a dark film is lifted, a light one left as it is", () => {
     assert.equal(liftOf(120), 1);
     assert.ok(liftOf(40) > 1.2 && liftOf(40) < 1.6);
     assert.equal(liftOf(2), 2);
+});
+
+test("ordered battles are filmed first, and a Discover battle's event once", () => {
+    const at = (h: number) => `2026-12-24T0${h}:00:00Z`;
+    assert.deepEqual(inOrder([{id: 1, at: at(5)}], [{id: 2, at: at(9)}], [{id: 3, at: at(1)}, {id: 2, at: at(9)}]).map((e) => e.id), [2, 3, 1]);
+    assert.deepEqual(battleMomentEvents([{id: "a", happened_at: at(2), facts: {event_id: 7}}, {id: "b", happened_at: at(2), facts: {event_id: 7}}, {id: "c", facts: {}}]),
+        [{id: 7, at: at(2), momentIds: ["a", "b"]}]);
 });

@@ -14,7 +14,7 @@
 import {fillArkWords} from "@/lib/ark-words";
 
 export const ARK_MOMENT_OWN_KINDS = ["your_young", "your_first_aboard", "your_line", "your_friends_together"] as const;
-export const ARK_MOMENT_PUBLIC_KINDS = ["first_young", "first_aboard", "new_generation", "species_milestone", "ark_milestone", "extinction", "friends_together"] as const;
+export const ARK_MOMENT_PUBLIC_KINDS = ["first_young", "first_aboard", "new_generation", "species_milestone", "ark_milestone", "extinction", "friends_together", "battle"] as const;
 /** FRIENDS-TOGETHER (migration 20270262100000): a cooperation moment of the engine (a friend's warning, a friendship a save made, fleeing together, settling near a friend). */
 export const ARK_MOMENT_FRIENDS_KINDS = ["friends_together", "your_friends_together"] as const;
 export type ArkMomentKind = (typeof ARK_MOMENT_OWN_KINDS)[number] | (typeof ARK_MOMENT_PUBLIC_KINDS)[number];
@@ -34,6 +34,8 @@ export type ArkMomentFacts = {
     firstArkDay?: number;
     /** FRIENDS-TOGETHER: the engine's chain as closed words, and the kinds' names (as the Ark writes them). */
     friends?: ArkMomentFriends;
+    /** BATTLE: a filmed hunt, escape or fight; `a` caught, chased or started it. */
+    battle?: {type: "hunt" | "escape" | "fight"; a: string; b: string};
 };
 
 export type ArkMomentFriends = {
@@ -118,6 +120,9 @@ function parseFacts(value: unknown): ArkMomentFacts {
     if (firstArkDay !== null && firstArkDay >= 0) facts.firstArkDay = firstArkDay;
     const friends = parseFriends(raw);
     if (friends) facts.friends = friends;
+    const a = str(raw.a_name);
+    const b = str(raw.b_name);
+    if ((raw.type === "hunt" || raw.type === "escape" || raw.type === "fight") && a && b) facts.battle = {type: raw.type, a: a.slice(0, 80), b: b.slice(0, 80)};
     return facts;
 }
 
@@ -198,6 +203,7 @@ export function parseArkMoment(row: unknown, anchor?: {afterPostId?: string | nu
     // What each kind's words need: a species name (all but the Ark's total), a generation, a count.
     if (kind !== "ark_milestone" && !speciesName) return null;
     if ((kind === "your_line" || kind === "new_generation") && facts.generation === undefined) return null;
+    if (kind === "battle" && !facts.battle) return null;
     if ((kind === "species_milestone" || kind === "ark_milestone") && facts.mark === undefined) return null;
     if ((ARK_MOMENT_FRIENDS_KINDS as readonly string[]).includes(kind) && !facts.friends) return null;
     const slot = int(r.slot);
@@ -392,6 +398,9 @@ export type ArkMomentWords = {
     firstYoungBorn: string;
     firstAboard: string;
     newGeneration: string;
+    battleHunt: string;
+    battleEscape: string;
+    battleFight: string;
     speciesMilestone: string;
     arkMilestone: string;
     extinction: string;
@@ -438,6 +447,9 @@ export const ARK_MOMENT_ENGLISH: ArkMomentWords = {
     firstYoungBorn: "First {species} young born on the Ark",
     firstAboard: "The first {species} came aboard the Ark",
     newGeneration: "Generation {generation} is born on the Ark",
+    battleHunt: "The {a} caught the {b}",
+    battleEscape: "The {b} got away from the {a}",
+    battleFight: "The {a} and the {b} had a fight",
     speciesMilestone: "{species}: {count} now aboard the Ark",
     arkMilestone: "{count} animals now aboard the Ark",
     extinction: "The last {species} on the Ark has died",
@@ -531,7 +543,8 @@ export function arkMomentCaption(moment: ArkMoment, words: ArkMomentWords, local
         ark_milestone: () => fill(words.arkMilestone, {count: number(facts.mark ?? 0)}),
         extinction: () => fill(words.extinction),
         friends_together: () => (facts.friends ? arkMomentFriendsWords(facts.friends, words).title : species),
-        your_friends_together: () => (facts.friends ? arkMomentFriendsWords(facts.friends, words).title : species)
+        your_friends_together: () => (facts.friends ? arkMomentFriendsWords(facts.friends, words).title : species),
+        battle: () => (facts.battle ? fill(facts.battle.type === "hunt" ? words.battleHunt : facts.battle.type === "escape" ? words.battleEscape : words.battleFight, {a: facts.battle.a, b: facts.battle.b}) : species)
     };
     const parts: string[] = [];
     if ((moment.kind === "your_young" || moment.kind === "first_young") && facts.young !== undefined) {

@@ -132,7 +132,7 @@ const rows = fixture
     ? JSON.parse(readFileSync(fixture, "utf8"))
     : only.length
     ? await rest(`ark_moments?select=${select}&id=in.(${only.join(",")})`)
-    : await rest(`ark_moments?select=${select}&video_url=is.null&happened_at=gte.${encodeURIComponent(since)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=happened_at.desc&limit=1000`);
+    : await rest(`ark_moments?select=${select}&kind=neq.battle&video_url=is.null&happened_at=gte.${encodeURIComponent(since)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=happened_at.desc&limit=1000`);
 /** A public moment the publisher could still pick (private.ark_moments_collect: ≤24 h old, ≥6 h before it ends). */
 const candidate = (row) => row.tier === "public" && !row.published_at && Date.parse(row.happened_at) > Date.now() - 24 * 3_600_000
     && Date.parse(row.expires_at) > Date.now() + 6 * 3_600_000;

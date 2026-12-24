@@ -23,9 +23,23 @@ export function newestEach(events, who) {
     return [...new Set(last.values())];
 }
 
-/** Asked for first, then the newest; each once. */
-export function inOrder(asked, cards) {
+/** Ordered battles first, then asked for, then the newest (cards and Discover's battles); each once. */
+export function inOrder(asked, cards, battles = []) {
     const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at) || Number(b.id) - Number(a.id);
     const seen = new Set();
-    return [...[...asked].sort(newest), ...[...cards].sort(newest)].filter((e) => !seen.has(String(e.id)) && seen.add(String(e.id)));
+    return [...[...battles].sort(newest), ...[...asked].sort(newest), ...[...cards].sort(newest)]
+        .filter((e) => !seen.has(String(e.id)) && seen.add(String(e.id)));
+}
+
+/** Discover's battle moments still without a film, as events to film: [{id, at, momentIds}], one per event. */
+export function battleMomentEvents(moments) {
+    const by = new Map();
+    for (const m of moments) {
+        const id = Number(m.facts?.event_id);
+        if (!Number.isSafeInteger(id) || id < 1) continue;
+        const e = by.get(id) ?? {id, at: m.happened_at, momentIds: []};
+        e.momentIds.push(m.id);
+        by.set(id, e);
+    }
+    return [...by.values()];
 }
