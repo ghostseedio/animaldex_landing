@@ -458,7 +458,13 @@ async function main() {
         ]);
         for (const row of [...byLanding, ...byIdentity]) {
             const slug = canonicalSlug(row);
-            if (slug && !rowsBySlug.has(slug)) {
+            if (!slug) {
+                continue;
+            }
+            const held = rowsBySlug.get(slug);
+            // A hidden duplicate can still hold the landing slug a live animal is
+            // served under (giant-honey-bee): the live row wins, or its page drops out.
+            if (!held || (held.catalog_status === "hidden" && row.catalog_status !== "hidden")) {
                 rowsBySlug.set(slug, row);
             }
         }

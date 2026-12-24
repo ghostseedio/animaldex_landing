@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28",
+  "generatedAt": "2026-12-24",
   "source": "operator refresh from production catalog; local species/lessons stay in source files",
   "note": "Newly published DB content does not become an SEO page until this snapshot is refreshed and deployed. The production build consumes this file only and never fetches Supabase.",
   "entries": [
@@ -661,9 +661,9 @@
       "biologicalBasis": "Male green treefrogs give a harsh, bark-like rain call from bushes and buildings, often in daylight, as storms approach. It is separate from the nasal advertisement call they give in breeding choruses at ponds on warm nights. The same frog also shifts between green and brown as its temperature and activity change.",
       "shortMotto": "Bark before the rain.",
       "bestUseCases": [
-        "Right Timing",
-        "Communication",
-        "Adaptability"
+        "Clear Communication",
+        "Sensitivity",
+        "Versatility"
       ],
       "applicationExample": "A team lead sends one short note when a deadline moves, instead of another ordinary status update.",
       "imageFile": null,
@@ -3323,9 +3323,9 @@
       "biologicalBasis": "Black sea cucumbers live on shallow Indo-Pacific reef flats, where the midday sun is strong. They coat their black skin with a layer of sand, which shades the body and hides it against the bottom. That sand coat is the usual look of this species in shallow water.",
       "shortMotto": "Wear the ground.",
       "bestUseCases": [
-        "Self-Protection",
         "Resourcefulness",
-        "Camouflage"
+        "Self-Regulation",
+        "Toughness"
       ],
       "applicationExample": "A cyclist pulls on a cap when the noon sun comes out, instead of looking for shade that is not there.",
       "imageFile": null,
@@ -3737,9 +3737,9 @@
       "biologicalBasis": "Blue green chromis live in schools in and just above branching coral, especially staghorn. When a predator approaches they dive into the thicket instead of running across open water. The branches are both the place they feed and the place they hide.",
       "shortMotto": "Drop into the branches.",
       "bestUseCases": [
-        "Safety",
-        "Habitat",
-        "Quick Response"
+        "Safe Shelter",
+        "Knowing When to Leave",
+        "Safety in Numbers"
       ],
       "applicationExample": "A cyclist rides the street that has the alley, not the faster road with nowhere to turn.",
       "imageFile": null,
@@ -3773,9 +3773,9 @@
       "biologicalBasis": "Blue linckia often reproduce by autotomy. One arm pulls free of the disc and crawls away. That arm, called a comet, grows a new disc and new arms. The parent keeps living with the arm it lost.",
       "shortMotto": "Let one arm become the next star.",
       "bestUseCases": [
-        "Regeneration",
         "Letting Go",
-        "Growth"
+        "Renewal",
+        "Resilience"
       ],
       "applicationExample": "A baker sets aside one piece of dough as the starter for tomorrow, instead of using the whole batch today.",
       "imageFile": null,
@@ -7175,9 +7175,9 @@
       "biologicalBasis": "Bufo bufo carries bufadienolide toxins in its warty skin and large parotoid glands behind the eyes, which put off most mammals and birds. Grass snakes tolerate the toxin and swallow toads whole, so when a toad meets a snake it changes tactics: it gulps air to inflate its body and rises high on straightened legs, tilting its back towards the snake, which makes it much harder to swallow.",
       "shortMotto": "Match the defence to the threat.",
       "bestUseCases": [
-        "Adaptability",
-        "Self-Protection",
-        "Situational Judgement"
+        "Strategy",
+        "Self-Defense",
+        "The Long Journey"
       ],
       "applicationExample": "A goalkeeper stays on the line for most shots but rushes out against the striker who always chips.",
       "imageFile": null,
@@ -16930,9 +16930,9 @@
       "biologicalBasis": "Lace bugs feed on the underside of leaves. Their wings are a transparent lattice with dark marks, which breaks the body outline against the leaf surface. The same lace is what makes the family recognisable on a wall.",
       "shortMotto": "Break up the outline.",
       "bestUseCases": [
-        "Camouflage",
-        "Self-Protection",
-        "Detail"
+        "Blending In",
+        "Mastering a Niche",
+        "Safe Shelter"
       ],
       "applicationExample": "A cyclist wears a patterned jacket on a dappled path, where a solid bright one would show.",
       "imageFile": null,
@@ -21140,9 +21140,9 @@
       "biologicalBasis": "Western Fence Lizards often bask on elevated surfaces, scanning their environment for predators and opportunities.",
       "shortMotto": "Pause and observe.",
       "bestUseCases": [
-        "Sharp Observation",
         "Perspective",
-        "Alertness"
+        "Sharp Observation",
+        "Self-Regulation"
       ],
       "applicationExample": "Before starting her project, Mia sits on her balcony with a coffee, surveying the neighborhood to gather her thoughts.",
       "imageFile": null,
@@ -24561,8 +24561,8 @@
       "shortMotto": "Follow the scent.",
       "bestUseCases": [
         "Sensitivity",
-        "Discernment",
-        "Deep Listening"
+        "Trusting Instinct",
+        "Sense of Direction"
       ],
       "applicationExample": "In a busy office, Emma notices a subtle shift in her manager's tone and adjusts her project approach accordingly.",
       "imageFile": null,
@@ -25045,9 +25045,9 @@
       "biologicalBasis": "After the spring moult, male Lacerta agilis develop bright green flanks while they court females and face rival males, who size one another up partly by that colour. The green also makes a male easier for kestrels and other predators to pick out, and after the breeding season it fades back towards the brown, cream and dark-spotted pattern that matches heath and dune ground. Females stay brown all year.",
       "shortMotto": "Shine in season.",
       "bestUseCases": [
-        "Right Timing",
-        "Self-Presentation",
-        "Discretion"
+        "Knowing the Season",
+        "Confident Display",
+        "Mode Switching"
       ],
       "applicationExample": "A quiet colleague pitches boldly at the one meeting where the funding is decided.",
       "imageFile": null,
@@ -25998,9 +25998,9 @@
       "biologicalBasis": "Silver gulls roost and nest on offshore islands, lakes and rooftops, then commute to rubbish tips, fishing wharves, parks and schoolyards. The species became far more common as landfill and fish offal increased, and many adults return to the same feeding places day after day.",
       "shortMotto": "Fly the same route to the leftovers.",
       "bestUseCases": [
-        "Routine",
+        "Healthy Routine",
         "Resourcefulness",
-        "Local Knowledge"
+        "Memory"
       ],
       "applicationExample": "A cook stops at the same market on the way home instead of hunting a new shop each night.",
       "imageFile": null,
@@ -27546,9 +27546,9 @@
       "biologicalBasis": "A staghorn colony is thousands of polyps on one skeleton. The branches grow with space between them, which lets water and light reach polyps that a solid mound would shade. The same spaces are what damselfish dive into.",
       "shortMotto": "Leave space between the branches.",
       "bestUseCases": [
-        "Structure",
-        "Sharing",
-        "Growth"
+        "Community",
+        "Mutual Benefit",
+        "Coordination"
       ],
       "applicationExample": "A team splits one project into desks that can each see the brief, instead of stacking everyone on the same chair.",
       "imageFile": null,
@@ -28176,9 +28176,9 @@
       "biologicalBasis": "Swimming crabs walk sideways on the reef like other crabs, but the last pair of legs is flattened into paddles. When they need to, they push off the bottom and swim. That is what separates Portunidae from the crabs that can only scuttle.",
       "shortMotto": "Keep a paddle on the back pair.",
       "bestUseCases": [
-        "Preparedness",
-        "Adaptability",
-        "Escape"
+        "Knowing When to Leave",
+        "Versatility",
+        "Readiness"
       ],
       "applicationExample": "A shop keeps the front counter for customers and a clear back door for the stock run.",
       "imageFile": null,

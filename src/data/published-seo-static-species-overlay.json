@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28",
+  "generatedAt": "2026-12-24",
   "source": "operator refresh from production catalog + species_field_guide for hand-coded species",
   "note": "Merged into static species entries at build time (src/lib/static-species-overlay.ts). The build never fetches Supabase.",
   "entries": {
@@ -2495,7 +2495,7 @@
       "canonicalGameStats": {
         "size": 36,
         "speed": 55,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 43,
         "intelligence": 44
       },
@@ -5632,7 +5632,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 48,
-        "speed": 100,
+        "speed": 99,
         "rarity": 62,
         "dominance": 68,
         "intelligence": 52
@@ -7914,7 +7914,7 @@
       "canonicalGameStats": {
         "size": 6,
         "speed": 27,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 21,
         "intelligence": 27
       },
@@ -8085,7 +8085,7 @@
       "canonicalGameStats": {
         "size": 23,
         "speed": 16,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 30,
         "intelligence": 32
       },
@@ -9778,7 +9778,7 @@
       "canonicalGameStats": {
         "size": 14,
         "speed": 10,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 28,
         "intelligence": 28
       },
@@ -10086,7 +10086,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 58,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 45,
         "intelligence": 35
       },
@@ -11754,7 +11754,7 @@
       "canonicalGameStats": {
         "size": 26,
         "speed": 51,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 36,
         "intelligence": 46
       },
@@ -12190,7 +12190,7 @@
     },
     "green-lacewing": {
       "animalDexNumber": 73,
-      "identityKind": "group",
+      "identityKind": "species",
       "canonicalGameStats": {
         "size": 2,
         "speed": 13,
@@ -12808,7 +12808,7 @@
       "canonicalGameStats": {
         "size": 40,
         "speed": 59,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 46,
         "intelligence": 44
       },
@@ -12948,7 +12948,7 @@
       "canonicalGameStats": {
         "size": 44,
         "speed": 56,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 46,
         "intelligence": 40
       },
@@ -14180,7 +14180,7 @@
       "canonicalGameStats": {
         "size": 80,
         "speed": 40,
-        "rarity": 99,
+        "rarity": 95,
         "dominance": 90,
         "intelligence": 45
       },
@@ -14385,7 +14385,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 18,
-        "rarity": 99,
+        "rarity": 95,
         "dominance": 28,
         "intelligence": 68
       },
@@ -15298,6 +15298,42 @@
         "sexDifferenceNotes": "Males have longer tails and stay at sea, while females return to shore; both share the flexible shell and deep-diving body."
       }
     },
+    "leopard": {
+      "animalDexNumber": 2521,
+      "identityKind": "species",
+      "canonicalGameStats": {
+        "size": 50,
+        "speed": 58,
+        "rarity": 20,
+        "dominance": 65,
+        "intelligence": 42
+      },
+      "spotlight": "A powerful, adaptable big cat with a golden coat marked by dark rosettes, living across sub-Saharan Africa and much of southern and eastern Asia. A stealthy, mostly nocturnal hunter, it will carry heavy kills up into the branches, hanging them in a tree away from rivals that would steal them.",
+      "typicalHabitat": "Native range keys: sub_saharan_africa, north_africa_middle_east, south_asia, southeast_asia, east_asia. One of the most adaptable big cats, living in rainforest, savanna, woodland, mountains, rocky hills and semi-desert in sub-Saharan Africa, and in forest and scrub across the Middle East, South Asia, Southeast Asia and parts of East Asia. It also lives close to towns where cover and prey remain.",
+      "signatureTraits": [
+        "Golden to tawny coat marked with dark rosettes and solid spots on the head and legs",
+        "Long, muscular body with short legs and a broad head",
+        "Long tail with a white underside at the tip",
+        "Pale cream belly and chin, with round pupils in the eyes",
+        "Adults weigh roughly 20 to 90 kilograms, males being larger"
+      ],
+      "interestingFacts": [
+        "A leopard can carry a carcass as heavy as itself, or heavier, up a tree trunk.",
+        "Each leopard has its own rosette pattern, which researchers use to recognise individuals from camera-trap photos.",
+        "Black leopards, often called black panthers, are leopards with extra dark pigment, and their spots still show in strong light.",
+        "Males advertise their territory with a rasping call that sounds like sawing wood.",
+        "It has vanished from a large part of its historic range, and is listed as Vulnerable."
+      ],
+      "fieldGuideVersion": "fill_20261209",
+      "fieldGuide": {
+        "dietSummary": "A wide range of prey, including antelope, deer, wild pigs, monkeys, hares, rodents, birds, reptiles and sometimes fish. It stalks to within a few metres and rushes, then kills with a bite to the throat, and may eat over several days from a kill hidden in a tree or thick cover.",
+        "predatorsSummary": "Lions, tigers, spotted hyenas and packs of wild dogs or dholes kill leopards, mostly cubs, and steal their kills. Leopards escape up trees and hoist kills out of reach, and the biggest threats today are people: hunting, snares and loss of habitat.",
+        "sleepPattern": "Mostly active at night and at dusk and dawn, though more by day where it is undisturbed. It rests through the day in a tree fork, a rock crevice or thick cover, often draped over a branch with its tail hanging down.",
+        "lifespanEstimate": "Wild leopards typically live about 12 to 17 years, and captive animals can live over 20 years.",
+        "femaleOffspringNotes": "After a pregnancy of about three months, the female gives birth to a litter of usually two or three cubs in a den among rocks or thick cover. The cubs are blind at first, are weaned at around three months, and stay with their mother for 18 months to two years.",
+        "sexDifferenceNotes": "Males are noticeably larger and heavier than females, with a broader head and thicker neck. The sexes share the same coat pattern, and females are told apart mainly by size or by being seen with cubs."
+      }
+    },
     "leopard-gecko": {
       "animalDexNumber": 205,
       "identityKind": "species",
@@ -16018,7 +16054,7 @@
       "canonicalGameStats": {
         "size": 27,
         "speed": 62,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 40,
         "intelligence": 43
       },
@@ -17455,7 +17491,7 @@
       "canonicalGameStats": {
         "size": 1,
         "speed": 9,
-        "rarity": 99,
+        "rarity": 95,
         "dominance": 32,
         "intelligence": 30
       },
@@ -18541,7 +18577,7 @@
       "canonicalGameStats": {
         "size": 31,
         "speed": 38,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 38,
         "intelligence": 38
       },
@@ -19220,7 +19256,7 @@
         "size": 82,
         "speed": 78,
         "rarity": 52,
-        "dominance": 100,
+        "dominance": 98,
         "intelligence": 96
       },
       "spotlight": "The largest of the dolphins has no single way of hunting. In the Antarctic, groups swim side by side to raise a wave that washes seals off ice floes. Off Argentina, orcas surge onto beaches to seize sea lion pups. Norwegian pods herd herring into tight balls and stun them with tail slaps.",
@@ -20037,7 +20073,7 @@
       "identityKind": "species",
       "canonicalGameStats": {
         "size": 20,
-        "speed": 100,
+        "speed": 99,
         "rarity": 41,
         "dominance": 60,
         "intelligence": 58
@@ -20107,7 +20143,7 @@
       "canonicalGameStats": {
         "size": 58,
         "speed": 35,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 76,
         "intelligence": 38
       },
@@ -20141,7 +20177,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 65,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 72,
         "intelligence": 48
       },
@@ -20611,7 +20647,7 @@
       "canonicalGameStats": {
         "size": 28,
         "speed": 12,
-        "rarity": 99,
+        "rarity": 95,
         "dominance": 34,
         "intelligence": 33
       },
@@ -23525,7 +23561,7 @@
       "canonicalGameStats": {
         "size": 50,
         "speed": 52,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 54,
         "intelligence": 42
       },
@@ -24275,7 +24311,7 @@
       "canonicalGameStats": {
         "size": 41,
         "speed": 59,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 48,
         "intelligence": 40
       },
@@ -25397,7 +25433,7 @@
       "canonicalGameStats": {
         "size": 7,
         "speed": 64,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 18,
         "intelligence": 39
       },
@@ -26071,7 +26107,7 @@
       "canonicalGameStats": {
         "size": 78,
         "speed": 42,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 88,
         "intelligence": 48
       },
@@ -26685,7 +26721,7 @@
       "canonicalGameStats": {
         "size": 27,
         "speed": 30,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 40,
         "intelligence": 43
       },
@@ -26786,7 +26822,7 @@
       "canonicalGameStats": {
         "size": 52,
         "speed": 31,
-        "rarity": 98,
+        "rarity": 95,
         "dominance": 70,
         "intelligence": 94
       },
@@ -27439,7 +27475,7 @@
       "canonicalGameStats": {
         "size": 15,
         "speed": 63,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 27,
         "intelligence": 44
       },
@@ -28082,7 +28118,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 55,
-        "rarity": 100,
+        "rarity": 95,
         "dominance": 48,
         "intelligence": 72
       },
@@ -28284,7 +28320,7 @@
       "canonicalGameStats": {
         "size": 38,
         "speed": 46,
-        "rarity": 97,
+        "rarity": 95,
         "dominance": 58,
         "intelligence": 44
       },
@@ -29744,7 +29780,7 @@
       "canonicalGameStats": {
         "size": 43,
         "speed": 48,
-        "rarity": 96,
+        "rarity": 95,
         "dominance": 48,
         "intelligence": 72
       },

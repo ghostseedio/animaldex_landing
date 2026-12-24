@@ -10,6 +10,7 @@ import lessonSnapshot from "@/data/published-seo-lesson-pages.json";
 import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
 import closedSeoNamespaceSlugs from "@/data/closed-seo-namespace-slugs.json";
 import renamedSpeciesSlugs from "@/data/renamed-species-slugs.json";
+import {speciesEntries} from "@/data/species";
 import {
     isCollapsedEnglishDetailPath,
     matchCollapsedIdDetailPath
@@ -28,8 +29,8 @@ test("published EN animal and lesson static params cover the slug index", () => 
 
     assert.ok(publishedSeoSlugs.animals.length >= 2300);
     assert.ok(publishedSeoSlugs.lessons.length >= 2400);
-    // Pinned to the last operator refresh (2026-10-28); bump when re-running refresh:published-seo.
-    assert.equal(animalSnapshot.entries.length, 1583);
+    // Pinned to the last operator refresh (2026-12-24); bump when re-running refresh:published-seo.
+    assert.equal(animalSnapshot.entries.length, 1716);
     assert.equal(lessonSnapshot.entries.length, 1747);
     assert.deepEqual(
         animalSnapshot.entries.map((entry) => entry.slug),
@@ -59,14 +60,23 @@ test("published EN animal and lesson static params cover the slug index", () => 
     assert.equal(isPublishedLessonSlug("definitely-not-a-real-animaldex-slug"), false);
 });
 
+test("every published animal slug has a page behind it", () => {
+    // A slug in the index with no hand-coded entry and no snapshot entry passes the
+    // middleware, then 404s in the route: giant-honey-bee did from 2026-10-28 to
+    // 2026-12-24, because a hidden duplicate held its landing slug.
+    const served = new Set([...speciesEntries.map((entry) => entry.slug), ...animalSnapshot.entries.map((entry) => entry.slug)]);
+    assert.deepEqual(publishedSeoSlugs.animals.filter((slug) => !served.has(slug)), []);
+});
+
 test("renamed species slugs redirect from an unserved URL to a served page", () => {
     // /animals is closed SSG, so a slug a refresh renamed would 404 without
-    // these (89 indexed URLs on 2026-10-28, e.g. lutra-lutra → european-otter).
+    // these (89 indexed URLs on 2026-10-28, e.g. lutra-lutra → european-otter; 17 more on 2026-12-24).
     const redirects = Object.entries(renamedSpeciesSlugs.redirects);
     const config = readFileSync(join(root, "..", "next.config.js"), "utf8");
 
-    assert.ok(redirects.length >= 89);
+    assert.ok(redirects.length >= 106);
     assert.equal(renamedSpeciesSlugs.redirects["lutra-lutra"], "european-otter");
+    assert.equal(renamedSpeciesSlugs.redirects["ardea-cinerea"], "grey-heron");
     for (const [from, to] of redirects) {
         assert.equal(isPublishedAnimalSlug(from), false, `${from} is published again; drop its redirect`);
         assert.equal(isPublishedAnimalSlug(to), true, `${from} redirects to ${to}, which is not published`);
