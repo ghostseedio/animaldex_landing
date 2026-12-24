@@ -378,8 +378,9 @@ test("guides that cannot be read are an error, which keeps the page that shows t
     assert.equal((await guides.getPublicWildlifeGuides({countryCode: "ID"})).length, 50);
     // A database that has no guides at all is not a failure: nothing to list, and nothing to ask again.
     db.absent.add(list);
+    clearPublicReads();
     calls = [];
-    assert.deepEqual([await guides.getAllPublicWildlifeGuides(), calls.length], [[], 1]);
+    assert.deepEqual([await inBuild(() => guides.getAllPublicWildlifeGuides()), calls.length], [[], 1]);
 });
 
 test("what a signed-in person has is read for them every time, never kept for the next person", async () => {
