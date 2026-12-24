@@ -143,6 +143,14 @@ export function bridgeHeight(x: number, z: number, ground: (x: number, z: number
     return base + humpLift(bridge, v);
 }
 
+/**
+ * Whether an animal (town point) is under a street's deck: on the canal's water below a bridge or a culvert, the paving
+ * a metre and more over it. It is in the water where it should be; a close-up cuts the deck away to show it.
+ */
+export function underStreetDeck(x: number, z: number, y: number): boolean {
+    return y < TOWN_LEVEL - 0.3 && (overCulvert(x, z, 0.4) || bridgeAt(x, z) !== null);
+}
+
 /** The arch's soffit (intrados) at `v` along the street (m), or null past its springings: a segment of a circle. */
 export function archAt(b: CanalBridge, v: number): number | null {
     const c = b.spanHalf;

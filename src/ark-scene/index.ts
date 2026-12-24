@@ -403,6 +403,8 @@ import {DogLeads} from "@/ark-scene/humans/leads"; // p5 (humans, dogs)
 import {roadHeight as townRoadHeight} from "@/ark-scene/islands/town/render/vehicles"; // p5 (humans)
 import {OceanShadows} from "@/ark-scene/ocean-shadows"; // p2 (ocean)
 import {TOWN_GRID, TOWN_NEAR_LIVE} from "@/ark-scene/islands/town/chunks";
+import {underStreetDeck} from "@/ark-scene/islands/town/canal-bridges";
+import {CLOSE_SCENERY_SPARE_M, closeUpFolds} from "@/ark-scene/close-scenery";
 import type {CatWalls as CatWallsT} from "@/ark-scene/islands/town/cat-walls"; // gfx (fauna)
 import {arkGrassBuild, createArkRuntime, type ArkRuntime} from "@/ark-scene/runtime";
 import {prepareGhostPlaces, prepareReadPlaces} from "@/ark-scene/runtime/prebuild";
@@ -4777,6 +4779,15 @@ const walkOf = (slug: string): number => {
         return badge;
     };
 
+    /**
+     * A figure's height: its place's, and where the ground is drawn a little over that (a few centimetres to 0.5 m: a
+     * path, a floor laid since), on what is drawn. A kept, burrowing or water animal keeps its own.
+     */
+    const figureGround = (id: string, place: Placement | null, x: number, z: number, own = place!.ground): number => {
+        if (place?.water || place?.burrow || island?.held(id)) return own;
+        const drawn = standGround(x, z, own);
+        return drawn > own && drawn - own < 0.5 ? drawn : own;
+    };
     /** The herds' members past their representatives, at their own places (A14). */
     const buildHerds = (snapshot: ArkSnapshot, found: Map<string, ArkHerd>, places: Map<string, Placement>) => {
         const byId = new Map(snapshot.animals.map((animal) => [animal.id, animal]));
@@ -4787,7 +4798,7 @@ const walkOf = (slug: string): number => {
             if (!animals.length) return;
             const members = animals.map((animal) => {
                 const place = places.get(animal.id)!;
-                return {id: animal.id, x: place.x, z: place.z, ground: place.ground, yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: place.x, z: place.z, ground: figureGround(animal.id, place, place.x, place.z), yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
             });
             const cx = members.reduce((sum, m) => sum + m.x, 0) / members.length;
             const cz = members.reduce((sum, m) => sum + m.z, 0) / members.length;
@@ -4853,7 +4864,7 @@ const walkOf = (slug: string): number => {
                 const place = places.get(animal.id)!;
                 // (In a tank: at its loop's point and depth at a fixed moment, so a tank's figures spread through its water.)
                 const at = isl?.figurePose(animal.id, body.display) ?? null;
-                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: place.ground, yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: figureGround(animal.id, place, at?.x ?? place.x, at?.z ?? place.z), yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
             });
             let x0 = Infinity;
             let x1 = -Infinity;
@@ -4905,10 +4916,10 @@ const walkOf = (slug: string): number => {
                 const at = island.roostFigure(m.id, home.x, home.z) ?? (m.home ? home : null);
                 if (!at) continue;
                 m.home = home;
-                if (at.x === m.x && at.z === m.z && at.ground === m.ground) continue;
+                if (at.x === m.x && at.z === m.z && figureGround(m.id, null, at.x, at.z, at.ground) === m.ground) continue;
                 m.x = at.x;
                 m.z = at.z;
-                m.ground = at.ground;
+                m.ground = figureGround(m.id, null, at.x, at.z, at.ground);
                 moved = true;
             }
             if (!moved) continue;
@@ -7840,17 +7851,20 @@ const walkOf = (slug: string): number => {
         // ARK-CONTACT round 3 (crocs and seals "floating" at the shore): out of the water on a swim (its way in or out
         // over the bank), the swim's own height is the water's, not the bank's; on dry ground it walks on the ground.
         const ashore = at.doing === "swim" && !at.aloft && !act?.own && !diving && ground >= waterTop - 0.02 && ground > 0 && at.y > ground && at.y - ground < Math.max(modelHeight, 0.5);
+        // The other way round: a "swim" leg over dry land (a walking catfish, a crab, from one water to the next) is at the
+        // water's height, metres under the hill between; drawn on the ground, its x and z as they are.
+        const overland = at.doing === "swim" && !at.aloft && !act?.own && !diving && ground >= waterTop - 0.02 && ground > 0 && ground - at.y > Math.max(modelHeight / 3, 0.05);
         return {
             x: at.x,
             z: at.z,
-            base: ashore ? ground : at.y,
+            base: ashore || overland ? ground : at.y,
             yaw: (at.aloft ? wing.yaw : at.yaw) + glance,
             // A recipe's attitude on top (a plunge nose down, an up-end, a roll in the dust).
             pitch: (at.aloft ? 0.95 * entry.air : 0.05 * entry.rest + own.pitch) + (act ? act.pitch * actPitchShare : 0) + (after ? after.pitch * afterShare : 0),
             roll: (circling ? wing.roll * entry.air : 0) + (act ? act.roll * actRollShare : 0) + (after ? after.roll * afterShare : 0),
             // (Over water: the sea's below 0, or (lane MA3 water 2) a lake's or a river's above its bed, the v2 lake at 6 m: it
             // read as dry ground there, and a swimmer out of its band was stood on the bed by its feet, a metre down.)
-            afloat: at.aloft || at.y < Math.max(ground, 0) - 0.01 || ground < 0 || ground < waterTop - 0.02 || diving,
+            afloat: !overland && (at.aloft || at.y < Math.max(ground, 0) - 0.01 || ground < 0 || ground < waterTop - 0.02 || diving),
             ...(diving ? {underwater: true} : {})
         };
     };
@@ -12593,8 +12607,12 @@ const walkOf = (slug: string): number => {
         folded.forEach((instances, mesh) => {
             instances.forEach((original, index) => {
                 if (keep.has(`${mesh.id}#${index}`)) return;
-                mesh.setMatrixAt(index, original);
-                mesh.instanceMatrix.needsUpdate = true;
+                // (Only over our own fold: a set repacked since holds another plant in this slot.)
+                const at = mesh.instanceMatrix.array;
+                if (!at[index * 16] && !at[index * 16 + 1] && !at[index * 16 + 2]) {
+                    mesh.setMatrixAt(index, original);
+                    mesh.instanceMatrix.needsUpdate = true;
+                }
                 instances.delete(index);
             });
             if (!instances.size) folded.delete(mesh);
@@ -12608,6 +12626,60 @@ const walkOf = (slug: string): number => {
             foldCheck = 0;
         };
     }
+    /**
+     * A close-up of a small animal (the camera a few centimetres to a metre off it): a reed or a grass clump by the
+     * camera fills the view as a flat dark shape. The plants within reach of the camera fold while it is that close;
+     * rocks, trees and lily pads stay (it may be on them). Nothing at all at any other distance.
+     */
+    const CLOSE_SMALL_M = 0.35;
+    const CLOSE_SCENERY_UP_TO_M = 1.2;
+    const closeMeshes: InstancedMesh[] = [];
+    let closeMeshesAt = -Infinity;
+    const closeMatrix = new Matrix4();
+    const closeEye = new Vector3();
+    const foldClose = (at: Vector3, keep: Set<string>) => {
+        const nowS = performance.now() / 1000;
+        if (nowS - closeMeshesAt > 1) {
+            closeMeshesAt = nowS;
+            closeMeshes.length = 0;
+            scene.traverseVisible((o) => {
+                const mesh = o as InstancedMesh;
+                if (mesh.isInstancedMesh && !o.userData.arkAnimal && closeUpFolds(String(o.userData.kind ?? o.name))) closeMeshes.push(mesh);
+            });
+        }
+        // (The camera to the animal, and a little past it: what stands right behind fills the view as well.)
+        const reach = camera.position.distanceTo(at) + CLOSE_SCENERY_SPARE_M;
+        for (const mesh of closeMeshes) {
+            if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+            const box = mesh.geometry.boundingBox!;
+            const slots = mesh.instanceMatrix.array;
+            const world = mesh.matrixWorld.elements;
+            for (let i = 0; i < mesh.count; i++) {
+                const own = folded.get(mesh)?.get(i);
+                const o = i * 16;
+                const x = own ? own.elements[12] : slots[o + 12];
+                const z = own ? own.elements[14] : slots[o + 14];
+                // (Cheap first: nothing whose foot is over 8 m off can reach the camera.)
+                if (Math.abs(x + world[12] - camera.position.x) > 8 || Math.abs(z + world[14] - camera.position.z) > 8) continue;
+                if (own) closeMatrix.copy(own);
+                else mesh.getMatrixAt(i, closeMatrix);
+                closeMatrix.premultiply(mesh.matrixWorld);
+                const scale = closeMatrix.getMaxScaleOnAxis();
+                if (!(scale > 0)) continue;
+                closeEye.copy(camera.position).applyMatrix4(coneInverse.copy(closeMatrix).invert());
+                if (box.distanceToPoint(closeEye) * scale > reach) continue;
+                keep.add(`${mesh.id}#${i}`);
+                let instances = folded.get(mesh);
+                if (!instances) folded.set(mesh, (instances = new Map()));
+                if (instances.has(i)) continue;
+                const original = new Matrix4();
+                mesh.getMatrixAt(i, original);
+                instances.set(i, original);
+                mesh.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0).setPosition(new Vector3().setFromMatrixPosition(original)));
+                mesh.instanceMatrix.needsUpdate = true;
+            }
+        }
+    };
     const foldTrees = (now: number) => {
         if (now - foldCheck < 0.25) return;
         foldCheck = now;
@@ -12618,6 +12690,7 @@ const walkOf = (slug: string): number => {
         // (Powers you can see: one looked at while its Power's act shows, on the ground too: its duck into cover, its
         // scramble up, a hunter's pass over it are not hidden behind a bush.)
         const acting = !looked?.place.canopy && (looked?.power?.react ?? 0) > 0.02;
+        if (looked?.middle && !flight && looked.length < CLOSE_SMALL_M && camera.position.distanceTo(looked.middle) < CLOSE_SCENERY_UP_TO_M) foldClose(looked.middle, keep);
         // (PC-FEEL item 6: the steered one, up a tree or on the ground: the understory's big leaves fold too, `foldSteered`.)
         if (steering && looked?.middle && !flight) {
             foldSteered(looked, keep);
@@ -14824,6 +14897,17 @@ const walkOf = (slug: string): number => {
     const indoorCut = (entry: Entry | null) => {
         const town = island;
         const at = entry && (entry.steered || entry.animal.id === cutWatched) ? entry.middle : null;
+        // The chosen one on the canal under a street: the deck between it and the camera is cut away.
+        const chosen = !at && town && selectedId ? findEntry(selectedId)?.middle : null;
+        if (chosen && town && town.contains(chosen.x, chosen.z)) {
+            const c = town.sampler().centre ?? town.origin;
+            if (underStreetDeck(chosen.x - c.x, chosen.z - c.z, chosen.y)) {
+                indoorCutOn = true;
+                setTownCut(chosen, chosen.y + 0.3);
+                if (roomShell) roomShell.visible = false;
+                return;
+            }
+        }
         if (!entry || !at || !town || !town.contains(at.x, at.z)) return indoorCutOff();
         // (Its middle: over its floor, under its ceiling.)
         const o = town.sampler().centre ?? town.origin;
