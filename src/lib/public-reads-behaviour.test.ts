@@ -44,10 +44,12 @@ AbortSignal.timeout = (ms) => (limits.push(ms), limit(ms));
 type Args = Record<string, unknown>;
 type Call = {name: string; args: Args; query: URLSearchParams; key: string | null; init: RequestInit & {next?: {revalidate?: number}}};
 type LogRow = {id: number; at: string; kind: string; [key: string]: unknown};
+/** A guide as the stand-in holds it: with every animal it covers, and its price in Credits (which only the guide itself says). */
+type Guide = GuideCard & {species: string[]; creditsPrice?: number};
 
 /** What the stand-in holds. `down`: names that answer as the database's own time limit does. `absent`: functions it does not have. */
 const db = {
-    guides: [] as Array<GuideCard & {species: string[]}>,
+    guides: [] as Guide[],
     /** An animal's page and the species it stands for (a breed's), and what kind of page it is where that is not a breed's. */
     aliases: {} as Record<string, string>,
     kinds: {} as Record<string, string>,
@@ -59,6 +61,8 @@ const db = {
     payments: [] as number[],
     /** What Paddle says of a payment, where it is not still open. */
     paddle: {} as Record<string, string>,
+    /** The guides that the person signed in has bought, and the Credits each cost them. */
+    bought: {} as Record<string, number>,
     down: new Set<string>(),
     absent: new Set<string>(["voyage_population_events_v1", "get_public_species_sightings_all"])
 };
@@ -79,7 +83,8 @@ function subjectOf(asked: string) {
 }
 /** The database's order: newest first, and by id within one moment. */
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
-const cardOf = ({species: _species, ...card}: GuideCard & {species: string[]}) => card;
+const cardOf = ({species: _species, ...card}: Guide) => card;
+const asAna = (call: Call) => new Headers(call.init.headers).get("authorization") === "Bearer ana-token";
 const RISING = new Set(["arrival", "birth", "revived", "meal", "eaten", "death_old", "starved", "swatted"]);
 
 function page(rows: LogRow[], args: Args) {
@@ -105,7 +110,7 @@ function answer(call: Call): Response {
         case "get_public_wildlife_guide": {
             const guide = db.guides.find((row) => row.id === args.p_listing_id);
             // (Only someone signed in is told what they bought.)
-            const mine = new Headers(call.init.headers).get("authorization") === "Bearer ana-token" ? {purchase: {status: "paid"}} : {};
+            const mine = asAna(call) && String(args.p_listing_id) in db.bought ? {purchase: {status: "paid"}} : {};
             return json(guide ? {...cardOf(guide), ...mine, species: guide.species.map((speciesProfileId) => ({speciesProfileId}))} : null);
         }
         case "species_profiles": {
@@ -130,6 +135,14 @@ function answer(call: Call): Response {
             const oldestFirst = query.get("order") === "feed_activity_at.desc" ? -1 : 1, columns = (query.get("select") ?? "").split(",");
             return json([...db.feed].sort((a, b) => oldestFirst * a.feed_activity_at.localeCompare(b.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000))
                 .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
+        }
+        case "purchase_wildlife_guide_with_credits": {
+            // As the database does it: what they have is theirs, whatever it costs now; else the price of this moment is taken.
+            const guide = db.guides.find((row) => row.id === args.p_listing_id);
+            if (!asAna(call)) return json({code: "42501", message: "auth_required"}, 403);
+            if (!guide && !(String(args.p_listing_id) in db.bought)) return json({code: "P0002", message: "guide_not_for_sale"}, 400);
+            db.bought[String(args.p_listing_id)] ??= guide!.creditsPrice!;
+            return json({...(guide && cardOf(guide)), purchase: {status: "paid"}});
         }
         case "create_wildlife_guide_web_purchase":
             return json(db.purchases[`web:${args.p_idempotency_key}`] ??= {id: uuid(900), listing_id: args.p_listing_id, status: "pending", buyer_email: String(args.p_buyer_email), charge_amount_minor: Number(args.p_charge_amount_minor), paddle_transaction_id: null});
@@ -191,9 +204,9 @@ const fresh = <T>(name: string): T => {
     return require(name) as T;
 };
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const guide = (n: number, species: string[], publishedAt: number, extra: Partial<GuideCard> = {}) => ({
+const guide = (n: number, species: string[], publishedAt: number, extra: Partial<Guide> = {}) => ({
     id: uuid(n), title: `Guide ${n}`, areaLabel: "Ubud, Bali", countryCode: "ID", currencyCode: "USD", amountMinor: 900, speciesCount: species.length, publishedAt: iso(publishedAt), species, ...extra
-} as GuideCard & {species: string[]});
+} as Guide);
 
 beforeEach(() => {
     // Three days on, at eight in the morning, wherever the last test left the clock.
@@ -205,7 +218,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -460,7 +473,7 @@ async function pay(key: string, shownAmountMinor?: number): Promise<Checkout & {
 }
 
 test("a card buyer pays the price the guide has now, and only if it is the one they were shown", async () => {
-    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 1500, creditsPrice: 77} as Partial<GuideCard>)];
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 1500, creditsPrice: 77})];
     // The page (kept from before the change) says 9 dollars, or 20: nothing is charged, and the reply says what it costs now.
     for (const shown of [900, 2000]) {
         const old = await pay(`page-${shown}`, shown);
@@ -515,6 +528,7 @@ test("someone who has paid, or has the guide, is told so and pays nothing more, 
     db.purchases["web:key-paid"].paddle_transaction_id = null;
     assert.equal((await pay("paid", 900)).code, "price_changed");
     signedIn = true;
+    db.bought[uuid(1)] = 77;
     assert.deepEqual([(await pay("their-own", 1500)).alreadyBought, db.payments.length], [true, 1]);
 });
 
@@ -525,6 +539,48 @@ test("a checkout that cannot read the guide charges nothing and says to try agai
     db.down.clear();
     db.guides = [];
     assert.deepEqual([(await pay("gone", 900)).code, db.payments.length], ["not_for_sale", 0]);
+});
+
+type Bought = {guide?: {purchase?: unknown}; code?: string; error?: string; price?: Args};
+async function spend(shownCreditsPrice?: unknown): Promise<Bought & {status: number}> {
+    const {POST} = require("@/app/api/app/wildlife-guides/[id]/purchase/route") as typeof import("@/app/api/app/wildlife-guides/[id]/purchase/route");
+    const body = JSON.stringify({idempotencyKey: "credits-key", buyerTermsVersion: "1", shownCreditsPrice});
+    const response = await POST(new Request("https://x.test/purchase", {method: "POST", body}), {params: {id: uuid(1)}});
+    return {status: response.status, ...await response.json() as Bought};
+}
+
+test("a buyer with Credits pays the price the guide has now, and only if it is the one they were shown", async () => {
+    signedIn = true;
+    db.guides = [guide(1, ["wolf"], now - DAY, {amountMinor: 1500, creditsPrice: 60})];
+    // The page says 42 Credits, or 80, or cannot say: nothing is charged, and the reply says what it costs now.
+    for (const shown of [42, 80, undefined, null, "60"]) {
+        const old = await spend(shown);
+        assert.deepEqual([old.status, old.code, old.price, db.bought], [409, "price_changed", {amountMinor: 1500, currencyCode: "USD", creditsPrice: 60}, {}], String(shown));
+        assert.match(old.error ?? "", typeof shown === "number" ? /now costs 60 Credits\. Nothing was charged/ : /Reload the page/);
+    }
+    assert.ok(asked("get_public_wildlife_guide").every(asAna), "asked as the buyer, never from what other visitors were shown");
+    const agreed = await spend(60);
+    assert.deepEqual([agreed.status, Boolean(agreed.guide?.purchase), db.bought], [200, true, {[uuid(1)]: 60}]);
+    // The reply got lost, and the author has changed the price since: it is theirs, and costs nothing more.
+    db.guides[0].creditsPrice = 90;
+    assert.deepEqual([(await spend(60)).status, db.bought], [200, {[uuid(1)]: 60}]);
+    // No price on either side is not an agreement.
+    db.bought = {};
+    db.guides[0].creditsPrice = undefined;
+    assert.deepEqual([(await spend()).code, db.bought], ["price_changed", {}]);
+});
+
+test("a purchase with Credits that cannot see the price charges nothing; nor does one of a guide that is gone, or by nobody", async () => {
+    signedIn = true;
+    db.guides = [guide(1, ["wolf"], now - DAY, {creditsPrice: 60})];
+    db.down.add("get_public_wildlife_guide");
+    assert.deepEqual([(await spend(60)).status, asked("purchase_wildlife_guide_with_credits").length], [503, 0]);
+    db.down.clear();
+    db.guides = [];
+    assert.deepEqual([(await spend(60)).code, db.bought], ["not_for_sale", {}]);
+    signedIn = false;
+    calls = [];
+    assert.deepEqual([(await spend(60)).status, asked("purchase_wildlife_guide_with_credits").length], [401, 0]);
 });
 
 // MARK: Sightings

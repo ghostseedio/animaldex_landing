@@ -442,13 +442,23 @@ function BuyState({guide, viewer, locale, onChange, words}: {
             const response = await fetch(`/api/app/wildlife-guides/${encodeURIComponent(guide.id)}/purchase`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({idempotencyKey: creditsKey.current, buyerTermsVersion: guide.buyerTermsVersion})
+                body: JSON.stringify({
+                    idempotencyKey: creditsKey.current,
+                    buyerTermsVersion: guide.buyerTermsVersion,
+                    // What the button said: the server charges this or nothing.
+                    shownCreditsPrice: guide.creditsPrice
+                })
             });
             const payload = await response.json().catch(() => ({}));
             if (payload.code === "insufficient_credits") {
                 setShortOfCredits(true);
                 setConfirmCredits(false);
                 return;
+            }
+            if (payload.price) {
+                // Back to the button, which now says the new price: buying at it is a choice of its own.
+                onChange({...guide, ...payload.price});
+                setConfirmCredits(false);
             }
             if (!response.ok || !payload.guide) throw new Error(payload.error || words.buyFailed);
             creditsKey.current = newKey();
