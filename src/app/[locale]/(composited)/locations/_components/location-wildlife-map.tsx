@@ -21,7 +21,7 @@ export type WildlifeMapCapture = {
     lat: number;
     lng: number;
     animalName: string;
-    settingLabel: string;
+    settingLabel: string | null;
     dateLabel: string;
     href: string;
     linkLabel: string;
@@ -128,7 +128,7 @@ export default function LocationWildlifeMap({
                 const popup = `
                     <div style="min-width:160px">
                         <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(capture.animalName)}</strong>
-                        <span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${escapeHtml(capture.settingLabel)} · ${escapeHtml(capture.dateLabel)}</span>
+                        <span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${[capture.settingLabel, capture.dateLabel].filter((part): part is string => Boolean(part)).map(escapeHtml).join(" · ")}</span>
                         <a href="${capture.href}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(capture.linkLabel)} →</a>
                     </div>`;
                 return leaflet.marker([capture.lat, capture.lng], {icon, zIndexOffset: -100}).addTo(map).bindPopup(popup);

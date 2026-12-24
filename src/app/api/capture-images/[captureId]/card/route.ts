@@ -1,6 +1,7 @@
 import {NextRequest, NextResponse} from "next/server";
 import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
 import {captureThumbnailTransform} from "@/lib/capture-card-thumbnail";
+import {captureFileAccess} from "@/lib/capture-file-access";
 import {createSignedStorageUrl, resolveCaptureImageReference} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
@@ -58,6 +59,10 @@ export async function GET(
         );
 
         if (!reference?.imageBucket || !reference.imagePath) {
+            return redirectWithBrowserCache(buildFallbackUrl(request));
+        }
+
+        if (!await captureFileAccess(request, reference.imageBucket, reference.imagePath)) {
             return redirectWithBrowserCache(buildFallbackUrl(request));
         }
 

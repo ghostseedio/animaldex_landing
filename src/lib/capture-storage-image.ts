@@ -7,6 +7,7 @@ import {
     getSupabaseServiceKey,
     getSupabaseUrl
 } from "@/lib/supabase-http";
+import {settleWithin} from "@/lib/settle-within";
 
 const SIGN_TIMEOUT_MS = 12_000;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -86,7 +87,8 @@ export async function createSignedStorageUrl(
     }
 
     const signEndpoint = `${supabaseUrl}/storage/v1/object/sign/${bucket}/${encodeStoragePath(path)}`;
-    const promise = (async () => {
+    // The promise is shared with everyone who asks for this file, so it must always answer.
+    const promise = settleWithin((async () => {
         try {
             const signResponse = await fetch(signEndpoint, {
                 method: "POST",
@@ -103,7 +105,7 @@ export async function createSignedStorageUrl(
         } catch {
             return null;
         }
-    })();
+    })(), SIGN_TIMEOUT_MS + 1_000, null);
     const safeLifetimeSeconds = Math.max(30, Math.min(expiresInSeconds - 60, 3300));
     signedUrlCache.set(cacheKey, {expiresAt: now + safeLifetimeSeconds * 1000, promise});
     const signedUrl = await promise;

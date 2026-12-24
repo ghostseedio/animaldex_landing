@@ -10,13 +10,15 @@
  * `--only` films just those and nothing else. Films go to the public bucket `ark-moment-clips` under `deaths/v1/<event id>`
  * (.jpg first, then .mp4: the page takes the .mp4 as "filmed"), event ids only. Requests are `deaths/requests/<id>.json`,
  * written by /api/ark/moment/film. What failed twice is not tried again (state.json in the
- * work folder), and `deaths/none/<id>.json` tells the page so.
+ * work folder), and `deaths/none/<id>.json` tells the page so. Between passes it keeps what it need not read again
+ * (`reads.mjs`): the cards' events for a quarter of an hour, and which films are already there.
  */
 import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {filmEvent} from "./film.mjs";
 import {battleMomentEvents, deathEventKind, inOrder, LAST_KINDS, lastEventOf, newestEach} from "./queue.mjs";
+import {CARDS_EVERY_MS, filmedMemory, kept} from "./reads.mjs";
 import {openDeathStage} from "./stage.mjs";
 
 const BUCKET = "ark-moment-clips";
@@ -97,7 +99,7 @@ async function setClip(e) {
         body: JSON.stringify({p_moment_ids: e.momentIds, p_video_url: url("mp4"), p_poster_url: url("jpg"), p_video_seconds: Math.min(30, Math.max(1, length))})});
     if (!r.ok) throw new Error(`clip ${e.id}: ${r.status}`);
 }
-const filmed = async (id) => (await fetch(`${base}/storage/v1/object/public/${BUCKET}/deaths/v1/${id}.mp4`, {method: "HEAD", cache: "no-store"})).ok;
+const onStorage = async (id) => (await fetch(`${base}/storage/v1/object/public/${BUCKET}/deaths/v1/${id}.mp4`, {method: "HEAD", cache: "no-store"})).ok;
 async function put(name, file, type) {
     if (LOCAL) return;
     const r = await fetch(`${base}/storage/v1/object/${BUCKET}/${name}`, {method: "POST", headers: {...auth, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "true"}, body: readFileSync(file)});
@@ -110,9 +112,10 @@ const stateFile = path.join(WORK, "state.json");
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {failed: {}, days: {}};
 const save = () => LOCAL || writeFileSync(stateFile, JSON.stringify(state, null, 1));
 const day = new Date().toISOString().slice(0, 10);
+const filmed = filmedMemory(path.join(WORK, "filmed.json"), onStorage, {write: !LOCAL});
 
 const asked = ONLY.length ? await rows(`voyage_events?select=id,at,kind&id=in.(${ONLY})`) : await requests();
-const cards = ONLY.length ? [] : await cardEvents(await people());
+const cards = ONLY.length ? [] : await kept(path.join(WORK, "cards.json"), CARDS_EVERY_MS, async () => cardEvents(await people()), {write: !LOCAL});
 const moments = ONLY.length ? [] : battleMomentEvents(await rows(`ark_moments?select=id,happened_at,facts&kind=eq.battle&video_url=is.null&expires_at=gt.${new Date().toISOString()}&order=id`));
 const battles = ONLY.length ? [] : await orderedBattles();
 const todo = [];
