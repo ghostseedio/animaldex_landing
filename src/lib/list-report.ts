@@ -46,25 +46,26 @@ const number = (cell: string | undefined) => {
     return cell && Number.isFinite(value) ? value : null;
 };
 
-export type Taps = {android: number; iphone: number};
+/** `unknown`: taps recorded before the store was kept. */
+export type Taps = {android: number; iphone: number; unknown?: number};
 
-export function ga4TapsByList(csv: string, listOf: (path: string) => string | null): Map<string, Taps> {
-    const [header = [], ...rows] = parseCsv(csv);
-    const page = column(header, /page.?path|list/);
-    const store = column(header, /store|operating system/);
-    const count = column(header, /event count|taps/);
-    if (page < 0 || store < 0 || count < 0) throw new Error("The GA4 file needs the columns Page path, Store (or Operating system) and Event count");
+/** The rows of scripts/seo/list-report.sql: a count per list of sign-ups, and of people who tapped each store. */
+export function ownByList(rows: ReadonlyArray<{kind: string; list: string; n: number}>): {signups: Map<string, number>; taps: Map<string, Taps>} {
+    const signups = new Map<string, number>();
     const taps = new Map<string, Taps>();
     for (const row of rows) {
-        const list = listOf(row[page] ?? "") ?? listOf(`/tier-list/${row[page]}`);
-        const where = (row[store] ?? "").toLowerCase();
-        const side = /google|android/.test(where) ? "android" : /app_store|ios|iphone|ipad/.test(where) ? "iphone" : null;
-        if (!list || !side) continue;
-        const entry = taps.get(list) ?? {android: 0, iphone: 0};
-        entry[side] += number(row[count]) ?? 0;
-        taps.set(list, entry);
+        if (row.kind === "signups") signups.set(row.list, row.n);
+        else if (row.kind === "app_store" || row.kind === "google_play") {
+            const entry = taps.get(row.list) ?? {android: 0, iphone: 0};
+            entry[row.kind === "app_store" ? "iphone" : "android"] += row.n;
+            taps.set(row.list, entry);
+        } else if (row.kind === "store_unknown") {
+            const entry = taps.get(row.list) ?? {android: 0, iphone: 0};
+            entry.unknown = (entry.unknown ?? 0) + row.n;
+            taps.set(row.list, entry);
+        }
     }
-    return taps;
+    return {signups, taps};
 }
 
 export type AppleRow = {units: number | null; views: number | null};
@@ -88,14 +89,15 @@ export function listReportTable(input: {
     week: Week;
     lists: readonly string[];
     signups: Map<string, number>;
-    taps: Map<string, Taps> | null;
+    taps: Map<string, Taps>;
     apple: Map<string, AppleRow> | null;
 }): string {
     const unknown = "not known";
+    const early = Array.from(input.taps.values()).reduce((sum, taps) => sum + (taps.unknown ?? 0), 0);
     const lines = [
         `# Lists, week of ${input.week.from} (to ${input.week.to}, Asia/Jakarta)`,
         "",
-        "Taps: GA4 `store_link_clicked` (browsers that allow measurement). Sign-ups: our accounts, Android only, testers left out.",
+        "Taps: people who tapped a store button, our own count (none before the offer's release says which store). Sign-ups: our accounts, Android only, testers left out.",
         "Apple's columns are Apple's own campaign numbers (a list shows there only from 5 installs by different Apple accounts);",
         "they are not sign-ups and are not added to ours.",
         "",
@@ -104,17 +106,21 @@ export function listReportTable(input: {
     ];
     const total = {android: 0, iphone: 0, signups: 0};
     for (const list of input.lists) {
-        const taps = input.taps ? input.taps.get(list) ?? {android: 0, iphone: 0} : null;
+        const taps = input.taps.get(list) ?? {android: 0, iphone: 0};
         const apple = input.apple?.get(list);
         const signups = input.signups.get(list) ?? 0;
         // Apple lists a campaign only once 5 different Apple accounts have installed through it, so one that is
         // not in its file had fewer than that: never 0.
         const units = input.apple && !apple ? "fewer than 5" : apple?.units ?? unknown;
-        total.android += taps?.android ?? 0;
-        total.iphone += taps?.iphone ?? 0;
+        total.android += taps.android;
+        total.iphone += taps.iphone;
         total.signups += signups;
-        lines.push(`| ${list} | ${taps?.android ?? unknown} | ${taps?.iphone ?? unknown} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${units} |`);
+        lines.push(`| ${list} | ${taps.android} | ${taps.iphone} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${units} |`);
     }
-    lines.push(`| **All lists** | ${input.taps ? total.android : unknown} | ${input.taps ? total.iphone : unknown} | ${total.signups} | ${unknown} | | |`);
+    lines.push(`| **All lists** | ${total.android} | ${total.iphone} | ${total.signups} | ${unknown} | | |`);
+    if (early) {
+        const byList = Array.from(input.taps).filter(([, taps]) => taps.unknown).map(([list, taps]) => `${list} ${taps.unknown}`);
+        lines.push("", `Also ${early} with no store recorded (before the store was kept): ${byList.join(", ")}.`);
+    }
     return `${lines.join("\n")}\n`;
 }

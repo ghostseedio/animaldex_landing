@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {describe, it} from "node:test";
+import {describe, it, test} from "node:test";
 import {
     funnelPath,
     isNonHumanAgent,
@@ -121,4 +121,12 @@ describe("the admin's funnel", () => {
         assert.deepEqual(summary.variants.map((variant) => variant.viewers), [0, 0]);
         assert.equal(summary.demoStartLift, null);
     });
+});
+
+test("a store tap says which store in its stored path, and only a store tap does", () => {
+    const report = (event: string, store: unknown) => normalizeWebFunnelReport({event, variant: "b", vid: "abcdefghijklmnop", path: "/tier-list/strongest-animals?x=1#y", store})?.path;
+    assert.equal(report("store_click", "google_play"), "/tier-list/strongest-animals#google_play");
+    assert.equal(report("store_click", "app_store"), "/tier-list/strongest-animals#app_store");
+    assert.equal(report("store_click", "elsewhere"), "/tier-list/strongest-animals");
+    assert.equal(report("share_take", "app_store"), "/tier-list/strongest-animals");
 });
