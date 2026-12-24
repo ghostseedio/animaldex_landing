@@ -160,6 +160,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
         captureId: target.captureId ?? undefined,
         question: kind === "ask" ? question.trim() : undefined,
         locale,
+        utc_offset_minutes: -new Date().getTimezoneOffset(),
         // (GATHER-LIVE: asked for; the server makes it live only while ark_gatherings_live lets this reader.)
         live: kind === "gather",
         ...extra
@@ -195,18 +196,40 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
         setView({at: "found", companions: found.companions, linesMax: found.linesMax});
     }, [request, notice]);
 
+    /** What is said, line by line as it arrives (null: the connection failed first). */
+    const listen = useCallback(async (said: ReadableStream<Uint8Array> | null, controller: AbortController) => {
+        let run = arkGatheringRun(kind, kind === "ask" ? question.trim() : null);
+        try {
+            if (said) {
+                await readArkGatheringStream(said, (frame) => {
+                    run = arkGatheringFrame(run, frame);
+                    setGathering(run.gathering);
+                });
+            }
+        } catch {
+            // Cut off: said below.
+        }
+        if (controller.signal.aborted) return;
+        if (run.finished) {
+            requestId.current = null;
+            setView({at: "talk", live: false});
+        } else {
+            setView({at: "notice", text: words.interrupted, retry: "start", credits: false});
+        }
+    }, [kind, question, words]);
+
     const start = useCallback(async (payWithCredits = false) => {
         stream.current?.abort();
         const controller = new AbortController();
         stream.current = controller;
         // The same id again after a cut connection, so what was said is replayed and never charged twice.
         requestId.current = payWithCredits ? crypto.randomUUID() : requestId.current ?? crypto.randomUUID();
-        let run = arkGatheringRun(kind, kind === "ask" ? question.trim() : null);
-        setGathering(run.gathering);
+        setGathering(arkGatheringRun(kind, kind === "ask" ? question.trim() : null).gathering);
         setQuote(null);
         setVoiceRefusal(null);
         voiceRequestId.current = null;
         setView({at: "talk", live: true});
+        let said: ReadableStream<Uint8Array> | null = null;
         try {
             const response = await fetch("/api/ark/gathering", {
                 ...post(request("start", {animalIds: companions.current, requestId: requestId.current, payWithCredits})),
@@ -220,27 +243,31 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                 notice(body, response.status, "start");
                 return;
             }
-            await readArkGatheringStream(response.body, (frame) => {
-                run = arkGatheringFrame(run, frame);
-                setGathering(run.gathering);
-            });
+            said = response.body;
         } catch {
             if (controller.signal.aborted) return;
         }
-        if (controller.signal.aborted) return;
-        if (run.finished) {
-            requestId.current = null;
-            setView({at: "talk", live: false});
-        } else {
-            setView({at: "notice", text: words.interrupted, retry: "start", credits: false});
-        }
-    }, [kind, question, request, notice, words]);
+        await listen(said, controller);
+    }, [kind, question, request, notice, listen]);
 
     /** GATHER-LIVE: the animals are asked and those who agree set off; the answer is the order card, at once. */
     const startLive = useCallback(async () => {
         requestId.current ??= crypto.randomUUID();
         setView({at: "finding"});
-        const {status: code, body} = await readJson("/api/ark/gathering", post(request("start", {animalIds: companions.current, requestId: requestId.current})));
+        const response = await fetch("/api/ark/gathering", {
+            ...post(request("start", {animalIds: companions.current, requestId: requestId.current})),
+            cache: "no-store"
+        }).catch(() => null);
+        // Words instead of an order card: nobody sets off, and what is said is shown as in a talk.
+        if (response?.body && (response.headers.get("content-type") ?? "").includes("text/event-stream")) {
+            stream.current?.abort();
+            stream.current = new AbortController();
+            setView({at: "talk", live: true});
+            await listen(response.body, stream.current);
+            return;
+        }
+        const code = response?.status ?? 0;
+        const body = (response ? await response.json().catch(() => null) : null) as Record<string, unknown> | null;
         const g = decodeArkLiveStart(body);
         if (g) {
             requestId.current = null;
@@ -270,7 +297,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
             return;
         }
         notice(body, code, "start");
-    }, [request, notice, words, name]);
+    }, [request, notice, words, name, listen]);
 
     const show = useCallback(async (id: string) => {
         setView({at: "finding"});
@@ -495,6 +522,8 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     ) : view.at === "notice" ? (
                         <p role="status" className="px-5 py-8 text-center text-[15px] leading-6 text-ink-100">{view.text}</p>
                     ) : view.at === "live" ? null : (
+                        <>
+                        <p className="px-4 pt-3 text-center text-[11px] leading-4 text-ink-400" data-testid="ai-notice">{words.aiNotice}</p>
                         <ol>
                             {gathering?.question ? <li className="border-b border-white/10 px-4 py-3 text-[14px] leading-6 text-ink-200">{gathering.question}</li> : null}
                             {gathering?.lines.map((one, index) => {
@@ -520,6 +549,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                                 );
                             })}
                         </ol>
+                        </>
                     )}
                 </div>
 

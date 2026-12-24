@@ -3,7 +3,7 @@ import {arkGatheringForward, arkGatheringRead} from "@/data/ark-gathering";
 import {arkTalkJson} from "@/data/ark-talk";
 import {arkTalkId} from "@/lib/ark-talk";
 import {ARK_GATHERING_QUESTION_MAX} from "@/lib/ark-gathering";
-import {askLanguageName, resolveAskRequestId} from "@/lib/ask-animaldex/request";
+import {askLanguageName, resolveAskRequestId, resolveUtcOffset} from "@/lib/ask-animaldex/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
         requestId: resolveAskRequestId(body.requestId),
         payWithCredits: body.payWithCredits === true,
         countryCode: request.headers.get("cf-ipcountry"),
+        utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes),
         live: body.live === true
     });
 }

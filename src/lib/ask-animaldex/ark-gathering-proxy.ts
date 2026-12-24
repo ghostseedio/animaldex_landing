@@ -22,6 +22,8 @@ export type ArkGatheringTurn =
         payWithCredits: boolean;
         /** Cloudflare's country, for the helplines in an emergency. */
         countryCode: string | null;
+        /** The reader's clock, minutes ahead of UTC. */
+        utcOffsetMinutes?: number | null;
         /** GATHER-LIVE: a live gathering on the Ark (the function decides whether this reader has them). */
         live?: boolean;
     }
@@ -43,6 +45,7 @@ export function arkGatheringRequestBody(turn: ArkGatheringTurn) {
             ...(turn.languageName ? {language_name: turn.languageName} : {}),
             ...(turn.requestId ? {request_id: turn.requestId} : {}),
             ...(turn.countryCode ? {country_code: turn.countryCode} : {}),
+            ...(typeof turn.utcOffsetMinutes === "number" ? {utc_offset_minutes: turn.utcOffsetMinutes} : {}),
             ...(turn.payWithCredits ? {pay_with_credits: true} : {}),
             ...(turn.live ? {live: true} : {}),
             surface: "web" as const

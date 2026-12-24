@@ -401,6 +401,12 @@ export function resolveAskQuestion(raw: unknown): string | null {
     return question;
 }
 
+/** The reader's clock, minutes ahead of UTC, as the page reports it; null when unknown. */
+export function resolveUtcOffset(raw: unknown): number | null {
+    const value = typeof raw === "number" ? raw : Number.NaN;
+    return Number.isFinite(value) && Math.abs(value) <= 14 * 60 ? Math.round(value) : null;
+}
+
 const LANGUAGE_NAMES: Record<string, string> = {
     en: "English",
     id: "Indonesian"

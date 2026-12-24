@@ -113,7 +113,7 @@ describe("every web chat carries the disclosure and asks through the gate (SPEC 
     it("has the spec's words, in both languages", () => {
         const en = JSON.parse(readRepo("src/data/locales/en.json")).askAnimalDex;
         assert.equal(en.consentBody, "The animals are AI. What you write is sent to our AI providers to create replies.");
-        assert.equal(en.aiNotice, "Replies are AI-generated.");
+        assert.equal(en.aiNotice, "Replies are AI-generated. You're not talking to a person.");
         // Under 13, AnimalDex is closed, not only Talk (6 Nov 2026).
         assert.equal(en.under13Title, "AnimalDex is for ages 13 and up");
         assert.equal(en.ageTitle, "A quick age check");
@@ -126,10 +126,10 @@ describe("every web chat carries the disclosure and asks through the gate (SPEC 
 
     it("tags every chat header AI (the tag opens the safety page), keeps the three-hour notice, and gates every message", () => {
         const chat = readRepo("src/components/ask-animaldex/ask-conversation.tsx");
-        // The header's AI tag is the disclosure and opens the safety page; the inline
-        // "Replies are AI-generated." line left the top of the chat (owner, 2026-11-06).
+        // The header's AI tag opens the safety page; the line stands above the first answer
+        // of every chat, as the server sends it (owner, 2026-12-24; ask-animaldex-ai-line.test.ts).
         assert.match(chat, /<AiTag label=\{labels\.aiTagLabel\} linksToSafety \/>/);
-        assert.doesNotMatch(chat, /<AiNotice text=\{labels\.aiNotice\}/);
+        assert.equal(chat.match(/<AiLine message=\{message\}/g)?.length, 3, "every thread draws it");
         assert.match(chat, /labels\.aiNoticeBreak : labels\.aiNoticeLong/);
         assert.match(chat, /if \(!\(await aiGate\.request\(\)\)\) return null;/);
         assert.match(chat, /aiGate\.blocked \?/);
@@ -140,6 +140,7 @@ describe("every web chat carries the disclosure and asks through the gate (SPEC 
         const demo = readRepo("src/app/[locale]/(composited)/(home)/_components/home-idea-demo.tsx");
         assert.match(demo, /gate\.request\(\{ownWords: false\}\)/);
         assert.match(demo, /<AiTag/);
+        assert.match(demo, /<AiNotice text=\{aiLine\}/);
         // The consent links the safety page, which exists.
         assert.match(readRepo("src/components/ai-gate/ai-chat-gate.tsx"), /AI_SAFETY_HREF = "\/legal\/ai-and-safety"/);
         assert.match(readRepo("src/app/legal/ai-and-safety/page.tsx"), /ai-and-safety/);

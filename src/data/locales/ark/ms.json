@@ -2836,6 +2836,7 @@
         "gather": "Kumpulkan haiwan berdekatan",
         "ask": "Tanya haiwan berdekatan",
         "label": "Rekaan, berdasarkan tempat sebenar mereka berada",
+        "aiNotice": "Balasan dihasilkan oleh AI. Anda tidak bercakap dengan manusia.",
         "intro": "Haiwan yang benar-benar boleh sampai kepada {name} sekarang datang dan berbual bersama.",
         "askIntro": "Haiwan yang benar-benar boleh sampai kepada {name} sekarang menjawab kamu, masing-masing dengan cara sendiri.",
         "questionLabel": "Soalan kamu",

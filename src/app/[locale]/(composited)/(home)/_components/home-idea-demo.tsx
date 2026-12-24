@@ -13,13 +13,15 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {AI_SAFETY_HREF, useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
-import {AiTag} from "@/components/ai-gate/ai-notices";
+import {AiNotice, AiTag} from "@/components/ai-gate/ai-notices";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
+import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
 import {askThreadKey, createAskMessage, newAskMessageId} from "@/lib/ask-animaldex/thread";
 import {
     HERO_DEMO_ANIMAL,
     HERO_DEMO_TALK_PATH,
+    heroDemoAiLine,
     heroDemoFailureFor,
     heroDemoFollowUps,
     heroDemoRequestBody,
@@ -83,6 +85,7 @@ export default function HomeIdeaDemo({chips, words, locale, animalImage}: {
     const selected = chips.find((chip) => chip.id === selectedId) ?? chips[0];
     const take = selected ? takes[selected.id] : undefined;
     const shown = take ? heroDemoVisibleText(take.raw) : "";
+    const aiLine = take ? heroDemoAiLine(take.raw) : null;
 
     useEffect(() => () => inFlight.current?.controller.abort(), []);
     // The newest words stay in view while the take arrives.
@@ -179,7 +182,7 @@ export default function HomeIdeaDemo({chips, words, locale, animalImage}: {
             askSessionStore.replace(key, [
                 ...askSessionStore.messages(key),
                 createAskMessage("user", selected.message),
-                createAskMessage("assistant", heroDemoThreadText(take.raw), {followUpPrompts: take.followUps})
+                createAskMessage("assistant", heroDemoThreadText(take.raw), {followUpPrompts: take.followUps, aiLine: splitAiLine(take.raw).line ?? undefined})
             ]);
             rememberTalkThread(key, {slug: HERO_DEMO_ANIMAL.slug, name: HERO_DEMO_ANIMAL.name, captureId: null, nickname: null});
         }
@@ -304,10 +307,13 @@ export default function HomeIdeaDemo({chips, words, locale, animalImage}: {
                                 )}
                             </div>
                         ) : (
+                            <>
+                            {aiLine ? <AiNotice text={aiLine} className="pb-2 !text-left" /> : null}
                             <p className="whitespace-pre-line text-[15px] leading-6 text-white sm:text-base sm:leading-7" data-testid="hero-take-text">
                                 {shown}
                                 {busy ? <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-primary-300 motion-safe:animate-pulse" /> : null}
                             </p>
+                            </>
                         )}
                     </div>
                     {take?.status === "done" && !gate.blocked ? (

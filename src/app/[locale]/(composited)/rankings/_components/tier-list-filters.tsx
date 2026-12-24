@@ -111,13 +111,12 @@ export default function TierListFilters({
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {shownItems.map((item, index) => (
+                {shownItems.map((item) => (
                     <TierListCard
                         key={item.slug}
                         item={item}
                         href={`/tier-list/${item.slug}`}
                         actionLabel={actionLabel}
-                        priority={index < 2}
                         rankedSpeciesLabel={rankedSpeciesLabel}
                         methodLabel={methodLabel}
                     />

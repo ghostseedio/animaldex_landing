@@ -2836,6 +2836,7 @@
         "gather": "Saml dyrene i nærheden",
         "ask": "Spørg dyrene i nærheden",
         "label": "Opdigtet, ud fra hvor de virkelig er",
+        "aiNotice": "Svarene er lavet af AI. Du taler ikke med et menneske.",
         "intro": "Dyr, der virkelig kan nå {name} lige nu, kommer og snakker sammen.",
         "askIntro": "Dyr, der virkelig kan nå {name} lige nu, svarer dig, hver på sin måde.",
         "questionLabel": "Dit spørgsmål",

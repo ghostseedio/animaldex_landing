@@ -13,6 +13,8 @@
  * Pure, so the request, the stream reading and the shown text are tested.
  */
 
+import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
+
 /** The animal the demo talks to: the catalog's lion (its Talk page calls it "Lion"), with its Power. */
 export const HERO_DEMO_ANIMAL = {slug: "african-lion", name: "Lion", power: "Pride Command"} as const;
 
@@ -91,7 +93,7 @@ export function splitStreamFrames(buffer: string): {events: Array<Record<string,
  * mediums (fenced blocks), and as plain words rather than markdown.
  */
 export function heroDemoVisibleText(raw: string): string {
-    let text = raw;
+    let text = splitAiLine(raw).said;
     const sentinel = text.indexOf(HERO_DEMO_FOLLOW_UP_SENTINEL);
     if (sentinel >= 0) {
         text = text.slice(0, sentinel);
@@ -125,8 +127,14 @@ export function heroDemoVisibleText(raw: string): string {
  * markdown and mediums, which the chat draws, without the follow-ups.
  */
 export function heroDemoThreadText(raw: string): string {
-    const sentinel = raw.indexOf(HERO_DEMO_FOLLOW_UP_SENTINEL);
-    return (sentinel >= 0 ? raw.slice(0, sentinel) : raw).trim();
+    const {said} = splitAiLine(raw);
+    const sentinel = said.indexOf(HERO_DEMO_FOLLOW_UP_SENTINEL);
+    return (sentinel >= 0 ? said.slice(0, sentinel) : said).trim();
+}
+
+/** Our own line above the lion's words (`ai-line.ts`), without its link: the card links the safety page itself. */
+export function heroDemoAiLine(raw: string): string | null {
+    return splitAiLine(raw).line?.replace(/\s*\[[^\]]*\]\([^)]*\)/g, "") ?? null;
 }
 
 /** The follow-up offers the `done` event carries, as the chat keeps them. */

@@ -12,14 +12,21 @@
  * landing, with the chat one tap away.
  */
 
-import {useEffect, useLayoutEffect, useState, type ReactNode} from "react";
-import TalkChat from "@/app/[locale]/talk/talk-chat";
+import {useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode} from "react";
+import type {TalkChatProps} from "@/app/[locale]/talk/talk-chat";
 import {useTalkShell} from "@/app/[locale]/talk/talk-shell";
 import Link from "@/app/[locale]/_components/link";
 import {AiTag} from "@/components/ai-gate/ai-notices";
 import {TALK_LANDING_WORDS, talkLandingWantsChat} from "@/lib/talk-landing";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * The chat's code is most of what this page would load, and a signed-out reader sees the landing: so it is fetched only
+ * for a reader who gets the chat, and the landing stays on screen until it is here. Kept once loaded, so the next
+ * animal's chat opens in the same paint.
+ */
+let loadedChat: ComponentType<TalkChatProps> | null = null;
 
 export default function TalkLandingSwitch({slug, name, power, locale, aiTagLabel, children}: {
     slug: string;
@@ -29,13 +36,25 @@ export default function TalkLandingSwitch({slug, name, power, locale, aiTagLabel
     aiTagLabel: string;
     children: ReactNode;
 }) {
-    const [chat, setChat] = useState(false);
+    const [TalkChat, setTalkChat] = useState<ComponentType<TalkChatProps> | null>(null);
     useIsomorphicLayoutEffect(() => {
-        if (talkLandingWantsChat(window.location.search, document.cookie)) setChat(true);
+        if (!talkLandingWantsChat(window.location.search, document.cookie)) return;
+        if (loadedChat) {
+            setTalkChat(() => loadedChat);
+            return;
+        }
+        let gone = false;
+        void import("@/app/[locale]/talk/talk-chat").then((module) => {
+            loadedChat = module.default;
+            if (!gone) setTalkChat(() => module.default);
+        }).catch(() => undefined); // (It did not load: the landing, which is a whole page, stays.)
+        return () => {
+            gone = true;
+        };
     }, []);
     const {openSidebar, words} = useTalkShell();
 
-    if (chat) return <TalkChat key={slug} slug={slug} name={name} power={power} locale={locale} />;
+    if (TalkChat) return <TalkChat key={slug} slug={slug} name={name} power={power} locale={locale} />;
 
     return (
         <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-canvas-950" data-testid="talk-landing">

@@ -2,20 +2,19 @@
 
 /**
  * The AI disclosure every chat carries (SPEC 3.1): the "AI" tag in its
- * header, the quiet "Replies are AI-generated." line at the top of the
- * conversation, and the notice once a session has run past three hours
- * (for a teen, with a break suggested). Square, quiet, never a banner.
+ * header, the quiet line above the first answer (`lib/ask-animaldex/ai-line.ts`),
+ * and the notice once a session has run past three hours (for a teen, with a
+ * break suggested). Square, quiet, never a banner.
  */
 
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AI_SAFETY_HREF} from "@/components/ai-gate/ai-chat-gate";
 import {AI_SESSION_KEY, longSessionNoticeDue, parseAiSession, touchAiSession} from "@/lib/ai-chat-gate";
 
 /**
  * "AI", beside the name in a chat header: always visible. With `linksToSafety`
- * it opens the safety page, the way the inline line used to (that line left
- * the top of the chat on 2026-11-06, owner: "drop both").
+ * it opens the safety page.
  */
 export function AiTag({label, className = "", linksToSafety = false}: {label?: string; className?: string; linksToSafety?: boolean}) {
     const tag = (
@@ -31,8 +30,8 @@ export function AiTag({label, className = "", linksToSafety = false}: {label?: s
     return linksToSafety ? <Link href={AI_SAFETY_HREF} className="inline-flex shrink-0 hover:opacity-80">{tag}</Link> : tag;
 }
 
-/** "Replies are AI-generated.", with the safety page a tap away. */
-export function AiNotice({text, linkLabel, className = ""}: {text: string; linkLabel?: string; className?: string}) {
+/** "Replies are AI-generated. You're not talking to a person.", with the safety page a tap away. */
+export function AiNotice({text, linkLabel, className = ""}: {text: ReactNode; linkLabel?: string; className?: string}) {
     return (
         <p className={`text-center text-[11px] leading-4 text-ink-400 ${className}`} data-testid="ai-notice">
             {text}
