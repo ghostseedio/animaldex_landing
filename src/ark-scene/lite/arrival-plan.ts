@@ -4,7 +4,8 @@
  * Lite has no world, so there is no real place to come to and nobody else is drawn; the animal is its own model with its
  * own movement: over the ground at its walk's (or its next gait's) own pace, so its feet stay planted; down through the air
  * with its own wing beat and landing; through the water at its cruise for its size. It ends as it really is now: awake, or
- * lying down to sleep. A kind with no movement of its own to show (no rig and no swim style) has no plan: Lite stays as it is.
+ * lying down to sleep. A snail or a slug has no rig and needs none: it glides on its foot. A kind with no movement of its own to
+ * show (no rig, no swim style, no creep) has no plan: Lite stays as it is.
  *
  * Lengths are the model's own (its body about 1 long), times seconds from its start.
  */
@@ -24,7 +25,9 @@ export type LiteArrivalIn = {
     /** Lives in the water, and how it swims there. */
     swims: boolean;
     style: SwimStyle | null;
-    /** Its true length (m), for a swimmer's pace. */
+    /** Glides over the ground on its foot, no legs (a snail, a slug): its true pace, m/s. */
+    creep?: number | null;
+    /** Its true length (m), for a swimmer's or a creeper's pace. */
     metres: number;
     /** Its model's height. */
     height: number;
@@ -125,7 +128,7 @@ export function liteStanding(input: LiteArrivalIn): LiteArrival {
 export function liteArrival(input: LiteArrivalIn): LiteArrival | null {
     const {clips, out, height} = input;
     if (input.swims) return waterWay(input);
-    if (!clips) return null;
+    if (!clips) return input.creep ? glideWay(input.creep / input.metres, out) : null;
     const after = afterwards(clips, input.asleep);
     if (input.flies && clips.flap && clips.land) {
         // Down on its own wing beat, slowing, to where its landing takes over (that clip comes down the last of it itself).
@@ -173,6 +176,21 @@ export function liteArrival(input: LiteArrivalIn): LiteArrival | null {
             const w = clamp((t - (way.total - FADE)) / FADE, 0, 1);
             const plays = w <= 0 ? [step] : [...(w < 1 ? [{...step, weight: 1 - w}] : []), ...after.plays(Math.max(t - way.total, 0)).map((play) => ({...play, weight: play.weight * w}))];
             return {left: far - come, up: 0, pace: now, come, plays};
+        }
+    };
+}
+
+/** A snail's or a slug's: already in the picture, the last stretch only at its own slow pace, its body as it is. */
+function glideWay(pace: number, out: number): LiteArrival {
+    const far = Math.min(out, pace * LITE_ARRIVAL_MOST);
+    const way = run(far, pace, BRAKE);
+    return {
+        way: "ground",
+        stopAt: way.total,
+        doneAt: way.total,
+        pose: (t) => {
+            const {come, pace: now} = way.at(t);
+            return {left: far - come, up: 0, pace: now, come, plays: []};
         }
     };
 }

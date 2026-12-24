@@ -12,8 +12,8 @@
 import {AmbientLight, BufferAttribute, CanvasTexture, CircleGeometry, Color, DataUtils, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, ShadowMaterial, Skeleton, Bone, SkinnedMesh, DetachedBindMode, SRGBColorSpace, Texture, LinearFilter, Vector3, WebGLRenderer, type BufferGeometry} from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import {aquatic, awakeAt} from "@/ark-scene/behaviour-schedule";
-import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {aquatic, awakeAt, floats} from "@/ark-scene/behaviour-schedule";
+import {behaviourProfile, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import {liteArrival, liteMeeting, liteStanding, stageRows, type LiteArrival, type StageClips} from "@/ark-scene/lite/arrival-plan";
 import {MEET_PICTURE_WAIT, meetCrop, meetPicture, within} from "@/ark-scene/lite/meet-look";
 import type {LiteActNow} from "@/ark-scene/lite/order-watch";
@@ -94,6 +94,9 @@ export function liteStageHeight(view: number, top: number, covered: number): {to
 const LITE_STAGE_ALIVE = 600;
 
 const WATER_OF: Partial<Record<ArkZone, string>> = {coral_reef: WATER.reef, open_ocean: WATER.open, seashore: WATER.shallow, river_lake: WATER.lake, wetland: WATER.lake};
+
+/** Drawn in the water: what lives under it. A duck, a goose, a swan floats on it and walks on its shore, so it stands on the ground. */
+export const underWater = (profile: ArkBehaviourProfile): boolean => aquatic(profile) && !floats(profile);
 
 type Body = {mesh: Mesh; rig: RigModel | null; pose: (plan: LiteArrival, t: number, dt: number) => void; height: number; dispose: () => void};
 
@@ -225,6 +228,12 @@ function swimmer(slug: string, metres: number, geometry: BufferGeometry, materia
     };
 }
 
+/** A snail or a slug: its body as it is, carried along by its foot. */
+function asItIs(geometry: BufferGeometry, material: MeshStandardMaterial): Body {
+    const box = geometry.boundingBox!;
+    return {mesh: new Mesh(geometry, material), rig: null, height: box.max.y - box.min.y, pose: () => undefined, dispose: () => undefined};
+}
+
 /** The ground's two tones, softly mottled, fading out round its edge into the light behind it. */
 function groundTexture(tones: readonly [string, string]): CanvasTexture {
     const canvas = document.createElement("canvas");
@@ -290,7 +299,9 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
     const {animal} = options;
     const slug = animal.model_slug;
     const profile = behaviourProfile(slug);
-    const water = aquatic(profile);
+    const water = underWater(profile);
+    /** A snail, a slug: no legs to move, so no rig is waited for. */
+    const creeps = !water && Boolean(profile.creep);
     const abort = new AbortController();
     let disposed = false;
     let told = false;
@@ -431,9 +442,9 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
     undo.push(() => rigs.dispose());
     // (Known to have a body and a way to move, so worth waiting for. Known to have none: nothing, at once.)
     let listed = false;
-    let moves = water;
+    let moves = water || creeps;
     void rigs.ready().then((index) => {
-        if (disposed || water) return;
+        if (disposed || moves) return;
         if (rigs.available(slug)) moves = true;
         // (No list at all: it did not come, which is not the same as not being on it.)
         else if (index) refuse();
@@ -566,10 +577,10 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
         const way = new Vector3(-Math.sin(heading), 0, Math.cos(heading)); // the way it goes: to the right and nearer
         measure();
         frameUp();
-        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : options.meet ? liteMeeting : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, metres, height: tall, out, asleep: !awake && !options.meet}); // (Just come aboard: it stands and looks; its own sleep is for the Ark.)
+        const wayIn = () => (options.act || (options.meet && options.reducedMotion) ? liteStanding : options.meet ? liteMeeting : liteArrival)({clips: (useRig?.clips as StageClips | undefined) ?? null, flies, swims: water, style, creep: creeps ? profile.creep : null, metres, height: tall, out, asleep: !awake && !options.meet}); // (Just come aboard: it stands and looks; its own sleep is for the Ark.)
         let plan = wayIn();
         if (!plan) return null;
-        const body = useRig ? rigged(useRig, material) : swimmer(slug, metres, near.geometry, material);
+        const body = useRig ? rigged(useRig, material) : water ? swimmer(slug, metres, near.geometry, material) : asItIs(near.geometry, material);
         undo.push(body.dispose);
 
         stage.dataset.arkArrival = plan.way;
