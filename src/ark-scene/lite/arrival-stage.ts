@@ -63,6 +63,8 @@ export type LiteStageOptions = {
     /** A new order's act is drawn for the first time. */
     acting?: (order: string) => void;
 };
+/** Takes the stage down. `obey`: the animal that is up already takes orders from now on, where it stands (a first meeting's). */
+export type LiteStageEnd = (() => void) & {obey: (act: () => LiteActNow | null, acting?: (order: string) => void) => void};
 
 /** The longest Lite waits for its model, still on its way or being made ready, once it is on the screen (s). None, or failed: not at all. */
 export const LITE_STAGE_WAIT = 12;
@@ -275,7 +277,11 @@ const CSS = `
 `;
 
 /** Fetches it at once (told while the page is still hidden, it is ready when it is shown), and opens when it can be watched. Returns what ends it. */
-export function mountLiteStage(options: LiteStageOptions): () => void {
+export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
+    /** What it is told to do now: the order stage's, or given to a meeting that is already up. */
+    let act = options.act;
+    let acting = options.acting;
+    let wake: (() => void) | null = null;
     const {animal} = options;
     const slug = animal.model_slug;
     const profile = behaviourProfile(slug);
@@ -385,7 +391,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         told = true;
         options.told(state);
     };
-    const end = () => {
+    const end = (() => {
         if (disposed) return;
         disposed = true;
         abort.abort();
@@ -395,6 +401,11 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
         undo = [];
         void compiling.then(() => run.forEach((one) => one()));
         tell("none");
+    }) as LiteStageEnd;
+    end.obey = (next, told) => {
+        act = next;
+        acting = told;
+        wake?.();
     };
     /** Not to be had at all, however often it is asked for: said before `end`. */
     const refuse = () => {
@@ -647,17 +658,17 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 return {...at, plays: w < 1 ? [...at.plays.map((play) => ({...play, weight: play.weight * (1 - w)})), own] : [own]};
             }
         });
-        if (options.act) plan = acted(plan);
+        plan = acted(plan);
         const draw = (t: number, dt: number) => {
             const at = plan!.pose(t);
             actor.position.set(-way.x * at.left, at.up, -way.z * at.left);
-            if (options.act) {
+            if (act) {
                 const was = doing?.id;
-                doing = options.act();
+                doing = act();
                 // (For measuring: when a new order was first drawn.)
                 if (doing && doing.id !== was) {
                     performance.mark?.("ark:lite-act");
-                    options.acting?.(doing.id);
+                    acting?.(doing.id);
                 }
                 if (doing) turned = doing.turn;
                 // (Its rise, never out of the picture: at most 0.35 of its own height here, clear of its name, the leap still in proportion.)
@@ -687,7 +698,7 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
             // (While it was quiet the page may have changed under it: the picture is to that already, the camera not yet.)
             if (!measure() && framed === [width, above, height].join()) return;
             frameUp();
-            if (!opened) plan = options.act ? acted((wayIn() ?? plan)!) : wayIn() ?? plan;
+            if (!opened) plan = acted((wayIn() ?? plan)!);
             renderer.setSize(width, whole, false);
             setOut();
         };
@@ -756,13 +767,22 @@ export function mountLiteStage(options: LiteStageOptions): () => void {
                 tell("started");
             }
             // (Once it has settled, half the frames are plenty.)
-            if (!options.act && last && t > plan!.doneAt + 1 && dt < 0.03) return;
+            if (!act && last && t > plan!.doneAt + 1 && dt < 0.03) return;
             last = now;
             // (Never a jump: a late frame moves it no further than a slow one.)
             t += Math.min(dt, 0.07);
             draw(t, Math.min(dt, 0.07));
             if (t >= plan!.stopAt) label.classList.add("on");
-            if (!options.act && t > plan!.doneAt + LITE_STAGE_ALIVE) cancelAnimationFrame(frame);
+            if (!act && t > plan!.doneAt + LITE_STAGE_ALIVE) {
+                cancelAnimationFrame(frame);
+                frame = 0;
+            }
+        };
+        // (It had gone still: an order gets it going again.)
+        wake = () => {
+            if (disposed || !opened || frame) return;
+            last = 0;
+            frame = requestAnimationFrame(step);
         };
         return () => {
             refit();

@@ -14,6 +14,7 @@
  */
 
 import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
+import type {LiteStageEnd} from "@/ark-scene/lite/arrival-stage";
 import {meetPicture, meetPlace, meetRetryMs, meetTryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
@@ -341,6 +342,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     let stage: HTMLElement | null = null;
     let endStage: (() => void) | null = null;
     let stageAsk = 0;
+    /** The first meeting that is up (the animal has come in): it can be given orders where it stands. */
+    let met: {id: string; stage: LiteStageEnd; still: () => void} | null = null;
     /** A first meeting asked for: until it is over there is nothing else on the page, to see, to touch or to read out. */
     const meeting = (on: boolean) => document.documentElement.classList.toggle("ark-meeting", on);
     const clearStage = () => {
@@ -950,6 +953,19 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             if (next && !was) readFeed();
         },
         watch: (ask) => {
+            // (The first meeting goes on, over the whole screen: this animal, there, does what it is told.)
+            if (met && ask?.animal.id === met.id) {
+                const {animal, url, acting} = ask;
+                const up = met;
+                up.still();
+                void import("@/ark-scene/lite/order-watch").then(({startLiteOrder}) => {
+                    if (disposed || met !== up) return;
+                    const order = startLiteOrder({url, island: animal.island, animalId: animal.id, slug: animal.model_slug, length: Math.max(displayLength(animal), 0.02)});
+                    up.still = () => order.stop();
+                    up.stage.obey(order.now, acting);
+                }, () => undefined);
+                return;
+            }
             clearStage();
             if (!ask) return;
             const {animal, name, modelBase, reducedMotion, visible, covered, url, placed, acting} = ask;
@@ -1005,7 +1021,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     return;
                 }
                 let refused = false;
-                endStage = mountLiteStage({
+                const mounted = mountLiteStage({
                     refused: () => {
                         refused = true;
                     },
@@ -1024,7 +1040,12 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     },
                     told: (state) => {
                         // (Closed again: not put back by the next redraw.)
-                        if (state === "none" && ask === stageAsk) stage = null;
+                        if (state === "none" && ask === stageAsk) {
+                            stage = null;
+                            met?.still();
+                            met = null;
+                        }
+                        if (state === "started" && meet && ask === stageAsk) met = {id: animal.id, stage: mounted, still: () => undefined};
                         // A first meeting whose model did not come (a weak connection) is tried again: the photo is still up.
                         const again = meet && state === "none" && !refused && !disposed && ask === stageAsk ? meetRetryMs(go) : null;
                         if (again === null) {
@@ -1042,6 +1063,11 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                         }, again);
                     }
                 });
+                endStage = () => {
+                    met?.still();
+                    met = null;
+                    mounted();
+                };
             }, () => {
                 if (ask === stageAsk) meeting(false);
                 told("none");
