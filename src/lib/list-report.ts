@@ -1,21 +1,17 @@
-/** The pure half of the weekly list report (scripts/seo/list-report.ts). */
+/** The pure half of the weekly report (scripts/seo/list-report.ts). */
 
-export type Week = {from: string; to: string};
+export type Period = {from: string; to: string};
+export type Windows = {last: Period; before: Period};
 
 const DAY = 86_400_000;
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-/** Monday to Monday: the week starting on `monday`, else the last full one (by the Jakarta calendar). */
-export function lastFullWeek(monday?: string | null, now = new Date()): Week {
-    let start: number;
-    if (monday) {
-        start = Date.parse(`${monday}T00:00:00Z`);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(monday) || Number.isNaN(start) || new Date(start).getUTCDay() !== 1) throw new Error(`--week must be a Monday, as YYYY-MM-DD: ${monday}`);
-    } else {
-        const today = Date.parse(`${iso(now.getTime() + 7 * 3_600_000)}T00:00:00Z`);
-        start = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY - 7 * DAY;
-    }
-    return {from: iso(start), to: iso(start + 7 * DAY)};
+/** The last 7 full days before `to` (today by the Jakarta calendar), and the 7 before them. `to` itself is not counted. */
+export function reportWindows(to?: string | null, now = new Date()): Windows {
+    const day = to || iso(now.getTime() + 7 * 3_600_000);
+    const end = Date.parse(`${day}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(end) || iso(end) !== day) throw new Error(`--to must be a day, as YYYY-MM-DD: ${day}`);
+    return {last: {from: iso(end - 7 * DAY), to: day}, before: {from: iso(end - 14 * DAY), to: iso(end - 7 * DAY)}};
 }
 
 /** A CSV as rows of cells; lines starting with # (GA4's header notes) and empty lines are skipped. */
@@ -46,81 +42,86 @@ const number = (cell: string | undefined) => {
     return cell && Number.isFinite(value) ? value : null;
 };
 
-/** `unknown`: taps recorded before the store was kept. */
-export type Taps = {android: number; iphone: number; unknown?: number};
+export type Section = "list" | "matchup";
+/** One row of scripts/seo/list-report.sql: a count of people, never a person. */
+export type ReportRow = {section: string; page: string; period: string; kind: string; n: number};
+/** `unknown`: taps kept before the store was. */
+export type Counts = {android: number; iphone: number; unknown: number; signups: number};
+export type PageCounts = {last: Counts; before: Counts};
 
-/** The rows of scripts/seo/list-report.sql: a count per list of sign-ups, and of people who tapped each store. */
-export function ownByList(rows: ReadonlyArray<{kind: string; list: string; n: number}>): {signups: Map<string, number>; taps: Map<string, Taps>} {
-    const signups = new Map<string, number>();
-    const taps = new Map<string, Taps>();
+const none = (): Counts => ({android: 0, iphone: 0, unknown: 0, signups: 0});
+const FIELD: Record<string, keyof Counts> = {google_play: "android", app_store: "iphone", store_unknown: "unknown", signups: "signups"};
+
+export function countsByPage(rows: readonly ReportRow[]): Record<Section, Map<string, PageCounts>> {
+    const out: Record<Section, Map<string, PageCounts>> = {list: new Map(), matchup: new Map()};
     for (const row of rows) {
-        if (row.kind === "signups") signups.set(row.list, row.n);
-        else if (row.kind === "app_store" || row.kind === "google_play") {
-            const entry = taps.get(row.list) ?? {android: 0, iphone: 0};
-            entry[row.kind === "app_store" ? "iphone" : "android"] += row.n;
-            taps.set(row.list, entry);
-        } else if (row.kind === "store_unknown") {
-            const entry = taps.get(row.list) ?? {android: 0, iphone: 0};
-            entry.unknown = (entry.unknown ?? 0) + row.n;
-            taps.set(row.list, entry);
-        }
+        const field = FIELD[row.kind];
+        if (!field || (row.section !== "list" && row.section !== "matchup") || (row.period !== "last" && row.period !== "before")) continue;
+        const counts = out[row.section].get(row.page) ?? {last: none(), before: none()};
+        counts[row.period][field] += row.n;
+        out[row.section].set(row.page, counts);
     }
-    return {signups, taps};
+    return out;
 }
 
 export type AppleRow = {units: number | null; views: number | null};
 
-export function appleByList(csv: string, campaigns: Record<string, string>): Map<string, AppleRow> {
+/** App Store Connect's Campaigns export, by campaign name. */
+export function appleByCampaign(csv: string): Map<string, AppleRow> {
     const [header = [], ...rows] = parseCsv(csv);
     const campaign = column(header, /campaign/);
     const units = column(header, /app units|first.time downloads|downloads/);
     const views = column(header, /product page views|taps/);
     if (campaign < 0 || (units < 0 && views < 0)) throw new Error("The App Store Connect file needs a Campaign column and App Units or Product Page Views");
-    const byToken = new Map(Object.entries(campaigns).map(([list, token]) => [token, list]));
-    const out = new Map<string, AppleRow>();
-    for (const row of rows) {
-        const list = byToken.get((row[campaign] ?? "").trim());
-        if (list) out.set(list, {units: number(row[units]), views: number(row[views])});
-    }
-    return out;
+    return new Map(rows.map((row) => [(row[campaign] ?? "").trim(), {units: number(row[units]), views: number(row[views])}]));
 }
 
-export function listReportTable(input: {
-    week: Week;
+export function reportText(input: {
+    windows: Windows;
     lists: readonly string[];
-    signups: Map<string, number>;
-    taps: Map<string, Taps>;
+    counts: Record<Section, Map<string, PageCounts>>;
     apple: Map<string, AppleRow> | null;
+    campaignOf: (section: Section, page: string) => string | null;
 }): string {
-    const unknown = "not known";
-    const early = Array.from(input.taps.values()).reduce((sum, taps) => sum + (taps.unknown ?? 0), 0);
-    const lines = [
-        `# Lists, week of ${input.week.from} (to ${input.week.to}, Asia/Jakarta)`,
-        "",
-        "Taps: people who tapped a store button, our own count (none before the offer's release says which store). Sign-ups: our accounts, Android only, testers left out.",
-        "Apple's columns are Apple's own campaign numbers (a list shows there only from 5 installs by different Apple accounts);",
-        "they are not sign-ups and are not added to ours.",
-        "",
-        "| List | Taps Android | Taps iPhone | Sign-ups Android | Sign-ups iPhone | Apple: page views | Apple: app units |",
-        "|---|--:|--:|--:|--:|--:|--:|"
-    ];
-    const total = {android: 0, iphone: 0, signups: 0};
-    for (const list of input.lists) {
-        const taps = input.taps.get(list) ?? {android: 0, iphone: 0};
-        const apple = input.apple?.get(list);
-        const signups = input.signups.get(list) ?? 0;
+    const {last, before} = input.windows;
+    const lastDay = (period: Period) => iso(Date.parse(`${period.to}T00:00:00Z`) - DAY);
+    const taps = (counts: Counts) => counts.android + counts.iphone;
+    const table = (section: Section, title: string, pages: string[]) => {
+        const rows = pages.map((page) => ({page, counts: input.counts[section].get(page) ?? {last: none(), before: none()}}))
+            .sort((a, b) => taps(b.counts.last) - taps(a.counts.last) || b.counts.last.signups - a.counts.last.signups || taps(b.counts.before) - taps(a.counts.before) || b.counts.before.signups - a.counts.before.signups);
+        const total: PageCounts = {last: none(), before: none()};
+        for (const {counts} of rows) for (const period of ["last", "before"] as const) for (const field of Object.values(FIELD)) total[period][field] += counts[period][field];
+        const cells = ({last: now, before: then}: PageCounts) => (["android", "iphone", "signups"] as const).map((field) => `${now[field]} | ${then[field]}`).join(" | ");
         // Apple lists a campaign only once 5 different Apple accounts have installed through it, so one that is
         // not in its file had fewer than that: never 0.
-        const units = input.apple && !apple ? "fewer than 5" : apple?.units ?? unknown;
-        total.android += taps.android;
-        total.iphone += taps.iphone;
-        total.signups += signups;
-        lines.push(`| ${list} | ${taps.android} | ${taps.iphone} | ${signups} | ${unknown} | ${apple?.views ?? unknown} | ${units} |`);
-    }
-    lines.push(`| **All lists** | ${total.android} | ${total.iphone} | ${total.signups} | ${unknown} | | |`);
-    if (early) {
-        const byList = Array.from(input.taps).filter(([, taps]) => taps.unknown).map(([list, taps]) => `${list} ${taps.unknown}`);
-        lines.push("", `Also ${early} with no store recorded (before the store was kept): ${byList.join(", ")}.`);
-    }
-    return `${lines.join("\n")}\n`;
+        const apple = (page: string) => {
+            if (!input.apple) return "";
+            const row = input.apple.get(input.campaignOf(section, page) ?? "");
+            return ` ${row?.views ?? "not known"} | ${row ? row.units ?? "not known" : "fewer than 5"} |`;
+        };
+        return [
+            `## ${title}`,
+            "",
+            `| Page | Google Play taps | 7 before | App Store taps | 7 before | Android sign-ups | 7 before |${input.apple ? " Apple: page views | Apple: app units |" : ""}`,
+            `|---|--:|--:|--:|--:|--:|--:|${input.apple ? "--:|--:|" : ""}`,
+            ...rows.map(({page, counts}) => `| ${page} | ${cells(counts)} |${apple(page)}`),
+            `| **All** | ${cells(total)} |${input.apple ? " | |" : ""}`,
+            ...(total.last.unknown || total.before.unknown ? ["", `Also taps with no store recorded: ${total.last.unknown} (7 before: ${total.before.unknown}).`] : []),
+            ""
+        ];
+    };
+    const known = new Set<string>(["overview", ...input.lists]);
+    const matchups = Array.from(input.counts.matchup.keys());
+    return `${[
+        `# Lists and matchups, ${last.from} to ${lastDay(last)} (7 before: ${before.from} to ${lastDay(before)}), Asia/Jakarta days`,
+        "",
+        "Taps: people who tapped a store button, counted once per page and store. The All row adds the pages up, so someone who tapped on two pages counts twice.",
+        "Sign-ups: new accounts whose Android install came from that page, testers left out. Sign-ups from an iPhone are not known by page: Apple does not tell us.",
+        "A matchup had no store button of its own before late December 2026, so an earlier 0 there says nothing.",
+        ...(input.apple ? ["Apple's columns are Apple's own campaign numbers for the last 7 days; they are not sign-ups and are not added to ours."] : []),
+        "",
+        ...table("list", "Lists", ["overview", ...input.lists, ...Array.from(input.counts.list.keys()).filter((page) => !known.has(page))]),
+        ...table("matchup", "Matchups", ["overview", ...matchups.filter((page) => page !== "overview")]),
+        "Matchups with no tap and no sign-up in either week are left out."
+    ].join("\n")}\n`;
 }
