@@ -229,6 +229,8 @@ type StreamEvent = {
     persona?: unknown;
     /** The reply is the animal's opening line. */
     greeting?: boolean;
+    /** "crisis": a fixed text, not the animal's. */
+    turn_kind?: string;
     delta?: string;
     done?: boolean;
     follow_up_prompts?: string[];
@@ -748,7 +750,8 @@ export function useAskThread(params: {
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
                     const split = splitStreamedReply(answer);
-                    const offers = offersFor(
+                    // Nothing is offered under a fixed text (an emergency, a closed chat).
+                    const offers = event.turn_kind === "crisis" ? [] : offersFor(
                         event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps,
                         event
                     );
@@ -821,7 +824,7 @@ export function useAskThread(params: {
                 }
 
                 if (whole?.answer?.trim()) {
-                    const offers = offersFor(whole.follow_up_prompts ?? [], whole);
+                    const offers = whole.turn_kind === "crisis" ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
                     settle(whole.answer, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                         decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
                     if (typeof whole.remaining === "number") {

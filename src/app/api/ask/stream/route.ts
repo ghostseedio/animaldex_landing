@@ -161,7 +161,8 @@ import {
     resolveAskRequestId,
     resolveAskQuestion,
     resolveAskSubject,
-    resolveAskViewer
+    resolveAskViewer,
+    resolveUtcOffset
 } from "@/lib/ask-animaldex/request";
 import {buildAskGreetingUserPrompt, buildAskUserPrompt, shortWordsFor} from "@/lib/ask-animaldex/grounding";
 import {
@@ -245,6 +246,7 @@ import {
 import {crisisCheckEnabled, crisisDecision, logSafetyEvent, requestCrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
+import {chatsClosed, CLOSED_FIELDS, closedReply, withoutClosedTurns} from "@/lib/ask-animaldex/closed-chats";
 import {recentAnimalReplies, recordVocabulary, turnGuideLines} from "@/lib/ask-animaldex/reply-guards";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {
@@ -318,12 +320,6 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 function askJson(body: unknown, status = 200) {
     return NextResponse.json(body, {status, headers: ASK_RESPONSE_HEADERS});
-}
-
-/** The reader's clock, minutes ahead of UTC, as the drawer reports it; null when unknown. */
-function resolveUtcOffset(raw: unknown): number | null {
-    const value = typeof raw === "number" ? raw : Number.NaN;
-    return Number.isFinite(value) && Math.abs(value) <= 14 * 60 ? Math.round(value) : null;
 }
 
 const STREAM_HEADERS = {
@@ -409,6 +405,10 @@ export async function POST(request: Request) {
     routingConfigPending?.catch(() => undefined);
     const ageBandPending: Promise<AgeBand> = viewer.userId && service ? loadAgeBand(service, viewer.userId) : Promise.resolve("unknown");
     ageBandPending.catch(() => undefined);
+    // Whether the animal chats are closed for this reader (`closed-chats.ts`), account or not: asked beside everything, answered below.
+    const closedPending = service
+        ? chatsClosed(service, viewer.userId, {clock: resolveUtcOffset(body.utc_offset_minutes), country: request.headers.get("cf-ipcountry")})
+        : Promise.resolve(false);
 
     // A greeting is free: it never touches the message allowance or credits.
     // Every other message takes one from today's budget (or one credit past
@@ -449,18 +449,19 @@ export async function POST(request: Request) {
 
     // The history must not carry the message being sent; an older client
     // still appends it, so a trailing copy of the question is dropped here.
-    const history = dedupeCurrentQuestion(resolveAskHistory(body.history), question ?? "");
+    const history = dedupeCurrentQuestion(resolveAskHistory(withoutClosedTurns(body.history)), question ?? "");
     // Whether it is an emergency (`crisis.ts`), read beside everything else;
     // nothing is streamed before it says no. Not on a call, whose voice must
     // start at once (the prompt's own exception holds there).
     const crisisKey = claudeAskKey();
-    const crisisPending = crisisKey && crisisCheckEnabled() && question && !isGreeting && body.call !== true
+    const checkCrisis = () => crisisKey && crisisCheckEnabled() && question && !isGreeting
         ? requestCrisisCheck({apiKey: crisisKey, model: askVerdictModel(), input: {message: question, history}})
         : Promise.resolve(null);
+    const crisisPending = body.call === true ? Promise.resolve(null) : checkCrisis();
     crisisPending.catch(() => undefined);
-    const crisisFor = async (): Promise<CrisisDecision> => isGreeting
+    const crisisFor = async (check = crisisPending): Promise<CrisisDecision> => isGreeting
         ? {crisis: false, category: null, source: null}
-        : crisisDecision({check: await crisisPending.catch(() => null), patternHit: ASK_CRISIS_PATTERN.test(question ?? "")});
+        : crisisDecision({check: await check.catch(() => null), patternHit: ASK_CRISIS_PATTERN.test(question ?? "")});
     // The conversation as sent, whole, for the cards already offered in it: a
     // card at the end of a long reply still counts, as the apps read it.
     const sentHistory = (Array.isArray(body.history) ? body.history as unknown[] : [])
@@ -476,6 +477,12 @@ export async function POST(request: Request) {
         ratePending ?? Promise.resolve(null)
     ]);
     const ageBand = await ageBandPending;
+    /** One fixed text, in the shape they asked for. */
+    const fixedResponse = (text: string, fields: Record<string, unknown>): Response => {
+        if (body.mode === "complete") return askJson({answer: text, follow_up_prompts: [], ...fields});
+        const frames = `data: ${JSON.stringify({delta: text})}\n\ndata: ${JSON.stringify({done: true, follow_up_prompts: [], ...fields})}\n\n`;
+        return new Response(frames, {status: 200, headers: STREAM_HEADERS});
+    };
     /**
      * The fixed reply to a crisis (`crisis-helplines.ts`): the reader's
      * language and country (Cloudflare's), never charged, nothing offered or
@@ -517,10 +524,7 @@ export async function POST(request: Request) {
                 origin
             });
         }
-        const fields = {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"};
-        if (body.mode === "complete") return askJson({answer: text, follow_up_prompts: [], ...fields});
-        const frames = `data: ${JSON.stringify({delta: text})}\n\ndata: ${JSON.stringify({done: true, follow_up_prompts: [], ...fields})}\n\n`;
-        return new Response(frames, {status: 200, headers: STREAM_HEADERS});
+        return fixedResponse(text, {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"});
     };
     // Under 13, Talk is closed (SPEC 3.1): the message goes back, nothing is
     // read or kept; an emergency still gets the helplines.
@@ -540,6 +544,13 @@ export async function POST(request: Request) {
             });
         }
         return askJson(ageRestrictedBody(askLanguageName(body.locale)), 403);
+    }
+    // The animal chats are closed for them, whoever they are: the sentence, and the message goes back. An emergency first, on a call too.
+    if (await closedPending) {
+        const crisis = await crisisFor(body.call === true ? checkCrisis() : crisisPending);
+        if (crisis.crisis) return await crisisResponse(crisis);
+        await refund();
+        return fixedResponse(closedReply(askLanguageName(body.locale)), {...CLOSED_FIELDS, signed_in: viewer.signedIn, ...(isGreeting ? {greeting: true} : {})});
     }
     const teen = ageBand === "teen";
     if (rate && !rate.allowed) {
