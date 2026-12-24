@@ -384,3 +384,9 @@ test("FRIENDS-TOGETHER: a cooperation moment reads one clause per fact of the en
     assert.equal(own.tier, "own");
     assert.equal(arkMomentCaption(own, ARK_MOMENT_ENGLISH, "en").title, "The Red Deer and its friend the Grey Heron fled together");
 });
+
+test("battle: a filmed fight reads its two animals; without them it is skipped", () => {
+    const row = {moment_id: "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44", kind: "battle", ark_day: 4, species_name: "Lion", facts: {type: "escape", a_name: "Lion", b_name: "Zebra"}};
+    assert.equal(caption(row).title, "The Zebra got away from the Lion");
+    assert.equal(parseArkMoment({...row, facts: {type: "escape", a_name: "Lion"}}), null);
+});
