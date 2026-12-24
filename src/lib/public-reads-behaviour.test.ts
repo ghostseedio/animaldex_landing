@@ -503,3 +503,44 @@ test("the sitemap holds the newest shared posts, every guide and the species pag
     assert.ok(urls.filter((url) => /\/animals\/[a-z0-9-]+$/.test(url)).length > 1500);
     assert.equal(new Set(urls).size, urls.length);
 });
+
+test("the sitemap's posts are the newest there are, however quiet the month, and never the whole feed at once", async () => {
+    const {getDiscoverCapturePostsForSitemap} = require("@/data/discover-timeline") as typeof import("@/data/discover-timeline");
+    const reads = () => asked("discover_feed_v1").map((call) => call.query.get("feed_activity_at"));
+    // A busy month: one read, of that month.
+    db.feed = posts(3000, now - HOUR, 2 * HOUR).reverse();
+    const busy = await getDiscoverCapturePostsForSitemap(300);
+    assert.deepEqual([busy.length, busy[0].postId, busy[299].postId], [300, "capture-c0", "capture-c299"]);
+    assert.equal(busy[0].date, iso(now - HOUR));
+    assert.equal(reads().length, 1);
+    assert.ok(reads().every((from) => from?.startsWith("gte.")), "always from a day on");
+    // A quiet year: further back until there are enough, or there is no more.
+    calls = [];
+    db.feed = posts(60, now - 20 * DAY, 5 * DAY);
+    assert.equal((await getDiscoverCapturePostsForSitemap(50)).length, 50);
+    assert.equal(reads().length, 3);
+});
+
+test("a sitemap refresh that cannot read the posts keeps the last good list; without one it fails, and a build goes on", async () => {
+    type Sitemap = typeof import("@/lib/build-sitemap");
+    const postUrls = async (sitemap: Sitemap) => (await sitemap.buildSitemapEntries()).filter((entry) => entry.url.includes("/p/capture-")).length;
+    db.feed = posts(450, now - HOUR);
+    const server = fresh<Sitemap>("@/lib/build-sitemap");
+    assert.equal(await postUrls(server), 400);
+    db.down.add("discover_feed_v1");
+    assert.equal(await postUrls(server), 400, "the last good list");
+    assert.ok(warnings.some((line) => line.includes("Unable to load discover posts")), "and the log says so");
+    const started = fresh<Sitemap>("@/lib/build-sitemap");
+    await assert.rejects(postUrls(started), "Next keeps the sitemap it serves");
+    process.env.NEXT_PHASE = "phase-production-build";
+    try {
+        assert.equal(await postUrls(started), 0, "a release is not stopped by it");
+    } finally {
+        delete process.env.NEXT_PHASE;
+    }
+    // One slip is not a failure: it is asked again.
+    db.down.clear();
+    let failed = 0;
+    onCall = (call) => void (call.name === "discover_feed_v1" && !failed++ ? db.down.add(call.name) : db.down.clear());
+    assert.equal(await postUrls(fresh<Sitemap>("@/lib/build-sitemap")), 400);
+});

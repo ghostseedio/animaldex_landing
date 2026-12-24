@@ -29,7 +29,8 @@ import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
-import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
+import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
+import {getDiscoverCapturePostsForSitemap, type DiscoverSitemapPost} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
 import {getAllPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
@@ -93,6 +94,25 @@ function getSitemapChallengeEntries() {
     return Array.from(bySlug.values());
 }
 
+let lastSharedPosts: DiscoverSitemapPost[] | null = null;
+
+/**
+ * The newest shared posts. When they cannot be read, a good list is never replaced by an empty one: a running server
+ * uses the last it read, or fails this refresh, and Next then keeps the sitemap it is serving. A build has no earlier
+ * list: it says so and goes on without them, so a database that is down cannot stop a release.
+ */
+async function newestSharedPosts(): Promise<DiscoverSitemapPost[]> {
+    try {
+        lastSharedPosts = await getDiscoverCapturePostsForSitemap(400);
+        return lastSharedPosts;
+    } catch (error) {
+        console.error("Unable to load discover posts for sitemap.", error);
+        if (lastSharedPosts) return lastSharedPosts;
+        if (isSeoSsgRemoteForbidden()) return [];
+        throw error;
+    }
+}
+
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     const [
         managedBlogPosts,
@@ -107,10 +127,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         getManagedPages(),
         getBehaviorLessonIndex(),
         getPrincipleHubIndex(),
-        getDiscoverCapturePostsForSitemap(400).catch((error) => {
-            console.error("Unable to load discover posts for sitemap.", error);
-            return [];
-        }),
+        newestSharedPosts(),
         getSitemapChallengeEntries(),
         // Empty until virtual guides go public; the RPC then lists only public guides.
         getAllPublicWildlifeGuides().catch((error) => {
