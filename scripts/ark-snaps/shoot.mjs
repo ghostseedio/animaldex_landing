@@ -4,7 +4,8 @@
  * owner-held Ark animal, on demand, so in the chat the animal can send its owner "a selfie": where it really is on the
  * shared Ark, at the real hour, asleep or eating or with its young, as the scene has it. No AI image and no paid API: the
  * same headless Ark the moment clips film (`scripts/ark-moment-clips/record.mjs`, its page `clip-entry.ts`), on
- * production's own read of who is aboard (`/api/ark/voyage`, fetched at the start and every 30 minutes).
+ * production's own read of who is aboard (`voyage_public_v2`, else the site's `/api/ark/voyage`; read at the start,
+ * every 30 minutes, and when the asked animal is not in the page's world: it arrived since, `catch-up.mjs`).
  *
  *   node --env-file=<.env with SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY> scripts/ark-snaps/shoot.mjs [options]
  *
@@ -20,6 +21,8 @@
  *   --out <dir>         where stills, timings and the summary go (default ~/AnimalDex-work/ark-snaps/runs/<time>)
  *   --copy-to <dir>     also copy each still there
  *   --keep-tries        also save every angle tried (<animal>-try<n>.jpg) beside the stills
+ *   --leave-out <ids>   (a measurement, with --dry) these animals are not in the first read, as if they arrived after it
+ *   --no-catch-up       (a measurement, with --dry) no fresh read for a missing animal, as before
  *
  * Owner 2026-12-14: on demand only (no scheduled run); one still per animal (ark_snap_record_v1 replaces the row and
  * returns the old file, deleted here). A still is kept only when the animal itself was drawn and clearly seen (never one
@@ -41,6 +44,7 @@ import {build} from "esbuild";
 import {addSound} from "../ark-moment-clips/sound.mjs";
 import {snapScene, voiceClip} from "../ark-moment-clips/voice.mjs";
 import {filmLive} from "./film.mjs";
+import {bringAboard, readWorld, remountDue, worldAnimals} from "./catch-up.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -75,6 +79,9 @@ const HEIGHT = 1350;
 const MAX_BYTES = 300 * 1024;
 const BUCKET = "ark-snaps";
 const SITE = "https://animaldex.app";
+/** SNAP-NEW (measurements, --dry only): a new arrival stood in for, and the old behaviour. */
+const leaveOut = dry ? arg("leave-out", "").split(",").map((s) => s.trim()).filter(Boolean) : [];
+const catchingUp = !(dry && flag("no-catch-up"));
 /** The Ark's read is fetched again (and the page reloaded) this often while watching. */
 const REFRESH_MS = 30 * 60_000;
 
@@ -131,16 +138,32 @@ const site = path.join(root, ".ark-golden", "ark-snaps");
 const data = path.join(out, ".data");
 mkdirSync(site, {recursive: true});
 mkdirSync(data, {recursive: true});
+// SNAP-NEW: the database's own public read first (current the moment an animal lands: computed whenever something it
+// shows has changed), the site's route (cached, up to minutes behind) when that fails.
+const freshWorld = () => readWorld([
+    ["voyage_public_v2", () => rest("rpc/voyage_public_v2", {method: "POST", body: JSON.stringify({p_voyage: "first"}), signal: AbortSignal.timeout(20_000)})],
+    ["/api/ark/voyage", async () => {
+        const response = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-snaps"}, signal: AbortSignal.timeout(30_000)});
+        if (!response.ok) throw new Error(`${response.status}`);
+        return response.json();
+    }],
+]);
+const keepWorld = (world) => writeFileSync(path.join(data, "voyage.json"), JSON.stringify(world));
 async function fetchVoyage() {
-    const response = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-snaps"}});
-    if (!response.ok) throw new Error(`${SITE}/api/ark/voyage ${response.status}`);
-    writeFileSync(path.join(data, "voyage.json"), Buffer.from(await response.arrayBuffer()));
+    keepWorld((await freshWorld()).world);
 }
 await fetchVoyage();
+if (leaveOut.length) {
+    const world = JSON.parse(readFileSync(path.join(data, "voyage.json"), "utf8"));
+    const snapshot = world.snapshot ?? world;
+    snapshot.animals = worldAnimals(world).filter((animal) => !leaveOut.includes(animal.id));
+    keepWorld(world);
+    log(`the first read leaves out ${leaveOut.length} animal(s), as if not yet arrived`);
+}
 
 // The words beside a still (`src/lib/ark-snaps/state.ts`), bundled for node here.
 await build({entryPoints: [path.join(root, "src/lib/ark-snaps/state.ts")], outfile: path.join(site, "state.mjs"), bundle: true, format: "esm", platform: "node", target: ["node20"], logLevel: "warning"});
-const {arkSnapState, arkSnapSight} = await import(pathToFileURL(path.join(site, "state.mjs")).href);
+const {arkSnapState, arkSnapSight, arkSnapPersonState} = await import(pathToFileURL(path.join(site, "state.mjs")).href);
 
 if (!existsSync(path.join(root, "public", "ark", "ark-town-worker.js"))) throw new Error("public/ark has no workers: run `node scripts/build-ark-bundle.mjs` first");
 await build({entryPoints: [path.join(root, "scripts/ark-moment-clips/clip-entry.ts")], outfile: path.join(site, "clips.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(readFileSync(path.join(root, "public/ark/ark-version.txt"), "utf8").trim()), "process.env.ARK_GPU": JSON.stringify("webgl")}, banner: {js: "var process = globalThis.process || {env: {}};"}, loader: {".json": "json"}, logLevel: "warning"});
@@ -301,7 +324,28 @@ async function shootReplay(item, t0) {
     return result;
 }
 
+/** A miss the page could not take: a second page is wanted now, not at the half hour (`remountDue`). */
+let remountWanted = false;
+
+/** SNAP-NEW: the asked animal in the page's world before anything is shot of it (`catch-up.mjs`). */
+async function ensureAboard(page, item) {
+    const id = item.voyage_animal_id;
+    if (!catchingUp) return {state: "aboard", slug: null};
+    const t0 = Date.now();
+    const result = await bringAboard({
+        id,
+        has: (a) => page.evaluate((x) => window.__clips.has(x), a),
+        read: async () => (await freshWorld()).world,
+        keep: keepWorld,
+        update: (world, ids) => page.evaluate(([w, i]) => window.__clips.update(w, i), [world, ids]),
+    });
+    if (result.state !== "aboard") log(`  new since the page's read: ${result.state}${result.why ? ` (${result.why.slice(0, 200)})` : ""} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    if (result.state === "missed") remountWanted = true;
+    return result;
+}
+
 async function shoot(page, item) {
+    const aboard = await ensureAboard(page, item);
     if (item.kind === "clip" && item.event_id) return shootReplay(item, Date.now());
     if (item.kind === "clip") {
         const entry = await filmLive(page, item, filmContext());
@@ -310,6 +354,8 @@ async function shoot(page, item) {
         return entry;
     }
     const id = item.voyage_animal_id;
+    // (SNAP-NEW: a person has no scene entry and no animal model: their own path, never the portrait.)
+    if (await page.evaluate((a) => window.__clips.isPerson(a), id).catch(() => null)) return shootPerson(page, item);
     const name = `${id.slice(0, 8)}${item.at ? `-${new Date(item.at).toISOString().slice(5, 19).replace(/[-:]/g, "")}` : ""}`;
     const t0 = Date.now();
     await page.evaluate((t) => window.__clips.setClock?.(t), item.at ?? null);
@@ -329,13 +375,13 @@ async function shoot(page, item) {
     const kind = item.kind === "pov" ? "pov" : "self";
     if (forceRung === "portrait" && dry) {
         await page.evaluate(() => window.__clips.end());
-        return lastResort(page, item, t0, name, "forced", prepared, [], {skipEarlier: true});
+        return lastResort(page, item, t0, name, "forced", prepared, [], {skipEarlier: true, slug: aboard.slug});
     }
     if (shot.mode !== "animal" || shot.subject !== id) {
         await page.evaluate(() => window.__clips.end());
         const why = `not drawn in the scene (${shot.why})`;
         // SNAP-ROBUST: a promised photo still comes: its last real photo of today, else a portrait (`lastResort`).
-        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared);
+        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared, [], {slug: aboard.slug});
         throw new Error(why);
     }
     log(`  shot: ${shot.zone ?? "-"} on the ${shot.island} island, ${shot.with.length} young in frame; hour ${prepared.hour}, dark ${prepared.dark}`);
@@ -423,7 +469,7 @@ async function shoot(page, item) {
     await page.evaluate(() => window.__clips.end());
     if (!snapped.best) {
         const why = `no angle passed: ${tried.map((t) => `${t.rung}: ${t.why}`).join(" || ")}`.slice(0, 900);
-        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared, tried);
+        if (ladder && kind === "self") return lastResort(page, item, t0, name, why, prepared, tried, {slug: aboard.slug});
         throw new Error(why);
     }
     const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: triesLog[snapped.best.index]?.hidden ?? null};
@@ -439,6 +485,32 @@ async function shoot(page, item) {
     if (shown && shown !== "burrow") delete state.pose_reads;
     const entry = await keepStill({item, kind, name, pick, state, t0, extra: {look_at: kind === "pov" ? seen.lookAt : null, tries: triesLog, world: prepared.world, about, rung: shown ?? (tried.length > 1 ? tried[tried.length - 1].rung : "photo"), shown, ladder: tried}});
     return entry;
+}
+
+/**
+ * SNAP-NEW, a person: the town's own figure of them, where it is now (`person`, `clip-entry.ts`). Not drawn (at work,
+ * away): their last photo of today, else no picture, said plainly. There is no model to stand in and none is made up.
+ */
+async function shootPerson(page, item) {
+    // (No view from their eyes and no film of a person: a view's request is answered with their photo, `take`.)
+    if (item.kind === "pov" || item.kind === "clip") throw new Error(`no ${item.kind} of a person`);
+    const id = item.voyage_animal_id;
+    const t0 = Date.now();
+    const name = id.slice(0, 8);
+    await page.evaluate((t) => window.__clips.setClock?.(t), item.at ?? null);
+    const snapped = await page.evaluate((a) => window.__clips.person(a), id);
+    const hourNow = await page.evaluate(() => window.__clips.hourNow());
+    await page.evaluate(() => window.__clips.end());
+    const tries = (snapped.tries ?? []).map(({image, ...t}) => t);
+    if (keepTries) for (const t of snapped.tries ?? []) writeFileSync(path.join(out, `${name}-person-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
+    log(`  person (${snapped.what ?? "-"}, ${snapped.pose ?? "-"}) tries: ${tries.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} hidden ${t.hidden ?? "-"} light ${t.light}`).join(" | ") || snapped.error}`);
+    if (!snapped.best) {
+        const why = `no photo of this person: ${snapped.error ?? tries.map((t) => t.why.join("/")).join(" | ")}`.slice(0, 300);
+        return lastResort(page, item, t0, name, why, hourNow, [], {portrait: false});
+    }
+    const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: tries[snapped.best.index]?.hidden ?? null};
+    const state = arkSnapPersonState(snapped, hourNow);
+    return keepStill({item, kind: "self", name, pick, state, t0, extra: {tries, rung: "person", shown: null}});
 }
 
 /** A still fitted, and unless dry, uploaded and recorded (it answers every open request for its animal and kind). */
@@ -470,7 +542,7 @@ async function keepStill({item, kind, name, pick, state, t0, extra}) {
  * its requests answered with it), else a portrait of its kind from its own rig at the Ark's landing (`shown: portrait`).
  * Throws only when even the portrait could not be taken.
  */
-async function lastResort(page, item, t0, name, why, prepared, tried = [], {skipEarlier = false} = {}) {
+async function lastResort(page, item, t0, name, why, prepared, tried = [], {skipEarlier = false, slug: freshSlug = null, portrait = true} = {}) {
     const id = item.voyage_animal_id;
     log(`  ${why.slice(0, 240)}: its last photo of today, else a portrait`);
     const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
@@ -484,7 +556,9 @@ async function lastResort(page, item, t0, name, why, prepared, tried = [], {skip
         }
         return entry;
     }
-    const slug = await page.evaluate((a) => window.__clips.slugOf(a), id).catch(() => null);
+    if (!portrait) throw new Error(why);
+    // (SNAP-NEW: one the page could not take still has its model from the fresh read.)
+    const slug = (await page.evaluate((a) => window.__clips.slugOf(a), id).catch(() => null)) ?? freshSlug;
     if (!slug) throw new Error(`${why} | no photo of today, no portrait (its model is not known)`.slice(0, 900));
     const result = await page.evaluate((s) => window.__clips.portrait(s), slug).catch((error) => ({error: String(error).slice(0, 200), tries: []}));
     await page.evaluate(() => window.__clips.end()).catch(() => undefined);
@@ -618,7 +692,8 @@ try {
                 await removeObjects(Array.isArray(gone) ? gone : []);
             }
             const items = await claim().catch((error) => (log(`queue: ${error.message}`), []));
-            if (!refreshing && Date.now() - mountedAt > REFRESH_MS) {
+            if (remountDue({refreshing, wanted: remountWanted, mountedAt, now: Date.now(), every: REFRESH_MS, load: os.loadavg()[0]})) {
+                remountWanted = false;
                 // A fresh read of who is aboard, on a second page in the background.
                 mountedAt = Date.now();
                 const slot = {fresh: null, done: false};

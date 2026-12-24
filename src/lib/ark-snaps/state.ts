@@ -214,3 +214,23 @@ export function arkSnapState(about: ArkSnapAbout, options: {young: number; dark:
         ...(options.sight ? {sight: options.sight} : {})
     };
 }
+
+/** What the town draws a person as (`person`, `clip-entry.ts`): where its figure is now. */
+const PERSON_PLACES: Record<string, string> = {home: "at home in the town", sleep: "at home in the town", bench: "on a bench in the town", walk: "out for a walk", sun: "on the beach by the town", paddle: "on the beach by the town", pavement: "out walking in the town", dogwalk: "out with the dog in the town", car: "in a car in the town", boat: "out on a boat off the town"};
+
+/** The state stored with a person's still: only what their figure was drawn doing, and where. */
+export function arkSnapPersonState(person: {what?: string | null; pose?: string | null}, at: {hour: number; dark: number}): ArkSnapState {
+    const what = person.what ?? "";
+    const activity: ArkSnapActivity = what === "sleep" || person.pose === "lie" ? "asleep" : person.pose === "walk" ? "moving" : what === "bench" ? "resting" : "awake";
+    const indoors = what === "home" || what === "sleep";
+    return {
+        activity,
+        place_words: PERSON_PLACES[what] ?? "the town",
+        near: [],
+        hour: Math.round(at.hour * 10) / 10,
+        island: "town",
+        ...(indoors ? {kept_in: "a home"} : {}),
+        ...(at.dark > 0.5 ? {dark: true} : {}),
+        sight: {light: at.dark > 0.66 ? "night" : at.dark > 0.25 ? "dusk" : "day"}
+    };
+}

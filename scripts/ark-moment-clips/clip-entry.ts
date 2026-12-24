@@ -20,6 +20,8 @@ import {arkBodiesSpan, arkFillScale} from "@/ark-scene/replay/fill";
 import {steadyDistance, steadyScale} from "@/ark-scene/replay/steady-zoom";
 import {arkBody} from "@/ark-scene/stats";
 import {islandHours} from "@/lib/ark-clock";
+import {arkIsHuman} from "@/lib/ark-human";
+import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {daylightAt} from "@/lib/ark-daylight";
 import type {ArkAnimal, ArkCameraView, ArkLocated, ArkSnapshot} from "@/ark-scene/types";
 import {Vector3, type PerspectiveCamera} from "three";
@@ -174,7 +176,8 @@ async function main() {
     const decoded = decodeArkSnapshot((read.snapshot ?? read) as never);
     if (!decoded) throw new Error("the saved read did not decode");
     // Nobody's own: an anonymous viewer's Ark (no "mine" rings), as the public page shows it.
-    const snapshot: ArkSnapshot = {...decoded, animals: decoded.animals.map((animal) => ({...animal, mine: false}))};
+    const anonymous = (read: ArkSnapshot): ArkSnapshot => ({...read, animals: read.animals.map((animal) => ({...animal, mine: false}))});
+    let snapshot = anonymous(decoded);
     const byId = new Map(snapshot.animals.map((animal) => [animal.id, animal]));
     const el = document.getElementById("ark")!;
     const clock = installRecordClock(window);
@@ -524,6 +527,39 @@ async function main() {
         drawn: (id: string) => drawnOf(id),
         /** SNAP-ROBUST: the model it is drawn with (for its portrait). */
         slugOf: (id: string) => byId.get(id)?.model_slug ?? null,
+        /** SNAP-NEW: whether this animal is in the page's world (one that arrived after its read is not). */
+        has: (id: string) => byId.has(id),
+        /**
+         * SNAP-NEW (Ark snaps, `ark-snaps/catch-up.mjs`): a fresh read of who is aboard handed to the page as it is, by the
+         * scene's own `update` (as /ark's refresh does), no remount. The world then runs on until their models are in and
+         * an arrival's entrance has played, so the still is of it standing where it is. (Not until `locate` knows it: a
+         * herd's other members and people never are, until the shot itself brings the one asked forward.)
+         */
+        update: async (read: unknown, ids: string[] = []) => {
+            const next = decodeArkSnapshot(((read as {snapshot?: unknown}).snapshot ?? read) as never);
+            if (!next) throw new Error("the fresh read did not decode");
+            snapshot = anonymous(next);
+            byId.clear();
+            for (const animal of snapshot.animals) byId.set(animal.id, animal);
+            pinArkClock(realNow() / 1000);
+            // (The page's own clock is the recorder's: the real time taken is counted on the world's.)
+            const began = realNow();
+            handle.update(snapshot);
+            const wanted = ids.filter((id) => byId.has(id));
+            const slugs = Array.from(new Set(wanted.map((id) => byId.get(id)!.model_slug).filter((slug): slug is string => Boolean(slug))));
+            if (slugs.length) await handle.preload(slugs);
+            const from = realNow();
+            let frames = 0;
+            // (The entrance plays on world time: that many frames of it, then until each is laid out and the models in.)
+            while (realNow() - from < 30_000) {
+                clock.tick(1000 / FPS);
+                frames += 1;
+                await new Promise((resolve) => setTimeout(resolve, 5));
+                if (frames >= 2 * FPS && !handle.loading()) break;
+            }
+            console.log(`[clips] fresh read taken: ${snapshot.animals.length} animals, ${realNow() - began} ms`);
+            return {animals: snapshot.animals.length};
+        },
         /** SNAP-ROBUST (measurement only): the next shot's world at this time (epoch ms), or null: the page's own. */
         setClock: (at: number | null) => {
             offset = typeof at === "number" && Number.isFinite(at) && at > 0 ? at - Date.now() : pageOffset;
@@ -1143,6 +1179,9 @@ async function main() {
          * portrait, never "now" (`shown: portrait`). Taken like a still (the low angles, every check); the visitor goes.
          */
         portrait: async (slug: string) => {
+            // SNAP-NEW: no portrait without a model: a person's slug ("human") and a placeholder kind are drawn as the
+            // scene's plain white figure, never sent as a picture of anyone.
+            if (slug === "human" || isArkPlaceholderSlug(slug)) return {error: `no model to portray (${slug})`, tries: []};
             handle.follow(null);
             handle.setWatchedCut?.(null);
             if (handle.twoIslands() && handle.island() !== "wild") {
@@ -1180,6 +1219,103 @@ async function main() {
                 handle.follow(null);
                 handle.setVisitor?.(null);
             }
+        },
+        /**
+         * SNAP-NEW, a person (owner 2026-12-24, caught a human and was promised a photo): people are never scene entries
+         * (`locate` knows nothing of them; the town draws them as its own figures, a look by a hash of their id, never a
+         * likeness), so their photo is of that figure where the town has it now: at home, out walking, on the beach. The
+         * scene's own selection flies there; the camera in front of them (indoors, through their room's open front).
+         * `error` when they are not drawn (at work, away): there is no model of them to stand in.
+         */
+        person: async (id: string) => {
+            if (!byId.has(id)) return {error: "not in the page's world", tries: []};
+            type Person = {id: string; what: string; pose: string; x: number; y: number; z: number; yaw: number; face?: number};
+            const find = () => (window as unknown as {__arkDebug?: {people?: () => {out: Person[]}}}).__arkDebug?.people?.().out.find((h) => h.id === id) ?? null;
+            const step = async (frames: number) => {
+                for (let i = 0; i < frames; i++) {
+                    clock.tick(1000 / FPS);
+                    if (i % 5 === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+                }
+            };
+            shot = null;
+            // (The town at this moment, as `prepare` has it: the page's world otherwise stands where its last shot left it.)
+            pinArkClock(realNow() / 1000);
+            handle.setHours(null);
+            handle.follow(null);
+            handle.setWatchedCut?.(null);
+            if (handle.twoIslands() && handle.island() !== "town") {
+                const flown = handle.crossTo("town");
+                let done = false;
+                void flown.then(() => (done = true), () => (done = true));
+                for (let i = 0; i < 400 && !done; i++) await step(1);
+            }
+            handle.select(id, true);
+            const until = realNow() + 20_000;
+            await step(3 * FPS);
+            while (realNow() < until && (!find() || handle.loading())) await step(5);
+            handle.select(null);
+            const first = find();
+            if (!first) return {error: "indoors or away: not drawn in the town now", tries: []};
+            const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
+            const dark = exposure();
+            const lying = first.pose === "lie" || first.pose === "sleep" || first.what === "sleep";
+            // (Lying, the figure is tipped back from its feet: it lies behind `yaw` from the point it is placed at, `along`
+            // metres that way. A sleeper's head is down in the pillow, so the picture is of them in their room, the bed
+            // whole, without the night's lift that burns the bed white; never a close-up.)
+            const spot = (h: Person, along: number, up: number) => ({x: h.x - Math.sin(h.yaw) * along, y: h.y + up, z: h.z - Math.cos(h.yaw) * along});
+            const aim = (h: Person) => (lying ? spot(h, 0.8, 0.6) : spot(h, 0, 0.95));
+            photoApi?.enter();
+            photoApi?.set({stops: lying ? -0.5 : Math.round(dark * 1.6 * 10) / 10, aperture: 0.2, filter: "natural"});
+            const front = first.face ?? first.yaw;
+            const tries: Array<Record<string, unknown>> = [];
+            let best: {score: number; image: string; index: number} | null = null;
+            // (Indoors: from their room's front only. Out of doors: round them, then from higher up.)
+            const turns = first.face !== undefined ? [0, 0.3, -0.3, 0.55, -0.55] : [0.5, -0.5, 0, 1.4, -1.4, Math.PI, 0.5, -0.5];
+            for (let index = 0; index < turns.length; index++) {
+                if (index >= 3 && best && best.score > 3) break;
+                const at = find();
+                if (!at) break;
+                const view: ArkCameraView = {target: aim(at), distance: lying ? (index >= 3 ? 4.4 : 5.4) : index >= 3 ? 3.4 : 4.6, polar: lying ? 1.12 : index >= 6 ? 1.05 : 1.38, azimuth: front + turns[index]};
+                for (let k = 0; k < 14; k++) {
+                    set(view);
+                    handle.setNearCone?.(null);
+                    clock.tick(1000 / FPS);
+                }
+                handle.filmFocus?.(null);
+                const now = find() ?? at;
+                // (Across the body too, as the camera sees it: a sign's post a hand to one side of the middle hid half of them.)
+                const points = lying
+                    ? [1.1, 1.3].map((along) => ({...spot(now, along, 0.35), slack: 0.35}))
+                    : [0.5, 1.0, 1.45].flatMap((h) => [-0.2, 0, 0.2].map((across) => ({x: now.x + Math.cos(view.azimuth) * across, y: now.y + h, z: now.z - Math.sin(view.azimuth) * across, slack: 0.4})));
+                const hidden = handle.drawnHidden ? handle.drawnHidden(points) : null;
+                const cam = debug()?.camera;
+                cam?.updateMatrixWorld();
+                const middleOf = aim(now);
+                const v = cam ? new Vector3(middleOf.x, middleOf.y, middleOf.z).project(cam) : null;
+                const c = canvas()!;
+                const image = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c;
+                const check = pictureCheck(image, null);
+                const why: string[] = [];
+                if (!v || Math.abs(v.x) > 0.6 || Math.abs(v.y) > 0.6 || v.z >= 1) why.push("not in the picture");
+                if (hidden !== null && hidden > 0.25) why.push(`hidden ${hidden.toFixed(2)}`);
+                if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
+                if (check.flat > 0.2) why.push(`flat shapes ${check.flat.toFixed(3)}`);
+                if (check.light < 12) why.push(`dark ${check.light}`);
+                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 3 + Math.min(check.sharp, 60) / 60 - (index >= 3 ? 0.3 : 0);
+                const jpeg = image.toDataURL("image/jpeg", 0.95);
+                tries.push({index, distance: view.distance, hidden, ...check, why, score: Math.round(score * 100) / 100, image: jpeg});
+                if (score > 0 && (!best || score > best.score)) best = {score, image: jpeg, index};
+            }
+            photoApi?.exit();
+            handle.filmFocus?.(null);
+            return {best, tries, what: first.what, pose: first.pose};
+        },
+        /** The hour and the night's darkness at the page's world now (a person's words). */
+        hourNow: () => ({hour: Math.round(islandHours(arkEpochSeconds() * 1000) * 100) / 100, dark: Math.round(exposure() * 100) / 100}),
+        /** SNAP-NEW: whether this one is a person (no animal model: never the portrait rung). */
+        isPerson: (id: string) => {
+            const animal = byId.get(id);
+            return animal ? arkIsHuman(animal) : null;
         },
         /** Of these, the ones the scene draws as young (not yet adult): a parent's still has only its young in it. */
         juvenile: (ids: string[]) => ids.filter((id) => handle.lifeOf?.(id)?.adult === false),
