@@ -51,7 +51,7 @@ import {randomBytes} from "node:crypto";
 import {join, resolve} from "node:path";
 import {Gate} from "./ws";
 import {HttpEngine} from "./engine-client";
-import {PgStore, pgQuery} from "./store-pg";
+import {PgStore, pgQuery, storeSilence, STORE_GIVE_UP_MS} from "./store-pg";
 import {EgressMeter} from "./meter";
 import {CapAlert, capAlertConfig} from "./cap-alert";
 import {readConfig} from "./config";
@@ -73,7 +73,7 @@ import {arkDayAt, weatherAt} from "@/lib/ark-clock";
 import {OrderRecorder, type ReplayEnv} from "@/ark-control/order-recorder";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
-import {townKeptPlace} from "@/ark-control/kept-place";
+import {buildTownSpots, townKeptPlace} from "@/ark-control/kept-place";
 import {decodeAtlas, homeOf as atlasHomeOf, sheetOf} from "@/ark-scene/positions/positions";
 import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
 import positionsAtlasV3 from "@/ark-scene/positions/atlas-v3.json";
@@ -109,7 +109,7 @@ if (config.database) {
     if (caFile && !existsSync(caFile)) fail("ARK_CONTROL_DATABASE_CA names no file");
     const ca = caFile ? readFileSync(caFile, "utf8") : undefined;
     if (config.database.tls && !ca) log("development: store TLS without verifying the pooler's certificate (no ARK_CONTROL_DATABASE_CA)");
-    const client = pgQuery({url: config.database.url, ca, tls: config.database.tls, max: config.database.pool});
+    const client = pgQuery({url: config.database.url, ca, tls: config.database.tls, max: config.database.pool, log});
     pg = new PgStore(client.query, log);
     store = pg;
     closeStore = client.close;
@@ -177,6 +177,7 @@ function loadTerrain(island: IslandId): Terrain {
 
 let engineOk = !http;
 let storeOk = !pg;
+const silentTooLong = storeSilence();
 let engineRelease: string | null = null;
 async function probe(): Promise<void> {
     if (http) {
@@ -184,7 +185,15 @@ async function probe(): Promise<void> {
         engineOk = h.ok;
         if (h.release) engineRelease = h.release;
     }
-    if (pg) storeOk = await pg.ping();
+    if (pg) {
+        storeOk = await pg.ping();
+        // (New connections did not bring it back either, `store-pg.ts`. No session lives past 30 s without the store.)
+        if (silentTooLong(storeOk, Date.now())) {
+            log(`the store has not answered for ${STORE_GIVE_UP_MS / 60_000} minutes: ending with code 1, for Docker to start this server again`);
+            meter.save();
+            process.exit(1);
+        }
+    }
 }
 
 // MARK: Canopy ranges (PC-FEEL item 6: the wild island's tree crossings, `canopy-live.ts`; the same graph as the page's world)
@@ -255,6 +264,13 @@ for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
     rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels, orderTargetAt: orderTargetAt(island), keptPlace: townKeptPlace, ...(orderPollMs ? {orderPollMs} : {})} : {}), ...(gatherings ? {gatherings, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(replays && pg ? {orderRecorder: new OrderRecorder({island, sink: pg, envAt: replayEnv, log})} : {})}));
+}
+
+// Before the port opens: the first order for a kept animal finds the town built.
+if (orders && rooms.has("town")) {
+    const from = performance.now();
+    const spots = buildTownSpots();
+    log(`town built for kept orders: ${spots} spots in ${Math.round(performance.now() - from)} ms`);
 }
 
 const app = new ControlApp({
