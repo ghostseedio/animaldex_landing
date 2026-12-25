@@ -1023,6 +1023,9 @@ test("the sitemap asks for addresses and days, never for the texts and plans", a
     assert.equal(answers.length, 3);
     assert.doesNotMatch(answers.join(), /The whole (text|plan)/);
     assert.equal(limits.length, 3, "and none is waited for without end");
+    // Of the database itself, where the server makes the file every time: Next would hand out the list of the visit before. (The pages'
+    // file is one that Next keeps, and a read past its cache would undo that.)
+    assert.deepEqual(calls.map((call) => call.init.cache ?? call.init.next?.revalidate), ["no-store", 300, "no-store"]);
 });
 
 test("a release's build has no key for what the admin writes: it leaves the blog and the videos to the server, which has them from the first request on", async () => {
@@ -1059,6 +1062,8 @@ test("a section needs its own list and no other: it is the same made alone as wi
         const asks = [...new Set(calls.map((call) => call.name))].filter((name) => section !== "powers" || name === "species_catalog_v1");
         assert.deepEqual(asks, LISTED[section] ? [LISTED[section].list] : [], section);
         if (LISTED[section]) assert.notEqual(dayOf(alone, LISTED[section].path), null, `${section} has its list`);
+        if (section === "powers") assert.ok(alone?.urls.some((url) => url.includes("/qualities/")), "and the qualities, which come from the lessons too");
+        if (section === "powers") assert.ok(alone?.urls.some((url) => url.includes("/qualities/")), "and the qualities, which come from the lessons");
     }
 });
 
@@ -1116,28 +1121,32 @@ test("a section short of its list is never published: a build leaves it to the s
 
 test("a list that cannot be read any more: its section goes on with the last one for up to a day, and asks again every minute", async () => {
     everything();
-    const whole = async (section: string) => dayOf(await sitemapFile(section), LISTED[section].path) !== null;
-    for (const section of LEFT_OUT) assert.ok(await whole(section), section);
-    const {list} = LISTED.blog, start = now;
-    db.down.add(list).add(LISTED.videos.list);
+    const {list, path} = LISTED.blog, whole = async () => dayOf(await sitemapFile("blog"), path) !== null;
+    assert.ok(await whole());
+    const start = now;
+    db.down.add(list);
     calls = [];
     // Asked for every 20 seconds, three minutes long, once in every hour of the day.
     for (let hour = 1; hour < 23; hour++) for (let i = 0; i < 9; i++) {
         now = start + hour * HOUR + (hour + 1) * MINUTE + i * 20_000;
-        assert.ok(await whole("blog"), iso(now));
+        assert.ok(await whole(), iso(now));
     }
     assert.equal(asked(list).length, 22 * 3);
     assert.ok(warnings.some((line) => line.includes("blog goes on with its last list")));
-    // A new post is there as soon as the database is.
-    db.written.push(written("written-in-the-meantime"));
-    db.down.delete(list);
-    now += MINUTE;
-    assert.equal(dayOf(await sitemapFile("blog"), "/blog/written-in-the-meantime"), "2026-12-20");
     // After a day it is an error, which a search engine tries again: not an old list for good.
-    now = start + 25 * HOUR;
-    assert.equal(await sitemapFile("videos"), null);
+    now = start + 24 * HOUR + MINUTE;
+    assert.equal(await sitemapFile("blog"), null);
+    // And what was written in the meantime is there as soon as the database is.
+    db.written.push(written("written-in-the-meantime"));
     db.down.clear();
-    assert.ok(await whole("videos"));
+    assert.equal(dayOf(await sitemapFile("blog"), "/blog/written-in-the-meantime"), "2026-12-20");
+    now += 2 * HOUR;
+    db.down.add(list);
+    assert.ok(await whole());
+    db.written.push(written("written-later"));
+    db.down.clear();
+    now += MINUTE;
+    assert.equal(dayOf(await sitemapFile("blog"), "/blog/written-later"), "2026-12-20", "a minute after a short outage, not an hour");
 });
 
 test("the animal powers: a read that failed is not kept, and one that did not is", async () => {
