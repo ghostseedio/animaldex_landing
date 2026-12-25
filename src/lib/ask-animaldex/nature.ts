@@ -735,11 +735,17 @@ export type AskCaptureMoment = {
     note?: string | null;
 };
 
-function localWhen(iso: string, timezone: string | null | undefined): string | null {
-    const at = new Date(iso);
-    if (Number.isNaN(at.getTime())) return null;
+// By the clock of the place; without one (no location with the photo) by the person's own. With neither only the month: UTC put a photo
+// taken in Jakarta at half past three at night on the evening before.
+function localWhen(iso: string, timezone: string | null | undefined, utcOffsetMinutes?: number | null): string | null {
+    const taken = new Date(iso);
+    if (Number.isNaN(taken.getTime())) return null;
     try {
-        const zone = timezone && timezone.includes("/") ? timezone : "UTC";
+        const known = timezone && timezone.includes("/") ? timezone : null;
+        const own = typeof utcOffsetMinutes === "number" && Number.isFinite(utcOffsetMinutes) ? utcOffsetMinutes : null;
+        if (!known && own === null) return new Intl.DateTimeFormat("en-GB", {month: "short", year: "numeric", timeZone: "UTC"}).format(taken);
+        const zone = known ?? "UTC";
+        const at = known ? taken : new Date(taken.getTime() + (own ?? 0) * 60_000);
         const date = new Intl.DateTimeFormat("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: zone}).format(at);
         const hour = Number(new Intl.DateTimeFormat("en-GB", {hour: "numeric", hourCycle: "h23", timeZone: zone}).format(at));
         return Number.isFinite(hour) ? `${date}, ${dayPart(hour)}` : date;
@@ -750,11 +756,12 @@ function localWhen(iso: string, timezone: string | null | undefined): string | n
 
 // The person's sighting of this animal, for how_you_met. A visitor hears
 // only the kind of place and when, never where: the owner's places stay theirs.
-export function askHowYouMetLine(moment: AskCaptureMoment | null, options: {forVisitor?: boolean} = {}): string | null {
+// `utcOffsetMinutes`: the owner's own clock, never a visitor's.
+export function askHowYouMetLine(moment: AskCaptureMoment | null, options: {forVisitor?: boolean; utcOffsetMinutes?: number | null} = {}): string | null {
     if (!moment) return null;
     const clean = (value: unknown, max: number) =>
         typeof value === "string" && value.trim() ? value.replace(/\s+/g, " ").trim().slice(0, max) : null;
-    const when = moment.captured_at ? localWhen(moment.captured_at, moment.timezone) : null;
+    const when = moment.captured_at ? localWhen(moment.captured_at, moment.timezone, options.forVisitor ? null : options.utcOffsetMinutes) : null;
     const wild = clean(moment.wild, 30);
     const setting = [clean(moment.habitat, 80), wild ? wild.toLowerCase() : null].filter(Boolean).join(" · ") || null;
     const weather = [clean(moment.weather, 40)?.toLowerCase(), typeof moment.temp_c === "number" ? `${Math.round(moment.temp_c)}°C` : null]

@@ -171,6 +171,16 @@ test("how you met: the owner gets the place and weather, a visitor only the kind
     assert.deepEqual(askHowYouMetLine(null), null);
 });
 
+test("a photo without a place is dated by its owner's own clock, and with no clock at all only by its month", () => {
+    const when = (options?: Parameters<typeof askHowYouMetLine>[1], timezone: string | null = null) =>
+        JSON.parse(askHowYouMetLine({captured_at: "2026-12-25T20:39:51Z", timezone, habitat: "indoor wall"}, options)!.split("\n")[0]).when;
+    assert.equal(when({utcOffsetMinutes: 420}), "26 Dec 2026, late night");
+    assert.equal(when({utcOffsetMinutes: 0}), "25 Dec 2026, evening");
+    assert.equal(when(), "Dec 2026");
+    assert.equal(when({utcOffsetMinutes: 420}, "America/New_York"), "25 Dec 2026, afternoon");
+    assert.equal(when({forVisitor: true, utcOffsetMinutes: 420}), "Dec 2026");
+});
+
 test("in a group, the owl eyes the mouse and the mouse is wary of the owl", () => {
     const owl = nature("Barn Owl", tx("Aves", "Strigiformes", "Tytonidae"), {diet_summary: "Mostly voles, mice and shrews."});
     const mouse = nature("House Mouse", tx("Mammalia", "Rodentia", "Muridae"), {predators_summary: "Owls, cats, foxes and snakes."});

@@ -1235,7 +1235,7 @@ export async function POST(request: Request) {
     const rightNow = nature
         ? askRightNowLine({nature, utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes), latitude: card?.latitude ?? null})
         : null;
-    const howYouMet = card ? askHowYouMetLine(card.moment, {forVisitor: isVisit}) : null;
+    const howYouMet = card ? askHowYouMetLine(card.moment, {forVisitor: isVisit, utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes)}) : null;
 
     // The stats and System Dynamics rhythm as conversational dials: how hard
     // it thinks, who steers, how fast it types.
