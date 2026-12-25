@@ -1,4 +1,3 @@
-import type {SpeciesEntry} from "@/data/species";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {CaptureGradeBreakdown} from "@/lib/capture-grade";
 
@@ -25,6 +24,9 @@ export type SpeciesDirectoryImageState = {
     captureId: string | null;
 };
 
+/** What a picture's description needs of a species. */
+type SpeciesImageSubject = {name: string; analysis: {scientificName?: string | null}};
+
 type SpeciesImageAltVariant = "featured" | "thumbnail" | "metadata";
 
 export function getSpeciesImageRoute(slug: string, captureId?: string | null) {
@@ -36,7 +38,7 @@ export function getSpeciesImageRoute(slug: string, captureId?: string | null) {
     return `/api/species-images/${slug}?${searchParams.toString()}`;
 }
 
-export function getSpeciesImageAltText(entry: SpeciesEntry, variant: SpeciesImageAltVariant = "featured") {
+export function getSpeciesImageAltText(entry: SpeciesImageSubject, variant: SpeciesImageAltVariant = "featured") {
     const scientificName = entry.analysis.scientificName ? ` (${entry.analysis.scientificName})` : "";
 
     switch (variant) {

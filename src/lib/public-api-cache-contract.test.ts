@@ -27,8 +27,10 @@ test("anonymous animals directory enriches tiles from cached catalog without coo
     const directory = read("app/api/animals/directory/route.ts");
 
     assert.match(directory, /requestHasSupabaseAuthCookie/);
-    assert.match(directory, /getUnifiedSpeciesEntries/);
-    assert.match(directory, /buildSpeciesDirectoryImageState/);
+    const list = read("data/species-directory-list.ts");
+    assert.match(directory, /readSpeciesDirectoryList/);
+    assert.match(list, /getUnifiedSpeciesEntries/);
+    assert.match(list, /buildSpeciesDirectoryImageState/);
     assert.match(directory, /s-maxage=3600/);
     assert.doesNotMatch(directory, /force-dynamic/);
     assert.doesNotMatch(directory, /cookies\(/);
