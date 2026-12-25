@@ -129,7 +129,7 @@ test("1. the recognizer's connection comes back too, shown as Reconnecting, with
     assert.equal(states.some((state) => state.reconnecting === true && state.heard === "tell me"), true);
     assert.equal(states.some((state) => state.phase === "failed"), false);
     call.end();
-    assert.deepEqual([callCopy("en").reconnecting, callCopy("id").reconnecting], ["Reconnecting…", "Menghubungkan kembali…"]);
+    assert.deepEqual([callCopy("en").reconnecting, callCopy("id").reconnecting], ["Reconnecting…", "Menghubungkan ulang…"]);
     assert.equal(callCopyWith("de", {connecting: "Verbinden…"}).reconnecting, "Verbinden…", "never an English word in another language");
 });
 

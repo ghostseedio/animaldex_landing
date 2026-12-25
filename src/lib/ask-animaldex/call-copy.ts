@@ -110,7 +110,7 @@ const ID: CallCopy = {
     microphone: "Mikrofon",
     muted: "Dibisukan",
     connecting: "Menghubungkan…",
-    reconnecting: "Menghubungkan kembali…",
+    reconnecting: "Menghubungkan ulang…",
     listening: "Mendengarkan",
     tapToSend: "Ketuk untuk mengirim",
     thinking: "{animal} sedang berpikir",
