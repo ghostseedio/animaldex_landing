@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/order-offers.ts (app commit 32a2ea596). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/order-offers.ts (app commit 3d5af5922). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Order offers (lane CHAT-TUNE, 2026-12-19; owner after his Great Egret chat: "are you hungry" with an alligator near got a question back,
 // where a real order he could give would have helped it). The one next chip (animal-next.ts, type `order`) may be a real ORDER, so the
@@ -18,6 +18,7 @@
 import type { AnimalState, PlaceId } from "@/ark-scene/will/types";
 import { ACTS, canDo, isBuiltin } from "@/ark-scene/will/vocab";
 import type { OrderVocabulary } from "@/lib/ask-animaldex/ark-orders/acts";
+import { offeredAt } from "@/lib/ask-animaldex/ark-orders/kept-offers";
 
 export type OrderOffer = { act: string; words: string };
 
@@ -43,10 +44,12 @@ const PLACE_WORDS: ReadonlyArray<readonly [PlaceId, string]> = [
 ];
 
 /// The orders this animal can really be given now, its own acts first. Empty when it can do almost nothing now.
-export function orderOffers(input: { vocabulary: OrderVocabulary; state: AnimalState }): OrderOffer[] {
+/// `home`: where it is kept (house, farm, zoo), none for one living free: some acts make no sense there (kept-offers.ts).
+export function orderOffers(input: { vocabulary: OrderVocabulary; state: AnimalState; home?: string | null }): OrderOffer[] {
   const { vocabulary: v, state } = input;
   const real: AnimalState = { ...state, steered: false };
-  const can = (act: string, place?: PlaceId) => canDo(act, v.profile, real, place) === null;
+  const can = (act: string, place?: PlaceId) =>
+    offeredAt(input.home, v.species.family, place ? `${act}:${place}` : act) && canDo(act, v.profile, real, place) === null;
   const grown = state.stage === "adult" || state.stage === "old";
   const catalogOf = new Map(v.catalog.map((a) => [a.id, a]));
   const out: OrderOffer[] = [];
