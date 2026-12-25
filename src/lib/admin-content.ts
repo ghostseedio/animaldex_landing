@@ -147,17 +147,25 @@ function isBlogPost(value: unknown): value is BlogPost {
         && Boolean(post.featuredImage?.src);
 }
 
+/**
+ * The article at an address: the admin's, or the site's own. Throws when the admin's cannot be read and the site has none
+ * of its own: with an error Next leaves the page up that it has, while "not found" would take its place, and search
+ * engines would be told to forget the article.
+ */
 export async function getManagedBlogPost(slug: string) {
+    const compiled = blogPosts.find((post) => post.slug === slug);
     try {
         const entry = await getContentEntry("blog", slug, "public");
         if (entry?.is_published && isBlogPost(entry.payload)) return normalizeBlogPost(entry.payload);
     } catch (error) {
+        // (A copy of the site without the key, such as the image build, has nothing of the admin's to miss.)
+        if (!compiled && config()) throw error;
         console.warn("[admin-content] Falling back to compiled blog post", {
             slug,
             error: error instanceof Error ? error.message : "Unknown error"
         });
     }
-    return blogPosts.find((post) => post.slug === slug);
+    return compiled;
 }
 
 /** The compiled posts, with the admin's over or beside them. */
@@ -244,7 +252,7 @@ async function readPublished<T>(type: "blog" | "page", fields: string[], cacheMo
         order: "updated_at.desc"
     });
     // Not waited for without end: in the outage of 24 December some reads hung for two minutes, and whoever wants a list has
-    // another to go on with. (A single article has not: cut short, it would be taken for gone, and Next would keep that.)
+    // another to go on with. (A single article or page has not. While it waits, the one that Next has kept stays up.)
     return request(`admin_content_entries?${query}`, {cacheMode, contentType: type, signal: AbortSignal.timeout(READ_TIMEOUT_MS)});
 }
 

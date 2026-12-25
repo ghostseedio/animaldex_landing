@@ -964,7 +964,7 @@ const dayOf = (file: {xml: string} | null, path: string) => new RegExp(`<loc>[^<
 /** A post or page as the admin saves it. */
 const written = (slug: string, extra: Args = {}, payload: Args = {}): Args => ({
     id: uuid(700), content_type: "blog", slug, is_published: true, created_at: iso(now - DAY), updated_at: iso(now - DAY), ...extra,
-    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", readingMinutes: 3, featuredImage: {src: "/a.webp", alt: "a"}, sections: [{heading: "One", paragraphs: ["The whole text."]}], ...payload}
+    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", readingMinutes: 3, featuredImage: {src: "/a.webp", alt: "a"}, sections: [{title: "One", paragraphs: ["The whole text."]}], ...payload}
 });
 const video = (type: string, slug: string, extra: Args = {}): Args => ({
     id: uuid(701), source_type: type, source_slug: slug, source_title: slug, video_path: "a.mp4", poster_path: "a.jpg", plan: {title: "The whole plan."}, published_at: "2026-12-19T10:00:00+00:00", archived_at: null, ...extra
@@ -1252,6 +1252,41 @@ test("an article or page of the admin's is not taken for gone because the databa
     const [article, managed, all] = await Promise.all([getManagedBlogPost("how-wolves-howl"), getManagedPage("our-story"), getManagedBlogPosts()]);
     assert.ok(article && managed && all.some((post) => post.slug === "how-wolves-howl"));
     assert.deepEqual([calls.length, limits.length], [3, 0]);
+});
+
+test("an article is gone only when the database says so: one that cannot be read is an error, which leaves its page up", async () => {
+    type At = {params: {locale: string; slug: string}};
+    const page = require("@/app/[locale]/(composited)/blog/[slug]/page") as {default(at: At): Promise<unknown>; generateMetadata(at: At): Promise<{title?: unknown}>};
+    /** Whose article the page shows, if any, and search engines are told of. */
+    const ask = async (slug: string, locale: string) => {
+        const [shown, told] = await Promise.allSettled([page.default({params: {locale, slug}}), page.generateMetadata({params: {locale, slug}})]);
+        const title = told.status === "fulfilled" ? JSON.stringify(told.value.title ?? null) : "error";
+        if (shown.status === "rejected") return `${(shown.reason as {digest?: string}).digest === "NEXT_NOT_FOUND" ? "gone" : "error"}, ${title}`;
+        return title.includes(`About ${slug}`) ? "the admin's" : /Axolotl/.test(title) ? "the site's own" : `up, ${title}`;
+    };
+    const GONE = "gone, null", ERROR = "error, error";
+    const all = async () => {
+        const [en, id] = await Promise.all(["en", "id"].map((locale) => Promise.all(["only-in-the-admin", "a-draft", "nowhere", "axolotl-symbolism"].map((slug) => ask(slug, locale)))));
+        assert.deepEqual(en, id);
+        return en;
+    };
+    db.written = [written("only-in-the-admin"), written("a-draft", {is_published: false}), written("axolotl-symbolism")];
+    assert.deepEqual(await all(), ["the admin's", GONE, GONE, "the admin's"]);
+    db.down.add("admin_content_entries");
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"]);
+    db.down.clear();
+    onCall = () => new Response("[{\"slug\": \"only-in", {status: 200});
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"], "an answer cut off on its way says nothing either");
+    onCall = () => undefined;
+    db.written = [];
+    assert.deepEqual(await all(), [GONE, GONE, GONE, "the site's own"], "the admin has taken them down");
+    // A copy of the site without the key, such as the image build, has nothing of the admin's to miss.
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    try {
+        assert.deepEqual(await all(), [GONE, GONE, GONE, "the site's own"]);
+    } finally {
+        process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
+    }
 });
 
 test("the guides on the blog's front page have the picture that the admin gave them, or their own", async () => {
