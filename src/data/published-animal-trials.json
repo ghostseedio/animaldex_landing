@@ -3433,14 +3433,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one thing that has to stay in its band",
-          "Nudge it back with many small adjustments",
-          "Never one big correction"
+          "Before the hard part, check yourself",
+          "Thirsty? Hungry? Cold? Tense?",
+          "Put one thing right, then start"
         ],
         "captions": [
-          "Pilih satu hal yang harus tetap dalam rentangnya",
-          "Geser kembali dengan banyak penyesuaian kecil",
-          "Jangan satu koreksi besar"
+          "Sebelum yang berat, cek dulu kondisi Anda",
+          "Haus? Lapar? Kedinginan? Tegang?",
+          "Bereskan satu hal, baru mulai"
         ]
       }
     },
@@ -4356,11 +4356,11 @@
       "slug": "common-grass-blue",
       "species": "Common Grass Blue",
       "title": "A Few Weeks From Egg to Adult",
-      "objective": "This is one of the most widespread and least remarked butterflies across southern Asia and Australia, and the reason is arithmetic. The larvae feed on low-growing legumes that grow in any disturbed grassy ground including lawns and verges, and development from egg to adult takes a few weeks, so in warm parts of the range generations follow continuously. Abundance comes from cycle speed on a common substrate. Its principle is Adaptive Mimicry. The metaphor? A short cycle on a common substrate beats anything remarkable on a rare one.",
+      "objective": "This is one of the most widespread and least remarked butterflies across southern Asia and Australia, and the reason is arithmetic. The larvae feed on low-growing legumes that grow in any disturbed grassy ground including lawns and verges, and development from egg to adult takes a few weeks, so in warm parts of the range generations follow continuously. Abundance comes from cycle speed on a common substrate. Its principle is Waste-Ground Broods. The metaphor? A short cycle on a common substrate beats anything remarkable on a rare one.",
       "instructions": "Run one cycle today on the most common substrate available rather than the best one, and complete it within a short period.",
       "animalRule": "The substrate must be genuinely common during the attempt, and the cycle has to complete within a short period.",
       "userBenefit": "Running a slow cycle on a rare high-quality substrate means very few completions. A fast one on common ground gives you many more in the same time.",
-      "principleName": "Adaptive Mimicry",
+      "principleName": "Waste-Ground Broods",
       "mechanismConnection": "Zizina otis larvae feed on ubiquitous low-growing legumes in disturbed ground with egg-to-adult development in a few weeks, permitting continuous generations.",
       "frequency": "HIGH",
       "difficulty": 4,
@@ -5544,14 +5544,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick material that has resisted your method",
-          "Change the conditions, not the method",
-          "Work it again the same way"
+          "Open a drawer you never look into",
+          "Take out one good thing you forgot",
+          "Clean it and use it today"
         ],
         "captions": [
-          "Pilih bahan yang menolak cara Anda",
-          "Ubah kondisinya, bukan caranya",
-          "Kerjakan lagi dengan cara yang sama"
+          "Buka laci yang tak pernah Anda tengok",
+          "Ambil satu barang bagus yang terlupakan",
+          "Bersihkan dan pakai hari ini"
         ]
       }
     },
@@ -7450,14 +7450,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Break the bulk job into single items",
-          "Decide on each one separately",
-          "Take only the parts worth taking"
+          "Pick one small thing that makes you nervous",
+          "Do it once, all the way",
+          "Compare what you expected with what happened"
         ],
         "captions": [
-          "Pecah tugas massal menjadi satuan kecil",
-          "Putuskan tiap satuan secara terpisah",
-          "Ambil hanya bagian yang layak diambil"
+          "Pilih satu hal kecil yang membuat Anda gugup",
+          "Lakukan sekali, sampai tuntas",
+          "Bandingkan dugaan Anda dengan kenyataannya"
         ]
       }
     },
@@ -8656,14 +8656,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a shelter that already exists",
-          "Build your own small setup inside it",
-          "Use the two together"
+          "Sit down next to someone you love",
+          "Ten minutes, no screen, no plan",
+          "Do it again tomorrow"
         ],
         "captions": [
-          "Pilih tempat berlindung yang sudah ada",
-          "Bangun susunan kecil Anda sendiri di dalamnya",
-          "Gunakan keduanya bersama"
+          "Duduk di samping orang yang Anda sayangi",
+          "Sepuluh menit, tanpa layar, tanpa rencana",
+          "Ulangi lagi besok"
         ]
       }
     },
@@ -9786,11 +9786,11 @@
       "slug": "spotted-sharpnose-puffer",
       "species": "Spotted Sharpnose Puffer",
       "title": "A Poison You Did Not Make",
-      "objective": "Tetrodotoxin is among the most potent toxins known and pufferfish do not make it. It is produced by marine bacteria and reaches the fish through what it eats, accumulating in skin, liver and gonads, and a pufferfish raised on clean feed is non-toxic. The defence is entirely a product of diet. Its principle is Strategic Bluffing Strategy. The metaphor? What you take in becomes what you are known for. Choose the intake accordingly.",
+      "objective": "Tetrodotoxin is among the most potent toxins known and pufferfish do not make it. It is produced by marine bacteria and reaches the fish through what it eats, accumulating in skin, liver and gonads, and a pufferfish raised on clean feed is non-toxic. The defence is entirely a product of diet. Its principle is Honest Warning. The metaphor? What you take in becomes what you are known for. Choose the intake accordingly.",
       "instructions": "Change one input you consume regularly today to something that builds the reputation you actually want: the different feed, the different source, the different reading.",
       "animalRule": "The change must be to a regular input rather than a one-off, and the old input has to be genuinely replaced rather than supplemented.",
       "userBenefit": "What you take in daily becomes what you can do, slowly and invisibly. Changing one regular input is the cheapest lever you have on where you end up.",
-      "principleName": "Strategic Bluffing Strategy",
+      "principleName": "Honest Warning",
       "mechanismConnection": "Canthigaster solandri accumulates tetrodotoxin of bacterial origin through its diet rather than synthesising it, and individuals raised on uncontaminated feed remain non-toxic.",
       "frequency": "MID",
       "difficulty": 2,
@@ -10361,7 +10361,7 @@
       "slug": "pink-spotted-hawkmoth",
       "species": "Pink-spotted Hawkmoth",
       "title": "A Reach Longer Than Your Body",
-      "objective": "Darwin saw a Madagascan orchid with a foot-long nectar spur and predicted a moth with a tongue that long must exist; it was found forty years later. This hawkmoth works the same principle at smaller scale, carrying a proboscis longer than its own body, coiled under the head and uncoiled into flowers with corollas far too deep for a bee or a butterfly. A reach nobody else has means a supply nobody else touches. Its principle is Camouflage Strategy. The metaphor? Build one reach longer than everyone else's and the deep source is yours alone.",
+      "objective": "Darwin saw a Madagascan orchid with a foot-long nectar spur and predicted a moth with a tongue that long must exist; it was found forty years later. This hawkmoth works the same principle at smaller scale, carrying a proboscis longer than its own body, coiled under the head and uncoiled into flowers with corollas far too deep for a bee or a butterfly. A reach nobody else has means a supply nobody else touches. Its principle is Starlit Crossing. The metaphor? Build one reach longer than everyone else's and the deep source is yours alone.",
       "instructions": "Identify one source everybody around you gives up on because it takes too long to get into, and build the specific reach for it today: learn the query, get the credential, make the one contact. Then take something out of it.",
       "animalRule": "The source must be one others genuinely abandon as too hard to reach, and something has to actually be extracted rather than access merely established.",
       "userBenefit": "The sources everyone gives up on stay full precisely because everyone gives up. Building the one reach into a deep source gives you material nobody around you can get.",
@@ -12670,14 +12670,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Open a space inside the material",
-          "Work from inside it, not on top",
-          "Keep exactly one line out"
+          "Find a corner everybody overlooks",
+          "Make it a little better",
+          "Walk away and tell nobody"
         ],
         "captions": [
-          "Buka ruang di dalam bahan itu",
-          "Bekerjalah dari dalam, bukan di atasnya",
-          "Sisakan tepat satu jalur keluar"
+          "Cari sudut yang luput dari perhatian orang",
+          "Buat jadi sedikit lebih baik",
+          "Lalu pergi, tanpa memberi tahu siapa pun"
         ]
       }
     },
@@ -15837,14 +15837,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Check honestly how much threat you face",
-          "Put your effort into show or output to match",
-          "Act on that choice today"
+          "Take something you always do the same way",
+          "Do it in five different ways",
+          "Keep the one that makes you smile"
         ],
         "captions": [
-          "Periksa jujur seberapa besar ancaman Anda",
-          "Alihkan tenaga ke tampilan atau hasil sesuai itu",
-          "Bertindaklah sesuai pilihan itu hari ini"
+          "Pilih hal yang selalu Anda lakukan dengan cara yang sama",
+          "Lakukan dengan lima cara berbeda",
+          "Pertahankan yang membuat Anda tersenyum"
         ]
       }
     },
@@ -16515,14 +16515,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a hat, headband or desk object",
-          "Add light, removable material to it",
-          "Make its outline clearly bigger"
+          "Go for a walk with someone",
+          "Keep a pace you can both talk at",
+          "If they fall behind, slow down"
         ],
         "captions": [
-          "Pilih topi, bando, atau benda meja",
-          "Tambahkan bahan ringan yang bisa dilepas",
-          "Buat siluetnya tampak jelas lebih besar"
+          "Berjalan-jalanlah dengan seseorang",
+          "Jaga tempo agar berdua masih bisa mengobrol",
+          "Kalau dia tertinggal, perlambat langkah"
         ]
       }
     },
@@ -16965,11 +16965,11 @@
       "slug": "evergreen-bagworm-moth",
       "species": "Evergreen Bagworm Moth",
       "title": "Add to the Same Case as You Eat",
-      "objective": "Bagworm larvae spin silk and glue bits of leaf, twig and debris into a portable case carried from early life onward. The caterpillar extends just enough of its body out to reach nearby leaves, then retreats when disturbed, so feeding happens in short careful forays rather than continuous travel, and as it eats it adds more material to the same case. The shelter grows out of the feeding. Its principle is Case-Worn Patience. The metaphor? Add a little to your shelter every time you feed, out of what you are feeding on.",
+      "objective": "Bagworm larvae spin silk and glue bits of leaf, twig and debris into a portable case carried from early life onward. The caterpillar extends just enough of its body out to reach nearby leaves, then retreats when disturbed, so feeding happens in short careful forays rather than continuous travel, and as it eats it adds more material to the same case. The shelter grows out of the feeding. Its principle is Case-worn Patience. The metaphor? Add a little to your shelter every time you feed, out of what you are feeding on.",
       "instructions": "Add something to your own shelter today out of the material you were working with, so the shelter grows from the work itself.",
       "animalRule": "The addition must come from the work material during the attempt, and no separate trip for material may be made.",
       "userBenefit": "Treating shelter as a separate project means it never gets built while you are working. Adding to it from the work material means it builds itself.",
-      "principleName": "Case-Worn Patience",
+      "principleName": "Case-worn Patience",
       "mechanismConnection": "Thyridopteryx ephemeraeformis larvae incrementally incorporate foliage and twig fragments into a silk case during feeding, enlarging the portable shelter as they grow.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -17390,14 +17390,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick the thing people keep touching or moving",
-          "Label it with what happens if they do",
-          "Leave the sign where it is seen before touching"
+          "Name one thing you do not like",
+          "Write one calm sentence for it",
+          "Say it out loud three times"
         ],
         "captions": [
-          "Pilih barang yang sering disentuh atau dipindahkan orang",
-          "Beri label tentang akibatnya jika disentuh",
-          "Pasang tanda di tempat yang terlihat sebelum disentuh"
+          "Sebutkan satu hal yang tidak Anda sukai",
+          "Tulis satu kalimat tenang untuk menanggapinya",
+          "Ucapkan dengan lantang tiga kali"
         ]
       }
     },
@@ -18687,14 +18687,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Show the habit you do in big bursts",
-          "Say it: tiny and daily, or drop it",
-          "Do the first tiny daily one right away"
+          "Spot what could catch someone out",
+          "Tell them early and calmly",
+          "Add what they can do about it"
         ],
         "captions": [
-          "Tunjukkan kebiasaan yang Anda lakukan sekaligus banyak",
-          "Ucapkan: kecil dan harian, atau hentikan",
-          "Lakukan versi kecil pertama sekarang juga"
+          "Cari hal yang bisa membuat seseorang kelabakan",
+          "Beri tahu dia lebih awal, dengan tenang",
+          "Tambahkan apa yang bisa dia lakukan"
         ]
       }
     },
@@ -21536,14 +21536,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Keep your footprint exactly as it is",
-          "Fold the long requirement inward",
-          "Fit it inside what you already have"
+          "Say exactly what you will do",
+          "Name what catches you if it goes wrong",
+          "Now leap"
         ],
         "captions": [
-          "Jaga ruang Anda tetap seperti semula",
-          "Lipat kebutuhan panjang itu ke dalam",
-          "Muatkan ke dalam yang sudah Anda miliki"
+          "Katakan persis apa yang akan Anda lakukan",
+          "Sebutkan jaring pengaman Anda kalau gagal",
+          "Sekarang, lompat"
         ]
       }
     },
@@ -23607,7 +23607,7 @@
       "instructions": "Stand a baking tray in the sink tilted a few degrees under a gently running tap and lay a textured bed along it, such as a strip of rubber non-slip mat or a line of small pebbles, so water flows over it. First adjust the tilt and the flow until one coin wrapped in flat, unshaped foil is clearly swept down the bed, then keep that exact tilt and flow and reshape the same foil and coin into a low diver with folded foil feet that grip the texture, adjusting its front, wings and feet until it holds position against the flow for ten seconds.",
       "animalRule": "One coin only for weight: the shape and angle have to do the rest.",
       "userBenefit": "A hands-on fluid-dynamics puzzle that makes you think like an engineer.",
-      "principleName": "River-Floor Courage",
+      "principleName": "River-floor Courage",
       "mechanismConnection": "White-throated Dipper — Rhythmic • Site-faithful • Forager: Cinclus cinclus walks along stream beds against the current, gripping stones with strong feet and holding a low, angled posture with part-opened wings to keep from being swept away, repeating bouts along the same stretch of stream. This Trial translates that gripping, low-postured hold against the current into shaping a foil diver that stays put on a tray of flowing water.",
       "frequency": "MID",
       "difficulty": 3,
@@ -31385,11 +31385,11 @@
       "slug": "great-white-shark",
       "species": "Great White Shark",
       "title": "Below and Behind",
-      "objective": "A great white's hunting pattern is a consequence of its warm muscle rather than a choice: it patrols steadily below and behind, where a dark back against deep water is hard to resolve from above and the target cannot see what is approaching, and the warm muscle supplies the acceleration when the position is right. Patrol first, position second, speed last. Its principle is Apex Signal. The metaphor? Take the position where you can see them and they cannot see you, and wait there.",
+      "objective": "A great white's hunting pattern is a consequence of its warm muscle rather than a choice: it patrols steadily below and behind, where a dark back against deep water is hard to resolve from above and the target cannot see what is approaching, and the warm muscle supplies the acceleration when the position is right. Patrol first, position second, speed last. Its principle is Unseen Approach. The metaphor? Take the position where you can see them and they cannot see you, and wait there.",
       "instructions": "Take the position today from which you can observe something that cannot observe you, and hold it rather than acting.",
       "animalRule": "The asymmetry of observation must be genuine during the attempt, and the position has to be held without acting.",
       "userBenefit": "Positions where you can both see each other mean every move you make is read. One-way observation means you choose the moment entirely.",
-      "principleName": "Apex Signal",
+      "principleName": "Unseen Approach",
       "mechanismConnection": "Carcharodon carcharias patrols below and behind prey, exploiting dorsal counter-shading against deep water and the prey's blind approach sector before a burst attack.",
       "frequency": "MID",
       "difficulty": 2,
@@ -34985,14 +34985,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the weak spot it would launch with",
-          "Prepare longer until that spot is gone",
-          "Launch it needing no protection"
+          "Pick something you find hard alone",
+          "Ask someone to keep you company",
+          "Then do it yourself"
         ],
         "captions": [
-          "Sebutkan titik lemah yang akan muncul saat dimulai",
-          "Persiapkan lebih lama sampai titik itu hilang",
-          "Mulai tanpa perlu perlindungan"
+          "Pilih hal yang terasa berat jika sendirian",
+          "Minta seseorang menemani Anda",
+          "Lalu tetap Anda yang melakukannya"
         ]
       }
     },
@@ -37213,14 +37213,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Get stuck on one thing",
-          "Break off within a minute",
-          "Look to a person instead of pushing on"
+          "Watch for one small thing they need",
+          "Get it before they ask",
+          "Bring it, then let them get on"
         ],
         "captions": [
-          "Buntu pada satu hal",
-          "Berhenti dalam satu menit",
-          "Cari orang lain, jangan terus memaksa"
+          "Amati satu hal kecil yang dibutuhkan seseorang",
+          "Siapkan sebelum dia meminta",
+          "Berikan, lalu biarkan dia lanjut beraktivitas"
         ]
       }
     },
@@ -40931,14 +40931,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the source that won't open for you",
-          "Build or learn the one thing that opens it",
-          "Take something out of it"
+          "Someone throws a small poke at you",
+          "Do not answer, do not explain",
+          "Let it pass, and go on"
         ],
         "captions": [
-          "Temukan sumber yang tidak mau terbuka",
-          "Buat atau pelajari satu hal pembukanya",
-          "Ambil sesuatu darinya"
+          "Seseorang melempar sindiran kecil kepada Anda",
+          "Jangan membalas, jangan menjelaskan",
+          "Biarkan saja berlalu, lanjutkan hari Anda"
         ]
       }
     },
@@ -45789,11 +45789,11 @@
       "slug": "egyptian-plover",
       "species": "Egyptian Plover",
       "title": "Bury Them Before the Heat Does",
-      "objective": "An Egyptian plover nests on bare sandbar in full sun, and when it leaves or danger appears it buries the eggs in warm sand, fast. The window is narrow in both directions: too long uncovered and they cook or are taken, and the burying has to be complete rather than partial. Everything about the site is exposed, so the response has to be quick. Its principle is Clean Partnership. The metaphor? When you have to leave something exposed, cover it completely and quickly rather than partially.",
+      "objective": "An Egyptian plover nests on bare sandbar in full sun, and when it leaves or danger appears it buries the eggs in warm sand, fast. The window is narrow in both directions: too long uncovered and they cook or are taken, and the burying has to be complete rather than partial. Everything about the site is exposed, so the response has to be quick. Its principle is Water to the Nest. The metaphor? When you have to leave something exposed, cover it completely and quickly rather than partially.",
       "instructions": "Cover one exposed thing completely today in a single quick action before leaving it, with no part left partly covered.",
       "animalRule": "The covering must be complete rather than partial during the attempt, and it has to be finished before you leave rather than returned to.",
       "userBenefit": "Half-covering something before you leave is worse than nothing, because you stop worrying about it. One complete quick cover means you can actually go.",
-      "principleName": "Clean Partnership",
+      "principleName": "Water to the Nest",
       "mechanismConnection": "Pluvianus aegyptius buries its eggs in warm sand when leaving the nest or when disturbed, providing both thermal buffering and concealment on fully exposed sandbars.",
       "frequency": "HIGH",
       "difficulty": 3,
@@ -46770,14 +46770,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Hide five small tools in five separate spots",
-          "Sit and rest for ten minutes",
-          "Collect all five in one pass, straight to each"
+          "Collect five kind things people said",
+          "Put them together in one place",
+          "Keep them for a bad day"
         ],
         "captions": [
-          "Sembunyikan lima alat kecil di lima tempat berbeda",
-          "Duduk dan istirahat selama sepuluh menit",
-          "Kumpulkan kelimanya sekali jalan, langsung ke tiap tempat"
+          "Kumpulkan lima ucapan baik dari orang lain",
+          "Satukan di satu tempat",
+          "Simpan untuk hari yang buruk"
         ]
       }
     },
@@ -47266,14 +47266,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one thing you noticed but kept quiet about",
-          "Message the one person it actually affects",
-          "Name what kind of problem it is"
+          "Spot one thing that is still small",
+          "Write down two things you could do",
+          "Choose one and start it today"
         ],
         "captions": [
-          "Pilih satu hal yang Anda lihat tapi diamkan",
-          "Kirim pesan kepada orang yang benar-benar terdampak",
-          "Sebutkan jenis masalahnya"
+          "Temukan satu masalah selagi masih kecil",
+          "Tulis dua hal yang bisa Anda lakukan",
+          "Pilih satu dan mulai hari ini"
         ]
       }
     },
@@ -48156,14 +48156,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the short window where it is decided",
-          "Put most of today's effort into it",
-          "Let the rest get far less"
+          "Say what you want once, softly",
+          "Then wait, and let it be quiet",
+          "Let the silence work for you"
         ],
         "captions": [
-          "Temukan jendela singkat saat hal itu ditentukan",
-          "Curahkan sebagian besar tenaga hari ini ke sana",
-          "Sisanya cukup sedikit saja"
+          "Katakan sekali apa yang Anda mau, dengan lembut",
+          "Lalu tunggu, dan biarkan hening",
+          "Biarkan keheningan bekerja untuk Anda"
         ]
       }
     },
@@ -49277,14 +49277,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Notice what you keep holding in your hands",
-          "Move it to a pocket, strap or written list",
-          "Use your freed hands"
+          "Rest in the way that works for you",
+          "Fifteen minutes, however it looks",
+          "You do not have to explain it"
         ],
         "captions": [
-          "Perhatikan apa yang terus Anda pegang",
-          "Pindahkan ke saku, tali, atau daftar tertulis",
-          "Manfaatkan tangan Anda yang bebas"
+          "Istirahatlah dengan cara yang cocok untuk Anda",
+          "Lima belas menit, seaneh apa pun kelihatannya",
+          "Anda tidak perlu menjelaskannya"
         ]
       }
     },
@@ -49394,14 +49394,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Show the thing in its usual forgotten spot",
-          "Fix it to the bag you always carry",
-          "Carry it with you from now on"
+          "Take something you only heard about",
+          "Go and check it yourself",
+          "Write down what was different"
         ],
         "captions": [
-          "Tunjukkan barang itu di tempat biasa tertinggal",
-          "Pasang pada tas yang selalu Anda bawa",
-          "Bawa bersama Anda mulai sekarang"
+          "Pilih hal yang Anda tahu hanya dari kata orang",
+          "Buktikan sendiri secara langsung",
+          "Tulis apa yang ternyata berbeda"
         ]
       }
     },
@@ -49561,7 +49561,7 @@
       "instructions": "Seal one raw egg in a zip bag and tuck it inside a snug top against your chest. On a clear floor, walk five slow figure-of-eight laps round two chairs in one room, sitting down on one chair and rising again twice along the way, then take the egg out.",
       "animalRule": "Your hands stay at your sides from tuck-in to take-out: only your own body and top may hold the egg.",
       "userBenefit": "A few slow, careful minutes that sharpen balance and body awareness.",
-      "principleName": "Mouth-Brooded Shelter",
+      "principleName": "Vocal-sac Nursery",
       "mechanismConnection": "Darwin's Frog — Sheltering • Selective • Carried: Rhinoderma darwinii males take the hatching tadpoles into the mouth and keep them inside the enlarged vocal sac, carrying them through ordinary movement on the forest floor until the young emerge as froglets. This Trial translates that fragile brood carried inside the father's own body while he goes about his day into a raw egg carried inside your own top, hands off, through slow laps and sit-downs.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -51564,11 +51564,11 @@
       "slug": "egyptian-plover",
       "species": "Egyptian Plover",
       "title": "Carry the Water to the Nest",
-      "objective": "On an open sandbar in full sun an Egyptian plover cannot shade its chicks for long, so it soaks its belly feathers in the river and walks back to wet them directly. The water is brought to the nest rather than the chicks taken to water, because moving them across open ground is what gets them taken. Its principle is Clean Partnership. The metaphor? Carry the resource to the thing that cannot move, instead of moving the thing.",
+      "objective": "On an open sandbar in full sun an Egyptian plover cannot shade its chicks for long, so it soaks its belly feathers in the river and walks back to wet them directly. The water is brought to the nest rather than the chicks taken to water, because moving them across open ground is what gets them taken. Its principle is Water to the Nest. The metaphor? Carry the resource to the thing that cannot move, instead of moving the thing.",
       "instructions": "Carry what is needed to one thing today that should not be moved, making the trip yourself rather than relocating it.",
       "animalRule": "The thing may not be moved during the attempt, and the resource has to be carried to it in a trip you make.",
       "userBenefit": "Moving something fragile to where the resource is exposes it for the whole journey. Making the trip yourself and bringing the resource keeps it where it was safe.",
-      "principleName": "Clean Partnership",
+      "principleName": "Water to the Nest",
       "mechanismConnection": "Pluvianus aegyptius soaks its ventral feathers in river water and returns to the nest to wet eggs and chicks directly, avoiding any movement of the brood.",
       "frequency": "MID",
       "difficulty": 2,
@@ -65968,14 +65968,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Write down the two or three things your week needs",
-          "Pick one of them",
-          "Do one thing today to secure it"
+          "Pick one dull job",
+          "Add something bright to it",
+          "Do the whole job properly"
         ],
         "captions": [
-          "Tulis dua atau tiga hal yang dibutuhkan minggu Anda",
-          "Pilih salah satunya",
-          "Lakukan satu hal hari ini untuk mengamankannya"
+          "Pilih satu tugas yang membosankan",
+          "Tambahkan sesuatu yang ceria",
+          "Kerjakan semuanya sampai beres"
         ]
       }
     },
@@ -66334,7 +66334,7 @@
       "instructions": "Chill one small bottle of sparkling water in the fridge and leave a second at room temperature or stand it in warm tap water. Stick a strip of tape up the side of each of two identical glasses, pour both at once side by side, and mark each tape with a pen at the highest point its foam reaches.",
       "animalRule": "Both glasses must be poured at the same moment so the only difference is temperature.",
       "userBenefit": "A one-minute kitchen experiment that shows why cold drinks stay fizzy.",
-      "principleName": "Bloodless Cold",
+      "principleName": "Clear-blood Cold",
       "mechanismConnection": "Crocodile Icefish — Cold • Transparent • Steady-flow: Chionodraco hamatus has no red blood cells or haemoglobin and carries oxygen dissolved in its clear plasma, which works only because near-freezing water holds much more dissolved gas and a large heart moves a big blood volume slowly through wide vessels. This Trial translates that dependence on cold water holding more dissolved gas into a side-by-side pour of cold and warm sparkling water.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -66604,14 +66604,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Take one thing you were told today",
-          "Hold it against what you already know",
-          "Act only on the difference"
+          "When are you most awake?",
+          "Pick one message that needs you at your best",
+          "Set it for that hour and write line one"
         ],
         "captions": [
-          "Ambil satu hal yang diberitahukan kepada Anda hari ini",
-          "Bandingkan dengan yang sudah Anda ketahui",
-          "Bertindaklah hanya berdasarkan perbedaannya"
+          "Kapan Anda merasa paling segar?",
+          "Pilih pesan yang butuh Anda dalam kondisi prima",
+          "Jadwalkan di jam itu, tulis kalimat pertamanya"
         ]
       }
     },
@@ -74291,14 +74291,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Keep today's baseline genuinely cheap",
-          "Put all intensity into one short burst",
-          "Then back to cheap, never blending"
+          "Pick one small job nobody asked for",
+          "Choose the minute you will start",
+          "Then do it fast, in one go, and stop"
         ],
         "captions": [
-          "Jaga dasar hari ini tetap murah",
-          "Curahkan semua intensitas dalam satu ledakan singkat",
-          "Lalu kembali murah, jangan dicampur"
+          "Pilih satu tugas kecil yang tak diminta siapa pun",
+          "Tentukan persis pukul berapa Anda mulai",
+          "Lalu kerjakan cepat, sekali jalan, dan berhenti"
         ]
       }
     },
@@ -78515,14 +78515,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a group you are not part of",
-          "Leave it at the entrance or with one person inside",
-          "Make sure it gets in, without you going in"
+          "Something makes you unsure",
+          "Shoulders down, head up, calm voice",
+          "Then walk in without waiting"
         ],
         "captions": [
-          "Pilih kelompok yang bukan bagian Anda",
-          "Taruh di pintu masuk atau titipkan ke satu orang di dalam",
-          "Pastikan sampai ke dalam, tanpa Anda masuk"
+          "Ada yang membuat Anda ragu",
+          "Bahu turun, kepala tegak, suara tenang",
+          "Lalu masuk tanpa menunggu"
         ]
       }
     },
@@ -82054,14 +82054,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Survey what this place actually contains",
-          "Drop the old target",
-          "Aim your learning habit at what's here"
+          "Pick a place you know well",
+          "Ask what you are allowed to do there",
+          "Try one thing you have never tried"
         ],
         "captions": [
-          "Amati isi tempat ini sebenarnya",
-          "Tinggalkan target lama",
-          "Arahkan kebiasaan belajar Anda ke yang ada di sini"
+          "Pilih tempat yang Anda kenal baik",
+          "Tanyakan apa saja yang boleh dilakukan di sana",
+          "Coba satu hal yang belum pernah Anda coba"
         ]
       }
     },
@@ -83112,14 +83112,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one solid structure you use",
-          "Swap in a divided version that works as well",
-          "Fold it away when you are not using it"
+          "Name one unusual thing about you",
+          "Find someone who could use it",
+          "Offer it, then do it"
         ],
         "captions": [
-          "Pilih satu struktur padat yang Anda pakai",
-          "Ganti dengan versi terbagi yang sama baiknya",
-          "Lipat simpan saat tidak dipakai"
+          "Sebutkan satu keunikan Anda",
+          "Cari orang yang membutuhkannya",
+          "Tawarkan, lalu lakukan"
         ]
       }
     },
@@ -85696,14 +85696,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Lay a hose in an S and push a sock past both bends",
-          "Try a straight spoon first",
-          "Bend a hanger to the curve and draw it out"
+          "Pick one thing you could do well",
+          "Practice it for ten minutes",
+          "Keep it ready for the right moment"
         ],
         "captions": [
-          "Letakkan selang berbentuk S dan dorong kaus kaki melewati kedua tikungan",
-          "Coba sendok lurus dulu",
-          "Bengkokkan gantungan mengikuti lengkungan dan tarik keluar"
+          "Pilih satu keahlian kecil yang bisa Anda tampilkan",
+          "Latih selama sepuluh menit",
+          "Simpan untuk dipakai di saat yang tepat"
         ]
       }
     },
@@ -85835,7 +85835,7 @@
       "slug": "slant-faced-grasshopper",
       "species": "Tobacco Grasshopper",
       "title": "Draw the Head Into a Cone",
-      "objective": "An insect resting on a grass blade has the wrong shape. The head is a blunt block at right angles to the body, which reads as an animal however well the colour matches. In the slant-faced grasshoppers the head is drawn out into a cone with the face sloping back, so head and body form one continuous line along the blade. The outline, not the colour, was the problem. Its principle is Starlit Crossing. The metaphor? One part sticking out at the wrong angle gives the whole thing away. Line it up.",
+      "objective": "An insect resting on a grass blade has the wrong shape. The head is a blunt block at right angles to the body, which reads as an animal however well the colour matches. In the slant-faced grasshoppers the head is drawn out into a cone with the face sloping back, so head and body form one continuous line along the blade. The outline, not the colour, was the problem. Its principle is Camouflage Strategy. The metaphor? One part sticking out at the wrong angle gives the whole thing away. Line it up.",
       "instructions": "Find the one element of something of yours that sits at the wrong angle to everything else, the odd heading, the inconsistent name, the one different format, and bring it into line today.",
       "animalRule": "Only the misaligned element may change and everything else must stay as it is, with the alignment completed during the attempt.",
       "userBenefit": "One element at the wrong angle makes your whole thing look careless however good the rest is. Bringing just that into line takes minutes and changes how all of it reads.",
@@ -87009,11 +87009,11 @@
       "slug": "buffy-fish-owl",
       "species": "Buffy Fish Owl",
       "title": "Drop the Stealth You Do Not Need",
-      "objective": "Most owls pay for silence with comb-like feather serrations that break up the airflow. Fish owls have largely given those up, because a fish under the surface cannot hear an approaching bird anyway. What they carry instead is bare legs and rough spiculed toes that hold a slippery fish. Dropping the useless advantage is what paid for the useful one. Its principle is Waterside Listening. The metaphor? Stop paying for an edge that does nothing here. Drop it.",
+      "objective": "Most owls pay for silence with comb-like feather serrations that break up the airflow. Fish owls have largely given those up, because a fish under the surface cannot hear an approaching bird anyway. What they carry instead is bare legs and rough spiculed toes that hold a slippery fish. Dropping the useless advantage is what paid for the useful one. Its principle is Waterside Watch. The metaphor? Stop paying for an edge that does nothing here. Drop it.",
       "instructions": "Name one precaution you take that buys you nothing in this particular situation: the extra check nobody reads, the quiet mode nobody needs, the tidy-up before a job that makes mess. Drop it, then do the task without it.",
       "animalRule": "The precaution must be named out loud and genuinely dropped not just skipped quietly, and the task must be completed without it in the same take.",
       "userBenefit": "You keep paying for a habit that was useful somewhere else. Naming the one that buys nothing here and dropping it frees up the effort for the thing that actually decides the outcome.",
-      "principleName": "Waterside Listening",
+      "principleName": "Waterside Watch",
       "mechanismConnection": "Ketupa ketupu has largely lost the flight-feather serrations that silence other owls and has a reduced facial disc, because submerged fish cannot hear an approaching bird; instead it carries bare unfeathered legs and spicule-covered toe undersides that grip slippery prey snatched from the surface.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -94264,11 +94264,11 @@
       "slug": "european-sturgeon",
       "species": "European Sturgeon",
       "title": "Everything Left in One River",
-      "objective": "The European Sturgeon once ran up the Rhine, the Elbe, the Po, the Guadalquivir and rivers across the Baltic, supporting fisheries in all of them. By the end of the twentieth century it was gone from every one but a single catchment. Damming cut it from spawning gravels and the range collapsed to one place. Its principle is Ancient Resilience Pattern. The metaphor? Being widespread once is no protection. What matters is how many places you are in now.",
+      "objective": "The European Sturgeon once ran up the Rhine, the Elbe, the Po, the Guadalquivir and rivers across the Baltic, supporting fisheries in all of them. By the end of the twentieth century it was gone from every one but a single catchment. Damming cut it from spawning gravels and the range collapsed to one place. Its principle is One River Left. The metaphor? Being widespread once is no protection. What matters is how many places you are in now.",
       "instructions": "Count how many genuinely independent places your income, your work or your social life actually rests on right now. If the real answer is one, start a second today with one concrete step.",
       "animalRule": "The count must be of genuinely independent sources rather than variations of one, and if it comes to one a concrete first step toward a second has to be taken during the attempt.",
       "userBenefit": "Having once been in many places tells you nothing about today, and a single remaining source feels stable right up until it is cut. Counting honestly takes ten minutes and usually surprises you.",
-      "principleName": "Ancient Resilience Pattern",
+      "principleName": "One River Left",
       "mechanismConnection": "Acipenser sturio formerly spawned across most major European river systems and is now reduced to a single reproducing population, after dams severed access to spawning gravels and dredging destroyed the substrate.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -94495,14 +94495,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the one event that would hit most of it",
-          "Do one concrete thing to survive it",
-          "Put that protection in place today"
+          "Take something you love but hide",
+          "Bring it to people who love it too",
+          "Ten minutes, no making yourself small"
         ],
         "captions": [
-          "Sebutkan satu kejadian yang menghantam sebagian besarnya",
-          "Lakukan satu hal nyata agar bisa bertahan",
-          "Pasang perlindungan itu hari ini"
+          "Pilih hal yang Anda sukai tetapi Anda sembunyikan",
+          "Bawa ke orang yang juga menyukainya",
+          "Sepuluh menit, tanpa rasa minder"
         ]
       }
     },
@@ -95058,12 +95058,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the hours your judgement is weakest",
-          "Get somewhere safe before they begin"
+          "Say what you are about to do",
+          "Ask: did I miss anything?",
+          "Then decide for yourself"
         ],
         "captions": [
-          "Tentukan jam ketika penilaian Anda paling lemah",
-          "Pergi ke tempat aman sebelum jam itu mulai"
+          "Ceritakan apa yang akan Anda lakukan",
+          "Tanyakan: ada yang terlewat?",
+          "Lalu putuskan sendiri"
         ]
       }
     },
@@ -95649,14 +95651,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "When the situation breaks, leave straight away",
-          "Change direction at least twice, unplanned",
-          "Settle only after that"
+          "Take an idea you told nobody about",
+          "Find out one real thing about it",
+          "Write it down, decide nothing yet"
         ],
         "captions": [
-          "Saat situasi runtuh, segera pergi",
-          "Ubah arah minimal dua kali, tanpa rencana",
-          "Baru menetap setelah itu"
+          "Ambil ide yang belum Anda ceritakan ke siapa pun",
+          "Cari tahu satu fakta tentangnya",
+          "Catat, jangan putuskan apa pun dulu"
         ]
       }
     },
@@ -98247,14 +98249,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Leave your own output aside today",
-          "Fix and tend the team, tool or process instead",
-          "Keep at the upkeep, not the output"
+          "Pick one small thing that does you good",
+          "Do it now",
+          "Same time for the next six days"
         ],
         "captions": [
-          "Kesampingkan hasil kerja Anda sendiri hari ini",
-          "Perbaiki dan rawat tim, alat, atau proses",
-          "Fokus pada perawatan, bukan hasil"
+          "Pilih satu hal kecil yang baik untuk Anda",
+          "Lakukan sekarang juga",
+          "Jam yang sama untuk enam hari ke depan"
         ]
       }
     },
@@ -99323,14 +99325,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the physical thing nudging you all day",
-          "Change that one input properly",
-          "Get straight back to work"
+          "Something buzzes or calls for you",
+          "Do not move for ten seconds",
+          "Go at once, or stay where you are"
         ],
         "captions": [
-          "Sebutkan hal fisik yang mengusik Anda seharian",
-          "Ubah satu masukan itu dengan benar",
-          "Langsung kembali bekerja"
+          "Ada yang bergetar atau memanggil Anda",
+          "Jangan bergerak selama sepuluh detik",
+          "Langsung pergi, atau tetap di tempat"
         ]
       }
     },
@@ -99580,14 +99582,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "State how much efficiency per unit you lose",
-          "State how much more throughput you gain",
-          "Then choose the trade on purpose"
+          "Agree on a word for go and for stop",
+          "Move at the slower one's pace",
+          "Finish the job together"
         ],
         "captions": [
-          "Sebutkan efisiensi per unit yang hilang",
-          "Sebutkan tambahan hasil keseluruhan yang didapat",
-          "Lalu pilih pertukaran itu dengan sengaja"
+          "Sepakati kata untuk mulai dan untuk berhenti",
+          "Ikuti tempo orang yang lebih lambat",
+          "Selesaikan pekerjaan itu bersama"
         ]
       }
     },
@@ -100878,14 +100880,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Test whether everyone knows the others' names",
-          "Find where someone can't",
-          "Introduce them to fix it"
+          "Pick one problem you carry alone",
+          "Tell one person you trust",
+          "Ask them one clear question"
         ],
         "captions": [
-          "Uji apakah semua orang tahu nama yang lain",
-          "Cari siapa yang belum tahu",
-          "Perkenalkan mereka untuk memperbaikinya"
+          "Pilih satu masalah yang Anda pikul sendiri",
+          "Ceritakan kepada orang yang Anda percayai",
+          "Ajukan satu pertanyaan yang jelas"
         ]
       }
     },
@@ -103466,11 +103468,11 @@
       "slug": "reticulated-python",
       "species": "Reticulated Python",
       "title": "Find the Warm One in the Dark",
-      "objective": "Rows of pits along a Reticulated Python's lips each respond to heat arriving from one narrow direction, and the brain assembles those readings into a thermal picture. In a forest at night where nothing is visible, a warm body is unmistakable. The animal is not seeing better, it is seeing a channel where the signal is loud. Its principle is Radiant Difference. The metaphor? When the obvious channel is noise, switch to the one where your target glows.",
+      "objective": "Rows of pits along a Reticulated Python's lips each respond to heat arriving from one narrow direction, and the brain assembles those readings into a thermal picture. In a forest at night where nothing is visible, a warm body is unmistakable. The animal is not seeing better, it is seeing a channel where the signal is loud. Its principle is Hidden Strength. The metaphor? When the obvious channel is noise, switch to the one where your target glows.",
       "instructions": "Pick a question you cannot answer from the obvious source and get it from the channel where the answer is loud instead: ask the person who was in the room rather than reading the notes, check the bank rather than the spreadsheet, look at usage rather than opinions.",
       "animalRule": "You must abandon the obvious source entirely for this attempt and get the answer from a different channel, and the answer has to be actually obtained rather than just a plan to obtain it.",
       "userBenefit": "You keep going back to the source that has never answered this question. Switching to the channel where the signal is strong usually answers it in minutes, and you stop rereading the same unhelpful thing.",
-      "principleName": "Radiant Difference",
+      "principleName": "Hidden Strength",
       "mechanismConnection": "Malayopython reticulatus integrates directional infrared input from labial pit membranes into a thermal map, allowing it to detect endothermic prey in complete darkness where visual contrast is absent.",
       "frequency": "HIGH",
       "difficulty": 3,
@@ -110040,14 +110042,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Shake up the stuck question instead of studying it",
-          "Then stop completely for thirty seconds",
-          "Notice what came up"
+          "Something gives you mixed signals",
+          "Check two facts in two places",
+          "Only then decide"
         ],
         "captions": [
-          "Guncang pertanyaan yang buntu, jangan dipelajari",
-          "Lalu berhenti total selama tiga puluh detik",
-          "Perhatikan apa yang muncul"
+          "Ada yang memberi Anda sinyal membingungkan",
+          "Cek dua fakta dari dua sumber",
+          "Baru setelah itu putuskan"
         ]
       }
     },
@@ -110827,14 +110829,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Skip looking for the right tool",
-          "Work the same exact point again and again",
-          "Keep at it until it gives"
+          "Sit still for one full minute",
+          "Wait until one thing is clear",
+          "Then go straight to it"
         ],
         "captions": [
-          "Jangan cari alat yang tepat",
-          "Kerjakan titik yang sama berulang kali",
-          "Teruskan sampai menyerah"
+          "Duduk diam satu menit penuh",
+          "Tunggu sampai satu hal menjadi jelas",
+          "Lalu langsung kerjakan hal itu"
         ]
       }
     },
@@ -111202,14 +111204,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a format you have copied",
-          "Match its cadence, prep and follow-through",
-          "Do it that way, not just look that way"
+          "Pick one choice you are stuck on",
+          "Live with each one for ten minutes",
+          "Note how each felt, decide later"
         ],
         "captions": [
-          "Pilih format yang pernah Anda tiru",
-          "Samai ritme, persiapan, dan tindak lanjutnya",
-          "Lakukan begitu, bukan sekadar tampak begitu"
+          "Ambil satu pilihan yang membuat Anda bimbang",
+          "Rasakan tiap pilihan selama sepuluh menit",
+          "Catat bagaimana rasanya, putuskan nanti"
         ]
       }
     },
@@ -117598,14 +117600,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Gather three hollow things that already have holes",
-          "Pick the one that fits the egg but not the big ball",
-          "Line it, then drop the egg in with tongs"
+          "Pick one thing you want to do better",
+          "Watch someone good for ten minutes",
+          "Then copy one thing you saw"
         ],
         "captions": [
-          "Kumpulkan tiga benda berongga yang sudah berlubang",
-          "Pilih yang muat untuk telur tetapi tidak untuk bola besar",
-          "Lapisi, lalu masukkan telur dengan penjepit"
+          "Pilih satu hal yang ingin Anda tingkatkan",
+          "Amati orang yang mahir selama sepuluh menit",
+          "Lalu tiru satu hal yang Anda lihat"
         ]
       }
     },
@@ -118189,14 +118191,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Wipe condensation from a cold glass into a cup",
-          "Collect fallen dry scraps into one pouch",
-          "Work ten minutes with only those finds"
+          "Find one thing that slips away daily",
+          "Close that one leak today",
+          "Know what you save by it"
         ],
         "captions": [
-          "Usap embun dari gelas dingin ke dalam cangkir",
-          "Kumpulkan serpihan kering ke dalam satu kantong",
-          "Bekerjalah 10 menit hanya dengan hasil itu"
+          "Cari satu hal yang terbuang setiap hari",
+          "Tutup satu kebocoran itu hari ini",
+          "Lihat berapa yang Anda hemat"
         ]
       }
     },
@@ -119777,11 +119779,11 @@
       "slug": "buffy-fish-owl",
       "species": "Buffy Fish Owl",
       "title": "Gave Up the Silent Wing",
-      "objective": "Most owls are built around arriving unheard, with comb-like serrations on the flight feathers breaking up the airflow that would announce them. Fish owls have largely given those up, because a fish beneath the surface cannot hear an approaching bird at all, and the facial disc that focuses sound in other owls is correspondingly reduced. What the bird has instead is fitted to water. Its principle is Waterside Listening. The metaphor? Drop the family's signature capability when your target cannot detect it anyway.",
+      "objective": "Most owls are built around arriving unheard, with comb-like serrations on the flight feathers breaking up the airflow that would announce them. Fish owls have largely given those up, because a fish beneath the surface cannot hear an approaching bird at all, and the facial disc that focuses sound in other owls is correspondingly reduced. What the bird has instead is fitted to water. Its principle is Waterside Watch. The metaphor? Drop the family's signature capability when your target cannot detect it anyway.",
       "instructions": "Drop one capability today that your target genuinely cannot detect, after confirming it cannot, and spend the saving elsewhere.",
       "animalRule": "The target's inability to detect it must be confirmed during the attempt, and the saving has to be spent elsewhere.",
       "userBenefit": "Paying for a capability your target cannot detect is pure waste every single time. Confirming it first frees the budget for something that matters.",
-      "principleName": "Waterside Listening",
+      "principleName": "Waterside Watch",
       "mechanismConnection": "Ketupa ketupu has largely lost the flight feather serrations and reduced the facial ruff of other owls, since submerged fish cannot detect airborne approach sound.",
       "frequency": "HIGH",
       "difficulty": 4,
@@ -123069,14 +123071,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Stay put instead of travelling",
-          "Go deeper into the position you hold",
-          "Name the months the surface stays impossible"
+          "When it heats up, step away",
+          "Do something slow for twenty minutes",
+          "Go back with a clear head"
         ],
         "captions": [
-          "Tetaplah di tempat, jangan berpindah",
-          "Perdalam posisi yang Anda pegang",
-          "Sebutkan bulan-bulan saat permukaan mustahil dilalui"
+          "Saat suasana memanas, menjauhlah dulu",
+          "Lakukan sesuatu dengan pelan selama dua puluh menit",
+          "Kembali dengan kepala dingin"
         ]
       }
     },
@@ -126004,14 +126006,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Confirm the window is really open",
-          "Then start the all-out push",
-          "Never start it early"
+          "Stand at your full height",
+          "Breathe slowly for one minute",
+          "Walk up in that posture and say hello"
         ],
         "captions": [
-          "Pastikan jendela waktunya benar-benar terbuka",
-          "Lalu mulai dorongan habis-habisan",
-          "Jangan pernah memulainya terlalu awal"
+          "Berdiri setegak mungkin",
+          "Bernapas perlahan selama satu menit",
+          "Hampiri seseorang dengan postur itu, lalu sapa"
         ]
       }
     },
@@ -127004,14 +127006,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick something impressive you carry past its season",
-          "Decide: use it fully today or shed it",
-          "Set it down on purpose and stop carrying it"
+          "Pick something you usually play down",
+          "Show all of it to one person",
+          "No \"it is not that good\""
         ],
         "captions": [
-          "Pilih hal mengesankan yang terlalu lama Anda bawa",
-          "Putuskan: pakai sepenuhnya hari ini atau lepaskan",
-          "Letakkan dengan sengaja dan berhenti membawanya"
+          "Pilih satu kelebihan yang biasa Anda sepelekan",
+          "Tunjukkan seutuhnya kepada satu orang",
+          "Jangan bilang \"ah, biasa saja\""
         ]
       }
     },
@@ -137768,14 +137770,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Stay clear of the situation",
-          "Test it at arm's length with something expendable",
-          "Commit nothing until you know"
+          "Set each foot down without a sound",
+          "Feel the ground before you step",
+          "Spot one thing you would have missed"
         ],
         "captions": [
-          "Jauhi situasi itu",
-          "Uji dari jauh dengan sesuatu yang rela dikorbankan",
-          "Jangan berkomitmen sebelum Anda tahu"
+          "Pijakkan kaki tanpa suara sedikit pun",
+          "Rasakan dulu tanahnya sebelum menapak",
+          "Temukan satu hal yang biasanya terlewat"
         ]
       }
     },
@@ -138994,14 +138996,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find every prop holding it up",
-          "Remove all but one solid anchor",
-          "Check it holds on that one alone"
+          "Pick one small loop, like two pages",
+          "Do a loop, stop, make a mark",
+          "After six loops, look how far you got"
         ],
         "captions": [
-          "Temukan setiap penopang yang menahannya",
-          "Lepas semua kecuali satu penopang kokoh",
-          "Periksa apakah tetap bertahan dengan satu itu saja"
+          "Pilih satu putaran kecil, misalnya dua halaman",
+          "Satu putaran, berhenti, beri tanda",
+          "Setelah enam putaran, lihat sudah sejauh mana"
         ]
       }
     },
@@ -139875,14 +139877,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Drop a key ring into a tall vase; start ninety seconds",
-          "Fetch one tool from where it's kept; bend it",
-          "Hook the ring out with it"
+          "Collect small things that help you",
+          "Pack them all in one box",
+          "Keep it in reach for a hard day"
         ],
         "captions": [
-          "Jatuhkan gantungan kunci ke vas tinggi; mulai sembilan puluh detik",
-          "Ambil satu alat dari tempat biasanya; bengkokkan",
-          "Kaitkan gantungan kunci keluar dengannya"
+          "Kumpulkan benda kecil yang membantu Anda",
+          "Kemas semuanya dalam satu kotak",
+          "Taruh di dekat Anda untuk hari yang berat"
         ]
       }
     },
@@ -144195,14 +144197,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Wire one alarm to a real event",
-          "Remove any manual way to set it off",
-          "Let only the real thing trigger it"
+          "Agree on one word for real need",
+          "Decide what everyone does",
+          "When someone says it, everyone comes"
         ],
         "captions": [
-          "Hubungkan satu alarm ke kejadian nyata",
-          "Hapus semua cara manual untuk membunyikannya",
-          "Biarkan hanya kejadian nyata yang memicunya"
+          "Sepakati satu kata untuk keadaan darurat",
+          "Tentukan apa yang harus dilakukan setiap orang",
+          "Saat kata itu diucapkan, semua datang"
         ]
       }
     },
@@ -148297,14 +148299,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Count out loud what's crowding one space",
-          "Remove enough that none are touching",
-          "Show the spaced-out result"
+          "Choose one place and one thing to do",
+          "Give every urge to move a tick, and stay",
+          "Get up only when the time is over"
         ],
         "captions": [
-          "Hitung dengan lantang apa yang memadati satu ruang",
-          "Singkirkan cukup banyak agar tidak ada yang bersentuhan",
-          "Tunjukkan hasil yang sudah longgar"
+          "Pilih satu tempat dan satu kegiatan",
+          "Tiap ingin beranjak, beri centang, lalu tetap di situ",
+          "Berdiri hanya setelah waktunya habis"
         ]
       }
     },
@@ -148992,14 +148994,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Show the risky thing as it's kept, assembled",
-          "Store the two harmless halves apart",
-          "Combine them only at the moment of use"
+          "Pick one good habit you keep losing",
+          "Add a reminder and make it easier",
+          "Tell one person about it"
         ],
         "captions": [
-          "Tunjukkan benda berisiko dalam kondisi terpasang",
-          "Simpan dua bagian tak berbahaya secara terpisah",
-          "Gabungkan hanya saat akan digunakan"
+          "Pilih satu kebiasaan baik yang sulit dipertahankan",
+          "Pasang pengingat dan buat lebih mudah",
+          "Ceritakan kepada satu orang"
         ]
       }
     },
@@ -151885,14 +151887,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Set your filter's threshold once",
-          "Let it sort, no judging items one by one",
-          "Keep whatever it holds"
+          "Something small annoys you",
+          "Breathe out and let it pass",
+          "Do that three times today"
         ],
         "captions": [
-          "Tetapkan ambang saringan Anda satu kali",
-          "Biarkan menyortir, jangan menilai satu per satu",
-          "Simpan apa pun yang tertahan"
+          "Ada hal kecil yang membuat Anda kesal",
+          "Embuskan napas, biarkan berlalu",
+          "Lakukan itu tiga kali hari ini"
         ]
       }
     },
@@ -152800,14 +152802,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Fold one paper plane, taking all the time you need",
-          "Set a box three metres away and stand at your mark",
-          "Throw once, in a single release"
+          "Pick a spot right in the middle",
+          "Walk there slowly",
+          "Stay, and do not say sorry"
         ],
         "captions": [
-          "Lipat satu pesawat kertas, sepuasnya waktu",
-          "Taruh kotak tiga meter dan berdiri di tanda Anda",
-          "Lempar sekali, dalam satu lemparan"
+          "Pilih tempat tepat di tengah",
+          "Berjalan ke sana pelan-pelan",
+          "Tetap di situ, jangan minta maaf"
         ]
       }
     },
@@ -154872,16 +154874,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Track a day of interruptions",
-          "Sort them out loud: ever needed, never needed",
-          "Mute or close the never-needed ones",
-          "Keep only the ones that need you"
+          "Stop at something you always pass",
+          "Look at it for ten minutes, no phone",
+          "Name five things you never noticed"
         ],
         "captions": [
-          "Catat gangguan selama sehari",
-          "Pilah dengan lantang: kadang perlu, tak pernah perlu",
-          "Bisukan atau tutup yang tak pernah perlu",
-          "Simpan hanya yang membutuhkan Anda"
+          "Berhenti di depan sesuatu yang selalu Anda lewati",
+          "Pandangi sepuluh menit, tanpa ponsel",
+          "Sebutkan lima hal yang selama ini terlewat"
         ]
       }
     },
@@ -157934,14 +157934,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Stop adding effort where you've been pushing",
-          "Hold your current position",
-          "Let their next move close the gap"
+          "Say once what you need, and by when",
+          "Then do not push again today",
+          "Hold your position and let it work"
         ],
         "captions": [
-          "Berhenti menambah usaha pada yang Anda dorong",
-          "Pertahankan posisi Anda saat ini",
-          "Biarkan langkah mereka berikutnya menutup jarak"
+          "Katakan sekali apa yang Anda butuhkan dan batas waktunya",
+          "Lalu jangan mendesak lagi hari ini",
+          "Tetap teguh dan biarkan waktu yang bekerja"
         ]
       }
     },
@@ -158377,14 +158377,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick something you're gripping that costs too much",
-          "Let it go: hand it over, bin it, concede it",
-          "Carry on without it, unbothered"
+          "Close the door without a sound",
+          "Set your cup down without a clink",
+          "If it bangs, do it again softly"
         ],
         "captions": [
-          "Pilih hal yang Anda genggam dan terlalu mahal harganya",
-          "Lepaskan: serahkan, buang, atau akui kalah",
-          "Lanjutkan tanpanya, tanpa terganggu"
+          "Tutup pintu tanpa suara",
+          "Letakkan cangkir tanpa bunyi denting",
+          "Kalau berisik, ulangi dengan lembut"
         ]
       }
     },
@@ -158730,14 +158730,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Reach into one thing without looking",
-          "Feel what is there",
-          "Name it by touch alone"
+          "Pick up something nobody uses",
+          "Turn it over and see what it can do",
+          "Give it one new use today"
         ],
         "captions": [
-          "Rogoh satu benda tanpa melihat",
-          "Rasakan isinya",
-          "Sebutkan hanya lewat sentuhan"
+          "Ambil satu benda yang tak lagi dipakai",
+          "Bolak-balik benda itu, lihat masih bisa untuk apa",
+          "Beri satu kegunaan baru hari ini"
         ]
       }
     },
@@ -159635,11 +159635,11 @@
       "slug": "thorny-oyster",
       "species": "Thorny Oyster",
       "title": "Let Things Grow on the Spines",
-      "objective": "A thorny oyster gives up movement entirely, cementing one valve to rock and staying there for the rest of its life, and everything it does afterwards is about not being found. The spines that name it are grown from the mantle edge and are not primarily weapons; sponges, algae and hydroids settle on them, and within a season the animal is buried under a living crust it did not have to make. Its principle is Spined Display. The metaphor? Grow the scaffolding and let other things build your cover for you.",
+      "objective": "A thorny oyster gives up movement entirely, cementing one valve to rock and staying there for the rest of its life, and everything it does afterwards is about not being found. The spines that name it are grown from the mantle edge and are not primarily weapons; sponges, algae and hydroids settle on them, and within a season the animal is buried under a living crust it did not have to make. Its principle is Overgrown Spines. The metaphor? Grow the scaffolding and let other things build your cover for you.",
       "instructions": "Provide the scaffolding today for other things to grow on and cover you, rather than building the covering yourself.",
       "animalRule": "Only the scaffolding may be provided during the attempt, and the covering has to come from others settling on it.",
       "userBenefit": "Building your own cover means making and maintaining all of it. Providing scaffolding means others build it for you and it keeps growing.",
-      "principleName": "Spined Display",
+      "principleName": "Overgrown Spines",
       "mechanismConnection": "Spondylus grows elongate mantle-derived spines that serve as settlement substrate for sponges, algae and hydroids, which encrust and conceal the animal within a season.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -162095,14 +162095,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Note where the problem keeps showing up",
-          "Track down where it lives between times",
-          "Fix it there, not where it appears"
+          "Pick one plan that is still young",
+          "Give it fifteen minutes, tell nobody",
+          "Know the sign for sharing it"
         ],
         "captions": [
-          "Catat di mana masalah itu terus muncul",
-          "Lacak tempat ia berada di antara kemunculan",
-          "Perbaiki di sana, bukan di tempat muncul"
+          "Pilih satu rencana yang baru mulai tumbuh",
+          "Luangkan lima belas menit, jangan bilang siapa-siapa",
+          "Tentukan tanda kapan boleh diceritakan"
         ]
       }
     },
@@ -162230,14 +162230,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find a surplus that is already going to waste",
-          "Take it without taking from anyone",
-          "Build something useful entirely from it"
+          "Take a small chance when you see it",
+          "Ten seconds to decide, no longer",
+          "Three of them today"
         ],
         "captions": [
-          "Temukan surplus yang sudah terbuang",
-          "Ambil tanpa mengambil dari siapa pun",
-          "Bangun sesuatu yang berguna sepenuhnya darinya"
+          "Ambil peluang kecil begitu Anda melihatnya",
+          "Sepuluh detik untuk memutuskan, tidak lebih",
+          "Tiga peluang untuk hari ini"
         ]
       }
     },
@@ -166649,14 +166649,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find a load too far for one person",
-          "Link up people, with their consent",
-          "Pass it along hand to hand"
+          "Start something everyone can add to",
+          "Invite at least two people",
+          "Let them add their own pieces"
         ],
         "captions": [
-          "Temukan beban yang terlalu jauh untuk satu orang",
-          "Hubungkan orang-orang, dengan persetujuan mereka",
-          "Oper dari tangan ke tangan"
+          "Mulai sesuatu yang bisa ditambahi semua orang",
+          "Ajak setidaknya dua orang",
+          "Biarkan mereka menambahkan bagian masing-masing"
         ]
       }
     },
@@ -167651,14 +167651,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Choose at least three different fruits",
-          "Make the whole meal from them alone",
-          "Add nothing that isn't fruit"
+          "The talk around you gets loud",
+          "Say your sentence softly and slowly",
+          "Then wait, and see them lean in"
         ],
         "captions": [
-          "Pilih setidaknya tiga buah yang berbeda",
-          "Buat seluruh hidangan hanya dari buah itu",
-          "Jangan tambahkan yang bukan buah"
+          "Obrolan di sekitar Anda makin keras",
+          "Ucapkan kalimat Anda dengan lembut dan pelan",
+          "Lalu tunggu, dan lihat mereka mendekat"
         ]
       }
     },
@@ -167904,14 +167904,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Gather leftovers already headed for the bin",
-          "Make one small snack from only those",
-          "Buy nothing extra for it"
+          "Stop between two parts of your day",
+          "Five minutes, no calls, no messages",
+          "Then go in"
         ],
         "captions": [
-          "Kumpulkan sisa makanan yang hampir dibuang",
-          "Buat satu camilan kecil hanya dari itu",
-          "Jangan beli bahan tambahan"
+          "Berhenti sejenak di antara dua bagian hari Anda",
+          "Lima menit, tanpa telepon, tanpa pesan",
+          "Baru setelah itu masuk"
         ]
       }
     },
@@ -168619,14 +168619,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the exact point that keeps getting damaged",
-          "Armour that one point",
-          "Give it a real knock and see it hold"
+          "Pick one thing in a slow, dull phase",
+          "Do today's small part, no more",
+          "Write down three good things ahead"
         ],
         "captions": [
-          "Temukan titik tepat yang terus rusak",
-          "Lindungi satu titik itu dengan pelindung",
-          "Beri benturan nyata dan lihat ia bertahan"
+          "Pilih satu hal yang sedang lambat dan membosankan",
+          "Kerjakan porsi kecil hari ini, tidak lebih",
+          "Tulis tiga hal baik yang menanti di depan"
         ]
       }
     },
@@ -169561,14 +169561,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Make your usual trip out",
-          "Give the trip back a job",
-          "Do it once with the return loaded"
+          "Take one thing that is almost right",
+          "Make three tiny corrections",
+          "Stop when it is right"
         ],
         "captions": [
-          "Lakukan perjalanan pergi seperti biasa",
-          "Beri tugas pada perjalanan pulang",
-          "Lakukan sekali dengan muatan saat pulang"
+          "Ambil satu hal yang hampir pas",
+          "Lakukan tiga perbaikan kecil",
+          "Berhenti saat sudah pas"
         ]
       }
     },
@@ -169672,14 +169672,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick an opening you can't close",
-          "Add friction right at the threshold",
-          "Keep the opening the same size"
+          "Take something you have finished",
+          "Go through it from the end",
+          "Fix the first two things you find"
         ],
         "captions": [
-          "Pilih celah terbuka yang tidak bisa Anda tutup",
-          "Tambahkan hambatan tepat di ambang pintunya",
-          "Pertahankan ukuran celah tetap sama"
+          "Ambil sesuatu yang sudah Anda selesaikan",
+          "Periksa lagi dari akhir ke awal",
+          "Perbaiki dua hal pertama yang Anda temukan"
         ]
       }
     },
@@ -171024,14 +171024,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Work where several people are watching",
-          "Keep an exit within reach",
-          "Work slowly with no defence of your own"
+          "Phones away, settle down first",
+          "Let the others join you",
+          "Share ten quiet minutes"
         ],
         "captions": [
-          "Bekerjalah di tempat yang dilihat banyak orang",
-          "Jaga agar jalan keluar tetap terjangkau",
-          "Bekerjalah pelan tanpa membela diri"
+          "Simpan ponsel, tenangkan diri lebih dulu",
+          "Biarkan yang lain ikut bergabung",
+          "Nikmati sepuluh menit hening bersama"
         ]
       }
     },
@@ -171419,14 +171419,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Make a quick small attempt",
-          "Pull back the moment it doesn't work, try again",
-          "Many small tries, none committed to"
+          "Pick one small stubborn thing",
+          "Five short goes at the same spot",
+          "One breath in between"
         ],
         "captions": [
-          "Lakukan percobaan kecil yang cepat",
-          "Mundur begitu gagal, lalu coba lagi",
-          "Banyak percobaan kecil, tanpa komitmen"
+          "Pilih satu hal kecil yang bandel",
+          "Lima percobaan singkat di titik yang sama",
+          "Tarik napas sekali di sela-selanya"
         ]
       }
     },
@@ -176487,14 +176487,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Write down what you actually spend time on",
-          "Compare it with what your role is called",
-          "Correct one description to match"
+          "Arrive, and do not start yet",
+          "Watch for five minutes",
+          "Then go where you are needed"
         ],
         "captions": [
-          "Tuliskan apa yang sebenarnya Anda kerjakan",
-          "Bandingkan dengan nama peran Anda",
-          "Koreksi satu deskripsi agar sesuai"
+          "Datang, tetapi jangan langsung mulai",
+          "Amati selama lima menit",
+          "Lalu pergi ke tempat Anda dibutuhkan"
         ]
       }
     },
@@ -177214,14 +177214,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Check who knows where you keep it",
-          "If the wrong person knows, move it today",
-          "Leave it in its new place"
+          "Think of a stretch that is always hard",
+          "Prepare one thing for it today",
+          "Label it, and put it by"
         ],
         "captions": [
-          "Periksa siapa yang tahu tempat penyimpanannya",
-          "Jika orang yang salah tahu, pindahkan hari ini",
-          "Biarkan di tempat barunya"
+          "Pikirkan satu masa yang selalu terasa berat",
+          "Hari ini, siapkan satu bekal untuk masa itu",
+          "Beri label, lalu simpan"
         ]
       }
     },
@@ -181647,14 +181647,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a larger, established thing",
-          "Attach yours to it, leaving it unchanged",
-          "Let its presence give yours cover"
+          "Tell someone a useful find",
+          "Ask for their best tip in return",
+          "Then try it yourself"
         ],
         "captions": [
-          "Pilih sesuatu yang lebih besar dan mapan",
-          "Kaitkan milik Anda padanya tanpa mengubahnya",
-          "Biarkan keberadaannya melindungi milik Anda"
+          "Bagikan satu temuan berguna kepada seseorang",
+          "Sebagai gantinya, minta tips andalannya",
+          "Lalu coba sendiri"
         ]
       }
     },
@@ -183606,14 +183606,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a tool whose working edge wears down",
-          "Set it up so the edge renews as you use it",
-          "Keep working without stopping to renew it"
+          "Gather everything you need first",
+          "Work slowly for ten minutes",
+          "Stop and look how far you got"
         ],
         "captions": [
-          "Pilih alat yang sisi kerjanya aus",
-          "Atur agar sisinya terbarui saat dipakai",
-          "Terus bekerja tanpa berhenti memperbaruinya"
+          "Kumpulkan dulu semua yang diperlukan",
+          "Kerjakan pelan-pelan selama sepuluh menit",
+          "Berhenti dan lihat sudah sejauh mana"
         ]
       }
     },
@@ -186634,14 +186634,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find something you patched instead of fixing",
-          "Pull the patch off",
-          "Fix the actual break underneath"
+          "Pick one thing that is worn out",
+          "Bring it back to how it was",
+          "Better can wait on a note"
         ],
         "captions": [
-          "Temukan sesuatu yang Anda tambal, bukan perbaiki",
-          "Lepaskan tambalannya",
-          "Perbaiki kerusakan yang sebenarnya di bawahnya"
+          "Pilih satu hal yang kondisinya sudah menurun",
+          "Kembalikan seperti semula",
+          "Ide yang lebih bagus, catat dulu untuk nanti"
         ]
       }
     },
@@ -188050,11 +188050,11 @@
       "slug": "crystal-red-shrimp",
       "species": "Crystal Red Shrimp",
       "title": "Not a Species, a Colour Form",
-      "objective": "The crystal red shrimp is not a species. It is a fixed colour form of Caridina cantonensis, a small stream shrimp from southern China, developed in Japan in the 1990s from a red mutation of the black bee shrimp and bred through many generations for pattern coverage and opacity. Everything the animal does is what the wild shrimp does. Its principle is Adaptive Camouflage Strategy. The metaphor? A long selection programme can produce something that looks new while behaving exactly as the original did.",
+      "objective": "The crystal red shrimp is not a species. It is a fixed colour form of Caridina cantonensis, a small stream shrimp from southern China, developed in Japan in the 1990s from a red mutation of the black bee shrimp and bred through many generations for pattern coverage and opacity. Everything the animal does is what the wild shrimp does. Its principle is Bred for Beauty. The metaphor? A long selection programme can produce something that looks new while behaving exactly as the original did.",
       "instructions": "Establish today whether something presented as new is actually a selected variant of something existing, and treat it accordingly.",
       "animalRule": "The origin must be actually established during the attempt, and the treatment has to follow what it really is.",
       "userBenefit": "Treating a selected variant as something genuinely new means relearning what you already knew. Establishing the origin saves you all of that.",
-      "principleName": "Adaptive Camouflage Strategy",
+      "principleName": "Bred for Beauty",
       "mechanismConnection": "Crystal red shrimp are a selectively bred colour morph of Caridina cantonensis derived from a red mutation of the black bee shrimp, behaviourally identical to wild stock.",
       "frequency": "MID",
       "difficulty": 2,
@@ -191827,14 +191827,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Spot the result you keep fixing by hand",
-          "Change the template or default once",
-          "Let the next one come out right on its own"
+          "Go back to where you gave up",
+          "Lean in again for twenty minutes",
+          "A little further is enough"
         ],
         "captions": [
-          "Temukan hasil yang terus Anda perbaiki manual",
-          "Ubah templat atau pengaturan bawaan sekali saja",
-          "Biarkan berikutnya benar dengan sendirinya"
+          "Kembali ke titik tempat Anda menyerah",
+          "Tekuni lagi selama dua puluh menit",
+          "Maju sedikit lagi sudah cukup"
         ]
       }
     },
@@ -194477,14 +194477,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Split the single copy into three places",
-          "Say each location aloud as you go",
-          "Then find one again from memory"
+          "Move fast for ten minutes",
+          "Put five small helpers in place",
+          "They will be waiting for you later"
         ],
         "captions": [
-          "Pisahkan salinan tunggal ke tiga tempat",
-          "Sebutkan setiap lokasi dengan lantang",
-          "Lalu temukan satu dari ingatan"
+          "Bergerak cepat selama sepuluh menit",
+          "Taruh lima penolong kecil di tempatnya",
+          "Nanti semuanya sudah menunggu Anda"
         ]
       }
     },
@@ -195875,14 +195875,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Shape one signal for three audiences",
-          "Send it once",
-          "Name what each one takes from it"
+          "Notice when you feel pushed",
+          "Don't push back, don't give in",
+          "Take one step to the side"
         ],
         "captions": [
-          "Rancang satu sinyal untuk tiga pihak",
-          "Kirim sekali saja",
-          "Sebutkan apa yang diambil masing-masing"
+          "Sadari saat Anda merasa didesak",
+          "Jangan melawan, jangan pula mengalah",
+          "Ambil satu langkah ke samping"
         ]
       }
     },
@@ -196812,12 +196812,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Do it ten times in a row, back to back",
-          "Put the whole run up as one piece"
+          "Sit down where nobody needs you",
+          "Leave your phone, look closely",
+          "Name five small things"
         ],
         "captions": [
-          "Lakukan sepuluh kali berturut-turut tanpa jeda",
-          "Tampilkan seluruh rangkaian sebagai satu karya"
+          "Duduk di tempat Anda tidak dicari siapa pun",
+          "Simpan ponsel, amati baik-baik",
+          "Sebutkan lima hal kecil"
         ]
       }
     },
@@ -197037,14 +197039,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Make one single trip to load everything",
-          "Bring it all back somewhere safe",
-          "Do all the processing there afterwards"
+          "Put one small thing aside",
+          "Write down what it is for",
+          "Tell nobody"
         ],
         "captions": [
-          "Lakukan satu perjalanan saja untuk memuat semuanya",
-          "Bawa semuanya kembali ke tempat aman",
-          "Olah semuanya di sana setelahnya"
+          "Sisihkan satu hal kecil",
+          "Catat untuk apa itu nantinya",
+          "Jangan beri tahu siapa pun"
         ]
       }
     },
@@ -198415,14 +198417,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Look at who in the group is most exposed",
-          "Pick that one person",
-          "Send the protection to them, not shared out"
+          "Two people do not agree",
+          "Ask both the same question",
+          "Listen, and do not pick a side"
         ],
         "captions": [
-          "Lihat siapa di kelompok yang paling terpapar",
-          "Pilih satu orang itu",
-          "Arahkan perlindungan kepadanya, jangan dibagi rata"
+          "Dua orang tidak sependapat",
+          "Ajukan pertanyaan yang sama kepada keduanya",
+          "Dengarkan, dan jangan memihak"
         ]
       }
     },
@@ -204280,14 +204282,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Gather it quickly, with no sorting on the spot",
-          "Take it somewhere safe",
-          "Go through it a second time, properly"
+          "Sit still and go from feet to head",
+          "Find one small signal",
+          "Do the one thing it asks for"
         ],
         "captions": [
-          "Kumpulkan cepat, tanpa memilah di tempat",
-          "Bawa ke tempat yang aman",
-          "Periksa untuk kedua kalinya dengan teliti"
+          "Duduk diam, rasakan tubuh dari kaki ke kepala",
+          "Temukan satu sinyal kecil",
+          "Lakukan satu hal yang dimintanya"
         ]
       }
     },
@@ -209186,14 +209188,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the strategies open to you today",
-          "Pick the one today offers, not your default",
-          "Say why, then use it"
+          "What always runs out at a bad moment?",
+          "Fill it up now, while it is easy",
+          "Then you have it when you need it"
         ],
         "captions": [
-          "Sebutkan strategi yang terbuka bagi Anda hari ini",
-          "Pilih yang ditawarkan hari ini, bukan kebiasaan",
-          "Jelaskan alasannya, lalu gunakan"
+          "Apa yang selalu habis di saat yang tidak tepat?",
+          "Isi sekarang, selagi sempat",
+          "Jadi sudah ada saat Anda membutuhkannya"
         ]
       }
     },
@@ -213579,14 +213581,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Present it as what they already want",
-          "Stay where you are; don't approach",
-          "Let them come to you"
+          "Write down what bothers you",
+          "Now look at it from across the room",
+          "Choose one calm next step"
         ],
         "captions": [
-          "Sajikan sebagai hal yang sudah mereka inginkan",
-          "Tetaplah di tempat, jangan mendekat",
-          "Biarkan mereka datang kepada Anda"
+          "Tulis apa yang mengganggu Anda",
+          "Sekarang lihat dari seberang ruangan",
+          "Pilih satu langkah berikutnya dengan tenang"
         ]
       }
     },
@@ -214830,14 +214832,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "When something goes wrong, say where and what",
-          "Deal with it",
-          "Call the alert off once it is handled"
+          "Agree on a start and a stop signal",
+          "Then everyone works at once",
+          "Stop together when it is done"
         ],
         "captions": [
-          "Saat ada masalah, sebut di mana dan apa",
-          "Tangani masalahnya",
-          "Akhiri peringatan setelah teratasi"
+          "Sepakati tanda mulai dan tanda berhenti",
+          "Lalu semua bekerja serentak",
+          "Berhenti bersama saat sudah beres"
         ]
       }
     },
@@ -215180,14 +215182,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one resource that will not last",
-          "Act on it within days, not someday",
-          "Use it while it is still there"
+          "Pick one thing that will not last",
+          "Give it thirty full minutes today",
+          "Nothing else at the same time"
         ],
         "captions": [
-          "Pilih satu sumber daya yang tidak akan bertahan",
-          "Gunakan dalam beberapa hari, bukan nanti",
-          "Pakai selagi masih ada"
+          "Pilih satu hal yang tak akan bertahan lama",
+          "Beri waktu tiga puluh menit penuh hari ini",
+          "Jangan sambil melakukan hal lain"
         ]
       }
     },
@@ -215404,14 +215406,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Keep the thin-return thing, don't replace it",
-          "Let it run past your usual stop",
-          "Give it the extra time to work"
+          "Take a five-minute break that warms you",
+          "Do it three times today",
+          "Notice which one helped most"
         ],
         "captions": [
-          "Pertahankan yang hasilnya tipis, jangan ganti",
-          "Biarkan berjalan melewati batas biasa Anda",
-          "Beri waktu tambahan agar bekerja"
+          "Ambil jeda lima menit yang menghangatkan",
+          "Lakukan tiga kali hari ini",
+          "Perhatikan mana yang paling membantu"
         ]
       }
     },
@@ -215992,14 +215994,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Get into position without acting",
-          "Hold, adding no effort",
-          "Let its own movement close the gap"
+          "Look at what takes too much effort",
+          "Find where a small push does most",
+          "Do only that, calmly"
         ],
         "captions": [
-          "Ambil posisi tanpa bertindak",
-          "Bertahan, jangan menambah usaha",
-          "Biarkan gerakannya sendiri menutup jarak"
+          "Lihat apa yang terlalu menguras tenaga",
+          "Cari titik tempat dorongan kecil berdampak besar",
+          "Lakukan itu saja, dengan tenang"
         ]
       }
     },
@@ -221067,14 +221069,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Use one tool for your heaviest task",
-          "Use the same tool for the most delicate one",
-          "No switching tools in between"
+          "Notice when you are the stronger one",
+          "Slow down and let them set the pace",
+          "Five gentle minutes are enough"
         ],
         "captions": [
-          "Gunakan satu alat untuk tugas terberat",
-          "Gunakan alat yang sama untuk tugas paling halus",
-          "Jangan ganti alat di antaranya"
+          "Sadari saat Anda yang lebih kuat",
+          "Pelankan langkah, biarkan dia mengatur tempo",
+          "Bersikap lembut lima menit sudah cukup"
         ]
       }
     },
@@ -221744,14 +221746,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Apply something that softens it",
-          "Wait, and don't try to break it",
-          "Then take it"
+          "Pick one thing that feels too big",
+          "Make it easier to start, nothing more",
+          "Then do the first tiny step"
         ],
         "captions": [
-          "Oleskan sesuatu yang melunakkannya",
-          "Tunggu, dan jangan coba memecahkannya",
-          "Lalu ambil"
+          "Pilih satu hal yang terasa terlalu besar",
+          "Buat lebih mudah dimulai, itu saja",
+          "Lalu lakukan langkah kecil pertamanya"
         ]
       }
     },
@@ -227236,14 +227238,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Wait for a soft object to drop without warning",
-          "Move clear on the first cue",
-          "Be out before it lands a second time"
+          "Pick one thing that got stuck",
+          "Use only what is within reach",
+          "Make a rough start right now"
         ],
         "captions": [
-          "Tunggu benda lembut jatuh tanpa aba-aba",
-          "Menyingkir pada isyarat pertama",
-          "Sudah menjauh sebelum jatuh kedua kalinya"
+          "Pilih satu hal yang macet di tengah jalan",
+          "Pakai saja yang ada di sekitar Anda",
+          "Buat versi kasarnya sekarang juga"
         ]
       }
     },
@@ -241622,14 +241624,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Teach one route or procedure to two others",
-          "Test that they really hold it",
-          "Now it doesn't live with you alone"
+          "Pick someone you see too rarely",
+          "Invite them to something small",
+          "Put the next three dates in"
         ],
         "captions": [
-          "Ajarkan satu rute atau prosedur kepada dua orang",
-          "Uji bahwa mereka benar-benar menguasainya",
-          "Kini tidak hanya Anda yang memegangnya"
+          "Pilih orang yang terlalu jarang Anda temui",
+          "Ajak dia melakukan hal kecil bersama",
+          "Masukkan tiga jadwal berikutnya ke kalender"
         ]
       }
     },
@@ -247203,14 +247205,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Take one piece of outside feedback",
-          "Change something about yourself with it",
-          "Send nothing back to the source"
+          "Write down one thing you are sure of",
+          "Test it for real today",
+          "Write what happened next to it"
         ],
         "captions": [
-          "Ambil satu masukan dari luar",
-          "Gunakan untuk mengubah sesuatu pada diri Anda",
-          "Jangan kirim balasan apa pun ke sumbernya"
+          "Tulis satu hal yang Anda yakini",
+          "Uji langsung hari ini",
+          "Tulis hasilnya tepat di sebelahnya"
         ]
       }
     },
@@ -247807,14 +247809,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the slow drain, not the loud problem",
-          "Close it off completely",
-          "Leave the dramatic problem alone for now"
+          "Write down one thing you find hard",
+          "Put one real strength next to it",
+          "Let the strong one help the weak one"
         ],
         "captions": [
-          "Temukan kebocoran pelan, bukan masalah yang heboh",
-          "Tutup sepenuhnya",
-          "Biarkan dulu masalah dramatisnya"
+          "Tulis satu hal yang sulit bagi Anda",
+          "Di sebelahnya, tulis satu kekuatan Anda",
+          "Biarkan yang kuat membantu yang lemah"
         ]
       }
     },
@@ -250296,11 +250298,11 @@
       "slug": "reticulated-python",
       "species": "Reticulated Python",
       "title": "See the Heat, Not the Shape",
-      "objective": "A Reticulated Python hunts in dense forest at night, where its banded gold pattern is invisible and so is everything else. What makes the ambush work is a second channel: rows of pits along the lips hold membranes sensitive to infrared, each reading heat from a narrow direction, and the brain assembles those into a thermal picture laid over what the eyes cannot see. A different kind of information, not more of the same. Its principle is Radiant Difference. The metaphor? Stop straining at the same signal. Read a different one.",
+      "objective": "A Reticulated Python hunts in dense forest at night, where its banded gold pattern is invisible and so is everything else. What makes the ambush work is a second channel: rows of pits along the lips hold membranes sensitive to infrared, each reading heat from a narrow direction, and the brain assembles those into a thermal picture laid over what the eyes cannot see. A different kind of information, not more of the same. Its principle is Hidden Strength. The metaphor? Stop straining at the same signal. Read a different one.",
       "instructions": "Take something you have been judging by its obvious measure, the numbers, the look, the stated reason, and get one completely different kind of reading on it today: ask how it feels, time it, touch it, check the cost instead of the output.",
       "animalRule": "The second reading must be a genuinely different kind of information rather than more of the same measure, and it has to be actually taken rather than imagined.",
       "userBenefit": "Staring harder at the same measure gives you the same answer with more confidence attached. One genuinely different kind of reading routinely shows you the thing the first measure was hiding.",
-      "principleName": "Radiant Difference",
+      "principleName": "Hidden Strength",
       "mechanismConnection": "Malayopython reticulatus has rows of labial pits containing infrared-sensitive membranes, each sampling radiation from a narrow angular field, which the brain integrates into a thermal image overlaid on visual input for ambush in darkness.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -250525,14 +250527,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Don't start building your own version",
-          "Spend ten minutes finding who already has it",
-          "Ask them for it directly"
+          "Put your whole week on one page",
+          "Hold it at arm's length and look",
+          "Then change one box"
         ],
         "captions": [
-          "Jangan mulai membuat versi Anda sendiri",
-          "Luangkan sepuluh menit mencari siapa yang sudah punya",
-          "Minta langsung kepada mereka"
+          "Tuangkan seluruh minggu Anda dalam satu halaman",
+          "Pegang sejauh jangkauan tangan dan amati",
+          "Lalu ubah satu kotak"
         ]
       }
     },
@@ -251054,14 +251056,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the thing quietly souring in your space",
-          "Take all of it out of the building in one go",
-          "Leave the space genuinely empty"
+          "Listen to what they tell you",
+          "Ask one question about it",
+          "Then ask one more, still about them"
         ],
         "captions": [
-          "Temukan hal yang diam-diam membusuk di ruang Anda",
-          "Keluarkan semuanya dari bangunan sekaligus",
-          "Biarkan ruang itu benar-benar kosong"
+          "Dengarkan cerita seseorang",
+          "Ajukan satu pertanyaan tentang ceritanya",
+          "Lalu satu lagi, masih tentang dia"
         ]
       }
     },
@@ -251304,14 +251306,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find a store sharing your resting place",
-          "Move the store into a separate space",
-          "Keep each one in its own space"
+          "Choose one thing you want to build up",
+          "Give it one quiet place",
+          "Put in the first small amount today"
         ],
         "captions": [
-          "Temukan persediaan yang menyatu dengan tempat istirahat",
-          "Pindahkan persediaan ke ruang terpisah",
-          "Simpan masing-masing di ruangnya sendiri"
+          "Pilih satu hal yang ingin Anda kumpulkan",
+          "Beri tempat khusus yang tenang",
+          "Hari ini, masukkan sedikit sebagai awal"
         ]
       }
     },
@@ -255939,14 +255941,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Lay out the steps of one process",
-          "Find the single step that sets the pace",
-          "Work only on that one"
+          "Shrink one skill to two minutes",
+          "Do today's two minutes now",
+          "Set the time and place for tomorrow"
         ],
         "captions": [
-          "Uraikan langkah-langkah satu proses",
-          "Temukan satu langkah yang menentukan kecepatan",
-          "Kerjakan hanya langkah itu"
+          "Persingkat satu latihan jadi dua menit",
+          "Sekarang, kerjakan jatah dua menit hari ini",
+          "Tentukan waktu dan tempat untuk besok"
         ]
       }
     },
@@ -264010,14 +264012,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one simple subject, like a mug",
-          "Draw it in twenty seconds on a timer",
-          "Start a fresh sheet each time, no rubbing out"
+          "Draw a line through the mess",
+          "Clear only one side",
+          "Leave the other side as it is"
         ],
         "captions": [
-          "Pilih satu objek sederhana, misalnya cangkir",
-          "Gambar dalam dua puluh detik dengan pengatur waktu",
-          "Pakai kertas baru tiap kali, tanpa menghapus"
+          "Tarik garis di tengah tempat yang berantakan",
+          "Bereskan satu sisi saja",
+          "Biarkan sisi lainnya apa adanya"
         ]
       }
     },
@@ -265123,14 +265125,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Look at where your kind usually keeps it",
-          "Put it somewhere the threat does not reach",
-          "Name the threat you avoided"
+          "Find a quiet place that suits you",
+          "Sit there for ten minutes, no phone",
+          "Decide when you will come back"
         ],
         "captions": [
-          "Lihat di mana jenis Anda biasa menyimpannya",
-          "Taruh di tempat yang tak dijangkau ancaman",
-          "Sebutkan ancaman yang Anda hindari"
+          "Cari tempat tenang yang cocok untuk Anda",
+          "Duduk di sana sepuluh menit, tanpa ponsel",
+          "Tentukan kapan Anda akan kembali"
         ]
       }
     },
@@ -265971,14 +265973,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Set one steady rate for the day",
-          "Hold exactly that pace, no faster, no slower",
-          "Do not push even when you could"
+          "Start something nobody can see yet",
+          "Ten minutes, and tell nobody",
+          "Write one line for yourself"
         ],
         "captions": [
-          "Tetapkan satu laju stabil untuk hari ini",
-          "Jaga laju itu, tidak lebih cepat atau lambat",
-          "Jangan memaksa meski Anda sanggup"
+          "Mulai sesuatu yang belum bisa dilihat siapa pun",
+          "Sepuluh menit, tanpa memberi tahu siapa pun",
+          "Tulis satu baris untuk diri sendiri"
         ]
       }
     },
@@ -268687,14 +268689,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Bend one arm and stack three coins on it",
-          "Hold completely still for ten seconds",
-          "Drop the elbow and snatch them in one move"
+          "Find one small no that is due",
+          "Say it quietly, or accept theirs",
+          "Do not ask twice"
         ],
         "captions": [
-          "Tekuk satu lengan dan tumpuk tiga koin di atasnya",
-          "Diam sepenuhnya selama sepuluh detik",
-          "Turunkan siku dan sambar koin dalam satu gerakan"
+          "Cari satu hal kecil yang perlu ditolak",
+          "Tolak dengan tenang, atau terima penolakan orang",
+          "Jangan bertanya dua kali"
         ]
       }
     },
@@ -271203,7 +271205,7 @@
       "instructions": "Eat a seeded fruit such as a tomato, pepper, citrus or apple and save the seeds. Rinse them, press them only lightly onto a pot of compost so they stay visible, label the pot with the fruit's name, take the photo, then cover and water them.",
       "animalRule": "Only seeds from the fruit you have just eaten, and they go into a pot indoors, not into wild ground.",
       "userBenefit": "A snack that turns into a small growing experiment.",
-      "principleName": "Garden-Edge Menu",
+      "principleName": "Garden-edge Menu",
       "mechanismConnection": "Yellow-vented Bulbul — A generalist frugivore taking fruit from ornamental, cultivated and weedy plants across a city as readily as from forest trees • Seeds passing through the gut intact and being voided on walls, wires, roofs and vacant ground • Introduced and invasive plants therefore dispersed continuously through the urban landscape by a native bird: Pycnonotus goiavier feeds on whatever is fruiting across a city, ornamental, cultivated or weedy, and passes the seeds intact onto walls, roofs and vacant ground, making a native bird the distribution system for plants that arrived with people. This Trial translates that eating any fruit and carrying its seeds to new ground into seeds from one eaten fruit sown in a pot on the same day.",
       "frequency": "MID",
       "difficulty": 2,
@@ -274544,14 +274546,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick the three essentials of one small project",
-          "Set them up at three separate ready stations",
-          "Keep no one station holding all three"
+          "One way is blocked",
+          "Write down three other ways in",
+          "Try the easiest one today"
         ],
         "captions": [
-          "Pilih tiga hal penting dari satu proyek kecil",
-          "Siapkan di tiga stasiun terpisah yang siap pakai",
-          "Jangan biarkan satu stasiun memuat ketiganya"
+          "Satu jalan ternyata buntu",
+          "Tulis tiga jalan masuk lainnya",
+          "Coba yang termudah hari ini"
         ]
       }
     },
@@ -275272,14 +275274,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one problem that keeps coming back",
-          "Set up a way to spot it earlier",
-          "Act at the very first sign of it"
+          "Pick one thing you can't change now",
+          "Find one way to handle it better",
+          "Use it right away"
         ],
         "captions": [
-          "Pilih satu masalah yang terus berulang",
-          "Buat cara untuk mengenalinya lebih dini",
-          "Bertindaklah pada tanda pertamanya"
+          "Pilih satu hal yang saat ini tidak bisa Anda ubah",
+          "Cari satu cara agar lebih mudah menjalaninya",
+          "Langsung praktikkan"
         ]
       }
     },
@@ -281830,14 +281832,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Where you would normally react at once",
-          "Hold completely still and do nothing",
-          "Move only if it actually comes to you"
+          "Name one thing that is chasing you",
+          "Write down two turns, not a faster run",
+          "Make one of them today"
         ],
         "captions": [
-          "Saat Anda biasanya langsung bereaksi",
-          "Diamlah sepenuhnya dan jangan berbuat apa-apa",
-          "Bergeraklah hanya jika benar-benar menghampiri Anda"
+          "Sebutkan satu hal yang sedang mengejar Anda",
+          "Tulis dua cara berbelok, bukan berlari lebih cepat",
+          "Lakukan salah satunya hari ini"
         ]
       }
     },
@@ -283391,14 +283393,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name what isn't processing anything",
-          "Stop adding to it",
-          "Close it: lid on, tab shut, send cancelled"
+          "Pick one thing you have neglected",
+          "Give it fifteen calm minutes of care",
+          "Make it look cared for again"
         ],
         "captions": [
-          "Sebutkan apa yang tidak memproses apa pun",
-          "Berhenti menambahinya",
-          "Tutup: tutup wadah, tutup tab, batalkan kirim"
+          "Pilih satu barang yang lama terabaikan",
+          "Rawat dengan tenang selama lima belas menit",
+          "Buat agar tampak terawat lagi"
         ]
       }
     },
@@ -283966,16 +283968,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Take a few steps, then stop completely",
-          "Turn one ear to the ground and listen",
-          "Do it at least four times along the route",
-          "Say one thing you'd normally walk past"
+          "Find two signs of the time of year",
+          "Think what fits them",
+          "Change one thing about today"
         ],
         "captions": [
-          "Melangkahlah beberapa langkah, lalu berhenti total",
-          "Miringkan satu telinga ke tanah dan dengarkan",
-          "Lakukan setidaknya empat kali sepanjang rute",
-          "Sebutkan satu hal yang biasanya Anda lewatkan"
+          "Temukan dua tanda musim saat ini",
+          "Pikirkan apa yang cocok dengannya",
+          "Sesuaikan satu hal hari ini"
         ]
       }
     },
@@ -286314,14 +286314,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "List your current strengths",
-          "Sort lasting ones from ones that need input",
-          "Top up one that needs input today"
+          "Take one thing you have to explain",
+          "Say it once with an example",
+          "And once with only the facts"
         ],
         "captions": [
-          "Catat kekuatan Anda saat ini",
-          "Pisahkan yang tahan lama dari yang butuh asupan",
-          "Isi ulang satu yang butuh asupan hari ini"
+          "Ambil satu hal yang harus Anda jelaskan",
+          "Sampaikan sekali dengan contoh",
+          "Dan sekali lagi hanya dengan fakta"
         ]
       }
     },
@@ -286576,14 +286576,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one advantage in one place",
-          "Trace what it does to whoever is next to it",
-          "Name the knock-on effect, not just the direct one"
+          "Something changed or fell through",
+          "List three things it left you with",
+          "Use one of them today"
         ],
         "captions": [
-          "Pilih satu keuntungan di satu tempat",
-          "Telusuri dampaknya pada pihak di sebelahnya",
-          "Sebutkan efek lanjutannya, bukan hanya yang langsung"
+          "Ada yang berubah atau batal",
+          "Catat tiga hal yang tersisa untuk Anda",
+          "Manfaatkan salah satunya hari ini"
         ]
       }
     },
@@ -293621,14 +293621,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Take the job you keep wanting to plan first",
-          "Start on it messy, without sorting or splitting",
-          "Keep going for the full ten minutes"
+          "Something is harder than it should be",
+          "Keep the goal, change one step",
+          "Do it the new way today"
         ],
         "captions": [
-          "Ambil pekerjaan yang selalu ingin Anda rencanakan dulu",
-          "Mulai dalam keadaan berantakan, tanpa memilah atau membagi",
-          "Teruskan selama sepuluh menit penuh"
+          "Ada yang lebih sulit daripada seharusnya",
+          "Tujuannya tetap, ubah satu langkah",
+          "Lakukan dengan cara baru hari ini"
         ]
       }
     },
@@ -295738,14 +295738,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick the best spot for what you do",
-          "Get there before anyone else",
-          "Still be there when the others arrive"
+          "Before the hard thing, do an easy one",
+          "Ten minutes of the easy version",
+          "Then do the real thing"
         ],
         "captions": [
-          "Pilih tempat terbaik untuk pekerjaan Anda",
-          "Tiba sebelum orang lain",
-          "Masih di sana saat yang lain datang"
+          "Sebelum yang sulit, kerjakan yang mudah",
+          "Sepuluh menit dengan versi yang mudah",
+          "Lalu kerjakan yang sebenarnya"
         ]
       }
     },
@@ -301890,14 +301890,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a sign that follows your real state",
-          "Set it up where others can see it",
-          "Let it change by itself as things change"
+          "Leave the typing for once",
+          "Say something friendly out loud",
+          "Do it twice today"
         ],
         "captions": [
-          "Pilih tanda yang mengikuti keadaan Anda sebenarnya",
-          "Pasang di tempat yang terlihat orang lain",
-          "Biarkan berubah sendiri saat keadaan berubah"
+          "Sekali-sekali, jangan mengetik",
+          "Ucapkan sesuatu yang ramah dengan suara Anda",
+          "Lakukan dua kali hari ini"
         ]
       }
     },
@@ -303627,14 +303627,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick a sensor or monitor you rely on",
-          "Give it a second useful job",
-          "Check it still senses as before"
+          "Lie down with loose shoulders",
+          "Let every sound come in",
+          "Count them, and stay soft"
         ],
         "captions": [
-          "Pilih sensor atau pemantau yang Anda andalkan",
-          "Beri ia tugas kedua yang berguna",
-          "Periksa ia masih berfungsi seperti semula"
+          "Berbaring, lemaskan bahu",
+          "Biarkan semua suara masuk",
+          "Hitung satu per satu, tetap rileks"
         ]
       }
     },
@@ -309483,14 +309483,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Show the mixed heap",
-          "Scoop a handful; keep or eject at once",
-          "End with only the keepers; the rest is out"
+          "Visit it in the morning",
+          "Come back at midday, change one thing",
+          "And once more in the evening"
         ],
         "captions": [
-          "Tunjukkan tumpukan campuran",
-          "Cidukkan segenggam; simpan atau buang seketika",
-          "Sisakan hanya yang disimpan; sisanya dibuang"
+          "Tengok di pagi hari",
+          "Kembali di siang hari, ubah satu hal",
+          "Dan sekali lagi di malam hari"
         ]
       }
     },
@@ -313588,14 +313588,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Finish the first pass over one thing",
-          "Make a genuine second pass",
-          "Treat it as where the value arrives"
+          "Notice three small signs in people today",
+          "Pick one and ask one kind question",
+          "Let them choose whether to answer"
         ],
         "captions": [
-          "Selesaikan putaran pertama atas satu hal",
-          "Lakukan putaran kedua dengan sungguh-sungguh",
-          "Anggap itu tempat nilai muncul"
+          "Hari ini, tangkap tiga isyarat kecil dari orang sekitar",
+          "Pilih satu, lalu bertanyalah dengan hangat",
+          "Biarkan dia memilih mau menjawab atau tidak"
         ]
       }
     },
@@ -314976,14 +314976,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the one element people respond to",
-          "Test it on its own",
-          "Drop the rest if it makes no difference"
+          "This plan no longer fits the day",
+          "Swap it for one that does",
+          "Start the new plan right away"
         ],
         "captions": [
-          "Temukan satu unsur yang ditanggapi orang",
-          "Uji unsur itu sendirian",
-          "Buang sisanya jika tidak berpengaruh"
+          "Rencana ini tak lagi cocok untuk hari ini",
+          "Ganti dengan yang lebih pas",
+          "Langsung mulai rencana yang baru"
         ]
       }
     },
@@ -315238,14 +315238,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Show the empty tin",
-          "Set up a source that keeps producing",
-          "Take the first thing it makes"
+          "Ask someone to do one thing with you",
+          "Phones away, side by side",
+          "Fifteen minutes are enough"
         ],
         "captions": [
-          "Tunjukkan kaleng yang kosong",
-          "Siapkan sumber yang terus menghasilkan",
-          "Ambil hasil pertamanya"
+          "Ajak seseorang melakukan satu hal bersama",
+          "Simpan ponsel, lakukan berdampingan",
+          "Lima belas menit sudah cukup"
         ]
       }
     },
@@ -316318,14 +316318,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Set each route or habit to fade by default",
-          "Renew one only when it brings a real success",
-          "Let the other fade away on its own"
+          "Go back to a habit you let slip",
+          "Do only the smallest version of it",
+          "Put today's mark on the trail"
         ],
         "captions": [
-          "Atur tiap jalur atau kebiasaan agar memudar",
-          "Perbarui satu hanya bila membawa keberhasilan nyata",
-          "Biarkan yang lain memudar sendiri"
+          "Kembali ke kebiasaan baik yang sempat terhenti",
+          "Lakukan versi terkecilnya saja",
+          "Tinggalkan jejak Anda untuk hari ini"
         ]
       }
     },
@@ -317852,11 +317852,11 @@
       "slug": "yellow-tang",
       "species": "Yellow Tang",
       "title": "The Whole Supply From One Place",
-      "objective": "A yellow tang spends its day removing algae from coral, and a reef with enough of them stays coral rather than turf. The other fact is commercial: this single species accounted for the great majority of Hawaii's aquarium fishery, taken almost entirely from one island's west coast, until the fishery was closed by law. An enormous global supply drawn from one small stretch of shoreline. Its principle is Reef Current Flow. The metaphor? A supply that comes from one place is one decision from stopping. Find out where yours comes from.",
+      "objective": "A yellow tang spends its day removing algae from coral, and a reef with enough of them stays coral rather than turf. The other fact is commercial: this single species accounted for the great majority of Hawaii's aquarium fishery, taken almost entirely from one island's west coast, until the fishery was closed by law. An enormous global supply drawn from one small stretch of shoreline. Its principle is Reef Lawn Grazing. The metaphor? A supply that comes from one place is one decision from stopping. Find out where yours comes from.",
       "instructions": "Trace one thing you depend on back to its actual source today, and if it turns out to be a single place, write down what you would do if it stopped.",
       "animalRule": "The trace must reach the actual origin rather than the supplier, and a concrete contingency has to be written if it is single-sourced.",
       "userBenefit": "You depend on things whose origin you have never checked, and single sourcing is invisible until it stops. One trace tells you whether you have a problem waiting.",
-      "principleName": "Reef Current Flow",
+      "principleName": "Reef Lawn Grazing",
       "mechanismConnection": "Zebrasoma flavescens dominated Hawaii's aquarium fishery, harvested overwhelmingly from the West Hawaii coast until regulatory closure, with global supply concentrated on a single stretch of shoreline.",
       "frequency": "MID",
       "difficulty": 2,
@@ -318278,14 +318278,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Skip the separate announcement",
-          "Just go about your normal movement",
-          "Let that movement be the signal"
+          "Someone asks, and you don't want to",
+          "Say no in one friendly sentence",
+          "Then stop talking"
         ],
         "captions": [
-          "Lewati pengumuman terpisah",
-          "Lakukan gerakan biasa Anda saja",
-          "Biarkan gerakan itu menjadi isyaratnya"
+          "Ada yang meminta, tetapi Anda tidak mau",
+          "Tolak dengan satu kalimat ramah",
+          "Lalu berhenti bicara"
         ]
       }
     },
@@ -324997,11 +324997,11 @@
       "slug": "tiger-moth",
       "species": "Tiger Moth",
       "title": "Tolerate the Latex, Keep the Compounds",
-      "objective": "Fig trees defend their leaves with latex held under pressure, which floods out when a leaf is cut and contains compounds that gum up mouthparts and poison most insects. Aganaine moths specialise on exactly that: the larvae feed on Ficus, tolerate the latex and retain compounds from it in their own tissues, and the adult that emerges does not hide but is boldly marked. The defence was taken from the food. Its principle is Strategic Camouflage. The metaphor? Take your defence out of the thing that was defending itself against you.",
+      "objective": "Fig trees defend their leaves with latex held under pressure, which floods out when a leaf is cut and contains compounds that gum up mouthparts and poison most insects. Aganaine moths specialise on exactly that: the larvae feed on Ficus, tolerate the latex and retain compounds from it in their own tissues, and the adult that emerges does not hide but is boldly marked. The defence was taken from the food. Its principle is Bold Warning. The metaphor? Take your defence out of the thing that was defending itself against you.",
       "instructions": "Take one defence today out of the very thing that was resisting you, rather than building your own, and then stop hiding.",
       "animalRule": "The defence must be derived from the resisting thing during the attempt, and concealment has to stop afterwards.",
       "userBenefit": "Building your own defence while something resists you means paying twice. Taking the defence out of the resistance itself costs you nothing extra.",
-      "principleName": "Strategic Camouflage",
+      "principleName": "Bold Warning",
       "mechanismConnection": "Asota larvae tolerate Ficus latex, sequester its defensive compounds into their own tissues, and the aposematic adults rely on that acquired chemistry.",
       "frequency": "LOW",
       "difficulty": 1,
@@ -331065,14 +331065,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Choose the destination before you move",
-          "Take a route as irregular as it needs to be",
-          "Arrive where you chose"
+          "Stop what you are rushing through",
+          "Make one quick turn",
+          "Then go on at a normal pace"
         ],
         "captions": [
-          "Pilih tujuan sebelum Anda bergerak",
-          "Ambil rute seacak yang diperlukan",
-          "Tiba di tempat yang Anda pilih"
+          "Hentikan hal yang sedang Anda kebut",
+          "Ambil satu belokan cepat",
+          "Lalu lanjutkan dengan tempo biasa"
         ]
       }
     },
@@ -336353,14 +336353,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Say your own estimate out loud first",
-          "Get one independent second view",
-          "See whether the two views disagree"
+          "You are itching to say, send or buy it",
+          "Write down what the right moment is",
+          "Put it away until then"
         ],
         "captions": [
-          "Ucapkan dulu perkiraan Anda dengan lantang",
-          "Dapatkan satu pandangan kedua yang independen",
-          "Lihat apakah kedua pandangan itu berbeda"
+          "Anda gatal ingin bicara, mengirim, atau membeli",
+          "Tulis kapan saat yang tepat",
+          "Simpan dulu sampai saat itu tiba"
         ]
       }
     },
@@ -339245,14 +339245,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Make a paper funnel leading to a marked base",
-          "Put a token there and watch quietly for three minutes",
-          "After the cue, make one brief retrieval"
+          "Go where nobody needs you",
+          "Fifteen minutes with pen and paper",
+          "Leave with one next step"
         ],
         "captions": [
-          "Buat corong kertas menuju pangkalan bertanda",
-          "Taruh satu token di sana, amati diam-diam 3 menit",
-          "Setelah ada isyarat, ambil sekali dengan singkat"
+          "Pergi ke tempat Anda tidak dicari siapa pun",
+          "Lima belas menit dengan pena dan kertas",
+          "Pulang membawa satu langkah berikutnya"
         ]
       }
     },
@@ -340819,14 +340819,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Set up at the one spot it passes",
-          "Stay put for ten minutes, no looking around",
-          "See what comes to you"
+          "Find the one thing that has to hold",
+          "Check it before you move on",
+          "Then take the next step"
         ],
         "captions": [
-          "Menetaplah di satu tempat yang dilewatinya",
-          "Diam di tempat selama 10 menit, jangan mencari",
-          "Lihat apa yang datang kepada Anda"
+          "Cari satu hal yang jadi tumpuan rencana Anda",
+          "Cek dulu sebelum lanjut",
+          "Baru ambil langkah berikutnya"
         ]
       }
     },
@@ -343692,11 +343692,11 @@
       "slug": "great-white-shark",
       "species": "Great White Shark",
       "title": "Warm Muscle in Cold Water",
-      "objective": "A great white is a cold-water ambush predator that solved a physics problem most fish never attempt. Counter-current heat exchangers in the swimming muscle, stomach and brain keep those tissues well above the surrounding sea, which lets it hold usable muscle power in water near ten degrees and accelerate hard when it matters. The hunting pattern follows: it patrols steadily below and behind. Its principle is Apex Signal. The metaphor? Keep the critical parts warm and you can work in conditions that slow everyone else down.",
+      "objective": "A great white is a cold-water ambush predator that solved a physics problem most fish never attempt. Counter-current heat exchangers in the swimming muscle, stomach and brain keep those tissues well above the surrounding sea, which lets it hold usable muscle power in water near ten degrees and accelerate hard when it matters. The hunting pattern follows: it patrols steadily below and behind. Its principle is Unseen Approach. The metaphor? Keep the critical parts warm and you can work in conditions that slow everyone else down.",
       "instructions": "Keep one critical capability warm today while conditions are cold for everyone else, and use it where others are slowed.",
       "animalRule": "The capability must be deliberately maintained against the conditions, and it has to be used where others are slowed during the attempt.",
       "userBenefit": "Letting your critical capability drop with conditions means you are as slow as everyone else. Keeping one warm is what lets you move when nobody can.",
-      "principleName": "Apex Signal",
+      "principleName": "Unseen Approach",
       "mechanismConnection": "Carcharodon carcharias uses counter-current retia to maintain swimming muscle, visceral and cranial temperatures well above ambient, preserving burst performance in cold water.",
       "frequency": "HIGH",
       "difficulty": 3,
@@ -344124,14 +344124,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Name the condition your work needs",
-          "Reach it before starting anything",
-          "Then begin"
+          "Get properly warm first",
+          "A hot drink, a sweater, ten minutes",
+          "Start when your hands feel warm"
         ],
         "captions": [
-          "Sebutkan kondisi yang dibutuhkan pekerjaan Anda",
-          "Capai kondisi itu sebelum memulai apa pun",
-          "Lalu mulailah"
+          "Pastikan badan benar-benar hangat dulu",
+          "Minuman panas, sweter, sepuluh menit",
+          "Mulai saat tangan Anda sudah terasa hangat"
         ]
       }
     },
@@ -345079,14 +345079,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find who has the skill you lack",
-          "Watch for them to commit",
-          "Then arrive with support"
+          "Pick one thing you cannot work out",
+          "Ask three people to look at it",
+          "Write down what each of them saw"
         ],
         "captions": [
-          "Cari siapa yang punya keterampilan yang Anda tak punya",
-          "Tunggu sampai mereka berkomitmen",
-          "Lalu datang dengan dukungan"
+          "Pilih satu hal yang tidak bisa Anda pecahkan",
+          "Minta tiga orang ikut melihatnya",
+          "Catat apa yang dilihat masing-masing"
         ]
       }
     },
@@ -349603,14 +349603,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find out who actually sees it",
-          "Stand where they stand, at their angle",
-          "Judge it only from there"
+          "Sit still for five minutes",
+          "Think through only your first sentence",
+          "Say it once, and add nothing"
         ],
         "captions": [
-          "Cari tahu siapa yang benar-benar melihatnya",
-          "Berdirilah di tempat mereka, pada sudut mereka",
-          "Nilai hanya dari sana"
+          "Duduk diam selama lima menit",
+          "Pikirkan baik-baik kalimat pertama saja",
+          "Katakan sekali, jangan tambahkan apa pun"
         ]
       }
     },
@@ -352918,14 +352918,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Pick one small patch of what you usually skim",
-          "Open, read, act on and finish everything in it",
-          "Leave the rest untouched"
+          "Something is missing for the job",
+          "Don't buy it, look around the house",
+          "Finish it with what you have"
         ],
         "captions": [
-          "Pilih satu bagian kecil dari yang biasa Anda lewati sekilas",
-          "Buka, baca, tindak, dan selesaikan semuanya",
-          "Biarkan sisanya tak tersentuh"
+          "Ada bahan atau alat yang kurang",
+          "Jangan beli, cari dulu di rumah",
+          "Selesaikan dengan yang ada"
         ]
       }
     },
@@ -355463,14 +355463,14 @@
       },
       "motionCaptionsId": {
         "sourceCaptions": [
-          "Find the thing that leaks",
-          "Close the gap by overlapping the edges",
-          "Test it and show it holds"
+          "Pick a job you usually grumble about",
+          "Ten steady minutes, no complaining",
+          "Notice how much energy you have left"
         ],
         "captions": [
-          "Temukan benda yang bocor",
-          "Tutup celahnya dengan menumpuk tepinya",
-          "Uji dan tunjukkan bahwa sudah rapat"
+          "Pilih tugas yang biasanya Anda keluhkan",
+          "Sepuluh menit dengan tenang, tanpa mengeluh",
+          "Rasakan berapa banyak tenaga yang tersisa"
         ]
       }
     }

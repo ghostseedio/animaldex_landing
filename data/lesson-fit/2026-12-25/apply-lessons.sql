@@ -1,5 +1,5 @@
 -- Lessons that gave a person nothing to do, reworded, with their examples; background facts that were wrong; and "too little /
--- balanced / too much" parts that were about another trait than their lesson. Data: lessons.json, lessons-2.json. %ID%: what net.http_get returned for the file; %MD5%: its md5;
+-- balanced / too much" parts that were about another trait than their lesson. Data: lessons.json, lessons-2.json, lessons-3.json and lessons-breeds.json (by id). %ID%: what net.http_get returned for the file; %MD5%: its md5;
 -- %REHEARSE%: true changes nothing.
 do $do$
 declare v jsonb; body text; k int; w int; rehearse boolean := %REHEARSE%;
@@ -8,7 +8,7 @@ begin
   if body is null then raise exception 'the file has not arrived'; end if;
   if md5(body) <> '%MD5%' then raise exception 'another file: %', md5(body); end if;
   v := body::jsonb;
-  create temp table lx on commit drop as select p.id, x from jsonb_array_elements(v) x join public.species_profiles p on p.animaldex_number=(x->>'n')::int and coalesce(p.catalog_status,'')<>'hidden' and coalesce(p.identity_kind,'')<>'breed';
+  create temp table lx on commit drop as select p.id, x from jsonb_array_elements(v) x join public.species_profiles p on case when x ? 'id' then p.id=(x->>'id')::uuid else p.animaldex_number=(x->>'n')::int and coalesce(p.catalog_status,'')<>'hidden' and coalesce(p.identity_kind,'')<>'breed' end;
   select count(*) into k from lx; if k<>jsonb_array_length(v) then raise exception 'found % animals', k; end if;
   select count(*) into k from lx join public.species_behavior_principles b on b.species_profile_id=lx.id where md5(b.core_lesson)=lx.x->>'was' and b.content_version is not distinct from lx.x->>'v';
   if k<>jsonb_array_length(v) then raise exception 'only % unchanged since the review', k; end if;

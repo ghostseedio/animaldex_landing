@@ -372,7 +372,7 @@
     "bactrian-camel": {
       "name": "Reserve March",
       "expression": "Build reserves before the road becomes empty.",
-      "lesson": "Endurance is easier when preparation travels with you.",
+      "lesson": "Before you run yourself empty, know where and when you will fill up again.",
       "motto": "Carry the reserve."
     },
     "bairds-tapir": {
@@ -1008,13 +1008,13 @@
     "carp": {
       "name": "Stirred Bottom",
       "expression": "Change the ground you feed on until it suits you.",
-      "lesson": "Some things do not adapt to a place so much as remake it into one that fits them.",
+      "lesson": "If the place does not fit you, see what you can change about the place.",
       "motto": "Stir it up."
     },
     "cat": {
       "name": "Self-chosen Rhythm",
       "expression": "Engage when the timing belongs to you.",
-      "lesson": "Independence is not isolation; it is rhythm chosen with awareness.",
+      "lesson": "Choose your own moment to start, to stop and to be close.",
       "motto": "Choose the rhythm."
     },
     "cattle-egret": {
@@ -1104,7 +1104,7 @@
     "cicada": {
       "name": "Delayed Emergence",
       "expression": "Wait underground until the moment is loud enough.",
-      "lesson": "Long preparation can make the arrival more powerful.",
+      "lesson": "If something grows slowly, first look at how little you have been feeding it.",
       "motto": "Wait, then sing."
     },
     "cicada-killer-wasp": {
@@ -1716,7 +1716,7 @@
     "firefly": {
       "name": "Timed Glow",
       "expression": "Send light when the signal can be seen.",
-      "lesson": "A small signal becomes powerful when timing and darkness align.",
+      "lesson": "Show your small light when it is dark enough for people to see it.",
       "motto": "Glow on time."
     },
     "fisher": {
@@ -1782,7 +1782,7 @@
     "galapagos-sea-lion": {
       "name": "Rested Surge",
       "expression": "Recover fully so your next burst has teeth.",
-      "lesson": "Rest is not absence; it is stored movement.",
+      "lesson": "Rest is movement you are saving for later.",
       "motto": "Rest, then surge."
     },
     "galapagos-tortoise": {
@@ -1932,7 +1932,7 @@
     "giraffe": {
       "name": "High Reach",
       "expression": "Use your height to see and feed where others cannot.",
-      "lesson": "A different perspective can open resources hidden to everyone else.",
+      "lesson": "Reach high, but think about the way back down before you go up.",
       "motto": "Reach higher."
     },
     "giraffe-weevil": {
@@ -2718,7 +2718,7 @@
     "korean-rat-snake": {
       "name": "Route Flex",
       "expression": "Find the path that bends without breaking.",
-      "lesson": "When the terrain is uneven, flexibility becomes a kind of intelligence.",
+      "lesson": "A rough wall is easier to climb than a smooth one. Use its edges.",
       "motto": "Bend into the route."
     },
     "kori-bustard": {
@@ -2772,7 +2772,7 @@
     "leafcutter-ant": {
       "name": "Repeated Path",
       "expression": "Let small repeated work become architecture.",
-      "lesson": "Practice turns simple actions into reliable systems.",
+      "lesson": "Carry one small piece every time you pass, and the big pile moves by itself.",
       "motto": "Repeat until it holds."
     },
     "leafy-seadragon": {
@@ -2946,7 +2946,7 @@
     "maine-coon-cat": {
       "name": "Self-chosen Rhythm",
       "expression": "Engage when the timing belongs to you.",
-      "lesson": "Independence is not isolation; it is rhythm chosen with awareness.",
+      "lesson": "Choose your own moment to start, to stop and to be close.",
       "motto": "Choose the rhythm."
     },
     "mainland-serow": {
@@ -3312,7 +3312,7 @@
     "new-zealand-fur-seal": {
       "name": "Element Switch",
       "expression": "Know which environment unlocks your best movement.",
-      "lesson": "You do not need to be graceful everywhere; you need to know where you are built to move.",
+      "lesson": "You do not need to be graceful everywhere. You need to know where you are built to move.",
       "motto": "Switch your element."
     },
     "nicobar-pigeon": {
@@ -3696,7 +3696,7 @@
     "pig": {
       "name": "Ingenuity",
       "expression": "Practical Ingenuity",
-      "lesson": "Use what is available and make it work.",
+      "lesson": "Use what is there and make it work.",
       "motto": "Find a way."
     },
     "pig-nosed-turtle": {
@@ -3810,7 +3810,7 @@
     "praying-mantis": {
       "name": "Stillness",
       "expression": "Raptorial Ambush",
-      "lesson": "Patience is not emptiness. It is force waiting for the right distance.",
+      "lesson": "Waiting is not doing nothing. You are letting the right moment come within reach.",
       "motto": "Wait within reach."
     },
     "proboscis-monkey": {
@@ -4944,7 +4944,7 @@
     "termite": {
       "name": "Ventilated Labor",
       "expression": "Build a system no single body could regulate alone.",
-      "lesson": "Shared structure turns tiny work into a living climate.",
+      "lesson": "The mood in a house is something everyone builds a little every day.",
       "motto": "Build the air together."
     },
     "thorny-devil": {

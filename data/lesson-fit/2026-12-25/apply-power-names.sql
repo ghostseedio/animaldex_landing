@@ -22,3 +22,10 @@ begin
 end $do$;
 -- Two more names said something untrue and were changed in the same way: Crocodile Icefish 'Bloodless Cold' -> 'Clear-blood Cold'
 -- (its blood is clear, not missing), Darwin's Frog 'Mouth-Brooded Shelter' -> 'Vocal-sac Nursery'.
+-- And two more: Egyptian Plover 'Clean Partnership' -> 'Water to the Nest' (that it cleans the teeth of crocodiles is a legend; it carries
+-- water to its buried eggs), Spotted Sharpnose Puffer 'Strategic Bluffing Strategy' -> 'Honest Warning' (it really is poisonous). The
+-- expressions of these two and of the Southeastern Five-lined Skink were reworded with them.
+-- Whoever renames a power has to change these in the same step: species_behavior_principles.principle_name, animal_power_icons
+-- .principle_name_at_authoring (else the icon is drawn again), species_companion_voice.power_name (else the animal loses its own voice
+-- in chats), species_trials (principle_name, principle_link and the sentence "Its principle is ..." in objective), and the fusion
+-- recipes. 20 older Trials that still named a former power of their animal were put right on the same day.
