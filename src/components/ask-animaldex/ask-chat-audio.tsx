@@ -41,7 +41,8 @@ export function buildAskChatMenu({
     onHearCall,
     onCredits,
     extraItems = [],
-    settingsItems = []
+    settingsItems = [],
+    settingsLead = []
 }: {
     labels: AskChatAudioLabels;
     bank: AskSoundBank | null;
@@ -51,6 +52,8 @@ export function buildAskChatMenu({
     onCredits: () => void;
     extraItems?: AskMenuItem[];
     settingsItems?: AskMenuItem[];
+    /** Rows of Settings that come first; the sounds then follow them, before the other settings (TALK-WEB). */
+    settingsLead?: AskMenuItem[];
 }): AskChatMenuParts {
     const soundItems: AskMenuItem[] = bank
         ? [
@@ -60,7 +63,7 @@ export function buildAskChatMenu({
             ...(bank.credits.length > 0 ? [{label: labels.soundCredits, icon: <CreditIcon />, onSelect: onCredits}] : [])
         ]
         : [];
-    return {options: extraItems, settings: [...settingsItems, ...soundItems]};
+    return {options: extraItems, settings: settingsLead.length > 0 ? [...settingsLead, ...soundItems, ...settingsItems] : [...settingsItems, ...soundItems]};
 }
 
 /** The header's speaker: replies speak by themselves while it is on. A signed-in reader's only (the voice is per account). */
@@ -92,7 +95,8 @@ export function AskChatOptions({
     onHearCall,
     onCredits,
     extraItems = [],
-    settingsItems = []
+    settingsItems = [],
+    settingsLead = []
 }: {
     labels: AskChatAudioLabels;
     /** A signed-in reader: the voice is per account. */
@@ -109,8 +113,9 @@ export function AskChatOptions({
     extraItems?: AskMenuItem[];
     /** Under Settings, before the sounds: its messages, what it remembers, what you are working on (design pass, 2026-11-06). */
     settingsItems?: AskMenuItem[];
+    settingsLead?: AskMenuItem[];
 }) {
-    const {options, settings} = buildAskChatMenu({labels, bank, soundsOn, onSounds, onHearCall, onCredits, extraItems, settingsItems});
+    const {options, settings} = buildAskChatMenu({labels, bank, soundsOn, onSounds, onHearCall, onCredits, extraItems, settingsItems, settingsLead});
     const items: AskMenuItem[] = [
         ...options,
         ...(settings.length > 0 ? [{label: labels.settings, icon: <SettingsIcon />, submenu: settings, onSelect: () => {}}] : [])

@@ -4055,7 +4055,8 @@
         "arkGrowing": "Growing on the Ark",
         "arkStrong": "Strong on the Ark",
         "arkOwn": "On its own on the Ark",
-        "arkSafe": "Safe"
+        "arkSafe": "Safe",
+        "seeCard": "See its card"
       },
       "post": {
         "friendOf": "{kind} milik {owner}",

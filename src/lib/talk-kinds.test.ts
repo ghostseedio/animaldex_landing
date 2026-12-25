@@ -231,3 +231,23 @@ test("the status in Arabic: its own digits, nothing pinned to a side, the quiet 
     assert.match(plainText(html), /١ من ٥/);
     assert.doesNotMatch(html, /\b(?:text-left|text-right|m[lr]-\d|p[lr]-)/);
 });
+
+test("the menu: four rows and the rest under Settings, sounds after the voice; today's menu while the switch is off", async () => {
+    const {buildAskChatMenu} = await import("@/components/ask-animaldex/ask-chat-audio");
+    const item = (label: string) => ({label, onSelect: () => undefined});
+    const shared = {
+        labels: {chatOptions: "", voiceOff: "", voiceOn: "", hearCall: "Hear its call", animalSounds: "Sounds", soundCredits: "Whose recordings", settings: "Settings"},
+        bank: {kind: "species", credits: [{}]} as unknown as Parameters<typeof buildAskChatMenu>[0]["bank"],
+        soundsOn: true, onSounds: () => undefined, onHearCall: () => undefined, onCredits: () => undefined,
+        settingsItems: [item("Mute"), item("Memory"), item("Not this")]
+    };
+    assert.deepEqual(buildAskChatMenu({...shared, settingsLead: [item("Name it"), item("Voice")]}).settings.map((row) => row.label),
+        ["Name it", "Voice", "Hear its call", "Sounds", "Whose recordings", "Mute", "Memory", "Not this"]);
+    assert.deepEqual(buildAskChatMenu(shared).settings.map((row) => row.label), ["Mute", "Memory", "Not this", "Hear its call", "Sounds", "Whose recordings"]);
+    const rows = conversation.slice(conversation.indexOf("const talkMenuRows"), conversation.indexOf("const talkSettingsLead"));
+    const at = ["words.ark.talk.seeCard", "words.ark.match.pastConversations", "...askAnotherItems"].map((row) => rows.indexOf(row));
+    assert.ok(at.every((place, index) => place > (at[index - 1] ?? -1)), String(at));
+    assert.doesNotMatch(rows, /debate|gather/i);
+    assert.match(conversation, /const chatExtraItems: AskMenuItem\[\] = talkMenu \? talkMenuRows : \[/);
+    assert.match(conversation, /const talkMenu = talk\.phase === "on";/);
+});

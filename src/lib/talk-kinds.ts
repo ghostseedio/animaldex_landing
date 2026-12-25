@@ -53,7 +53,9 @@ export const TALK_KINDS_WORDS_EN = {
     arkGrowing: "Growing on the Ark",
     arkStrong: "Strong on the Ark",
     arkOwn: "On its own on the Ark",
-    arkSafe: "Safe"
+    arkSafe: "Safe",
+    /** The chat's menu, first row. */
+    seeCard: "See its card"
 };
 export type TalkKindsWords = typeof TALK_KINDS_WORDS_EN;
 

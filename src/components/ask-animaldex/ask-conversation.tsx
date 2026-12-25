@@ -4181,18 +4181,64 @@ function AskConversation({
         setPastReload((value) => value + 1);
         sticksToBottom.current = true;
     };
+    // TALK-WEB: the rows both menus share, today's and the one of the two kinds (four rows, the rest under Settings).
+    const askAnotherItems: AskMenuItem[] = askAnotherAnimal && page ? [{
+        label: page.words.askAnother,
+        icon: <ReferralIcon />,
+        onSelect: () => askAnotherAnimal(askAnotherProblem())
+    }] : [];
+    const nameItems: AskMenuItem[] = nameTitle ? [{
+        label: nameTitle,
+        icon: <PencilIcon />,
+        onSelect: () => setShowingNameSheet(true)
+    }] : [];
+    const newConversationItems: AskMenuItem[] = rootSwitcher ? [] : [{
+        label: labels.newConversation,
+        icon: <PencilIcon />,
+        // A chat holding only the hello can start over too, and the
+        // fresh hello brings the animal's call again (AnimalDex 46809a93).
+        disabled: messages.length === 0,
+        onSelect: () => setConfirmingClear(true)
+    }];
+    // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
+    const animalPostItems: AskMenuItem[] = animalPost.friends && lifeCaptureId ? [{
+        label: fillWords(words.ark.post.menuSend, {name: speakerName}),
+        icon: <MailIcon />,
+        onSelect: () => setShowingAnimalPost(true)
+    }] : [];
+    // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
+    const voiceItems: AskMenuItem[] = rootSwitcher && voicesOn ? [{
+        label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
+        icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
+        onSelect: () => speech.setAutoplay(!speech.autoplay),
+        keepsOpen: true
+    }] : [];
     // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
     // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
     // anywhere else the ••• dropdown, with New conversation as its row.
-    const chatExtraItems: AskMenuItem[] = [
+    const talkMenu = talk.phase === "on";
+    const talkMenuRows: AskMenuItem[] = [
+        ...(resolvedSubject.captureId ? [{
+            label: words.ark.talk.seeCard,
+            icon: <CardIcon />,
+            onSelect: () => router.push(getLocalePath(locale, `/app/capture/${encodeURIComponent(resolvedSubject.captureId ?? "")}`))
+        }] : []),
+        // Not on a server without the feature (the count is then unknown); with none yet, its sheet says so.
+        ...(past.countForMenu !== null ? [{
+            label: words.ark.match.pastConversations,
+            icon: <PastIcon />,
+            onSelect: () => setShowingPast(true)
+        }] : []),
+        ...askAnotherItems
+    ];
+    // Name it, the voice, then the sounds; a new conversation (where the bar has no button for it) and the note through a friend's
+    // animal have no other place of their own, so they stay within reach here.
+    const talkSettingsLead: AskMenuItem[] = talkMenu ? [...nameItems, ...voiceItems, ...newConversationItems, ...animalPostItems] : [];
+    const chatExtraItems: AskMenuItem[] = talkMenu ? talkMenuRows : [
         // The top of the menu: four things a newcomer understands at a glance
         // (design pass, 2026-11-06, as iOS). Each shows only once it applies.
         // "Name your Gray Wolf" while it has no name.
-        ...(nameTitle ? [{
-            label: nameTitle,
-            icon: <PencilIcon />,
-            onSelect: () => setShowingNameSheet(true)
-        }] : []),
+        ...nameItems,
         // "See its card" (the owner, 2026-12-18, as iOS): the animal's own card, from the tab's ⋯.
         ...(rootSwitcher && ownerChat && resolvedSubject.captureId ? [{
             label: labels.openOnCard,
@@ -4206,14 +4252,7 @@ function AskConversation({
             icon: <PastIcon />,
             onSelect: () => setShowingPast(true)
         }] : []),
-        ...(rootSwitcher ? [] : [{
-            label: labels.newConversation,
-            icon: <PencilIcon />,
-            // A chat holding only the hello can start over too, and the
-            // fresh hello brings the animal's call again (AnimalDex 46809a93).
-            disabled: messages.length === 0,
-            onSelect: () => setConfirmingClear(true)
-        }]),
+        ...newConversationItems,
         // 3.2 Debates: once its Power is earned, and while the server has them on.
         ...(debatesOffered ? [{
             label: words.debate.start,
@@ -4231,26 +4270,11 @@ function AskConversation({
             }
         }] : []),
         // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
-        ...(askAnotherAnimal && page ? [{
-            label: page.words.askAnother,
-            icon: <ReferralIcon />,
-            onSelect: () => askAnotherAnimal(askAnotherProblem())
-        }] : []),
-        // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
-        ...(animalPost.friends && lifeCaptureId ? [{
-            label: fillWords(words.ark.post.menuSend, {name: speakerName}),
-            icon: <MailIcon />,
-            onSelect: () => setShowingAnimalPost(true)
-        }] : [])
+        ...askAnotherItems,
+        ...animalPostItems
     ];
     const chatSettingsItems: AskMenuItem[] = [
-        // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
-        ...(rootSwitcher && voicesOn ? [{
-            label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
-            icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
-            onSelect: () => speech.setAutoplay(!speech.autoplay),
-            keepsOpen: true
-        }] : []),
+        ...(talkMenu ? [] : voiceItems),
         // Under Settings: its messages, what it remembers, what you are working on.
         // "Mute messages from Luna" / "Let Luna message you" (AnimalDex 51293f02).
         ...(animalMuted === null ? [] : [{
@@ -4289,7 +4313,7 @@ function AskConversation({
     // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
     // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
     const rootMenu = rootSwitcher && messenger
-        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, ...chatMenuHandlers})
+        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
         : null;
     const rootMenuItems: AskMenuItem[] = rootMenu
         ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
@@ -4536,6 +4560,7 @@ function AskConversation({
                             onCredits={chatMenuHandlers.onCredits}
                             extraItems={chatExtraItems}
                             settingsItems={chatSettingsItems}
+                            settingsLead={talkSettingsLead}
                         />
                         </span>
                     ) : null}
