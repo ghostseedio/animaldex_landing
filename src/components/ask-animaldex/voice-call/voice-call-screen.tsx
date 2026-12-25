@@ -18,7 +18,7 @@ import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-car
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
-import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState, type CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";

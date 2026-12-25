@@ -124,7 +124,7 @@ export function mergeServerThread(local: readonly AskMessage[], rows: readonly S
             continue;
         }
         // A line the page keeps itself (a question the animal asked aloud): it is here under its own id, or as the Warmup's question.
-        if (row.client_message_id && hasId(row.client_message_id)) continue;
+        if (!row.reply_to && row.client_message_id && hasId(row.client_message_id)) continue;
         if (!row.reply_to && !row.is_greeting && thread.some((message) => message.warmup?.prompt === row.body.trim())) continue;
         if (row.reply_to) {
             const asked = thread.findIndex((message) => message.role === "user" && message.id.toLowerCase() === row.reply_to);

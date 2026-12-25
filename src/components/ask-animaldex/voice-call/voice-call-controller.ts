@@ -28,7 +28,7 @@
  */
 
 import {CALL_TALKING_OVER_WORDS, callEventFrom, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
-import {CALL_RECONNECT_WAITS_MS, callRetryPause, isLostHearing} from "@/lib/ask-animaldex/call-retry";
+import {CALL_HEARING_BACK_MS, CALL_RECONNECT_WAITS_MS, callRetryPause, isLostHearing} from "@/lib/ask-animaldex/call-retry";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing} from "@/components/ask-animaldex/voice-call/call-listener";
@@ -145,6 +145,8 @@ export class VoiceCallController {
     /** What they said last turn, and whether they carried on before the animal said anything. */
     private lastUtterance = "";
     private carriesOn = false;
+    /** What was heard so far of a turn begun while the animal was answering. */
+    private heardEarly = "";
     // This turn so far.
     private turnVoice: CallVoiceInfo | null = null;
     private turnHeard = false;
@@ -353,17 +355,21 @@ export class VoiceCallController {
             if (this.cancelled) return;
             let utterance: string | null;
             let wentOn = false;
+            // Which words are this turn's, should the recognizer be lost (the screen may still show the last turn's).
+            let early: Promise<string | null> | null = null;
+            let back: ReturnType<typeof setTimeout> | undefined;
             try {
                 // Already listening since the animal began (they may have talked over it): that turn goes on.
-                const early = this.nextTurn;
+                early = this.nextTurn;
                 if (early) {
                     this.nextTurn = null;
                     this.nextHearing = null;
                     utterance = await early;
                 } else {
                     this.listening = hearing;
-                    const listen = hearing.listen(this.params.language, (partial) => this.set({heard: before ? `${before} ${partial}` : partial, reconnecting: false}));
-                    utterance = await listen;
+                    if (this.state.reconnecting) back = setTimeout(() => this.set({reconnecting: false}), CALL_HEARING_BACK_MS);
+                    const start = before;
+                    utterance = await hearing.listen(this.params.language, (partial) => this.set({heard: start ? `${start} ${partial}` : partial, reconnecting: false}));
                 }
                 if (before) utterance = utterance ? `${before} ${utterance}` : before;
                 before = "";
@@ -377,7 +383,8 @@ export class VoiceCallController {
                 if (this.cancelled) return;
                 // The connection: it is brought back, and what was heard so far stays theirs.
                 if (error instanceof CallListenError && isLostHearing(error.message) && lost < CALL_RECONNECT_WAITS_MS.length) {
-                    before = this.state.heard.trim();
+                    before = early ? this.heardEarly.trim() : this.state.heard.trim();
+                    clearTimeout(back);
                     this.set({reconnecting: true});
                     await callRetryPause(CALL_RECONNECT_WAITS_MS[lost], this.closed.signal);
                     lost += 1;
@@ -387,6 +394,8 @@ export class VoiceCallController {
                 this.set({reconnecting: false});
                 this.fail(copy.recognitionStopped);
                 return;
+            } finally {
+                clearTimeout(back);
             }
             if (this.cancelled) return;
             this.set({reconnecting: false});
@@ -595,12 +604,14 @@ export class VoiceCallController {
         if (!hearing) return;
         this.listening = hearing;
         this.nextHearing = hearing;
+        this.heardEarly = "";
         const turn = hearing.listen(this.params.language, (partial) => {
             const phase = this.state.phase;
             const answering = !this.talkedOver && (phase === "thinking" || phase === "speaking");
             const theirs = hearing.wordsOverAnimal(partial, this.animalWords);
             // Heard over the animal and maybe its own voice: neither shown nor stopping it.
             if (answering && hearing.mayHearTheAnimal && theirs < CALL_TALKING_OVER_WORDS) return;
+            this.heardEarly = partial;
             this.set({heard: partial});
             if (!answering || theirs < CALL_TALKING_OVER_WORDS) return;
             // Before the animal said anything, and while its answer was still coming: a pause, not the end.
@@ -614,7 +625,7 @@ export class VoiceCallController {
             // reply stands, so its stream is left to finish: cancelling it lost the turn's last frame (the order's card, the step it
             // set, the Warmup's next question), and the server never wrote what the reply had set.
             if (this.carriesOn) this.params.cancelAsk("taken back");
-            this.set({phase: "listening"});
+            this.set({phase: "listening", reconnecting: false});
         });
         if (hearing === this.hearing) {
             this.nextTurn = turn;

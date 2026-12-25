@@ -16,6 +16,10 @@ export const CALL_FAILED_WAIT_MS = 600;
 export const CALL_ONLINE_WAIT_MS = 10_000;
 /** Nothing at all from the server for this long: the connection is gone, whatever the browser says. */
 export const CALL_STALL_MS = 20_000;
+/** The same for a turn that is not streamed as voice (a whole answer in one piece takes longer to begin). */
+export const CALL_STALL_WHOLE_MS = 45_000;
+/** Listening again for this long without losing it: the recognizer is back. */
+export const CALL_HEARING_BACK_MS = 1_500;
 
 /** How often this turn was asked again so far, by kind. */
 export type CallTries = {dropped: number; failed: number};
@@ -58,7 +62,8 @@ export function withoutFirstHalf(thread: readonly AskMessage[]): {thread: AskMes
     let index = thread.length - 1;
     while (index >= 0 && thread[index].role !== "user") index -= 1;
     const half = thread[index];
-    if (!half) return {thread: [...thread], joins: []};
+    // (An answer that stands is never taken back.)
+    if (!half || thread.slice(index + 1).some((message) => message.status === "complete")) return {thread: [...thread], joins: []};
     return {thread: thread.slice(0, index), joins: [...(half.joins ?? []), half.id]};
 }
 

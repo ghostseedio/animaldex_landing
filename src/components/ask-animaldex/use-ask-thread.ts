@@ -33,7 +33,7 @@ import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {decorateFollowUps} from "@/lib/ask-animaldex/wild-profile";
 import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/persona";
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
-import {CALL_STALL_MS, callRetryPause, callRetryWait, type CallTrouble} from "@/lib/ask-animaldex/call-retry";
+import {CALL_STALL_MS, CALL_STALL_WHOLE_MS, callRetryPause, callRetryWait, type CallTrouble} from "@/lib/ask-animaldex/call-retry";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {decodeMentionChoices, type MentionChoices} from "@/lib/ark-mention-choices";
@@ -749,6 +749,8 @@ export function useAskThread(params: {
         // Said on a call: asked again by itself. Some of the animal's voice was heard: the rest is not streamed over it.
         const asksAgain = Boolean(options.onCallConnection);
         let heard = false;
+        // The most that had arrived before the connection went: it stays when that does not come back.
+        let arrived = "";
         const attempt = async (signal: AbortSignal, onePiece: boolean, alive: () => void) => {
             const response = await fetch("/api/ask/stream", {
                 method: "POST",
@@ -939,7 +941,7 @@ export function useAskThread(params: {
             let stall: ReturnType<typeof setTimeout> | undefined;
             const alive = () => {
                 clearTimeout(stall);
-                if (asksAgain) stall = setTimeout(close, CALL_STALL_MS);
+                if (asksAgain) stall = setTimeout(close, options.onCallEvent && !onePiece ? CALL_STALL_MS : CALL_STALL_WHOLE_MS);
             };
             alive();
             try {
@@ -963,6 +965,7 @@ export function useAskThread(params: {
                 } catch (error) {
                     // The answer was all here when the connection went.
                     if (didFinish) break;
+                    if (answer.length > arrived.length) arrived = answer;
                     const trouble = callTrouble(error);
                     const wait = asksAgain && !controller.signal.aborted && !(heard && subject.ark) ? callRetryWait(trouble, tries) : null;
                     if (wait === null || trouble === "final") throw error;
@@ -998,9 +1001,9 @@ export function useAskThread(params: {
                 if (kept && !unansweredRef.current) settle(kept, [], false);
                 else if (unansweredRef.current) settle("", [], true, undefined, undefined, undefined, "unanswered");
                 else drop();
-            } else if (heard && splitStreamedReply(splitAiLine(answer).said).answer.trim()) {
+            } else if (asksAgain && splitStreamedReply(splitAiLine(arrived).said).answer.trim()) {
                 // The connection did not come back: what the animal had said on the call stays.
-                settle(splitStreamedReply(splitAiLine(answer).said).answer, [], false);
+                settle(splitStreamedReply(splitAiLine(arrived).said).answer, [], false);
             } else {
                 settle(
                     error instanceof AskAsleepError ? error.message : askErrorMessage(error),
