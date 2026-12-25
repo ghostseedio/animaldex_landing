@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import test from "node:test";
 import vm from "node:vm";
-import {NextRequest} from "next/server";
+import {NextRequest, NextResponse} from "next/server";
 import sharp from "sharp";
 import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {IconTokens} from "@/ark-scene/icons";
@@ -100,9 +100,9 @@ test("second names: ?own=ark answers with the drawing under the second name; the
     globalThis.fetch = (async (input: RequestInfo | URL) => {
         const url = String(input);
         asked.push(url);
-        if (url.includes("/object/list/animals")) return Response.json(files.map((name) => ({name})));
-        if (url.includes("/voyage_species?")) return namesFail ? new Response(null, {status: 500}) : Response.json(kinds);
-        if (url.includes("/species_profiles?")) return Response.json([{id: kinds[0].species_profile_id, landing_page_slug: "field-cricket", display_name: "Two-spotted Cricket"}, {id: kinds[2].species_profile_id, landing_page_slug: "axolotl"}]);
+        if (url.includes("/object/list/animals")) return NextResponse.json(files.map((name) => ({name})));
+        if (url.includes("/voyage_species?")) return namesFail ? new Response(null, {status: 500}) : NextResponse.json(kinds);
+        if (url.includes("/species_profiles?")) return NextResponse.json([{id: kinds[0].species_profile_id, landing_page_slug: "field-cricket", display_name: "Two-spotted Cricket"}, {id: kinds[2].species_profile_id, landing_page_slug: "axolotl"}]);
         throw new Error(`asked for ${url}`);
     }) as typeof fetch;
     try {
