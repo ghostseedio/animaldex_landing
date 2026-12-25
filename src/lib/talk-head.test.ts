@@ -11,8 +11,8 @@ import {ARK_LIFE_WORDS_EN, decodeArkCaptureLife} from "@/lib/ark-capture-lives";
 (globalThis as {React?: typeof React}).React = React;
 
 const chat = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-const from = chat.indexOf("{talkMenu ? (\n                    <TalkHead");
-const head = chat.slice(from, chat.indexOf(") : rootBar && rootSwitcher ? (", from));
+const from = chat.indexOf("                    <TalkHead\n");
+const head = chat.slice(from, chat.indexOf("                ) : (\n", from));
 const nothing = () => undefined;
 const base: Parameters<typeof TalkHead>[0] = {
     back: {label: "Your chats", onClick: nothing, icon: "back"}, name: "Luna", lesson: "Pack Signals",
@@ -45,8 +45,29 @@ test("nothing is lost: its card, reading aloud and the drawer's full page are in
     assert.match(chat, /voiceItems: AskMenuItem\[\] = \(rootSwitcher \|\| talkMenu\) && voicesOn \? /);
     assert.match(chat, /talkSettingsLead: AskMenuItem\[\] = talkMenu \? \[\.\.\.nameItems, \.\.\.voiceItems,/);
     assert.match(chat, /talkMenu && fullScreenHref \? \[\{label: labels\.fullScreen,/);
-    assert.match(head, /\(talk\.phase !== "asking" \|\| talk\.unread\) && !talk\.read\?\.ark && !\(rootSwitcher && arkLife\) \? page\?\.headerAccessory/);
+    assert.match(head, /\(talk\.phase !== "asking" \|\| talk\.unread\) && !talk\.read\?\.ark \? page\?\.headerAccessory/);
     assert.match(head, /page\?\.dockClose \? <ArkTalkHideButton \/>/);
+});
+
+test("the tab's root never has a head of its own: its bar floats, the thread runs under it, the name scrolls with the conversation", () => {
+    // Asked first and by the root alone, so that nothing of the new Talk can take its place.
+    assert.match(chat, /const rootBar = Boolean\(rootSwitcher\);/);
+    const body = chat.slice(chat.indexOf("    const body = (\n        <>\n"));
+    assert.match(body, /^    const body = \(\n        <>\n                \{rootBar && rootSwitcher \? \(\n/);
+    assert.equal(chat.match(/<TalkHead\b/g)?.length, 1);
+    assert.match(chat.slice(0, from), /\n                \) : talkMenu \? \(\n(?: +\/\/ .*\n)*$/, "the new head only in the choice after the root's");
+    // The bar takes no room, has no ground and no line, and lets touches through beside its buttons.
+    const bar = body.slice(0, body.indexOf(") : talkMenu ? ("));
+    const top = bar.match(/<header\s+className="([^"]*)"/)?.[1].split(" ") ?? [];
+    for (const needed of ["absolute", "inset-x-0", "top-0", "pointer-events-none"]) assert.ok(top.includes(needed), needed);
+    assert.deepEqual(top.filter((name) => /^(?:border|bg-|shadow|backdrop)/.test(name)), []);
+    assert.equal(bar.match(/<header\b/g)?.length, 1);
+    assert.doesNotMatch(bar, /talk\.|talkMenu|TalkHead/, "the same bar for everybody");
+    // The room for it is inside what scrolls, and so is the name with the lesson.
+    assert.match(chat, /ref=\{scrollRef\}[^>]*>\s+\{onPage \? <div className=\{`[^`]*\$\{rootBar \? "pt-\[4\.5rem\]" : ""\}`\}>\{threadContent\}/);
+    assert.ok(chat.indexOf("<AskAnimalHero") > chat.indexOf("const threadContent ="));
+    // The shorter menu is there too.
+    assert.match(bar, /items=\{rootMenuItems\} align="right"/);
 });
 
 test("a gone animal's sign is the broken heart, and still opens what the sign says", () => {

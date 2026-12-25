@@ -2,7 +2,8 @@
 
 /**
  * The head of the new Talk's chat with one's own animal, as on the phones: back, its name with its lesson under it, New conversation, the
- * three dots. One head for the tab, the Talk page, the Ark's panel and the drawer, at every width. Its hearts and the Ark are reached with
+ * three dots. It stands where a chat has a head with a line: the Talk page, the Ark's panel and the drawer. The tab's root has none: its
+ * buttons float over the conversation and the name scrolls with it. The hearts and the Ark are reached with
  * "See its card" and the status line in the chat, reading aloud from the menu's Settings.
  */
 
@@ -16,12 +17,8 @@ export type TalkHeadBack = {
     onClick: () => void;
     /** `close`: the chat lies over something (the drawer, the Ark's panel) and goes away. */
     icon: "back" | "close";
-    /** Another of their animals has written. */
-    unread?: boolean;
     /** Not from 1024 px, where the list of chats stands beside the chat. */
     narrowOnly?: boolean;
-    /** Set where it opens a menu over the chat. */
-    expanded?: boolean;
 };
 
 export default function TalkHead({back, name, lesson, tag = null, sign = null, extra = null, fresh, menu, sheet = false}: {
@@ -47,15 +44,12 @@ export default function TalkHead({back, name, lesson, tag = null, sign = null, e
                 onClick={back.onClick}
                 aria-label={back.label}
                 title={back.label}
-                aria-haspopup={back.expanded === undefined ? undefined : "dialog"}
-                aria-expanded={back.expanded}
                 className={`${TALK_HEAD_BUTTON} ${back.narrowOnly ? "lg:hidden" : ""}`}
                 data-testid="talk-head-back"
             >
                 <svg viewBox="0 0 20 20" className={`h-[19px] w-[19px] ${back.icon === "back" ? "rtl:-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={back.icon === "back" ? "M12.5 4 6.5 10l6 6" : "m5 5 10 10M15 5 5 15"} />
                 </svg>
-                {back.unread ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-400 ring-2 ring-canvas-950" data-testid="talk-menu-unread" /> : null}
             </button>
             <div className="min-w-0 flex-1 px-1.5">
                 <p className="flex min-w-0 items-center gap-1.5">
