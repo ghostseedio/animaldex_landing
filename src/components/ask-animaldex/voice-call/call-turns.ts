@@ -5,8 +5,7 @@
 
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import type {CallAsk, CallAskTurn, CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
-import {CallTurnFailure} from "@/lib/ask-animaldex/call-turn-failure";
-import {withoutFirstHalf, withUnanswered} from "@/lib/ask-animaldex/call-retry";
+import {CallTurnFailure, withoutFirstHalf, withUnanswered} from "@/lib/ask-animaldex/call-retry";
 import {createAskMessage} from "@/lib/ask-animaldex/thread";
 
 /** An answer that was taken: what the animal says next, the message that goes to it (the Warmup's result), or why it could not be checked. */

@@ -22,7 +22,8 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState, type CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
-import {callTurnFailureOf, failedTurnSince, type CallOffer} from "@/lib/ask-animaldex/call-turn-failure";
+import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
+import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";

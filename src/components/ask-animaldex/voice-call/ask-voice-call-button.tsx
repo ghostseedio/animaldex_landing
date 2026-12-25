@@ -27,7 +27,7 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
-import type {CallOffer} from "@/lib/ask-animaldex/call-turn-failure";
+import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {

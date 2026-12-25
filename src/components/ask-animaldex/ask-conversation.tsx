@@ -293,7 +293,7 @@ import {debateSeedProblem, type Debate, type DebateNamedAnimal, type DebateReque
 import {ASK_DIAGRAM_ADVANCE_PX, askCopyText, askReplyIsRealProblem, askTextColumns} from "@/lib/ask-animaldex/rich";
 import {talkAskAnotherOffered, talkChatPath, type TalkCapabilityWords, type TalkWords} from "@/lib/ask-animaldex/talk";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
-import {CREDITS_HREF} from "@/lib/ask-animaldex/call-turn-failure";
+import {CREDITS_HREF} from "@/lib/ask-animaldex/call-retry";
 import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";

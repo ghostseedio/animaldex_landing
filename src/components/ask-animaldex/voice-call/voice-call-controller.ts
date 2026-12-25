@@ -34,7 +34,7 @@ import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-
 import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing} from "@/components/ask-animaldex/voice-call/call-listener";
 import {CallServerListener, type CallTranscribe} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import type {CallCopy} from "@/lib/ask-animaldex/call-copy";
-import {CallTurnFailure, type CallOffer} from "@/lib/ask-animaldex/call-turn-failure";
+import {CallTurnFailure, type CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {firstSnapSpecInReply} from "@/lib/ark-snap-call";
 import {decodeVoiceWarmup, voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import type {AskSnapSpec} from "@/lib/ask-animaldex/visuals";

@@ -46,10 +46,10 @@ test("the wiring: Guide puts the chat bar on that animal, a new order replaces t
     assert.match(host, /if \(arkTalkNow\(\)\.target\?\.animalId === guided\.id\) return;/);
     assert.match(host, /const replacing = Boolean\(wait\);/);
     assert.doesNotMatch(host, /!mode \|\| wait\) return false/, "an order while another waits is taken, not refused");
-    const button = read("src/components/ask-animaldex/voice-call/ask-voice-call-button.tsx");
-    assert.match(button, /if \(asTextRef\.current\?\.\(\)\) return send\(said, options\);/);
+    const turns = read("src/components/ask-animaldex/voice-call/call-turns.ts");
+    assert.match(turns, /if \(chat\(\)\.asText\?\.\(\)\) return chat\(\)\.send\(question, options\);/);
     // (What goes with it is no call turn: the typed path.)
-    assert.match(button, /const options = \{onCallConnection: turn\.onConnection, /);
+    assert.match(turns, /const options = \{onCallConnection: turn\.onConnection, /);
     const conversation = read("src/components/ask-animaldex/ask-conversation.tsx");
     assert.match(conversation, /asText=\{\(\) => Boolean\(arkGuidedWire\(resolvedSubject\.captureId \?\? null\)\.guided\)\}/);
     assert.match(conversation, /status=\{\(\) => arkGuidedWire\(resolvedSubject\.captureId \?\? null\)\.guided\?\.doing \?\? null\}/);

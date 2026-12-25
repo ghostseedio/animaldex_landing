@@ -78,3 +78,21 @@ export function withUnanswered(thread: readonly AskMessage[]): readonly AskMessa
     const last = thread[thread.length - 1];
     return last?.role === "user" ? [...thread, createAskMessage("assistant", "", {status: "failed", failureKind: "unanswered"})] : thread;
 }
+
+/** Where Credits are bought. */
+export const CREDITS_HREF = "/app/credits#credits";
+
+/** A link that stands beside the reason a call stopped. */
+export type CallOffer = {label: string; href: string};
+
+/**
+ * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
+ * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
+ * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
+ */
+export class CallTurnFailure extends Error {
+    constructor(message: string, readonly ends: boolean, readonly offer: CallOffer | null = null) {
+        super(message);
+        this.name = "CallTurnFailure";
+    }
+}
