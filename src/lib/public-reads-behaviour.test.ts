@@ -1154,14 +1154,17 @@ test("the animal powers: a read that failed is not kept, and one that did not is
     db.down.add("species_catalog_v1");
     const ownOnly = await powers.getBehaviorLessonIndex();
     assert.ok(ownOnly.length > 500 && ownOnly.every((row) => row.source === "local"), "a page shows the site's own lessons meanwhile");
+    assert.ok(Number(asked("species_catalog_v1")[0].init.next?.revalidate) <= 300, "and is made again within minutes: Next keeps a page for as long as its shortest read");
     db.down.clear();
     calls = [];
+    limits.length = 0;
     const [all, again] = await Promise.all([powers.getBehaviorLessonIndex(), powers.getBehaviorLessonIndex()]);
     assert.ok(all.length > ownOnly.length + 1000);
     assert.equal(again, all);
     now += 3 * DAY;
     assert.equal(await powers.getBehaviorLessonIndex(), all);
     assert.equal(asked("species_catalog_v1").length, Math.floor(LESSON_PAGES.length / 1000) + 1, "one reading, page after page");
+    assert.equal(limits.length, calls.length, "and nothing in it is waited for without end");
 });
 
 test("a slip while the sitemap is made is not a failure: it is asked again", async () => {
