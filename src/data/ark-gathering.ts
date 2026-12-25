@@ -25,7 +25,7 @@ export async function arkGatheringOn(reader: ArkTalkReader | null): Promise<bool
 
 export async function arkGatheringWordsFor(locale: unknown): Promise<ArkGatheringWords> {
     // Any app language (the en/id site files, or an Ark bundle), English key by key where a word is missing.
-    const {language, messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({language: "en", messages: null}));
+    const {language, messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({language: "en" as const, messages: null}));
     const english = enMessages as Record<string, unknown>;
     // The round arrow's name is the chat's own, which only the site's files hold.
     const site = language !== "en" && isArkSiteLanguage(language) ? await loadLocaleMessages(language).catch(() => null) : null;
