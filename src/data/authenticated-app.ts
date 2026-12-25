@@ -21,6 +21,7 @@ import type {CaptureGradeBreakdown, CaptureGradeSource} from "@/lib/capture-grad
 import {storedCaptureGrade} from "@/lib/capture-grade-value";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 import {normalizeCaptureNickname} from "@/lib/capture-nickname";
+import {knownCaptureLabel, shownDiscoverSetting} from "@/lib/capture-setting-label";
 import {resolveCaptureVariantDisplay} from "@/lib/species-life-stage-policy";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {hasAuthCookie} from "@/lib/viewer";
@@ -608,7 +609,7 @@ export function mapDiscoverCaptureToAppCapture(item: DiscoverCaptureItem): AppCa
         capturedAt: item.capturedAt,
         imageBucket: null,
         imagePath: null,
-        contextLabel: item.contextLabel,
+        contextLabel: shownDiscoverSetting(item),
         locationDisplayLabel: item.locationLabel,
         category: null,
         displayName: item.animalName,
@@ -741,9 +742,7 @@ export async function getAppTopCaptures(limit = 6) {
         capturedAt: row.capture_created_at ?? null,
         imageBucket: null,
         imagePath: null,
-        contextLabel: row.zoo_or_wild && row.zoo_or_wild !== "Unknown"
-            ? row.zoo_or_wild
-            : row.human_context ?? null,
+        contextLabel: knownCaptureLabel(row.zoo_or_wild, row.human_context),
         locationDisplayLabel: row.location_display_label?.trim() ?? null,
         captureGrade: storedCaptureGrade(row.capture_grade)
     }));
@@ -1077,7 +1076,7 @@ export async function getAppDiscoverFeed(limit = 18): Promise<AppDiscoverItem[]>
             speciesSlug: slug,
             score: Number(row.score ?? 0),
             createdAt: row.capture_created_at ?? null,
-            contextLabel: row.zoo_or_wild && row.zoo_or_wild !== "Unknown" ? row.zoo_or_wild : row.human_context ?? null,
+            contextLabel: knownCaptureLabel(row.zoo_or_wild, row.human_context),
             locationLabel: row.location_display_label ?? null,
             collectorName: row.profile_display_name || (row.profile_username ? `@${row.profile_username}` : "AnimalDex collector"),
             collectorUsername: row.profile_username?.trim() ?? null,
@@ -1144,7 +1143,7 @@ export async function getPublicCaptureDetail(id: string): Promise<PublicCaptureD
             scientificName: item.scientificName,
             speciesSlug: item.speciesSlug ?? item.normalizedIdentityKey,
             breed: item.breedGuess,
-            context: item.contextLabel,
+            context: shownDiscoverSetting(item),
             conservationTier: item.conservationTier,
             confidence: item.confidence,
             typeTags: item.typeTags,
@@ -1332,7 +1331,7 @@ export async function getAppCaptureDetail(id: string): Promise<AppCaptureDetail 
         scientificName: analysis.scientific_name ?? null,
         speciesSlug: slug,
         breed: analysis.breed_guess ?? null,
-        context: settingTag && settingToken !== "unknown" ? settingTag : humanContext,
+        context: knownCaptureLabel(settingTag, humanContext),
         conservationTier: analysis.conservation_tier ?? null,
         confidence,
         typeTags: Array.isArray(analysis.type_tags) ? analysis.type_tags : [],

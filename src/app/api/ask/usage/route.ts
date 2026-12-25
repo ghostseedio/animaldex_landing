@@ -14,6 +14,8 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
 import {creditTransactionDelta, creditTransactionLabel, decodeCreditTransactions} from "@/lib/credit-history";
 import {ageBandFor, hasAgeRestrictedMark} from "@/lib/ai-chat-gate";
+import {parseSafetyTurn} from "@/lib/ask-animaldex/chat-safety";
+import {isYoung} from "@/lib/ask-animaldex/under-18";
 import type {AskUsage, UsageChat, UsageCharge, UsageSpeech} from "@/lib/ask-animaldex/usage";
 
 export const runtime = "nodejs";
@@ -50,7 +52,7 @@ export async function GET(request: Request) {
     const {data: {user}} = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ok: true, ...empty}, {headers: ASK_RESPONSE_HEADERS});
 
-    const [balance, allowance, speech, ledger, profile] = await Promise.all([
+    const [balance, allowance, speech, ledger, profile, rules] = await Promise.all([
         supabase.from("credit_balances").select("balance").eq("user_id", user.id).maybeSingle(),
         supabase.rpc("animal_chat_allowance", {p_surface: "web"}),
         supabase.rpc("my_animal_chat_speech_allowance"),
@@ -60,7 +62,8 @@ export async function GET(request: Request) {
             .eq("user_id", user.id)
             .order("created_at", {ascending: false})
             .limit(RECENT_ROWS),
-        supabase.from("profiles").select("birth_year").eq("id", user.id).maybeSingle()
+        supabase.from("profiles").select("birth_year").eq("id", user.id).maybeSingle(),
+        supabase.rpc("safety_config_v1")
     ]);
 
     const credits = !balance.error ? whole(balance.data?.balance) : null;
@@ -76,6 +79,8 @@ export async function GET(request: Request) {
     // Under 13 the site closes (the age mark) and nothing asks for a purchase.
     const underThirteen = hasAgeRestrictedMark(request.headers.get("cookie"))
         || (!profile.error && ageBandFor((profile.data as {birth_year?: number | null} | null)?.birth_year ?? null) === "under_13");
+    // Under 18, where nothing in a chat asks for a purchase (`under-18.ts`): the balance stays, the button goes.
+    const young = !rules.error && isYoung(parseSafetyTurn(rules.data));
 
     const body: AskUsage = {
         signedIn: true,
@@ -83,7 +88,7 @@ export async function GET(request: Request) {
         chat: allowance.error ? null : chatFrom(allowance.data),
         speech: speech.error ? null : speechFrom(speech.data),
         recent,
-        canBuy: !underThirteen
+        canBuy: !underThirteen && !young
     };
     return NextResponse.json({ok: true, ...body}, {headers: ASK_RESPONSE_HEADERS});
 }

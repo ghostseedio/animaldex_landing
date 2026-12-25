@@ -1877,6 +1877,7 @@
             "closeBar": "Tanca",
             "move": "Mou",
             "call": {
+                "aiNotice": "Les respostes les genera una IA. No estàs parlant amb una persona.",
                 "talkTo": "Parla amb {animal}",
                 "endCall": "Penja",
                 "live": "En directe · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Reuneix els animals propers",
         "ask": "Pregunta als animals que són a prop",
         "label": "Imaginat, a partir d'on són realment",
+        "aiNotice": "Les respostes les genera una IA. No estàs parlant amb una persona.",
         "intro": "Els animals que poden arribar de debò fins a {name} ara mateix vénen i parlen junts.",
         "askIntro": "Els animals que poden arribar de debò fins a {name} ara mateix et responen, cadascun a la seva manera.",
         "questionLabel": "La teva pregunta",

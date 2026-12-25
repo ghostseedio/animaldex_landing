@@ -34,6 +34,8 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useAskGroupDirector} from "@/components/ask-animaldex/use-group-director";
 import {usePrefersReducedMotion} from "@/components/ask-animaldex/use-reply-pacer";
+import {AiNotice} from "@/components/ai-gate/ai-notices";
+import {aiNoticeFor, splitAiLine} from "@/lib/ask-animaldex/ai-line";
 import {parseAskGroupFrame} from "@/lib/ask-animaldex/group-thread";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {
@@ -303,7 +305,7 @@ export default function DebateThread({
             const response = await fetch("/api/ask/debate", {
                 method: "POST",
                 headers: {"Content-Type": "application/json", Accept: "text/event-stream"},
-                body: JSON.stringify({debateId: seed.id, locale})
+                body: JSON.stringify({debateId: seed.id, locale, utc_offset_minutes: -new Date().getTimezoneOffset()})
             });
             if (!response.ok || !response.body || !(response.headers.get("content-type") ?? "").includes("text/event-stream")) {
                 const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
@@ -348,7 +350,8 @@ export default function DebateThread({
                             director.turnStarted(event.start);
                             break;
                         case "turnDelta":
-                            director.received(event.index, event.text);
+                            // (The server's own line about AI: it stands above the first turn here, always.)
+                            director.received(event.index, splitAiLine(event.text).said);
                             break;
                         case "turnDone":
                             director.turnDone(event.index, false);
@@ -452,6 +455,7 @@ export default function DebateThread({
                     <DebateQuietSection debate={debate} words={words} locale={locale} />
                 </AskSpecialBubble>
             ) : null}
+            {shown.length > 0 || talking ? <AiNotice text={aiNoticeFor(locale)} className={opening ? "pt-3.5" : "pb-2"} /> : null}
             {shown.map((turn, index) => (
                 <div key={`${turn.seat}-${turn.phase}-${index}`} className={index === 0 && !opening ? "" : "pt-3.5"}>
                     <DebateTurnMessage

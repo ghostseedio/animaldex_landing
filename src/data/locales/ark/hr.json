@@ -1877,6 +1877,7 @@
             "closeBar": "Zatvori",
             "move": "Premjesti",
             "call": {
+                "aiNotice": "Odgovore stvara AI. Ne razgovaraš s čovjekom.",
                 "talkTo": "Razgovaraj: {animal}",
                 "endCall": "Završi poziv",
                 "live": "Uživo · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Okupi životinje u blizini",
         "ask": "Pitaj životinje u blizini",
         "label": "Zamišljeno, prema tome gdje su zaista",
+        "aiNotice": "Odgovore stvara AI. Ne razgovaraš s čovjekom.",
         "intro": "Životinje do kojih {name} trenutačno stvarno može doći okupljaju se i razgovaraju zajedno.",
         "askIntro": "Životinje do kojih {name} trenutačno stvarno može doći odgovaraju ti, svaka na svoj način.",
         "questionLabel": "Tvoje pitanje",

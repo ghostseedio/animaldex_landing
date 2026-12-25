@@ -72,7 +72,7 @@
 
 import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
-import {memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import {usePathname, useRouter} from "next/navigation";
@@ -89,7 +89,7 @@ import {useArkCapturePlace} from "@/components/ark/ark-places";
 import {arkIsReleased, arkPlaceTile} from "@/lib/ark-capture-place";
 import {readCardLevel} from "@/lib/card-level-client";
 import {arkChatLocked} from "@/lib/ark-capture-lives";
-import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
+import AssistantMarkdown, {AskInline} from "@/components/ask-animaldex/assistant-markdown";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
@@ -1470,7 +1470,7 @@ function AskConversation({
         text: pacedMessage?.text ?? "",
         sourceDone: pacedMessage?.status === "complete",
         persona,
-        instant: reducedMotion,
+        instant: reducedMotion || pacedMessage?.atOnce === true,
         onWordShown: ({isFirst, endsSentence}) => (isFirst ? sounds.replyBegan() : sounds.wordShown(endsSentence))
     });
     // A reply (or the hello) that has just arrived speaks by itself, once; one
@@ -2094,7 +2094,7 @@ function AskConversation({
         }
     };
     // While paying with credits the footer says what a message costs instead.
-    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow});
+    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow, canBuy: quota.canBuy});
     const remainingCopy = quota.paying
         ? (limitOffer.rate !== null
             ? labels.creditsFooterBundle.replace("{count}", String(limitOffer.rate))
@@ -2105,7 +2105,7 @@ function AskConversation({
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
     const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
-    const limitBody = limitTier === "pro"
+    const limitBody = limitTier === "pro" || quota.canBuy === false
         ? labels.limitBodyPro
         : limitTier === "free"
             ? labels.limitBodySignedIn
@@ -2930,12 +2930,12 @@ function AskConversation({
     );
     const [showsProIntro, setShowsProIntro] = useState(false);
     useEffect(() => {
-        if (showsProIntro || finishedReplies < 3 || quota.isPro !== false || quota.remaining === null) return;
+        if (showsProIntro || finishedReplies < 3 || quota.isPro !== false || quota.canBuy === false || quota.remaining === null) return;
         if (!ownerChat || aboutTrial || quota.reached || animalTalking || readFlag(PRO_INTRO_SHOWN_KEY)) return;
         writeFlag(PRO_INTRO_SHOWN_KEY);
         trackEvent("pro_intro_shown", {moment: "first_chat", surface: "web"});
         setShowsProIntro(true);
-    }, [showsProIntro, finishedReplies, quota.isPro, quota.remaining, quota.reached, ownerChat, aboutTrial, animalTalking]);
+    }, [showsProIntro, finishedReplies, quota.isPro, quota.canBuy, quota.remaining, quota.reached, ownerChat, aboutTrial, animalTalking]);
 
     /**
      * What a finished reply on the owner's chat carries, inside its last
@@ -3726,7 +3726,6 @@ function AskConversation({
                             ) : null}
                             <div aria-hidden="true" className="min-h-7 flex-1" />
                             <div className="flex flex-col">
-                                {/* The AI tag beside the name is the notice (owner, 2026-11-06: "drop both"). */}
                                 {debateBlocks("top")}
                                 {arkDeathAnchor === null ? arkDeathLine : null}
                                 {messages.flatMap((message, index) => index < drawnFrom ? [] : message.animalMessageId && animalPostHidden.has(message.animalMessageId) ? [
@@ -3745,6 +3744,7 @@ function AskConversation({
                                                 text={askTimeLabel(new Date(message.createdAt), {locale, today: labels.today, yesterday: labels.yesterday})}
                                             />
                                         ) : null}
+                                        <AiLine message={message} className="px-4 pb-2" />
                                         {message.role === "assistant" && message.arkMessage ? (
                                             message.arkMessage.kind === "ark_post" ? (
                                                 // ANIMAL-POST: a note a friend's animal carried here, with "From the Ark" and the friend.
@@ -3844,8 +3844,9 @@ function AskConversation({
                                     <ThinkingIndicator phases={[thinkingLabel]} label={thinkingLabel} />
                                 </div>
                             ) : messages.map((message) => (
+                                <Fragment key={message.id}>
+                                <AiLine message={message} className="-mb-3" />
                                 <MessageBlock
-                                    key={message.id}
                                     message={message}
                                     labels={labels}
                                     isLast={message.id === lastMessageId}
@@ -3865,6 +3866,7 @@ function AskConversation({
                                     locale={locale}
                                     signInHref={signInHref}
                                 />
+                                </Fragment>
                             ))}
                         </div>
                     ) : !hasConversation ? (
@@ -3907,8 +3909,9 @@ function AskConversation({
                     ) : (
                         <div className="flex flex-col gap-6">
                             {messages.map((message) => (
+                                <Fragment key={message.id}>
+                                <AiLine message={message} className="-mb-3" />
                                 <MessageBlock
-                                    key={message.id}
                                     message={message}
                                     labels={labels}
                                     isLast={message.id === lastMessageId}
@@ -3930,6 +3933,7 @@ function AskConversation({
                                     locale={locale}
                                     signInHref={signInHref}
                                 />
+                                </Fragment>
                             ))}
                             {/* Room below the newest exchange, so the question can sit at the top. */}
                             <div aria-hidden="true" className="h-[40vh] shrink-0" />
@@ -4765,8 +4769,9 @@ function AskConversation({
                                 {context?.signedIn || quota.remaining !== null ? (
                                     <AskUsageRing labels={labels.usage} signedIn={context?.signedIn === true} quota={quota} focused={composerFocused} getCreditsHref={CREDITS_HREF} />
                                 ) : null}
-                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
+                                {messenger && animalName && (!arkTalk || arkTalk.voices) && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && (onCall || !showStop) ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
+                                    // The call's screen lives in this button, so it stays while the animal answers on a call.
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
                                         animalName={animalName}
@@ -5058,6 +5063,11 @@ type AskRowActions = {
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
+
+/** Our own line above the answer it came with: the replies are AI-generated (`ai-line.ts`). Not part of the answer, small and grey. */
+function AiLine({message, className}: {message: AskMessage; className?: string}) {
+    return message.aiLine ? <AiNotice text={<AskInline text={message.aiLine} />} className={className} /> : null;
+}
 
 const IDLE_PHASE: AskSpeechPhase = {kind: "idle"};
 const NO_ARK_CARDS: ArkCard[] = [];

@@ -19,6 +19,8 @@ export type ArkTalkTurn = {
     payWithCredits: boolean;
     /** Cloudflare's country, for the helplines in an emergency. */
     countryCode: string | null;
+    /** The reader's clock, minutes ahead of UTC. */
+    utcOffsetMinutes?: number | null;
 };
 
 export function arkTalkRequestBody(turn: ArkTalkTurn) {
@@ -32,6 +34,7 @@ export function arkTalkRequestBody(turn: ArkTalkTurn) {
             ...(turn.languageName ? {language_name: turn.languageName} : {}),
             ...(turn.requestId ? {request_id: turn.requestId} : {}),
             ...(turn.countryCode ? {country_code: turn.countryCode} : {}),
+            ...(typeof turn.utcOffsetMinutes === "number" ? {utc_offset_minutes: turn.utcOffsetMinutes} : {}),
             surface: "web" as const,
             stream: true,
             generate: true,

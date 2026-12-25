@@ -122,7 +122,8 @@ test("both full-size capture photo routes answer through the branded copy, and t
 
 test("the photo response sends the owner to the original, everyone else the branded bytes, and never the raw file as a fallback", () => {
     const response = read("src/lib/capture-photo-response.ts");
-    assert.match(response, /viewerTookPhoto\(request, path\)/);
+    assert.match(response, /access === "taker"/);
+    assert.match(read("src/lib/capture-file-access.ts"), /viewerTookPhoto\(request, path\)/);
     assert.match(response, /getBrandedCapturePhoto\(/);
     // The only redirect to storage is inside the owner branch.
     assert.equal((response.match(/NextResponse\.redirect\(/g) ?? []).length, 1);
@@ -130,7 +131,7 @@ test("the photo response sends the owner to the original, everyone else the bran
     assert.match(response, /"X-Robots-Tag": CAPTURE_PHOTO_ROBOTS/);
     // A session-bearing request is answered per person: never in a shared cache.
     assert.match(response, /private, max-age=/);
-    assert.match(response, /shared: !requestHasSession\(request\)/);
+    assert.match(response, /shared: mayShareCaptureResponse\(access, requestHasSession\(request\)\)/);
 });
 
 test("the Ark card's large photo carries the app's credit but never a name the founder did not choose to show", () => {

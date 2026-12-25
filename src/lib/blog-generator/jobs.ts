@@ -6,6 +6,7 @@ import {saveContentEntry} from "@/lib/admin-content";
 import {assembleBlogPost, isNewImageSlot, normalizeUrl, sectionImageKey, uniqueSlug} from "@/lib/blog-generator/article-spec";
 import {editArticle, type EditInput, type EditResult} from "@/lib/blog-generator/edit";
 import {loadSiteCatalog} from "@/lib/blog-generator/catalog";
+import {coveringPage, ideaSearches} from "@/lib/blog-generator/coverage";
 import {runWithAiFeature} from "@/lib/ai-usage-context";
 import {CostMeter, formatCost, withCostMeter, type CostReport} from "@/lib/blog-generator/cost-meter";
 import {SHARE_IMAGE_MIN_ASPECT, sourceArticleImages, type ImageRequest} from "@/lib/blog-generator/images";
@@ -21,7 +22,7 @@ export type GenerateInput = {
     mode: GeneratorMode;
     /** custom: the topic. news/catalog: an optional focus for auto-picking. */
     focus?: string;
-    /** A topic chosen from suggestTopics; without it news/catalog auto-pick the first idea. */
+    /** A topic chosen from suggestTopics; without it news/catalog auto-pick the first idea (one no page of ours covers, for catalog). */
     idea?: TopicIdea;
     publish: boolean;
     /** How hard research digs (default light). */
@@ -158,8 +159,15 @@ async function prepare(input: GenerateInput, catalog: Awaited<ReturnType<typeof 
         let idea = input.idea;
         if (!idea) {
             log("No topic chosen, picking the strongest idea");
-            idea = (await suggestTopics(input.mode, input.focus ?? "", catalog, log))[0];
-            if (!idea) throw new Error("No topic ideas came back");
+            const ideas = await suggestTopics(input.mode, input.focus ?? "", catalog, log);
+            if (!ideas.length) throw new Error("No topic ideas came back");
+            // An idea one of our pages already answers would compete with it (a dated news story does not).
+            idea = ideas.find((candidate) => {
+                const page = input.mode === "news" ? null : coveringPage(ideaSearches(candidate), catalog.items);
+                if (page) log(`Skipped "${candidate.title}": ${page.href} already covers it`);
+                return !page;
+            });
+            if (!idea) throw new Error("Every topic idea is already covered by a page of ours");
         }
         brief = {mode: input.mode, title: idea.title, angle: `${idea.angle} Hook: ${idea.hook}${idea.shareLine ? ` Share line: ${idea.shareLine}` : ""}`, primaryKeyword: idea.primaryKeyword, sources: idea.sources, notes: input.focus};
     }

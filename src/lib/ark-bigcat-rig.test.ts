@@ -11,9 +11,11 @@ import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, PACE_FLOOR, runFactor}
 import {RUN_SPRINT} from "@/ark-scene/behaviour-recipes";
 import {LIE_FOLD, LIE_HIND_UPPER_DEEP, LiePose} from "@/ark-scene/locomotion/lie-pose";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
+import {liteStanding} from "@/ark-scene/lite/arrival-plan";
 import {createArkPowerClips} from "@/ark-scene/power-clips";
-import {BAKED_GAIT_CLIPS, BAKED_STRIDES, NEAR_STANCE_CLIP, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, ownLyingRig, ownPowerAct, rigClip} from "@/ark-scene/rig-clips";
-import {bakedPaceClip, recipeClip, type RigClipData} from "@/ark-scene/rig-player";
+import {BAKED_GAIT_CLIPS, BAKED_STRIDES, NEAR_STANCE_CLIP, OWN_LYING_HELD, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, ownLyingRig, ownPowerAct, rigClip} from "@/ark-scene/rig-clips";
+import {ASLEEP_CLIPS, bakedPaceClip, recipeClip, type RigClipData} from "@/ark-scene/rig-player";
+import {sleepPostureClips} from "@/ark-scene/sleep";
 
 /** A plain four-legged skeleton (x left, y up, z forward) with toe bones; `blades`: its forelegs hang from `_scap` bones. */
 function cat(blades: boolean): {raw: RawSkeleton; mesh: {positions: number[]; joints: number[]; weights: number[]}} {
@@ -83,19 +85,36 @@ test("big-cat rigs: gaits from their own rows, lying clips for the five species 
     assert.ok(ownLyingRig("baked1", "ring-tailed-lemur") && !ownLyingRig("pilot2", "ring-tailed-lemur"), "the baked ring-tailed lemur sleeps sitting, in its own clip (PETS-RIG stage 17)");
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
+    // (Looked at on screen: the curl and the side lie of the baked cat and dog.)
+    const HELD = ["sleep_curl", "sleep_side", "side_down", "side_up"];
     const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));
     const entry = (code: string) => ({state: "passed", plan: "quadruped", code, clips});
     const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1"), "domestic-dog": entry("baked1"), "domestic-cat": entry("baked1"), "domestic-horse": entry("baked1"), "siamese-cat": entry("baked1")}};
     for (const name of lying) {
         assert.ok(rigClip(manifest, "bengal-tiger", name), `the re-made tiger's own ${name} plays`);
-        assert.ok(rigClip(manifest, "domestic-dog", name), `the baked dog's own ${name} plays`);
-        assert.ok(rigClip(manifest, "domestic-cat", name), `the baked cat's own ${name} plays (the live cat's hold is not applied)`);
+        assert.equal(rigClip(manifest, "domestic-dog", name) !== null, !HELD.includes(name), `the baked dog's own ${name}`);
+        assert.equal(rigClip(manifest, "domestic-cat", name) !== null, !HELD.includes(name), `the baked cat's own ${name} (the live cat's hold is not applied)`);
         assert.ok(rigClip(manifest, "domestic-horse", name), `the baked horse's own ${name} plays`);
         assert.equal(rigClip(manifest, "siamese-cat", name), null, `a breed not yet rebuilt: ${name} held`);
         assert.equal(rigClip(manifest, "sumatran-tiger", name), null, `today's tiger rig: ${name} held`);
         assert.equal(rigClip(manifest, "plains-zebra", name), null, `no other species: ${name} held`);
     }
     for (const slug of Object.keys(manifest.species)) assert.ok(rigClip(manifest, slug, "walk"), `${slug} walks`);
+});
+
+test("a cat and a dog sleep on the chest in both Arks, never curled or on the side", () => {
+    const clip = {frames: 12, loop: true, seconds: 4, pass: true, row: 0, rows: 13};
+    const clips = Object.fromEntries(["idle", "lie_down", "lie", "get_up", "sleep", "sleep_curl", "sleep_side", "side_down", "side_up", "lie_side"].map((name) => [name, clip]));
+    for (const slug of Object.keys(OWN_LYING_HELD)) {
+        const manifest = {species: {[slug]: {state: "passed", plan: "quadruped", code: "baked1", clips}}};
+        const has = (name: string) => rigClip(manifest, slug, name) !== null;
+        for (const posture of ["curl", "side", "sternal"] as const) assert.equal(sleepPostureClips(posture).find(has), "sleep", `${slug} ${posture}`);
+        assert.equal(ASLEEP_CLIPS.find(has), "sleep", slug);
+        assert.ok(has("lie_down") && has("lie") && has("get_up"), `${slug} still lies down and gets up`);
+        const played = liteStanding({clips: Object.fromEntries(Object.keys(clips).filter(has).map((name) => [name, {seconds: 4}])) as never, asleep: true} as never).pose(0).plays;
+        assert.deepEqual(played.map((play) => play.name), ["sleep"], `${slug} in the light Ark`);
+    }
+    assert.deepEqual(Object.keys(OWN_LYING_HELD).filter((slug) => !OWN_LYING_SPECIES.has(slug)), [], "only rigs that lie in clips of their own");
 });
 
 test("big-cat rigs: a stalk plays the rig's own stalk clip, else its walk", () => {

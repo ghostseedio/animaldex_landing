@@ -30,6 +30,7 @@ import {
     TierListHubQuickAnswers
 } from "@/app/[locale]/(composited)/rankings/_components/tier-list-hub-sections";
 import {ScopedTranslator} from "@/loaders/translation";
+import PageOffer from "@/components/store/page-offer";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
 import StatLessonExplainer from "@/app/[locale]/(composited)/rankings/_components/stat-lesson-explainer";
 import {StatLessonsSection, buildStatLessonText} from "@/app/[locale]/(composited)/rankings/_components/stat-lessons-section";
@@ -307,6 +308,8 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
                     ))}
                 </ul>
             </header>
+
+            <PageOffer placement="page_tier-list" utmContent="hub" uiSource="list_hub_offer" language={locale} />
 
             <StatLessonExplainer
                 labels={{

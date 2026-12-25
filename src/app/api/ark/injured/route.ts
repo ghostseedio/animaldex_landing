@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {decodeArkInjured} from "@/ark-scene/injury-limp";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,11 +13,10 @@ export const dynamic = "force-dynamic";
  * until the function exists. A temporary injury fades over Ark days: cached for minutes.
  */
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({injured: []}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_injured_v1");
+    const read = await readArkShared("voyage_injured_v1", {freshS: 300, staleS: 600});
+    if (!read) return NextResponse.json({injured: []}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_injured_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({injured: []}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     const injured = decodeArkInjured(data).map((row) => ({animal_id: row.animalId, region: row.region, perm: row.perm, pace: row.pace}));

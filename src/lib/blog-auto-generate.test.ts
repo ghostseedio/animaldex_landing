@@ -80,7 +80,7 @@ test("new articles are held to the content policy; the writer ends on Talk, not 
     assert.match(pipeline, /take their own idea to this animal and hear how its kind would see it \(link \/talk/);
     assert.doesNotMatch(pipeline, /capture the real animal with your phone camera to add it to your collection/);
     assert.match(pipeline, /Content policy: \$\{CONTENT_POLICY_RULES\} Any line that breaks it is a mandatory fix/);
-    assert.match(read("src/lib/blog-generator/catalog.ts"), /href: "\/talk"/);
+    assert.match(read("src/lib/blog-generator/static-catalog.ts"), /href: "\/talk"/);
 });
 
 test("the admin panel's schedule matches the timer installer", () => {

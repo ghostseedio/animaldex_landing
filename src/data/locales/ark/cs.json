@@ -1877,6 +1877,7 @@
             "closeBar": "Zavřít",
             "move": "Přesunout",
             "call": {
+                "aiNotice": "Odpovědi vytváří AI. Nemluvíš s člověkem.",
                 "talkTo": "Mluvit: {animal}",
                 "endCall": "Ukončit hovor",
                 "live": "Živě · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Svolat zvířata poblíž",
         "ask": "Zeptej se zvířat poblíž",
         "label": "Vymyšlené podle toho, kde opravdu jsou",
+        "aiNotice": "Odpovědi vytváří AI. Nemluvíš s člověkem.",
         "intro": "Zvířata, ke kterým se {name} právě teď opravdu může dostat, se sejdou a povídají si spolu.",
         "askIntro": "Zvířata, ke kterým se {name} právě teď opravdu může dostat, ti odpovídají, každé po svém.",
         "questionLabel": "Tvoje otázka",

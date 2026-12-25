@@ -1,8 +1,8 @@
 import {NextResponse} from "next/server";
 import {arkExtinctForHost, decodeArkExtinctCounts, decodeArkExtinctions} from "@/lib/ark-extinct";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,11 +19,10 @@ export const dynamic = "force-dynamic";
 const LIMIT = 50;
 
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({available: false, extinctions: []}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_extinctions_v1", {p_voyage: "first", p_limit: LIMIT});
+    const read = await readArkShared("voyage_extinctions_v1", {args: () => ({p_voyage: "first", p_limit: LIMIT}), freshS: 60, staleS: 300});
+    if (!read) return NextResponse.json({available: false, extinctions: []}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_extinctions_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({available: false, extinctions: []}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     const list = decodeArkExtinctions(data);

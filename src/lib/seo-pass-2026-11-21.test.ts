@@ -21,8 +21,11 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
 const COMPOSITED = "src/app/[locale]/(composited)";
 
 function robotsBlocks(url: string): boolean {
-    const rules = robots().rules;
-    const rule = Array.isArray(rules) ? rules[0] : rules;
+    // Google's own group: Googlebot reads the group that names it, not "*".
+    const rule = ([] as Array<{userAgent?: string | string[]; allow?: string | string[]; disallow?: string | string[]}>)
+        .concat(robots().rules)
+        .find((entry) => ([] as string[]).concat(entry.userAgent ?? []).includes("Googlebot"));
+    assert.ok(rule, "robots.txt has a Googlebot group");
     const pathname = new URL(url).pathname;
     const allow = ([] as string[]).concat(rule.allow ?? []);
     const disallow = ([] as string[]).concat(rule.disallow ?? []);
@@ -55,10 +58,10 @@ test("JSON-LD share-card images are absolute and robots.txt lets Google fetch th
     assert.equal(robotsBlocks("https://animaldex.app/api/species-artwork/red-fox"), true);
 });
 
-test("the species page's Article and video fallback use the share card, not the artwork route", () => {
+test("the species page's Article uses the share card, not the artwork route", () => {
     const page = read(`${COMPOSITED}/animals/[slug]/page.tsx`);
     assert.match(page, /image: \[ogCardImageUrl\("species", entry\.slug\), \.\.\.\(ownArtworkUrl \? \[ownArtworkUrl\] : \[\]\)\]/);
-    assert.match(page, /fallbackThumbnailUrl: ogCardImageUrl\("species", entry\.slug\)/);
+    assert.match(page, /buildSpeciesVideoSchemas\(storyMedia, \{/);
     assert.doesNotMatch(page, /image: getAbsoluteUrl\(locale, getSpeciesImageRoute/);
 });
 

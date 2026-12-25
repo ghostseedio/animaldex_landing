@@ -11,7 +11,8 @@
  *
  *   --watch             keep one Ark page warm and take the queue (public.ark_snap_requests) every --poll seconds:
  *                       each open request's animal is shot, the still uploaded and recorded (its requests answered)
- *   --poll <s>          the queue's poll (default 10; 2-60)
+ *   --poll <s>          the queue's poll while somebody is asking (default 10; 2-60)
+ *   --max-poll <s>      the longest pause once nobody has asked for a while (default 20; `pace.mjs`)
  *   --fake-queue <f>    with --watch: a local JSON queue instead ([{voyage_animal_id, capture_id, requested_at,
  *                       status: "queued"}]); answered in the file with ready_at and the still's path (for timing)
  *   --exit-after <n>    with --watch: stop after n requests answered (a measurement)
@@ -45,6 +46,7 @@ import {addSound} from "../ark-moment-clips/sound.mjs";
 import {snapScene, voiceClip} from "../ark-moment-clips/voice.mjs";
 import {filmLive} from "./film.mjs";
 import {bringAboard, readWorld, remountDue, worldAnimals} from "./catch-up.mjs";
+import {MAX_POLL_S, napper, nextPause} from "./pace.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -57,6 +59,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = path.resolve(arg("out", path.join(HOME, "runs", stamp)));
 const watch = flag("watch");
 const poll = Math.min(Math.max(Number(arg("poll", "10")) || 10, 2), 60);
+const maxPoll = Math.min(Math.max(Number(arg("max-poll", String(MAX_POLL_S))) || MAX_POLL_S, poll), 60);
 const fakeQueue = arg("fake-queue", "");
 const exitAfter = Math.max(Number(arg("exit-after", "0")) || 0, 0);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map((entry) => {
@@ -658,8 +661,10 @@ async function take(page, item) {
 const shots = arg("copy-to", "");
 if (shots) mkdirSync(shots, {recursive: true});
 let stopping = false;
-process.on("SIGTERM", () => (stopping = true));
-process.on("SIGINT", () => (stopping = true));
+const nap = napper();
+const stop = () => ((stopping = true), nap.wake());
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);
 try {
     const context = await browser.newContext({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
     const newPage = async () => {
@@ -684,14 +689,17 @@ try {
             await take(page, item);
         }
     } else {
-        log(`watching the ${fakeQueue ? `local queue ${fakeQueue}` : "queue"} every ${poll} s`);
+        log(`watching the ${fakeQueue ? `local queue ${fakeQueue}` : "queue"} every ${poll} s, up to ${maxPoll} s when quiet`);
+        let pauseMs = poll * 1000;
+        let askedAt = Date.now();
         while (!stopping) {
             if (!dry && !fakeQueue && Date.now() - tidiedAt > 3_600_000) {
                 tidiedAt = Date.now();
                 const gone = await rpc("ark_snaps_gone_v1", {p_max: 500}).catch((error) => (log(`gone: ${error.message}`), []));
                 await removeObjects(Array.isArray(gone) ? gone : []);
             }
-            const items = await claim().catch((error) => (log(`queue: ${error.message}`), []));
+            let failed = false;
+            const items = await claim().catch((error) => ((failed = true), log(`queue: ${error.message}`), []));
             if (remountDue({refreshing, wanted: remountWanted, mountedAt, now: Date.now(), every: REFRESH_MS, load: os.loadavg()[0]})) {
                 remountWanted = false;
                 // A fresh read of who is aboard, on a second page in the background.
@@ -725,7 +733,12 @@ try {
             }
             for (const item of items) await take(page, item);
             if (exitAfter && timings.length >= exitAfter) break;
-            if (!items.length) await new Promise((resolve) => setTimeout(resolve, poll * 1000));
+            // (A shot takes a while: the quiet time counts from when the last one ended.)
+            if (items.length) askedAt = Date.now();
+            else if (!stopping) {
+                pauseMs = nextPause({pauseMs, quietMs: Date.now() - askedAt, failed, pollMs: poll * 1000, maxMs: maxPoll * 1000});
+                await nap.sleep(pauseMs);
+            }
         }
     }
 } finally {

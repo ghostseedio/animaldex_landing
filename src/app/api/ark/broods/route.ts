@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,11 +16,10 @@ const OFF = {on: false, broods: [], ended: []};
  * (`src/lib/ark-broods.ts`).
  */
 export async function GET() {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json(OFF, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_broods_v1", {p_voyage: "first"});
+    const read = await readArkShared("voyage_broods_v1", {args: () => ({p_voyage: "first"}), freshS: 30, staleS: 60});
+    if (!read) return NextResponse.json(OFF, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error) {
-        if (!isMissingArkFunction(error)) console.warn("[ark] voyage_broods_v1 failed", error.message.slice(0, 200));
         return NextResponse.json(OFF, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     const on = Boolean(data && typeof data === "object" && (data as {on?: unknown}).on === true);

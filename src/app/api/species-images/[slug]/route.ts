@@ -4,7 +4,10 @@ import {
     SPECIES_NO_IMAGE_SRC
 } from "@/data/species-images";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {captureFileAccess} from "@/lib/capture-file-access";
+import {mayShareCaptureResponse} from "@/lib/capture-file-rules";
 import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
+import {requestHasSession} from "@/lib/capture-photo-viewer";
 import {SIGNED_URL_LIFETIME_SECONDS, createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {getSiteUrl} from "@/lib/site";
 
@@ -23,6 +26,13 @@ function redirectPublic(url: URL | string, cacheControl = STATIC_IMAGE_CACHE) {
     const response = NextResponse.redirect(url, 307);
     response.headers.set("Cache-Control", cacheControl);
     response.headers.set("CDN-Cache-Control", cacheControl.replace("s-maxage=", "max-age="));
+    return response;
+}
+
+/** An answer for this person at this moment: the browser may keep it for a few minutes, a cache people share never. */
+function redirectPrivate(url: URL | string) {
+    const response = NextResponse.redirect(url, 307);
+    response.headers.set("Cache-Control", "private, max-age=300, stale-while-revalidate=1800");
     return response;
 }
 
@@ -48,8 +58,12 @@ export async function GET(request: NextRequest, {params}: {params: {slug: string
                 captureId,
                 bucket: reference.imageBucket,
                 path: reference.imagePath,
-                fallback: () => redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()))
+                fallback: () => redirectPrivate(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()))
             });
+        }
+        const access = await captureFileAccess(request, reference.imageBucket, reference.imagePath);
+        if (!access) {
+            return redirectPrivate(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()));
         }
         const signedUrl = await createSignedStorageUrl(
             reference.imageBucket,
@@ -61,7 +75,9 @@ export async function GET(request: NextRequest, {params}: {params: {slug: string
             return redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()));
         }
 
-        return redirectPublic(signedUrl, SIGNED_IMAGE_CACHE);
+        return mayShareCaptureResponse(access, requestHasSession(request))
+            ? redirectPublic(signedUrl, SIGNED_IMAGE_CACHE)
+            : redirectPrivate(signedUrl);
     } catch {
         return redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()));
     }

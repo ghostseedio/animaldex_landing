@@ -18,6 +18,7 @@ import {
 } from "@/lib/species-breed";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import type {CaptureGradeBreakdown, CaptureGradeSource} from "@/lib/capture-grade";
+import {getCaptureContextLabel} from "@/lib/capture-setting-label";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 
 export {
@@ -472,27 +473,6 @@ function isUsableDiscoverFeedImage(row: DiscoverFeedCandidate) {
     return true;
 }
 
-function getContextLabel(row: Pick<DiscoverFeedCandidate, "zoo_or_wild" | "human_context">) {
-    const zooOrWild = row.zoo_or_wild?.trim();
-
-    if (zooOrWild && zooOrWild !== "Unknown") {
-        return zooOrWild;
-    }
-
-    switch (row.human_context?.trim()) {
-        case "Pet":
-            return "Domestic";
-        case "Livestock":
-            return "Farm";
-        case "Captive":
-            return "Zoo";
-        case "Free-ranging":
-            return "Wild";
-        default:
-            return null;
-    }
-}
-
 function getLocationDisplayLabel(label: string | null | undefined) {
     const normalizedLabel = label?.trim();
 
@@ -755,7 +735,7 @@ export async function getSpeciesImageReferences(slug: string, limit = 8, entryOv
             ...gradeFieldsFromSource(candidate),
             animalName: candidate.animal_name ?? null,
             username: candidate.profile_username?.trim() || null,
-            contextLabel: getContextLabel(candidate),
+            contextLabel: getCaptureContextLabel(candidate),
             locationDisplayLabel: candidate.capture_id ? getLocationDisplayLabel(candidate.location_display_label) : null
         }));
 
@@ -787,7 +767,7 @@ export async function getSpeciesImageReferences(slug: string, limit = 8, entryOv
                 ...gradeFieldsFromSource(discoverFeedMatch ?? analysisMatch),
                 animalName: discoverFeedMatch?.animal_name ?? entry.name,
                 username: discoverFeedMatch?.profile_username?.trim() || null,
-                contextLabel: discoverFeedMatch ? getContextLabel(discoverFeedMatch) : null,
+                contextLabel: discoverFeedMatch ? getCaptureContextLabel(discoverFeedMatch) : null,
                 locationDisplayLabel: getLocationDisplayLabel(discoverFeedMatch?.location_display_label)
             }));
 
@@ -822,7 +802,7 @@ export async function getPublicCaptureImageReference(
             ...gradeFieldsFromSource(discoverFeedMatch),
             animalName: discoverFeedMatch?.animal_name ?? entry?.name ?? "AnimalDex capture",
             username: discoverFeedMatch?.profile_username?.trim() || null,
-            contextLabel: discoverFeedMatch ? getContextLabel(discoverFeedMatch) : null,
+            contextLabel: discoverFeedMatch ? getCaptureContextLabel(discoverFeedMatch) : null,
             locationDisplayLabel: getLocationDisplayLabel(discoverFeedMatch?.location_display_label)
         });
     }
@@ -840,20 +820,12 @@ export async function getPublicCaptureImageReference(
             ...gradeFieldsFromSource(candidate),
             animalName: candidate.animal_name ?? entry?.name ?? "AnimalDex capture",
             username: candidate.profile_username?.trim() || null,
-            contextLabel: getContextLabel(candidate),
+            contextLabel: getCaptureContextLabel(candidate),
             locationDisplayLabel: getLocationDisplayLabel(candidate.location_display_label)
         });
     }
 
     return null;
-}
-
-/** The username a public capture is credited to, for the credit on its branded photo. Null when it has none or is not public. */
-export async function getPublicCaptureUsername(captureId: string): Promise<string | null> {
-    const id = captureId.trim();
-    if (!id) return null;
-    const candidate = await fetchDiscoverFeedCapture(id);
-    return candidate?.profile_username?.trim() || null;
 }
 
 async function fetchDiscoverFeedCapture(captureId: string): Promise<DiscoverFeedCandidate | null> {

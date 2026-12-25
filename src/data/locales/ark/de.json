@@ -1877,6 +1877,7 @@
             "closeBar": "Schließen",
             "move": "Verschieben",
             "call": {
+                "aiNotice": "Die Antworten erstellt eine KI. Du sprichst nicht mit einem Menschen.",
                 "talkTo": "Sprich mit {animal}",
                 "endCall": "Anruf beenden",
                 "live": "Live · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Tiere in der Nähe versammeln",
         "ask": "Frag die Tiere in der Nähe",
         "label": "Ausgedacht, nach ihren echten Aufenthaltsorten",
+        "aiNotice": "Die Antworten erstellt eine KI. Du sprichst nicht mit einem Menschen.",
         "intro": "Tiere, die {name} gerade wirklich erreichen können, kommen und reden miteinander.",
         "askIntro": "Tiere, die {name} gerade wirklich erreichen können, antworten dir, jedes auf seine Weise.",
         "questionLabel": "Deine Frage",

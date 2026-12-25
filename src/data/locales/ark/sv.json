@@ -1877,6 +1877,7 @@
             "closeBar": "Stäng",
             "move": "Flytta",
             "call": {
+                "aiNotice": "Svaren skapas av AI. Du pratar inte med en människa.",
                 "talkTo": "Prata med {animal}",
                 "endCall": "Avsluta samtal",
                 "live": "Live · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Samla djuren i närheten",
         "ask": "Fråga djuren i närheten",
         "label": "Påhittat, utifrån var de verkligen är",
+        "aiNotice": "Svaren skapas av AI. Du pratar inte med en människa.",
         "intro": "Djur som verkligen kan nå {name} just nu kommer och pratar tillsammans.",
         "askIntro": "Djur som verkligen kan nå {name} just nu svarar dig, vart och ett på sitt sätt.",
         "questionLabel": "Din fråga",

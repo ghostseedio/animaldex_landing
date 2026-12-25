@@ -2,12 +2,14 @@ import "server-only";
 
 import {brandCapturePhoto} from "@/lib/capture-photo-compose";
 import {createSignedStorageUrl, FETCH_TIMEOUT_MS} from "@/lib/capture-storage-image";
+import {createWorkQueue, settleWithin} from "@/lib/settle-within";
 
 /**
  * Fetches, caches and queues the branded copy of a capture photo (owner 12-11).
  * The picture work is in capture-photo-compose.tsx. A branded copy costs one
  * download and one composite per photo per hour, not per view; at most two run
- * at once, so a feed of new photos cannot starve the 2 GB server.
+ * at once, so a feed of new photos cannot starve the 2 GB server. Each has a
+ * time limit, so one that never ends cannot keep a place in the queue.
  */
 
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
@@ -18,15 +20,22 @@ const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 150;
 const CACHE_MAX_BYTES = 48 * 1024 * 1024;
 const MAX_CONCURRENT_COMPOSITES = 2;
+/** Longer than a slow download (FETCH_TIMEOUT_MS) and the picture work together. */
+const COMPOSITE_LIMIT_MS = 25_000;
+/** The photo is worth more than the name on it: without an answer by then, the credit is animaldex.app alone. */
+const NAME_LIMIT_MS = 6_000;
+/** What one visitor waits at most, their place in the queue included. The work goes on for the next one who asks. */
+const ANSWER_LIMIT_MS = 40_000;
 
 const host = globalThis as typeof globalThis & {
     __animalDexBrandedPhotoCache?: Map<string, CachedPhoto>;
     __animalDexBrandedPhotoPending?: Map<string, Promise<Buffer | null>>;
-    __animalDexBrandedPhotoRunning?: {count: number; waiting: Array<() => void>};
+    __animalDexBrandedPhotoQueue?: ReturnType<typeof createWorkQueue>;
 };
 const cache = host.__animalDexBrandedPhotoCache ?? (host.__animalDexBrandedPhotoCache = new Map());
 const pending = host.__animalDexBrandedPhotoPending ?? (host.__animalDexBrandedPhotoPending = new Map());
-const running = host.__animalDexBrandedPhotoRunning ?? (host.__animalDexBrandedPhotoRunning = {count: 0, waiting: []});
+const inCompositeSlot = host.__animalDexBrandedPhotoQueue
+    ?? (host.__animalDexBrandedPhotoQueue = createWorkQueue(MAX_CONCURRENT_COMPOSITES, COMPOSITE_LIMIT_MS));
 
 function remember(key: string, bytes: Buffer) {
     cache.delete(key);
@@ -40,19 +49,6 @@ function remember(key: string, bytes: Buffer) {
         if (cache.size <= CACHE_MAX_ENTRIES && total <= CACHE_MAX_BYTES) break;
         total -= cache.get(oldest)?.bytes.length ?? 0;
         cache.delete(oldest);
-    }
-}
-
-async function withCompositeSlot<T>(work: () => Promise<T>): Promise<T> {
-    if (running.count >= MAX_CONCURRENT_COMPOSITES) {
-        await new Promise<void>((resolve) => running.waiting.push(resolve));
-    }
-    running.count += 1;
-    try {
-        return await work();
-    } finally {
-        running.count -= 1;
-        running.waiting.shift()?.();
     }
 }
 
@@ -87,11 +83,14 @@ export async function getBrandedCapturePhoto(
     }
 
     const inFlight = pending.get(key);
-    if (inFlight) return inFlight;
+    if (inFlight) return settleWithin(inFlight, ANSWER_LIMIT_MS, null);
 
-    const made = withCompositeSlot(async () => {
+    const made = inCompositeSlot(async () => {
         try {
-            const [original, handle] = await Promise.all([downloadOriginal(bucket, objectPath), username().catch(() => null)]);
+            const [original, handle] = await Promise.all([
+                downloadOriginal(bucket, objectPath),
+                settleWithin(username(), NAME_LIMIT_MS, null).catch(() => null)
+            ]);
             if (!original) return null;
             const branded = await brandCapturePhoto(original, handle);
             remember(key, branded);
@@ -103,5 +102,5 @@ export async function getBrandedCapturePhoto(
         pending.delete(key);
     });
     pending.set(key, made);
-    return made;
+    return settleWithin(made, ANSWER_LIMIT_MS, null);
 }

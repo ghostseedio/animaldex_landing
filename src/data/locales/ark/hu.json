@@ -1877,6 +1877,7 @@
             "closeBar": "Bezárás",
             "move": "Áthelyezés",
             "call": {
+                "aiNotice": "A válaszokat mesterséges intelligencia írja. Nem emberrel beszélsz.",
                 "talkTo": "Beszélj vele: {animal}",
                 "endCall": "Hívás befejezése",
                 "live": "Élő · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Közeli állatok összehívása",
         "ask": "Kérdezd meg a közelben lévő állatokat",
         "label": "Kitalált, de a valódi tartózkodási helyük alapján",
+        "aiNotice": "A válaszokat mesterséges intelligencia írja. Nem emberrel beszélsz.",
         "intro": "Azok az állatok, amelyek most tényleg el tudnak jutni {name} közelébe, odagyűlnek, és együtt beszélgetnek.",
         "askIntro": "Azok az állatok, amelyek most tényleg el tudnak jutni {name} közelébe, válaszolnak neked, mindegyik a maga módján.",
         "questionLabel": "A kérdésed",

@@ -5,8 +5,11 @@ import TalkLandingSwitch from "@/app/[locale]/talk/[slug]/talk-landing-switch";
 import {AiNotice} from "@/components/ai-gate/ai-notices";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import StoreLink from "@/components/store/store-link";
+import {getSpeciesArtworkUrl} from "@/data/species-artwork";
+import {hasExactSpeciesArtworkInSnapshot} from "@/data/species-artwork-index";
 import type {TalkLandingPage} from "@/data/talk-landing-pages";
 import {getScopedTranslator} from "@/loaders/translation";
+import {optimizedImageUrl} from "@/lib/optimized-image-url";
 import {breadcrumbJsonLd, jsonLdHtml, webPageJsonLd, type JsonLd} from "@/lib/seo/structured-data";
 import {ogImagePath} from "@/lib/og/og-image";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
@@ -61,6 +64,9 @@ export default async function TalkLanding({page, locale}: {page: TalkLandingPage
                 <header className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
                     <SpeciesArtworkImage
                         slug={page.slug}
+                        // The page's largest picture: from this site when the committed listing has the file, without the
+                        // route's redirect and a second server to connect to.
+                        src={hasExactSpeciesArtworkInSnapshot(page.slug) ? optimizedImageUrl(getSpeciesArtworkUrl(page.slug, `${page.slug}.webp`), 640) : undefined}
                         alt={page.imageAlt}
                         priority
                         fit="padded"

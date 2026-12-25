@@ -4,6 +4,8 @@ import {FormEvent, useCallback, useEffect, useMemo, useRef, useState} from "reac
 import {useRouter} from "next/navigation";
 import {getLocalePath} from "@/lib/site";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
+import {AiNotice} from "@/components/ai-gate/ai-notices";
+import {aiNoticeFor} from "@/lib/ask-animaldex/ai-line";
 import {applyWildProfileChip, suggestedWildProfileChips} from "@/lib/wild-profile-interview-chips";
 import {
     isDeepWildProfileQuestion,
@@ -504,6 +506,7 @@ export default function WildProfileInterview({locale, labels}: {locale: string; 
                 </div>
             ) : null}
 
+            <AiNotice text={aiNoticeFor(locale)} className="px-5 pt-3" />
             <div className="max-h-[60vh] min-h-[22rem] space-y-3.5 overflow-y-auto p-5" aria-live="polite">
                 {showIntro ? (
                     <div className="space-y-3 border border-white/10 bg-[#151515] p-4">

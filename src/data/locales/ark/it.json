@@ -1877,6 +1877,7 @@
             "closeBar": "Chiudi",
             "move": "Sposta",
             "call": {
+                "aiNotice": "Le risposte sono generate dall'IA. Non stai parlando con una persona.",
                 "talkTo": "Parla con {animal}",
                 "endCall": "Termina chiamata",
                 "live": "In diretta · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "Raduna gli animali vicini",
         "ask": "Chiedi agli animali vicini",
         "label": "Immaginato, in base a dove sono davvero",
+        "aiNotice": "Le risposte sono generate dall'IA. Non stai parlando con una persona.",
         "intro": "Gli animali che possono davvero raggiungere {name} in questo momento vengono a parlare insieme.",
         "askIntro": "Gli animali che possono davvero raggiungere {name} in questo momento ti rispondono, ognuno a modo suo.",
         "questionLabel": "La tua domanda",

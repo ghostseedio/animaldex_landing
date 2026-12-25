@@ -15,18 +15,21 @@ export const inter = localFont({
 });
 
 /**
- * Only the faces the site actually sets. Every `src` entry here is preloaded on
- * every page, so this list is kept to what renders above the fold:
+ * Only the faces the site actually sets, never preloaded: next/font preloads
+ * every face of a family or none, and four of them (84 KB) competed on every
+ * page with what the visitor came for. A page fetches the ones it sets.
  * - 500 normal: `font-display` elements with no weight class inherit the body's
  *   `font-medium`.
  * - 600 normal: the home hero "WILD" word (`font-semibold`).
  * - 700 normal: the default heading weight (`font-bold`, editorial-prose).
  * - 800 normal: `font-extrabold` and `font-black` headings (900 resolves to 800).
- * No 400 face or any italic is preloaded. The 700 italic face went in the
- * 2026-11-01 performance pass (WEB-17/LCP): the home tagline that used it is
- * gone, and the one remaining italic display mark (the side-by-side generating
- * screen) renders as a synthesized oblique, as the 800 italic "VS" marks did.
- * Adding a face back means one more preload on every page.
+ * There is no 400 face or italic here; an italic display mark renders as a
+ * synthesized oblique.
+ *
+ * Until a face arrives, a heading stands in a font already on the visitor's
+ * device, with this font's measures, so nothing moves when it does: the
+ * "Heading stand-in" faces in globals.css (Latin), then "Heading other scripts"
+ * (every other script, the fallback next/font made for this family before).
  */
 export const barlowCondensed = localFont({
     src: [
@@ -36,7 +39,25 @@ export const barlowCondensed = localFont({
         {path: "./font-files/barlow-condensed-latin-800-normal.woff2", weight: "800", style: "normal"}
     ],
     variable: "--font-barlow-condensed",
-    display: "swap"
+    display: "swap",
+    preload: false,
+    adjustFontFallback: false,
+    fallback: ["Heading stand-in Arial", "Heading stand-in Roboto", "Heading stand-in Roboto Regular", "Heading other scripts"]
+});
+
+/**
+ * The word "AnimalDex" in the logo (`.brand-word`), on every page's first
+ * screen: the heading font's 800 face with those letters only, so it can be
+ * fetched ahead. Made with
+ *   pyftsubset barlow-condensed-latin-800-normal.woff2 --text=AnimalDex
+ *     --layout-features=kern,mark,liga --flavor=woff2
+ *     --output-file=barlow-condensed-wordmark-800-normal.woff2
+ */
+export const wordmark = localFont({
+    src: [{path: "./font-files/barlow-condensed-wordmark-800-normal.woff2", weight: "800", style: "normal"}],
+    variable: "--font-wordmark",
+    display: "swap",
+    adjustFontFallback: false
 });
 
 /**
@@ -73,7 +94,7 @@ export const diagramMono = localFont({
     fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"]
 });
 
-export const fontClassName = `${inter.variable} ${barlowCondensed.variable} ${barlowCondensedItalic.variable} ${diagramMono.variable}`;
+export const fontClassName = `${inter.variable} ${barlowCondensed.variable} ${wordmark.variable} ${barlowCondensedItalic.variable} ${diagramMono.variable}`;
 
 export const fontCssVariables = {
     "--font-sans": "var(--font-inter)",

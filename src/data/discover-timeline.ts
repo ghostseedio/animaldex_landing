@@ -33,7 +33,6 @@ import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supa
 import {fillPosterIndexedCounts, rememberPosterIndexedCounts} from "@/data/poster-indexed-counts";
 import {animalLevel} from "@/lib/animal-level";
 import {
-    DISCOVER_ACTIVITY_MIN_NOVELTY,
     DISCOVER_FEED_ITEMS_FUNCTION,
     RANKED_MISSING,
     appendRenewedFeedItems,
@@ -51,6 +50,7 @@ import {
     type FeedItemV2
 } from "@/lib/discover-ranked-feed";
 import type {ArkMomentFeedEntry} from "@/lib/ark-moments";
+import {readUnseenActivity} from "@/lib/discover-activity";
 import {getViewerUserId} from "@/lib/viewer";
 
 type DiscoverSupabaseClient = NonNullable<
@@ -1397,35 +1397,6 @@ function lastDeliveredCaptureId(page: DiscoverTimelineItem[], previous: string |
     return previous;
 }
 
-/**
- * Activity cards the reader has not been shown. Each `*_unseen_*` view is its
- * source view minus this viewer's ledger rows, with the same columns, so the
- * source is a drop-in fallback if the unseen read fails.
- */
-async function readUnseenActivity(
-    supabase: DiscoverSupabaseClient,
-    unseenView: string,
-    sourceView: string,
-    columns: string,
-    orderColumn: string,
-    limit: number
-) {
-    // The `*_ranked_*` sibling keeps the seen rows too and adds a `novelty` column: unseen
-    // cards first, a seen card only once its novelty has recovered (14 days). Where the
-    // server does not have it yet, the unseen view is read as before.
-    const ranked = await supabase
-        .from(unseenView.replace("_unseen_", "_ranked_"))
-        .select(columns)
-        .gte("novelty", DISCOVER_ACTIVITY_MIN_NOVELTY)
-        .order("novelty", {ascending: false})
-        .order(orderColumn, {ascending: false})
-        .limit(limit);
-    if (!ranked.error) return ranked;
-    const unseen = await supabase.from(unseenView).select(columns).order(orderColumn, {ascending: false}).limit(limit);
-    if (!unseen.error) return unseen;
-    return supabase.from(sourceView).select(columns).order(orderColumn, {ascending: false}).limit(limit);
-}
-
 function itemIsAfterTimelineCursor(item: DiscoverTimelineItem, cursor: DiscoverTimelineCursor) {
     const itemDate = parseDate(item.date);
     const cursorDate = parseDate(cursor.date);
@@ -1882,6 +1853,7 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
 
     // The ranked session feed is for signed-in readers (the RPC is not open to anon).
     const viewerId = await getViewerUserId();
+    const signedIn = Boolean(viewerId);
     // The ranked page's items in the server's order: captures, and (from `discover_feed_items_v2`) Ark moments.
     let rankedItems: FeedItemV2[] | null = null;
     let rankedFromFeedItems = false;
@@ -1933,10 +1905,10 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
         speciesHref
     ] = await Promise.all([
         rankedItems ? Promise.resolve(captureRowsOfFeedItems(rankedItems) as QueryRow[]) : fetchDiscoverFeedRows(supabase, candidateLimit, afterCaptureId),
-        readUnseenActivity(supabase, "discover_alignment_timeline_unseen_v1", "discover_alignment_timeline_v1", "*", "completed_at", activityLimit),
-        readUnseenActivity(supabase, "discover_principle_fusion_timeline_unseen_v1", "discover_principle_fusion_timeline_v1", "*", "created_at", activityLimit),
-        readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", "id,completed_at,created_at,offerer_user_id,receiver_user_id,offerer_capture_id,receiver_capture_id,offerer_profile_display_name,offerer_profile_username,receiver_profile_display_name,receiver_profile_username,offerer_animal_name,receiver_animal_name,offerer_image_bucket,offerer_image_path,offerer_image_mime_type,offerer_image_media_kind,receiver_image_bucket,receiver_image_path,receiver_image_mime_type,receiver_image_media_kind", "completed_at", activityLimit),
-        readUnseenActivity(supabase, "discover_animal_trial_timeline_unseen_v1", "discover_animal_trial_timeline_v1", "*", "completed_at", activityLimit),
+        readUnseenActivity(supabase, "discover_alignment_timeline_unseen_v1", "discover_alignment_timeline_v1", "*", "completed_at", activityLimit, signedIn),
+        readUnseenActivity(supabase, "discover_principle_fusion_timeline_unseen_v1", "discover_principle_fusion_timeline_v1", "*", "created_at", activityLimit, signedIn),
+        readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", "id,completed_at,created_at,offerer_user_id,receiver_user_id,offerer_capture_id,receiver_capture_id,offerer_profile_display_name,offerer_profile_username,receiver_profile_display_name,receiver_profile_username,offerer_animal_name,receiver_animal_name,offerer_image_bucket,offerer_image_path,offerer_image_mime_type,offerer_image_media_kind,receiver_image_bucket,receiver_image_path,receiver_image_mime_type,receiver_image_media_kind", "completed_at", activityLimit, signedIn),
+        readUnseenActivity(supabase, "discover_animal_trial_timeline_unseen_v1", "discover_animal_trial_timeline_v1", "*", "completed_at", activityLimit, signedIn),
         buildAnimalDexNumberIndex(),
         getCatalogBehaviorPrincipleIndex(),
         buildSpeciesHrefResolver()

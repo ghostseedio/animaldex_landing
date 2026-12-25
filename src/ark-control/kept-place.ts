@@ -6,9 +6,19 @@
 import type {KeptPlace} from "@/ark-control/kept-orders";
 import type {KeptAnimal} from "@/ark-control/room";
 import type {Terrain} from "@/ark-control/terrain";
+import {townAreas} from "@/ark-scene/islands/town/areas";
 import {inBox} from "@/ark-scene/islands/town/geom";
 import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
 import type {ArkAnimal} from "@/ark-scene/types";
+
+/**
+ * The town's spots, built once a process, the first time a kept animal is placed: every tree, log, lamp and building of it, 0.35 s of
+ * work on a fast computer. The server does it before it lets anyone in (`server.mts`). Left to the first order for a kept animal, that
+ * person waited for it, on the live server's half a processor, and both rooms stood still.
+ */
+export function buildTownSpots(): number {
+    return townAreas().spots.length;
+}
 
 export function townKeptPlace(terrain: Terrain, k: KeptAnimal): KeptPlace | null {
     if (terrain.island !== "town" || k.area === null) return null;

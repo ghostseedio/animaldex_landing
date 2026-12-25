@@ -2,7 +2,7 @@ import {Metadata} from "next";
 import {templateSafeTitle} from "@/lib/brand-title";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
-import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
+import PageOffer from "@/components/store/page-offer";
 import {
     ChallengeEntry,
     ChallengeComparisonType,
@@ -385,6 +385,8 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                 </div>
             </section>
 
+            <PageOffer placement="page_comparisons" utmContent="hub" uiSource="matchup_hub_offer" language={locale} className="mt-10" />
+
             <div className="mt-14 flex items-end justify-between gap-4 border-t border-white/10 pt-10">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-ink-400">{t("browseEyebrow")}</p>
@@ -494,7 +496,6 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                 <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-ink-200">{t("ctaDescription")}</p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <Link href="/talk" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary-400 px-6 font-bold text-canvas-950 transition-colors hover:bg-primary-300">{t("ctaButton")}</Link>
-                    <StoreLinks />
                 </div>
             </section>
         </div>

@@ -34,6 +34,49 @@ test("robots.txt keeps crawlers off every /api path, and off nothing new", () =>
     assert.equal(rule?.userAgent, "*");
 });
 
+test("only Google, Bing and the link preview robots may open people's own pages; nothing else differs for them", () => {
+    const rules = ([] as Array<{userAgent?: string | string[]; allow?: string | string[]; disallow?: string | string[]}>).concat(robots().rules);
+    const list = (value?: string | string[]) => ([] as string[]).concat(value ?? []);
+    // A robot reads the group that names it, and "*" only when no group does.
+    const groupFor = (robot: string) =>
+        rules.find((rule) => list(rule.userAgent).some((agent) => agent.toLowerCase() === robot.toLowerCase()))
+        ?? rules.find((rule) => list(rule.userAgent).includes("*"));
+    const blocked = (robot: string, path: string) => {
+        const group = groupFor(robot);
+        const longest = (prefixes: string[]) => Math.max(-1, ...prefixes.filter((prefix) => path.startsWith(prefix)).map((prefix) => prefix.length));
+        return longest(list(group?.disallow)) > longest(list(group?.allow));
+    };
+    for (const page of ["/u/someone", "/u/someone/ark", "/id/u/someone"]) {
+        for (const robot of ["Googlebot", "bingbot"]) assert.equal(blocked(robot, page), false, `${robot} ${page}`);
+        for (const robot of ["AhrefsBot", "DuckDuckBot", "SomeNewBot", "GPTBot"]) assert.equal(blocked(robot, page), true, `${robot} ${page}`);
+    }
+    // Pages that only start with the same letter stay open to every robot.
+    for (const page of ["/", "/use-cases", "/id", "/animals/red-fox"]) assert.equal(blocked("SomeNewBot", page), false, page);
+
+    const everyone = rules[0];
+    const search = groupFor("Googlebot");
+    assert.equal(groupFor("bingbot"), search);
+    assert.deepEqual(list(search?.allow), list(everyone.allow));
+    assert.deepEqual(list(everyone.disallow).filter((path) => !list(search?.disallow).includes(path)), ["/u/", "/id/u/"]);
+    assert.deepEqual(list(search?.disallow).filter((path) => !list(everyone.disallow).includes(path)), []);
+
+    // A shared profile link keeps its preview card.
+    const previews = groupFor("Twitterbot");
+    assert.notEqual(previews, everyone);
+    assert.deepEqual([list(previews?.allow), list(previews?.disallow)], [list(search?.allow), list(search?.disallow)]);
+    for (const robot of ["Twitterbot", "facebookexternalhit", "Facebot", "LinkedInBot", "Slackbot-LinkExpanding", "Slackbot", "WhatsApp", "TelegramBot", "Discordbot", "redditbot", "SkypeUriPreview"]) {
+        assert.equal(groupFor(robot), previews, robot);
+        assert.equal(blocked(robot, "/u/somebody"), false, robot);
+        assert.equal(blocked(robot, "/admin"), true, robot);
+    }
+    // No robot stands in two groups, so the AI list always wins.
+    const names = rules.flatMap((rule) => list(rule.userAgent)).map((name) => name.toLowerCase());
+    assert.equal(new Set(names).size, names.length);
+
+    // The other half of the bargain: the pages really say noindex.
+    assert.match(readRepo("src/app/[locale]/(composited)/u/[handle]/page.tsx"), /index: false/);
+});
+
 test("every /api response carries X-Robots-Tag: noindex, nofollow", async () => {
     const config = require(join(repoRoot, "next.config.js"));
     const rules: HeaderRule[] = await config.headers();

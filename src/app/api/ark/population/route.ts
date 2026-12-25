@@ -1,10 +1,16 @@
 import {NextResponse} from "next/server";
 import {arkCompactHistory, arkPopulationRead} from "@/lib/ark-population-history";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** The window at the moment of the read (one of three spans, whatever was asked). */
+function arkPopulationArgs(span: string) {
+    const {bucket, since} = arkPopulationRead(span, Date.now());
+    return {p_bucket: bucket, p_since: since};
+}
 
 /**
  * GET ?span=week|month|all: every species' population over time (`voyage_population_history_v1`, AnimalDex migration
@@ -18,12 +24,11 @@ export const dynamic = "force-dynamic";
  * readers share a cached answer for five minutes.
  */
 export async function GET(request: Request) {
-    const {bucket, since} = arkPopulationRead(new URL(request.url).searchParams.get("span"), Date.now());
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return NextResponse.json({available: false}, {headers: {"Cache-Control": "no-store"}});
-    const {data, error} = await supabase.rpc("voyage_population_history_v1", {p_bucket: bucket, p_since: since});
+    const {span} = arkPopulationRead(new URL(request.url).searchParams.get("span"), Date.now());
+    const read = await readArkShared("voyage_population_history_v1", {label: span, args: () => arkPopulationArgs(span), freshS: 300, staleS: 600});
+    if (!read) return NextResponse.json({available: false}, {headers: {"Cache-Control": "no-store"}});
+    const {data, error} = read;
     if (error || !data || typeof data !== "object") {
-        if (error && !isMissingArkFunction(error)) console.warn("[ark] voyage_population_history_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({available: false}, {headers: {"Cache-Control": error && isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
     }
     return NextResponse.json(arkCompactHistory(data as Record<string, unknown>), {headers: {"Cache-Control": "public, s-maxage=300, stale-while-revalidate=600"}});

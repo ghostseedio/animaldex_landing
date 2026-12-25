@@ -37,6 +37,7 @@ import SpeciesStatMeters from "@/components/animal-detail/species-stat-meters";
 import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/system-dynamics-section";
 import SpeciesPlayPower from "@/components/animal-detail/species-play/species-play-power";
 import SpeciesPowerOwnership from "@/components/animal-detail/species-play/species-power-ownership";
+import {speciesOwnershipWords, trialWords} from "@/lib/companion-bond";
 import {getCompanionWords} from "@/loaders/companion-words";
 import CaptureMetadataBand from "@/components/animal-detail/capture-metadata-band";
 import LegendaryEarthBeastBadge from "@/app/[locale]/(composited)/animals/legendary-earth-beast-badge";
@@ -706,7 +707,6 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
         pageUrl,
         speciesName: entry.name,
         speciesSummary: entry.analysis.summary,
-        fallbackThumbnailUrl: ogCardImageUrl("species", entry.slug),
         fallbackUploadDate: entry.publishedAt,
         publisherLogoUrl: getAbsoluteAssetUrl("/images/logo.webp")
     });
@@ -1137,7 +1137,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         <SpeciesPowerOwnership
                             speciesProfileId={entry.speciesProfileId}
                             animalName={entry.name}
-                            words={companionWords}
+                            words={speciesOwnershipWords(companionWords)}
                             labels={{visitor: t("powerYoursVisitor"), owner: t("powerYoursOwner")}}
                         />
                     )}
@@ -1291,7 +1291,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         <SpeciesPlayPower
                             speciesProfileId={entry.speciesProfileId}
                             animalName={entry.name}
-                            words={companionWords}
+                            words={trialWords(companionWords)}
                         />
                     </div>
                     {/* The group's other animals, after this one's Trials. */}

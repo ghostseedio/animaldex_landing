@@ -158,6 +158,9 @@ function Specimen({name, latin, line}: {name: string; latin: string; line: strin
     );
 }
 
+/** For a preload link: without it the browser gives a preloaded picture the lowest priority. (The types know it on `<img>` only.) */
+const FETCH_FIRST = {fetchPriority: "high"};
+
 function Picture({name, widths, alt, sizes, className, loading = "lazy", fetchPriority}: {name: string; widths: number[]; alt: string; sizes: string; className?: string; loading?: "lazy" | "eager"; fetchPriority?: "high" | "low" | "auto"}) {
     const set = (format: string) => widths.map((width) => `${ART}/${name}-${width}.${format} ${width}w`).join(", ");
     return (
@@ -255,8 +258,8 @@ export default async function Home({params}: HomePageProps) {
                 {/* No FAQPage: the questions left the page (2026-11-01), and the markup has to match what is shown. */}
                 <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLdHtml(homeSchema)}} />
                 {/* The hero's real frame, fetched first; and whether the opening already played this session (before the first paint). */}
-                <link rel="preload" as="image" type="image/avif" media="(min-width: 768px)" imageSrcSet={realWide("avif")} imageSizes="100vw" />
-                <link rel="preload" as="image" type="image/avif" media="(max-width: 767px)" imageSrcSet={realTall("avif")} imageSizes="100vw" />
+                <link rel="preload" as="image" type="image/avif" media="(min-width: 768px)" imageSrcSet={realWide("avif")} imageSizes="100vw" {...FETCH_FIRST} />
+                <link rel="preload" as="image" type="image/avif" media="(max-width: 767px)" imageSrcSet={realTall("avif")} imageSizes="100vw" {...FETCH_FIRST} />
                 <script dangerouslySetInnerHTML={{__html: HERO_OPENING_SCRIPT}} />
 
                 {/* 1. The live Ark, the motto, the app; pins on real animals aboard. */}

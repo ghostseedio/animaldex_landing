@@ -1,3 +1,4 @@
+import {type CoveragePage, coveringPage, ideaSearches} from "@/lib/blog-generator/coverage";
 import type {TopicIdea} from "@/lib/blog-generator/pipeline";
 
 // The blog auto-generate's written-once queues (src/lib/blog-generator/auto-generate.ts),
@@ -79,17 +80,17 @@ export const SEO_TOPICS: SeoTopic[] = [
         "A top everyday decision search; Google autocomplete: \"should i quit my job quiz\" (Nov 2026 audit)")
 ];
 
-/** The next topic in `topics` not yet written, in list order. */
-export function nextQueuedTopic(topics: readonly SeoTopic[], done: ReadonlySet<string>): SeoTopic | null {
-    return topics.find((entry) => !done.has(entry.id)) ?? null;
+/** The next topic in `topics` not yet written and not already covered by one of `pages`, in list order. */
+export function nextQueuedTopic(topics: readonly SeoTopic[], done: ReadonlySet<string>, pages: readonly CoveragePage[] = []): SeoTopic | null {
+    return topics.find((entry) => !done.has(entry.id) && !coveringPage(ideaSearches(entry.idea), pages)) ?? null;
 }
 
 /** The next search-led topic not yet written. */
-export function nextSeoTopic(done: ReadonlySet<string>): SeoTopic | null {
-    return nextQueuedTopic(SEO_TOPICS, done);
+export function nextSeoTopic(done: ReadonlySet<string>, pages: readonly CoveragePage[] = []): SeoTopic | null {
+    return nextQueuedTopic(SEO_TOPICS, done, pages);
 }
 
 /** The next lesson-for-a-human topic not yet written. */
-export function nextLessonTopic(done: ReadonlySet<string>): SeoTopic | null {
-    return nextQueuedTopic(LESSON_TOPICS, done);
+export function nextLessonTopic(done: ReadonlySet<string>, pages: readonly CoveragePage[] = []): SeoTopic | null {
+    return nextQueuedTopic(LESSON_TOPICS, done, pages);
 }

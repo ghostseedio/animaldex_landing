@@ -671,7 +671,7 @@ export function buildAskUserPrompt(params: {
     historyAsTurns?: boolean;
     /** Species scope: what its kind does in the moment most like theirs (`kind-verdict.ts`). */
     kindVerdict?: AskKindVerdict | null;
-    /** Species scope: the turn's own guide (`reply-guards.ts` turnGuideLines). */
+    /** The turn's own guide (`reply-guards.ts` turnGuideLines), and what holds for this person (`under-18.ts`). */
     turnGuide?: string[] | null;
 }): string {
     const {packet} = params;
@@ -740,6 +740,7 @@ export function buildAskUserPrompt(params: {
                 : "available_content: none",
         trialBlock,
         pageLine,
+        ...(params.turnGuide ?? []),
         historyLine,
         "",
         "Answer the reader's latest question in conversation.",

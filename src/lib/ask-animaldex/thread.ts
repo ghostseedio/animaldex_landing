@@ -13,6 +13,7 @@
  * in-memory thread instead of breaking the drawer.
  */
 
+import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import type {MentionChoices} from "@/lib/ark-mention-choices";
@@ -47,6 +48,10 @@ export type AskMessage = {
     createdAt: string;
     /** The animal's opening line, said before the reader said anything. */
     isGreeting?: boolean;
+    /** Our own line above this reply, that the replies are AI-generated (`ai-line.ts`): drawn small and grey, never part of its words. */
+    aiLine?: string;
+    /** The fixed reply to an emergency: shown whole, never typed out word by word. */
+    atOnce?: boolean;
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.
@@ -216,6 +221,7 @@ export function createAskMessage(
         followUpPrompts: overrides.followUpPrompts ?? [],
         createdAt: overrides.createdAt ?? new Date().toISOString(),
         ...(overrides.isGreeting ? {isGreeting: true} : {}),
+        ...aiLineField(overrides.aiLine),
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
         ...(overrides.animalMessageId ? {animalMessageId: overrides.animalMessageId} : {}),
@@ -229,6 +235,12 @@ export function createAskMessage(
         ...debateIdField(overrides.debateId),
         ...warmupField(overrides.warmup)
     };
+}
+
+/** Our line as stored, or nothing: only our own words are ever drawn as ours. */
+function aiLineField(raw: unknown): {aiLine?: string} {
+    const line = typeof raw === "string" ? splitAiLine(`> ${raw}`).line : null;
+    return line ? {aiLine: line} : {};
 }
 
 /** The offered next as stored, or nothing: an unknown type or an empty label is dropped, never the thread. */
@@ -353,6 +365,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
             : [],
         createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
         ...(row.isGreeting === true ? {isGreeting: true} : {}),
+        ...aiLineField(row.aiLine),
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),
         ...(typeof row.animalMessageId === "string" && row.animalMessageId ? {animalMessageId: row.animalMessageId} : {}),

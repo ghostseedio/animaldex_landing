@@ -10,6 +10,7 @@ import "server-only";
  * card's context still talks.
  */
 
+import {knownCaptureLabel} from "@/lib/capture-setting-label";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {sanitizeAskNickname} from "@/lib/ask-animaldex/companion";
 
@@ -64,7 +65,7 @@ export async function loadAskCaptureContext(captureId: string | null): Promise<A
                 place: str(row.location_display_label),
                 country_code: str(row.location_country_code),
                 habitat: str(analysis?.place_or_habitat_label),
-                wild: str(analysis?.zoo_or_wild),
+                wild: knownCaptureLabel(str(analysis?.zoo_or_wild)),
                 weather: str(row.weather_condition_label),
                 temp_c: typeof row.weather_temp_c === "number" ? row.weather_temp_c : null,
                 note: str(row.notes)

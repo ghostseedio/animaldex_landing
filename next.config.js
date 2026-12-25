@@ -2,6 +2,7 @@ const path = require("path");
 const withNextIntl = require('next-intl/plugin')();
 const closedSeoNamespaceSlugs = require("./src/data/closed-seo-namespace-slugs.json");
 const renamedSpeciesSlugs = require("./src/data/renamed-species-slugs.json");
+const edgeCache = require("./src/data/edge-cache.json");
 
 // Mirrors src/lib/comparison-slug.ts, which next.config.js cannot import.
 const COMPARISON_TYPE_SUFFIXES = ["speed", "strength", "intelligence", "stealth", "durability", "agility"];
@@ -415,6 +416,13 @@ module.exports = withNextIntl({
             {
                 source: "/:prefix(id)?/:section(u|p|animals|locations|app|ark)/:rest*",
                 headers: [{key: "X-Robots-Tag", value: "noai, noimageai"}]
+            },
+            // The name Cloudflare throws stored pages away by (scripts/edge-cache.sh purge; Cloudflare removes the header
+            // before a visitor sees it). On every public page and on nothing the cache rules leave alone: both read
+            // src/data/edge-cache.json.
+            {
+                source: `/((?!(?:id/)?(?:${edgeCache.neverStored.join("|")})(?:/|$)|_next/|.*\\.).*)`,
+                headers: [{key: "Cache-Tag", value: edgeCache.tag}]
             },
             // Signed-in and per-person pages (WEB-22). Next sends no Cache-Control
             // on these dynamic routes, and a CDN rule that caches HTML would then

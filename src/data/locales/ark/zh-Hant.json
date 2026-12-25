@@ -1877,6 +1877,7 @@
             "closeBar": "關閉",
             "move": "移動",
             "call": {
+                "aiNotice": "回覆由 AI 產生。你不是在和真人聊天。",
                 "talkTo": "與{animal}對話",
                 "endCall": "結束通話",
                 "live": "通話中 · {clock}",
@@ -2836,6 +2837,7 @@
         "gather": "召集附近的動物",
         "ask": "問問附近的動物",
         "label": "想像的對話，依據牠們實際所在的位置",
+        "aiNotice": "回覆由 AI 產生。你不是在和真人聊天。",
         "intro": "現在真的能走到{name}身邊的動物，會過來一起聊天。",
         "askIntro": "現在真的能走到{name}身邊的動物，會用各自的方式回答你。",
         "questionLabel": "你的問題",

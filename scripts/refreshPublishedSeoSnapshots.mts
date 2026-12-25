@@ -542,8 +542,24 @@ async function main() {
         }
     }
 
-    const uniqueAnimals = new Map(animalEntries.map((entry) => [entry.slug, entry]));
-    const uniqueLessons = new Map(lessonEntries.map((entry) => [entry.slug, entry]));
+    // Dates move only with content (lib/content-dates): an unchanged entry keeps the one the last snapshot had.
+    const {keepUnchangedDates} = await import("../src/lib/content-dates.ts");
+    const today = new Date().toISOString().slice(0, 10);
+    const previous = (name: string) => {
+        const path = join(root, "src/data", name);
+        return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as {generatedAt?: string; entries: any} : {entries: []};
+    };
+    const bySlug = (entries: Array<{slug: string}>) => new Map(entries.map((entry) => [entry.slug, entry]));
+    const oldAnimals = bySlug(previous("published-seo-animal-pages.json").entries);
+    const oldLessons = bySlug(previous("published-seo-lesson-pages.json").entries);
+    const oldOverlay = previous("published-seo-static-species-overlay.json");
+    const dated = (before: any, after: any, since?: string) => keepUnchangedDates<any>(before, after, today, since);
+    for (const [slug, overlay] of Object.entries(staticOverlay)) {
+        staticOverlay[slug] = dated(oldOverlay.entries[slug], overlay, oldOverlay.generatedAt);
+    }
+
+    const uniqueAnimals = new Map(animalEntries.map((entry) => [entry.slug, dated(oldAnimals.get(entry.slug), entry)]));
+    const uniqueLessons = new Map(lessonEntries.map((entry) => [entry.slug, dated(oldLessons.get(entry.slug), entry)]));
     const note = "Newly published DB content does not become an SEO page until this snapshot is refreshed and deployed. The production build consumes this file only and never fetches Supabase.";
     const generatedAt = new Date().toISOString().slice(0, 10);
     const source = "operator refresh from production catalog; local species/lessons stay in source files";

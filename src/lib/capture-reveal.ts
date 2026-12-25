@@ -66,6 +66,13 @@ function fillReveal(template: string, values: Record<string, string>) {
     return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
 }
 
+/** The sentence with its setting, or without that word when there is none ("Capture added to your score"). */
+function fillSetting(template: string, setting: string | null) {
+    if (setting) return fillReveal(template, {setting});
+    const rest = template.replace(/\s*\{setting\}/g, "").trim();
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 export type SightingNovelty = {
     isNewSpecies: boolean;
     /** Sightings of this species in the collection, including this capture. */
@@ -118,9 +125,10 @@ function settingKey(settingTag: string | null | undefined) {
     return value === "wild" || value === "zoo" || value === "domestic" || value === "farm" ? value : "unknown";
 }
 
-/** "Wild", "Zoo", … as the subtitle names the capture. */
+/** "Wild", "Zoo", … as the subtitle names the capture; null when nobody could tell. */
 function settingShortLabel(settingTag: string | null | undefined, words: RevealRewardWords) {
-    return words[settingKey(settingTag) as "wild" | "zoo" | "domestic" | "farm" | "unknown"];
+    const key = settingKey(settingTag);
+    return key === "unknown" ? null : words[key as "wild" | "zoo" | "domestic" | "farm"];
 }
 
 export function captureContextMultiplier(settingTag: string | null | undefined) {
@@ -138,7 +146,7 @@ function contextLabel(settingTag: string | null | undefined, words: RevealReward
         case "zoo": return words.zooContext;
         case "domestic": return words.domesticAdjustment;
         case "farm": return words.farmAdjustment;
-        default: return words.unknownContext;
+        default: return null;
     }
 }
 
@@ -181,10 +189,15 @@ export function captureRewardShowcase(
 ): RewardShowcaseItem[] {
     if (breakdown.totalPoints <= 0) return [];
 
-    const lines: RewardBreakdownLine[] = [
-        {title: words.basePoints, points: breakdown.basePoints},
-        {title: contextLabel(breakdown.settingTag, words), points: breakdown.contextPoints - breakdown.basePoints}
-    ];
+    // With no setting to name, its line is left out and the base line carries the weighted points, so the lines still
+    // add up to the total.
+    const context = contextLabel(breakdown.settingTag, words);
+    const lines: RewardBreakdownLine[] = context
+        ? [
+            {title: words.basePoints, points: breakdown.basePoints},
+            {title: context, points: breakdown.contextPoints - breakdown.basePoints}
+        ]
+        : [{title: words.basePoints, points: breakdown.contextPoints}];
     if (breakdown.newSpeciesBonus > 0) {
         lines.push({title: words.newSpeciesBonus, points: breakdown.newSpeciesBonus});
     }
@@ -201,7 +214,7 @@ export function captureRewardShowcase(
         totalValueText: awardedWildUniqueCredit
             ? `+${breakdown.totalPoints} • ${words.plusCredit}`
             : `+${breakdown.totalPoints}`,
-        subtitle: fillReveal(awardedWildUniqueCredit ? words.addedToScoreAndCredits : words.addedToScore, {setting}),
+        subtitle: fillSetting(awardedWildUniqueCredit ? words.addedToScoreAndCredits : words.addedToScore, setting),
         educationChip: settingKey(breakdown.settingTag) === "wild" ? words.wildEducation : null
     }];
 }

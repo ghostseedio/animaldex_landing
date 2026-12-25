@@ -2,8 +2,12 @@ import {Metadata} from "next";
 import {languageAlternates} from "@/lib/seo/page-metadata";
 import policy from "@/data/ai-and-safety.md";
 import LegalPage from "@/app/legal/legal-page";
+import {safetyPageText} from "@/lib/safety-report";
 import {getSiteUrl} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+
+// The yearly number comes from the database (`safety-report.ts`).
+export const revalidate = 3600;
 
 const description = "The animals on AnimalDex are AI. How conversations work, what happens to what you write, how we handle a crisis, and teen mode.";
 
@@ -32,6 +36,6 @@ export const metadata: Metadata = withOgCard({
     }
 }, "AnimalDex AI and Safety", "page", "legal", "ai-and-safety");
 
-export default function PublicAiAndSafety() {
-    return <LegalPage content={policy} />;
+export default async function PublicAiAndSafety() {
+    return <LegalPage content={await safetyPageText(policy)} />;
 }

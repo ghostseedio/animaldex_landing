@@ -183,6 +183,8 @@ if ! wait_healthy 3001 45; then
     run_prod "$OLD_IMAGE"
     if wait_healthy 3001 45; then
         echo "rolled back: prod is on $OLD_IMAGE again" >&2
+        # Visitors were served by the new image meanwhile, so its pages may be stored.
+        curl -fsSL https://raw.githubusercontent.com/ghostseedio/animaldex_landing/main/scripts/edge-cache.sh | bash -s -- purge || echo "WARNING: pages stored at Cloudflare were NOT thrown away; if the edge cache is on, run scripts/edge-cache.sh purge" >&2
     elif [ "$backup_ready" = 1 ]; then
         keep_side=1
         echo "ROLLBACK UNHEALTHY TOO: left animaldex-next ($NEW_IMAGE) on :${SIDE_PORT}, which nginx serves from. Fix :3001 before removing it." >&2
@@ -200,6 +202,8 @@ fi
 docker ps --filter "name=${CONTAINER}" --format 'running   : {{.Image}} ({{.Status}})'
 echo "visitors  : $(sort "$PROBE_LOG" | uniq -c | awk '{printf "%s HTTP %s, ", $1, $2}' | sed 's/, $//') during the swap"
 curl -sS -o /dev/null -w 'prod / -> HTTP %{http_code}\n' "${PROXY[@]}" "http://127.0.0.1:3001/"
+# A page stored at Cloudflare points at the files of the build that made it. Never fails the deploy.
+curl -fsSL https://raw.githubusercontent.com/ghostseedio/animaldex_landing/main/scripts/edge-cache.sh | bash -s -- purge || echo "WARNING: pages stored at Cloudflare were NOT thrown away; if the edge cache is on, run scripts/edge-cache.sh purge" >&2
 curl -sS -o /dev/null -w 'prod /blog/capture-animals-app -> HTTP %{http_code}\n' "${PROXY[@]}" "http://127.0.0.1:3001/blog/capture-animals-app"
 
 echo

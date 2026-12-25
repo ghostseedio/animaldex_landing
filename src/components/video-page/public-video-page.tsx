@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import GetAppButton from "@/components/video-page/get-app-button";
+import PageOffer from "@/components/store/page-offer";
 import {VIDEO_SECONDARY_ACTION} from "@/components/video-page/styles";
 import VideoPageView from "@/components/video-page/video-page-view";
 import {getPublicCardPage, getPublicVideoPageData} from "@/data/capture-videos";
@@ -106,7 +106,7 @@ export async function renderPublicVideoPage({route, params}: {route: PublicVideo
             jsonLd={jsonLd}
             locale={params.locale}
         >
-            <GetAppButton label={words.videoPage.getApp} />
+            <PageOffer placement="page_videos" utmContent="video" uiSource="video_offer" language={params.locale} className="w-full" />
             {content.arkHref ? <Link href={content.arkHref} className={VIDEO_SECONDARY_ACTION}>{words.videoPage.seeInArk}</Link> : null}
             {card ? (
                 <Link href={card.href} className={VIDEO_SECONDARY_ACTION}>

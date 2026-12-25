@@ -1,21 +1,22 @@
 import "server-only";
 
 import {NextRequest, NextResponse} from "next/server";
-import {getPublicCaptureUsername} from "@/data/species-images";
+import {captureFileAccess, captureFileCredit} from "@/lib/capture-file-access";
+import {mayShareCaptureResponse} from "@/lib/capture-file-rules";
 import {getBrandedCapturePhoto} from "@/lib/capture-photo-branding";
 import {CAPTURE_PHOTO_ROBOTS} from "@/lib/capture-photo-credit";
-import {requestHasSession, viewerTookPhoto} from "@/lib/capture-photo-viewer";
+import {requestHasSession} from "@/lib/capture-photo-viewer";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 
 /**
- * How a full-size capture photo is answered (owner 12-11):
+ * How a full-size capture photo is answered (owner 12-11), once `captureFileAccess` has said why this person may see it:
  *
  * - the person who took it (signed in, and the photo is stored in their own
  *   folder) is sent to the original in storage, as before;
  * - anyone else gets the branded copy, "@username · animaldex.app" on the
  *   photo, as bytes from this origin. The storage URL never reaches their
  *   browser, and a saved or scraped copy still names its photographer;
- * - when the branded copy cannot be made, the placeholder: never the raw file.
+ * - when nobody said yes, or the branded copy cannot be made, the placeholder: never the raw file.
  *
  * Thumbnails (`?thumbnail=1`, `/card`) stay plain and small; they do not come
  * through here.
@@ -29,7 +30,10 @@ export async function respondWithCapturePhoto(
 ): Promise<NextResponse> {
     const {captureId, bucket, path, fallback} = input;
 
-    if (await viewerTookPhoto(request, path)) {
+    const access = await captureFileAccess(request, bucket, path);
+    if (!access) return fallback();
+
+    if (access === "taker") {
         const signedUrl = await createSignedStorageUrl(bucket, path);
         if (!signedUrl) return fallback();
         const redirect = NextResponse.redirect(signedUrl, 307);
@@ -39,12 +43,12 @@ export async function respondWithCapturePhoto(
         return redirect;
     }
 
-    const bytes = await getBrandedCapturePhoto(bucket, path, () => getPublicCaptureUsername(captureId));
+    const bytes = await getBrandedCapturePhoto(bucket, path, () => captureFileCredit(bucket, path));
     if (!bytes) return fallback();
 
     // A request with a session may be answered differently per person (an owner gets a redirect), so it is never
-    // stored for others; a request without one gets the same branded copy as everyone else and may be.
-    return brandedPhotoResponse(bytes, {name: captureId, shared: !requestHasSession(request)});
+    // stored for others; a request without one, for a public photo, gets the same branded copy as everyone else and may be.
+    return brandedPhotoResponse(bytes, {name: captureId, shared: mayShareCaptureResponse(access, requestHasSession(request))});
 }
 
 /** The branded JPEG as a response: named for download, not for indexing or training, shared-cacheable only when asked. */

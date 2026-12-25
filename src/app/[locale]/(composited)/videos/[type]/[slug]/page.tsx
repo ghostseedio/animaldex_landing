@@ -1,12 +1,15 @@
 import type {Metadata} from "next";
 import {templateSafeTitle} from "@/lib/brand-title";
 import {notFound} from "next/navigation";
+import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
+import PageOffer from "@/components/store/page-offer";
 import {isVideoSourceType} from "@/lib/content-video/plan";
 import {SOURCE_LABELS, sourcePath} from "@/lib/content-video/source-paths";
 import {getPublishedVideoForWatch, listPublishedContentVideos} from "@/lib/content-video/store";
 import {getAbsoluteAssetUrl, getAbsoluteUrl} from "@/lib/site";
 import {videoWatchPath} from "@/lib/video-sitemap";
+import {optimizedImageUrl} from "@/lib/optimized-image-url";
 
 // One page video as the main content of its own page (Google indexes a video
 // only where it is the page's focus): the player first, then what it covers,
@@ -102,7 +105,7 @@ export default async function VideoWatchPage({params}: WatchPageProps) {
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([schema, breadcrumbs])}} />
             <div className="grid gap-8 md:grid-cols-[minmax(0,22rem)_1fr] md:items-start md:gap-12">
                 <div className="mx-auto w-full max-w-[22rem] overflow-hidden bg-black ring-1 ring-line-300">
-                    <video src={video.videoUrl} poster={video.posterUrl ?? undefined} controls playsInline preload="metadata" className="block aspect-[9/16] w-full object-cover">
+                    <video src={video.videoUrl} poster={video.posterUrl ? optimizedImageUrl(video.posterUrl, 828) : undefined} controls playsInline preload="metadata" className="block aspect-[9/16] w-full object-cover">
                         Your browser cannot play this video.
                     </video>
                 </div>
@@ -127,6 +130,7 @@ export default async function VideoWatchPage({params}: WatchPageProps) {
                         <Link href={articlePath} className="bg-primary-400 px-5 py-3 text-sm font-black text-canvas-950">{ark ? "See the Ark live" : `Read the full ${video.type === "comparison" ? "matchup" : video.type === "ranking" ? "ranking" : "story"}`}</Link>
                         <Link href="/talk-to-animals" className="border border-line-300 px-5 py-3 text-sm font-black text-white">Talk to any animal</Link>
                     </div>
+                    <PageOffer placement="page_videos" utmContent="video" uiSource="video_offer" />
                     <p className="text-xs text-ink-500">Published {new Date(video.publishedAt).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}. {ark ? "Recorded in the Ark; its 3D animal models are AI-made." : "AI-narrated, with motion added to some images."}</p>
                 </div>
             </div>
@@ -155,8 +159,7 @@ export default async function VideoWatchPage({params}: WatchPageProps) {
                         {more.map((other) => (
                             <li key={`${other.type}/${other.slug}`}>
                                 <Link href={videoWatchPath(other.type, other.slug)} className="group flex flex-col gap-2">
-                                    {/* eslint-disable-next-line @next/next/no-img-element -- poster frames from the public videos bucket */}
-                                    <img src={other.posterUrl!} alt={other.title} loading="lazy" width={270} height={480} className="aspect-[9/16] w-full object-cover ring-1 ring-line-300 transition group-hover:ring-primary-400" />
+                                    <Image src={other.posterUrl!} alt={other.title} width={270} height={480} sizes="(min-width: 1024px) 170px, (min-width: 640px) 31vw, 46vw" className="aspect-[9/16] w-full object-cover ring-1 ring-line-300 transition group-hover:ring-primary-400" />
                                     <span className="text-sm font-bold leading-5 text-white">{other.title}</span>
                                 </Link>
                             </li>
