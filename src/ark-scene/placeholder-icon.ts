@@ -19,19 +19,23 @@ export function isArkPlaceholderSlug(slug: string | null | undefined): boolean {
     return typeof slug === "string" && slug.startsWith(ARK_PLACEHOLDER_PREFIX);
 }
 
-/** The generic figure as a small icon, for the population panel, the tap card and the far icons. */
+/**
+ * What a species without a drawing shows as its icon, in the population panel, the cards, the lists and the far icons:
+ * the animal list's paw (`species-directory.tsx`), a sign that is no animal. (It was a small four-legged figure: the
+ * wrong animal for an insect, a fish or a bird. The 3D scene keeps that figure as its stand-in model.)
+ */
 export const ARK_PLACEHOLDER_ICON = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><g fill="#b9a789"><ellipse cx="46" cy="52" rx="27" ry="17"/><circle cx="72" cy="35" r="11"/><path d="M64 44l8-6 4 9-9 5z"/><rect x="25" y="60" width="7" height="20" rx="3.5"/><rect x="36" y="62" width="7" height="19" rx="3.5"/><rect x="52" y="62" width="7" height="19" rx="3.5"/><rect x="62" y="60" width="7" height="20" rx="3.5"/><path d="M20 47c-6-1-9 3-10 8" stroke="#b9a789" stroke-width="5" stroke-linecap="round" fill="none"/></g><ellipse cx="44" cy="45" rx="17" ry="7" fill="#d6c8ad" opacity=".7"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="#b9a789"><ellipse cx="12" cy="17.5" rx="5.2" ry="4.4"/><circle cx="7.1" cy="10.2" r="2.35"/><circle cx="10.4" cy="7.6" r="2.35"/><circle cx="13.6" cy="7.6" r="2.35"/><circle cx="16.9" cy="10.2" r="2.35"/></g></svg>`
 )}`;
 
-/** An icon image that failed to load (a species with no art yet) shows the generic figure instead. */
+/** An icon image that failed to load (a species with no art yet) shows the neutral sign instead. */
 export function arkIconFallback(event: {currentTarget: {src: string}}) {
     if (event.currentTarget.src !== ARK_PLACEHOLDER_ICON) event.currentTarget.src = ARK_PLACEHOLDER_ICON;
 }
 
 /**
  * The species the server said have no icon art of their own (`/api/ark/voyage`'s `noIcon`, from the `animals` bucket's
- * listing): drawn as the generic figure without asking the bucket for a file it does not hold (a 400 and a console
+ * listing): drawn as the neutral sign without asking the bucket for a file it does not hold (a 400 and a console
  * error each). An entry is a slug, or `[slug, file]` for a species whose art is filed under another of its own names
  * (its page's slug, its identity key; `lib/ark-icons.ts`): that file is asked for instead. Until an answer says (an
  * older server, the listing unavailable), every icon is asked for and a failed one falls back.
@@ -43,7 +47,7 @@ export function noteArkIconless(noIcon: unknown): void {
     if (Array.isArray(noIcon)) iconless = new Map(noIcon.map((one) => ([] as unknown[]).concat(one) as [string, string]));
 }
 
-/** A species' icon art, or the generic figure for a placeholder or a species with no art. */
+/** A species' icon art, or the neutral sign for a placeholder or a species with no art. */
 export function arkIconUrl(slug: string): string {
     const file = iconless.get(slug);
     return isArkPlaceholderSlug(slug) || (iconless.has(slug) && !file) ? ARK_PLACEHOLDER_ICON : getSpeciesArtworkUrl(file ?? slug);

@@ -34,6 +34,7 @@ import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkIsPhone, arkLiteWords
 import {ARK_3D_OK_KEY, arkComputerLink, arkNeeds3dWarning} from "@/lib/ark-lite-warning";
 import {mountArkLite} from "@/ark-scene/lite/lite-view";
 import {ARK_POSTER_BLURRED} from "@/lib/ark-poster";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {arkCpuScore} from "@/ark-scene/runtime/pace";
 import {sameArkPush, sameJsonSliced} from "@/ark-scene/runtime/same";
 import {ARK_LOAD_START, ARK_LOST_CONTEXT_WAIT_MS, arkAgoText, arkFailedMessage, arkAnimalsHeld, arkAnimalsShare, arkLoadAnimals, arkLoadProgress, arkLoadStage, arkLoadStep, arkLoadWorking, arkNewestArrival, arkProgressMessage, arkWhenSettled, markArkLoad} from "@/lib/ark-loading";
@@ -96,6 +97,8 @@ declare global {
             arkComputerLink: typeof arkComputerLink;
             arkCpuScore: typeof arkCpuScore;
             ARK_POSTER_BLURRED: typeof ARK_POSTER_BLURRED;
+            /** The neutral sign for a kind without a drawing. */
+            ARK_PLACEHOLDER_ICON: typeof ARK_PLACEHOLDER_ICON;
             /** A host's push of an unchanged Ark (`ark:snapshot`): found out in slices, nothing decoded (`runtime/same.ts`). */
             sameArkPush: typeof sameArkPush;
             sameJsonSliced: typeof sameJsonSliced;
@@ -160,6 +163,7 @@ window.AnimalDexArk = {
     arkComputerLink,
     arkCpuScore,
     ARK_POSTER_BLURRED,
+    ARK_PLACEHOLDER_ICON,
     sameArkPush,
     sameJsonSliced,
     ARK_LOAD_START,

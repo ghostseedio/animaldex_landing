@@ -1,7 +1,8 @@
 import {NextRequest, NextResponse} from "next/server";
 import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {getSpeciesArtworkThumbnailUrl, getSpeciesArtworkUrl} from "@/data/species-artwork";
-import {getOwnSpeciesArtworkResolver, resolveSpeciesArtworkFile} from "@/data/species-artwork-index";
+import {arkIconFileOf} from "@/data/ark-icon-aliases";
+import {getOwnSpeciesArtworkResolver, getSpeciesArtworkIndex, resolveSpeciesArtworkFile} from "@/data/species-artwork-index";
 import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 export const runtime = "nodejs";
@@ -15,21 +16,28 @@ export const runtime = "nodejs";
  * file instead of a broken image.
  *
  * `?own=1`: only the species' own drawing, never a relative's; without one the site's "no image" picture.
- * `?own=ark`: the same for the Ark's icons, whose picture for a species without a drawing is the generic figure.
+ * `?own=ark`: the same for the Ark's icons, and what `/api/ark/voyage` says of them (`noIcon`): the Ark's name for a kind
+ * may differ from its drawing's (`two-spotted-cricket`, drawn as `field-cricket`). Without a drawing: the neutral sign.
  */
-const ARK_FIGURE = decodeURIComponent(ARK_PLACEHOLDER_ICON.slice(ARK_PLACEHOLDER_ICON.indexOf(",") + 1));
+const ARK_SIGN = decodeURIComponent(ARK_PLACEHOLDER_ICON.slice(ARK_PLACEHOLDER_ICON.indexOf(",") + 1));
 
 export async function GET(request: NextRequest, {params}: {params: {slug: string}}) {
     const size = Number(request.nextUrl.searchParams.get("size"));
     const own = request.nextUrl.searchParams.get("own");
-    const artworkFile = own
+    let artworkFile = own
         ? (await getOwnSpeciesArtworkResolver())(params.slug)
         : await resolveSpeciesArtworkFile(params.slug).catch(() => null);
 
     if (!artworkFile && own === "ark") {
-        return new NextResponse(ARK_FIGURE, {
-            headers: {"Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600"}
-        });
+        const artwork = await getSpeciesArtworkIndex().catch(() => null);
+        const second = artwork ? await arkIconFileOf(params.slug, artwork) : {file: null, sure: false};
+        if (!second.file) {
+            // (Not known for sure, a read failed: asked again soon.)
+            return new NextResponse(ARK_SIGN, {
+                headers: {"Content-Type": "image/svg+xml", "Cache-Control": `public, max-age=${second.sure ? 3600 : 60}`}
+            });
+        }
+        artworkFile = `${second.file}.webp`;
     }
 
     if (!artworkFile) {
