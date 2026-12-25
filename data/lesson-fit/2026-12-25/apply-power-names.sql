@@ -20,3 +20,5 @@ begin
   update public.species_principle_fusion_recipes f set donor_principle_name=px.new from px where px.id=f.donor_species_profile_id and f.donor_principle_name=px.old;
   if rehearse then raise exception 'REHEARSAL OK, NOTHING SAVED: 14 powers, % Trials', w; end if;
 end $do$;
+-- Two more names said something untrue and were changed in the same way: Crocodile Icefish 'Bloodless Cold' -> 'Clear-blood Cold'
+-- (its blood is clear, not missing), Darwin's Frog 'Mouth-Brooded Shelter' -> 'Vocal-sac Nursery'.
