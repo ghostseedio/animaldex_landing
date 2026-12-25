@@ -24,10 +24,12 @@ import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
 import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
 import {inStoryMoment, readReplayStory, type ReplayStory, STORY_SLOW, storyLineAt} from "@/ark-scene/replay-order/story";
 import {planInWorld, recordedWay, replayShow} from "@/ark-scene/replay-order/town";
+import {TOWN_POLAR, TOWN_RAISE, townBearings, townDistance, type TownMoment} from "@/ark-scene/replay-order/town-camera";
 import {fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
 import type {TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import type {TownAsked, TownFilmBuild, TownPrebuild} from "@/ark-scene/islands/town/prebuild";
 import type {OrderWire} from "@/ark-control/order-wire";
+import type {Collider} from "@/ark-scene/collide/colliders";
 import type {ArkAnimal, ArkCameraView, ArkPuppet, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkReplayPatch} from "@/ark-scene/runtime/prebuild";
 import {arkPatchAround} from "@/ark-scene/world-patch";
@@ -416,7 +418,7 @@ async function playTown(file: {bytes: Uint8Array; raw: Record<string, unknown>; 
     const ready = new Promise<void>((resolve) => (readyNow = resolve));
     performance.mark("replay:mount");
     let handle: ArkSceneHandle | null = null;
-    handle = await kit.mountTownFilm($("ark")!, {
+    const mounted = await kit.mountTownFilm($("ark")!, {
         snapshot,
         modelBase: params.get("models") || MODELS,
         iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp",
@@ -438,13 +440,14 @@ async function playTown(file: {bytes: Uint8Array; raw: Record<string, unknown>; 
             requestAnimationFrame(wait);
         }
     });
+    handle = mounted.handle;
     play3d(Ark, kit, plan, answer, words, () => {
         clearTimeout(textTimer);
         if (textShown) {
             const box = $("rp-text");
             if (box) box.hidden = true;
         }
-    }, {handle, snapshot, ready}, null, true);
+    }, {handle: mounted.handle, snapshot, ready}, null, {solids: mounted.solids});
 }
 
 /**
@@ -532,7 +535,7 @@ function replayPatch(plan: OrderReplayPlan, subjectLength: number): ArkReplayPat
     return {square, view, places};
 }
 
-function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null, sceneryWorkers: {url: string; list: Worker[]} | null = null, inTown = false): void {
+function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null, sceneryWorkers: {url: string; list: Worker[]} | null = null, town: {solids: readonly Collider[]} | null = null): void {
     const subject = plan.subject;
     const subjectRow = answer.roster.find((r) => r.id === subject.id);
     const animals = plan.drawn.map((d) => rowOf(d, answer.roster, subjectRow?.zone ?? "grassland"));
@@ -616,7 +619,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
-    const ui = buildPlayer(plan, words, labels, animals, () => story);
+    const ui = buildPlayer(plan, words, labels, animals, () => story, () => townShot?.clear() ?? 0);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
     // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
@@ -624,11 +627,10 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     // subject has moved; the trees and leaf cards between the camera and the subject dissolve (`setNearCone`, the
     // chase's own cone) and the ground's plants at its feet are drawn small (`setGroundClear`).
     const start = subject.poses[0];
-    const POLAR = inTown ? 1.3 : 1.05;
+    const POLAR = 1.05;
     let az = start ? start.yaw + 0.9 : 0;
     let polar = POLAR;
-    const distance = inTown ? Math.min(Math.max(kit.abilitiesOf(subject.slug).D * 6, 0.05), 40) : Math.min(Math.max(subjectLength * 5 + 3, 5), 40);
-    if (inTown) handle.setNearCut?.(null, distance * 0.5);
+    const distance = Math.min(Math.max(subjectLength * 5 + 3, 5), 40);
     const body = Math.max(subjectLength * 0.5, 0.15);
     const wide = (): ArkCameraView => {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -669,7 +671,13 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
     let target: {x: number; y: number; z: number} | null = null;
     let lastFrame = performance.now();
+    const townShot = town ? townCamera(handle, plan, now, Math.max(kit.abilitiesOf(subject.slug).D, 0.004), town.solids, heightAt) : null;
     const follow = () => {
+        if (townShot) {
+            zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * 0.05;
+            cone(townShot.follow(zoom));
+            return;
+        }
         if (reduced) {
             const v = wide();
             handle.setView(v);
@@ -696,7 +704,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         handle.setView({target, distance: distance * zoom, polar, azimuth: az});
         cone(distance * zoom);
     };
-    {
+    if (townShot) townShot.follow(1);
+    else {
         const focus = start ? {x: start.x, y: heightAt(start.x, start.z) + subjectLength * 0.4, z: start.z} : {x: 0, y: 0, z: 0};
         askClear(focus);
         az = want.azimuth;
@@ -709,6 +718,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     void mounted.ready.then(() => {
         if (shown) return;
         shown = true;
+        // (TOWN-FILM: its size as it is drawn is known now.)
+        townShot?.measured();
         performance.mark("ark:load:frame");
         document.documentElement.dataset.mode = "3d";
         onFirstFrame();
@@ -825,8 +836,96 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
 }
 
+/**
+ * TOWN-FILM: the camera of a town replay (`town-camera.ts`), held to its animal every frame: `follow` puts the view there and
+ * answers how far off it stands; `measured`: the animal is drawn, its size known. Reduced motion: one view of the whole way.
+ */
+function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => number, length: number, solids: readonly Collider[], heightAt: (x: number, z: number) => number) {
+    const subject = plan.subject;
+    const aspect = () => {
+        const el = $("ark");
+        return el && el.clientHeight > 0 ? el.clientWidth / el.clientHeight : 0.8;
+    };
+    const at = (play: number): TownMoment | null => {
+        const p = drawnPoseAt(plan, subject, play);
+        return p ? {x: p.x, y: p.y, z: p.z, yaw: p.yaw} : null;
+    };
+    // The whole way's middle and width (the one view of it with reduced motion), and whether it goes anywhere.
+    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const p of subject.poses) {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z);
+        maxZ = Math.max(maxZ, p.z);
+    }
+    const span = subject.poses.length ? Math.hypot(maxX - minX, maxZ - minZ) : 0;
+    const moving = span > length * 2;
+    let height = length * 0.6;
+    let shape = aspect();
+    let distance = 1;
+    let bearing: (play: number) => number = () => 0;
+    const set = () => {
+        shape = aspect();
+        distance = townDistance(length, height, shape, moving);
+        const light = handle.lightFrom?.();
+        // (A low sun counts most; one overhead or under the horizon, not at all.)
+        const sun = light && light.elevation > 1 && light.night < 0.5 ? {azimuth: (light.azimuth * Math.PI) / 180, weight: Math.min(Math.max((75 - light.elevation) / 30, 0), 1)} : null;
+        const way = {duration: plan.duration, cutAt: plan.cut?.from ?? null, length, height, distance, aspect: shape, solids, heightAt, sun};
+        if (reduced && moving) {
+            distance = Math.min(Math.max(distance, span * 1.9), 60);
+            const middle = at(plan.duration / 2);
+            const still = middle && {...middle, x: (minX + maxX) / 2, z: (minZ + maxZ) / 2};
+            bearing = townBearings({...way, distance, at: () => still});
+        } else bearing = townBearings({...way, at});
+        if (reduced) {
+            const one = bearing(plan.duration / 2);
+            bearing = () => one;
+        }
+        handle.setNearCut?.(null, distance * 0.5, TOWN_POLAR + 0.02);
+    };
+    set();
+    let feet: {x: number; y: number; z: number} | null = null;
+    let last = performance.now();
+    let lastPlay = now();
+    return {
+        measured: () => {
+            const drawn = handle.locate(subject.id);
+            if (!drawn || !(drawn.height > 0) || Math.abs(drawn.height - height) < height * 0.05) return;
+            height = drawn.height;
+            set();
+        },
+        /** How far over an animal's own label stands (m): its head is under it, not behind it. */
+        clear: () => distance * 0.05,
+        follow: (zoom: number): number => {
+            if (Math.abs(aspect() - shape) > shape * 0.1) set();
+            const play = now();
+            const t = performance.now();
+            const dt = Math.min(0.1, (t - last) / 1000);
+            last = t;
+            // (A cut, or a jump on the timeline: the animals are where the file has them at once, the camera with them.)
+            const cutAt = plan.cut?.from ?? null;
+            const jumped = Math.abs(play - lastPlay) > 500 || play < lastPlay || (cutAt !== null && lastPlay <= cutAt && play > cutAt);
+            lastPlay = play;
+            if (jumped) for (const d of plan.drawn) handle.cutTo?.(d.id);
+            const off = distance * zoom;
+            // (Where the file has it: asked where it is drawn, one out of the picture answers with its home. Its feet's height as drawn.)
+            const told = at(play);
+            const drawn = handle.locate(subject.id);
+            let want = told && {x: told.x, y: told.y, z: told.z};
+            if (want && drawn && Math.hypot(drawn.x - want.x, drawn.z - want.z) < length * 0.6 + 0.05) want.y = drawn.y - drawn.height / 2;
+            if (reduced && moving && want) want = {x: (minX + maxX) / 2, y: want.y, z: (minZ + maxZ) / 2};
+            if (want) {
+                const k = !feet || jumped ? 1 : 1 - Math.exp(-dt * 6);
+                feet = feet ? {x: feet.x + (want.x - feet.x) * k, y: feet.y + (want.y - feet.y) * k, z: feet.z + (want.z - feet.z) * k} : want;
+            }
+            if (feet) handle.setView({target: {x: feet.x, y: feet.y + off * TOWN_RAISE, z: feet.z}, distance: off, polar: TOWN_POLAR, azimuth: bearing(play)});
+            return off;
+        }
+    };
+}
+
 /** The player's chrome (built in the page, drawn over the scene): controls, timeline with markers, labels, captions. */
-function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null = () => null) {
+function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null = () => null, labelsUp: () => number = () => 0) {
     const root = $("rp")!;
     root.hidden = false;
     const btn = (cls: string, label: string, text: string) => {
@@ -940,7 +1039,7 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
                     tag.hidden = true;
                     continue;
                 }
-                handle.screenOf(loc.x, loc.y + Math.max(loc.height, 0.2) * 0.6, loc.z, at);
+                handle.screenOf(loc.x, loc.y + Math.max(loc.height, 0.2) * 0.6 + labelsUp(), loc.z, at);
                 const inView = at.front && at.x > 4 && at.y > 4 && at.x < (view?.width ?? innerWidth) - 4 && at.y < (view?.height ?? innerHeight) - 60;
                 tag.hidden = !inView;
                 if (inView) placed.push({tag, x: at.x, y: at.y, w: tag.offsetWidth || 120, h: tag.offsetHeight || 22});

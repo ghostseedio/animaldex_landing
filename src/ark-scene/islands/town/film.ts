@@ -9,10 +9,12 @@ import {townWorldOrigin} from "@/ark-scene/islands";
 import {townFilmPlan, type TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import {primeOpenSea} from "@/ark-scene/islands/town/open-sea";
 import {setTownPiece} from "@/ark-scene/islands/town/piece";
+import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {startTown, type TownAsked} from "@/ark-scene/islands/town/prebuild";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkStartTier} from "@/ark-scene/runtime/prebuild";
 import type {ArkAnimal, ArkSceneHandle, ArkSceneOptions} from "@/ark-scene/types";
+import type {Collider} from "@/ark-scene/collide/colliders";
 
 export type TownFilmOptions = ArkSceneOptions & {
     film: TownFilmRequest;
@@ -21,7 +23,10 @@ export type TownFilmOptions = ArkSceneOptions & {
     workerUrl?: string;
 };
 
-export async function mountTownFilm(el: HTMLElement, options: TownFilmOptions): Promise<ArkSceneHandle> {
+/** The scene, and what stands solid round the way (in the world's frame): what the camera looks past (`replay-order/town-camera.ts`). */
+export type TownFilm = {handle: ArkSceneHandle; solids: Collider[]};
+
+export async function mountTownFilm(el: HTMLElement, options: TownFilmOptions): Promise<TownFilm> {
     const {film, asked, workerUrl, ...scene} = options;
     setNoHamlet(true);
     const wildAnimals: ArkAnimal[] = [];
@@ -40,5 +45,5 @@ export async function mountTownFilm(el: HTMLElement, options: TownFilmOptions): 
     // (The plots stay the film's, whoever of its few animals lives in one.)
     island.joining(true);
     performance.mark("replay:town-scene");
-    return mountArk(el, {...scene, island, wildAnimals, openIsland: "town"});
+    return {handle: await mountArk(el, {...scene, island, wildAnimals, openIsland: "town"}), solids: prepared?.colliders ?? townColliderList(chosen.zoo, origin)};
 }

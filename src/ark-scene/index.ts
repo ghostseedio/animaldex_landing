@@ -2697,6 +2697,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * lies under the analytic one) and may come within millimetres of it.
      */
     let shotClosest: number | null = null;
+    /** TOWN-FILM: how low the shot's camera may look (its largest polar), and its target stays where it is put; null: the page's own limits. */
+    let shotLowest: number | null = null;
     /** Meal ids pinned (drawn one by one) while the live world acts them. */
     let mealPins = new Set<string>();
     /**
@@ -12188,7 +12190,7 @@ const walkOf = (slug: string): number => {
         // (Humans visible: or at a person chosen at home up in a tower's flat.)
         const person = heldHuman ? townHumans.out.find((h) => h.id === heldHuman) : undefined;
         const raisedPerson = Boolean(person && person.y > groundUnderTarget + 0.3 && Math.hypot(target.x - person.x, target.z - person.z) < 4);
-        const aloft = diving || viewDistance < 6 || raised || raisedPerson || Boolean(looked && (looked.place.canopy || looked.place.micro || looked.air > 0.001));
+        const aloft = diving || viewDistance < 6 || raised || raisedPerson || shotLowest !== null || Boolean(looked && (looked.place.canopy || looked.place.micro || looked.air > 0.001));
         // (Over the app's panel the view of a big one is further off than that, and its box is at the top already: rested on the
         // ground, a standing wolf's ears reached into its box. A little over the ground, it stands that much lower.)
         const rest = hostInset.bottom > 0 && !diving && !underFresh && looked?.middle && Math.hypot(target.x - looked.middle.x, target.z - looked.middle.z) < looked.length + 2 ? looked.drawnHeight * HOST_REST : 0;
@@ -12223,7 +12225,7 @@ const walkOf = (slug: string): number => {
         // Looking up at the surface is allowed only under it; up at a canopy animal only while it is looked at.
         // (PC-FEEL gap 4: and at the steered one up a tree, from under its crown's edge: `chaseCanopy`'s view.)
         const steeredUp = Boolean(puppet && followId === puppet.id && puppetUp);
-        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy || steeredUp ? 2.7 : 1.36);
+        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy || steeredUp ? 2.7 : shotLowest ?? 1.36);
     };
 
     // MARK: Layers: underwater and the cutaway
@@ -18444,7 +18446,8 @@ const walkOf = (slug: string): number => {
                 assetTreesShown = true;
                 vegetation?.hideKinds(ASSET_TREE_KINDS);
             }
-            lighting.fitShadow(controls.target, viewDistance);
+            // (TOWN-FILM: a town film's close view of a small animal: a tighter box, so its own shadow is in it.)
+            lighting.fitShadow(controls.target, viewDistance, shotLowest !== null ? Math.min(Math.max(viewDistance * 5, 2.5), 14) : 14);
             stepShadowMap();
             // The miniature's soft top and bottom, gentler on a tall phone screen where it covers more of the picture.
             post.setTiltShift(Math.min(Math.max((viewDistance - 110) / 260, 0), width < height ? 0.18 : 0.3));
@@ -20611,10 +20614,20 @@ const walkOf = (slug: string): number => {
         setWatchedCut: (id) => {
             cutWatched = id;
         },
-        setNearCut: (metres, closest = null) => {
+        setNearCut: (metres, closest = null, lowest = null) => {
             nearCut = metres !== null && metres > 0 ? metres : null;
             shotClosest = closest !== null && closest > 0 ? closest : null;
+            shotLowest = lowest;
         },
+        // TOWN-FILM: a film's cut, or a jump on its timeline: drawn where its pose has it at once, not walked there (`continuity.ts`).
+        cutTo: (id) => {
+            const entry = findEntry(id);
+            if (!entry) return;
+            entry.continuity = entry.continuityLate = null;
+            entry.gapFace = undefined;
+        },
+        // TOWN-FILM: where the light comes from now (the sun, by night the moon), degrees; `night`: 0 day, 1 night.
+        lightFrom: () => ({elevation: lighting.daylight.light.elevation, azimuth: lighting.daylight.light.azimuth, night: lighting.daylight.night}),
         // V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis, as far as `end` metres from
         // the camera (`near-fade.ts`); null: the Ark's own near fade only. (On the handle so that nothing a shot loads
         // lazily imports a module of the scene's own chunk.)

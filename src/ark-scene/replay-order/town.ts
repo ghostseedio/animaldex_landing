@@ -53,6 +53,9 @@ export function recordedWay(raw: Record<string, unknown>): Array<{x: number; y: 
         }
     };
     follow(raw.track);
+    // (The animal an order was aimed at, drawn standing where the room found it: `plan.ts` targetDrawn.)
+    const aimed = (raw.target && typeof raw.target === "object" ? raw.target : {}) as {x?: unknown; z?: unknown};
+    if (out.length && typeof aimed.x === "number" && typeof aimed.z === "number" && Number.isFinite(aimed.x + aimed.z)) out.push({x: aimed.x, y: out[0].y, z: aimed.z});
     for (const c of Array.isArray(raw.cast) ? raw.cast : []) follow((c as {track?: unknown} | null)?.track);
     return out;
 }
