@@ -51,6 +51,14 @@ export async function loadTalkChat(admin: Admin, person: () => Admin, params: { 
 
 // MARK: Rules
 
+/// Something sensitive is answered in words alone: nothing that draws is offered or asked for in that turn (the reply is laid out as for a
+/// client that draws nothing). A card stays: it is an offer, not a drawing.
+const DRAWINGS = new Set(["rich", "flow", "scale", "chart", "photo", "loop", "image"]);
+export const withoutDrawings = <T extends string>(visuals: readonly T[]): T[] => visuals.filter((name) => !DRAWINGS.has(name));
+/** In that turn's guide, because the replies before it may have had one. */
+export const TALK_WORDS_ONLY_LINE =
+  "words_only — this touches something sensitive: answer in words alone. No diagram, sketch, arrows or chart, also when a reply of yours before had one.";
+
 /** Puts `lines` in the place of the bullet that starts with `start`, up to the next bullet or heading. Not there: nothing changes (pinned by a test). */
 export function replaceBullet(rules: readonly string[], start: string, lines: readonly string[]): string[] {
   const from = rules.findIndex((line) => line.startsWith(start));

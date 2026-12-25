@@ -137,12 +137,14 @@ import {
     TALK_CALL_REPLY_LINE,
     TALK_STORY_ROOM_LINE,
     TALK_WILD_ROSTER_MAX,
+    TALK_WORDS_ONLY_LINE,
     type TalkChat,
     talkLessonLines,
     type TalkPrompt,
     type TalkWildAnimal,
     talkWildLines,
-    tellLesson
+    tellLesson,
+    withoutDrawings
 } from "@/lib/ask-animaldex/talk-chat";
 import {trialWord} from "@/lib/ask-animaldex/trial-words";
 import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
@@ -258,8 +260,10 @@ import {
     debateSurfaces,
     deepModelFor,
     loadChatRoutingConfig,
+    quickSensitive,
     routeChatTurn
 } from "@/lib/ask-animaldex/chat-routing";
+import {settingIncludes} from "@/lib/ask-animaldex/tester-setting";
 import {withoutAiLines} from "@/lib/ask-animaldex/ai-line";
 import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey, safetySoon, type SafetyTurn} from "@/lib/ask-animaldex/chat-safety";
 import {logSafetyEvent, type CrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
@@ -1506,6 +1510,7 @@ export async function POST(request: Request) {
     // apps' routing): a hello and small talk on Haiku, a real turn on the deep
     // model at medium or more whatever the animal's stats. A call keeps its own
     // model and the animal's capped effort; the site-wide assistant is unrouted.
+    const sensitiveFocus = (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true;
     const route = speaksAsAnimal && !isCall && service
         ? routeChatTurn({
             depth: turnDepth,
@@ -1519,6 +1524,7 @@ export async function POST(request: Request) {
             isPro: (rate?.deepPro ?? rate?.isPro) === true,
             personaEffort: persona?.effort ?? "low",
             maxEffort: askChatMaxEffort(),
+            quick: !isGreeting && await quickSensitive((name) => process.env[name], turnRead, sensitiveFocus, (setting) => settingIncludes(service, viewer.userId, setting)),
             config: await (routingConfigPending ?? loadChatRoutingConfig(service)),
             chatModel: resolveClaudeAskModel(),
             callModel: resolveClaudeAskModel()
@@ -1550,12 +1556,15 @@ export async function POST(request: Request) {
     // SHOWCASE (owner 2026-12-19, `data-chart.ts`, `ark-mention-bare.ts`): a build that says "showcase" draws real charts (animaldex-datachart),
     // the feature chips (lesson, domain, chart) and the choices under a bare @mention. Typed chat only.
     const drawsShowcase = showcaseAsked && Boolean(speciesId);
+    // The new Talk: a typed turn that touches something sensitive is answered in words alone (`talk-chat.ts`).
+    const wordsOnly = Boolean(talkPrompt) && !isGreeting && !isCall && (turnRead?.sensitive === true || turnRead?.safety === true || sensitiveFocus);
+    const drawable = wordsOnly ? withoutDrawings(supportedVisuals) : supportedVisuals;
     const promptOptions = {
         scope: packet.scope,
         // A build that draws real charts is no longer told how to sketch a made-up one (animaldex-chart): its charts come only from
         // its record (`chart_options`, data-chart.ts).
         // (AWARE-FIX: an order turn's reply is the animal saying it will (or won't) and the order card: no block of any kind.)
-        supportedVisuals: arkChat?.orderTurn ? [] : drawsShowcase ? supportedVisuals.filter((name) => name !== "chart") : supportedVisuals,
+        supportedVisuals: arkChat?.orderTurn ? [] : drawsShowcase ? drawable.filter((name) => name !== "chart") : drawable,
         languageName,
         languageScript,
         languageFromMessage,
@@ -1580,7 +1589,7 @@ export async function POST(request: Request) {
         // VOICE-PARITY: a call that draws cards runs the loop too (its spoken rules: prompt.ts).
         companionLoop: loop && (!isCall || callCards) ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
         call: isCall,
-        rich,
+        rich: wordsOnly ? null : rich,
         // The build draws the one "what's next" chip (`next.ts`): its rule and the hidden NEXT line.
         next: drawsNext,
         // A call that takes debates: the spoken offer and the hand-over (SPEC section 6).
@@ -1734,7 +1743,7 @@ export async function POST(request: Request) {
     const mentionLines = bareMention ? bareMention.lines : await mentionLinesPending.catch(() => [] as string[]);
     // SHOWCASE: the real charts it may draw (the stream fills in the numbers), and AROUND-ME: who is around it and its day, drawn by the
     // chat from the Ark's own read when they ask (no extra read or model call here).
-    const chartLines = animalCharts && !isGreeting ? chartPromptLines(animalCharts) : [];
+    const chartLines = animalCharts && !isGreeting && !wordsOnly ? chartPromptLines(animalCharts) : [];
     const aroundLines = arkAroundOffered({
         supportedVisuals: advertised.filter((name): name is string => typeof name === "string"),
         ownerCardChat: speaksAsAnimal && ownsCapture && !isVisit && Boolean(subject.captureId) && !aboutTrial,
@@ -1801,11 +1810,11 @@ export async function POST(request: Request) {
                             : null,
                         teenLines: teen ? TEEN_MODE_LINES : null,
                         // Drawn rich: an idea may be sketched (as the apps' function).
-                        rich: Boolean(rich),
+                        rich: Boolean(rich) && !wordsOnly,
                         // A sensitive topic: the sketch line asks the animal to check they are calm first. Their width, so its lines fit.
                         sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
                         columns: rich?.columns
-                    }), ...extra]
+                    }), ...(wordsOnly ? [TALK_WORDS_ONLY_LINE] : []), ...extra]
                     : safetyLines.length > 0 ? safetyLines : null
             });
     };

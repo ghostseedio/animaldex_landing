@@ -40,6 +40,8 @@ let settings: Record<string, unknown> = {};
 let roster: unknown[] = [];
 let told: unknown;
 let flags: unknown = null;
+let tester = false;
+let focus: unknown = null;
 const PROBLEM = '{"kind":"problem","depth":"full","needs":"what to do","open_to_action":true}';
 const CHAT = '{"kind":"chat","depth":"light"}';
 const CATS = {species_profile_id: CAT, capture_id: "c0000000-0000-4000-8000-0000000000c2", animal: "Cat", nickname: "Momo", power: "Night Ears", lesson: "Listen before you move."};
@@ -54,7 +56,7 @@ const RPC: Record<string, (args: Record<string, unknown>) => unknown> = {
     }),
     animal_chat_settings_for: () => ({history_sync: true, suggest_steps: true, personalisation_enabled: true, ...settings}),
     take_animal_chat_greeting: () => true,
-    animal_companion_state: () => ({focus: null, open_trial: null, your_trials_done: 0, recent_done: [], referral: null}),
+    animal_companion_state: () => ({focus, open_trial: null, your_trials_done: 0, recent_done: [], referral: null}),
     animal_companion_roster: () => roster,
     app_feature_flags_v1: () => flags,
     talk_on_v1: () => talkOn,
@@ -73,6 +75,7 @@ const SPECIES: Record<string, {normalized_identity_key: string; landing_page_slu
     [HERON]: {normalized_identity_key: "gray_heron", landing_page_slug: "gray-heron", display_name: "Gray Heron"}
 };
 const table = (name: string, query: URLSearchParams): unknown[] => {
+    if (name === "profiles" && query.get("select") === "is_dev_tester") return [{is_dev_tester: tester}];
     if (name === "captures" && query.get("id") === `eq.${CARD}`) return [{user_id: owner, title: "Luna", captured_at: "2026-11-30T01:00:00Z"}];
     if (name === "species_profiles" && query.get("id")?.startsWith("in.")) {
         return Object.entries(SPECIES).filter(([id]) => query.get("id")!.includes(id)).map(([id, row]) => ({id, ...row}));
@@ -108,6 +111,16 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
             content: [{type: "text", text: crisis ? '{"risk":"none","category":null}' : readAnswer}], usage: {input_tokens: 1, output_tokens: 1}
         });
     }
+    if (url.hostname === "generativelanguage.googleapis.com") {
+        const streamed = url.pathname.endsWith(":streamGenerateContent");
+        const crisis = !streamed && body.includes("for an emergency");
+        seen.push({kind: streamed ? "model" : crisis ? "json" : "read", name: url.pathname, body});
+        const said = {
+            candidates: [{content: {role: "model", parts: [{text: streamed ? reply : crisis ? '{"risk":"none","category":null}' : readAnswer}]}, finishReason: "STOP"}],
+            usageMetadata: {promptTokenCount: 1, candidatesTokenCount: 1}
+        };
+        return streamed ? new Response(`data: ${JSON.stringify(said)}\n\n`, {headers: {"Content-Type": "text/event-stream"}}) : json(said);
+    }
     assert.equal(url.hostname, "sb.test", `no other host: ${request.url}`);
     if (url.pathname.startsWith("/auth/")) return json({id: OWNER, aud: "authenticated", role: "authenticated"});
     const rpc = /\/rest\/v1\/rpc\/(.+)$/.exec(url.pathname)?.[1];
@@ -139,6 +152,8 @@ beforeEach(() => {
     readAnswer = CHAT;
     told = TOLD;
     flags = null;
+    tester = false;
+    focus = null;
 });
 
 async function turn(query: Record<string, unknown> = {}, options: {signedIn?: boolean; card?: string | null} = {}) {
@@ -347,5 +362,64 @@ test("what it offers them to send to a friend arrives whole; the animal's own gu
     } finally {
         flags = null;
         resetBondFlagCache();
+    }
+});
+
+/** What asks for a drawing or says how one is made, in the rules and in the turn's guide. */
+const DRAWN = ["rich markdown", "```text", "text diagram", "animaldex-flow", "animaldex-scale", "animaldex-chart", "animaldex-loop", "animaldex-image", "At most ONE drawing", "this_reply_example"];
+const ASKS_HARD = "I can't sleep since the funeral, what should I do?";
+const RICH = ["rich", "loop", "image"];
+
+test("a turn that touches something sensitive is answered in words alone; any other, and the old chat, draw as before", async () => {
+    reply = say("Lie down where it is warm.");
+    const asks = async (read: Record<string, unknown>, visuals = NEW, query: Record<string, unknown> = {}) => {
+        readAnswer = JSON.stringify({kind: "problem", depth: "full", ...read});
+        return (await turn({question: ASKS_HARD, supported_visuals: [...visuals, ...RICH], text_columns: 40, ...query})).prompt;
+    };
+    const ordinary = await asks({sensitive: false});
+    for (const word of DRAWN) assert.ok(ordinary.includes(word), word);
+    assert.ok(!ordinary.includes("words_only"));
+    const held = {id: REFERRAL, focus: "Sleeping again", sensitive: true};
+    for (const [read, on] of [[{sensitive: true}, null], [{safety: true}, null], [{sensitive: false}, held]] as const) {
+        focus = on;
+        const hard = await asks(read);
+        for (const word of DRAWN) assert.ok(!hard.includes(word), `${JSON.stringify([read, on])}: ${word}`);
+        assert.ok(hard.includes("words_only") && hard.includes("animaldex-card"), "the line says it, and a card stays: it is an offer");
+    }
+    focus = null;
+    // Everybody else: the drawing rules as they were, and the question about the example as it was.
+    const old = await asks({sensitive: true}, OLD);
+    for (const word of DRAWN) assert.ok(old.includes(word), word);
+    assert.ok(old.includes("their message touches something sensitive, so check first") && !old.includes("words_only"));
+    talkOn = false;
+    assert.deepEqual(asked(await asks({sensitive: true})), asked(old));
+});
+
+test("a sensitive turn thinks short for whom the setting names; where someone may be in danger, or unread, as long as before", async () => {
+    const levels = async (read: string, query: Record<string, unknown> = {}) => {
+        readAnswer = read;
+        reply = say("Lie down where it is warm.");
+        const {prompt, shown} = await turn({question: ASKS_HARD, ...query});
+        assert.equal(shown, "Lie down where it is warm.");
+        return (JSON.parse(prompt) as {generationConfig: {thinkingConfig: {thinkingLevel: string}}}).generationConfig.thinkingConfig.thinkingLevel;
+    };
+    const hard = '{"kind":"problem","depth":"full","sensitive":true}';
+    Object.assign(process.env, {LLM_PROVIDER: "gemini", GEMINI_API_KEY: "stub-key"});
+    try {
+        assert.equal(await levels(hard), "medium", "no setting: nobody");
+        process.env.ANIMAL_CHAT_QUICK_SENSITIVE = "testers";
+        assert.equal(await levels(hard), "medium", "not one of them");
+        tester = true;
+        assert.equal(await levels(hard), "low");
+        assert.equal(await levels(hard, {supported_visuals: OLD}), "low", "in the old chat too");
+        for (const read of ['{"kind":"problem","depth":"full","sensitive":true,"safety":true}', '{"kind":"problem","depth":"full"}', "no read"]) {
+            assert.equal(await levels(read), "medium", read);
+        }
+        process.env.ANIMAL_CHAT_QUICK_SENSITIVE = "on";
+        assert.equal(await levels(hard), "medium", "a word it doesn't know: nobody");
+    } finally {
+        process.env.LLM_PROVIDER = "anthropic";
+        delete process.env.GEMINI_API_KEY;
+        delete process.env.ANIMAL_CHAT_QUICK_SENSITIVE;
     }
 });

@@ -8,7 +8,8 @@ import test from "node:test";
 // route that wires them for the guest Talk API and the signed-in chat.
 import {heuristicTurnKind, shorthandIn} from "@/lib/ask-animaldex/turn-kind";
 import {angleForClient, askRecordFacets, chooseAngle, parseAngleCandidates} from "@/lib/ask-animaldex/angle";
-import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, quickSensitive, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {settingIncludes} from "@/lib/ask-animaldex/tester-setting";
 import {crisisDecision, parseCrisisCheck} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageBandFor, ageRestrictedBody, teenMemoryAllowed} from "@/lib/ask-animaldex/age-band";
@@ -109,6 +110,37 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
     // Ark snaps: a turn with the live snap block goes to the deep model, a hello and small talk at low effort.
     assert.deepEqual(routeChatTurn({...base, greeting: true, liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
     assert.deepEqual(routeChatTurn({...base, depth: "light", liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
+});
+
+test("a sensitive turn thinks at low for whom the setting names; never where someone may be in danger, nor unread", async () => {
+    const env = (extra: Record<string, string> = {}) => (name: string) => ({ANIMAL_CHAT_QUICK_SENSITIVE: "testers", ...extra} as Record<string, string>)[name];
+    const askedFor: Array<string | undefined> = [];
+    const isTester = (setting: string | undefined) => (askedFor.push(setting), Promise.resolve(true));
+    const sensitive = {depth: "full" as const, sensitive: true, safety: false};
+    assert.equal(await quickSensitive(env(), sensitive, false, isTester), true);
+    // What they are working on is sensitive, though these words are not.
+    assert.equal(await quickSensitive(env(), {...sensitive, sensitive: false}, true, isTester), true);
+    assert.equal(await quickSensitive(env(), sensitive, false, () => Promise.resolve(false)), false);
+    assert.deepEqual(askedFor, ["testers", "testers"]);
+    // Nobody is even looked up for the rest: not sensitive, in danger, unread, or Claude answers.
+    for (const [read, focus] of [[{...sensitive, sensitive: false}, false], [{...sensitive, safety: true}, true], [{}, true], [null, true], [undefined, true]] as const) {
+        assert.equal(await quickSensitive(env(), read, focus, isTester), false);
+    }
+    assert.equal(await quickSensitive(env({LLM_PROVIDER: "anthropic"}), sensitive, false, isTester), false);
+    assert.equal(askedFor.length, 2);
+    // A report on their step and a Trial question keep their longer think; every other turn is as it was.
+    const base = {depth: "full" as const, greeting: false, call: false, isPro: false, personaEffort: "low" as const, maxEffort: "medium", config: DEFAULT_CHAT_ROUTING, chatModel: "claude-opus-5-5", callModel: "claude-haiku-5-5"};
+    assert.deepEqual(routeChatTurn({...base, quick: true}), {...routeChatTurn(base), effort: "low"});
+    assert.equal(routeChatTurn({...base, quick: true, forceDeep: true}).effort, "medium");
+    assert.deepEqual(routeChatTurn({...base, quick: false}), routeChatTurn(base));
+    // The setting itself: read only for "testers", and a failed read means no.
+    let reads = 0;
+    const profiles = (row: unknown) => ({from: () => ({select: () => ({eq: () => ({maybeSingle: () => (reads++, row instanceof Error ? Promise.reject(row) : Promise.resolve({data: row}))})})})});
+    for (const [setting, row, on] of [["true", null, true], [" Testers ", {is_dev_tester: true}, true], ["testers", {is_dev_tester: false}, false], ["testers", null, false], ["testers", new Error("down"), false], [undefined, {is_dev_tester: true}, false], ["yes", {is_dev_tester: true}, false]] as const) {
+        assert.equal(await settingIncludes(profiles(row), "someone", setting), on, String(setting));
+    }
+    assert.equal(reads, 4);
+    assert.equal(await settingIncludes(profiles({is_dev_tester: true}), null, "testers"), false, "nobody signed in");
 });
 
 test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
