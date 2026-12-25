@@ -228,7 +228,8 @@ export async function buildAskCaptureGrounding(captureId: string | null): Promis
     if (!captureId) return null;
 
     const capture = await getAppCaptureDetail(captureId)
-        ?? (await getPublicCaptureDetail(captureId))?.capture
+        // (A chat can go on without the card that it was opened from.)
+        ?? (await getPublicCaptureDetail(captureId).catch(() => null))?.capture
         ?? null;
     if (!capture || capture.hasUncertaintyFallback) return null;
 

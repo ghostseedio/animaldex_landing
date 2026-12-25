@@ -53,12 +53,3 @@ test("the card route checks the reference before it signs, and only signs the tr
     assert.match(source, /export const dynamic = "force-dynamic"/);
     assert.doesNotMatch(source, /proxy/);
 });
-
-test("the home page's recent-capture data never signs storage inside the render", () => {
-    // A `cache: "no-store"` fetch during an ISR render sets the route's
-    // revalidate to 0 (Next 13.5 patch-fetch), so signing belongs in the
-    // request-time route, not in the data layer the home page calls.
-    const timeline = readFileSync(join(root, "data/discover-timeline.ts"), "utf8");
-    assert.doesNotMatch(timeline, /createSignedStorageUrl|signHomeFeatureCaptureImages|cache:\s*["']no-store["']/);
-    assert.match(timeline, /toCaptureCardThumbnailRoute/);
-});

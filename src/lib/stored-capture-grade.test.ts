@@ -61,19 +61,11 @@ test("endorsements and stars do not lift a grade: the breakdown carries no endor
 test("the stored grade is still the stored grade; the Uncertain badge no longer reads it (only a capture with no usable guess shows it, as iOS, 2026-12-18)", () => {
     assert.equal(storedGradeFields({...weakAnalysis, capture_grade: 1}).captureGrade, 1);
     assert.notEqual(storedGradeFields({...weakAnalysis, capture_grade: null}).captureGrade, 1);
-    const source = read("../data/discover-timeline.ts");
-    assert.match(source, /const isUncertain = !usableGuess;/);
-    assert.match(source, /storedGradeFieldsForRow\(row\)/, "the card's grade is the stored one");
+    // (The badge and the grade on a card: discover-timeline.test.ts.)
 });
 
 test("every payload that builds a capture's analysis selects capture_grade", () => {
-    const discover = read("../data/discover-timeline.ts");
-    const blocks = [
-        discover.slice(discover.indexOf("const richFeedSelect"), discover.indexOf("const compatibilityFeedSelect")),
-        discover.slice(discover.indexOf("const compatibilityFeedSelect"), discover.indexOf("async function hydrateDiscoverFeedMediaRows"))
-    ];
-    for (const block of blocks) assert.match(block, /"capture_grade"/);
-
+    // (Discover's cards, by every way they are read: discover-timeline.test.ts.)
     assert.match(read("../data/authenticated-app.ts"), /analysis_results\([^)]*raw_json,capture_grade,/);
     assert.match(read("../data/species-rankings.ts"), /stat_total,capture_grade,/);
 
@@ -86,6 +78,8 @@ test("every payload that builds a capture's analysis selects capture_grade", () 
 test("no display path computes a grade: the local engine is reached only through the stored-grade layer", () => {
     const engineUsers = [
         "../data/authenticated-app.ts",
+        "../data/discover-cards.ts",
+        "../data/discover-public-posts.ts",
         "../data/discover-timeline.ts",
         "../data/species-images.ts",
         "../data/species-rankings.ts",
