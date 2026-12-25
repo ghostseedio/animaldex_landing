@@ -62,11 +62,15 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
     // Whether a film may still come.
     const [coming, setComing] = useState(Boolean(film));
     const [closable, setClosable] = useState(false);
+    // Opened from a link somebody sent: there is nothing to close back to, so the way on is the Ark itself.
+    const [arrived, setArrived] = useState(false);
     useSurvivalWords(language);
     const words = survivalWords(language);
 
     useEffect(() => {
-        setClosable(Boolean(host()) || window.history.length > 1);
+        const back = Boolean(host()) || window.history.length > 1;
+        setClosable(back);
+        setArrived(!back);
         // The film was asked for by the page's own markup: an answer that came before React is read here.
         if (video.current?.error || video.current?.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) setHas(false);
     }, []);
@@ -138,6 +142,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
         if (bridge) bridge.post();
         else window.history.back();
     };
+    const arkHref = language === "id" ? "/id/ark" : "/ark";
     const button = "flex min-h-14 w-full items-center justify-center px-5 text-base font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300";
     const state = has ? (ended ? "ended" : still ? "still" : "playing") : lost ? "failed" : told ? "card" : "loading";
     return (
@@ -184,6 +189,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
                 ) : null}
                 {state === "ended" || state === "still" ? <button type="button" className={`${button} bg-primary-400 text-black`} onClick={play}>{state === "ended" ? words.watchAgain : words.watch}</button> : null}
                 {closable ? <button type="button" className={`${button} bg-black/75`} onClick={close}>{words.boarding.close}</button> : null}
+                {arrived ? <a href={arkHref} data-testid="ark-moment-ark" className={`${button} bg-black/75`}>{words.explainer.title}</a> : null}
             </div>
         </div>
     );

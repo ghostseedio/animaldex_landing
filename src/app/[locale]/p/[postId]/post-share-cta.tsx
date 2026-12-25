@@ -43,7 +43,7 @@ function StoreButtons({compact}: {compact: boolean}) {
                     rel="noopener noreferrer"
                     className={
                         compact
-                            ? "flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs font-bold text-white transition-colors hover:border-primary-300/60"
+                            ? "flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2 text-xs font-bold [@media(min-width:360px)]:px-2.5 text-white transition-colors hover:border-primary-300/60"
                             : "flex h-10 items-center justify-center gap-2 border border-white/15 bg-white/[0.04] px-3 text-sm font-bold text-white transition-colors hover:border-primary-300/60 hover:bg-white/[0.07]"
                     }
                 >
@@ -71,8 +71,9 @@ function AnimalIcon({src, size}: {src: string; size: "sm" | "md"}) {
 export function PostShareBand({labels, animal}: PostShareCtaProps) {
     return (
         <div className="shrink-0 border-b border-white/[0.07] bg-[#0b0d0c] px-4 py-2.5 lg:hidden">
-            <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-xs font-bold text-primary-200">{labels.getApp}</p>
+            {/* The store buttons keep their size; they take a line of their own when a long word leaves them no room. */}
+            <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-min flex-1 text-xs font-bold leading-tight text-primary-200">{labels.getApp}</p>
                 <div className="flex shrink-0 gap-1.5">
                     <StoreButtons compact />
                 </div>
@@ -81,7 +82,7 @@ export function PostShareBand({labels, animal}: PostShareCtaProps) {
                 <div className="mt-2 flex items-center gap-2">
                     <PostSpeakButton className="flex min-w-0 items-center gap-2 rounded-full border border-primary-300/30 bg-primary-400/[0.08] py-1 pl-1 pr-3 text-xs font-bold text-white transition-colors hover:border-primary-300/60">
                         <AnimalIcon src={animal.avatarUrl} size="sm" />
-                        <span className="truncate">{labels.speak}</span>
+                        <span className="line-clamp-2 text-left leading-tight">{labels.speak}</span>
                     </PostSpeakButton>
                     <Link
                         href={animal.href}
