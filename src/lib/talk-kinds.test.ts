@@ -70,7 +70,10 @@ test("the switch off or unknown: nothing new is asked or drawn", () => {
     assert.match(conversation, /const talkMode = talk\.phase !== "on" \? "none"/);
     // Only the person's own animal's chat: never a visit or a Trial thread.
     assert.match(conversation, /enabled: ownerChat && messenger && !subject\.ark && !aboutTrial,/);
-    // The server is asked for it only when the page asked.
+    // The message field keeps its neutral words: the ones about doing something come with today's ideas only.
+    assert.match(conversation, /const placeholder = orderHints && animalName && !aboutTrial/);
+    // The server is asked for it only when the page asked, and then told it is the web.
+    assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /\.\.\.\(talk \? \{talk: true, platform: "web"\} : \{\}\)/);
     assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /const talk = body\.talk === true;/);
 });
 
@@ -159,6 +162,8 @@ test("keyboard and screen reader: real buttons, the word before the idea, the si
     assert.match(html, /<span class="sr-only">Lesson: <\/span>Quiz me/);
     assert.match(html, /<span class="sr-only">Ark: <\/span>Hide from the hawk/);
     assert.equal(html.match(/<svg[^>]*aria-hidden="true"/g)?.length, 4, "each has its sign: colour alone is not enough");
+    assert.deepEqual([...html.matchAll(/data-sign="(\w+)"/g)].map((match) => match[1]), ["lesson", "lesson", "ark", "ark"]);
+    assert.doesNotMatch(html, /stroke=/, "the app's own signs, filled");
     // Quiet: no heading.
     assert.doesNotMatch(html, /<h\d|role="heading"/);
     assert.match(html, /bg-\[#FF9F0A\]\/\[0\.14\] text-\[#FF9F0A\]/);
@@ -233,7 +238,7 @@ test("the status opens what exists: the lesson's information and the Ark; it is 
 test("the status in Arabic: its own digits, nothing pinned to a side, the quiet line under the words", async () => {
     const html = await drawStatus({...ANSWER, ark: {state: "strong", text: "قوي"}}, {...TALK_KINDS_WORDS_EN, partsDone: "{done} من {total}"}, "ar-EG");
     assert.match(plainText(html), /١ من ٥/);
-    assert.match(html, /<bdi>١ من ٥<\/bdi>/, "in order while its words are still English");
+    assert.match(html, /<bdi [^>]*>١ من ٥<\/bdi>/, "in order while its words are still English");
     assert.doesNotMatch(html, /\b(?:text-left|text-right|m[lr]-\d|p[lr]-)/);
 });
 

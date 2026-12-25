@@ -2,11 +2,11 @@
 
 /**
  * What the person could say next to their own animal, in the conversation under its last words (TALK-WEB; the rules are `talk-kinds.ts`).
- * Orange with the light bulb is its lesson, the quiet one with the leaf is the Ark; a screen reader hears the word before the idea.
+ * Orange with the book is its lesson, the quiet one with the ship is the Ark; a screen reader hears the word before the idea.
  * While the person types the row is out of sight and out of reach, and keeps its place.
  */
 
-import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {askNextOpensPlace, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import type {TalkIdea, TalkKind, TalkKindsWords, TalkRowItem} from "@/lib/talk-kinds";
 
@@ -38,8 +38,8 @@ export default function TalkIdeas({items, held, words, onIdea, onNext, className
                         data-testid={"idea" in item ? "talk-idea" : "chat-next-chip"}
                         data-kind={item.kind}
                     >
-                        <span className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-chip px-2.5 py-1 text-[12px] font-semibold leading-4 transition-colors ${LOOK[item.kind]}`}>
-                            <NextChipIcon type={item.kind} />
+                        <span className={`inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-chip px-3 py-2 text-[14px] font-semibold leading-5 transition-colors ${LOOK[item.kind]}`}>
+                            <TalkSign kind={item.kind} />
                             <span className="min-w-0 break-words"><span className="sr-only">{words[item.kind]}: </span>{text}</span>
                             {"next" in item && askNextOpensPlace(item.next.type) ? <span aria-hidden="true" className="rtl:-scale-x-100">↗</span> : null}
                         </span>

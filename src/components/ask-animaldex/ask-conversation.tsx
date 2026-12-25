@@ -2093,7 +2093,8 @@ function AskConversation({
         () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
         [messages]
     );
-    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna".
+    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna". With the two kinds of Talk on it is always that one (`orderHints` is then
+    // null): "Ask Luna to do something…" names the Ark alone.
     const placeholder = orderHints && animalName && !aboutTrial
         ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
         : messenger && animalName && !(aboutTrial && !hasConversation)

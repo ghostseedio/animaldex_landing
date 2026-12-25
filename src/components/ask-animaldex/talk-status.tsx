@@ -6,12 +6,12 @@
  */
 
 import type {ReactNode} from "react";
-import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {fillWords} from "@/lib/companion-bond";
 import type {TalkArkState, TalkKindsWords, TalkStatusAt} from "@/lib/talk-kinds";
 
 const ARK_WORD: Record<TalkArkState, keyof TalkKindsWords> = {weak: "arkWeak", growing: "arkGrowing", strong: "arkStrong", own: "arkOwn", safe: "arkSafe"};
-const LINE = "flex min-h-[44px] max-w-full flex-col items-start justify-center text-start text-[13px] font-semibold leading-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300";
+const LINE = "flex min-h-[44px] max-w-full flex-col items-start justify-center text-start text-[14px] font-semibold leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300";
 
 export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
     status: Pick<TalkStatusAt, "lesson" | "ark">;
@@ -32,8 +32,8 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
         }
     };
     const line = lesson ? (
-        <span className="flex max-w-full flex-wrap items-center gap-x-1.5 text-[#FF9F0A]">
-            <NextChipIcon type="lesson" />
+        <span className="flex max-w-full flex-wrap items-center gap-x-1.5 text-white">
+            <TalkSign kind="lesson" />
             <span>{words.itsLesson}</span>{" "}
             <span aria-hidden="true" className="flex items-center gap-1 px-0.5">
                 {lesson.parts.map((done, index) => (
@@ -41,7 +41,7 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
                 ))}
             </span>
             {/* Its own direction: "1 of 5" stays in order in a right-to-left chat while its words are still English. */}
-            <bdi>{lesson.mastered ? words.mastered : fillWords(words.partsDone, {done: number(lesson.done), total: number(lesson.of)})}</bdi>
+            <bdi className="text-ink-300">{lesson.mastered ? words.mastered : fillWords(words.partsDone, {done: number(lesson.done), total: number(lesson.of)})}</bdi>
         </span>
     ) : null;
     return (
@@ -50,10 +50,10 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
             {ark ? (
                 <button type="button" onClick={onArk} className={LINE} data-testid="talk-status-ark" data-state={ark.state}>
                     <span className="flex max-w-full items-center gap-1.5 text-white">
-                        <NextChipIcon type="ark" />
+                        <TalkSign kind="ark" />
                         <bdi className="min-w-0 break-words">{words[ARK_WORD[ark.state]]}</bdi>
                     </span>{" "}
-                    {ark.text ? <span className="block max-w-full break-words ps-[17px] font-normal text-ink-300">{ark.text}</span> : null}
+                    {ark.text ? <span className="block max-w-full break-words ps-[22px] font-normal text-ink-300">{ark.text}</span> : null}
                 </button>
             ) : null}
         </div>
