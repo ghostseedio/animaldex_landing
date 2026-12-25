@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Se ne va tra # giorno} many {Se ne va tra # giorni} other {Se ne va tra # giorni}}",
                 "tileAlive": "In vita",
                 "tileZoo": "Zoo",
+                "tilePet": "Da compagnia",
+                "tileFarm": "Fattoria",
                 "tileWild": "Selvatico",
                 "zooToWild": "Zoo → Selvatico",
                 "releasedOn": "Liberato in natura il {date}",

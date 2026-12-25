@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Sai em # dia} many {Sai em # dias} other {Sai em # dias}}",
                 "tileAlive": "Vivo",
                 "tileZoo": "Zoológico",
+                "tilePet": "Pet",
+                "tileFarm": "Fazenda",
                 "tileWild": "Selvagem",
                 "zooToWild": "Zoológico → Selvagem",
                 "releasedOn": "Solto na natureza em {date}",

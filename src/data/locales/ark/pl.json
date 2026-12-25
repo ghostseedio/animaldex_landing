@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odejdzie za # dzień} few {Odejdzie za # dni} many {Odejdzie za # dni} other {Odejdzie za # dnia}}",
                 "tileAlive": "Żyje",
                 "tileZoo": "Zoo",
+                "tilePet": "Pupil",
+                "tileFarm": "Farma",
                 "tileWild": "Dzikie",
                 "zooToWild": "Zoo → Dzikie",
                 "releasedOn": "Wypuszczono na wolność: {date}",

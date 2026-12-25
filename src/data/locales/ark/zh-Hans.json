@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {# 天后离开}}",
                 "tileAlive": "活着",
                 "tileZoo": "动物园",
+                "tilePet": "宠物",
+                "tileFarm": "农场",
                 "tileWild": "野生",
                 "zooToWild": "动物园 → 野生",
                 "releasedOn": "{date} 已放归野外",

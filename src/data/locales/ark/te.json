@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# రోజులో వెళ్లిపోతుంది} other {# రోజుల్లో వెళ్లిపోతుంది}}",
                 "tileAlive": "సజీవం",
                 "tileZoo": "జూ",
+                "tilePet": "పెంపుడు",
+                "tileFarm": "ఫార్మ్",
                 "tileWild": "వైల్డ్",
                 "zooToWild": "జూ → వైల్డ్",
                 "releasedOn": "{date} న అడవిలోకి వదిలేశారు",

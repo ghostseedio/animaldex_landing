@@ -213,7 +213,7 @@ export function withoutZooUpkeep<T extends ArkCapturePlace | null | undefined>(p
 
 export type ArkPlaceWords = Pick<ArkLifeWords,
     "placeLineZoo" | "placeLineHome" | "placeLineFarm" | "placeLineWild" | "placeLineCare" | "freeForDays" | "creditsPerMonth" | "creditsEveryDays"
-    | "upkeepFreeWithPro" | "freeThenPrice" | "keptUntilThen" | "priceNext" | "tileUpkeepIn" | "tileLeavesIn" | "tileAlive" | "tileZoo" | "tileWild" | "zooToWild">;
+    | "upkeepFreeWithPro" | "freeThenPrice" | "keptUntilThen" | "priceNext" | "tileUpkeepIn" | "tileLeavesIn" | "tileAlive" | "tileZoo" | "tilePet" | "tileFarm" | "tileWild" | "zooToWild">;
 
 /** A fresh capture (its free week, no date) or a card / a chat (with its next date). */
 export type ArkPlaceMoment = "reveal" | "dated";
@@ -298,14 +298,25 @@ export const ARK_TILE_WARN_DAYS = 3;
 export type ArkPlaceTile = {text: string; warns: boolean};
 
 /**
- * The My animals tile's short tag, for an alive card with a place: "Alive · Zoo" / "Alive · Wild", or (a zoo animal that
+ * Where it lives in one word: "Wild", "Zoo", "Zoo → Wild" once released. One kept in a house or on a farm is no zoo animal:
+ * "Pet" and "Farm", the companions list's words (26 December: a cat on its sofa read "Zoo"). Null: no place known.
+ */
+export function arkPlaceWord(place: Pick<ArkCapturePlace, "place" | "area" | "releasedFrom"> | null | undefined, words: Pick<ArkLifeWords, "tileZoo" | "tilePet" | "tileFarm" | "tileWild" | "zooToWild">): string | null {
+    if (!place?.place) return null;
+    if (arkIsReleased(place)) return words.zooToWild;
+    if (place.place === "wild") return words.tileWild;
+    return place.area === "house" ? words.tilePet : place.area === "farm" ? words.tileFarm : words.tileZoo;
+}
+
+/**
+ * The My animals tile's short tag, for an alive card with a place: "Alive · Zoo", "Pet", "Farm" or "Wild", or (a zoo animal that
  * costs upkeep, within 3 days of its date; whole days rounded up, at least 1) "Upkeep in 2 days" when renewal is on, else
  * "Leaves in 2 days": amber. Null keeps the plain compact tag.
  */
 export function arkPlaceTile(place: ArkCapturePlace | null | undefined, status: ArkCaptureLife["status"] | null | undefined, words: ArkPlaceWords, locale: string, now = Date.now()): ArkPlaceTile | null {
     if (status !== "alive" || !place?.place) return null;
     // A released animal says where it came from (C34-LEVELS): "Alive · Zoo → Wild".
-    if (arkIsReleased(place)) return {text: `${words.tileAlive} · ${words.zooToWild}`, warns: false};
+    if (arkIsReleased(place)) return {text: `${words.tileAlive} · ${arkPlaceWord(place, words)}`, warns: false};
     if (place.place === "zoo" && !arkInCare(place) && !arkUpkeepIsFree(place) && place.upkeepCredits !== null && place.upkeepDueAt) {
         const ms = Date.parse(place.upkeepDueAt) - now;
         if (ms <= ARK_TILE_WARN_DAYS * 86_400_000) {
@@ -313,7 +324,7 @@ export function arkPlaceTile(place: ArkCapturePlace | null | undefined, status: 
             return {text: fillPluralWords(place.upkeepRenews === true ? words.tileUpkeepIn : words.tileLeavesIn, {n: days}, locale), warns: true};
         }
     }
-    return {text: `${words.tileAlive} · ${place.place === "zoo" ? words.tileZoo : words.tileWild}`, warns: false};
+    return {text: `${words.tileAlive} · ${arkPlaceWord(place, words)}`, warns: false};
 }
 
 /** The owner's living zoo animals that cost upkeep, and the earliest date any is due. */

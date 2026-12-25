@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Φεύγει σε # ημέρα} other {Φεύγει σε # ημέρες}}",
                 "tileAlive": "Ζει",
                 "tileZoo": "Ζωολογικός κήπος",
+                "tilePet": "Κατοικίδιο",
+                "tileFarm": "Φάρμα",
                 "tileWild": "Άγριο",
                 "zooToWild": "Ζωολογικός κήπος → Άγριο",
                 "releasedOn": "Απελευθερώθηκε στη φύση στις {date}",

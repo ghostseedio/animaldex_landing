@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Pleacă peste # zi} few {Pleacă peste # zile} other {Pleacă peste # de zile}}",
                 "tileAlive": "În viață",
                 "tileZoo": "Zoo",
+                "tilePet": "De companie",
+                "tileFarm": "Fermă",
                 "tileWild": "Sălbatic",
                 "zooToWild": "Zoo → Sălbatic",
                 "releasedOn": "Eliberat în sălbăticie pe {date}",

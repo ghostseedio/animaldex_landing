@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# nap múlva távozik} other {# nap múlva távozik}}",
                 "tileAlive": "Él",
                 "tileZoo": "Állatkert",
+                "tilePet": "Kedvenc",
+                "tileFarm": "Farm",
                 "tileWild": "Vadon",
                 "zooToWild": "Állatkert → Vadon",
                 "releasedOn": "Vadonba engedve: {date}",

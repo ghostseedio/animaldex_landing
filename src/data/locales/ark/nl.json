@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Vertrekt over # dag} other {Vertrekt over # dagen}}",
                 "tileAlive": "Leeft",
                 "tileZoo": "Zoo",
+                "tilePet": "Huisdier",
+                "tileFarm": "Boerderij",
                 "tileWild": "Wild",
                 "zooToWild": "Zoo → Wild",
                 "releasedOn": "Op {date} vrijgelaten in het wild",

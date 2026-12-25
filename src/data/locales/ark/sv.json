@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lämnar om # dag} other {Lämnar om # dagar}}",
                 "tileAlive": "Vid liv",
                 "tileZoo": "Zoo",
+                "tilePet": "Husdjur",
+                "tileFarm": "Gård",
                 "tileWild": "Vild",
                 "zooToWild": "Zoo → Vild",
                 "releasedOn": "Släppt ut i det vilda {date}",

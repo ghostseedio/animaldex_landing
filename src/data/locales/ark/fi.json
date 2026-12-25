@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lähtee # päivän päästä} other {Lähtee # päivän päästä}}",
                 "tileAlive": "Elossa",
                 "tileZoo": "Eläintarha",
+                "tilePet": "Lemmikki",
+                "tileFarm": "Maatila",
                 "tileWild": "Villi",
                 "zooToWild": "Eläintarha → Villi",
                 "releasedOn": "Vapautettu luontoon {date}",

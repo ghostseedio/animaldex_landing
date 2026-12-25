@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# ദിവസത്തിനുള്ളിൽ പോകും} other {# ദിവസത്തിനുള്ളിൽ പോകും}}",
                 "tileAlive": "ജീവനോടെ",
                 "tileZoo": "മൃഗശാല",
+                "tilePet": "വളർത്തുമൃഗം",
+                "tileFarm": "ഫാം",
                 "tileWild": "വന്യം",
                 "zooToWild": "മൃഗശാല → വന്യം",
                 "releasedOn": "{date}-ന് കാട്ടിലേക്ക് വിട്ടു",

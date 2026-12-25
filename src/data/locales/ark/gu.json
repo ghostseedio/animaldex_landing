@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# દિવસમાં જશે} other {# દિવસમાં જશે}}",
                 "tileAlive": "જીવંત",
                 "tileZoo": "ઝૂ",
+                "tilePet": "પાળતું",
+                "tileFarm": "ફાર્મ",
                 "tileWild": "જંગલી",
                 "zooToWild": "ઝૂ → જંગલી",
                 "releasedOn": "{date} ના રોજ જંગલમાં છોડવામાં આવ્યું",

@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Se'n va d'aquí a # dia} many {Se'n va d'aquí a # dies} other {Se'n va d'aquí a # dies}}",
                 "tileAlive": "Viu",
                 "tileZoo": "Zoo",
+                "tilePet": "Mascota",
+                "tileFarm": "Granja",
                 "tileWild": "Salvatge",
                 "zooToWild": "Zoo → Salvatge",
                 "releasedOn": "Alliberat a la natura el {date}",

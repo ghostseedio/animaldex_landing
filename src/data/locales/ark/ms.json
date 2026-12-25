@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {Pergi dalam # hari}}",
                 "tileAlive": "Hidup",
                 "tileZoo": "Zoo",
+                "tilePet": "Haiwan peliharaan",
+                "tileFarm": "Ladang",
                 "tileWild": "Liar",
                 "zooToWild": "Zoo → Liar",
                 "releasedOn": "Dilepaskan ke alam liar pada {date}",

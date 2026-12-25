@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {Rời đi sau # ngày}}",
                 "tileAlive": "Còn sống",
                 "tileZoo": "Sở thú",
+                "tilePet": "Thú cưng",
+                "tileFarm": "Nông trại",
                 "tileWild": "Hoang dã",
                 "zooToWild": "Sở thú → Hoang dã",
                 "releasedOn": "Được thả về tự nhiên vào {date}",

@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Ataondoka baada ya siku #} other {Ataondoka baada ya siku #}}",
                 "tileAlive": "Hai",
                 "tileZoo": "Zuu",
+                "tilePet": "Kipenzi",
+                "tileFarm": "Shamba",
                 "tileWild": "Mwitu",
                 "zooToWild": "Zuu → Mwitu",
                 "releasedOn": "Aliachiliwa porini tarehe {date}",

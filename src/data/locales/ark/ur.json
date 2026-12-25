@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# دن میں چلا جائے گا} other {# دن میں چلا جائے گا}}",
                 "tileAlive": "زندہ",
                 "tileZoo": "چڑیا گھر",
+                "tilePet": "پالتو",
+                "tileFarm": "فارم",
                 "tileWild": "جنگلی",
                 "zooToWild": "چڑیا گھر → جنگلی",
                 "releasedOn": "{date} کو جنگل میں چھوڑا گیا",

@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {talkSlugsForSpecies} from "@/data/talk-animals";
 import {parseCaptureSettingLabel} from "@/lib/capture-setting-label";
+import type {CompanionSetting} from "@/lib/companion-cards";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -30,10 +31,10 @@ function str(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-/** "wild" or "zoo" from the capture's latest analysis (iOS `parseSettingTag`); domestic, farm and unknown say nothing. */
-function settingOf(analysis: Row): "wild" | "zoo" | null {
+/** Where the capture's latest analysis puts it (iOS `parseSettingTag`), in the four words of Stats; only for one nobody could place there is none. */
+function settingOf(analysis: Row): CompanionSetting | null {
     const label = parseCaptureSettingLabel({zoo_or_wild: str(analysis.zoo_or_wild), human_context: str(analysis.human_context)});
-    return label === "Wild" ? "wild" : label === "Zoo" ? "zoo" : null;
+    return label === "Wild" ? "wild" : label === "Zoo" ? "zoo" : label === "Domestic" ? "pet" : label === "Farm" ? "farm" : null;
 }
 
 export async function GET() {
@@ -76,7 +77,7 @@ export async function GET() {
             animal: str(analysis.animal_name) ?? "",
             nickname: str(row.title)?.slice(0, 40).trim() ?? null,
             capturedAt: str(row.captured_at) ?? str(row.created_at),
-            // Where it was captured (the side menu's Wild / Zoo chip, iOS `settingTag`): only those two are said.
+            // Where it was captured (the side menu's Wild, Zoo, Pet or Farm chip, iOS `settingTag`).
             setting: settingOf(analysis)
         }];
     });

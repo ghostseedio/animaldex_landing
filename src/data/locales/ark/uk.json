@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Піде через # день} few {Піде через # дні} many {Піде через # днів} other {Піде через # дня}}",
                 "tileAlive": "Живий",
                 "tileZoo": "Зоопарк",
+                "tilePet": "Улюбленець",
+                "tileFarm": "Ферма",
                 "tileWild": "Дикий",
                 "zooToWild": "Зоопарк → Дикий",
                 "releasedOn": "Випущено на волю: {date}",

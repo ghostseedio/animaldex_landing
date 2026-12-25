@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {จะออกไปในอีก # วัน}}",
                 "tileAlive": "มีชีวิต",
                 "tileZoo": "สวนสัตว์",
+                "tilePet": "สัตว์เลี้ยง",
+                "tileFarm": "ฟาร์ม",
                 "tileWild": "ป่า",
                 "zooToWild": "สวนสัตว์ → ป่า",
                 "releasedOn": "ปล่อยสู่ป่าเมื่อ {date}",

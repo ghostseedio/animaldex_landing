@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odíde o # deň} few {Odíde o # dni} many {Odíde o # dňa} other {Odíde o # dní}}",
                 "tileAlive": "Žije",
                 "tileZoo": "Zoo",
+                "tilePet": "Maznáčik",
+                "tileFarm": "Farma",
                 "tileWild": "Divoké",
                 "zooToWild": "Zoo → Divoké",
                 "releasedOn": "Vypustené do divočiny: {date}",

@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {あと#日で去ります}}",
                 "tileAlive": "生存中",
                 "tileZoo": "動物園",
+                "tilePet": "ペット",
+                "tileFarm": "農場",
                 "tileWild": "野生",
                 "zooToWild": "動物園 → 野生",
                 "releasedOn": "{date}に野生へ放しました",

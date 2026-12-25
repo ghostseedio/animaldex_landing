@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# ದಿನದಲ್ಲಿ ಹೊರಡುತ್ತದೆ} other {# ದಿನಗಳಲ್ಲಿ ಹೊರಡುತ್ತದೆ}}",
                 "tileAlive": "ಜೀವಂತ",
                 "tileZoo": "ಮೃಗಾಲಯ",
+                "tilePet": "ಸಾಕುಪ್ರಾಣಿ",
+                "tileFarm": "ಫಾರ್ಮ್",
                 "tileWild": "ಕಾಡು",
                 "zooToWild": "ಮೃಗಾಲಯ → ಕಾಡು",
                 "releasedOn": "{date} ರಂದು ಕಾಡಿಗೆ ಬಿಡಲಾಯಿತು",

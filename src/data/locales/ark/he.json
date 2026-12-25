@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {עוזב בעוד יום אחד} two {עוזב בעוד יומיים} other {עוזב בעוד # ימים}}",
                 "tileAlive": "חי",
                 "tileZoo": "גן חיות",
+                "tilePet": "חיית מחמד",
+                "tileFarm": "חווה",
                 "tileWild": "פראי",
                 "zooToWild": "גן חיות → פראי",
                 "releasedOn": "שוחרר לטבע ב-{date}",

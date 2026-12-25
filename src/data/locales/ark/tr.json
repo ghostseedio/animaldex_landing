@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# gün sonra ayrılıyor} other {# gün sonra ayrılıyor}}",
                 "tileAlive": "Yaşıyor",
                 "tileZoo": "Hayvanat Bahçesi",
+                "tilePet": "Evcil",
+                "tileFarm": "Çiftlik",
                 "tileWild": "Vahşi",
                 "zooToWild": "Hayvanat Bahçesi → Vahşi",
                 "releasedOn": "{date} tarihinde doğaya salındı",
