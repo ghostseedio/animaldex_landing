@@ -74,7 +74,7 @@ const CSS = `
 .arkr-i img{object-fit:contain}
 .arkr-chip .arkr-i{width:30px;height:30px}
 .arkr-chip .arkr-i img{width:25px;height:25px}
-.arkr-who{display:flex;gap:14px;align-items:flex-start}
+.arkr-who{display:flex;gap:14px;align-items:flex-start;scroll-margin-top:calc(16px + env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))}
 .arkr-who .arkr-i{width:64px;height:64px}
 .arkr-who .arkr-i img{width:54px;height:54px}
 .arkr-who .m{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
@@ -263,6 +263,10 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
     function pick(kind: string) {
         tapped = kind;
         render();
+        bringIntoView();
+    }
+
+    function bringIntoView() {
         root.querySelector<HTMLElement>(".arkr-who")?.scrollIntoView?.({block: "nearest", behavior: "smooth"});
     }
 
@@ -273,7 +277,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         const row = el("div", "arkr-pick");
         let group: boolean | null = null;
         for (const choice of choices) {
-            if (choice.mine !== group) {
+            if (!choice.asked && choice.mine !== group) {
                 group = choice.mine;
                 row.appendChild(el("span", "arkr-grp", choice.mine ? words.yours : words.busy));
             }
@@ -480,7 +484,10 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
             askedId = animalId;
             // (Another animal opened in the app: that one, whatever was tapped before.)
             tapped = null;
-            if (signOf(choicesNow()) !== drawn) render();
+            const now = choicesNow();
+            if (signOf(now) !== drawn) render();
+            // Somebody else's ("See it in the Ark"): it is shown nowhere else on this page, so it comes into view, as after a tap.
+            if (now.choices.some((choice) => !choice.mine && choice.kind === arkRippleKindOf(snapshot, animalId))) bringIntoView();
         },
         setWords: (next, nextLocale) => {
             words = arkRippleWords(next?.ripple);

@@ -185,6 +185,22 @@ test("the one shown: the reader's tap, else the animal the app is on, else a sta
     assert.equal(arkRipplePick(offered, null, "k18"), "k18");
 });
 
+test("somebody else's animal the app asked for (Endangered now, See it in the Ark) is the one shown, first and under no heading", () => {
+    const animal = (id: string, kind: string, mine: boolean) => ({id, species_profile_id: kind, model_slug: kind, name: kind, zone: "farm_garden", arrived_at: "2026-12-01T00:00:00Z", mine});
+    const ark = {animals: [animal("tom", "cat", true), animal("last", "orb-weaver", false), animal("ant", "ant", false)]} as unknown as ArkSnapshot;
+    const busy = Array.from({length: 20}, (_, i) => ({kind: i === 17 ? "ant" : `b${i}`, n: 20 - i, name: `b${i}`, slug: null}));
+    const offered = arkRippleChoices(ark, busy, arkRippleKindOf(ark, "last"));
+    assert.deepEqual(offered[0], {kind: "orb-weaver", name: "orb-weaver", slug: "orb-weaver", mine: false, asked: true});
+    assert.deepEqual([offered[1].kind, offered.length], ["cat", arkRippleChoices(ark, busy).length]);
+    assert.equal(arkRipplePick(offered, null, "orb-weaver"), "orb-weaver");
+    // One of the week's busiest stays among them, also from beyond the last that fits.
+    const ant = arkRippleChoices(ark, busy, "ant");
+    assert.equal(arkRipplePick(ant, null, "ant"), "ant");
+    assert.deepEqual([ant[0].kind, ant.some((choice) => choice.asked), ant.length], ["cat", false, offered.length]);
+    // Nobody asked: as before.
+    assert.equal(arkRippleChoices(ark, busy).some((choice) => choice.asked), false);
+});
+
 test("ark:select reaches Lite's chooser, also when it comes before Lite is up", () => {
     const html = readFileSync("public/ark/embed.html", "utf8");
     assert.match(html, /if \(message\.type === "ark:select"\) \{ liteOn = message\.id \|\| null; if \(lite && lite\.select\) lite\.select\(liteOn\); \}/);
