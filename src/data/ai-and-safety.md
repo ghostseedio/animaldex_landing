@@ -7,8 +7,8 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 ## The animals are AI
 - Every reply from an animal is written by an AI model, guided by what is known about how that species really lives. The AI isn't a person, and it has no feelings.
 - Before your first conversation we tell you that the animals are AI and that an AI writes every reply, and we ask for your OK.
-- In the United States we also say it as you start chatting, and on a voice call (in the apps from version 3.6): the replies are AI-generated, and you are not talking to a person. If you go on talking, we tell you again after about two and a half hours, at the latest after three.
-- To know whether you are in the United States, we look at your phone's clock and at the place of your newest photo. If they don't tell us, you see the notice too.
+- In the United States we also say it as you start chatting, and on a voice call (in the apps from version 3.6): the replies are AI-generated, and you are not talking to a person. It is a short message that goes by itself; in every chat the same words stand behind the "i". If you go on talking, we tell you again after about two and a half hours, at the latest after three.
+- To know whether you are in the United States, we look at your phone's clock and at the place of your newest photo. On the website we look at your browser's time zone and at the country your connection comes from. If they don't tell us, you see the notice too.
 - The animals are not doctors, therapists, lawyers or financial advisers. They offer a different way to look at an idea, a plan or a decision. What you do with it is up to you.
 - An animal is there to talk with, never as a partner. No romance and nothing sexual, whatever you ask for.
 

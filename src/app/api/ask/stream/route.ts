@@ -503,7 +503,8 @@ export async function POST(request: Request) {
         signedIn: Boolean(viewer.userId),
         history,
         goesOn: isGreeting && body.referral_id !== undefined,
-        quietMinutes: body.quiet_minutes
+        quietMinutes: body.quiet_minutes,
+        country: request.headers.get("cf-ipcountry")
     });
     /** One fixed text, in the shape they asked for. */
     const fixedResponse = (text: string, fields: Record<string, unknown>): Response => {
