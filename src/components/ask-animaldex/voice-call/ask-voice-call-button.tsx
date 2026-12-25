@@ -27,6 +27,7 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
+import type {CallOffer} from "@/lib/ask-animaldex/call-turn-failure";
 import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
@@ -60,6 +61,7 @@ export default function AskVoiceCallButton({
     status = null,
     asText = null,
     hear = null,
+    voiceOffer = null,
     arkFocus = false,
     cardWords = null
 }: {
@@ -105,6 +107,8 @@ export default function AskVoiceCallButton({
     asText?: (() => boolean) | null;
     /** Whether what they said answers a question that waits in the chat (a Warmup, an offer): it is taken there, never sent as a message. */
     hear?: CallHear | null;
+    /** Today's voice used up on the call: what gives more of it (Pro); null where nothing is offered. */
+    voiceOffer?: CallOffer | null;
     /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
     arkFocus?: boolean;
 }) {
@@ -230,6 +234,7 @@ export default function AskVoiceCallButton({
                         focus={arkFocus}
                         status={status}
                         onTypeInstead={onTypeInstead}
+                        voiceOffer={voiceOffer}
                         cardWords={cardWords}
                         onClose={() => setOpen(false)}
                     />,

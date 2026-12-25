@@ -13,9 +13,13 @@ import type {AskFailureKind, AskLimitNotice, AskMessage, AskThreads} from "@/lib
 /** The chat's words this reads (a part of the drawer's labels; none given: the stored English stands in). */
 export type CallFailureLabels = Partial<Record<
     | "failedLimitAnon" | "failedLimitSignedIn" | "failedLimitPro" | "failedNoCredits"
+    | "limitCtaSignedIn" | "limitHrefSignedIn" | "creditsGet"
     | "errorUnavailable" | "errorEmpty" | "errorOffline" | "errorTimeout" | "errorNetwork" | "errorGeneric",
     string
 >>;
+
+/** Where Credits are bought. */
+export const CREDITS_HREF = "/app/credits#credits";
 
 const LIMIT_LABEL: Record<AskLimitNotice, keyof CallFailureLabels> = {
     anon: "failedLimitAnon",
@@ -39,11 +43,14 @@ const FAILURE_LABEL: Partial<Record<AskFailureKind, keyof CallFailureLabels>> = 
  * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
  */
 export class CallTurnFailure extends Error {
-    constructor(message: string, readonly ends: boolean) {
+    constructor(message: string, readonly ends: boolean, readonly offer: CallOffer | null = null) {
         super(message);
         this.name = "CallTurnFailure";
     }
 }
+
+/** A link that stands beside the reason a call stopped. */
+export type CallOffer = {label: string; href: string};
 
 /** The reply that failed since `sinceMs` (the moment the call sent the turn): the last message of a thread, the animal's, failed. */
 export function failedTurnSince(threads: AskThreads, sinceMs: number): AskMessage | null {
@@ -63,9 +70,11 @@ export function failedTurnSince(threads: AskThreads, sinceMs: number): AskMessag
  * What the call says for it. `ends`: the day's limit (or no Credits left): nothing more can be asked by voice either, so the call
  * stops listening and "Type instead" shows the chat, where the way forward is. Any other failure is said and the call listens on.
  */
-export function callTurnFailureOf(message: AskMessage, labels: CallFailureLabels | null | undefined): {message: string; ends: boolean} {
+export function callTurnFailureOf(message: AskMessage, labels: CallFailureLabels | null | undefined): {message: string; ends: boolean; offer?: CallOffer} {
     if (message.limitNotice) {
-        return {message: labels?.[LIMIT_LABEL[message.limitNotice]] || message.text, ends: true};
+        const [label, href] = message.limitNotice === "free" ? [labels?.limitCtaSignedIn, labels?.limitHrefSignedIn]
+            : message.limitNotice === "credits" ? [labels?.creditsGet, CREDITS_HREF] : [];
+        return {message: labels?.[LIMIT_LABEL[message.limitNotice]] || message.text, ends: true, ...(label && href ? {offer: {label, href}} : {})};
     }
     // Asleep: the Ark's own word for it is the reply's text, and nothing more can be said to it until it wakes.
     if (message.failureKind === "asleep") return {message: message.text, ends: true};

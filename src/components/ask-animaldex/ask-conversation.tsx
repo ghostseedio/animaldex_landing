@@ -293,6 +293,7 @@ import {debateSeedProblem, type Debate, type DebateNamedAnimal, type DebateReque
 import {ASK_DIAGRAM_ADVANCE_PX, askCopyText, askReplyIsRealProblem, askTextColumns} from "@/lib/ask-animaldex/rich";
 import {talkAskAnotherOffered, talkChatPath, type TalkCapabilityWords, type TalkWords} from "@/lib/ask-animaldex/talk";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import {CREDITS_HREF} from "@/lib/ask-animaldex/call-turn-failure";
 import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
@@ -709,9 +710,6 @@ type AskContextPayload = {
 };
 
 const THINKING_PHASE_MS = 2200;
-
-/** The website's Credits page, at the packs. */
-const CREDITS_HREF = "/app/credits#credits";
 
 /** Sign in, then back to the page the reader was on (`Link` adds the locale). */
 function signInHrefFor(pathname: string | null) {
@@ -4988,6 +4986,7 @@ function AskConversation({
                                         // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
                                         // An answer to a Warmup question or to what the animal offered is taken as a typed one is.
                                         hear={awareChat.hearOnCall}
+                                        voiceOffer={quota.signedIn && quota.isPro === false && quota.canBuy !== false ? {label: labels.limitCtaSignedIn, href: labels.limitHrefSignedIn} : null}
                                         asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
                                         status={() => arkGuidedWire(resolvedSubject.captureId ?? null).guided?.doing ?? null}
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
@@ -5432,6 +5431,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     className="min-w-0 rounded-bubble border px-3.5 py-2.5"
                     style={{borderColor: ASK_BUBBLE_INCOMING}}
                 >
+                    {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
                     {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                         {limit?.link ? (
@@ -5784,7 +5784,8 @@ const MessageBlock = memo(function MessageBlock({
         const limit = message.limitNotice ? limitFailure(message.limitNotice, labels, signInHref) : null;
         return (
             <div className="border border-white/10 bg-white/[0.035] p-3.5">
-                {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
+                {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
+                    {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     {limit?.link ? (
                         <Link

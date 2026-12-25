@@ -53,8 +53,8 @@ export function createCallTurns(chat: () => CallChat): {ask: CallAsk; cancelAsk:
             first = outcome;
         } else {
             already = "";
+            outcome = null;
         }
-        outcome = null;
         let joins: string[] = [];
         const {threadKey} = chat();
         if (turn.wentOn && !first) {
