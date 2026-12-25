@@ -7,6 +7,7 @@ The data the review writes into the database, and the statements that write it.
 | `texts.json` | 2,672 stored texts of 1,027 animals | dex number, where the text stands, md5 of the reviewed text, the changed stretches (start, length, new words) |
 | `routines.json` | 296 daily routines | dex number, md5 of the reviewed line, new line, effort levels |
 | `examples.json` | the examples from other fields for 176 animals with two modes | dex number, for each mode the 18 examples |
+| `names.json` | 79 outdated or misspelt scientific names, and the old and new names of 142 animals that lead to the right entry | dex number, corrected name or null, all names |
 | `scores.json` | the scores of 263 newer animals, set next to their relatives | dex number, reviewed scores, new scores, reasons, changed scores |
 
 `apply-*.sql` fetches its file from this repository (`net.http_get`), takes it only with the right md5, compares every
