@@ -17,6 +17,7 @@ begin
   select count(*) into k from cx join public.species_trials t on t.species_profile_id=cx.id and t.frequency=cx.f
     where cx.en = array(select b->>'caption' from jsonb_array_elements(t.motion_storyboard->'beats') with ordinality a(b,o) order by o);
   if k<>want and not rehearse then raise exception 'only % of % belong to the live animation', k, want; end if;
+  insert into public.species_fix_backup_20261225(table_name, species_profile_id, row_data, backed_up_at) select 'trial_motion_caption_translations', c.species_profile_id, to_jsonb(c), now() from public.trial_motion_caption_translations c join cx on cx.id=c.species_profile_id and cx.f=c.frequency and cx.lang=c.lang;
   insert into public.trial_motion_caption_translations(species_profile_id, frequency, lang, source_captions, captions, updated_at) select id, f, lang, en, tr, now() from cx
     on conflict (species_profile_id, frequency, lang) do update set source_captions=excluded.source_captions, captions=excluded.captions, updated_at=excluded.updated_at;
   get diagnostics w = row_count; if w<>want then raise exception 'wrote %', w; end if;

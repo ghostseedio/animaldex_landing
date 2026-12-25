@@ -33,8 +33,7 @@ The scripts read a data file from this repository, compare its checksum, check t
 copy the old rows to `public.species_fix_backup_20261225` and only then write. Each was run as a rehearsal first (`rehearse := true`
 raises an error at the end, so nothing is saved).
 
-Not applied yet: `captions-1.json` to `captions-4.json` and `lessons-breeds.json`. Until then the new animations show English
-captions in every language.
+All files are applied and were read back afterwards: 5,412 caption rows (123 Trials in 44 languages), 139 Trials and every lesson.
 
 To take a change back, the old rows are in that backup table (`table_name`, `species_profile_id`, `row_data`).
 
