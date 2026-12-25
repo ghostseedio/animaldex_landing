@@ -47,16 +47,20 @@ test("ark icon parity: no Ark species is the generic figure while the catalog sh
     const species = parity.species as Species[];
     assert.ok(species.length >= 50, "the fixture holds the real Ark's species with no art at their own slug");
     assert.deepEqual(gaps(species, index), []);
-    // The owner's example: drawn with the catalog's picture, not the generic figure.
+    // The owner's example, the domestic pigeon, has a picture of its own since 25 December 2026.
     const pigeon = species.find((one) => one.model_slug === "domestic-pigeon");
     assert.ok(pigeon);
-    assert.match(arkIcons([pigeon], index).get("domestic-pigeon") ?? "", /\/animals\/rock-pigeon\.webp$/);
+    assert.match(arkIcons([pigeon], index).get("domestic-pigeon") ?? "", /\/animals\/domestic-pigeon\.webp$/);
+    // One without its own: drawn with the catalog's picture, not the generic figure.
+    const raccoon = species.find((one) => one.model_slug === "common-raccoon");
+    assert.ok(raccoon);
+    assert.match(arkIcons([raccoon], index).get("common-raccoon") ?? "", /\/animals\/north-american-raccoon\.webp$/);
 });
 
 test("ark icon parity: the check fails for the Ark as production drew it (its own slug only)", () => {
     // What a1d46a6f does: `<model_slug>.webp` or the generic figure. The same species must show up as gaps.
     const index = buildArtworkIndex(artworkSnapshot.files);
     const missed = gaps(parity.species as Species[], index, false);
-    assert.ok(missed.some((one) => one.startsWith("domestic-pigeon ")));
+    assert.ok(missed.some((one) => one.startsWith("common-raccoon ")));
     assert.ok(missed.length >= 50, `${missed.length} gaps`);
 });

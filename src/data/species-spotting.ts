@@ -127,7 +127,7 @@ function getFieldTips(entry: SpeciesEntry) {
         tips.push("Look for food, cover, and movement routes in the same place, because the best sightings usually happen where those overlap.");
     }
 
-    if (hasKeyword(nameKey, /(owl|cat|fox|lynx|leopard|jaguar|civet|mongoose|ferret|quoll|marten|sloth|frogmouth|potoo)/)) {
+    if (hasKeyword(nameKey, /(owl|cat(?!erpillar)|fox|lynx|leopard|jaguar|civet|mongoose|ferret|quoll|marten|sloth|frogmouth|potoo)/)) {
         tips.push("Slow down and scan shapes, outlines, and eye-level silhouettes; many good sightings come from noticing what does not move.");
     } else if (category.includes("bird") || category.includes("bird of prey")) {
         tips.push("Use sound, flight lines, and perch trees as clues; birds often reveal themselves before they sit in the open.");

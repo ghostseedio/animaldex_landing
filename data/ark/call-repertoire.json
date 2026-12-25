@@ -400,7 +400,7 @@
      },
      {
       "field": "profile",
-      "phrase": "lives in a pair (behaviour profile)"
+      "phrase": "lives in a flock (behaviour profile)"
      }
     ]
    }
@@ -5115,6 +5115,10 @@
      {
       "field": "evidence",
       "phrase": "and potentially integrate into mixed-species foraging flocks by mimicking calls"
+     },
+     {
+      "field": "profile",
+      "phrase": "lives in a pair (behaviour profile)"
      }
     ],
     "courtship": [
@@ -8080,7 +8084,7 @@
     "contact": [
      {
       "field": "profile",
-      "phrase": "lives in a pair (behaviour profile)"
+      "phrase": "lives in a group (behaviour profile)"
      }
     ]
    }
@@ -9229,7 +9233,7 @@
   },
   "great-tit": {
    "name": "Great Tit",
-   "row": "wtm",
+   "row": "wtmc",
    "types": {
     "territorial": [
      {
@@ -9247,6 +9251,12 @@
      {
       "field": "intelligence",
       "phrase": "a threat display (stored defence)"
+     }
+    ],
+    "contact": [
+     {
+      "field": "profile",
+      "phrase": "lives in a flock (behaviour profile)"
      }
     ]
    }

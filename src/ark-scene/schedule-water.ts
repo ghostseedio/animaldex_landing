@@ -36,6 +36,6 @@ export function scheduledWater(depth: SpeciesDepth, ground: number, seed: number
 }
 
 /** Whether a species goes on the behaviour schedule at all (one held off the water stays in the air instead). */
-export function onBehaviourSchedule(slug: string): boolean {
-    return !heldOffWater(slug);
+export function onBehaviourSchedule(slug: string, zone?: string): boolean {
+    return !heldOffWater(slug, zone);
 }

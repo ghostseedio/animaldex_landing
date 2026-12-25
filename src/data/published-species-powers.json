@@ -305,7 +305,7 @@
     },
     "assassin-bug": {
       "name": "Sticky Patience",
-      "expression": "Resin-Leg Stem Ambush",
+      "expression": "Long-Leg Stem Ambush",
       "lesson": "Preparation holds the moment before the strike ever begins.",
       "motto": "Hold the stem."
     },
@@ -551,7 +551,7 @@
     },
     "black-and-rufous-elephant-shrew": {
       "name": "Route Memory",
-      "expression": "Leaf-Litter Path Running",
+      "expression": "Leaf-Litter Bounding Run",
       "lesson": "Speed becomes safer when the path is already known.",
       "motto": "Know the little roads."
     },
@@ -1877,7 +1877,7 @@
     },
     "giant-isopod": {
       "name": "Deep Endurance",
-      "expression": "Abyssal Scavenging Armor",
+      "expression": "Deep-Sea Scavenging Armor",
       "lesson": "In the deepest places, survival belongs to the body that can wait, conserve, and endure.",
       "motto": "Feast rarely, wait long."
     },
@@ -4344,7 +4344,7 @@
     "scarlet-rumped-cacique": {
       "name": "Colony Craft",
       "expression": "Hanging-Nest Chorus",
-      "lesson": "Shared voices can build a home that sways above danger.",
+      "lesson": "Shared voices can hold a group together while each home sways above danger.",
       "motto": "Sing the nest up."
     },
     "sea-krait": {

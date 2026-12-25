@@ -1,0 +1,209 @@
+number	name	model_slug	stored	right	both_checks	reason
+20	Spotted Wood Owl	spotted-wood-owl	rainforest	woodland	one	An owl of open woodland, plantations, mangrove edge and town parks, seldom in dense forest; the habitat text says so.
+22	Sooty-headed Bulbul	sooty-headed-bulbul	rainforest	farm_garden	yes	A bird of scrub, cultivation, orchards, gardens and bushy grassland, as the card's own habitat says; it avoids closed rainforest.
+43	Muscovy Duck	muscovy-duck	river_lake	farm_garden	yes	The entry is the domestic form, kept in farmyards and much less tied to open water than other ducks; Domestic Duck and Domestic Goose are both in farm_garden
+52	Jackdaw	jackdaw	mountains	farm_garden	yes	Jackdaws are lowland birds of farmland, villages, towns, old trees and chimneys. Sea cliffs and quarries are used, but it is not a mountain species.
+54	Great Kiskadee	great-kiskadee	rainforest	farm_garden	yes	The great kiskadee is a bird of open country, watersides, parks, farms and towns, as the card's own habitat says, and it is scarce inside closed forest.
+104	Lesser Grison	lesser-grison	desert	grassland	yes	The lesser grison is a generalist of grassland, scrub, open woodland and marsh edges, often near water; it reaches some dry country but desert is not its typical home, and its own habitat text does not mention it
+107	Turquoise-browed Motmot	turquoise-browed-motmot	rainforest	woodland	yes	Turquoise-browed Motmot lives in dry forest, scrub, woodland edge and open country, as its HABITAT line says; it avoids wet rainforest
+132	Degu	degu	farm_garden	grassland	yes	Wild degus live in the Chilean matorral, as the habitat text says; homes are only where pets are kept.
+152	Green Spotted Puffer	green-spotted-puffer	coral_reef	seashore	yes	A fish of fresh and brackish water in South and Southeast Asia, not of coral reefs
+158	Toco Toucan	toco-toucan	rainforest	woodland	yes	The toco is the one toucan that avoids closed rainforest interior; it lives in savanna, gallery woodland and forest edge, as its own habitat text says.
+207	Greater Grison	greater-grison	desert	rainforest	yes	The greater grison lives in lowland tropical forest, savanna and river edges from Mexico to Brazil, often near water; it is not a desert animal and its own habitat text says forest and savanna
+230	Argus Monitor	argus-monitor	desert	grassland	yes	A monitor of tropical savanna, floodplains, riversides and open woodland in northern Australia and southern New Guinea, as its own habitat text says
+242	Helmeted Guineafowl	helmeted-guineafowl	farm_garden	grassland	yes	The entry is the wild species, a bird of African savanna and open bush; only its domestic form belongs on farms
+272	Sacred Kingfisher	sacred-kingfisher	river_lake	woodland	yes	Sacred Kingfisher hunts over land in open woodland, mangrove edge and gardens; its own frequency text says it hunts over open ground rather than water
+342	Bull Shark	bull-shark	open_ocean	seashore	yes	The coastal, estuary and river shark: it keeps to shallow inshore water and goes far up rivers, and is not an open-ocean species
+397	Roosterfish	roosterfish	open_ocean	seashore	yes	An inshore fish of surf, beaches and rocky points, as its own habitat text says
+447	Giant Pacific Octopus	giant-pacific-octopus	open_ocean	seashore	one	The giant Pacific octopus is a bottom-dweller that dens in rock on the coast and shelf, not an open-water animal.
+533	Atlantic Tarpon	atlantic-tarpon	open_ocean	seashore	yes	A fish of estuaries, mangroves, lagoons, river mouths and inshore waters, as its own habitat text says
+566	Lesser Hedgehog Tenrec	lesser-hedgehog-tenrec	rainforest	woodland	yes	Confined to the arid south and south-west of Madagascar, in dry forest and thorn scrub; it does not live in the eastern rainforest.
+595	Small-scaled Burrowing Asp	mole-viper	rainforest	grassland	yes	This species lives in the dry savanna and Sahel belt, as the card's habitat text says, not in rainforest.
+606	Collared Falconet	collared-falconet	rainforest	woodland	one	Collared Falconet lives in open deciduous woodland, forest edge, groves and clearings, as its HABITAT line says, hunting from exposed snags
+624	Red-kneed Tarantula	red-kneed-tarantula	rainforest	woodland	yes	Brachypelma hamorii lives in the dry deciduous forest and scrub of Mexico's Pacific slope, not in rainforest.
+626	Greater Bulldog Bat	greater-bulldog-bat	rainforest	river_lake	one	A fishing bat that hunts over rivers, lagoons, mangrove channels and sheltered sea water; its own habitat text names only watery places
+674	Regent Bowerbird	regent-bowerbird	woodland	rainforest	yes	The regent bowerbird is a subtropical rainforest bird of eastern Australia, sharing its habitat with the paradise riflebird, which is zoned rainforest.
+676	Giant Eland	giant-eland	grassland	woodland	one	Giant eland live in Isoberlinia and Terminalia savanna woodland and rarely use open grassland; the habitat text says savanna woodland and open forest.
+679	Devil's Flower Mantis	devils-flower-mantis	rainforest	grassland	yes	It lives in dry bush and savanna of eastern Africa, as its habitat text says
+704	Pinecone Fish	pinecone-fish	open_ocean	coral_reef	yes	It shelters under ledges and in caves of rocky and coral reefs, as its own habitat text says; its relative #2055 is in coral_reef
+705	Cayenne Caecilian	cayenne-caecilian	rainforest	river_lake	yes	It is a fully aquatic caecilian of rivers, lagoons and swamps, as the card's own habitat text says.
+728	Madagascar Hognose Snake	madagascar-hognose-snake	desert	woodland	yes	Widespread in Madagascar's dry forest, forest edge and grassy country, and it digs in sandy forest soil; it is not a desert snake
+740	Lesser Kudu	lesser-kudu	grassland	woodland	yes	Lesser kudu depend on dense Acacia-Commiphora thicket and avoid open grassland; the habitat text says dry woodland and dense thickets.
+750	Ring-tailed Lemur	ring-tailed-lemur	rainforest	woodland	yes	Ring-tailed lemurs live in the dry south and south-west of Madagascar and are absent from the eastern rainforest; the card's own habitat text says dry forest and scrub.
+762	Crocodile Monitor	crocodile-monitor	wetland	rainforest	yes	A canopy hunter of New Guinea lowland rainforest, as its habitat, rest, frequency and routine text all say
+798	Leafy Seadragon	leafy-seadragon	coral_reef	seashore	one	Lives only along the cool southern coast of Australia in kelp and seagrass; the weedy seadragon is already stored as seashore
+800	Common Toad	common-toad	river_lake	woodland	one	Common toads live on land in woods, hedgerows, gardens and rough grassland and visit ponds only for a few days in spring; the habitat text lists no water at all.
+811	Hyacinth Macaw	hyacinth-macaw	rainforest	grassland	yes	Hyacinth macaws live in the open palm savannas of the Pantanal, cerrado and north-east Brazil and avoid closed humid forest.
+832	Four-horned Antelope	four-horned-antelope	grassland	woodland	yes	An antelope of open dry deciduous forest with undergrowth near water; the habitat text puts woodland first.
+836	Coquerel's Sifaka	coquerels-sifaka	rainforest	woodland	yes	Coquerel's sifaka lives in the dry deciduous forests of north-western Madagascar; its own habitat text says dry forest
+837	Elongated Tortoise	elongated-tortoise	grassland	woodland	yes	A tortoise of deciduous, bamboo and evergreen forest floors in south and south-east Asia, as its own habitat and frequency text say
+861	Bush Dog	bush-dog	grassland	rainforest	yes	Bush dogs are mainly forest animals, tied to lowland forest near water; the habitat text puts tropical forest first and the mode text has them in dense undergrowth.
+908	Mexican Beaded Lizard	mexican-beaded-lizard	desert	woodland	one	Heloderma horridum is a tropical dry forest and thorn scrub species of Pacific Mexico; the desert one is the Gila monster
+919	Hamilton's Frog	hamiltons-frog	river_lake	woodland	yes	Hamilton's frog is fully terrestrial, never lives in or by water and has no free-swimming tadpole; the card's own text says there is no pond.
+939	Labyrinth Funnel Weaver	labyrinth-funnel-weaver	woodland	grassland	one	Agelena labyrinthica needs sunny, open ground with low stiff plants, as its habitat text says; closed woodland is too shady.
+941	Monte Iberia Eleuth	monte-iberia-eleuth	mountains	rainforest	yes	It lives in the leaf litter of humid closed forest at low to moderate elevation in eastern Cuba, as the habitat text says; no mountain habitat is involved.
+948	Geometric Tortoise	geometric-tortoise	desert	grassland	one	Confined to renosterveld and fynbos shrubland in the winter-rainfall lowlands of the south-western Cape, which is not desert
+974	Smalltooth Sawfish	smalltooth-sawfish	open_ocean	seashore	yes	Keeps to very shallow coastal and estuarine water, as its own habitat text says
+975	Bali Myna	bali-myna	farm_garden	woodland	yes	Bali mynas live in dry monsoon forest and savanna woodland in north-west Bali; the card's habitat describes no farms or gardens.
+979	Giant Ibis	giant-ibis	rainforest	wetland	yes	The giant ibis lives in open, seasonally dry deciduous dipterocarp forest with pools and wet grassland in Cambodia, not in rainforest.
+986	Largetooth Sawfish	largetooth-sawfish	open_ocean	seashore	yes	Lives in estuaries, river mouths and far up large rivers; never an open-ocean animal
+987	Ploughshare Tortoise	ploughshare-tortoise	desert	woodland	yes	Lives in bamboo scrub, dry deciduous forest edge and savanna around Baly Bay in seasonally wet north-west Madagascar, not in desert
+998	Bowmouth Guitarfish	bowmouth-guitarfish	open_ocean	coral_reef	yes	A bottom-feeding inshore ray, as its own habitat text says
+1047	Barred Eagle-Owl	barred-eagle-owl	woodland	rainforest	yes	An owl of tall evergreen rainforest in the Malay Peninsula, Sumatra, Java and Borneo; its own text says tropical forest canopy and closed forest.
+1050	Ant-mimicking Spider	ant-mimicking-spider	rainforest	grassland	yes	Myrmarachne formicaria is a temperate Eurasian spider of dry grassland, heath and rough open ground, as its habitat text says.
+1059	Assassin Spider	assassin-spider	woodland	rainforest	yes	It is a rainforest spider of the McPherson Range, as its own habitat text says.
+1072	Vampire Crab	vampire-crab	seashore	rainforest	yes	Geosesarma vampire crabs live on humid forest floors and stream banks inland and never need the sea.
+1083	Tufted Gray Langur	tufted-gray-langur	rainforest	woodland	yes	The tufted gray langur lives in the dry zone of south-eastern India and Sri Lanka; its own habitat text says dry-zone forest, scrub and open woodland
+1116	White Peacock Butterfly	white-peacock-butterfly	woodland	grassland	yes	A butterfly of open fields, roadsides, gardens and wet edges, as its habitat text says
+1120	Oscar Fish	oscar-fish	farm_garden	river_lake	yes	A wild fish of Amazon basin rivers and floodplain lakes, as its own habitat text says
+1121	Asian Common Toad	asian-common-toad	river_lake	farm_garden	one	A land toad of villages, gardens and farmland that enters water only to breed, as the habitat text says; the American and Southern toad cards use farm_garden.
+1129	Indo-Pacific Tarpon	indo-pacific-tarpon	open_ocean	seashore	yes	Lives in estuaries, mangroves, lagoons and rivers, including stagnant backwaters; it is not an open-ocean fish
+1143	Mound-building Termite	mound-building-termite	grassland	rainforest	one	A Southeast Asian species of forest, plantations and gardens, as its own habitat text says
+1144	Cockatiel	cockatiel	farm_garden	grassland	yes	Wild cockatiels are nomads of inland Australian grassland, acacia scrub and open woodland; farmland is a secondary habitat.
+1145	Black Skirt Tetra	black-skirt-tetra	farm_garden	river_lake	yes	A wild South American stream and backwater fish, as its own habitat text says; every other wild tetra here is in river_lake
+1169	Darwin’s Bark Spider	darwin-s-bark-spider	woodland	rainforest	one	Darwin's bark spider bridges rivers and lakes in Madagascar's humid rainforest, as its habitat text says.
+1190	Star-nosed Mole	star-nosed-mole	woodland	wetland	yes	Star-nosed moles are semi-aquatic and live in wet meadows, marshes and stream banks, as the card's habitat text says.
+1196	Bigclaw Snapping Shrimp	bigclaw-snapping-shrimp	coral_reef	seashore	yes	Alpheus heterochaelis lives on oyster reefs, salt marsh edges and muddy or shelly estuary bottoms of the western Atlantic, not on coral reefs.
+1202	Spanish Shawl Nudibranch	spanish-shawl-nudibranch	coral_reef	seashore	one	The Spanish shawl lives on temperate rocky reefs, kelp and pilings of the eastern Pacific, mainly California and Baja, not on coral reefs.
+1212	Verreaux's Sifaka	verreauxs-sifaka	rainforest	woodland	yes	Verreaux's sifaka lives in the dry deciduous, spiny and gallery forests of south-western Madagascar; its own habitat text says so and it does not live in rainforest
+1219	Green Huntsman Spider	green-huntsman-spider	rainforest	woodland	yes	Micrommata virescens lives in European woodland clearings, edges and damp grassland, not in rainforest.
+1223	Happy-face Spider	happy-face-spider	woodland	rainforest	yes	Theridion grallator lives in the wet and mesic native rainforests of the Hawaiian islands.
+1224	Longhorned Orbweaver	longhorned-orbweaver	woodland	rainforest	one	Macracantha arcuata lives in humid tropical forest in South-East Asia, as its habitat text says.
+1252	Red-bearded Bee-eater	red-bearded-bee-eater	grassland	rainforest	yes	Red-bearded Bee-eater lives inside tall humid evergreen forest in the Malay Peninsula, Sumatra and Borneo, as its HABITAT line says
+1260	Rufous Elephant Shrew	rufous-elephant-shrew	rainforest	grassland	yes	The rufous elephant shrew lives in dry thornbush and savanna of Kenya, Tanzania, Ethiopia and Somalia; it is not a forest animal and its own habitat text says scrub and savanna
+1271	Marbled Orbweaver	marbled-orbweaver	farm_garden	woodland	yes	Marbled orbweavers live in damp woods, wood edges and streamside thickets, as the card's own habitat text says.
+1280	European Plaice	european-plaice	open_ocean	seashore	one	A flatfish of shallow sandy coasts, bays and estuaries, as its own habitat text says
+1285	Spottail Mantis Shrimp	spottail-mantis-shrimp	coral_reef	seashore	yes	Squilla mantis burrows in mud and muddy sand of the Mediterranean and eastern Atlantic shelf; there are no coral reefs in its habitat.
+1295	Peacock Tarantula	peacock-tarantula	desert	woodland	yes	Poecilotheria metallica is a tree-dweller of deciduous forest in the Eastern Ghats.
+1315	Orange Sea Pen	orange-sea-pen	open_ocean	seashore	one	The orange sea pen is rooted in sand in shallow bays and sounds, as its habitat text says.
+1317	Mediterranean Feather Star	mediterranean-feather-star	coral_reef	seashore	one	The Mediterranean has no tropical coral reefs; Antedon mediterranea clings to rock, sponges, algae and seagrass.
+1323	Egyptian Fruit Bat	egyptian-fruit-bat	desert	woodland	yes	A fruit bat needs fruiting trees; it lives in savanna, forest edge, orchards and towns across Africa and the eastern Mediterranean and reaches dry country only where there are watered trees
+1328	Fat-tailed Dwarf Lemur	fat-tailed-dwarf-lemur	rainforest	woodland	yes	This lemur lives mainly in the dry deciduous forests of western and southern Madagascar, where the long dry season is the reason it hibernates; its own habitat text says so
+1331	Garibaldi Fish	garibaldi-fish	coral_reef	seashore	one	Lives only off southern California and Baja on cool rocky reef and kelp; there are no coral reefs in its core range
+1336	Killdeer	killdeer	seashore	grassland	yes	Killdeer is mainly an inland plover of fields, pasture, lawns, gravel and car parks, often far from water; the shore is a minor habitat
+1345	Little Dragonfish	little-dragonfish	open_ocean	seashore	yes	It walks on shallow sand, silt and rubble in sheltered bays and lagoons and never lives in open water
+1346	Flying Gurnard	flying-gurnard	open_ocean	seashore	one	A bottom-dwelling fish that walks over shallow sand and rubble; it does not live in open water
+1355	Cownose Ray	cownose-ray	open_ocean	seashore	yes	A ray of estuaries, bays and shallow sandy coasts that feeds on clams in the seabed, as its own habitat and diet text say
+1356	Splendid Garden Eel	splendid-garden-eel	seashore	coral_reef	yes	It lives on deep sand slopes beside coral reefs, often below 25 m; the other garden eel (#1307) is already in coral_reef
+1357	Splendid Toadfish	splendid-toadfish	seashore	coral_reef	yes	The coral toadfish of Cozumel lives under ledges and coral heads on the reef, as its own habitat text says
+1359	Japanese Jewel Beetle	jewel-beetle	rainforest	woodland	yes	Chrysochroa fulgidissima lives in temperate broadleaved woods of Japan, Korea and China
+1360	Yellow-legged Nomad Bee	yellow-legged-nomad-bee	desert	grassland	yes	A European spring bee of grassland, heath, woodland rides and gardens; it does not live in desert
+1367	Bootlace Worm	bootlace-worm	open_ocean	seashore	yes	Lineus longissimus lies under stones and in sediment on rocky shores and shallow seabeds.
+1402	Picasso Bug	picasso-bug	desert	grassland	yes	Lives on shrubs and herbs in savanna, bushland, grassland and farmland of tropical Africa, not desert
+1406	Spiny Flower Mantis	spiny-flower-mantis	rainforest	grassland	yes	A mantis of savanna, bushland and gardens in eastern and southern Africa, as its habitat text says
+1420	Six-spotted Tiger Beetle	six-spotted-tiger-beetle	grassland	woodland	yes	Cicindela sexguttata is the woodland tiger beetle, living on sunny forest paths and logs, as its own habitat text says (so not 'open sand' either)
+1430	Turtle Ant	turtle-ant	rainforest	woodland	yes	The species lives in south Florida and nearby Caribbean mangrove and hammock, as its habitat text says, not in rainforest
+1440	Grey-crowned Babbler	grey-crowned-babbler	grassland	woodland	one	It depends on open eucalypt and savanna woodland with shrubs and litter, as the card's own habitat says, and disappears where the trees are cleared to grassland.
+1447	Ladybird Spider	ladybird-spider	woodland	grassland	yes	It needs warm, open sandy heath and dry grassland and dies out when sites become wooded; the habitat text says the same.
+1448	Mirror Spider	mirror-spider	grassland	woodland	yes	It lives on shrubs in rainforest, moist open forest and leafy gardens of eastern Australia.
+1473	European Storm Petrel	european-storm-petrel	seashore	open_ocean	yes	Pelagic over the shelf edge and open sea; it touches land only to breed, at night. The habitat text says the same.
+1474	Rivoli's Hummingbird	rivolis-hummingbird	rainforest	mountains	yes	It lives in dry pine-oak and fir forest and canyons in mountains from Arizona to northern Central America, not rainforest
+1482	Australian Box Jellyfish	australian-box-jellyfish	open_ocean	seashore	yes	Chironex fleckeri lives in shallow water off beaches, river mouths and mangrove creeks, not in the open ocean.
+1518	Goose Barnacle	goose-barnacle	seashore	open_ocean	yes	Lepas anatifera lives on floating objects on the open ocean and only reaches the shore when stranded.
+1540	Wilson's Storm Petrel	wilsons-storm-petrel	seashore	open_ocean	yes	One of the most oceanic of all birds; it comes to rocky coasts only to nest.
+1578	Cozumel Raccoon	cozumel-raccoon	rainforest	wetland	one	The Cozumel raccoon lives mainly in mangroves, coastal wetland and beaches; its own habitat text and frequency call it mangrove-bound
+1583	Socorro Dove	socorro-dove	desert	woodland	yes	Its own HABITAT line says it lived on the shaded floor of Socorro Island's upland forest
+1600	Egyptian Mongoose	egyptian-mongoose	desert	grassland	yes	The Egyptian mongoose depends on dense cover, usually near water, and is absent from true desert; its own habitat text lists scrub, river edges and reedbeds
+1639	Spiny Hill Turtle	spiny-hill-turtle	river_lake	rainforest	one	It lives on the shaded forest floor in deep leaf litter near small streams, as its own habitat, rest and frequency text say
+1670	Turbot	turbot	open_ocean	seashore	one	A bottom-lying flatfish of shallow coastal shelf seas, not a pelagic animal; the very similar brill is stored as seashore
+1691	Lesser Sandeel	lesser-sandeel	open_ocean	seashore	yes	The inshore sandeel, found from beaches at low tide down to about 30 m over clean sand
+1695	Cuckoo Wrasse	cuckoo-wrasse	coral_reef	seashore	yes	A fish of cold and temperate rocky ground from Norway to north-west Africa and the Mediterranean; no coral reefs in its range
+1698	Pied Fantail	pied-fantail	rainforest	farm_garden	yes	A bird of mangroves, riverside thickets, plantations, parks and gardens, not of rainforest.
+1701	Egyptian Grasshopper	egyptian-grasshopper	desert	woodland	yes	It lives on shrubs and trees around the Mediterranean, as its habitat text says, not in desert
+1707	Ghost Mantis	ghost-mantis	rainforest	grassland	yes	It lives in dry open scrub, savanna bush and woodland edge in Africa and Madagascar, as its habitat text says
+1708	Cape Golden Mole	cape-golden-mole	desert	grassland	yes	Lives in the winter-rainfall south-western Cape in loose, often moist soils, scrub, farmland and gardens. The desert golden mole is Eremitalpa granti.
+1724	Moss Mimic Stick Insect	moss-mimic-stick-insect	woodland	rainforest	yes	It lives in humid tropical forest and cloud forest, as its habitat text says
+1728	Bronze Ground Beetle	bronze-ground-beetle	grassland	woodland	one	Found in woodland, hedgerows, parks and gardens; its own habitat text does not mention open grassland
+1733	Lichen Katydid	lichen-katydid	woodland	rainforest	yes	It lives on lichen-covered twigs in humid South American rainforest, as its habitat text says
+1734	Giant Katydid	giant-katydid	rainforest	woodland	yes	It lives in Florida hardwood hammocks, woodland edges, citrus groves and gardens, as its habitat text says
+1751	Texas Unicorn Mantis	texas-unicorn-mantis	desert	grassland	yes	A mantis of subtropical thorn scrub, grassland and open woodland from south Texas to Central America, not of desert
+1759	Black Sea Bass	black-sea-bass	open_ocean	seashore	one	A bottom fish tied to structure on the coastal shelf, not a pelagic one
+1767	White-throated Needletail	white-throated-needletail	rainforest	woodland	yes	It breeds in temperate and boreal forest in Siberia, north-east China and Japan and winters mostly over open country and eucalypt forest in Australia; rainforest is not its habitat
+1771	Malagasy Giant Rat	malagasy-giant-rat	rainforest	woodland	yes	The species lives only in the dry deciduous forest of Menabe in western Madagascar, as the card's own habitat text says.
+1777	Harp Sponge	harp-sponge	coral_reef	open_ocean	yes	The harp sponge stands in mud at about 3,300 m off California, far from any coral reef.
+1791	Feathertail Glider	feathertail-glider	rainforest	woodland	yes	The feathertail glider lives in eucalypt forest and woodland along eastern Australia; its food in the entry is eucalypt, banksia and grevillea
+1793	Long-nosed Bandicoot	long-nosed-bandicoot	grassland	woodland	yes	It lives in forest, woodland and heath with dense cover and only comes out to feed on grassy clearings, as its own habitat text says
+1794	Pink See-through Fantasia	pink-see-through-fantasia	coral_reef	open_ocean	yes	Enypniastes eximia lives over deep-sea mud at hundreds to thousands of metres, never on coral reefs.
+1799	Marginated Tortoise	marginated-tortoise	desert	grassland	yes	A tortoise of Greek hillside scrub, rocky grassland and open woodland; its Mediterranean relatives (#1798, #1797) are already in grassland
+1803	American Lobster	american-lobster	open_ocean	seashore	one	It is a bottom-dweller of rocky coastal ground, mostly shallower than 50 m; the European lobster is already placed in seashore.
+1806	African Pygmy Kingfisher	african-pygmy-kingfisher	river_lake	woodland	yes	African Pygmy Kingfisher is a dry-land insect hunter of woodland, thicket and bushy savanna, usually away from water
+1836	Horned Sungem	horned-sungem	mountains	grassland	yes	Horned Sungem is a bird of open cerrado savanna and dry scrub in lowland and plateau Brazil, as its own HABITAT line says
+1837	Turtle Frog	turtle-frog	river_lake	woodland	yes	The turtle frog lives deep in dry sand, breeds underground with no tadpole stage and has no tie to rivers or lakes.
+1849	Rainbow Scarab	rainbow-scarab	rainforest	grassland	yes	Phanaeus vindex lives in pastures, old fields and open woods of the eastern United States, as its own habitat text says
+1859	Flower Hat Jelly	flower-hat-jelly	open_ocean	seashore	yes	The flower hat jelly hovers near the bottom in shallow coastal bays and seagrass, as its habitat text says.
+1871	Pacific Parrotlet	pacific-parrotlet	rainforest	woodland	yes	Lives in arid scrub and dry woodland of western Ecuador and north-west Peru, not rainforest; the habitat text says so.
+1873	Giant Stick Katydid	giant-stick-katydid	rainforest	grassland	yes	It lives in dry heath and scrub of south-west Western Australia, where there is no rainforest
+1875	Strawberry Hermit Crab	strawberry-hermit-crab	coral_reef	seashore	yes	It is a land hermit crab of beaches and coastal scrub; adults do not live on the reef.
+1903	Palm Flatid Planthopper	palm-flatid-planthopper	rainforest	woodland	yes	Lives on native palms in Florida, where there is no rainforest
+1904	Brazilian Lava Lizard	brazilian-lava-lizard	rainforest	grassland	yes	A sun-loving lizard of open ground: cerrado savanna, rock outcrops, coastal restinga and garden walls; it avoids closed forest
+1919	Pink-spotted Hawkmoth	pink-spotted-hawkmoth	rainforest	farm_garden	yes	A moth of open warm country with morning glories and sweet potato, as its habitat text says
+1937	Striped Albatross	striped-albatross	open_ocean	grassland	yes	It is a land butterfly; the zone seems to have been taken from the seabird called albatross
+1941	Common European Harvestman	common-european-harvestman	woodland	grassland	yes	Phalangium opilio is the harvestman of open, sunny ground: meadows, crops, gardens and walls, as its own habitat text says.
+1944	Triangulate Combfoot	triangulate-combfoot	woodland	farm_garden	yes	Steatoda triangulosa lives mostly in buildings, cellars and sheds, like the other house spiders placed in farm_garden.
+1947	Black Spiny-tailed Iguana	black-spiny-tailed-iguana	desert	woodland	yes	Ranges from southern Mexico to Panama in tropical dry forest, scrub, farmland and open coast; there is no desert in its range
+1960	Snubnose Pompano	snubnose-pompano	open_ocean	seashore	yes	A fish of surf zones, sandy flats, estuaries and lagoons, as its own habitat text says
+1987	Leopard Shark	leopard-shark	open_ocean	seashore	yes	A shallow-water shark of bays, estuaries, eelgrass, kelp and surf zones, mostly in only a few metres of water
+1994	Carpenter Ant	carpenter-ant	woodland	rainforest	yes	It lives only in Southeast Asian rainforest, as its own habitat text says
+2039	Winter White Dwarf Hamster	winter-white-dwarf-hamster	farm_garden	grassland	yes	Phodopus sungorus lives on the steppes of Kazakhstan and south-west Siberia, not on farms or in gardens; the habitat text says steppe.
+2040	Four-lined Whiptail Lizard	four-lined-whiptail-lizard	desert	grassland	yes	It lives in the grasslands, open scrub and rocky fields of southern Brazil, Uruguay, Paraguay and northern Argentina, as its own habitat text says
+2042	Streaked Gurnard	streaked-gurnard	open_ocean	seashore	one	Walks on the bottom in coastal water, as its own habitat text says; not pelagic
+2044	Common Stingray	common-stingray	open_ocean	seashore	yes	It lies on sand and mud in shallow coastal water, estuaries and bays, usually well under 60 m deep
+2053	White Seabream	white-seabream	open_ocean	seashore	yes	A fish of rocky shores and surf-washed ledges, as its own habitat text says
+2056	Pot-bellied Seahorse	pot-bellied-seahorse	coral_reef	seashore	yes	A cool-water seahorse of south-eastern Australia and New Zealand, as its own habitat text says
+2057	Chaco Golden Knee Tarantula	chaco-golden-knee-tarantula	desert	grassland	yes	The Gran Chaco is dry grassland, savanna and scrub, not desert, as the habitat line says.
+2085	Common Wolf Snake	common-wolf-snake	woodland	farm_garden	yes	It is a house and garden snake of South and Southeast Asia, as the card's habitat text says.
+2096	Green Peafowl	green-peafowl	farm_garden	woodland	yes	Green Peafowl is a shy, threatened wild bird of open forest and forest-grassland mosaic; it is the Indian Peafowl that lives around farms and villages
+2100	Black Planthopper	black-planthopper	wetland	farm_garden	yes	The insect lives on shrubs, trees and crops, as its own habitat text says; nothing ties it to wetland
+2101	Giant Whip Scorpion	giant-whip-scorpion	rainforest	desert	yes	Mastigoproctus giganteus lives in desert edges, dry scrub and dry woodland of the southern United States and Mexico, as its habitat text says.
+2111	Blossom-headed Parakeet	blossom-headed-parakeet	rainforest	woodland	yes	Lives in open woodland, dry and deciduous forest, forest edge and nearby crops, not rainforest; the habitat text says so.
+2114	Common Wanderer	common-wanderer	grassland	woodland	yes	It lives in open forest, forest edges, scrub and gardens, as its habitat text says
+2124	Longspine Snipefish	longspine-snipefish	coral_reef	open_ocean	yes	A shoaling fish of shelf waters and soft bottoms tens to hundreds of metres deep, as its own habitat text says; not a reef fish
+2131	Blue-fronted Amazon	blue-fronted-amazon	rainforest	woodland	yes	A bird of chaco, cerrado, palm groves and dry or gallery woodland; it is largely absent from humid rainforest.
+2152	Rove Beetle	rove-beetle	woodland	wetland	one	Needs wet ground near water, as its own habitat text says
+2153	Harnessed Moth	harnessed-moth	rainforest	grassland	yes	A moth of meadows, old fields and roadsides in eastern North America, as its habitat text says
+2155	Stalk-eyed Fly	stalk-eyed-fly	rainforest	wetland	yes	A fly of rice fields and wet grassland; forest stream banks with hanging rootlets describe the Asian Teleopsis species
+2165	Fan-horned Beetle	fan-horned-beetle	rainforest	woodland	yes	Lives in damp deciduous woodland of eastern North America, as its own habitat text says
+2186	Brown-throated Sunbird	brown-throated-sunbird	rainforest	farm_garden	yes	The card's own habitat is open lowland country with scattered trees; this sunbird is not a rainforest-interior bird.
+2189	Stick Mantis	stick-mantis	woodland	rainforest	one	It lives in the tropical rainforest of Southeast Asia, as its habitat text says
+2198	Red-crowned Parrot	red-crowned-parrot	rainforest	woodland	yes	Native to north-east Mexico's riverside woodland, dry deciduous forest and pine-oak ridges, where there is almost no rainforest.
+2207	Oriental White-eye	oriental-white-eye	rainforest	woodland	yes	It lives in open woodland, scrub, mangrove, plantations, parks and gardens, as the card's own habitat says.
+2216	Malayan Box Turtle	malayan-box-turtle	rainforest	wetland	yes	Its own habitat text is right: swamps, marshes, ponds, ditches and flooded rice fields; it is a semi-aquatic still-water turtle
+2218	White-throated Kingfisher	white-throated-kingfisher	river_lake	farm_garden	one	White-throated Kingfisher is a bird of farmland, gardens, plantations and roadsides, often far from water, as its HABITAT line says
+2229	White-crested Laughingthrush	white-crested-laughingthrush	mountains	woodland	yes	A forest-floor and thicket bird of lowlands and foothills up to about 1,600 m; the card's habitat is all forest, bamboo and scrub.
+2231	Military Macaw	military-macaw	rainforest	mountains	one	Military macaws live in arid and semi-arid foothill forest, pine-oak woodland and cliff canyons at about 500-2,500 m and mostly avoid lowland rainforest.
+2232	Mitred Parakeet	mitred-parakeet	rainforest	mountains	yes	A bird of dry Andean valleys, cliffs and scrub at about 1,000 to over 3,000 m; the habitat text says so.
+2235	Pointed Snail	pointed-snail	woodland	grassland	yes	Cochlicella acuta lives on open, dry, sunny dunes and calcareous grassland near the sea and avoids woods.
+2238	Campbell's Dwarf Hamster	campbells-dwarf-hamster	farm_garden	grassland	yes	Its habitat is Mongolian and north Chinese steppe, as the card's own habitat text says; it is only in homes as a pet.
+2244	Brilliant Blue	brilliant-blue	rainforest	grassland	yes	A butterfly of open grassland, roadsides, farmland and degraded scrub in Madagascar, as its habitat text says
+2246	Map Butterfly	map-butterfly	rainforest	woodland	yes	A European and temperate Asian butterfly of woodland rides and nettle patches, as its habitat text says
+2250	Red Palm Weevil	red-palm-weevil	rainforest	farm_garden	one	Its own habitat text lists only plantations, groves, coastal stands and ornamental palms
+2253	Olive-backed Sunbird	olive-backed-sunbird	rainforest	farm_garden	yes	A garden, mangrove and coastal scrub bird that the card itself says is common around villages and towns and scarcer inside dense forest.
+2255	Pale-billed Flowerpecker	pale-billed-flowerpecker	rainforest	farm_garden	yes	A bird of gardens, orchards, groves and open woodland in South Asia, including dry lowlands; the card's own habitat text never mentions rainforest.
+2264	White-browed Fantail	white-browed-fantail	rainforest	woodland	yes	It lives in dry and moist deciduous woodland, scrub jungle, groves and gardens, as the card's own habitat says, not in rainforest.
+2279	Peters's Jumping Spider	peterss-jumping-spider	woodland	farm_garden	one	Plexippus petersi is mainly found on sunny walls, windows and verandas and in gardens, like its congener P. paykulli, which is placed in farm_garden.
+2286	Big-headed Ant	big-headed-ant	rainforest	farm_garden	one	Its own habitat text lists grassland, savanna edge, forest margin, gardens and disturbed land; this invader is typical of disturbed places, not rainforest
+2289	Oertzen's Lizard	oertzens-lizard	desert	mountains	yes	Lives on cliffs, gorges, boulder slopes and walls in Mediterranean scrub and pine woodland of south-west Turkey and nearby islands, not in desert
+2293	Veiled Chameleon	veiled-chameleon	rainforest	mountains	yes	It lives in Yemen and south-western Saudi Arabia, where there is no rainforest.
+2298	Coffee hawk-moth	coffee-hawk-moth	rainforest	farm_garden	one	Its habitat text describes open, sunny gardens, parks, scrub and coffee plantations
+2326	Dingy Bushbrown	dingy-bushbrown	rainforest	woodland	one	A butterfly of shaded grassy places, scrub, plantations and parks, as its habitat text says; rainforest is not on the list
+2334	Bengal Monitor	bengal-monitor	wetland	woodland	yes	A land monitor of dry scrub, open deciduous forest, farmland and semi-desert; the wetland species in the region is the water monitor
+2365	Tarpon	tarpon	open_ocean	seashore	yes	Both tarpons are coastal, estuary and mangrove fish that also enter rivers and canals
+2370	Peach-faced Lovebird	peach-faced-lovebird	farm_garden	desert	yes	Wild range is the dry thorn scrub, rocky hills and savanna of Namibia, south-west Angola and north-west South Africa.
+2371	Common Sandpiper	common-sandpiper	seashore	river_lake	yes	Common Sandpiper breeds on stony rivers and lake shores and uses freshwater margins for much of the year; its own frequency text describes a riverbank
+2384	Carpet Chameleon	carpet-chameleon	rainforest	grassland	one	The carpet chameleon is an open-country species that largely avoids closed rainforest, as its habitat text says.
+2385	Common Land Iguana	common-land-iguana	seashore	desert	yes	The land iguana lives inland in the arid cactus-and-scrub lowlands; the shoreline iguana of the Galapagos is the marine iguana
+2389	Dione Ratsnake	dione-ratsnake	rainforest	grassland	yes	It ranges from Ukraine across the steppes to Korea, where there is no rainforest; the habitat text says steppe.
+2393	Oustalet's Chameleon	giant-chameleon	rainforest	woodland	yes	Oustalet's chameleon is commonest in dry forest, scrub and disturbed land, as its habitat text says, not in closed rainforest.
+2394	Helmeted Chameleon	helmeted-chameleon	rainforest	mountains	yes	It is a cool-highland shrub species of Kenya and Uganda, mostly above 1,500 m, as its habitat text says.
+2395	Hump Snout Lizard	hump-snout-lizard	desert	rainforest	yes	It lives in the wet-zone forests and shaded gardens of Sri Lanka, as the habitat text says; there is no desert in its range.
+2406	Masked Lovebird	masked-lovebird	farm_garden	grassland	yes	A bird of dry acacia and baobab savanna in Tanzania; the habitat text says so.
+2411	Variable Reddish Pyrausta Moth	ruby-pyrausta-moth	woodland	grassland	one	Its habitat text describes open sunny ground with low herbs: meadows, old fields and roadsides
+2412	California Legless Lizard	california-legless-lizard	desert	woodland	one	This lizard needs moist, loose soil under plant cover along the California coast and foothills; true desert is too dry for it.
+2417	Portuguese Millipede	algerian-millipede	desert	woodland	yes	It lives in leaf litter of woodland, grassland and gardens and hides from drought; it is not a desert animal.
+2418	Dusky Sleeper	dusky-sleeper	coral_reef	river_lake	yes	Lives in coastal streams, estuaries and mangrove creeks, not on coral reefs
+2420	European Crane Fly	european-crane-fly	wetland	grassland	yes	A fly of lawns, pasture and other grassland, as its own habitat text says
+2422	Fox Moth	fox-moth	woodland	grassland	yes	The fox moth is a species of heath, moor, rough grassland and dunes, as its habitat text says
+2426	Little Black Cormorant	little-black-cormorant	seashore	river_lake	yes	Mainly a bird of inland lakes, rivers, swamps and farm dams that also uses estuaries; the habitat text lists fresh water first.
+2462	Pennsylvania Ground Beetle	pennsylvania-ground-beetle	woodland	farm_garden	yes	A beetle of open, sunny crop fields, pastures and meadows, as its own habitat text says
+2466	Stone Centipede	stone-centipede	desert	woodland	yes	Lithobius forficatus needs damp cover under logs, stones and litter in temperate woods and gardens and dries out quickly.
+2501	Patagonian Blenny	patagonian-blenny	open_ocean	seashore	yes	A shallow coastal and estuary fish, as its own habitat text says; not pelagic

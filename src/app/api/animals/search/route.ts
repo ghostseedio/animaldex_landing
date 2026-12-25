@@ -1,8 +1,10 @@
 import {NextResponse} from "next/server";
+import {databaseSpeciesCanonicalSlug} from "@/data/database-species-pages";
 import {
     normalizeSearchQuery,
     runUniversalSearch
 } from "@/data/universal-search";
+import {publishedAnimalPageSlug} from "@/lib/published-animal-page";
 import {checkRateLimit, getRequestIdentifier} from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -46,5 +48,14 @@ export async function POST(request: Request) {
         return NextResponse.json({error: "search_failed"}, {status: 502});
     }
 
-    return NextResponse.json(response, {headers: {"Cache-Control": "no-store"}});
+    // The live catalog lists animals before their page is published; a hit without one is shown, not linked.
+    const species = response.species.map((hit) => ({
+        ...hit,
+        page_slug: publishedAnimalPageSlug({
+            slug: databaseSpeciesCanonicalSlug(hit),
+            speciesProfileId: hit.species_profile_id
+        })
+    }));
+
+    return NextResponse.json({...response, species}, {headers: {"Cache-Control": "no-store"}});
 }

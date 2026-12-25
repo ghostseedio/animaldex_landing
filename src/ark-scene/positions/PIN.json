@@ -10,10 +10,10 @@
   "sha256": {
     "positions.ts": "1ec985aa52ef3562d365965e97ca933ca38b6c16acaf05df1d887668209a5289",
     "atlas.json": "5bcb7e4ed16b1f111b9279ee2a2e73e399fbb8001004136de915ea324d281122",
-    "contract.json": "c2ed425341c3893965457387e2ee0dd76df90f158b7f86de8c99e5e150a9578d",
+    "contract.json": "73063b5cdbda05ca6195f5012f99716b0602e6b6f857a64c4797a03aaf78d841",
     "sleep.json": "991567d5ecb27559af0b5e563c2b3ff79a2bce0770239439f03a62283cf06807",
     "hunt-geometry.json": "d79f00861acc7df694e6005c5237fda02e627d9df5384922d0620157c870f96f",
-    "atlas-v3.json": "97a144d2f0d5abc8e743d0c22e31e8a78d86e6ff7ef6fbb42b40c29f8c2367b4"
+    "atlas-v3.json": "2d9a919b05ca4464bbcfed53e39aeefd65ea8f907c7fed1060c804251b8fd341"
   },
   "forestry": {
     "about": "p5 humans (AnimalDex decision 379): forestry.ts and forest-stands.json are byte-identical to AnimalDex supabase/functions/_shared/ark-positions/ (branch ark-humans-decisions 543f6c02f). forest-stands.json is generated here (scripts/ark-forest-stands.mts) and copied there. Change both together, in both repos.",

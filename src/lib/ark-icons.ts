@@ -1,5 +1,5 @@
 import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
-import {resolveArtworkFileInIndex, type ArtworkIndex} from "@/data/species-artwork-resolution";
+import {ARTWORK_ALIASES, resolveArtworkFileInIndex, type ArtworkIndex} from "@/data/species-artwork-resolution";
 
 /**
  * The species in an Ark answer with no icon art of their own: no `<slug>.webp` in the `animals` bucket's listing
@@ -77,6 +77,8 @@ export function arkIconAlias(profiles: ReadonlyArray<ArkIconProfile>, artwork: A
     for (const profile of profiles) {
         for (const key of arkIconKeys(profile)) {
             if (artwork.bySlug.has(key)) return key;
+            const alias = ARTWORK_ALIASES[key];
+            if (alias && artwork.bySlug.has(alias)) return alias;
         }
     }
     return null;

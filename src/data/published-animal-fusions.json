@@ -175,7 +175,7 @@
   },
   "algerian-millipede": {
    "id": "4616e774-d1a4-486c-abfa-f382feec4765",
-   "name": "Algerian Millipede",
+   "name": "Portuguese Millipede",
    "principle": "Segmented Resilience"
   },
   "alligator-gar": {
@@ -780,7 +780,7 @@
   },
   "australian-stingless-bee": {
    "id": "8f60ca54-0b35-4ed6-ac56-287ebf6f5f8e",
-   "name": "Australian Stingless Bee",
+   "name": "Sugarbag Bee",
    "principle": "Spiral Hive"
   },
   "australian-wood-duck": {
@@ -875,7 +875,7 @@
   },
   "banana-slug": {
    "id": "856d8b70-84fd-47fc-943e-6211412fc1fd",
-   "name": "Banana Slug",
+   "name": "Pacific Banana Slug",
    "principle": "Moisture Wisdom"
   },
   "banana-stalk-fly": {
@@ -1640,7 +1640,7 @@
   },
   "bolas-spider": {
    "id": "b332ff77-b9ab-4a20-921f-2d3f89e120ff",
-   "name": "Bolas Spider",
+   "name": "Cornfield Bolas Spider",
    "principle": "Scented Snare"
   },
   "bold-jumper": {
@@ -4310,7 +4310,7 @@
   },
   "false-widow-spider": {
    "id": "8cbf06b2-3ed0-4959-b3e1-aee4b5299a28",
-   "name": "False Widow Spider",
+   "name": "Cupboard Spider",
    "principle": "Silent Web"
   },
   "false-wolf-spider": {
@@ -4460,7 +4460,7 @@
   },
   "flashlight-fish": {
    "id": "726ad604-21e0-4f6e-ab2b-1173cd43430d",
-   "name": "Flashlight Fish",
+   "name": "Splitfin Flashlightfish",
    "principle": "Blinking Dark"
   },
   "flat-backed-millipede": {
@@ -4795,7 +4795,7 @@
   },
   "giant-chameleon": {
    "id": "b0ce3ab2-4890-4871-8ad7-9d118d00f7c1",
-   "name": "Giant Chameleon",
+   "name": "Oustalet's Chameleon",
    "principle": "High Casque"
   },
   "giant-day-gecko": {
@@ -5015,7 +5015,7 @@
   },
   "glaucus-marginatus": {
    "id": "2d13d5f2-b8d7-4609-be9b-8d995cc0a5a6",
-   "name": "Glaucus Marginatus",
+   "name": "Margined Sea Lizard",
    "principle": "Tiny Blue Warning"
   },
   "globular-springtail": {
@@ -5075,7 +5075,7 @@
   },
   "golden-jewel-beetle": {
    "id": "e7706aeb-10d1-4d1b-aaaf-a964f815cca2",
-   "name": "Jewel Beetle",
+   "name": "Japanese Jewel Beetle",
    "principle": "Metallic Warning"
   },
   "golden-lancehead": {
@@ -5180,7 +5180,7 @@
   },
   "grass-veneer-moth": {
    "id": "adaa5acc-9de1-4ba8-b8da-f81a66facca6",
-   "name": "Grass-veneer Moth",
+   "name": "Double-banded Grass-veneer Moth",
    "principle": "Grass Alignment"
   },
   "grasshopper-and-locust": {
@@ -5485,7 +5485,7 @@
   },
   "green-blotched-moth": {
    "id": "f823aa7d-9879-4225-9261-acd9bd7176e1",
-   "name": "Green-blotched Moth",
+   "name": "Green Fruit-piercing Moth",
    "principle": "Night Navigation Strategy"
   },
   "green-chafer-beetle": {
@@ -5915,7 +5915,7 @@
   },
   "honeypot-ant": {
    "id": "72e47767-b5e8-4f93-ae7d-2b9fd2095f77",
-   "name": "Honeypot Ant",
+   "name": "Mexican Honeypot Ant",
    "principle": "Living Pantry"
   },
   "hooded-seal": {
@@ -6590,7 +6590,7 @@
   },
   "lantern-bug": {
    "id": "5770f59e-aaf9-4fde-9041-915a5e2de386",
-   "name": "Lanternfly",
+   "name": "Longan Lanternfly",
    "principle": "False Lantern"
   },
   "lappet-faced-vulture": {
@@ -8070,7 +8070,7 @@
   },
   "orange-moth": {
    "id": "53d32218-087f-4de2-8e6e-142d2fa10a6a",
-   "name": "Orange Moth",
+   "name": "Coa Jewel Caterpillar Moth",
    "principle": "Quiet Change"
   },
   "orange-oakleaf-butterfly": {
@@ -8530,7 +8530,7 @@
   },
   "periwinkle": {
    "id": "8a2f87d9-01d7-4015-91e1-5ae19d11174a",
-   "name": "Periwinkle",
+   "name": "Common Periwinkle",
    "principle": "Tidal Resilience"
   },
   "persian-leopard": {
@@ -9510,7 +9510,7 @@
   },
   "ring-necked-dove": {
    "id": "bc211f06-2be3-4d7c-b726-667999840d2f",
-   "name": "Ring-necked Dove",
+   "name": "Barbary Dove",
    "principle": "Soft Collar Calm"
   },
   "ring-tailed-coati": {
@@ -9650,7 +9650,7 @@
   },
   "ruby-pyrausta-moth": {
    "id": "f02f0373-6b1f-4ca4-a315-499ab6223df7",
-   "name": "Ruby Pyrausta Moth",
+   "name": "Variable Reddish Pyrausta Moth",
    "principle": "Scent Trail Navigation"
   },
   "ruby-throated-hummingbird": {
@@ -10040,7 +10040,7 @@
   },
   "semi-slug": {
    "id": "905a436d-c0de-4718-94db-84a1aef85005",
-   "name": "Semi-slug",
+   "name": "Yellow-shelled Semi-slug",
    "principle": "Half-Shell Glide"
   },
   "senegal-bichir": {
@@ -10240,7 +10240,7 @@
   },
   "skeleton-shrimp": {
    "id": "e3691245-84b3-41d4-b9fe-b402fc255004",
-   "name": "Skeleton Shrimp",
+   "name": "Japanese Skeleton Shrimp",
    "principle": "Minimal Frame"
   },
   "skipper-butterfly": {
@@ -10805,7 +10805,7 @@
   },
   "sri-lankan-skink": {
    "id": "c899f1ae-098d-4061-9d15-9f859e7af637",
-   "name": "Sri Lankan Skink",
+   "name": "Thwaites' Skink",
    "principle": "Burrow Retreat"
   },
   "st-marks-fly": {
@@ -11130,7 +11130,7 @@
   },
   "tadpole-shrimp": {
    "id": "761e678c-7b94-4a20-b626-a8e6dd223105",
-   "name": "Tadpole Shrimp",
+   "name": "European Tadpole Shrimp",
    "principle": "Rainstart"
   },
   "tailless-whip-scorpion": {
@@ -11230,7 +11230,7 @@
   },
   "tent-making-bat": {
    "id": "47cf55b9-11c3-4457-bb8e-49919727b741",
-   "name": "Tent-making Bat",
+   "name": "Common Tent-making Bat",
    "principle": "Folded Leaf Home"
   },
   "tent-tortoise": {
@@ -11345,7 +11345,7 @@
   },
   "tiger-wolf-spider": {
    "id": "3c32b4d1-4cc1-4348-bd32-47149d62e64e",
-   "name": "Tiger Wolf Spider",
+   "name": "Wetland Giant Wolf Spider",
    "principle": "Nocturnal Pursuit"
   },
   "tilapia": {
@@ -11415,7 +11415,7 @@
   },
   "trashline-orb-weaver": {
    "id": "d4caa55a-a65b-4823-9e81-cc9e28e3912a",
-   "name": "Trashline Orb-weaver",
+   "name": "Common Garbage-line Web Spider",
    "principle": "Debris-Column Seat"
   },
   "tree-frog": {
@@ -11515,7 +11515,7 @@
   },
   "tunnelweb-spider": {
    "id": "09c92164-a477-4aa1-bd86-3c2229215339",
-   "name": "Tunnelweb Spider",
+   "name": "Black Tunnelweb Spider",
    "principle": "No Trap Needed"
   },
   "turbot": {
@@ -11667,11 +11667,6 @@
    "id": "9fbbdfdb-4b12-4907-9bae-4947679ef2c7",
    "name": "Venus' Flower Basket",
    "principle": "Glass Architecture"
-  },
-  "venus-flytrap": {
-   "id": "721af43e-dfd9-40bb-be67-039ade37e11b",
-   "name": "Venus Flytrap",
-   "principle": "Snap Trap"
   },
   "verdin": {
    "id": "9a6131c4-6e72-46b1-9e17-b6472c3c2112",
@@ -12275,7 +12270,7 @@
   },
   "xantuss-murrelet": {
    "id": "ee119243-2870-441c-bd93-d1a69e6ad3d9",
-   "name": "Xantus's Murrelet",
+   "name": "Guadalupe Murrelet",
    "principle": "Night Timing"
   },
   "xeme": {

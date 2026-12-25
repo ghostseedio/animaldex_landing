@@ -55,9 +55,9 @@ function resolveSpeciesSlug(hit: UniversalSearchSpeciesHit) {
     return slug || null;
 }
 
+/** Null until the animal has a page: the live catalog lists it before then. */
 function resolveSpeciesHref(hit: UniversalSearchSpeciesHit) {
-    const slug = resolveSpeciesSlug(hit);
-    return slug ? `/animals/${slug}` : null;
+    return hit.page_slug ? `/animals/${hit.page_slug}` : null;
 }
 
 /**

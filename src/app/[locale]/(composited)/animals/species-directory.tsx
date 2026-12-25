@@ -1204,7 +1204,7 @@ export default function SpeciesDirectory({
                     {entries.map((entry) => (
                         <Link
                             key={entry.slug}
-                            href={`/animals/${entry.slug}`}
+                            href={`/animals/${entry.pageSlug ?? entry.slug}`}
                             className="group block bg-black focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary-200"
                             aria-label={`${copy.readSpecies}: ${entry.name}`}
                         >

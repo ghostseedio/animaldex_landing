@@ -172,7 +172,7 @@ function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
         };
     }
 
-    if (hasKeyword(nameKey, /chameleon|gecko|anole|lizard|iguana|skink/)) {
+    if (hasKeyword(nameKey, /chameleon|gecko|anole|(?<!sea[ -])lizard|iguana|skink/)) {
         return {
             summary: `${name} usually eats small live prey, especially invertebrates. Movement, size, and perch access strongly shape what it can catch.`,
             foods: [
@@ -196,7 +196,7 @@ function buildCategoryFallback(entry: SpeciesEntry): SpeciesDietContent {
         };
     }
 
-    if (hasKeyword(nameKey, /cat|lynx|tiger|lion|leopard|jaguar|cheetah/)) {
+    if (hasKeyword(nameKey, /cat(?!erpillar)|lynx|tiger|lion|leopard|jaguar|cheetah/)) {
         return {
             summary: `${name} depends mostly on animal protein. Cats are meat-focused hunters, even when they live in domestic settings rather than wild ones.`,
             foods: [

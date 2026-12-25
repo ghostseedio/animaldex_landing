@@ -16,6 +16,7 @@ import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import Module from "node:module";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {inferSpeciesCategory} from "../src/lib/species-category";
 
 const origLoad = Module._load;
 Module._load = function (request: string, parent, isMain) {
@@ -121,21 +122,6 @@ function canonicalSlug(row: {
         : "";
     const value = normalizedLanding || identitySlug;
     return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-}
-
-function inferCategory(row: {display_name?: string | null; animal_name?: string | null; scientific_name?: string | null}) {
-    const text = `${row.display_name ?? ""} ${row.animal_name ?? ""} ${row.scientific_name ?? ""}`.toLowerCase();
-    const categories: [RegExp, string][] = [
-        [/\b(owl|eagle|hawk|falcon|parrot|penguin|duck|goose|swan|bird|finch|warbler|myna|pigeon|dove|crane|heron|stork|shrike|pheasant|turkey|chicken|albatross)\b/, "Bird"],
-        [/\b(shark|ray|fish|trout|salmon|tuna|seahorse|eel|carp|gar|goby|wrasse|catfish)\b/, "Fish"],
-        [/\b(frog|toad|salamander|newt|caecilian|amphibian)\b/, "Amphibian"],
-        [/\b(snake|lizard|gecko|skink|tortoise|turtle|crocodile|alligator|iguana|chameleon|reptile|tegu|dragon)\b/, "Reptile"],
-        [/\b(spider|scorpion|harvestman|tick|mite|arachnid)\b/, "Arachnid"],
-        [/\b(ant|bee|wasp|moth|butterfly|beetle|fly|cricket|grasshopper|cockroach|dragonfly|insect|caterpillar|centipede|millipede)\b/, "Invertebrate"],
-        [/\b(octopus|squid|jellyfish|crab|lobster|shrimp|snail|slug|urchin|starfish|sea star|anemone|coral|worm|mollusc)\b/, "Marine invertebrate"],
-        [/\b(whale|dolphin|seal|sea lion|otter|bear|wolf|fox|cat|dog|monkey|macaque|ape|gorilla|elephant|deer|pig|cow|cattle|goat|sheep|horse|rabbit|rat|mouse|bat|mammal|kangaroo|sloth|armadillo|rhinoceros|rhino)\b/, "Mammal"]
-    ];
-    return categories.find(([pattern]) => pattern.test(text))?.[1] ?? "Animal";
 }
 
 function metadataRange(row: {generation_metadata?: Record<string, any> | null}) {
@@ -294,7 +280,7 @@ function mapAnimal(row: CatalogRow, guide: GuideRow | null) {
         analysis: {
             summary,
             scientificName,
-            category: inferCategory(row),
+            category: inferSpeciesCategory(row),
             identification: signatureTraits.length ? signatureTraits : [`Recognized in AnimalDex as ${name}`, `Indexed profile #${row.animaldex_number}`],
             habitat,
             nativeRange,
@@ -458,7 +444,13 @@ async function main() {
         ]);
         for (const row of [...byLanding, ...byIdentity]) {
             const slug = canonicalSlug(row);
-            if (slug && !rowsBySlug.has(slug)) {
+            if (!slug) {
+                continue;
+            }
+            const held = rowsBySlug.get(slug);
+            // A hidden duplicate can still hold the landing slug a live animal is
+            // served under (giant-honey-bee): the live row wins, or its page drops out.
+            if (!held || (held.catalog_status === "hidden" && row.catalog_status !== "hidden")) {
                 rowsBySlug.set(slug, row);
             }
         }

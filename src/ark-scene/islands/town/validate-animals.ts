@@ -333,7 +333,7 @@ export function validateTownAnimals(animals: readonly ArkAnimal[], options: Town
         }
 
         // Through the day on the schedule (the town's own world, as the scene's; a scheduled town animal only).
-        const scheduled = world && (options.scheduleFor?.(a) ?? true) && !info.still && !["window", "indoor", "pool"].includes(info.where) && onSchedule(place, a.model_slug) && onBehaviourSchedule(a.model_slug);
+        const scheduled = world && (options.scheduleFor?.(a) ?? true) && !info.still && !["window", "indoor", "pool"].includes(info.where) && onSchedule(place, a.model_slug) && onBehaviourSchedule(a.model_slug, a.zone);
         if (!scheduled) continue;
         const profile = behaviourProfile(a.model_slug, plan0);
         const own = withLazyRoost({id: a.id, zone: a.zone, home: {x: place.x, y: place.ground, z: place.z}, length: body.display, sea: false, range: Math.max(info.range, 0.6) * 1.5}, () => null);

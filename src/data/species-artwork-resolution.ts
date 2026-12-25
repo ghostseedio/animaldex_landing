@@ -26,7 +26,8 @@ export function compactKey(value: string) {
 /**
  * Catalog slugs whose artwork file uses another spelling or name: possessives
  * the catalog drops ("Pallas's cat" → pallass-cat), single-word file names and
- * common synonyms. Value is the file name without ".webp".
+ * common synonyms; and renamed species whose file still has the old name (the
+ * last three, 2026-12-24). Value is the file name without ".webp".
  */
 export const ARTWORK_ALIASES: Record<string, string> = {
     "pallas-cat": "pallass-cat",
@@ -36,7 +37,10 @@ export const ARTWORK_ALIASES: Record<string, string> = {
     "common-tailorbird": "tailorbird",
     "drill-monkey": "drill",
     "striped-polecat": "zorilla",
-    "domestic-pig": "pig"
+    "domestic-pig": "pig",
+    "echinaster-sepositus": "sea-star",
+    "prochoerodes-transversata": "maple-spanworm-moth",
+    "lasiodora-parahybana": "salmon-pink-bird"
 };
 
 export function tokenize(value: string) {

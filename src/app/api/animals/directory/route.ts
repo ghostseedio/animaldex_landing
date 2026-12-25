@@ -54,7 +54,7 @@ export async function GET(request: Request) {
         : SPECIES_DIRECTORY_PAGE_SIZE;
 
     const timer = createDevRequestTimer("animals.directory", {sort, page, tier, letter, status});
-    const [{directoryPage, imageState: directoryImageState, artworkUrls}, captures] = await Promise.all([
+    const [{directoryPage, imageState: directoryImageState, artworkUrls, pageSlugs}, captures] = await Promise.all([
         // The /animals page builds its first list with this same function.
         readSpeciesDirectoryList({
             query,
@@ -70,10 +70,12 @@ export async function GET(request: Request) {
         }, (name, run) => timeDevStep(timer, name, run)),
         timeDevStep(timer, "captures", () => (signedIn ? getAppCaptures() : Promise.resolve([])))
     ]);
-    const entries = directoryPage.entries.map((entry) => {
-        const artworkUrl = artworkUrls.get(entry.slug);
-        return artworkUrl ? {...entry, artworkUrl} : entry;
-    });
+    // Undefined fields are left out of the JSON.
+    const entries = directoryPage.entries.map((entry) => ({
+        ...entry,
+        artworkUrl: artworkUrls.get(entry.slug),
+        pageSlug: pageSlugs.get(entry.slug)
+    }));
     const discoveryIndex = buildCollectionDiscoveryIndex(captures);
     const capturedSpecies = Object.fromEntries(directoryPage.entries.map((entry) => [
         entry.slug,

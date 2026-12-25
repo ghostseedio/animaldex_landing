@@ -5,6 +5,7 @@ import {getSpeciesDirectoryPage, SPECIES_DIRECTORY_PAGE_SIZE, type SpeciesDirect
 import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
 import {buildSpeciesDirectoryImageState} from "@/data/species-images";
 import {cachedPublicRead} from "@/lib/public-read-cache";
+import {animalsWithPages} from "@/lib/published-animal-page";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import type {DirectoryTileEntry} from "@/lib/species-directory-request";
 import {getSpeciesImageRoute, type SpeciesDirectoryImageState} from "@/lib/species-image-public";
@@ -27,15 +28,22 @@ export type SpeciesDirectoryList = {
     directoryPage: SpeciesDirectoryPage;
     imageState: Map<string, SpeciesDirectoryImageState>;
     artworkUrls: Map<string, string>;
+    /** Slug of the entry -> slug of its page, for the ones whose page is not at their own slug. */
+    pageSlugs: Map<string, string>;
 };
 
-/** One page of the whole catalog, with what each tile's picture needs. Nothing in it depends on who asks. */
+/**
+ * One page of the whole catalog, with what each tile's picture needs. Nothing in it depends on who asks.
+ *
+ * The catalog is live, the pages are not: an animal numbered since the last snapshot refresh has no page yet, so it
+ * stays out (and out of the totals) until it has one instead of opening a 404.
+ */
 export async function readSpeciesDirectoryList(
     filters: DirectoryFilters,
     step: Step = async (_name, run) => run()
 ): Promise<SpeciesDirectoryList> {
-    const entries = await step("catalog", () => getUnifiedSpeciesEntries());
-    const directoryPage = await step("filter-sort-page", () => getSpeciesDirectoryPage({...filters, entries}));
+    const {listed, pageSlugs} = animalsWithPages(await step("catalog", () => getUnifiedSpeciesEntries()));
+    const directoryPage = await step("filter-sort-page", () => getSpeciesDirectoryPage({...filters, entries: listed}));
     const [imageState, artworkUrls] = await Promise.all([
         step("image-state", () => buildSpeciesDirectoryImageState(directoryPage.entries)),
         // Final storage URL per tile (same size the grid renders), so the client can skip the /api/species-artwork
@@ -46,7 +54,7 @@ export async function readSpeciesDirectoryList(
         ).catch(() => new Map<string, string>()))
     ]);
 
-    return {directoryPage, imageState, artworkUrls};
+    return {directoryPage, imageState, artworkUrls, pageSlugs};
 }
 
 /** The unfiltered first page, cut down to what the tiles and the page's structured data use. */
@@ -60,19 +68,21 @@ export type FirstSpeciesDirectoryList = {
     total: number;
 };
 
-export function toFirstSpeciesDirectoryList({directoryPage, imageState, artworkUrls}: SpeciesDirectoryList): FirstSpeciesDirectoryList {
+export function toFirstSpeciesDirectoryList({directoryPage, imageState, artworkUrls, pageSlugs}: SpeciesDirectoryList): FirstSpeciesDirectoryList {
     const {entries, currentPage, totalPages, total} = directoryPage;
 
     return {
         entries: entries.map((entry) => {
             // A tile with a photo never shows the outline.
             const artworkUrl = imageState.get(entry.slug)?.hasPublicCapture ? undefined : artworkUrls.get(entry.slug);
+            const pageSlug = pageSlugs.get(entry.slug);
             return {
                 slug: entry.slug,
                 name: entry.name,
                 analysis: {scientificName: entry.analysis.scientificName},
                 ...(entry.databaseSource ? {databaseSource: {animalDexNumber: entry.databaseSource.animalDexNumber}} : {}),
-                ...(artworkUrl ? {artworkUrl} : {})
+                ...(artworkUrl ? {artworkUrl} : {}),
+                ...(pageSlug ? {pageSlug} : {})
             };
         }),
         headlines: Object.fromEntries(entries.map((entry) => [entry.slug, entry.heroTitle])),

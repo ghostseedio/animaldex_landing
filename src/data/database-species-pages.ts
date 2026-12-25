@@ -7,6 +7,7 @@ import {
     getLegendaryCatalogSeedByBiologyLandingSlug
 } from "@/data/legendary-earth-beasts-catalog-seed";
 import {enrichLegendaryEarthBeastSpeciesEntry, legendaryEarthBeastSpeciesSlugs} from "@/data/legendary-earth-beasts-species";
+import {inferSpeciesCategory} from "@/lib/species-category";
 import {mergeCatalogMetadata} from "@/lib/animaldex-number";
 import {applyStaticSpeciesOverlay} from "@/lib/static-species-overlay";
 import {dedupeCatalogSpeciesEntries, speciesCatalogIdentityKey} from "@/lib/catalog-species-dedupe";
@@ -398,21 +399,6 @@ export function databaseSpeciesCanonicalSlug(row: {
     return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 }
 
-function inferCategory(row: CatalogRow) {
-    const text = `${row.display_name ?? ""} ${row.animal_name ?? ""} ${row.scientific_name ?? ""}`.toLowerCase();
-    const categories: [RegExp, string][] = [
-        [/\b(owl|eagle|hawk|falcon|parrot|penguin|duck|goose|swan|bird|finch|warbler|myna|pigeon|dove|crane|heron|stork|shrike|pheasant|turkey|chicken|albatross)\b/, "Bird"],
-        [/\b(shark|ray|fish|trout|salmon|tuna|seahorse|eel|carp|gar|goby|wrasse|catfish)\b/, "Fish"],
-        [/\b(frog|toad|salamander|newt|caecilian|amphibian)\b/, "Amphibian"],
-        [/\b(snake|lizard|gecko|skink|tortoise|turtle|crocodile|alligator|iguana|chameleon|reptile|tegu|dragon)\b/, "Reptile"],
-        [/\b(spider|scorpion|harvestman|tick|mite|arachnid)\b/, "Arachnid"],
-        [/\b(ant|bee|wasp|moth|butterfly|beetle|fly|cricket|grasshopper|cockroach|dragonfly|insect|caterpillar|centipede|millipede)\b/, "Invertebrate"],
-        [/\b(octopus|squid|jellyfish|crab|lobster|shrimp|snail|slug|urchin|starfish|sea star|anemone|coral|worm|mollusc)\b/, "Marine invertebrate"],
-        [/\b(whale|dolphin|seal|sea lion|otter|bear|wolf|fox|cat|dog|monkey|macaque|ape|gorilla|elephant|deer|pig|cow|cattle|goat|sheep|horse|rabbit|rat|mouse|bat|mammal|kangaroo|sloth|armadillo|rhinoceros|rhino)\b/, "Mammal"]
-    ];
-    return categories.find(([pattern]) => pattern.test(text))?.[1] ?? "Animal";
-}
-
 function metadataRange(row: CatalogRow) {
     const metadata = row.generation_metadata ?? {};
     const nativeRange = metadata.native_range ?? metadata.nativeRange;
@@ -466,7 +452,7 @@ function mapDatabaseSpecies(row: CatalogRow, guide: FieldGuideRow | null): Speci
         analysis: withReadableRangeText({
             summary,
             scientificName,
-            category: inferCategory(row),
+            category: inferSpeciesCategory(row),
             identification: signatureTraits.length ? signatureTraits : [`Recognized in AnimalDex as ${name}`, `Indexed profile #${row.animaldex_number}`],
             habitat,
             nativeRange,

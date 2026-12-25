@@ -18,6 +18,13 @@ export function getStaticSpeciesProfileId(slug: string): string | null {
     return entry && "speciesProfileId" in entry ? entry.speciesProfileId : null;
 }
 
+/** Every hand-coded page linked to one catalog profile: the pages of that profile itself first, then folded duplicates'. */
+export function listStaticSpeciesProfiles() {
+    return Object.entries(entries)
+        .flatMap(([slug, entry]) => ("speciesProfileId" in entry ? [{slug, ...entry}] : []))
+        .sort((left, right) => Number(left.source === "canonical") - Number(right.source === "canonical"));
+}
+
 /** The indexed species a group page covers; empty when the page has its own profile. */
 export function getStaticSpeciesGroupMembers(slug: string): StaticSpeciesGroupMember[] {
     const entry = entries[slug];

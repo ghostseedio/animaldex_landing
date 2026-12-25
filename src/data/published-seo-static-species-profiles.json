@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28",
+  "generatedAt": "2026-12-25",
   "note": "Hand-coded /animals pages linked to the catalog: their own indexed species_profile_id, a folded duplicate's canonical profile, or, for group pages with no indexed group profile, the indexed species they cover. Written by scripts/refreshStaticSpeciesProfiles.mts; the build never queries Supabase.",
   "entries": {
     "aardvark": {
@@ -723,7 +723,7 @@
         },
         {
           "slug": "giant-chameleon",
-          "name": "Giant Chameleon",
+          "name": "Oustalet's Chameleon",
           "animalDexNumber": 2393
         },
         {
@@ -909,6 +909,11 @@
           "slug": "little-black-cormorant",
           "name": "Little Black Cormorant",
           "animalDexNumber": 2426
+        },
+        {
+          "slug": "brandts-cormorant",
+          "name": "Brandt's Cormorant",
+          "animalDexNumber": 2543
         }
       ]
     },
@@ -1077,6 +1082,21 @@
           "slug": "swimming-crab",
           "name": "Swimming Crab",
           "animalDexNumber": 2447
+        },
+        {
+          "slug": "hairy-shore-crab",
+          "name": "Hairy-handed Crab",
+          "animalDexNumber": 2502
+        },
+        {
+          "slug": "blue-crab",
+          "name": "Blue Crab",
+          "animalDexNumber": 2503
+        },
+        {
+          "slug": "warty-crab",
+          "name": "Scaly Rock Crab",
+          "animalDexNumber": 2586
         }
       ]
     },
@@ -1131,6 +1151,16 @@
           "slug": "mugger-crocodile",
           "name": "Mugger Crocodile",
           "animalDexNumber": 2329
+        },
+        {
+          "slug": "malagasy-crocodile",
+          "name": "Nile Crocodile",
+          "animalDexNumber": 2557
+        },
+        {
+          "slug": "belize-crocodile",
+          "name": "Belize Crocodile",
+          "animalDexNumber": 2593
         }
       ]
     },
@@ -1179,6 +1209,16 @@
           "slug": "carrion-crow",
           "name": "Carrion Crow",
           "animalDexNumber": 2316
+        },
+        {
+          "slug": "hooded-crow",
+          "name": "Hooded Crow",
+          "animalDexNumber": 2476
+        },
+        {
+          "slug": "fish-crow",
+          "name": "Fish Crow",
+          "animalDexNumber": 2569
         }
       ]
     },
@@ -1365,6 +1405,11 @@
           "slug": "amazon-river-dolphin",
           "name": "Amazon River Dolphin",
           "animalDexNumber": 1868
+        },
+        {
+          "slug": "common-bottlenose-dolphin",
+          "name": "Common Bottlenose Dolphin",
+          "animalDexNumber": 2480
         }
       ]
     },
@@ -2058,6 +2103,11 @@
           "slug": "cotton-pygmy-goose",
           "name": "Cotton Pygmy Goose",
           "animalDexNumber": 2141
+        },
+        {
+          "slug": "cackling-goose",
+          "name": "Cackling Goose",
+          "animalDexNumber": 2524
         }
       ]
     },
@@ -2709,33 +2759,8 @@
       "source": "own"
     },
     "leopard": {
-      "members": [
-        {
-          "slug": "persian-leopard",
-          "name": "Persian Leopard",
-          "animalDexNumber": 452
-        },
-        {
-          "slug": "clouded-leopard",
-          "name": "Clouded Leopard",
-          "animalDexNumber": 859
-        },
-        {
-          "slug": "snow-leopard",
-          "name": "Snow Leopard",
-          "animalDexNumber": 880
-        },
-        {
-          "slug": "amur-leopard",
-          "name": "Amur Leopard",
-          "animalDexNumber": 967
-        },
-        {
-          "slug": "sunda-clouded-leopard",
-          "name": "Sunda Clouded Leopard",
-          "animalDexNumber": 1279
-        }
-      ]
+      "speciesProfileId": "08b92e04-816d-4417-82ac-b205fe2903f0",
+      "source": "own"
     },
     "leopard-gecko": {
       "speciesProfileId": "c4e069d5-8807-427e-bf5c-655c2a845b55",
@@ -2992,8 +3017,8 @@
       "source": "own"
     },
     "maine-coon-cat": {
-      "speciesProfileId": "5c5fab8a-0426-4588-8024-a1d30bcbbca2",
-      "source": "canonical"
+      "speciesProfileId": "cff09d4a-749b-4e0a-86c3-8efd676ff980",
+      "source": "own"
     },
     "mainland-serow": {
       "speciesProfileId": "cf444ab6-a7bb-4c16-9713-f203196a21c6",
@@ -3325,6 +3350,10 @@
       "speciesProfileId": "461642f5-ebaa-4ae6-94a2-a2500ca32a3a",
       "source": "own"
     },
+    "norwegian-forest-cat": {
+      "speciesProfileId": "84926499-1a7a-497c-bd20-9b2bcacd8aa4",
+      "source": "own"
+    },
     "numbat": {
       "speciesProfileId": "6b44eb91-a19b-4868-9f90-085f8e74ec3e",
       "source": "own"
@@ -3371,7 +3400,7 @@
         },
         {
           "slug": "blue-ringed-octopus",
-          "name": "Blue-ringed Octopus",
+          "name": "Greater Blue-ringed Octopus",
           "animalDexNumber": 716
         },
         {
@@ -3996,6 +4025,11 @@
           "slug": "chihuahuan-raven",
           "name": "Chihuahuan Raven",
           "animalDexNumber": 1870
+        },
+        {
+          "slug": "australian-raven",
+          "name": "Australian Raven",
+          "animalDexNumber": 2546
         }
       ]
     },
@@ -4401,6 +4435,16 @@
           "slug": "pot-bellied-seahorse",
           "name": "Pot-bellied Seahorse",
           "animalDexNumber": 2056
+        },
+        {
+          "slug": "longsnout-seahorse",
+          "name": "Longsnout Seahorse",
+          "animalDexNumber": 2509
+        },
+        {
+          "slug": "short-snouted-seahorse",
+          "name": "Short-snouted Seahorse",
+          "animalDexNumber": 2523
         }
       ]
     },
@@ -4574,6 +4618,11 @@
           "slug": "leopard-shark",
           "name": "Leopard Shark",
           "animalDexNumber": 1987
+        },
+        {
+          "slug": "whitetip-reef-shark",
+          "name": "Whitetip reef shark",
+          "animalDexNumber": 2489
         }
       ]
     },
@@ -4603,6 +4652,10 @@
     },
     "siamese-crocodile": {
       "speciesProfileId": "78a04935-7ccf-4910-9819-3e1fbbe367c3",
+      "source": "own"
+    },
+    "siberian-cat": {
+      "speciesProfileId": "fed9ae91-28be-444d-a523-dfefe1c19eac",
       "source": "own"
     },
     "siberian-crane": {
@@ -4749,6 +4802,11 @@
           "slug": "ladder-snake",
           "name": "Ladder Snake",
           "animalDexNumber": 2396
+        },
+        {
+          "slug": "blunt-tailed-snake",
+          "name": "Blunt-tailed Snake Millipede",
+          "animalDexNumber": 2562
         }
       ]
     },

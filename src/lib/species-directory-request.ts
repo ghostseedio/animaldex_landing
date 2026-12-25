@@ -21,6 +21,8 @@ export type DirectoryTileEntry = {
     databaseSource?: {animalDexNumber: number; canonicalGameStats?: Record<string, number> | null};
     /** Final storage address of the outline, when known. */
     artworkUrl?: string;
+    /** The slug of its page when that is not its own: renamed since the page was published. */
+    pageSlug?: string;
 };
 
 export function parseDirectorySearch(search: string) {

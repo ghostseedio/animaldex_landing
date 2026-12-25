@@ -10,7 +10,17 @@
  * Each new species' lists, recipe, sheet and overrides are APPENDED after the base's (a row already there with the same
  * content is reused); no base index moves, so every base species resolves to the same sheet, recipe, lists and overrides.
  * The mask, the habitat grid and the header are the base's. A slug already in the base is refused (a full re-bake is the
- * way to change one). --digests writes, for every species, the sha-256 of its resolved entry (sheet row, zone, recipe with
+ * way to change one), unless the run is a zone correction:
+ *
+ *   npx tsx scripts/ark-positions-atlas-add.mts --second-zone yes --base <atlas.json> --parts <part.json,...> --out <atlas.json>
+ *
+ * --second-zone: the parts are species the base already has, baked for the zone they SHOULD live in (docs/ark/zone-corrections.md).
+ * The new zone goes beside the old one in the species' row, so an animal already aboard keeps the home it has and a newcomer
+ * finds one in the new zone; the sheet is the new zone's, with the old zone's habitat bands
+ * and its home range where that was wider. A species' own part of the row
+ * it had is checked unchanged, and every other species byte for byte.
+ *
+ * --digests writes, for every species, the sha-256 of its resolved entry (sheet row, zone, recipe with
  * its lists' contents, overrides with theirs), before and after: the proof that the base's species are unchanged.
  */
 import {createHash} from "node:crypto";
@@ -36,7 +46,12 @@ function resolved(w: Island, slug: string): unknown {
 }
 const digest = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const before: Record<string, string> = {};
-for (const slug of Object.keys(wild.species)) before[slug] = digest(resolved(wild, slug));
+const homesBefore: Record<string, string> = {};
+for (const slug of Object.keys(wild.species)) {
+    const r = resolved(wild, slug) as unknown[];
+    before[slug] = digest(r);
+    homesBefore[slug] = digest(r.slice(1));
+}
 
 const listIndex = new Map<string, number>(wild.lists.map((b, i) => [b, i]));
 const recipeIndex = new Map<string, number>(wild.recipes.map((r, i) => [JSON.stringify(r), i]));
@@ -52,12 +67,27 @@ const add = <T>(arr: T[], index: Map<string, number>, key: string, value: T) => 
     return id;
 };
 
+/**
+ * A two-zone species' one sheet: the new zone's, with the bands the old zone's homes stand in (world v3's tenth entry), so
+ * neither is out of its habitat, and the wider of the two home ranges: a hunter living in the old zone never hunts less far.
+ */
+function withBandsOf(sheet: unknown[], old: unknown[]): unknown[] {
+    const bands = [sheet[9], old[9]].filter(Array.isArray) as string[][];
+    const both = bands.length === 2 ? [...new Set([...bands[1], ...bands[0]])] : null;
+    const wide = [...sheet.slice(0, 2), Math.max(sheet[2] as number, old[2] as number), ...sheet.slice(3)];
+    return both ? [...wide.slice(0, 9), both] : wide;
+}
+
+const secondZone = args.get("second-zone") === "yes";
 const parts: Record<string, Part> = {};
 for (const path of args.get("parts")!.split(",")) Object.assign(parts, JSON.parse(readFileSync(path, "utf8")));
 const added: string[] = [];
 for (const slug of Object.keys(parts).sort()) {
-    if (wild.species[slug]) throw new Error(`${slug} is already in the base atlas: a full re-bake changes a species, not this`);
+    const row = wild.species[slug];
     const part = parts[slug];
+    if (row && !secondZone) throw new Error(`${slug} is already in the base atlas: a full re-bake changes a species, not this`);
+    if (!row && secondZone) throw new Error(`${slug} is not in the base atlas: add it without --second-zone`);
+    if (row?.some((v, i) => i % 3 === 1 && v === part.zone)) throw new Error(`${slug} already has zone ${part.zone}`);
     const remap = (i: number) => add(wild.lists, listIndex, part.lists[i], part.lists[i]);
     const r = part.recipe.slice();
     if (r[0] === "P") r[2] = (r[2] as number[][]).map((e) => e.map((v, k) => (k >= 4 ? remap(v) : v)));
@@ -67,7 +97,8 @@ for (const slug of Object.keys(parts).sort()) {
         ovr = wild.overrides.length;
         wild.overrides.push([part.overrides[0], remap(part.overrides[1])]);
     }
-    wild.species[slug] = [add(wild.sheets, sheetIndex, JSON.stringify(part.sheet), part.sheet), part.zone, add(wild.recipes, recipeIndex, JSON.stringify(r), r), ovr];
+    const sheet = row ? withBandsOf(part.sheet, wild.sheets[row[0]]) : part.sheet;
+    wild.species[slug] = [add(wild.sheets, sheetIndex, JSON.stringify(sheet), sheet), ...(row?.slice(1) ?? []), part.zone, add(wild.recipes, recipeIndex, JSON.stringify(r), r), ovr];
     added.push(slug);
 }
 // The species map in A-Z order, as the full bake writes it.
@@ -75,7 +106,8 @@ wild.species = Object.fromEntries(Object.keys(wild.species).sort().map((k) => [k
 
 const after: Record<string, string> = {};
 for (const slug of Object.keys(wild.species)) after[slug] = digest(resolved(wild, slug));
-const changed = Object.keys(before).filter((s) => before[s] !== after[s]);
+// (A corrected species' sheet is its new zone's; its old zone, recipe and overrides must be what they were.)
+const changed = Object.keys(before).filter((s) => (secondZone && parts[s] ? homesBefore[s] !== digest((resolved(wild, s) as unknown[]).slice(1)) : before[s] !== after[s]));
 if (changed.length) throw new Error(`base species changed: ${changed.slice(0, 10).join(", ")}`);
 for (const [k, n] of Object.entries(counts)) {
     const arr = (wild as unknown as Record<string, unknown[]>)[k];

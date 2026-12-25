@@ -25,16 +25,31 @@ const species = Array.from({length: 130}, (_, index) => {
     const tail = String(999 - number);
     return {id: `profile-${number}`, number, name: `Testling ${tail}`, key: `testling_${tail}`, slug: `testling-${tail}`};
 });
+/** In the catalog since the last snapshot refresh: it has no page yet. */
+const newcomer = {id: "profile-131", number: 131, name: "Newcomer", key: "newcomer_without_a_page", slug: "newcomer-without-a-page"};
+const catalog = [...species, newcomer];
+/** The third one was renamed since its page was built. */
+const OLD_PAGE = "testling-before-its-new-name";
+
+// The real page lookup, which would know none of these made-up animals, told that they have pages.
+const pages = require("@/lib/published-animal-page") as typeof import("@/lib/published-animal-page");
+stub("@/lib/published-animal-page", {
+    ...pages,
+    animalsWithPages: (animals: Parameters<typeof pages.animalsWithPages>[0]) => pages.animalsWithPages(animals, (animal) => (
+        animal.slug === species[2].slug ? OLD_PAGE : animal.slug.startsWith("testling-") ? animal.slug : pages.publishedAnimalPageSlug(animal)
+    ))
+});
+
 let failing: RegExp | null = null;
 let withPhotos = true;
 let requests: string[] = [];
 
 const rowsFor: Record<string, () => unknown[]> = {
-    species_profiles: () => species.map((one) => ({
+    species_profiles: () => catalog.map((one) => ({
         id: one.id, animaldex_number: one.number, catalog_status: "verified", canonical_game_stats: null,
         size_scale_score: null, generation_status: null, generation_metadata: null
     })),
-    species_catalog_v1: () => species.map((one) => ({
+    species_catalog_v1: () => catalog.map((one) => ({
         species_profile_id: one.id, animaldex_number: one.number, display_name: one.name, animal_name: one.name,
         normalized_identity_key: one.key, scientific_name: `Testus n${one.number}`, identity_kind: "species",
         landing_page_slug: one.slug, catalog_status: "verified", created_at: "2026-01-01", updated_at: "2026-01-01"
@@ -70,7 +85,7 @@ const load = async () => ({
 });
 
 type ApiAnswer = {
-    entries: Array<{slug: string; name: string; artworkUrl?: string; databaseSource?: {animalDexNumber: number}}>;
+    entries: Array<{slug: string; name: string; artworkUrl?: string; pageSlug?: string; databaseSource?: {animalDexNumber: number}}>;
     speciesImages: Record<string, string>;
     publicCaptureSpecies: Record<string, boolean>;
     currentPage: number;
@@ -113,7 +128,7 @@ test("the page's list is the API's first page: same order, same count, same pict
     }
 });
 
-test("the order is by number, not by name, and the count is the whole catalog's", async () => {
+test("the order is by number, not by name, and the count is every animal with a page", async () => {
     const {getFirstSpeciesDirectoryList, getUnifiedSpeciesEntries} = await load();
     const {getSpeciesDirectoryPage, speciesEntries} = await import("@/data/species");
     const page = await getFirstSpeciesDirectoryList();
@@ -121,12 +136,25 @@ test("the order is by number, not by name, and the count is the whole catalog's"
 
     assert.deepEqual(page.entries.map((entry) => entry.databaseSource?.animalDexNumber), species.slice(0, 50).map((one) => one.number));
     assert.equal(page.entries[0].slug, species[0].slug);
-    assert.equal(page.total, getSpeciesDirectoryPage({entries: await getUnifiedSpeciesEntries()}).total);
+    // The whole catalog but the newcomer.
+    assert.equal(page.total, getSpeciesDirectoryPage({entries: await getUnifiedSpeciesEntries()}).total - 1);
     assert.ok(page.total > getSpeciesDirectoryPage({entries: speciesEntries}).total, "more than the site's own small catalog");
 
     // The second page goes on where the first stopped.
     const second = await askApi("page=2");
     assert.equal(second.entries[0].databaseSource?.animalDexNumber, 51);
+});
+
+test("an animal without a page yet stays out, and a renamed one opens its page", async () => {
+    const {getFirstSpeciesDirectoryList, getUnifiedSpeciesEntries} = await load();
+    assert.ok((await getUnifiedSpeciesEntries()).some((entry) => entry.slug === newcomer.slug), "it is in the live catalog");
+    assert.equal((await askApi("q=newcomer")).total, 0);
+
+    const page = await getFirstSpeciesDirectoryList();
+    const api = await askApi("page=1");
+    for (const list of [page?.entries ?? [], api.entries]) {
+        assert.deepEqual(list.filter((entry) => entry.pageSlug).map((entry) => [entry.slug, entry.pageSlug]), [[species[2].slug, OLD_PAGE]]);
+    }
 });
 
 test("one shared answer: the list is read once, however often the page is built", async () => {
@@ -173,7 +201,7 @@ test("photos that cannot be read never replace a good list", async () => {
 test("the page carries only what the tiles use", async () => {
     const {getFirstSpeciesDirectoryList} = await load();
     const page = await getFirstSpeciesDirectoryList();
-    const allowed = new Set(["slug", "name", "analysis", "databaseSource", "artworkUrl"]);
+    const allowed = new Set(["slug", "name", "analysis", "databaseSource", "artworkUrl", "pageSlug"]);
     for (const entry of page?.entries ?? []) {
         assert.deepEqual(Object.keys(entry).filter((key) => !allowed.has(key)), []);
         assert.deepEqual(Object.keys(entry.analysis), ["scientificName"]);
