@@ -15,7 +15,7 @@ import {chatCaptureIdFor, companionsReadWithin, useCompanionCards, useCompanions
 import {useOpenStepUpdates} from "@/components/companions/use-steps";
 import {askThreadKey} from "@/lib/ask-animaldex/thread";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {companionSettingOf, type CompanionCard} from "@/lib/companion-cards";
+import {companionSettingOf, type CompanionCard, type CompanionSetting} from "@/lib/companion-cards";
 import {rosterLastAt, rosterLine, sortCompanionRoster, type RosterLocalLast} from "@/lib/companion-roster";
 import {animalMessagePreviewText, buildCompanionRows, type CompanionTabRow} from "@/lib/companion-rows";
 import type {AnimalStep} from "@/lib/your-step";
@@ -31,8 +31,8 @@ export type CompanionRosterEntry = {
     row: CompanionTabRow;
     line: ReturnType<typeof rosterLine>;
     time: number | null;
-    /** The Wild or Zoo chip after its name in the side menu's Recents (owner 2026-12-21); null: none. */
-    setting?: "wild" | "zoo" | null;
+    /** The Wild, Zoo, Pet or Farm chip after its name in the side menu's Recents (owner 2026-12-21, 2026-12-25); null: none. */
+    setting?: CompanionSetting | null;
 };
 
 /** The newest message on the animal's chat in this browser, yours or its. */
