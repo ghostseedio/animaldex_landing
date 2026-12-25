@@ -5428,6 +5428,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         ) : null}
                         <button
                             type="button"
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={onRetry}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                         >
@@ -5782,6 +5783,7 @@ const MessageBlock = memo(function MessageBlock({
                     ) : null}
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                     >
@@ -6114,6 +6116,7 @@ function AskMemoryPanel({
                     <p className="text-sm text-ink-300">{labels.memoryFailed}</p>
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 hover:text-primary-100"
                     >
