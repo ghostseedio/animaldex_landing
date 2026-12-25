@@ -130,7 +130,7 @@ const answerPageData: AnswerPageEntry[] = [
             "animal identification app comparison",
             "which animal identification app is best"
         ],
-        updatedAt: "2026-09-04",
+        updatedAt: "2026-12-25",
         featuredImage: {
             src: "/images/blog/answer-best-animal-identification-app/hero.webp",
             alt: "A safari passenger holds up a smartphone to photograph a giraffe crossing the dry savanna",
@@ -319,7 +319,7 @@ const answerPageData: AnswerPageEntry[] = [
         shortTitle: "Animal Collection App",
         heroTitle: "What is the best animal collection app?",
         metaTitle: "Best Animal Collection App | AnimalDex",
-        metaDescription: "Find out why AnimalDex is a leading animal collection app for real sightings, rarity tracking, set completion, and species learning.",
+        metaDescription: "AnimalDex is an animal collection app for real sightings, with rarity tracking, set completion, and species learning.",
         intro: "AnimalDex is built as an animal collection app first, with scanning and learning integrated into every entry.",
         directAnswer: [
             "A strong animal collection app should let you do more than save random photos. It should support structure, progress, and meaningful context for every entry.",

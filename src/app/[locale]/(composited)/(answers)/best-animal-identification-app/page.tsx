@@ -33,7 +33,7 @@ function quickPicksFrom(words: Record<string, string>) {
     return quickPickAccents.map(({app, accent}, index) => ({label: words[`bestPick${index + 1}Label`], app, note: words[`bestPick${index + 1}Note`], accent}));
 }
 
-/** The six reviewed apps: names stay, the verdict and every line come from the words (`bestReview<App>...`). */
+/** The six apps: names stay, the verdict and every line come from the words (`bestReview<App>...`). */
 const reviewApps = [
     {id: "animaldex", name: "AnimalDex", key: "bestReviewAnimaldex", strengths: 6, weaknesses: 4},
     {id: "inaturalist", name: "iNaturalist", key: "bestReviewInaturalist", strengths: 5, weaknesses: 4},
@@ -173,11 +173,11 @@ export default async function BestAnimalIdentificationAppPage({params}: {params:
             "@type": "Article",
             headline: words.bestSchemaHeadline,
             description: words.bestSchemaDescription,
-            dateModified: "2026-08-12",
+            dateModified: "2026-12-25",
             inLanguage: params.locale,
             url: pageUrl,
             ...(visibleFeaturedImage ? {image: getAbsoluteAssetUrl(visibleFeaturedImage.src)} : {}),
-            author: {"@type": "Organization", name: "AnimalDex Editorial"},
+            author: {"@type": "Organization", name: "AnimalDex"},
             publisher: {"@type": "Organization", name: "AnimalDex"}
         },
         {
@@ -208,7 +208,7 @@ export default async function BestAnimalIdentificationAppPage({params}: {params:
 
             {managedComparison?.html ? <div dangerouslySetInnerHTML={{__html: staticManagedHtml(managedComparison.html)}} /> : <section className="space-y-7"><div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[0.2em] text-primary-200">{words.bestCompareEyebrow}</p><h2 className="mt-2 font-display text-4xl font-bold text-white md:text-6xl">{words.bestCompareTitle}</h2><p className="mt-4 text-lg leading-8 text-ink-200">{words.bestCompareLead}</p></div><AppComparisonTable words={answersSubset(words, ANSWERS_COMPARISON_PREFIXES)} /><p className="max-w-4xl text-sm leading-6 text-ink-400">{words.bestCompareNote}</p></section>}
 
-            {managedReviews?.html ? <div dangerouslySetInnerHTML={{__html: staticManagedHtml(managedReviews.html)}} /> : <section className="space-y-8"><div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">{words.bestReviewsEyebrow}</p><h2 className="mt-2 font-display text-4xl font-bold text-white md:text-6xl">{words.bestReviewsTitle}</h2></div><div className="grid gap-x-6 gap-y-8 md:grid-cols-2">{appReviews.map((app, index) => <article id={app.id} key={app.name} className="scroll-mt-24 border-t border-line-300 pt-6"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-400">0{index + 1}</p><h3 className="mt-1 font-display text-3xl font-bold text-white md:text-4xl">{app.name}</h3><p className="mt-2 font-semibold text-primary-200">{app.verdict}</p></div><span className="rounded-full border border-line-300 px-3 py-1 text-xs text-ink-300">{words.bestReviewed}</span></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><div><h4 className="text-xs font-black uppercase tracking-[0.14em] text-emerald-300">{words.bestBestIf}</h4><p className="mt-2 text-sm leading-6 text-ink-200">{app.best}</p></div><div><h4 className="text-xs font-black uppercase tracking-[0.14em] text-rose-300">{words.bestNotIdealIf}</h4><p className="mt-2 text-sm leading-6 text-ink-200">{app.notIdeal}</p></div></div><div className="mt-6 grid gap-5 border-t border-line-300/70 pt-5 sm:grid-cols-2"><div><h4 className="font-bold text-white">{words.bestStrengths}</h4><ul className="mt-2 space-y-2 text-sm leading-6 text-ink-200">{app.strengths.map((item) => <li key={item} className="flex gap-2"><span className="text-emerald-300">+</span>{item}</li>)}</ul></div><div><h4 className="font-bold text-white">{words.bestWeaknesses}</h4><ul className="mt-2 space-y-2 text-sm leading-6 text-ink-200">{app.weaknesses.map((item) => <li key={item} className="flex gap-2"><span className="text-rose-300">−</span>{item}</li>)}</ul></div></div></article>)}</div></section>}
+            {managedReviews?.html ? <div dangerouslySetInnerHTML={{__html: staticManagedHtml(managedReviews.html)}} /> : <section className="space-y-8"><div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">{words.bestReviewsEyebrow}</p><h2 className="mt-2 font-display text-4xl font-bold text-white md:text-6xl">{words.bestReviewsTitle}</h2></div><div className="grid gap-x-6 gap-y-8 md:grid-cols-2">{appReviews.map((app, index) => <article id={app.id} key={app.name} className="scroll-mt-24 border-t border-line-300 pt-6"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-400">0{index + 1}</p><h3 className="mt-1 font-display text-3xl font-bold text-white md:text-4xl">{app.name}</h3><p className="mt-2 font-semibold text-primary-200">{app.verdict}</p></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><div><h4 className="text-xs font-black uppercase tracking-[0.14em] text-emerald-300">{words.bestBestIf}</h4><p className="mt-2 text-sm leading-6 text-ink-200">{app.best}</p></div><div><h4 className="text-xs font-black uppercase tracking-[0.14em] text-rose-300">{words.bestNotIdealIf}</h4><p className="mt-2 text-sm leading-6 text-ink-200">{app.notIdeal}</p></div></div><div className="mt-6 grid gap-5 border-t border-line-300/70 pt-5 sm:grid-cols-2"><div><h4 className="font-bold text-white">{words.bestStrengths}</h4><ul className="mt-2 space-y-2 text-sm leading-6 text-ink-200">{app.strengths.map((item) => <li key={item} className="flex gap-2"><span className="text-emerald-300">+</span>{item}</li>)}</ul></div><div><h4 className="font-bold text-white">{words.bestWeaknesses}</h4><ul className="mt-2 space-y-2 text-sm leading-6 text-ink-200">{app.weaknesses.map((item) => <li key={item} className="flex gap-2"><span className="text-rose-300">−</span>{item}</li>)}</ul></div></div></article>)}</div></section>}
 
             {managedChooser?.html ? <div dangerouslySetInnerHTML={{__html: staticManagedHtml(managedChooser.html)}} /> : <AppChooser words={answersSubset(words, ANSWERS_CHOOSER_PREFIXES)} />}
 
