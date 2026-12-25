@@ -1,10 +1,10 @@
 import "server-only";
 
 import {NextRequest, NextResponse} from "next/server";
-import {captureFileAccess, captureFileCredit} from "@/lib/capture-file-access";
+import {captureFileAccess, captureFileCredit, strangerMayOpenCaptureFile} from "@/lib/capture-file-access";
 import {mayShareCaptureResponse} from "@/lib/capture-file-rules";
 import {getBrandedCapturePhoto} from "@/lib/capture-photo-branding";
-import {CAPTURE_PHOTO_ROBOTS} from "@/lib/capture-photo-credit";
+import {CAPTURE_PHOTO_ROBOTS, isSmallPhotoCopy} from "@/lib/capture-photo-credit";
 import {requestHasSession} from "@/lib/capture-photo-viewer";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 
@@ -43,12 +43,29 @@ export async function respondWithCapturePhoto(
         return redirect;
     }
 
-    const bytes = await getBrandedCapturePhoto(bucket, path, () => captureFileCredit(bucket, path));
+    const bytes = await creditedCopy(bucket, path);
     if (!bytes) return fallback();
 
     // A request with a session may be answered differently per person (an owner gets a redirect), so it is never
     // stored for others; a request without one, for a public photo, gets the same branded copy as everyone else and may be.
     return brandedPhotoResponse(bytes, {name: captureId, shared: mayShareCaptureResponse(access, requestHasSession(request))});
+}
+
+function creditedCopy(bucket: string, path: string) {
+    return getBrandedCapturePhoto(bucket, path, () => captureFileCredit(bucket, path), {named: true, smallCopy: isSmallPhotoCopy(path)});
+}
+
+/**
+ * The pictures a page is about to show, made while the rest of the page is still being read: the browser's own request
+ * then finds the answer about the file and the finished copy. Only a file everyone may see is opened, and nothing is
+ * handed out here. Nobody waits for it, and a failure is the request's to find.
+ */
+export function prepareCapturePhotos(files: Array<{bucket: string; path: string}>) {
+    for (const {bucket, path} of files) {
+        void strangerMayOpenCaptureFile(bucket, path)
+            .then((may) => (may ? creditedCopy(bucket, path) : null))
+            .catch(() => null);
+    }
 }
 
 /** The branded JPEG as a response: named for download, not for indexing or training, shared-cacheable only when asked. */

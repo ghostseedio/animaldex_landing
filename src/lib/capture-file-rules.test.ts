@@ -168,12 +168,12 @@ const OPENS_FILES: Record<string, string> = {
     "app/api/capture-media/[captureId]/route.ts": "captureFileAccess",
     "app/api/species-images/[slug]/route.ts": "captureFileAccess",
     "app/api/trial-evidence/[postId]/route.ts": "the public post names the file",
+    "data/capture-videos.ts": "capture_video_public_v1 or capture_video_v1 returned the row",
     "data/direct-messages.ts": "messages read as the reader",
     "lib/capture-identity-review-server.ts": "operators only",
     "lib/capture-photo-branding.ts": "its callers have asked",
     "lib/capture-photo-response.ts": "captureFileAccess",
-    "lib/capture-storage-image.ts": "the function itself",
-    "lib/home-feature-capture-images.ts": "rows of the public feed"
+    "lib/capture-storage-image.ts": "the function itself"
 };
 
 test("a new place that opens stored files must be added here, with the check it relies on", () => {
@@ -182,7 +182,7 @@ test("a new place that opens stored files must be added here, with the check it 
         for (const name of readdirSync(join(src, dir))) {
             const file = dir ? `${dir}/${name}` : name;
             if (statSync(join(src, file)).isDirectory()) walk(file);
-            else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && /\bcreateSignedStorageUrl\b/.test(read(file))) found.push(file);
+            else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && /\b(?:createSignedStorageUrl|fetchStoredFile)\b/.test(read(file))) found.push(file);
         }
     };
     walk("");

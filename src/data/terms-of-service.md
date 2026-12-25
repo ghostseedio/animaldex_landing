@@ -1,5 +1,5 @@
 ## AnimalDex Terms of Use
-#### Effective November 17, 2026
+#### Effective December 26, 2026
 
 These Terms of Use ("Terms") govern access to AnimalDex ("AnimalDex," "we," "our," or "the app"), operated by GHOSTSEED LTD. By creating an account, using the app, uploading content, buying credits, subscribing to AnimalDex Pro, or using community features, you accept these Terms. If you do not accept them, do not use AnimalDex.
 
@@ -34,7 +34,7 @@ By submitting content, you give AnimalDex permission to host, store, process, an
 When your capture brings an animal aboard the shared Ark, your username (linked to your profile), display name and avatar, and, if the capture is public, its photo, are shown on that animal by default, as described in the Privacy Policy, even if your profile is private. You can turn this off in Settings ("Show my name on my Ark animals"). Steps that work with an animal keep your animals of that kind thriving on the Ark. When you confirm "I'm 18 or over" to share a story, you confirm that this is true; AnimalDex may hide stories, or restrict features, where a confirmation appears to be false. A story you choose to share on the Ark is public: only share what you are comfortable with everyone reading, and do not include other people's private information.
 
 ## Photos of People
-Captures can show people. AnimalDex identifies a person in a capture the same way it identifies an animal (as a Human, *Homo sapiens*), and a capture that shows a person is treated like any other capture: it gets a card, a grade and stats, it can be public, it can appear in Explore and on your profile, and it can be shared, gifted, traded, used in challenges and other community features, and talked to like any other animal.
+Captures can show people. AnimalDex identifies a person in a capture the same way it identifies an animal (as a Human, *Homo sapiens*), and a capture identified as Human gets a card, a grade and stats, and you can talk to it like any other animal. Other people can't see its photo unless you send it to them or give them the card. It doesn't appear on Discover, on your profile or on the Ark. A capture of an animal that also shows a person, for example someone holding a fish, is treated like any other capture and can be public.
 
 By capturing or uploading a photo or video that shows a person, you confirm that you have that person's permission, or otherwise have the right, to capture it and share it publicly on AnimalDex, and that sharing it does not break any law or anyone else's rights. If the person is under 18, you confirm that you are their parent or guardian or have their parent's or guardian's permission. Do not capture people in private places (such as bathrooms or changing rooms), people who have asked not to be photographed, or anyone in a way that harasses, sexualises, exposes or endangers them.
 

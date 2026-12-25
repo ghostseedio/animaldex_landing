@@ -1,6 +1,7 @@
 import "server-only";
 import {publicFileIsThere, arkMomentSitemapEntry, captureVideoRowFromRpc, captureVideoSource, videoIdOf, type ArkMomentClipRow, type CaptureVideoRow, type SitemapVideoEntry} from "@/lib/capture-video-page";
 import {ARK_MOMENT_ENGLISH} from "@/lib/ark-moments";
+import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {createSupabasePublicClient, createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 import {getDiscoverPostById} from "@/data/discover-timeline";
 
@@ -53,16 +54,11 @@ export async function playableVideo(row: CaptureVideoRow): Promise<PlayableVideo
     const source = captureVideoSource(row);
     if (!source) return null;
     if (source.mode === "public") return {videoUrl: source.url, posterUrl: source.posterUrl, isPublicUrl: true};
-    const service = createSupabaseServiceClient();
-    if (!service) return null;
-    const signed = await service.storage.from(source.bucket).createSignedUrl(source.path, SIGNED_SECONDS);
-    if (signed.error || !signed.data?.signedUrl) return null;
-    let posterUrl: string | null = null;
-    if (source.posterBucket && source.posterPath) {
-        const poster = await service.storage.from(source.posterBucket).createSignedUrl(source.posterPath, SIGNED_SECONDS);
-        posterUrl = poster.error ? null : (poster.data?.signedUrl ?? null);
-    }
-    return {videoUrl: signed.data.signedUrl, posterUrl, isPublicUrl: false};
+    const [videoUrl, posterUrl] = await Promise.all([
+        createSignedStorageUrl(source.bucket, source.path, SIGNED_SECONDS),
+        source.posterBucket && source.posterPath ? createSignedStorageUrl(source.posterBucket, source.posterPath, SIGNED_SECONDS) : null
+    ]);
+    return videoUrl ? {videoUrl, posterUrl, isPublicUrl: false} : null;
 }
 
 export type PublicVideoPageData = {row: CaptureVideoRow; playable: PlayableVideo | null};
@@ -72,21 +68,25 @@ const pageData = new Map<string, {expiresAt: number; value: Promise<PublicVideoP
 
 /**
  * A public video and its playable URLs, for a public page and its metadata, which both ask in one render: read once
- * (a few seconds' memo, public data only; a failed read is not remembered).
+ * (a few seconds' memo, public data only; a failed read is not remembered). `publicFileOnly`: a page that is itself kept
+ * and shared never gets a link to a private file; such a video is then not playable there.
  */
-export function getPublicVideoPageData(rawId: string): Promise<PublicVideoPageData | null> {
+export function getPublicVideoPageData(rawId: string, {publicFileOnly = false} = {}): Promise<PublicVideoPageData | null> {
     const id = videoIdOf(rawId);
     if (!id) return Promise.resolve(null);
     const now = Date.now();
-    const hit = pageData.get(id);
+    const key = publicFileOnly ? `${id}|public` : id;
+    const hit = pageData.get(key);
     if (hit && hit.expiresAt > now) return hit.value;
     const value = (async () => {
         const row = await getPublicCaptureVideo(id);
-        return row ? {row, playable: await playableVideo(row)} : null;
+        if (!row) return null;
+        const playable = publicFileOnly && captureVideoSource(row)?.mode !== "public" ? null : await playableVideo(row);
+        return {row, playable};
     })();
-    pageData.set(id, {expiresAt: now + PAGE_DATA_TTL_MS, value});
-    value.catch(() => pageData.delete(id));
-    if (pageData.size > 64) pageData.forEach((entry, key) => entry.expiresAt <= now && pageData.delete(key));
+    pageData.set(key, {expiresAt: now + PAGE_DATA_TTL_MS, value});
+    value.catch(() => pageData.delete(key));
+    if (pageData.size > 64) pageData.forEach((entry, old) => entry.expiresAt <= now && pageData.delete(old));
     return value;
 }
 

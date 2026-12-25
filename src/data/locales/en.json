@@ -5291,7 +5291,7 @@
       "ruleReport": "Report objectionable content when you see it.",
       "ruleBlock": "Block abusive users to remove their content from your feed immediately.",
       "ruleRemoval": "AnimalDex may remove content and eject users who violate these rules.",
-      "rulePeople": "Captures can show people. A person is identified as Human, like any animal, and the card can be public like any other capture.",
+      "rulePeople": "Captures can show people. If a photo is identified as Human, other people can't see it unless you send it to them or give them the card. A photo of an animal that also shows a person can be public.",
       "rulePermission": "Only capture or upload a person if you have their permission or the right to share the photo.",
       "ruleRemovalRequest": "Anyone pictured can ask for a capture to be removed: tap Report on it, or email support@animaldex.app.",
       "legalPrefix": "These rules are part of AnimalDex's",

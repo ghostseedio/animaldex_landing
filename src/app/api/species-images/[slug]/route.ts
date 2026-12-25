@@ -5,24 +5,16 @@ import {
 } from "@/data/species-images";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {captureFileAccess} from "@/lib/capture-file-access";
-import {mayShareCaptureResponse} from "@/lib/capture-file-rules";
 import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
-import {requestHasSession} from "@/lib/capture-photo-viewer";
 import {SIGNED_URL_LIFETIME_SECONDS, createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {getSiteUrl} from "@/lib/site";
 
-/**
- * A cached redirect must expire well before the signed URL it points at, or the
- * CDN keeps handing out a signature storage has already rejected — which renders
- * as a permanently black tile. One tenth of the signature lifetime leaves ample
- * headroom for a response served at the very end of its own TTL.
- */
-const SIGNED_REDIRECT_CACHE_SECONDS = Math.floor(SIGNED_URL_LIFETIME_SECONDS / 10);
-const SIGNED_IMAGE_CACHE = `public, s-maxage=${SIGNED_REDIRECT_CACHE_SECONDS}, stale-while-revalidate=${SIGNED_REDIRECT_CACHE_SECONDS}`;
 /** Redirects to a static asset carry no signature, so they can be cached hard. */
 const STATIC_IMAGE_CACHE = "public, s-maxage=86400, stale-while-revalidate=604800";
 
-function redirectPublic(url: URL | string, cacheControl = STATIC_IMAGE_CACHE) {
+/** Only for our own static pictures. A link to a stored photo goes through `redirectPrivate`. */
+function redirectPublic(url: URL) {
+    const cacheControl = STATIC_IMAGE_CACHE;
     const response = NextResponse.redirect(url, 307);
     response.headers.set("Cache-Control", cacheControl);
     response.headers.set("CDN-Cache-Control", cacheControl.replace("s-maxage=", "max-age="));
@@ -75,9 +67,7 @@ export async function GET(request: NextRequest, {params}: {params: {slug: string
             return redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()));
         }
 
-        return mayShareCaptureResponse(access, requestHasSession(request))
-            ? redirectPublic(signedUrl, SIGNED_IMAGE_CACHE)
-            : redirectPrivate(signedUrl);
+        return redirectPrivate(signedUrl);
     } catch {
         return redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()));
     }

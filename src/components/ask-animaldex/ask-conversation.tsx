@@ -2048,6 +2048,26 @@ function AskConversation({
     const fieldPlaceholder = debateEdit
         ? debateEdit.placeholder ?? words.debateWeb.problemPlaceholder
         : reporting ? fillWords(labels.companions.journey.report.placeholder, {name: speakerName}) : visitorPlaceholder ?? placeholder;
+    // The field is at least as tall as its example sentence: on a phone that can take two lines, and one row would cut it.
+    // It stays so while they type, so the bar does not move under the first letters.
+    useLayoutEffect(() => {
+        const node = composerRef.current;
+        if (!node) return;
+        const fit = () => {
+            node.style.minHeight = `${placeholderHeight(node)}px`;
+            if (!node.value) node.style.height = "";
+        };
+        fit();
+        // The buttons beside it come and go, and a phone is turned: only the width decides the lines.
+        let width = node.clientWidth;
+        const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+            if (node.clientWidth === width) return;
+            width = node.clientWidth;
+            fit();
+        });
+        observer?.observe(node);
+        return () => observer?.disconnect();
+    }, [fieldPlaceholder, stacked]);
     const sendReady = debateEdit
         ? composer.trim().length >= debateEdit.min
         : reporting ? !reporting.sending && stepReportReady(composer) : composer.trim().length > 0;
@@ -4960,6 +4980,20 @@ function AskConversation({
             </div>
         </>
     );
+}
+
+/** How tall the message bar must be to show its whole example sentence, measured on a twin that has it as text (Safari leaves a placeholder out of `scrollHeight`). */
+function placeholderHeight(field: HTMLTextAreaElement): number {
+    const twin = field.cloneNode() as HTMLTextAreaElement;
+    twin.removeAttribute("id");
+    twin.setAttribute("aria-hidden", "true");
+    twin.tabIndex = -1;
+    twin.value = field.placeholder;
+    twin.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;min-height:0;flex:none;width:${field.offsetWidth}px`;
+    field.parentElement?.appendChild(twin);
+    const height = twin.scrollHeight;
+    twin.remove();
+    return Math.min(height, 132);
 }
 
 /**

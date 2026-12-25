@@ -17,7 +17,6 @@ export type StoryMediaItem = {
     kind: StoryMediaKind;
     media_type: "video" | "image";
     stable_url: string;
-    signed_url: string | null;
     duration_seconds: number | null;
     loop: boolean;
     capture_id: string | null;

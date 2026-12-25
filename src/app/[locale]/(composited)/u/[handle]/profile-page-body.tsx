@@ -1,3 +1,8 @@
+import {smallPictureOf} from "@/data/profile-grid-pictures";
+import {prepareCapturePhotos} from "@/lib/capture-photo-response";
+import {personOpensPage} from "@/lib/person-opens-page";
+import {buildProfileGridItems, PROFILE_FIRST_PICTURES} from "@/lib/profile-capture-grid";
+import {headers} from "next/headers";
 import {notFound, permanentRedirect} from "next/navigation";
 import ProfileContent from "@/app/[locale]/(composited)/u/[handle]/profile-content";
 import ShareProfileButton from "@/app/[locale]/(composited)/u/[handle]/share-profile-button";
@@ -117,6 +122,15 @@ export async function ProfilePageBody({
     }
 
     const viewer = await getProfileViewerState(profile.userId);
+    if (!viewer.isOwner && personOpensPage(headers())) {
+        // The pictures of the first screen, begun now: the rest of this page takes a few reads more. Only for a person
+        // opening the page; for anyone else a picture is made when it is asked for.
+        prepareCapturePhotos(
+            buildProfileGridItems(profile.recentCaptures, profile.captureGridSort, profile.captureGridCaptureIds)
+                .slice(0, PROFILE_FIRST_PICTURES)
+                .flatMap((item) => smallPictureOf(item.representative.imageSrc) ?? [])
+        );
+    }
     const localePrefix = `/${locale}`;
     const t = await getScopedTranslator(locale, "profile");
     const messages = await loadLocaleMessages(locale);

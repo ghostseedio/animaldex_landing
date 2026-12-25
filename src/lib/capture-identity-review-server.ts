@@ -2,7 +2,7 @@ import "server-only";
 
 import {anthropicApiKey, anthropicClient} from "@/lib/anthropic-keys";
 import {findReviewCandidates, type CaptureForReview} from "@/lib/capture-identity-review";
-import {createSignedStorageUrl} from "@/lib/capture-storage-image";
+import {fetchStoredFile} from "@/lib/capture-storage-image";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 
 /**
@@ -147,10 +147,8 @@ async function loadCaptureImage(captureId: string): Promise<{mediaType: string; 
 
     for (const [bucket, path, resize] of candidates) {
         if (!bucket || !path) continue;
-        const signed = await createSignedStorageUrl(bucket, path, 600, resize ? {width: 768, height: 768, quality: 75, resize: "contain"} : undefined);
-        if (!signed) continue;
-        const response = await fetch(signed, {cache: "no-store"});
-        if (!response.ok) continue;
+        const response = await fetchStoredFile(bucket, path, resize ? {transform: {width: 768, height: 768, quality: 75, resize: "contain"}} : {});
+        if (!response?.ok) continue;
         const buffer = Buffer.from(await response.arrayBuffer());
         const mediaType = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
         return {mediaType: /^image\/(jpeg|png|webp|gif)$/.test(mediaType) ? mediaType : "image/jpeg", data: buffer.toString("base64")};

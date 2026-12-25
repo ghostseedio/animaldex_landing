@@ -1,7 +1,7 @@
 import {NextRequest, NextResponse} from "next/server";
 import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
 import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
-import {createSignedStorageUrl, resolveCaptureImageReference} from "@/lib/capture-storage-image";
+import {fetchStoredFile, resolveCaptureImageReference} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
 import {getSiteUrl} from "@/lib/site";
@@ -32,8 +32,9 @@ function redirectWithBrowserCache(url: URL | string) {
  * raw, unbranded photo, so only an operator session gets it (owner 12-11); every
  * other request, with or without `?proxy=1`, goes through respondWithCapturePhoto.
  */
-async function proxyImage(signedUrl: string) {
-    const upstream = await fetch(signedUrl, {cache: "no-store"});
+async function proxyImage(bucket: string, path: string) {
+    const upstream = await fetchStoredFile(bucket, path);
+    if (!upstream) return null;
 
     if (!upstream.ok || !upstream.body) {
         return NextResponse.json({error: `Storage returned ${upstream.status}`}, {status: 502});
@@ -95,13 +96,8 @@ export async function GET(
         }
 
         if (request.nextUrl.searchParams.get("proxy") === "1" && await isSupportAdminRequestAuthorized(request)) {
-            const signedUrl = await timeDevStep(timer, "storage.sign", () =>
-                createSignedStorageUrl(reference.imageBucket!, reference.imagePath!)
-            );
-            if (!signedUrl) {
-                return redirectWithBrowserCache(buildFallbackUrl(request));
-            }
-            return await proxyImage(signedUrl);
+            return await proxyImage(reference.imageBucket, reference.imagePath)
+                ?? redirectWithBrowserCache(buildFallbackUrl(request));
         }
 
         // The owner gets the original; everyone else the branded copy (owner 12-11).

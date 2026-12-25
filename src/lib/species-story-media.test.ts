@@ -7,7 +7,6 @@ function item(kind: StoryMediaItem["kind"], media_type: StoryMediaItem["media_ty
         kind,
         media_type,
         stable_url: `https://example.test/${kind}-${n}`,
-        signed_url: null,
         duration_seconds: media_type === "video" ? 5 : null,
         loop: kind === "trial_scene",
         capture_id: null,

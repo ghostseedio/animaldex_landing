@@ -4,7 +4,7 @@ import path from "node:path";
 import React from "react";
 import satori from "satori";
 import sharp from "sharp";
-import {brandedPhotoSize, creditFontSize, creditParts} from "@/lib/capture-photo-credit";
+import {brandedPhotoSize, creditFontSize, creditParts, smallCopyCreditScale} from "@/lib/capture-photo-credit";
 
 /**
  * The branded copy of a capture photo (owner 12-11): the photo with a credit
@@ -135,18 +135,50 @@ function loadWatermarkTile() {
     return tilePromise;
 }
 
+type Band = {png: Buffer; height: number};
+/** The last bands drawn for small copies: one profile's pictures carry the same name at two or three widths. */
+const smallBands = new Map<string, Promise<Band>>();
+const MAX_SMALL_BANDS = 60;
+
+/** The credit band of the full photo, shrunk to a small copy's width. */
+function loadSmallBand(width: number, scale: number, username: string | null): Promise<Band> {
+    const fullWidth = Math.round(width * scale);
+    const key = `${width}|${fullWidth}|${username ?? ""}`;
+    const known = smallBands.get(key);
+    if (known) return known;
+    const made = renderCreditBand(fullWidth, username).then(async (band) => {
+        const height = Math.max(1, Math.round(band.height / scale));
+        return {png: await sharp(band.png).resize({width, height, fit: "fill"}).png().toBuffer(), height};
+    });
+    smallBands.set(key, made);
+    made.catch(() => smallBands.delete(key));
+    const oldest = smallBands.keys().next().value as string | undefined;
+    if (smallBands.size > MAX_SMALL_BANDS && oldest !== undefined) smallBands.delete(oldest);
+    return made;
+}
+
+/** The pattern's tile, shrunk as much as the photo was. */
+async function loadSmallTile(scale: number) {
+    const tile = await loadWatermarkTile();
+    const {width = 1} = await sharp(tile).metadata();
+    return sharp(tile).resize({width: Math.max(1, Math.round(width / scale))}).png().toBuffer();
+}
+
 /**
  * `source` (any image format sharp reads) as a JPEG with the credit on it.
  * Orientation is applied and metadata (location, camera) is dropped, which a
- * re-encode does by default.
+ * re-encode does by default. `smallCopy`: the source is a small copy of the photo, so the credit is as much smaller.
  */
-export async function brandCapturePhoto(source: Buffer, username: string | null): Promise<Buffer> {
+export async function brandCapturePhoto(source: Buffer, username: string | null, options: {smallCopy?: boolean} = {}): Promise<Buffer> {
     const meta = await sharp(source, {failOn: "none"}).metadata();
     const rotated = (meta.orientation ?? 1) >= 5;
     const size = brandedPhotoSize(rotated ? meta.height ?? 0 : meta.width ?? 0, rotated ? meta.width ?? 0 : meta.height ?? 0);
     if (!size) throw new Error("Not a readable image");
 
-    const [band, tile] = await Promise.all([renderCreditBand(size.width, username), loadWatermarkTile()]);
+    const scale = options.smallCopy ? smallCopyCreditScale(size.width, size.height) : 1;
+    const [band, tile] = scale > 1
+        ? await Promise.all([loadSmallBand(size.width, scale, username), loadSmallTile(scale)])
+        : await Promise.all([renderCreditBand(size.width, username), loadWatermarkTile()]);
     const layers: sharp.OverlayOptions[] = [{input: tile, tile: true, blend: "over"}];
     // A photo shorter than the band (a thin panorama) gets the credit from the top instead.
     layers.push({input: band.png, left: 0, top: band.height < size.height ? size.height - band.height : 0});
