@@ -49,7 +49,7 @@ import {
     tradeColumns,
     type QueryRow
 } from "@/data/discover-cards";
-import {speciesHrefOrDirectory} from "@/data/discover-public-posts";
+import {getSpeciesHref} from "@/data/discover-public-posts";
 
 export * from "@/data/discover-types";
 export {
@@ -217,8 +217,8 @@ const DISCOVER_FEED_RPC_MAX_LIMIT = 80;
  * page over `discover_feed_v1` that excludes the viewer's `discover_feed_seen` rows, and for a signed-out viewer it returns
  * exactly what the view does. The seed is kept for its signature.
  *
- * Where it fails the view itself is read: a feed that repeats a post is better than no feed. Of a view that does not know
- * the newest columns yet, the older ones.
+ * Where it fails the view itself is read: a feed that repeats a post is better than no feed. Where that fails too, the older
+ * columns alone: there are fewer of them to work out, and every database of ours has them.
  */
 async function fetchNewestFeedRows(supabase: ReaderClient, limit: number, afterCaptureId: string | null): Promise<QueryRow[]> {
     const wanted = Math.max(limit, 24);
@@ -268,7 +268,7 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
         readActivity("discover_animal_trial_timeline", "*", "completed_at"),
         buildAnimalDexNumberIndex(),
         getCatalogBehaviorPrincipleIndex(),
-        speciesHrefOrDirectory()
+        getSpeciesHref()
     ]);
 
     // DISCOVER-INDEXED (as iOS): the poster's Indexed count rides only in `discover_feed_items_v2`. Note the counts it carried (the ranking strip under a post

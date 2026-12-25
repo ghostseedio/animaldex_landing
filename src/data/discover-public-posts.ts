@@ -3,7 +3,7 @@ import "server-only";
 import {getCaptureCardCatalogEnrichment} from "@/data/database-species-pages";
 import {getCatalogLandingPageIndex} from "@/data/catalog-landing-pages";
 import {parseDiscoverPostId, type ParsedDiscoverPostId} from "@/lib/discover-post";
-import {readSupabaseRows, retryRead} from "@/lib/supabase-http";
+import {readSupabaseRows, retryRead, UNKNOWN_COLUMN} from "@/lib/supabase-http";
 import type {DiscoverAnimalTrialItem, DiscoverCaptureItem, DiscoverTimelineItem} from "@/data/discover-types";
 import {
     olderCaptureColumns,
@@ -30,14 +30,14 @@ import {
 /** The id of a post is a uuid, whatever its kind. */
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-/** What Postgres says when it is asked for a column that it does not have. */
-const UNKNOWN_COLUMN = "42703";
+/** Somebody may be waiting: long enough for a short restart of the database, and no longer. */
+const TRIES = 6, PATIENCE_MS = 6_000;
 
 /**
- * Rows as any visitor would get them, asked for again after a hiccup. Without a time of its own (`{}`): a page keeps the
- * answer as long as itself, and the pages behind sign-in, which show the same posts, never get it from there.
+ * Rows as any visitor would get them. Without a time of its own (`{}`) the answer is kept only for a page that is kept, and
+ * for the time that the page names (a post's: a day). The pages behind sign-in and the routes ask the database every time.
  */
-const ask = (view: string, query: Record<string, string>) => retryRead(() => readSupabaseRows<QueryRow>(view, new URLSearchParams(query), {}));
+const ask = (view: string, query: Record<string, string>) => retryRead(() => readSupabaseRows<QueryRow>(view, new URLSearchParams(query), {}), TRIES, PATIENCE_MS);
 
 type PostSource = {
     view: string;
@@ -56,7 +56,7 @@ const POST_SOURCES: Record<ParsedDiscoverPostId["kind"], PostSource> = {
     // (3.2's Debates replaced the battles. The link of an old one still opens it.)
     "challenge": {view: "discover_challenge_history_v2", idColumn: "id", columns: battleColumns, card: mapChallengeRow},
     "trade": {view: "discover_trade_history_v1", idColumn: "id", columns: tradeColumns, card: mapTradeRow},
-    "animal-trial": {view: "discover_animal_trial_timeline_v1", idColumn: "post_id", columns: "*", card: async (row) => mapAnimalTrialRow(row, await buildSpeciesHrefResolver())}
+    "animal-trial": {view: "discover_animal_trial_timeline_v1", idColumn: "post_id", columns: "*", card: async (row) => mapAnimalTrialRow(row, await getSpeciesHref())}
 };
 
 async function captureCard(row: QueryRow): Promise<DiscoverCaptureItem> {
@@ -67,7 +67,8 @@ async function captureCard(row: QueryRow): Promise<DiscoverCaptureItem> {
 
 /**
  * One post, or null when the database has none by that id. Only the database can say so: a read that failed throws, and
- * Next then leaves up the page that it has, where a "not found" would take its place for a day.
+ * Next then leaves up the page that it has. A "not found" would take its place for a day, and for search engines until the
+ * next release: Next keeps the 404 even when the post is back.
  */
 async function readPost(kind: ParsedDiscoverPostId["kind"], id: string): Promise<DiscoverTimelineItem | null> {
     if (!UUID_PATTERN.test(id)) return null;
@@ -84,6 +85,8 @@ export async function getDiscoverCaptureById(captureId: string): Promise<Discove
 }
 
 const POST_KEPT_MS = 15_000;
+/** Next makes its error page from the same post once more, and a browser may ask once more after it: they need not wait again. */
+const FAILURE_KEPT_MS = 2_000;
 const keptPosts = new Map<string, {expiresAt: number; value: Promise<DiscoverTimelineItem | null>}>();
 
 /** The post at a shared address. A page and its metadata ask within one render: they share one read. */
@@ -92,34 +95,37 @@ export async function getDiscoverPostById(rawPostId: string): Promise<DiscoverTi
     if (!parsed) return null;
 
     const now = Date.now();
-    const existing = keptPosts.get(parsed.postId);
-    if (existing && existing.expiresAt > now) return existing.value;
+    const kept = keptPosts.get(parsed.postId);
+    if (kept && kept.expiresAt > now) return kept.value;
 
-    const value = readPost(parsed.kind, parsed.entityId);
-    keptPosts.set(parsed.postId, {expiresAt: now + POST_KEPT_MS, value});
-    // (What failed is asked for again by the next visitor. By then somebody else's read may stand here: that one stays.)
-    value.catch(() => {
-        if (keptPosts.get(parsed.postId)?.value === value) keptPosts.delete(parsed.postId);
+    const post = {expiresAt: now + POST_KEPT_MS, value: readPost(parsed.kind, parsed.entityId)};
+    keptPosts.set(parsed.postId, post);
+    post.value.catch(() => {
+        post.expiresAt = Date.now() + FAILURE_KEPT_MS;
     });
     if (keptPosts.size > 64) {
         keptPosts.forEach((entry, key) => {
             if (entry.expiresAt <= now) keptPosts.delete(key);
         });
     }
-    return value;
+    return post.value;
 }
 
-/** Species pages are keyed by slug; the Trial view carries only the profile id. Throws when the catalogue cannot be read. */
-async function buildSpeciesHrefResolver(): Promise<SpeciesHrefResolver> {
-    const index = await getCatalogLandingPageIndex();
-    return (speciesProfileId) => {
-        const status = index.resolve({species_profile_id: speciesProfileId});
-        return status.hasPage && status.path ? status.path : "/animals";
-    };
+/**
+ * From an animal's profile id, which is all that a Trial knows of it, to its page. While the catalogue cannot be read, to
+ * the directory: better than no Trial, and its page is made again within the hour.
+ */
+export async function getSpeciesHref(): Promise<SpeciesHrefResolver> {
+    try {
+        const index = await getCatalogLandingPageIndex();
+        return (speciesProfileId) => {
+            const status = index.resolve({species_profile_id: speciesProfileId});
+            return status.hasPage && status.path ? status.path : "/animals";
+        };
+    } catch {
+        return () => "/animals";
+    }
 }
-
-/** For a list, which nobody keeps: without the catalogue each Trial leads to the directory. */
-export const speciesHrefOrDirectory = () => buildSpeciesHrefResolver().catch((): SpeciesHrefResolver => () => "/animals");
 
 /**
  * Other public Trial posts for the same index, newest first. The card pins the
@@ -145,7 +151,7 @@ export async function getDiscoverAnimalTrialCohort(
             offset: String(Math.max(0, Math.floor(offset))),
             limit: String(Math.max(1, Math.min(40, Math.floor(limit))))
         }),
-        speciesHrefOrDirectory()
+        getSpeciesHref()
     ]);
     return read.ok ? read.value.map((row) => mapAnimalTrialRow(row, speciesHref)) : [];
 }

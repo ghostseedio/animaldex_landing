@@ -125,14 +125,19 @@ export function readSupabaseRows<T>(table: string, query: URLSearchParams, init:
     return readPublic<T[]>(table, `${table}?${query}`, init);
 }
 
+/** What the database says when it is asked for a column that it does not have. Asking again does not help. */
+export const UNKNOWN_COLUMN = "42703";
+
 /**
- * Asks again when a read failed, up to `tries` times and a little further apart: for whatever is kept, so that a hiccup of
- * a second is not kept with it. What the database refuses (class 42: an unknown column, no right to it) it refuses again.
+ * Asks again when a read failed, each time a little later: up to `tries` times, and, for somebody who is waiting, not once
+ * `patience` milliseconds have passed.
  */
-export async function retryRead<T>(ask: () => Promise<SupabaseRead<T>>, tries = 3): Promise<SupabaseRead<T>> {
+export async function retryRead<T>(ask: () => Promise<SupabaseRead<T>>, tries = 3, patience = Infinity): Promise<SupabaseRead<T>> {
+    const begun = Date.now();
     for (let attempt = 1; ; attempt++) {
         const read = await ask();
-        if (read.ok || !readFailed(read) || read.code?.startsWith("42") || attempt >= tries) return read;
+        if (read.ok || !readFailed(read) || read.code === UNKNOWN_COLUMN) return read;
+        if (attempt >= tries || Date.now() - begun >= patience) return read;
         await new Promise((done) => setTimeout(done, attempt * 500));
     }
 }
