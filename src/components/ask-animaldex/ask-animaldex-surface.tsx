@@ -207,8 +207,9 @@ function TalkGlyph() {
 
 /** The conversation's code and its words, which hold nothing about the reader or the animal. */
 function warmConversation(locale: string) {
-    void import("@/components/ask-animaldex/ask-drawer").catch(() => undefined);
+    // The words first: they are small, and behind the code a slow line would bring them last.
     void loadAskDrawerLabels(locale).catch(() => undefined);
+    void import("@/components/ask-animaldex/ask-drawer").catch(() => undefined);
 }
 
 /** The conversation and this animal's context, on the first sign of intent on the pill: the drawer then opens ready. */
@@ -308,20 +309,12 @@ function AskSurface({words}: {words: AskLauncherWords}) {
     // Both pills wait for the first screen to scroll away: the hero carries its own Talk button.
     const placement = usePillPlacement(mounted && !quiet, true);
     // A species page's primary action is its animal's chat: once the page is
-    // idle, the conversation's code comes in, so the drawer opens on the tap
+    // idle, the conversation's words and code come in, so the drawer opens on the tap
     // instead of after a download (the context is read on intent, not here).
     useEffect(() => {
         if (!mounted || quiet || !speaksAsAnimal) return;
-        return onIdle(() => {
-            void import("@/components/ask-animaldex/ask-drawer").catch(() => undefined);
-        }, 2500);
-    }, [mounted, quiet, speaksAsAnimal]);
-    // A phone gives no sign before the tap, so its words come once the pill has first shown: after the first screen, and
-    // before a finger can reach it.
-    const pillShown = speaksAsAnimal && placement.shown;
-    useEffect(() => {
-        if (pillShown) return onIdle(() => void loadAskDrawerLabels(locale).catch(() => undefined), 0);
-    }, [pillShown, locale]);
+        return onIdle(() => warmConversation(locale), 2500);
+    }, [mounted, quiet, speaksAsAnimal, locale]);
     const setPillRef = useCallback((element: HTMLElement | null) => {
         placement.ref.current = element;
     }, [placement.ref]);

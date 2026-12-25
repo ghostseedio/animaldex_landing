@@ -2,8 +2,8 @@
 
 /**
  * The chat's words, for the drawer and for a chat mounted somewhere that was not handed them (the Ark's dock and
- * sheet, a voice call). They are not in the pages: hardly any visit opens a chat, so they are read once, when a chat
- * opens or a finger or the pointer comes to a control that opens one.
+ * sheet, a voice call). They are not in the pages: hardly any visit opens a chat, so they are read once: when a chat
+ * opens, when a finger or the pointer comes to a control that opens one, or, on an animal's own page, once it is idle.
  */
 
 import {useEffect, useSyncExternalStore} from "react";
