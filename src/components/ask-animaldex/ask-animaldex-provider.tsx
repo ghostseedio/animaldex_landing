@@ -56,7 +56,9 @@ export type AskTrialDeclaration = {
  * step"): the report composer for "I did it" on the card's Bond tab, or the
  * Warmup; 3.2 Debates: the debate sheet. Consumed once by the drawer.
  */
-export type AskOpenAction = {kind: "report"} | {kind: "warmup"} | {kind: "debate"};
+export type AskOpenAction = {kind: "report"} | {kind: "warmup"} | {kind: "debate"}
+    /** The way back with a Trial, pressed on a dead animal's card. */
+    | {kind: "wayBack"};
 
 type AskContextValue = {
     subject: AskSubject;

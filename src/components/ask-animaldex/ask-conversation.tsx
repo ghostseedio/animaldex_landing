@@ -77,6 +77,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {usePathname, useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import {noteArkWayBack, onTakeArkWayBack, type ArkWayBackTrial} from "@/lib/ark-way-back";
 import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
@@ -155,6 +156,7 @@ import {notingTrainingResult, trainingCanStart} from "@/lib/species-training";
 import {submitSpeciesTraining, useSpeciesTraining} from "@/components/animal-detail/species-training/use-species-training";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {
+    refreshCompanionLoop,
     attachStepReport,
     dropStep,
     noteOpenStep,
@@ -1008,6 +1010,8 @@ function AskConversation({
             if (update.event.stepDone && outcome) trackArk("step_completed", {outcome});
             // The reply itself shows it: "Done together", or the Power earned, in its bubble.
             if (update.event.stepDone) void reloadCompanions();
+            // A finished Trial can bring it back.
+            if (update.event.stepDone) noteArkWayBack(lifeCaptureId);
             // A debate's way that did not work: the debate is open again, its
             // other ways there to try, in this thread and on its page.
             const reopened = update.event.stepDone?.reopenedDebateId;
@@ -2490,7 +2494,8 @@ function AskConversation({
      * went as a step report (owner, 2026-11-10; iOS 33c7b656).
      */
     const stepPrimary = useCallback((step: AnimalStep) => {
-        if (step.hasReport) {
+        // (In a dead animal's chat only the report brings the message bar back.)
+        if (step.hasReport && !deadChat) {
             setShowingBond(false);
             setShowingMemory(false);
             setShowingSoundCredits(false);
@@ -2502,7 +2507,7 @@ function AskConversation({
             return;
         }
         startReport();
-    }, [startReport, leaveReportMode, speech]);
+    }, [startReport, leaveReportMode, speech, deadChat]);
     /** "A different step": the step is dropped, then they ask for a different one, as their own message. */
     const stepOther = useCallback((step: AnimalStep) => {
         if (isSending && greetingState !== "loading") return;
@@ -2515,9 +2520,11 @@ function AskConversation({
                 return;
             }
             setOpenStep(null);
-            submit(words.journey.step.otherMessage, "chip");
+            // (A dead animal's chat takes no message: its bar reads what is offered now.)
+            if (deadChat) noteArkWayBack(lifeCaptureId);
+            else submit(words.journey.step.otherMessage, "chip");
         });
-    }, [isSending, greetingState, setOpenStep, submit, words]);
+    }, [isSending, greetingState, setOpenStep, submit, words, deadChat, lifeCaptureId]);
     /**
      * The report, from the bar or the sheet: uploaded and attached first,
      * then their words sent as their own message with `step_report`, its
@@ -2543,9 +2550,9 @@ function AskConversation({
             stepReportId: openStep.id,
             stepReportThumb: thumb,
             stepReportKind: draft.file ? (isStepVideoFile(draft.file) ? "video" : "photo") : null
-        });
+        }).then(() => { if (deadChat) noteArkWayBack(lifeCaptureId); });
         return null;
-    }, [openStep, companionSpeciesProfileId, isSending, greetingState, setOpenStep, speech, send, words]);
+    }, [openStep, companionSpeciesProfileId, isSending, greetingState, setOpenStep, speech, send, words, deadChat, lifeCaptureId]);
     /** Send in report mode: at least three characters; a problem stays in the strip, with their words. */
     const sendReportFromBar = useCallback(async () => {
         if (!reporting || reporting.sending || !stepReportReady(composer)) return;
@@ -2816,6 +2823,27 @@ function AskConversation({
         });
     }, [companionSpeciesProfileId, setOpenStep, submit, words, updateMessage, messages]);
 
+    // MARK: The way back with a Trial (`lib/ark-way-back.ts`), in a dead animal's chat
+    const [takesWayBack, setTakesWayBack] = useState(false);
+    useEffect(() => (lifeCaptureId && deadChat ? onTakeArkWayBack(lifeCaptureId, () => setTakesWayBack(true)) : undefined), [lifeCaptureId, deadChat]);
+    const wayBackChat = {
+        /** Made their step as any Trial is; its card comes at the end of the chat, no message with it. */
+        takeTrial: async (trial: ArkWayBackTrial): Promise<string | null> => {
+            const result = await stepFromTrial(trial.speciesProfileId, trial.frequency);
+            if (!result.ok) return stepProblemText(result.code, words);
+            setStepLetGo(null);
+            setOpenStep({...result.value, trialFrequency: result.value.trialFrequency ?? trial.frequency});
+            sticksToBottom.current = true;
+            return null;
+        },
+        showStep: (stepId: string) => {
+            setStepLetGo(null);
+            if (loopLoaded && openStep?.id !== stepId) void refreshCompanionLoop(companionSpeciesProfileId);
+        },
+        takeNow: takesWayBack,
+        onTaken: () => setTakesWayBack(false)
+    };
+
     // MARK: Debates (3.2)
 
     // The debates this chat started, and the server's switch: every debate
@@ -2959,7 +2987,7 @@ function AskConversation({
     // Opened from the card's Bond tab with "I did it", the Warmup or a debate:
     // settled once the loop (the quiz, the debates) has been read. With no step
     // open, nothing happens; with Debates off or the Power not earned, no setup.
-    const pendingActionRef = useRef<"report" | "warmup" | "debate" | null>(null);
+    const pendingActionRef = useRef<"report" | "warmup" | "debate" | "wayBack" | null>(null);
     useEffect(() => {
         const action = takePendingAction();
         if (action) pendingActionRef.current = action.kind;
@@ -2971,6 +2999,9 @@ function AskConversation({
             pendingActionRef.current = null;
             // A step already reported opens the plain bar, as "Tell {name} more" does (iOS a4e6ea7f).
             if (openStep) stepPrimary(openStep);
+        } else if (pending === "wayBack") {
+            pendingActionRef.current = null;
+            setTakesWayBack(true);
         } else if (pending === "warmup" && training?.speciesProfileId) {
             // Only once this animal's quiz has been read, never on a read for no animal.
             pendingActionRef.current = null;
@@ -4676,7 +4707,7 @@ function AskConversation({
                         <ToLatestButton label={labels.latestMessages} onClick={() => scrollToLatest("smooth")} className={`right-4 rtl:left-4 rtl:right-auto ${onPage ? "bottom-[calc(100%+8px)]" : "bottom-[calc(100%-4px)]"}`} />
                     ) : null}
                     {/* No chips above the bar (the owner, 2026-11-06): a step, a debate or a Trial keeps its own card in the thread. */}
-                    {deadChat && lifeCaptureId && !showingMemory && !showingBond ? (
+                    {deadChat && !reporting && lifeCaptureId && !showingMemory && !showingBond ? (
                         // 3.4 D4: gone in the Ark, the chat is read-only: the revive bar in the composer's place.
                         <div className="pb-1">
                             <ArkDeadChatBar
@@ -4686,6 +4717,7 @@ function AskConversation({
                                 kind={animalName ?? speakerName}
                                 words={lifeWords}
                                 onRevived={() => setGoneRefused(null)}
+                                chat={wayBackChat}
                             />
                         </div>
                     ) : messenger && quota.reached && !showingMemory ? (

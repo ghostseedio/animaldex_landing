@@ -544,7 +544,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         {life.status === "gone" ? (
                             <div className="mt-4">
                                 {who ? (
-                                    <ArkDeadChatBar captureId={life.captureId} life={life} name={who} kind={kind || who} words={words} onRevived={() => onChanged()} />
+                                    <ArkDeadChatBar captureId={life.captureId} life={life} name={who} kind={kind || who} words={words} onRevived={() => onChanged()} onOpenChat={onClose} />
                                 ) : (
                                     <Link href={`/app/capture?recatch=${encodeURIComponent(life.captureId)}`} className={SECONDARY}>{words.recatchButton}</Link>
                                 )}
