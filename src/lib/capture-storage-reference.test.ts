@@ -56,7 +56,7 @@ test("both public routes check the reference before opening it", () => {
     const images = readFileSync(join(root, "app/api/capture-images/[captureId]/route.ts"), "utf8");
     const media = readFileSync(join(root, "app/api/capture-media/[captureId]/route.ts"), "utf8");
 
-    for (const [name, source, opens] of [["capture-images", images, "fetchStoredFile("], ["capture-media", media, "createSignedStorageUrl("]] as const) {
+    for (const [name, source, opens] of [["capture-images", images, "await proxyImage("], ["capture-media", media, "createSignedStorageUrl("]] as const) {
         assert.match(source, /isServableCaptureMediaReference/, name);
         assert.ok(
             source.includes(opens) && source.indexOf("isServableCaptureMediaReference(") < source.indexOf(opens),
