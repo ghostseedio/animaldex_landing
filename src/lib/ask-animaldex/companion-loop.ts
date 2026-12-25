@@ -23,6 +23,7 @@
 
 import {decodeAnimalStep, stepFrequency, stepUuid, type AnimalStep, type StepFrequency} from "@/lib/your-step";
 import {decodeDebateOffer, type DebateOffer} from "@/lib/debates";
+import {talkChatPath} from "@/lib/ask-animaldex/talk";
 
 export type AskCompanionLoop = {
     focus: string | null;
@@ -65,6 +66,11 @@ export type AskCompanionReferral = {
     captureId: string | null;
     animal: string;
     nickname: string | null;
+    /** The new Talk's (`done.companion.referrals`): why this one, a wild kind and not one of theirs, its icon art's slug and its chat's. */
+    reason?: string;
+    wild?: true;
+    slug?: string;
+    talkSlug?: string;
 };
 
 /** What the animal did in one reply, kept with that reply. */
@@ -72,6 +78,10 @@ export type AskCompanionEvent = {
     stepDone?: AskCompanionStepDone;
     stepSet?: AskCompanionStepSet;
     referral?: AskCompanionReferral;
+    /** The new Talk: up to two animals to go to, each with its reason; drawn instead of `referral`. */
+    referrals?: AskCompanionReferral[];
+    /** The new Talk: this reply told its story to the end, and that part of its lesson counted (`done.lesson_done`). */
+    lessonTold?: true;
     /** The animal offered a debate in this reply, and it was allowed: [Yes, start a debate] [Not now] under it. */
     debateOffer?: DebateOffer;
     /**
@@ -156,6 +166,34 @@ function referralFrom(raw: unknown): AskCompanionReferral | null {
     };
 }
 
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const REFERRALS_MOST = 2;
+
+function slugOf(value: unknown): string | null {
+    const slug = text(value);
+    return slug && SLUG.test(slug) ? slug : null;
+}
+
+/** The new Talk's referrals, as the server sends them (`read` takes one's own fields, whichever way they are written). */
+function referralsFrom(raw: unknown, read: (entry: unknown) => AskCompanionReferral | null): AskCompanionReferral[] {
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((entry) => {
+        const referral = read(entry);
+        const row = object(entry);
+        if (!referral || !row) return [];
+        const reason = text(row.reason);
+        const slug = slugOf(row.slug);
+        const talkSlug = slugOf(row.talk_slug ?? row.talkSlug);
+        return [{
+            ...referral,
+            ...(reason ? {reason} : {}),
+            ...(row.wild === true ? {wild: true as const} : {}),
+            ...(slug ? {slug} : {}),
+            ...(talkSlug ? {talkSlug} : {})
+        }];
+    }).slice(0, REFERRALS_MOST);
+}
+
 /** Decodes `done.companion`. Null when it is absent or not an object. */
 export function parseCompanionUpdate(raw: unknown): AskCompanionUpdate | null {
     const row = object(raw);
@@ -163,6 +201,7 @@ export function parseCompanionUpdate(raw: unknown): AskCompanionUpdate | null {
     const stepDone = stepDoneFrom(row.trial_done);
     const stepSet = stepSetFrom(row.trial_set);
     const referral = referralFrom(row.referral);
+    const referrals = referralsFrom(row.referrals, referralFrom);
     const debateOffer = decodeDebateOffer(row.debate_offer);
     const openStep = decodeAnimalStep(row.open_step);
     const previewStep = text(object(row.trial_preview)?.step);
@@ -177,6 +216,7 @@ export function parseCompanionUpdate(raw: unknown): AskCompanionUpdate | null {
             ...(stepDone ? {stepDone} : {}),
             ...(stepSet ? {stepSet} : {}),
             ...(referral ? {referral} : {}),
+            ...(referrals.length > 0 ? {referrals} : {}),
             ...(debateOffer ? {debateOffer} : {}),
             ...(previewStep ? {stepPreview: {step: previewStep}} : {})
         }
@@ -224,7 +264,12 @@ export function normalizeCompanionLoop(raw: unknown): AskCompanionLoop | null {
 }
 
 export function isEmptyCompanionEvent(event: AskCompanionEvent | null | undefined): boolean {
-    return !event || (!event.stepDone && !event.stepSet && !event.referral && !event.debateOffer && !event.stepPreview);
+    return !event || (!event.stepDone && !event.stepSet && !event.referral && !event.referrals?.length && !event.lessonTold && !event.debateOffer && !event.stepPreview);
+}
+
+function storedReferral(raw: unknown): AskCompanionReferral | null {
+    const row = object(raw);
+    return row ? referralFrom({id: row.id, species_profile_id: row.speciesProfileId, capture_id: row.captureId, animal: row.animal, nickname: row.nickname}) : null;
 }
 
 /** The stored form, read back tolerantly: a thread saved by an older build has none. */
@@ -251,24 +296,16 @@ export function normalizeCompanionEvent(raw: unknown): AskCompanionEvent | null 
     const stepSet = stepSetRow && text(stepSetRow.step)
         ? {id: uuid(stepSetRow.id), step: text(stepSetRow.step) as string, ...(stepSetFrequency ? {trialFrequency: stepSetFrequency} : {})}
         : null;
-    const referralRow = object(row.referral);
-    const referralSpecies = uuid(referralRow?.speciesProfileId);
-    const referralAnimal = text(referralRow?.animal);
-    const referral = referralRow && referralSpecies && referralAnimal
-        ? {
-            id: uuid(referralRow.id),
-            speciesProfileId: referralSpecies,
-            captureId: uuid(referralRow.captureId),
-            animal: referralAnimal,
-            nickname: text(referralRow.nickname)
-        }
-        : null;
+    const referral = storedReferral(row.referral);
+    const referrals = referralsFrom(row.referrals, storedReferral);
     const debateOffer = decodeDebateOffer(row.debateOffer);
     const previewStep = text(object(row.stepPreview)?.step);
     const event: AskCompanionEvent = {
         ...(stepDone ? {stepDone} : {}),
         ...(stepSet ? {stepSet} : {}),
         ...(referral ? {referral} : {}),
+        ...(referrals.length > 0 ? {referrals} : {}),
+        ...(row.lessonTold === true ? {lessonTold: true as const} : {}),
         ...(debateOffer ? {debateOffer} : {}),
         ...(previewStep ? {stepPreview: {step: previewStep}} : {})
     };
@@ -295,6 +332,21 @@ export function referralCapturePath(referral: AskCompanionReferral): string | nu
     if (!referral.captureId) return null;
     const query = referral.id ? `?referral=${encodeURIComponent(referral.id)}` : "";
     return `/app/capture/${referral.captureId}${query}`;
+}
+
+/**
+ * Where a suggested animal opens (the new Talk): its own chat, by the chat's slug. An icon's shorter name ("cat" for "domestic-cat") would
+ * be forwarded there, and a forward drops `?card=`: the public chat would open instead of their own animal's. So without the chat's slug an
+ * animal of theirs opens from its card, as a referral always did. A wild kind has no card: its public chat, by either name.
+ */
+export function talkReferralHref(referral: AskCompanionReferral): string | null {
+    if (referral.wild) {
+        const slug = referral.talkSlug ?? referral.slug;
+        return slug ? talkChatPath({slug, captureId: null}) : null;
+    }
+    if (!referral.captureId || !referral.talkSlug) return referralCapturePath(referral);
+    const path = talkChatPath({slug: referral.talkSlug, captureId: referral.captureId});
+    return referral.id ? `${path}&referral=${encodeURIComponent(referral.id)}` : path;
 }
 
 /** A `?referral=` value worth sending: a uuid, or nothing. */

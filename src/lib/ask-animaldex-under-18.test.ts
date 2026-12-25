@@ -37,6 +37,11 @@ describe("what an animal keeps to (the apps' under-18.ts)", () => {
         for (const safety of [YOUNG, EVERYONE]) assert.deepEqual(safetyGuard(safety)!.whole(answer), {text: answer, hits: []});
     });
 
+    it("reads guilt in words it offers them to send, too: what the new Talk lets through for an adult is not for its own filter", () => {
+        const offered = 'Send one short text: "You left me. I miss you."';
+        for (const safety of [YOUNG, EVERYONE]) assert.ok(!left(safety, offered).includes("I miss you"), left(safety, offered));
+    });
+
     it("says it in the prompt, each rule only with its switch", () => {
         assert.deepEqual([isYoung(YOUNG), isYoung(rules(true)), isYoung(rules(false, "safety_under18_rules")), isYoung(SAFETY_OFF)], [true, false, false, false]);
         assert.deepEqual([safetyPromptLines(SAFETY_OFF, {teenMode: true}), safetyPromptLines(rules(true), {teenMode: true})], [[], []]);
@@ -79,7 +84,7 @@ describe("the chat route", () => {
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
     it("gives everybody the filter that is theirs, and asks once more when nothing is left", () => {
         assert.ok(route.includes("const ownGuard = safetyGuard(safety);"));
-        assert.ok(route.includes("const bondGuard = ownGuard ?? (arkChat?.bondGuard ? new BondReplyGuard() : null);"));
+        assert.ok(route.includes("const bondGuard = ownGuard ?? (arkChat?.bondGuard ? new BondReplyGuard(talk ? {offeredWords: true} : {}) : null);"));
         assert.ok(route.includes("const again = ownGuard && split.answer.trim() && nothingLeft(guarded) && !arkChat?.orderEmptyAnswer ? await sayAgain() : null;"));
         assert.ok(route.includes("`${userPrompt}\\n\\n${SAFETY_RETRY}`") && SAFETY_RETRY.length > 0);
     });

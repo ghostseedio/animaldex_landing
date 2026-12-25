@@ -259,6 +259,8 @@ type StreamEvent = {
     companion?: unknown;
     /** The bond on the owner's own chat: the stage, the level, its strands. */
     bond?: unknown;
+    /** The new Talk: this reply told the animal's story to the end, and that part of its lesson now counts. */
+    lesson_done?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
@@ -448,7 +450,7 @@ export function useAskThread(params: {
         return typeof raw.id === "string" && topic ? {id: raw.id, topic} : undefined;
     }, []);
 
-    const takeCompanion = useCallback((raw: unknown, bond?: unknown): AskCompanionEvent | undefined => {
+    const takeCompanion = useCallback((raw: unknown, bond?: unknown, lessonDone?: unknown): AskCompanionEvent | undefined => {
         if (!callbacks.current.ownerChat) {
             // A public chat keeps only the step it was shown (web only): it has no loop.
             const preview = parseCompanionUpdate(raw)?.event.stepPreview;
@@ -456,9 +458,9 @@ export function useAskThread(params: {
         }
         if (bond !== undefined) callbacks.current.onBond?.(bond);
         const update = parseCompanionUpdate(raw);
-        if (!update) return undefined;
-        callbacks.current.onCompanion?.(update);
-        return isEmptyCompanionEvent(update.event) ? undefined : update.event;
+        if (update) callbacks.current.onCompanion?.(update);
+        const event: AskCompanionEvent = {...update?.event, ...(lessonDone && typeof lessonDone === "object" ? {lessonTold: true as const} : {})};
+        return isEmptyCompanionEvent(event) ? undefined : event;
     }, []);
 
     // Set as the drawer closes, so a hello still on its way when it does is
@@ -671,7 +673,9 @@ export function useAskThread(params: {
                 arkCard: callbacks.current.ownerChat,
                 nextChip: callbacks.current.nextChip,
                 // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
-                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark
+                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark,
+                // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
+                talk: callbacks.current.ownerChat && !subject.ark
             }),
             // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
             ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(Boolean(options.onCallEvent)) : {}),
@@ -784,7 +788,7 @@ export function useAskThread(params: {
                         written ?? split.answer,
                         offers,
                         false,
-                        takeCompanion(event.companion, event.bond),
+                        takeCompanion(event.companion, event.bond, event.lesson_done),
                         undefined,
                         takeFollowUp(event.follow_up),
                         undefined,
@@ -855,7 +859,7 @@ export function useAskThread(params: {
                     emergency = whole.turn_kind === "crisis";
                     const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
                     answer = whole.answer;
-                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
+                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond, whole.lesson_done), undefined, takeFollowUp(whole.follow_up), undefined, null,
                         decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
                     if (typeof whole.remaining === "number") {
                         const paying = isPaying();
@@ -991,7 +995,8 @@ export function useAskThread(params: {
                         showcase: callbacks.current.chatBlocks,
                         around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
-                        nextChip: callbacks.current.nextChip
+                        nextChip: callbacks.current.nextChip,
+                        talk: callbacks.current.ownerChat && !subject.ark
                     }),
                     locale,
                     utc_offset_minutes: readerUtcOffset(),
@@ -1024,7 +1029,7 @@ export function useAskThread(params: {
                     return;
                 }
                 if (event.done) {
-                    const companionEvent = takeCompanion(event.companion, event.bond);
+                    const companionEvent = takeCompanion(event.companion, event.bond, event.lesson_done);
                     const {line, said} = splitAiLine(answer);
                     const split = splitStreamedReply(said);
                     if (!split.answer.trim()) return;

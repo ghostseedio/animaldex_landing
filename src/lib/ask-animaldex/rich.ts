@@ -13,6 +13,7 @@ import {ARK_CARD_VISUAL} from "@/lib/ark-cards/turn";
 import {SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
 import {ORDER_CHIP_VISUAL} from "@/lib/ask-animaldex/next";
 import {ARK_AROUND_VISUAL} from "@/lib/ask-animaldex/ark-around-prompt";
+import {TALK_CHAT_VISUAL} from "@/lib/ask-animaldex/talk-chat";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -66,6 +67,8 @@ export function askTurnVisuals(params: {
      * the call, so the server runs the loop on it as in the chat. A call only.
      */
     voiceCards?: boolean;
+    /** The new Talk (`talk-chat.ts`): the owner's own card chat draws the animals a reply sends them on to and the lesson's new part; on a call too. */
+    talk?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -85,6 +88,7 @@ export function askTurnVisuals(params: {
     // CHAT-TUNE: a real order as the one next chip ("Hide in the reeds"), for a chat that draws both the chip and the showcase.
     if (params.showcase && params.nextChip && !params.call && !visuals.includes(ORDER_CHIP_VISUAL)) visuals.push(ORDER_CHIP_VISUAL);
     if (params.around && !params.call && !visuals.includes(ARK_AROUND_VISUAL)) visuals.push(ARK_AROUND_VISUAL);
+    if (params.talk && !visuals.includes(TALK_CHAT_VISUAL)) visuals.push(TALK_CHAT_VISUAL);
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
     return {
