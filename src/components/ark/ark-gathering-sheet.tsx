@@ -14,6 +14,7 @@ import {usePathname} from "next/navigation";
 import {createPortal} from "react-dom";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
+import ToLatestButton, {useThreadToLatest} from "@/components/ask-animaldex/to-latest-button";
 import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
 import {useDialoguePlayer} from "@/components/ark/use-dialogue-player";
 import {arkDialogueArtSlug} from "@/lib/ark-dialogue";
@@ -118,6 +119,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
     const stream = useRef<AbortController | null>(null);
     const wantsSound = useRef(false);
     const panel = useRef<HTMLDivElement | null>(null);
+    const scroller = useRef<HTMLDivElement | null>(null);
 
     const playable = gathering ? arkGatheringPlayable(gathering) : false;
     const dialogue = useMemo(() => gathering && arkGatheringPlayable(gathering) ? arkGatheringAsDialogue(gathering) : null, [gathering]);
@@ -393,10 +395,12 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
 
     const said = gathering?.lines.length ?? 0;
     const spoken = status === "idle" ? -1 : line;
+    const {shows: showsLatest, measure, toLatest, follows} = useThreadToLatest(scroller, view.at === "talk" ? gathering : view.at);
     useEffect(() => {
-        const at = spoken >= 0 ? spoken : view.at === "talk" && view.live ? said - 1 : -1;
+        // Heard, it goes along with the line spoken; while it is being written, with the newest one until the reader scrolls back up.
+        const at = spoken >= 0 ? spoken : view.at === "talk" && view.live && follows() ? said - 1 : -1;
         if (at >= 0) panel.current?.querySelector(`[data-line="${at}"]`)?.scrollIntoView({block: "nearest", behavior: "smooth"});
-    }, [spoken, said, view]);
+    }, [spoken, said, view, follows]);
 
     // In the Ark's full screen only what is inside its frame is drawn.
     const frame = typeof document === "undefined" ? null : document.fullscreenElement ?? document.body;
@@ -438,7 +442,7 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     </button>
                 </header>
 
-                <div className={view.at === "live" ? "hidden" : "min-h-0 flex-1 overflow-y-auto"}>
+                <div ref={scroller} onScroll={measure} className={view.at === "live" ? "hidden" : "min-h-0 flex-1 overflow-y-auto"}>
                     {!open ? (
                         <div className="px-4 py-8 text-center text-sm text-ink-300">
                             {loadFailed ? (
@@ -554,6 +558,9 @@ export default function ArkGatheringSheet({target, name, locale, initialKind = "
                     )}
                 </div>
 
+                <div className="relative">
+                    {showsLatest && view.at === "talk" ? <ToLatestButton label={words.latestMessages} onClick={toLatest} className="bottom-2 right-4 rtl:left-4 rtl:right-auto" /> : null}
+                </div>
                 {view.at === "live" ? <ArkGatheringLiveView initial={view.g} words={words} name={name} locale={locale} onAgain={back} /> : null}
                 {open && view.at !== "start" && view.at !== "finding" && view.at !== "live" ? (
                     <footer className="space-y-2 border-t border-white/10 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
