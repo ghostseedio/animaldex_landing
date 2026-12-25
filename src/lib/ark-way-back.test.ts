@@ -2,10 +2,16 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
+import React, {createElement} from "react";
+import {renderToString} from "react-dom/server";
+import {AskStepSection} from "@/components/ask-animaldex/ask-special";
+import {companionWords} from "@/lib/companion-bond";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {sayInCardChat} from "@/components/ark/ark-way-back-button";
 import {arkTrialReviveCode, createArkWayBackReader, decodeArkWayBack, type ArkWayBack} from "@/lib/ark-way-back";
 import type {ArkCaptureLife} from "@/lib/ark-capture-lives";
+
+(globalThis as {React?: typeof React}).React = React;
 
 const CARD = "11111111-1111-4111-8111-111111111111";
 const SPECIES = "33333333-3333-4333-8333-333333333333";
@@ -99,6 +105,20 @@ test("a revive that is refused: read again and drawn as it says; never tried a s
     assert.equal(arkTrialReviveCode("the office is closed"), "failed");
 });
 
+test("the Trial card in a dead animal's chat has no \"A different Trial\"; everything else stays, and alive it is as always", () => {
+    const words = companionWords(JSON.parse(readFileSync("src/data/locales/en.json", "utf8")).askAnimalDex?.companions);
+    const card = (dead: boolean) => renderToString(createElement(AskStepSection, {
+        text: "Sit still.", resolution: {kind: "live", step: {id: STEP, step: "Sit still.", trialFrequency: "LOW", hasReport: false}},
+        trialFrequency: "LOW", speciesProfileId: SPECIES, name: "Luna", words, busy: false, problem: null, onPrimary: () => undefined,
+        onAskAnother: {label: "Ask another animal", onClick: () => undefined}, ...(dead ? {} : {onOther: () => undefined})
+    } as unknown as Parameters<typeof AskStepSection>[0]));
+    const buttons = (html: string) => ["step-did-it", "step-other", "step-ask-another"].filter((id) => html.includes(`data-testid="${id}"`));
+    assert.deepEqual(buttons(card(true)), ["step-did-it", "step-ask-another"]);
+    assert.deepEqual(buttons(card(false)), ["step-did-it", "step-other", "step-ask-another"]);
+    assert.match(readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8"), /onOther=\{deadChat \? undefined : /);
+    assert.match(readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8"), /onDropped=\{deadChat \? undefined : /, "nor on its Bond screen");
+});
+
 test("the wiring: where the button stands, what a tap sends, and the message bar only for the report", () => {
     const read = (path: string) => readFileSync(path, "utf8");
     const dead = read("src/components/ark/ark-dead-chat-bar.tsx");
@@ -110,6 +130,9 @@ test("the wiring: where the button stands, what a tap sends, and the message bar
     const chat = read("src/components/ask-animaldex/ask-conversation.tsx");
     assert.match(chat, /stepFromTrial\(trial\.speciesProfileId, trial\.frequency\)/);
     assert.match(chat, /\{deadChat && !reporting && lifeCaptureId/);
+    // "I've done it" always opens the report there, also a second time; its answer has the way back read again.
+    assert.match(chat, /if \(step\.hasReport && !deadChat\) \{/);
+    assert.match(chat, /\.then\(\(\) => \{ if \(deadChat\) noteArkWayBack\(lifeCaptureId\); \}\);/);
     assert.match(chat, /if \(update\.event\.stepDone\) noteArkWayBack\(lifeCaptureId\);/);
     const route = read("src/app/api/app/ark/revive/route.ts");
     assert.match(route, /rpc\("ark_revive_with_trial_v1", \{p_capture_id: captureId\}\)/);

@@ -2520,11 +2520,9 @@ function AskConversation({
                 return;
             }
             setOpenStep(null);
-            // (A dead animal's chat takes no message: its bar reads what is offered now.)
-            if (deadChat) noteArkWayBack(lifeCaptureId);
-            else submit(words.journey.step.otherMessage, "chip");
+            submit(words.journey.step.otherMessage, "chip");
         });
-    }, [isSending, greetingState, setOpenStep, submit, words, deadChat, lifeCaptureId]);
+    }, [isSending, greetingState, setOpenStep, submit, words]);
     /**
      * The report, from the bar or the sheet: uploaded and attached first,
      * then their words sent as their own message with `step_report`, its
@@ -3296,7 +3294,7 @@ function AskConversation({
                 onPrimary={() => {
                     if (resolution.kind === "live") stepPrimary(resolution.step);
                 }}
-                onOther={() => {
+                onOther={deadChat ? undefined : () => {
                     if (resolution.kind === "live") stepOther(resolution.step);
                 }}
             />
@@ -3759,7 +3757,7 @@ function AskConversation({
                                 onDidIt={() => {
                                     if (openStep) stepPrimary(openStep);
                                 }}
-                                onDropped={() => {
+                                onDropped={deadChat ? undefined : () => {
                                     setShowingBond(false);
                                     submit(words.journey.step.otherMessage, "chip");
                                 }}

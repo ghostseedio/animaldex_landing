@@ -102,8 +102,8 @@ export default function BondPanel({
     onTalk: () => void;
     /** "I did it": the chat opens on the report composer. */
     onDidIt: () => void;
-    /** "A different step" dropped the step: the chat asks for a different one. */
-    onDropped: () => void;
+    /** "A different step" dropped the step: the chat asks for a different one. Left out: it is not offered (a dead animal). */
+    onDropped?: () => void;
     /** A Trial is their step now: the chat tells the animal. */
     onTrialPicked: (frequency: StepFrequency) => void;
     warmup?: BondWarmup | null;
@@ -194,7 +194,7 @@ export default function BondPanel({
                 return;
             }
             onStepChange(null);
-            onDropped();
+            onDropped?.();
         });
     };
 
@@ -289,7 +289,7 @@ export default function BondPanel({
                     busy={stepBusy}
                     problem={stepProblem}
                     onPrimary={() => primary(openStep)}
-                    onOther={() => other(openStep)}
+                    onOther={onDropped ? () => other(openStep) : undefined}
                 />
             ) : null}
 
