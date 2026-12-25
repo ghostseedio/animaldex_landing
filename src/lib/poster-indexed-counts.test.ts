@@ -75,10 +75,8 @@ test("the read: rows in chunks of 80; a poster the view has no row for has index
     assert.deepEqual(Array.from(counts.entries()).sort(), [["a", 142], ["b", 0], ["c", 0]]);
 });
 
-test("the ranking strip and the v1 feed fill the count with one batched read; a v2 page only notes it", () => {
-    const timeline = read("src/data/discover-timeline.ts");
-    assert.match(timeline, /const page = await fillPosterIndexedCounts\(deduped\.slice\(0, limit\)\)/);
-    assert.match(timeline, /if \(rankedFromFeedItems\) rememberPosterIndexedCounts\(mappedCaptures\);\n\s+else captures = await fillPosterIndexedCounts\(mappedCaptures\);/);
+test("the count is filled with one batched read, and a card in the strip keeps the count of the post it stands for", () => {
+    // (When a page asks for it: discover-timeline.test.ts.)
     const reader = read("src/data/poster-indexed-counts.ts");
     assert.match(reader, /public_user_profile_stats_v1\?\$\{params\}/);
     assert.match(reader, /select: "user_id,indexed_species_count", user_id: `in\.\(\$\{chunk\.join\(","\)\}\)`/);

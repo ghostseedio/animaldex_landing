@@ -80,8 +80,8 @@ export function getSupabaseHeaders(key: string, extraHeaders?: Record<string, st
 
 /** Why a read has no answer. `missing`: this database does not have that function yet. `unconfigured`: no database here. */
 export type SupabaseReadGap = "unconfigured" | "missing" | "failed";
-/** What a public read came back with. An empty answer is an answer; a read that failed never looks like one. */
-export type SupabaseRead<T> = {ok: true; value: T} | {ok: false; gap: SupabaseReadGap};
+/** What a public read came back with. An empty answer is an answer; a read that failed never looks like one. `code`: the database's own word for it, if it had one. */
+export type SupabaseRead<T> = {ok: true; value: T} | {ok: false; gap: SupabaseReadGap; code?: string};
 
 /** For `cachedPublicRead`: an answer, a function that is not there yet and no database are all kept; only a failure is asked again soon. */
 export const readFailed = (read: SupabaseRead<unknown>): boolean => !read.ok && read.gap === "failed";
@@ -95,7 +95,7 @@ async function readPublic<T>(name: string, path: string, init: RequestInit & Rea
     const url = getSupabaseUrl();
     const key = getSupabasePublicKey();
     if (!url || !key) return {ok: false, gap: "unconfigured"};
-    let reason: string;
+    let reason: string, code: string | undefined;
     try {
         const response = await fetch(`${url}/rest/v1/${path}`, {
             ...init,
@@ -104,14 +104,15 @@ async function readPublic<T>(name: string, path: string, init: RequestInit & Rea
         });
         const body = await response.json().catch(() => undefined) as unknown;
         if (response.ok && body !== undefined) return {ok: true, value: body as T};
-        const {code, message} = (body ?? {}) as {code?: string; message?: string};
+        const said = (body ?? {}) as {code?: string; message?: string};
+        code = said.code;
         if (code === "PGRST202" || code === "42883") return {ok: false, gap: "missing"};
-        reason = `${response.status} ${code ?? ""} ${message ?? ""}`.trim();
+        reason = `${response.status} ${code ?? ""} ${said.message ?? ""}`.trim();
     } catch (error) {
         reason = error instanceof Error ? error.message : String(error);
     }
     console.warn(`[public read] ${name} failed: ${reason.slice(0, 200)}`);
-    return {ok: false, gap: "failed"};
+    return {ok: false, gap: "failed", code};
 }
 
 /** Calls a database function as a visitor would: the public key, a time limit, and never a throw. */
@@ -124,11 +125,19 @@ export function readSupabaseRows<T>(table: string, query: URLSearchParams, init:
     return readPublic<T[]>(table, `${table}?${query}`, init);
 }
 
-/** Asks again when a read failed, up to `tries` times and a little further apart. For builds and refreshes, not for a visitor who is waiting. */
-export async function retryRead<T>(ask: () => Promise<SupabaseRead<T>>, tries = 3): Promise<SupabaseRead<T>> {
+/** What the database says when it is asked for a column that it does not have. Asking again does not help. */
+export const UNKNOWN_COLUMN = "42703";
+
+/**
+ * Asks again when a read failed, each time a little later: up to `tries` times, and, for somebody who is waiting, not once
+ * `patience` milliseconds have passed.
+ */
+export async function retryRead<T>(ask: () => Promise<SupabaseRead<T>>, tries = 3, patience = Infinity): Promise<SupabaseRead<T>> {
+    const begun = Date.now();
     for (let attempt = 1; ; attempt++) {
         const read = await ask();
-        if (!readFailed(read) || attempt >= tries) return read;
+        if (read.ok || !readFailed(read) || read.code === UNKNOWN_COLUMN) return read;
+        if (attempt >= tries || Date.now() - begun >= patience) return read;
         await new Promise((done) => setTimeout(done, attempt * 500));
     }
 }

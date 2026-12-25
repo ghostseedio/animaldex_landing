@@ -62,9 +62,7 @@ test("a guessed name instead of Uncertain animal; the badge only without a guess
     assert.equal(hasUsableIdentityGuess({animalName: "", confidence: 0.9}), false);
     assert.equal(hasUsableIdentityGuess({animalName: "Wing pattern", confidence: 0.9}), false, "a garbage descriptive label is not a name");
     assert.equal(resolveCaptureHeadlineDisplay({animalName: "Wing pattern", confidence: 0.9}).animalName, "Uncertain animal");
-    const source = readFileSync("src/data/discover-timeline.ts", "utf8");
-    assert.match(source, /const hasUncertaintyFallback = shouldShowUncertaintyFallback\(row\);/, "grading and trades still read the confidence");
-    assert.match(source, /const isUncertain = !usableGuess;/);
+    // (What a card makes of it: discover-timeline.test.ts.)
 });
 
 test("earlier conversations: the person's first words, else the animal's; newest first; a row without an id or a time is dropped", () => {
