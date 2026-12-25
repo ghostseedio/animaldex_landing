@@ -31,11 +31,22 @@ So each of them now has a second entry, the corrected zone, beside the one it ha
 4. **Refresh the island rules** for these kinds the usual way (`voyage_species_islands_rules`): 19 of them move to the town's
    type and 12 leave it.
 
-Afterwards, when the generators next run on the live catalogue:
+## With the same engine deploy: sleep for 17 more kinds
+
+On 25 December 17 kinds were corrected to "active at any hour": #225, #599, #726, #760, #833, #876, #957, #985, #1096, #1207,
+#1208, #1347, #1353, #1366, #1487, #1525 and #1553. Such an animal sleeps by the hours in `positions/sleep.json`, and that
+table has no row for these kinds yet, so a newcomer of them would never sleep. None was aboard on 25 December. Run
+`scripts/ark/generate_sleep_hours.py` (AnimalDex) and copy the new `sleep.json` to both repositories with its pin.
+
+## Afterwards
+
+When the generators next run on the live catalogue:
 
 - `will/species.json` (names and zones, pinned in both repositories) also still has the 60 names corrected the same day;
 - `map/species.json`, `depth-bands.json`, `data/ark/behaviour-profiles.json`: the rows named `slug#zone` can go, and so can the
   hold on `striped-albatross`.
+- `positions/town-reach.json` (pinned in both repositories): #2390 Eastern Slow-worm and #2391 Española Lava Lizard are no longer
+  small enough for the "small crawler" mark. Their rows keep it until the reach file is made again.
 
 ## What the page needed
 

@@ -451,7 +451,7 @@
     "eat": "its food",
     "the": null
    },
-   "activity": "any",
+   "activity": "diurnal",
    "twoPeaks": false,
    "size": 2,
    "flock": true,
@@ -476,7 +476,7 @@
     "handle": "estimate: nectar guild prior x size scale 0.63 (size 2 from profile size)",
     "bout": "estimate: nectar guild prior x size scale 0.63 (size 2 from profile size)",
     "size": "profile size",
-    "activity": "profile activity: \"nurse bees work in shifts around the clock\"",
+    "activity": "profile activity: \"Foragers fly by day\"",
     "dance": "traits: \"Waggle dances performed on vertical comb inside the hive\""
    }
   }
