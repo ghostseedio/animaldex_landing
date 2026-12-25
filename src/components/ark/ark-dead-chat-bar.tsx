@@ -131,7 +131,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     const openSheet = () => { setProblem(null); setSheet(true); };
     const pill = "inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-black transition-colors";
     // Free with a finished Trial: only when the server offers it.
-    const wayBack = <ArkWayBackButton captureId={captureId} className={survival?.revive ? pill : "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold transition-colors"} chat={chat} onOpenChat={onOpenChat} onRevived={onRevived} />;
+    const wayBack = <ArkWayBackButton captureId={captureId} className={`inline-flex min-h-11 items-center justify-center rounded-card px-4 text-sm transition-colors ${survival?.revive ? "w-full font-black" : "font-bold"}`} chat={chat} onOpenChat={onOpenChat} onRevived={onRevived} />;
     return (
         <div className="border border-white/12 bg-white/[0.04] px-4 py-3.5 backdrop-blur-xl" data-testid="ark-dead-chat-bar">
             <p className="text-[15px] font-semibold leading-5 text-white">{fillPluralWords(words.deadTitle, {name})}</p>
