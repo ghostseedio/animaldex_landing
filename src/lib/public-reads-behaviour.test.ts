@@ -1220,12 +1220,13 @@ test("the blog's front page shows the newest posts, what the admin wrote among t
 test("a post saved with something odd in it does not take the blog's front page down, nor the other posts off it", async () => {
     db.written = [
         written("how-wolves-howl", {}, {publishedAt: "2026-12-20"}), written("no-day-at-all", {}, {publishedAt: undefined}), written("a-day-to-come", {}, {publishedAt: "soon"}),
-        written("odd-words", {}, {publishedAt: "2026-12-19", tags: null, searchIntents: [null, {}, "howling"], author: null, featuredImage: {src: "https://elsewhere.invalid/a.png"}})
+        written("odd-words", {}, {publishedAt: "2026-12-19", tags: null, searchIntents: [null, {}, "howling"], author: null, featuredImage: {src: "https://elsewhere.invalid/a.png"}}),
+        written("words-in-one", {}, {publishedAt: "2026-12-18", searchIntents: "why wolves howl"})
     ];
     const {posts, keywords} = await frontPage();
-    assert.deepEqual(posts.slice(0, 2), ["how-wolves-howl", "odd-words"]);
+    assert.deepEqual(posts.slice(0, 3), ["how-wolves-howl", "odd-words", "words-in-one"]);
     assert.equal(posts.length, 12);
-    assert.ok(keywords.includes("howling") && keywords.every((word) => typeof word === "string"));
+    assert.ok(keywords.includes("howling") && keywords.includes("why wolves howl") && keywords.every((word) => typeof word === "string"));
 });
 
 test("the blog's front page asks for what its cards show, never for the texts, and waits for nothing without end", async () => {
@@ -1242,6 +1243,25 @@ test("the blog's front page asks for what its cards show, never for the texts, a
     assert.doesNotMatch(answers.join(), /The whole text/);
     assert.equal(limits.length, calls.length);
     assert.ok(calls.every((call) => Number(call.init.next?.revalidate) <= 300), "Next, and so Cloudflare, keeps a page for as long as its shortest read");
+});
+
+test("an article or page of the admin's is not taken for gone because the database answers late", async () => {
+    // (Cut short, it would be "not found", and Next would keep that in the good one's place.)
+    db.written = [written("how-wolves-howl"), written("our-story", {content_type: "page"})];
+    const {getManagedBlogPost, getManagedPage, getManagedBlogPosts} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    const [article, managed, all] = await Promise.all([getManagedBlogPost("how-wolves-howl"), getManagedPage("our-story"), getManagedBlogPosts()]);
+    assert.ok(article && managed && all.some((post) => post.slug === "how-wolves-howl"));
+    assert.deepEqual([calls.length, limits.length], [3, 0]);
+});
+
+test("the guides on the blog's front page have the picture that the admin gave them, or their own", async () => {
+    const {answerPages} = require("@/data/answer-pages") as typeof import("@/data/answer-pages");
+    const {html: before} = await frontPage();
+    const guide = answerPages.find((page) => before.includes(`href="/${page.slug}"`) && before.includes(page.featuredImage.src.split("/").pop()!)) ?? assert.fail("no guide on the page");
+    db.written = [written(guide.slug, {content_type: "page"}, {featuredImage: {src: "/images/from-the-admin.webp", alt: "Ours"}})];
+    const {html} = await frontPage();
+    assert.ok(!before.includes("from-the-admin.webp") && html.includes("from-the-admin.webp"));
+    assert.equal(html.replace(/<img[^>]*>/g, ""), before.replace(/<img[^>]*>/g, ""), "and nothing else on the page is changed by it");
 });
 
 test("the blog's front page while the admin's posts cannot be read: as it was last, or the site's own posts; and asked again within minutes", async () => {

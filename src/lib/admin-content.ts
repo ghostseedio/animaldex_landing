@@ -75,8 +75,6 @@ async function request<T>(path: string, init?: RequestInit & {cacheMode?: Reques
     const {cacheMode = "no-store", contentType, slug, ...fetchInit} = init ?? {};
 
     const response = await fetch(`${resolved.url}/rest/v1/${path}`, {
-        // (No read is waited for without end: in the outage of 24 December some hung for two minutes. A save may take its time.)
-        ...(fetchInit.method ? {} : {signal: AbortSignal.timeout(READ_TIMEOUT_MS)}),
         ...fetchInit,
         headers: getSupabaseHeaders(resolved.key, {
             Accept: "application/json",
@@ -167,15 +165,15 @@ function withSaved<T extends {slug: string}>(compiled: T[], saved: T[]): T[] {
     return Array.from(new Map([...compiled, ...saved].map((post) => [post.slug, post])).values());
 }
 
-/** The blog, newest first. While the admin's posts cannot be read: `instead`. */
-async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, instead = () => compiled): Promise<T[]> {
+/** The blog, newest first. While the admin's posts cannot be read: `fallback`. */
+async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback = () => compiled): Promise<T[]> {
     try {
         return withSaved(compiled, await readSaved()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     } catch (error) {
-        console.warn("[admin-content] Falling back to compiled blog index", {
+        console.warn("[admin-content] The admin's blog posts cannot be read", {
             error: error instanceof Error ? error.message : "Unknown error"
         });
-        return instead();
+        return fallback();
     }
 }
 
@@ -198,10 +196,8 @@ export async function getBlogCards(): Promise<BlogCard[]> {
     const readSaved = async () => {
         const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
         // (One without a day has no place in a list by day, and the page could not write it.)
-        return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt))).map((row) => {
-            const said = Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) as BlogCard;
-            return normalizeBlogPost({speciesSlugs: [], ...said, sections: []});
-        });
+        return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
+            .map((row) => normalizeBlogPost({...row, searchIntents: [row.searchIntents ?? []].flat(), updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
     };
     return lastCards = await blogWith(compiled, readSaved, () => lastCards ?? compiled);
 }
@@ -247,7 +243,9 @@ async function readPublished<T>(type: "blog" | "page", fields: string[], cacheMo
         select: ["slug", ...fields].join(),
         order: "updated_at.desc"
     });
-    return request(`admin_content_entries?${query}`, {cacheMode, contentType: type});
+    // Not waited for without end: in the outage of 24 December some reads hung for two minutes, and whoever wants a list has
+    // another to go on with. (A single article has not: cut short, it would be taken for gone, and Next would keep that.)
+    return request(`admin_content_entries?${query}`, {cacheMode, contentType: type, signal: AbortSignal.timeout(READ_TIMEOUT_MS)});
 }
 
 /** What the sitemap lists of a post or page: its address, and the day it was last changed. */
@@ -426,14 +424,8 @@ export function getCompiledPageSummaries() {
     return [...answerSummaries, ...additionalSummaries].sort((left, right) => left.title.localeCompare(right.title));
 }
 
-export async function getManagedPageSummaries() {
-    const compiled = getCompiledPageSummaries();
-    try {
-        type Saved = {title: string; description: string; featuredImage: BlogPost["featuredImage"]; updatedAt: string | null; publishedAt: string};
-        const saved = await readPublished<Saved>("page", ["title:payload->>title", "description:payload->>description", "featuredImage:payload->featuredImage", "updatedAt:payload->>updatedAt", "publishedAt:payload->>publishedAt"], "public");
-        return withSaved(compiled, saved.map(({publishedAt, updatedAt, ...page}) => ({...page, updatedAt: updatedAt ?? publishedAt})))
-            .sort((left, right) => left.title.localeCompare(right.title));
-    } catch {
-        return compiled;
-    }
+/** The pictures that the admin has given the pages. */
+export async function getManagedPageImages() {
+    const rows = await readPublished<Pick<BlogPost, "featuredImage">>("page", ["featuredImage:payload->featuredImage"], "public").catch(() => []);
+    return new Map(rows.map((row) => [row.slug, row.featuredImage]));
 }
