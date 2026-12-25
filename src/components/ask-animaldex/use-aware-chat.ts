@@ -16,7 +16,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {awareResend, type AwareChip, type AwareLine} from "@/lib/ark-aware";
-import {awareHear, awareSkip, awareTalk, runAwareChip} from "@/components/ark/ark-aware-actions";
+import {awareHear, awareKeep, awareSkip, awareTalk, runAwareChip} from "@/components/ark/ark-aware-actions";
 import {awareNow, noteAwareTap, setAwareChat, takeAwarePendingAsk, type AwareChatSink} from "@/components/ark/ark-aware-store";
 import {createAskMessage, type AskMessage} from "@/lib/ask-animaldex/thread";
 import type {AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
@@ -216,15 +216,26 @@ export function useAwareChat(params: UseAwareChatParams) {
         const open = p.openWarmup;
         if (!aloud.current || !open || !p.captureId || !said.trim()) return false;
         const captureId = p.captureId;
+        // Their words stand in the thread like any other, and go with the question to their history.
+        const words: AskMessage = createAskMessage("user", said.trim());
+        p.transformThread((current) => [...current, words]);
+        const kept = [
+            {id: open.messageId, who: "animal" as const, text: open.prompt, at: p.messages.find((message) => message.id === open.messageId)?.createdAt},
+            {id: words.id, who: "person" as const, text: words.text, at: words.createdAt}
+        ];
         void awareHear(captureId, said, open.choices, open.prompt).then((pick) => {
-            if (pick === null) {
-                if (again.current) sink?.say(again.current);
+            if (pick === null && again.current) {
+                const line = append(again.current);
+                awareTalk(ref.current.slug, ref.current.speciesProfileId, line.text);
+                void awareKeep(captureId, [...kept, {id: line.id, who: "animal", text: line.text, at: line.createdAt}]);
                 return;
             }
+            void awareKeep(captureId, kept);
+            if (pick === null) return;
             ref.current.answerWarmup(open.messageId, pick);
         });
         return true;
-    }, [sink]);
+    }, [append]);
 
     // The Warmup is over (no question waits): what is said is chat again.
     const waiting = params.openWarmup !== null;

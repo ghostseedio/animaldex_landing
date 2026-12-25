@@ -40,6 +40,7 @@ const IDLE_STATE: CallState = {
     phase: "starting",
     failure: null,
     notice: null,
+    reconnecting: false,
     heard: "",
     said: "",
     spokenWords: [],
@@ -82,7 +83,7 @@ export default function VoiceCallScreen({
     asset: TalkingModelAsset;
     locale: string;
     ask: CallAsk;
-    cancelAsk: () => void;
+    cancelAsk: (stop: CallStop) => void;
     /** The whole reply's clip, for a turn whose voice did not stream. */
     speak?: CallSpeak;
     /** The server's recognizer may hear them (a signed-in reader): Firefox's turns, and talking over the animal where the browser's recognizer cannot. */
@@ -139,9 +140,9 @@ export default function VoiceCallScreen({
             hints: [animalName],
             copy: copyRef.current,
             // VOICE-CONTROL: a turn that failed says why on the call (the chat's own words for it), instead of a silent "Listening".
-            ask: async (said, onEvent) => {
+            ask: async (said, onEvent, turn) => {
                 const asked = Date.now();
-                const reply = await askRef.current(said, onEvent);
+                const reply = await askRef.current(said, onEvent, turn);
                 if (reply === null) {
                     const failed = failedTurnSince(askSessionStore.all(), asked);
                     if (failed) {
@@ -151,7 +152,7 @@ export default function VoiceCallScreen({
                 }
                 return reply;
             },
-            cancelAsk: () => cancelRef.current(),
+            cancelAsk: (stop) => cancelRef.current(stop),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
             transcribe: serverHearing ? transcribeOnServer : null,
             script: developmentCallScript()
@@ -229,6 +230,7 @@ export default function VoiceCallScreen({
 
     const status = (() => {
         if (state.isMuted) return copy.muted;
+        if (state.reconnecting) return copy.reconnecting;
         switch (state.phase) {
             case "starting":
                 return copy.connecting;

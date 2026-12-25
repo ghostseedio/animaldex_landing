@@ -106,7 +106,7 @@ test("the call: a failed turn is said, a limit ends the listening, and a talked-
     assert.equal(controller.includes("notice: failed?.message ?? null"), true);
     assert.equal(screen.includes("state.notice ?? copy.listening"), true);
     // Only a reply that is taken back is cancelled; the turn's last frame is kept after a talk-over.
-    assert.equal(controller.includes("if (this.carriesOn) this.params.cancelAsk();"), true);
+    assert.equal(controller.includes("if (this.carriesOn) this.params.cancelAsk(\"taken back\");"), true);
     assert.equal(controller.includes("if (reply && !this.carriedOn) this.set({finished: {reply, done: this.turnDone}});"), true);
     const frames = controller.indexOf("if (frame.done === true) {");
     assert.equal(frames > 0 && frames < controller.indexOf("if (this.talkedOver) return;", frames), true);

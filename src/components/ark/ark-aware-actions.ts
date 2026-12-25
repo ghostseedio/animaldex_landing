@@ -14,11 +14,13 @@
 import {
     awareHearBody,
     awareInsistBody,
+    awareKeepBody,
     awareSkipBody,
     decodeAwareHear,
     decodeAwareInsist,
     type AwareChip,
     type AwareChipAction,
+    type AwareKeepLine,
     awareChipAction
 } from "@/lib/ark-aware";
 import {awareNow, noteAwareOrder, type AwareChatSink, type AwareFocus} from "@/components/ark/ark-aware-store";
@@ -50,6 +52,14 @@ export async function awareInsist(captureId: string, about: string, fetcher?: Fe
 /** What the person said out loud against a question's choices: the choice's index, or null (not an answer). */
 export async function awareHear(captureId: string, said: string, choices: readonly string[], question: string, fetcher?: Fetcher): Promise<number | null> {
     return decodeAwareHear(await postAware(awareHearBody(captureId, said, choices, question), fetcher), choices.length);
+}
+
+/** Keeps a question and its answer with the chat; not reached, the same lines (the same ids) are sent again, twice at most. */
+export async function awareKeep(captureId: string, lines: readonly AwareKeepLine[], fetcher?: Fetcher, waits: readonly number[] = [2_000, 8_000]): Promise<void> {
+    const body = awareKeepBody(captureId, lines);
+    for (let tries = 0; (await postAware(body, fetcher)) === null && tries < waits.length; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, waits[tries]));
+    }
 }
 
 /** The step accepted the normal way (the page's `/api/app/steps`, `accept_animal_step_v1`). */

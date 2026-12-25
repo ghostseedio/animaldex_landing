@@ -28,6 +28,8 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
+import {withoutFirstHalf, withUnanswered} from "@/lib/ask-animaldex/call-retry";
+import type {CallAskTurn, CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
     loadTalkingModelManifest,
@@ -39,7 +41,11 @@ import {
 const loadVoiceCallScreen = () => import("@/components/ask-animaldex/voice-call/voice-call-screen");
 const VoiceCallScreen = dynamic(loadVoiceCallScreen, {ssr: false});
 
-type Send = (question: string, options?: {onCallEvent?: (frame: Record<string, unknown>) => void}) => Promise<string | null>;
+type Send = (question: string, options?: {
+    onCallEvent?: (frame: Record<string, unknown>) => void;
+    onCallConnection?: CallAskTurn["onConnection"];
+    joins?: readonly string[];
+}) => Promise<string | null>;
 
 export default function AskVoiceCallButton({
     threadKey,
@@ -76,8 +82,8 @@ export default function AskVoiceCallButton({
     locale: string;
     disabled: boolean;
     send: Send;
-    /** Stops the reply in flight, keeping `keepText` of it. */
-    stop: (keepText?: string) => void;
+    /** Stops the reply in flight, keeping `keepText` of it; `unanswered`: its question stays, to be asked again. */
+    stop: (keepText?: string, unanswered?: boolean) => void;
     /** The call is opening: the chat's own voice and sounds stop. */
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
@@ -138,15 +144,17 @@ export default function AskVoiceCallButton({
      * animal answered: the call sends the whole thing, so the unanswered start
      * of it goes.
      */
-    const ask = useCallback(async (said: string, onEvent: (frame: Record<string, unknown>) => void) => {
-        const thread = askSessionStore.messages(threadKey);
-        const last = thread[thread.length - 1];
-        if (last && last.role === "user" && said.startsWith(last.text.trim())) {
-            askSessionStore.replace(threadKey, thread.slice(0, -1));
+    const ask = useCallback(async (said: string, onEvent: (frame: Record<string, unknown>) => void, turn: CallAskTurn) => {
+        let joins: string[] = [];
+        if (turn.wentOn) {
+            const rest = withoutFirstHalf(askSessionStore.messages(threadKey));
+            joins = rest.joins;
+            askSessionStore.replace(threadKey, rest.thread);
         }
+        const options = {onCallConnection: turn.onConnection, ...(joins.length > 0 ? {joins} : {})};
         // (A guided animal: its person's words are an order: the typed path, whose reply is then spoken whole.)
-        if (asTextRef.current?.()) return send(said);
-        return send(said, {onCallEvent: onEvent});
+        if (asTextRef.current?.()) return send(said, options);
+        return send(said, {...options, onCallEvent: onEvent});
     }, [threadKey, send]);
 
     /**
@@ -172,8 +180,15 @@ export default function AskVoiceCallButton({
         return clip.ok ? {kind: "audio", audio: await clip.arrayBuffer()} : {kind: "none"};
     }, [captureId, speciesProfileId]);
 
-    /** The turn in flight stops; what the animal had said stays in the thread. */
-    const cancelAsk = useCallback(() => {
+    /** The turn in flight stops: what the animal had said stays in the thread; before it spoke, the question alone (`CallStop`). */
+    const cancelAsk = useCallback((how: CallStop) => {
+        if (how !== "keeps") {
+            stop(undefined, how === "unanswered");
+            const now = askSessionStore.messages(threadKey);
+            const left = how === "unanswered" ? withUnanswered(now) : now;
+            if (left !== now) askSessionStore.replace(threadKey, [...left]);
+            return;
+        }
         const thread = askSessionStore.messages(threadKey);
         const replying = [...thread].reverse().find((message) => message.role === "assistant" && message.status === "streaming");
         stop(replying?.text);
