@@ -6,8 +6,9 @@
  * Per key: an answer younger than its time to live is served as is; an older one is served at once while one read
  * refreshes it in the background (stale-while-revalidate); with no answer yet every caller waits on one read (a
  * single read in flight per key). A failed read is kept `FAIL_MS`, then twice as long after each further failure, up to
- * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page). It never replaces a good
- * answer: the pages keep the last good one while the database is down (stale-if-error), and a crawl costs at most a
+ * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page), but never longer than a good
+ * answer would be: a list that changes every half minute is right again as soon as the database is. It never replaces a
+ * good answer: the pages keep the last good one while the database is down (stale-if-error), and a crawl costs at most a
  * read per key per time to live, whatever its rate.
  */
 
@@ -80,7 +81,9 @@ export async function cachedPublicRead<T>(key: string, ttlMs: number, load: () =
     const entry = entries().get(key);
     if (entry) {
         const age = now() - entry.at;
-        const life = entry.fails ? Math.min(PUBLIC_READ_FAIL_MS * 2 ** (entry.fails - 1), PUBLIC_READ_FAIL_MAX_MS) : ttlMs;
+        const life = entry.fails
+            ? Math.min(PUBLIC_READ_FAIL_MS * 2 ** (entry.fails - 1), PUBLIC_READ_FAIL_MAX_MS, Math.max(PUBLIC_READ_FAIL_MS, ttlMs))
+            : ttlMs;
         if (age < life) return entry.value as T;
         // Stale: the last good answer now, a refresh behind it (its failure is logged and kept, not thrown here).
         if (entry.good && now() - entry.good.at < ttlMs + PUBLIC_READ_STALE_MS) {

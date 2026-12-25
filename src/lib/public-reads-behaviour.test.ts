@@ -850,6 +850,17 @@ test("a read that keeps failing is asked for less and less often, until it answe
     assert.deepEqual(asks, [6 * 3600, 6 * 3600 + 30], "and starts from the short wait again");
 });
 
+test("a list that changes every half minute is asked for as often while it fails, so it is right again as soon as the database is", async () => {
+    const asks: number[] = [];
+    let t = 0;
+    const load = async () => (asks.push(t / 1000), null);
+    for (; t <= 4 * MINUTE; t += 10_000) await cachedPublicRead("crises", 30_000, load, undefined, () => t);
+    assert.deepEqual(asks, [0, 30, 60, 90, 120, 150, 180, 210, 240]);
+    asks.length = 0;
+    for (t = 0; t <= 4 * MINUTE; t += 10_000) await cachedPublicRead("carcasses", MINUTE, load, undefined, () => t);
+    assert.deepEqual(asks, [0, 30, 90, 150, 210], "one kept a minute: every minute");
+});
+
 // MARK: The sitemap
 
 /** Shared posts, the newest first; every third is a video. */
