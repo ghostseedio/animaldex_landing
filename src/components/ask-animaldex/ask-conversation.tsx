@@ -271,7 +271,7 @@ import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
-import {talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
+import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
@@ -1555,13 +1555,23 @@ function AskConversation({
     // once it is answered, so the question and the reply arrive together.
     const animalTalkingRef = useRef(animalTalking);
     animalTalkingRef.current = animalTalking;
+    const historyCalmRef = useRef(false);
+    const historyReadAtRef = useRef(0);
+    const lastSentAtRef = useRef(0);
+    lastSentAtRef.current = lastMessageSentAt(messages);
     useEffect(() => {
         if (!historyKey) return;
         const tick = () => {
             if (document.visibilityState !== "visible" || animalTalkingRef.current) return;
+            historyReadAtRef.current = Date.now();
             setHistorySyncTick((value) => value + 1);
         };
-        const timer = window.setInterval(tick, LIVE_HISTORY_INTERVAL_MS);
+        // TALK-WEB: that often only just after a message was sent; else more seldom (`historyReadDue`).
+        const timed = () => {
+            if (historyCalmRef.current && !historyReadDue({sentAt: lastSentAtRef.current, readAt: historyReadAtRef.current, now: Date.now()})) return;
+            tick();
+        };
+        const timer = window.setInterval(timed, LIVE_HISTORY_INTERVAL_MS);
         document.addEventListener("visibilitychange", tick);
         window.addEventListener("focus", tick);
         return () => {
@@ -2047,6 +2057,7 @@ function AskConversation({
         sentCount: messages.filter((message) => message.role === "user").length,
         held: talk.phase !== "off"
     });
+    historyCalmRef.current = talk.phase === "on";
     const talkReadAtRef = useRef<number | null>(null);
     talkReadAtRef.current = talk.readAt;
     useEffect(() => {

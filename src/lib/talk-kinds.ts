@@ -203,3 +203,21 @@ export function talkIdeasMode(state: {
     }
     return state.typing ? "held" : "shown";
 }
+
+/** An open chat reads the account's thread every four seconds for this long after a message was sent. */
+export const HISTORY_BRISK_MS = 30_000;
+/** And this often from then on. */
+export const HISTORY_CALM_MS = 20_000;
+
+/** When the person's newest message was sent, from any of their devices; 0 for none. */
+export function lastMessageSentAt(messages: readonly {role: string; createdAt: string}[]): number {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+        if (messages[index].role === "user") return Date.parse(messages[index].createdAt) || 0;
+    }
+    return 0;
+}
+
+/** Asked every four seconds: whether an open chat reads the account's thread again now. */
+export function historyReadDue(state: {sentAt: number; readAt: number; now: number}): boolean {
+    return state.now - state.sentAt < HISTORY_BRISK_MS || state.now - state.readAt >= HISTORY_CALM_MS;
+}

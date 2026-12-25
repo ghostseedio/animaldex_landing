@@ -7,7 +7,7 @@ import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {crisisReplyText} from "@/lib/ask-animaldex/crisis-helplines";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {TALK_KINDS_WORDS_EN, decodeTalkRead, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
+import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
 
 // TALK-WEB (2026-12-25): the chat with one's own animal shows its two kinds, the lesson and the Ark.
 
@@ -250,4 +250,21 @@ test("the menu: four rows and the rest under Settings, sounds after the voice; t
     assert.doesNotMatch(rows, /debate|gather/i);
     assert.match(conversation, /const chatExtraItems: AskMenuItem\[\] = talkMenu \? talkMenuRows : \[/);
     assert.match(conversation, /const talkMenu = talk\.phase === "on";/);
+});
+
+test("an open chat asks for new messages briskly for half a minute after one was sent, then every twenty seconds", () => {
+    const reads = (sentAt: number, from: number, until: number) => {
+        let readAt = from;
+        const at: number[] = [];
+        for (let now = from + 4000; now <= until; now += 4000) if (historyReadDue({sentAt, readAt, now})) { at.push(now); readAt = now; }
+        return at;
+    };
+    const start = 1_000_000;
+    assert.equal(reads(start, start, start + 28_000).length, 7, "every four seconds");
+    assert.deepEqual(reads(0, start, start + 60_000).map((at) => at - start), [20_000, 40_000, 60_000]);
+    assert.equal(lastMessageSentAt([{role: "user", createdAt: "2026-12-25T12:00:00Z"}, {role: "assistant", createdAt: "2026-12-25T12:00:05Z"}]), Date.parse("2026-12-25T12:00:00Z"));
+    assert.equal(lastMessageSentAt([]), 0);
+    // Off: every four seconds, as before.
+    assert.match(conversation, /if \(historyCalmRef\.current && !historyReadDue\(/);
+    assert.match(conversation, /historyCalmRef\.current = talk\.phase === "on";/);
 });
