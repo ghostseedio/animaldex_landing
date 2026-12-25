@@ -31,7 +31,7 @@ async function download(url: string) {
     if (!response.ok) throw new Error(`Downloading the video failed (${response.status})`);
     const length = Number(response.headers.get("content-length"));
     if (length > MAX_VIDEO_BYTES) throw new Error(`Video is ${Math.round(length / 1e6)} MB, over the ${MAX_VIDEO_BYTES / 1e6} MB limit`);
-    return Buffer.from(await response.arrayBuffer());
+    return {bytes: Buffer.from(await response.arrayBuffer()), finalUrl: response.url || url};
 }
 
 function errorText(error: unknown) {
@@ -51,6 +51,8 @@ async function shareVideo(rows: SocialPostRow[]) {
 
     let video: Buffer;
     let videoUrl: string;
+    // A story video's address redirects to the file; Instagram fetches `videoUrl` itself, so it gets the file's own.
+    let followed = false;
     try {
         if (first.media_kind === CONTENT_VIDEO_MEDIA_KIND) {
             // A blog video: still live (not archived) at the moment of sharing.
@@ -67,10 +69,13 @@ async function shareVideo(rows: SocialPostRow[]) {
             // still public) at the moment of sharing, and this gives a fresh URL.
             const current = await findAdminStoryVideo(first.species_profile_id, first.media_path);
             if (!current) throw new Error("The video is no longer served by species-story-media (deleted or made private)");
-            videoUrl = current.signedUrl ?? current.stableUrl;
+            videoUrl = current.stableUrl;
+            followed = true;
         }
         // Fixes the frame rate (e.g. old 15 fps renders) once, for every platform.
-        const normalized = await normalizeVideoForSocial(await download(videoUrl));
+        const file = await download(videoUrl);
+        if (followed) videoUrl = file.finalUrl;
+        const normalized = await normalizeVideoForSocial(file.bytes);
         video = normalized.video;
         if (normalized.converted) console.info(`[social-share] ${first.media_path}: re-encoded ${normalized.fromFps?.toFixed(1)} fps → 30 fps`);
     } catch (error) {

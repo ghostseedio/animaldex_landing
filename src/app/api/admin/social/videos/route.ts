@@ -6,7 +6,7 @@ import {listAdminStoryVideos} from "@/lib/social/story-videos";
 export async function GET(request: NextRequest) {
     if (!(await isSupportAdminRequestAuthorized(request))) return NextResponse.json({error: "Unauthorized"}, {status: 401});
     try {
-        const videos = (await listAdminStoryVideos()).map(({signedUrl: _signedUrl, ...video}) => video);
+        const videos = await listAdminStoryVideos();
         return NextResponse.json({ok: true, videos});
     } catch (error) {
         return NextResponse.json({error: error instanceof Error ? error.message : "Unable to load videos"}, {status: 502});

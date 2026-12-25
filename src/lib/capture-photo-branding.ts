@@ -1,7 +1,7 @@
 import "server-only";
 
 import {brandCapturePhoto} from "@/lib/capture-photo-compose";
-import {createSignedStorageUrl, FETCH_TIMEOUT_MS} from "@/lib/capture-storage-image";
+import {FETCH_TIMEOUT_MS, fetchStoredFile} from "@/lib/capture-storage-image";
 import {createWorkQueue, settleWithin} from "@/lib/settle-within";
 
 /**
@@ -53,10 +53,8 @@ function remember(key: string, bytes: Buffer) {
 }
 
 async function downloadOriginal(bucket: string, objectPath: string): Promise<Buffer | null> {
-    const signedUrl = await createSignedStorageUrl(bucket, objectPath);
-    if (!signedUrl) return null;
-    const response = await fetch(signedUrl, {cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
-    if (!response.ok) return null;
+    const response = await fetchStoredFile(bucket, objectPath, {signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
+    if (!response?.ok) return null;
     const declared = Number(response.headers.get("content-length"));
     if (declared > MAX_SOURCE_BYTES) return null;
     const bytes = Buffer.from(await response.arrayBuffer());
