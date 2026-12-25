@@ -146,7 +146,7 @@ export default function InlineAskBox({slug, name, question, avatarUrl, eyebrow, 
                 </div>
             </div>
 
-            <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <form data-ask-open="" onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <label className="sr-only" htmlFor="inline-ask-input">{fill(words.placeholder, {animal: name})}</label>
                 <input
                     id="inline-ask-input"

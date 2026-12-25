@@ -28,7 +28,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
-import {setAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
+import {loadAskDrawerLabels, useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useAwareActive} from "@/components/ark/ark-aware-store";
 import SurfaceBoundary from "@/components/error-boundary";
@@ -36,7 +36,7 @@ import {prefetchAskContextFor} from "@/components/ask-animaldex/ask-context-pref
 import {SPECIES_ASK_EVENT} from "@/lib/ask-animaldex/events";
 import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {onIdle} from "@/lib/on-idle";
-import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-drawer";
+import type {AskLauncherWords} from "@/loaders/ask-labels";
 
 // While the panel's code loads, its frame with the animal's header, never an
 // empty screen (newcomer UX vet, 2026-10-30, P0-2).
@@ -205,20 +205,26 @@ function TalkGlyph() {
     );
 }
 
-/** The conversation's code and this animal's context, on the first sign of intent on the pill: the drawer then opens ready. */
-function warmDrawer(locale: string, subject: AskSubject) {
+/** The conversation's code and its words, which hold nothing about the reader or the animal. */
+function warmConversation(locale: string) {
     void import("@/components/ask-animaldex/ask-drawer").catch(() => undefined);
+    void loadAskDrawerLabels(locale).catch(() => undefined);
+}
+
+/** The conversation and this animal's context, on the first sign of intent on the pill: the drawer then opens ready. */
+function warmDrawer(locale: string, subject: AskSubject) {
+    warmConversation(locale);
     prefetchAskContextFor(locale, subject);
 }
 
-export default function AskAnimalDexSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
-    // For a chat mounted elsewhere on the site (the Ark's visitor chat).
-    useEffect(() => setAskDrawerLabels(labels), [labels]);
+export default function AskAnimalDexSurface({words}: {words: AskLauncherWords}) {
     const talkingToArkAnimal = useArkTalkTarget() !== null;
+    // The Ark's chat shows the same words: asked for beside its code, not after it.
+    useAskDrawerLabels(talkingToArkAnimal);
     const aware = useAwareActive();
     return (
         <>
-            <AskSurface labels={labels} />
+            <AskSurface words={words} />
             {aware ? <SurfaceBoundary name="ark-aware-host" onError={() => undefined}><ArkAwareHost /></SurfaceBoundary> : null}
             {/* A chat that cannot draw closes itself and leaves the page (the Ark, its scene) as it was, never the framework's error screen. */}
             {talkingToArkAnimal ? <SurfaceBoundary name="ark-talk-host" onError={() => closeArkTalk()}><ArkTalkHost /></SurfaceBoundary> : null}
@@ -226,7 +232,7 @@ export default function AskAnimalDexSurface({labels}: {labels: AskDrawerLabels &
     );
 }
 
-function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
+function AskSurface({words}: {words: AskLauncherWords}) {
     const {isOpen, open, close, subject, avatarUrl, locale} = useAskAnimalDex();
     // On the Talk page the page is the chat: a drawer left open elsewhere closes, so it doesn't reopen on the next page.
     const onTalk = subject.kind === "talk";
@@ -234,6 +240,30 @@ function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
         if (onTalk && isOpen) close();
     }, [onTalk, isOpen, close]);
     const [mounted, setMounted] = useState(false);
+    // The chat's words, asked for as it opens at the latest. If they cannot be had, the drawer closes, as it does when
+    // its code cannot be had.
+    const labels = useAskDrawerLabels(false);
+    useEffect(() => {
+        if (!isOpen || labels) return;
+        let gone = false;
+        loadAskDrawerLabels(locale).catch(() => {
+            if (!gone) close();
+        });
+        return () => {
+            gone = true;
+        };
+    }, [isOpen, labels, locale, close]);
+
+    // A finger or the pointer coming to any control that opens the chat (`data-ask-open`) starts the conversation's
+    // code and words. Not the animal's context: a finger that only scrolls past would ask the server for it.
+    useEffect(() => {
+        const onNear = (event: Event) => {
+            if (event.target instanceof Element && event.target.closest("[data-ask-open]")) warmConversation(locale);
+        };
+        const kinds = ["pointerover", "touchstart", "focusin"];
+        kinds.forEach((kind) => document.addEventListener(kind, onNear, {passive: true}));
+        return () => kinds.forEach((kind) => document.removeEventListener(kind, onNear));
+    }, [locale]);
 
     // The launcher is client-only chrome. Rendering it during hydration of a
     // statically generated page would put it in the HTML of every cached SEO
@@ -295,12 +325,12 @@ function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
     // The Talk page is the conversation itself: no launcher and no drawer over it.
     if (onTalk) return null;
 
-    if (isOpen) return conversationReady ? <SurfaceBoundary name="ask-drawer" onError={() => close()}><AskDrawer labels={labels} /></SurfaceBoundary> : <AskDrawerShell />;
+    if (isOpen) return conversationReady && labels ? <SurfaceBoundary name="ask-drawer" onError={() => close()}><AskDrawer labels={labels} /></SurfaceBoundary> : <AskDrawerShell />;
 
     if (quiet) return null;
 
     if (speaksAsAnimal) {
-        const label = labels.speakLauncher.replace("{animal}", subject.name ?? "");
+        const label = words.speakLauncher.replace("{animal}", subject.name ?? "");
         return (
             <FloatingPill shown={placement.shown} pillRef={setPillRef}>
                 {({tabIndex, className}) => (
@@ -340,7 +370,7 @@ function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
             {({tabIndex, className}) => (
                 <Link href="/talk" tabIndex={tabIndex} className={className}>
                     <TalkGlyph />
-                    {labels.launcher}
+                    {words.launcher}
                 </Link>
             )}
         </FloatingPill>

@@ -44,6 +44,7 @@ export function AskWhyButton({
     return (
         <a
             href="#ask"
+            data-ask-open=""
             onClick={() => {
                 trackEvent(SPECIES_ASK_FUNNEL_EVENTS.whyClicked, {
                     species_slug: slug,
@@ -124,6 +125,7 @@ export default function SpeciesAskAnimalDex({
             {/* Composer-shaped, because that is what it opens. */}
             <button
                 type="button"
+                data-ask-open=""
                 onClick={() => openConversation(undefined, "form")}
                 className="mt-6 flex w-full items-center gap-3 rounded-[1.75rem] border border-white/12 bg-black/30 light:bg-canvas-950 py-3 pl-4 pr-2 text-left transition-colors hover:border-primary-300/50"
             >
@@ -144,6 +146,7 @@ export default function SpeciesAskAnimalDex({
                     <button
                         key={suggestion.prompt}
                         type="button"
+                        data-ask-open=""
                         onClick={() => openConversation(suggestion.prompt, "chip")}
                         className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-semibold text-ink-100 transition-colors hover:border-primary-300/40 hover:text-white"
                     >
