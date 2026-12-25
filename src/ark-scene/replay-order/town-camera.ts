@@ -8,8 +8,9 @@
  *   its distance over the ground, `index.ts` keepInWorld): it looks 7 degrees down (`TOWN_POLAR`), so the animal stands
  *   under the middle, over the player's bar, and the horizon with the houses is in the upper third.
  * - **The bearing**: worked out for the whole way at once (`townBearings`): at moments along it, for every 15 degrees, what
- *   stands between the camera and the body, whether the camera would stand in something, how side-on the animal is, where
- *   the sun is and what of the town is behind it; then the best way through all of them with the least turning.
+ *   stands between the camera and the body or across the rest of the picture, whether the camera would stand in something,
+ *   how side-on the animal is, where the sun is and what of the town is behind it; then the best way through all of them
+ *   with the least turning.
  */
 
 import type {Collider, ColliderKind} from "@/ark-scene/collide/colliders";
@@ -46,6 +47,8 @@ export type TownWay = {
     /** The picture's width over its height. */
     aspect: number;
     solids: readonly Collider[];
+    /** The clumps of grass, ferns and reeds: how far each reaches round its foot, and up to where. */
+    plants?: ReadonlyArray<{x: number; z: number; r: number; top: number}>;
     heightAt: (x: number, z: number) => number;
     /** Where the sun stands (radians, the scene's azimuth) and how much it counts (0: no sun). */
     sun?: {azimuth: number; weight: number} | null;
@@ -128,21 +131,49 @@ export function standsIn(c: Collider, p: Point, margin: number): boolean {
 
 /** How much each kind of thing says "this is the town" behind an animal. */
 const SAYS: Record<ColliderKind, number> = {building: 1, fence: 0.6, trunk: 0.5, shrub: 0.4, hay: 0.5, rock: 0.4, log: 0.35, post: 0.4, pond: 0.2, cliff: 0.4};
+/** What a picture ends at (the others are looked through or past). */
+const SOLID = new Set<ColliderKind>(["building", "hay", "rock", "pond", "cliff"]);
 /** The bins of the look round (degrees each). */
 const BIN = 3;
+/** How far up the picture the town is looked for: from under the level (degrees), over so many. */
+const UP_FROM = -3;
+const UP_OVER = 15;
+/** A wall is just behind it within this many times its own room (m, `near`). */
+const WALL_NEAR = 6;
 
-/** What of the town is seen all round a place: for every 3 degrees, 0 (nothing) to 1 (a house, whole). */
+/**
+ * What of the town is seen all round a place: for every 3 degrees, 0 (nothing) to 1 (a house, whole). A plain wall just behind it
+ * hides what is behind that wall.
+ */
 export function townRound(at: Point, solids: readonly Collider[], near: number): Float32Array {
     const round = new Float32Array(360 / BIN);
+    // (By direction: how far up something solid close by reaches, then what of each thing shows over that.)
+    const wall = new Float32Array(360 / BIN).fill(UP_FROM);
+    const seen: Array<{bin: number; d: number; up: number; says: number}> = [];
     for (const c of solids) {
         const far = Math.hypot(c.cx - at.x, c.cz - at.z);
         if (far - c.reach > 150) continue;
-        // (A tree by its crown.)
-        const wide = c.kind === "trunk" ? 1.6 : 0;
-        const points: Array<[number, number]> = [];
+        const spot = (angle: number, d: number) => {
+            if (d < near * 0.5) return;
+            const bin = Math.floor((((angle / DEG) % 360) + 360) % 360 / BIN) % round.length;
+            const up = Math.min(Math.atan2(c.y1 - at.y, d) / DEG, UP_FROM + UP_OVER);
+            if (SOLID.has(c.kind) && d < near * WALL_NEAR) wall[bin] = Math.max(wall[bin], up);
+            // (A wall at its back says little of where it is, and so does a house far down the road.)
+            const apart = d < near * 1.5 ? 0.35 : d < 80 ? 1 : Math.max(1 - (d - 80) / 110, 0.3);
+            seen.push({bin, d, up, says: SAYS[c.kind] * apart});
+        };
+        // (Along an edge, direction by direction, each at its own distance.)
         const along = (ax: number, az: number, bx: number, bz: number) => {
-            const n = Math.min(Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / Math.max(1, far * 0.04))), 60);
-            for (let i = 0; i <= n; i++) points.push([ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n]);
+            const [px, pz, ex, ez] = [ax - at.x, az - at.z, bx - ax, bz - az];
+            const from = Math.atan2(px, pz);
+            const to = Math.atan2(bx - at.x, bz - at.z);
+            const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+            const n = Math.max(1, Math.ceil(Math.abs(turn) / (BIN * DEG)));
+            for (let i = 0; i <= n; i++) {
+                const angle = from + (turn * i) / n;
+                const across = Math.sin(angle) * ez - Math.cos(angle) * ex;
+                spot(angle, i === 0 || Math.abs(across) < 1e-6 ? Math.hypot(px, pz) : i === n ? Math.hypot(px + ex, pz + ez) : Math.abs((px * ez - pz * ex) / across));
+            }
         };
         if (c.shape === "segment") along(c.ax, c.az, c.bx, c.bz);
         else if (c.shape === "box") {
@@ -150,23 +181,16 @@ export function townRound(at: Point, solids: readonly Collider[], near: number):
             const four = [corner(c.hx0, c.hz0), corner(c.hx1, c.hz0), corner(c.hx1, c.hz1), corner(c.hx0, c.hz1)];
             four.forEach((p, i) => along(p[0], p[1], four[(i + 1) % 4][0], four[(i + 1) % 4][1]));
         } else {
-            const r = c.r + wide;
-            // (Its width as seen from here.)
+            // (Its width as seen from here; a tree by its crown.)
+            const r = c.r + (c.kind === "trunk" ? 1.6 : 0);
             const nx = (c.cz - at.z) / Math.max(far, 1e-3);
             const nz = -(c.cx - at.x) / Math.max(far, 1e-3);
             along(c.cx - nx * r, c.cz - nz * r, c.cx + nx * r, c.cz + nz * r);
         }
-        for (const [x, z] of points) {
-            const d = Math.hypot(x - at.x, z - at.z);
-            if (d < near * 0.5) continue;
-            // (How far up the picture it reaches: from 3 degrees under the level to 12 over it.)
-            const up = Math.atan2(c.y1 - at.y, d) / DEG;
-            const share = Math.min(Math.max((up + 3) / 15, 0), 1);
-            // (A wall at its back says little of where it is, and so does a house far down the road.)
-            const apart = d < near * 1.5 ? 0.35 : d < 80 ? 1 : Math.max(1 - (d - 80) / 110, 0.3);
-            const bin = Math.floor((((Math.atan2(x - at.x, z - at.z) / DEG) % 360) + 360) % 360 / BIN) % round.length;
-            round[bin] = Math.max(round[bin], SAYS[c.kind] * share * apart);
-        }
+    }
+    for (const {bin, d, up, says} of seen) {
+        const from = d < near * WALL_NEAR ? UP_FROM : wall[bin];
+        round[bin] = Math.max(round[bin], (says * Math.max(up - from, 0)) / UP_OVER);
     }
     return round;
 }
@@ -183,11 +207,28 @@ export function sideOn(turn: number): number {
     return SIDE[SIDE.length - 1][1];
 }
 
-/** What a bearing is worth at one moment (higher is better; 100 and more under: something is in the way). */
-function worth(way: TownWay, at: TownMoment, round: Float32Array, solids: readonly Collider[], bearing: number): number {
+/** How many clumps of leaves are before an animal's middle, over the width of its body, seen from `eye` (or from up to `aside` radians to either side of it). */
+export function leavesBefore(plants: NonNullable<TownWay["plants"]>, eye: Point, at: Point, length: number, height: number, aside = 0): number {
+    const flat = Math.hypot(at.x - eye.x, at.z - eye.z) || 1e-6;
+    const ux = (at.x - eye.x) / flat;
+    const uz = (at.z - eye.z) / flat;
+    let n = 0;
+    for (const g of plants) {
+        const along = (g.x - eye.x) * ux + (g.z - eye.z) * uz;
+        if (along < -g.r || along > flat) continue;
+        const share = Math.max(along, 0) / flat;
+        if (g.top < eye.y + (at.y + height * 0.5 - eye.y) * share) continue;
+        if (Math.abs((g.x - eye.x) * uz - (g.z - eye.z) * ux) < g.r + length * 0.35 * share + flat * (1 - share) * aside) n++;
+    }
+    return n;
+}
+
+/** What a bearing is worth at one moment (higher is better), from its own camera or from one that stays (`still`). */
+function worth(way: TownWay, at: TownMoment, round: Float32Array, {solids, plants}: Near, bearing: number, still?: Point): number {
     const {distance, length, height} = way;
-    const eye = townEye(at, bearing, distance, way.heightAt);
-    let value = sideOn(bearing - at.yaw);
+    const eye = still ?? townEye(at, bearing, distance, way.heightAt);
+    // (Leaves are kept half a step clear of: between two moments the camera passes through all that lies between.)
+    let value = sideOn(bearing - at.yaw) - 5 * Math.min(leavesBefore(plants, eye, at, length, height, still ? 0 : TURN / 2), 2);
     // The sun behind the camera, not in its eye.
     if (way.sun) value += 0.4 * way.sun.weight * Math.cos(bearing - way.sun.azimuth);
     // What is behind it, over the picture's width.
@@ -200,13 +241,14 @@ function worth(way: TownWay, at: TownMoment, round: Float32Array, solids: readon
         n++;
     }
     value += (1.6 * seen) / Math.max(n, 1);
-    // What is in the way: of its middle, its head and its tail.
+    // What is in the way: of its middle, its head, its tail and its feet.
     const dx = Math.sin(at.yaw);
     const dz = Math.cos(at.yaw);
     const body: Array<[Point, number]> = [
         [{x: at.x, y: at.y + height * 0.5, z: at.z}, 6],
         [{x: at.x + dx * length * 0.4, y: at.y + height * 0.6, z: at.z + dz * length * 0.4}, 4],
-        [{x: at.x - dx * length * 0.35, y: at.y + height * 0.45, z: at.z - dz * length * 0.35}, 2]
+        [{x: at.x - dx * length * 0.35, y: at.y + height * 0.45, z: at.z - dz * length * 0.35}, 2],
+        [{x: at.x, y: at.y + height * 0.1, z: at.z}, 1]
     ];
     for (const [p, cost] of body) {
         let met = false;
@@ -215,9 +257,27 @@ function worth(way: TownWay, at: TownMoment, round: Float32Array, solids: readon
         for (let i = 0; i < solids.length && !met; i++) met = lineMeets(solids[i], eye, p, solids[i].kind === "shrub" ? 0.15 : 0.03);
         if (met) value -= cost;
     }
+    // What stands across the rest of the picture before it: a post by the camera, a hedge's end.
+    const wide = (TALL_AT_1M / 2) * Math.min(way.aspect, 1) * distance;
+    for (const side of [-0.75, -0.4, 0.4, 0.75]) {
+        const p = {x: at.x + Math.cos(bearing) * wide * side, y: at.y + height * 0.6, z: at.z - Math.sin(bearing) * wide * side};
+        const end = {x: eye.x + (p.x - eye.x) * 0.85, y: eye.y + (p.y - eye.y) * 0.85, z: eye.z + (p.z - eye.z) * 0.85};
+        if (solids.some((c) => lineMeets(c, eye, end, 0.03))) value -= 0.5;
+    }
     const margin = Math.min(0.12 + distance * 0.08, 0.6);
     if (solids.some((c) => standsIn(c, eye, margin))) value -= 12;
     return value;
+}
+
+type Near = {solids: readonly Collider[]; plants: NonNullable<TownWay["plants"]>};
+
+/** What can be in a picture's way near a place, but for the house it is in (cut open, `entry.ts`). */
+function nearby(way: TownWay, at: Point, reach: number): Near {
+    const body = {x: at.x, y: at.y + way.height * 0.5, z: at.z};
+    return {
+        solids: way.solids.filter((c) => Math.hypot(c.cx - at.x, c.cz - at.z) - c.reach < reach && !(c.kind === "building" && standsIn(c, body, 0))),
+        plants: (way.plants ?? []).filter((g) => Math.hypot(g.x - at.x, g.z - at.z) - g.r < reach)
+    };
 }
 
 /**
@@ -251,7 +311,7 @@ export function townBearings(way: TownWay): (play: number) => number {
                 round = townRound({x: at.x, y: at.y + way.height, z: at.z}, way.solids, way.length + way.distance * 0.3);
                 roundAt = at;
             }
-            const near = way.solids.filter((c) => Math.hypot(c.cx - at.x, c.cz - at.z) - c.reach < way.distance + 2 && !(c.kind === "building" && standsIn(c, {x: at.x, y: at.y + way.height * 0.5, z: at.z}, 0)));
+            const near = nearby(way, at, way.distance + 2);
             return Array.from({length: BEARINGS}, (_, k) => worth(way, at, round!, near, k * TURN));
         });
         // The best way through them, turning as little as it can.
@@ -301,4 +361,65 @@ export function townBearings(way: TownWay): (play: number) => number {
         const share = b.play > a.play ? Math.min(Math.max((play - a.play) / (b.play - a.play), 0), 1) : 0;
         return a.bearing + (b.bearing - a.bearing) * (share * share * (3 - 2 * share)) + drift;
     };
+}
+
+/** A still picture's part of the way: its play times, its middle (at the height and turn it has halfway) and how far across it is. */
+export type StillPart = TownMoment & {from: number; to: number; span: number};
+
+/** A still picture lasts this long at least (ms), however fast the animal goes. */
+const STILL_LEAST = 2500;
+/** From further off a pool's rim or a stone would hide a small animal: the still picture of a part of a way looks down more (13 degrees). */
+const STILL_POLAR = 77 * DEG;
+
+/**
+ * Calm motion (the phone's setting): the camera never moves, so a long way is cut into still pictures, each of a part of it
+ * no more than `most` metres across, where the animal is still seen well.
+ */
+export function stillParts(at: (play: number) => TownMoment | null, duration: number, cutAt: number | null, most: number): StillPart[] {
+    const parts: Array<{from: number; to: number; box: [number, number, number, number]}> = [];
+    for (let play = 0; play <= duration; play += 100) {
+        const p = at(play);
+        if (!p) continue;
+        const last = parts[parts.length - 1];
+        // (Never across the place where the file leaves a part out.)
+        if (last && !(cutAt !== null && last.to <= cutAt && play > cutAt)) {
+            const [x0, x1, z0, z1] = [Math.min(last.box[0], p.x), Math.max(last.box[1], p.x), Math.min(last.box[2], p.z), Math.max(last.box[3], p.z)];
+            if (Math.hypot(x1 - x0, z1 - z0) <= most || play - last.from < STILL_LEAST) {
+                last.box = [x0, x1, z0, z1];
+                last.to = play;
+                continue;
+            }
+        }
+        parts.push({from: play, to: play, box: [p.x, p.x, p.z, p.z]});
+    }
+    return parts.map(({from, to, box}) => {
+        const p = at((from + to) / 2)!;
+        return {from, to, x: (box[0] + box[1]) / 2, y: p.y, z: (box[2] + box[3]) / 2, yaw: p.yaw, span: Math.hypot(box[1] - box[0], box[3] - box[2])};
+    });
+}
+
+/**
+ * A still picture's camera: far enough off for its whole part of the way, the animal within the picture at both ends, and on
+ * the side it is best seen from all along it.
+ */
+export function stillView(way: TownWay, part: StillPart): {distance: number; azimuth: number; polar: number} {
+    const across = (TALL_AT_1M / 2) * Math.min(Math.max(way.aspect, 0.3), 1);
+    const distance = Math.min(Math.max(way.distance, (part.span * 0.6 + way.length * 0.8) / (across * 0.8)), 60);
+    const polar = part.span > way.length ? STILL_POLAR : TOWN_POLAR;
+    const wide = {...way, distance};
+    const moments: TownMoment[] = [];
+    for (let play = part.from; play <= part.to; play += MOMENT) {
+        const at = way.at(play);
+        if (at) moments.push(at);
+    }
+    const round = townRound({x: part.x, y: part.y + way.height, z: part.z}, way.solids, way.length + distance * 0.3);
+    const near = nearby(way, part, distance + part.span + 2);
+    let best = 0;
+    let top = -Infinity;
+    for (let k = 0; k < BEARINGS; k++) {
+        const eye = townEye(part, k * TURN, distance, way.heightAt, polar);
+        const value = moments.reduce((sum, at) => sum + worth(wide, at, round, near, k * TURN, eye), 0);
+        if (value > top) [top, best] = [value, k];
+    }
+    return {distance, azimuth: best * TURN, polar};
 }

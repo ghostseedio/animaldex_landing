@@ -224,15 +224,15 @@ function tank(t: Tank, parts: {inside: Geo; glow: Geo; glass: Geo; water: Geo}, 
     parts.water.quad(P(-ww, y0, -wd), P(-ww, y0, wd), P(-ww, y1, wd), P(-ww, y1, -wd), tint);
 }
 
-const climbMemo = new Map<string, {climbs: Plot["climbs"]; limbs: Plot["limbs"]}>();
+const climbMemo = new Map<string, Pick<Plot, "climbs" | "limbs" | "grown">>();
 
-/** A primate house's hall's own dressing's climbing places, once (`Plot.climbs`, `Plot.limbs`). */
-function hallClimbing(e: ZooEnclosure): {climbs: Plot["climbs"]; limbs: Plot["limbs"]} {
+/** A primate house's hall's own dressing's climbing places, once (`Plot.climbs`, `Plot.limbs`), and its plants (`Plot.grown`). */
+function hallClimbing(e: ZooEnclosure): Pick<Plot, "climbs" | "limbs" | "grown"> {
     const key = `${e.id}:${e.slot.seed}`;
     let found = climbMemo.get(key);
     if (!found) {
         const plot = e.type === "primate_house" ? hall(e, {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo()}) : null;
-        found = {climbs: plot?.climbs ?? [], limbs: plot?.limbs ?? []};
+        found = {climbs: plot?.climbs ?? [], limbs: plot?.limbs ?? [], grown: plot?.grown ?? []};
         climbMemo.set(key, found);
     }
     return found;
@@ -246,6 +246,11 @@ export function hallClimbs(e: ZooEnclosure): Plot["climbs"] {
 /** ZOO-FIX: a primate house's climbing tree's limbs (`Plot.limbs`), from its hall's own dressing, once. */
 export function hallLimbs(e: ZooEnclosure): Plot["limbs"] {
     return hallClimbing(e).limbs;
+}
+
+/** TOWN-FILM: a primate house's grass and broad leaves (`Plot.grown`), from its hall's own dressing, once. */
+export function hallPlants(e: ZooEnclosure): Plot["grown"] {
+    return hallClimbing(e).grown;
 }
 
 /** The hall of a house that is not the aquarium: its dressing in the corners and along the walls, the lights. */

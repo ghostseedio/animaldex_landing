@@ -18,6 +18,8 @@ export type AssetInfo = {
     height: number;
     crown_radius: number;
     trunk_radius: number;
+    /** Its box at scale 1 (m, its foot at 0). */
+    bounds?: {min: [number, number, number]; max: [number, number, number]};
     lod_distances: [number, number, number];
     lods: Array<{level: "lod0" | "lod1" | "lod2" | "card"; file: string; tris: number; doubleSided: boolean}>;
 };

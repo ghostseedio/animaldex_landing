@@ -26,9 +26,7 @@ import type {BuildingCamera} from "@/ark-scene/islands/town/render/building-part
 /** The walkers' triangles for another open set (`walk-sources.ts` workTownControlWalk): answered `{type: "walk", open, tris}`. */
 export type TownWalkRequest = {type: "walk"; open: string[]};
 
-/**
- * `hold`: the worker keeps its answer until the page sends `{type: "send"}` (`startTown`'s `collect`).
- */
+/** `hold`: the worker keeps its answer until the page sends `{type: "send"}` (`startTown`'s `collect`). */
 export type TownPrebuildRequest = {animals: ArkAnimal[]; origin: {x: number; z: number}; open: string[]; hold?: boolean};
 
 /**

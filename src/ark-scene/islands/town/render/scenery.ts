@@ -1106,7 +1106,6 @@ function beds(out: SceneryOut, plan: TownPlan) {
  * boulders half in the sea at the waterline: never on the sand, in the harbour, on a street, by a building or in a plot.
  * Drawn solid, and again for the seat pass (as the millpond's stones: `stones`), so a gull stands on one, never in it.
  */
-const SHORE_CHAIN = 40;
 function shoreRocks(out: SceneryOut, plan: TownPlan) {
     const STEP = 2;
     const APART = 5;
@@ -1121,8 +1120,8 @@ function shoreRocks(out: SceneryOut, plan: TownPlan) {
     };
     const harbour = {...HARBOUR_BASIN, w: HARBOUR_BASIN.w + 40, d: HARBOUR_BASIN.d + 40};
     const plots = [...plan.parcels.map((p) => p.at), ...plan.buildings.map((b) => b.at)];
-    // (TOWN-FILM: for a replay's piece of the town, its own shore and as far before it as one kept rock can move the next.)
-    const reach = townPieceReach(SHORE_CHAIN);
+    // (TOWN-FILM: for a replay's piece of the town, its own shore and 40 m before it: as far as one kept rock can move the next.)
+    const reach = townPieceReach(40);
     for (let x = -TOWN_HALF + STEP / 2; x < TOWN_HALF; x += STEP) {
         for (let z = -TOWN_HALF + STEP / 2; z < TOWN_HALF; z += STEP) {
             if (reach && !reach(x, z)) continue;

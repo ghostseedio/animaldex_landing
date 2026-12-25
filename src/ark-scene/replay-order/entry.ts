@@ -6,13 +6,16 @@
  * 1. The answer: `/api/ark/order-replay?token=` (a shared replay, anyone) or `?order=` (the owner's: the web's session
  *    cookie, or the app's token handed in with `replay:auth`), or the whole answer handed in by the host (`replay:load`).
  * 2. The file's SHA-256 is checked against the row's before anything plays (a mismatch: `replay:failed` `bad_hash`).
- * 3. The words replay (the beats as a caption list) is ready at once; it is all a town replay shows for now, and what
- *    plays when there is no WebGL or the scene's code has not come in 10 s. Never a blank box.
+ * 3. The words replay (the beats as a caption list) is ready at once: what plays when there is no WebGL, when the scene
+ *    fails, and meanwhile when it has not come in 10 s. Never a blank box.
  * 4. The scene (`ark-scene.js`, the same cached file as the Ark panel) is mounted with ONLY the replay's drawn animals (the
- *    subject and at most four of its recorded cast), on the wild island it happened on, its clock pinned to the order's
- *    start; each drawn animal is a puppet on its recorded poses, the subject's order beats drawn as a live page draws them.
- * 5. The player: a follow camera on the subject (reduced motion: one fixed wide shot), play / pause, ±5 s, 1× / 2×, the
- *    timeline's markers (warning, escape, catch: real beats and events only), small labels (icon + word), captions.
+ *    subject and at most four of its recorded cast), its clock pinned to the order's start; each drawn animal is a puppet
+ *    on its recorded poses, the subject's order beats drawn as a live page draws them. It stands on the island it happened
+ *    on: the wild one, a square of it round the animals (`mountScene`), or the town, the piece of it round them with their
+ *    room or cage (`playTown`, `islands/town/film.ts`).
+ * 5. The player: a camera on the subject (reduced motion: one fixed wide shot; in the town its own, `town-camera.ts`), play /
+ *    pause, ±5 s, 1× / 2×, the timeline's markers (warning, escape, catch: real beats and events only), small labels
+ *    (icon + word), captions.
  *
  * To the host (iOS `webkit.messageHandlers.ark`, Android `AndroidArk.postMessage`, or the parent frame): `replay:ready`,
  * `replay:ended`, `replay:failed`, and `replay:state` / `replay:poster` (CONTRACT-CARDS.md "Replay player").
@@ -23,13 +26,14 @@ import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
 import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
 import {inStoryMoment, readReplayStory, type ReplayStory, STORY_SLOW, storyLineAt} from "@/ark-scene/replay-order/story";
+import {peckDepth, peckOf} from "@/ark-scene/replay-order/pecks";
 import {planInWorld, recordedWay, replayShow} from "@/ark-scene/replay-order/town";
-import {TOWN_POLAR, TOWN_RAISE, townBearings, townDistance, type TownMoment} from "@/ark-scene/replay-order/town-camera";
+import {stillParts, stillView, TOWN_POLAR, TOWN_RAISE, townBearings, townDistance, type TownMoment} from "@/ark-scene/replay-order/town-camera";
 import {actWord, fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
+import type {TownFilm} from "@/ark-scene/islands/town/film";
 import type {TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import type {TownAsked, TownFilmBuild, TownPrebuild} from "@/ark-scene/islands/town/prebuild";
 import type {OrderWire} from "@/ark-control/order-wire";
-import type {Collider} from "@/ark-scene/collide/colliders";
 import type {ArkAnimal, ArkCameraView, ArkPuppet, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkReplayPatch} from "@/ark-scene/runtime/prebuild";
 import {arkPatchAround} from "@/ark-scene/world-patch";
@@ -47,6 +51,8 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 const SCENE_WAIT_MS = 10_000;
 /** A host that hands the answer in (`replay:load` / `replay:auth`) has this long to do it. */
 const HOST_WAIT_MS = 8_000;
+/** TOWN-FILM: how long a film waits at its first picture for its animal's model. */
+const MODEL_WAIT_MS = 12_000;
 /** Clips a live page shows from a remote's pose label (scene-watch's own list). */
 const ACT_CLIPS: ReadonlySet<string> = new Set(["strike", "plunge", "shake_off", "lie", "rest", "dig", "burrow", "emerge"]);
 
@@ -194,6 +200,34 @@ function showText(plan: OrderReplayPlan, words: OrderReplayWords, headline: stri
     document.documentElement.dataset.mode = "text";
 }
 
+/**
+ * The words while the scene is awaited: shown should it take `SCENE_WAIT_MS` (and gone again with its first frame), or at
+ * once when there will be none (`instead`). Never a blank box.
+ */
+function wordsMeanwhile(plan: OrderReplayPlan, words: OrderReplayWords) {
+    let shown = false;
+    const show = (late: boolean) => {
+        if (!shown) showText(plan, words, null);
+        shown = true;
+        tell({type: "replay:ready", mode: "text", duration: plan.duration, markers: plan.markers, ...(late ? {late: true} : {})});
+    };
+    const timer = setTimeout(() => show(true), SCENE_WAIT_MS);
+    return {
+        instead: () => {
+            clearTimeout(timer);
+            show(false);
+        },
+        /** The scene's first frame is there. */
+        film: () => {
+            clearTimeout(timer);
+            const box = $("rp-text");
+            if (shown && box) box.hidden = true;
+        },
+        /** The file turns out not to be one (`fail` says so): what is shown stays. */
+        stop: () => clearTimeout(timer)
+    };
+}
+
 // MARK: The scene
 
 function loadScene(): Promise<ArkGlobal> {
@@ -300,14 +334,14 @@ async function main(): Promise<void> {
         tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers});
         return;
     }
-    if (show === "town") return playTown({...checked, sha256: replay.sha256}, answer, words, textPlan);
     const early = earlyStart ? await earlyStart.catch(() => null) : null;
-    if (earlyStart && (!early || String(raw.animal).toLowerCase() !== early.animal || early.wild !== answer.world.wild)) {
+    if (earlyStart && (show === "town" || !early || String(raw.animal).toLowerCase() !== early.animal || early.wild !== answer.world.wild)) {
         // (The early scene is not this file's: start over without it.)
         params.delete("early");
         location.replace(`${location.pathname}?${params.toString()}`);
         return;
     }
+    if (show === "town") return playTown({...checked, sha256: replay.sha256}, answer, words, textPlan);
     // The world it happened in, chosen before the scene's code runs (`world.ts` reads it as it loads).
     if (!early) {
         if (answer.world.wild !== "v1") w.__ARK_WORLD__ = answer.world.wild;
@@ -315,12 +349,7 @@ async function main(): Promise<void> {
     }
     // REPLAY-FAST: the patch's three scenery workers started now, their code and world loading beside the scene's.
     const sceneryWorkers = !early && answer.world.wild !== "v1" && params.get("patch") !== "0" ? startSceneryWorkers(answer.world.wild) : null;
-    let textShown = false;
-    const textTimer = setTimeout(() => {
-        textShown = true;
-        showText(textPlan, words, null);
-        tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers, late: true});
-    }, SCENE_WAIT_MS);
+    const meanwhile = wordsMeanwhile(textPlan, words);
     let Ark: ArkGlobal;
     let kit: ArkReplayKit;
     try {
@@ -329,27 +358,18 @@ async function main(): Promise<void> {
         kit = early?.kit ?? (await Ark.replayKit());
         setReplayKit(kit);
     } catch {
-        clearTimeout(textTimer);
         for (const worker of sceneryWorkers?.list ?? []) worker.terminate();
-        if (!textShown) showText(textPlan, words, null);
-        tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers});
-        return;
+        return meanwhile.instead();
     }
     // The scene's own reader: the same file decoded and checked again (lane R1's `readReplayFile`).
     const read = await kit.readReplayFile(checked.bytes, replay.sha256);
     if (!read.ok) {
-        clearTimeout(textTimer);
+        meanwhile.stop();
         for (const worker of sceneryWorkers?.list ?? []) worker.terminate();
         return fail(read.code);
     }
     const plan = planOrderReplay(read.replay as DecodedOrderReplay, {events: answer.events, ...(early ? {maxDrawn: 1} : {})});
-    play3d(Ark, kit, plan, answer, words, () => {
-        clearTimeout(textTimer);
-        if (textShown) {
-            const box = $("rp-text");
-            if (box) box.hidden = true;
-        }
-    }, early?.mounted ?? null, sceneryWorkers);
+    play3d(Ark, kit, plan, answer, words, meanwhile.film, early?.mounted ?? null, sceneryWorkers);
 }
 
 /**
@@ -379,75 +399,46 @@ function askTown(film: TownFilmRequest): TownAsked | null {
     }
 }
 
-/** TOWN-FILM: a town replay: the town round its animals (`islands/town/film.ts`), then the same player; without it, the words. */
+/**
+ * TOWN-FILM: a town replay: the piece of the town round its animals' way (`islands/town/film.ts`), then the same player. If
+ * its worker, the scene's code or the scene fails, the words, as a wild one.
+ */
 async function playTown(file: {bytes: Uint8Array; raw: Record<string, unknown>; sha256: string}, answer: OrderReplayAnswer, words: OrderReplayWords, textPlan: OrderReplayPlan): Promise<void> {
     w.__ARK_WORLD__ = "v3";
     w.__arkNoHamlet = true;
     // (The way read from the file's own columns: its reader comes with the scene's code.)
-    const film: TownFilmRequest = {path: recordedWay(file.raw)};
+    const film: TownFilmRequest = {path: recordedWay(file.raw), ...(answer.world.zoo ? {zoo: answer.world.zoo} : {})};
     const asked = askTown(film);
-    let textShown = false;
-    const textTimer = setTimeout(() => {
-        textShown = true;
-        showText(textPlan, words, null);
-        tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers, late: true});
-    }, SCENE_WAIT_MS);
-    const Ark = await loadScene();
-    performance.mark("replay:scene-code");
-    const kit = await Ark.replayKit();
-    setReplayKit(kit);
-    const read = await kit.readReplayFile(file.bytes, file.sha256);
-    if (!read.ok) {
-        clearTimeout(textTimer);
-        asked?.cancel();
-        return fail(read.code);
-    }
-    const plan = planInWorld(planOrderReplay(read.replay as DecodedOrderReplay, {events: answer.events}), kit.townWorldOrigin());
-    const zone = answer.roster.find((r) => r.id === plan.subject.id)?.zone ?? "grassland";
-    const animals = plan.drawn.map((d) => ({...rowOf(d, answer.roster, zone), island: "town" as const}));
-    kit.pinArkClock(plan.t0 / 1000);
-    const snapshot: ArkSnapshot = {
-        voyage: {slug: answer.world.voyage.slug, name: answer.world.voyage.name, started_at: answer.world.started_at},
-        counts: {animals: animals.length, species: new Set(animals.map((a) => a.species_profile_id)).size, founders: 0},
-        zones: [],
-        animals,
-        as_of: new Date(plan.t0).toISOString(),
-        ark_day: plan.env?.ark_day ?? null
-    };
-    let readyNow: () => void = () => undefined;
-    const ready = new Promise<void>((resolve) => (readyNow = resolve));
-    performance.mark("replay:mount");
+    const meanwhile = wordsMeanwhile(textPlan, words);
     let handle: ArkSceneHandle | null = null;
-    const mounted = await kit.mountTownFilm($("ark")!, {
-        snapshot,
-        modelBase: params.get("models") || MODELS,
-        iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp",
-        watchIdle: false,
-        behaviour: false,
-        reducedMotion: reduced,
-        canvasLabel: fillWords(words.whatHappened, {}),
-        film,
-        asked,
-        workerUrl: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`,
-        onReady: () => {
-            performance.mark("replay:scene-ready");
-            let frames = 0;
-            const wait = () => {
-                const drawn = (handle as {runtime?: () => {drawn: number}} | null)?.runtime?.().drawn ?? 0;
-                if (drawn >= 2 || ++frames > 120) readyNow();
-                else requestAnimationFrame(wait);
-            };
-            requestAnimationFrame(wait);
+    try {
+        const Ark = await loadScene();
+        performance.mark("replay:scene-code");
+        const kit = await Ark.replayKit();
+        setReplayKit(kit);
+        const read = await kit.readReplayFile(file.bytes, file.sha256);
+        if (!read.ok) {
+            meanwhile.stop();
+            asked?.cancel();
+            return fail(read.code);
         }
-    });
-    handle = mounted.handle;
-    play3d(Ark, kit, plan, answer, words, () => {
-        clearTimeout(textTimer);
-        if (textShown) {
-            const box = $("rp-text");
-            if (box) box.hidden = true;
-        }
-    }, {handle: mounted.handle, snapshot, ready}, null, {solids: mounted.solids});
+        const recorded = planOrderReplay(read.replay as DecodedOrderReplay, {events: answer.events});
+        const starts = new Map(recorded.drawn.flatMap((d) => (d.poses.length ? [[d.id, d.poses[0]] as const] : [])));
+        const plan = planInWorld(recorded, kit.townWorldOrigin());
+        const zone = answer.roster.find((r) => r.id === plan.subject.id)?.zone ?? "grassland";
+        const animals = plan.drawn.map((d) => ({...rowOf(d, answer.roster, zone), island: "town" as const}));
+        kit.pinArkClock(plan.t0 / 1000);
+        const snapshot = snapshotOf(animals, answer.world, plan.t0, plan.env?.ark_day ?? null);
+        const frame = firstFrame(() => handle);
+        performance.mark("replay:mount");
+        const town = await kit.mountTownFilm($("ark")!, {...sceneOptions(snapshot, fillWords(words.whatHappened, {}), frame.onReady), film, starts, asked, workerUrl: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`});
+        handle = town.handle;
+        play3d(Ark, kit, plan, answer, words, meanwhile.film, {handle, snapshot, ready: frame.ready}, null, town);
+    } catch {
+        asked?.cancel();
+        handle?.dispose();
+        meanwhile.instead();
+    }
 }
 
 /**
@@ -466,9 +457,9 @@ function startSceneryWorkers(wild: string): {url: string; list: Worker[]} | null
 
 type Mounted = {handle: ArkSceneHandle; snapshot: ArkSnapshot; ready: Promise<void>};
 
-/** The scene with only these animals, on the wild island chosen before its code ran; `ready` once two frames are drawn. */
-function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null, label: string, patch: ArkReplayPatch | null = null): Mounted {
-    const snapshot: ArkSnapshot = {
+/** The Ark with only these animals. */
+function snapshotOf(animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null): ArkSnapshot {
+    return {
         voyage: {slug: world.voyage.slug, name: world.voyage.name, started_at: world.started_at},
         counts: {animals: animals.length, species: new Set(animals.map((a) => a.species_profile_id)).size, founders: 0},
         zones: [],
@@ -476,10 +467,28 @@ function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnsw
         as_of: new Date(asOf).toISOString(),
         ark_day: arkDay
     };
+}
+
+/** `ready` once two frames are drawn after the scene says it is up (`onReady`, its option). */
+function firstFrame(handle: () => ArkSceneHandle | null): {ready: Promise<void>; onReady: () => void} {
     let readyNow: () => void = () => undefined;
     const ready = new Promise<void>((resolve) => (readyNow = resolve));
-    performance.mark("replay:mount");
-    const handle = Ark.mountArchipelago($("ark")!, {
+    const onReady = () => {
+        performance.mark("replay:scene-ready");
+        let frames = 0;
+        const wait = () => {
+            const drawn = (handle() as {runtime?: () => {drawn: number}} | null)?.runtime?.().drawn ?? 0;
+            if (drawn >= 2 || ++frames > 120) readyNow();
+            else requestAnimationFrame(wait);
+        };
+        requestAnimationFrame(wait);
+    };
+    return {ready, onReady};
+}
+
+/** What the scene is asked for by every replay, on either island. */
+function sceneOptions(snapshot: ArkSnapshot, label: string, onReady: () => void) {
+    return {
         snapshot,
         modelBase: params.get("models") || MODELS,
         iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp",
@@ -491,21 +500,22 @@ function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnsw
         behaviour: false,
         reducedMotion: reduced,
         canvasLabel: label,
+        onReady
+    };
+}
+
+/** The scene with only these animals, on the wild island chosen before its code ran; `ready` once two frames are drawn. */
+function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null, label: string, patch: ArkReplayPatch | null = null): Mounted {
+    const snapshot = snapshotOf(animals, world, asOf, arkDay);
+    performance.mark("replay:mount");
+    const frame = firstFrame(() => handle);
+    const handle: ArkSceneHandle = Ark.mountArchipelago($("ark")!, {
+        ...sceneOptions(snapshot, label, frame.onReady),
         workers: {scenery: `./ark-prebuild-worker.js${w.ARK_CODE_V ?? ""}`, places: `./ark-prebuild-places-worker.js${w.ARK_CODE_V ?? ""}`, town: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`},
         // REPLAY-FAST: the island built in a square round the replay's animals alone (`world-patch.ts`; `?patch=0`: whole).
-        ...(patch ? {patch} : {}),
-        onReady: () => {
-            performance.mark("replay:scene-ready");
-            let frames = 0;
-            const wait = () => {
-                const drawn = (handle as {runtime?: () => {drawn: number}}).runtime?.().drawn ?? 0;
-                if (drawn >= 2 || ++frames > 120) readyNow();
-                else requestAnimationFrame(wait);
-            };
-            requestAnimationFrame(wait);
-        }
+        ...(patch ? {patch} : {})
     });
-    return {handle, snapshot, ready};
+    return {handle, snapshot, ready: frame.ready};
 }
 
 /**
@@ -574,6 +584,12 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     // never held at the place the scene laid it out, so while it is handed over its pose reads "aloft", which is never
     // held (`holdsAtPress`). The hand-over is synchronous, and only that one read sees it.)
     let arming = false;
+    // (TOWN-FILM: a bird of the town that eats: how deep in a peck it is, 0 to 1; null: it isn't one, or it isn't eating (`pecks.ts`).)
+    const pecking = (play: number): number | null => {
+        const b = town && !reduced && kit.abilitiesOf(subject.slug).body === "b" ? beatAt(plan, play) : null;
+        if (!b || b.beat !== "acts" || (b.a ?? plan.act) !== "eat") return null;
+        return peckDepth(play - b.play, (plan.beats.find((next) => next.play > b.play)?.play ?? plan.duration) - b.play);
+    };
     const puppets = new Map<string, ArkPuppet>();
     for (const d of plan.drawn) {
         const a = kit.abilitiesOf(d.slug);
@@ -590,14 +606,20 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
                 if (arming) return {...placed, aloft: true};
                 if (d.role !== "subject") return placed;
                 const wire = wireAt(play);
-                return wire ? kit.withOrderLean(placed, kit.orderDrawn(wire, d.slug, plan.t0 + fileMsAt(plan, play)).lean, length) : placed;
+                if (!wire) return placed;
+                const doing = kit.orderDrawn(wire, d.slug, plan.t0 + fileMsAt(plan, play));
+                const drawn = kit.withOrderLean(placed, doing.lean, length);
+                const deep = doing.clips && p.mode === "ground" ? pecking(play) : null;
+                const peck = deep ? peckOf(handle.mouthTip?.(d.id, doing.clips!) ?? null) : null;
+                return peck ? {...drawn, pitch: (drawn.pitch ?? 0) + peck.tip * deep!, ...(peck.look ? {head: {yaw: 0, pitch: -peck.look * deep!, weight: 1}} : {})} : drawn;
             },
             clips: () => {
                 const play = now();
                 if (d.role === "subject") {
                     const wire = wireAt(play);
                     const ordered = wire ? kit.orderDrawn(wire, d.slug, plan.t0 + fileMsAt(plan, play)).clips : null;
-                    if (ordered) return ordered;
+                    // (A bird of a kind with no eating clip: a strike of its bill, and on from there with `pecks.ts`.)
+                    if (ordered) return pecking(play) === null ? ordered : [...ordered, "strike"];
                 }
                 const p = drawnPoseAt(plan, d, play);
                 return p && ACT_CLIPS.has(p.clip) ? [p.clip] : null;
@@ -614,12 +636,15 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         }
     };
     // (Early: the scene is up already. Otherwise once it is mounted, before its first frame is shown.)
-    if (early) handOver();
+    if (early) {
+        handOver();
+        if (town) for (const d of plan.drawn) handle.cutTo?.(d.id);
+    }
     else void ((handle as {mounted?: () => Promise<void>}).mounted?.() ?? Promise.resolve()).then(handOver);
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
-    const ui = buildPlayer(plan, words, labels, animals, () => story, () => townShot?.clear() ?? 0);
+    const ui = buildPlayer(plan, words, labels, animals, () => story, (height) => townShot?.over(height) ?? Math.max(height, 0.2) * 0.6);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
     // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
@@ -671,7 +696,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
     let target: {x: number; y: number; z: number} | null = null;
     let lastFrame = performance.now();
-    const townShot = town ? townCamera(handle, plan, now, Math.max(kit.abilitiesOf(subject.slug).D, 0.004), town.solids, heightAt) : null;
+    const townShot = town ? townCamera(handle, plan, now, Math.max(kit.abilitiesOf(subject.slug).D, 0.004), town, heightAt) : null;
     const follow = () => {
         if (townShot) {
             zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * 0.05;
@@ -723,8 +748,20 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         performance.mark("ark:load:frame");
         document.documentElement.dataset.mode = "3d";
         onFirstFrame();
-        clock.at = performance.now();
-        clock.paused = !autoplay;
+        const begin = () => {
+            clock.at = performance.now();
+            clock.paused = !autoplay;
+        };
+        // (TOWN-FILM: an animal still on its way is waited for: a film of six seconds would be over before it is there.)
+        const there = () => handle.modelIn?.(subject.id) ?? true;
+        if (town && autoplay && !there()) {
+            const asked = performance.now();
+            const wait = setInterval(() => {
+                if (!there() && performance.now() - asked < MODEL_WAIT_MS) return;
+                clearInterval(wait);
+                if (clock.paused && clock.play === 0) begin();
+            }, 50);
+        } else begin();
         pin();
         tell({type: "replay:ready", mode: "3d", duration: plan.duration, markers: plan.markers, refusal: plan.refusal});
         if (params.get("poster") === "1") setTimeout(poster, 400);
@@ -838,10 +875,11 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
 /**
  * TOWN-FILM: the camera of a town replay (`town-camera.ts`), held to its animal every frame: `follow` puts the view there and
- * answers how far off it stands; `measured`: the animal is drawn, its size known. Reduced motion: one view of the whole way.
+ * answers how far off it stands; `measured`: the animal is drawn, its size known. Reduced motion: still pictures of its way.
  */
-function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => number, length: number, solids: readonly Collider[], heightAt: (x: number, z: number) => number) {
+function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => number, length: number, {solids, plants}: Pick<TownFilm, "solids" | "plants">, heightAt: (x: number, z: number) => number) {
     const subject = plan.subject;
+    const cutAt = plan.cut?.from ?? null;
     const aspect = () => {
         const el = $("ark");
         return el && el.clientHeight > 0 ? el.clientWidth / el.clientHeight : 0.8;
@@ -850,40 +888,29 @@ function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => nu
         const p = drawnPoseAt(plan, subject, play);
         return p ? {x: p.x, y: p.y, z: p.z, yaw: p.yaw} : null;
     };
-    // The whole way's middle and width (the one view of it with reduced motion), and whether it goes anywhere.
-    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const p of subject.poses) {
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x);
-        minZ = Math.min(minZ, p.z);
-        maxZ = Math.max(maxZ, p.z);
-    }
-    const span = subject.poses.length ? Math.hypot(maxX - minX, maxZ - minZ) : 0;
-    const moving = span > length * 2;
+    const stills = stillParts(at, plan.duration, cutAt, reduced ? length * 4 : Infinity);
+    // (Whether it goes anywhere: over the whole of it, or within one still picture.)
+    const moving = stills.some((part) => part.span > length * 2);
+    const partAt = (play: number) => stills.reduce((found, part) => (part.from <= play ? part : found), stills[0]);
     let height = length * 0.6;
     let shape = aspect();
     let distance = 1;
     let bearing: (play: number) => number = () => 0;
+    let views: Array<ReturnType<typeof stillView>> = [];
     const set = () => {
         shape = aspect();
         distance = townDistance(length, height, shape, moving);
         const light = handle.lightFrom?.();
         // (A low sun counts most; one overhead or under the horizon, not at all.)
         const sun = light && light.elevation > 1 && light.night < 0.5 ? {azimuth: (light.azimuth * Math.PI) / 180, weight: Math.min(Math.max((75 - light.elevation) / 30, 0), 1)} : null;
-        const way = {duration: plan.duration, cutAt: plan.cut?.from ?? null, length, height, distance, aspect: shape, solids, heightAt, sun};
-        if (reduced && moving) {
-            distance = Math.min(Math.max(distance, span * 1.9), 60);
-            const middle = at(plan.duration / 2);
-            const still = middle && {...middle, x: (minX + maxX) / 2, z: (minZ + maxZ) / 2};
-            bearing = townBearings({...way, distance, at: () => still});
-        } else bearing = townBearings({...way, at});
-        if (reduced) {
-            const one = bearing(plan.duration / 2);
-            bearing = () => one;
-        }
+        const way = {at, duration: plan.duration, cutAt, length, height, distance, aspect: shape, solids, plants, heightAt, sun};
+        if (reduced) views = stills.map((part) => stillView(way, part));
+        else bearing = townBearings(way);
         handle.setNearCut?.(null, distance * 0.5, TOWN_POLAR + 0.02);
     };
     set();
+    // (In a room: the walls and the roof between the camera and it are cut away, as for an animal steered indoors.)
+    handle.setWatchedCut?.(subject.id);
     let feet: {x: number; y: number; z: number} | null = null;
     let last = performance.now();
     let lastPlay = now();
@@ -894,8 +921,8 @@ function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => nu
             height = drawn.height;
             set();
         },
-        /** How far over an animal's own label stands (m): its head is under it, not behind it. */
-        clear: () => distance * 0.05,
+        /** How far over an animal's middle its label stands (m): its head is under it, not behind it. */
+        over: (tall: number) => tall * 0.6 + distance * 0.05,
         follow: (zoom: number): number => {
             if (Math.abs(aspect() - shape) > shape * 0.1) set();
             const play = now();
@@ -903,17 +930,21 @@ function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => nu
             const dt = Math.min(0.1, (t - last) / 1000);
             last = t;
             // (A cut, or a jump on the timeline: the animals are where the file has them at once, the camera with them.)
-            const cutAt = plan.cut?.from ?? null;
             const jumped = Math.abs(play - lastPlay) > 500 || play < lastPlay || (cutAt !== null && lastPlay <= cutAt && play > cutAt);
             lastPlay = play;
             if (jumped) for (const d of plan.drawn) handle.cutTo?.(d.id);
+            const part = reduced ? partAt(play) : undefined;
+            if (part) {
+                const {distance: off, azimuth, polar} = views[stills.indexOf(part)];
+                handle.setView({target: {x: part.x, y: part.y + off * TOWN_RAISE, z: part.z}, distance: off, polar, azimuth});
+                return off;
+            }
             const off = distance * zoom;
             // (Where the file has it: asked where it is drawn, one out of the picture answers with its home. Its feet's height as drawn.)
             const told = at(play);
             const drawn = handle.locate(subject.id);
-            let want = told && {x: told.x, y: told.y, z: told.z};
+            const want = told && {x: told.x, y: told.y, z: told.z};
             if (want && drawn && Math.hypot(drawn.x - want.x, drawn.z - want.z) < length * 0.6 + 0.05) want.y = drawn.y - drawn.height / 2;
-            if (reduced && moving && want) want = {x: (minX + maxX) / 2, y: want.y, z: (minZ + maxZ) / 2};
             if (want) {
                 const k = !feet || jumped ? 1 : 1 - Math.exp(-dt * 6);
                 feet = feet ? {x: feet.x + (want.x - feet.x) * k, y: feet.y + (want.y - feet.y) * k, z: feet.z + (want.z - feet.z) * k} : want;
@@ -925,7 +956,7 @@ function townCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, now: () => nu
 }
 
 /** The player's chrome (built in the page, drawn over the scene): controls, timeline with markers, labels, captions. */
-function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null = () => null, labelsUp: () => number = () => 0) {
+function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null, labelOver: (height: number) => number) {
     const root = $("rp")!;
     root.hidden = false;
     const btn = (cls: string, label: string, text: string) => {
@@ -1039,7 +1070,7 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
                     tag.hidden = true;
                     continue;
                 }
-                handle.screenOf(loc.x, loc.y + Math.max(loc.height, 0.2) * 0.6 + labelsUp(), loc.z, at);
+                handle.screenOf(loc.x, loc.y + labelOver(loc.height), loc.z, at);
                 const inView = at.front && at.x > 4 && at.y > 4 && at.x < (view?.width ?? innerWidth) - 4 && at.y < (view?.height ?? innerHeight) - 60;
                 tag.hidden = !inView;
                 if (inView) placed.push({tag, x: at.x, y: at.y, w: tag.offsetWidth || 120, h: tag.offsetHeight || 22});

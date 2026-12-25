@@ -1142,8 +1142,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * cone dissolved). From the photo pass's kept depth (a clip's `filmFocus`); null without it.
      */
     drawnHidden?: (points: Array<{x: number; y: number; z: number; slack: number}>) => number | null;
-    /** TOWN-FILM: a film's cut or a jump on its timeline: this animal is drawn where its pose has it at once, not walked there. */
+    /** TOWN-FILM: a film's start, its cut or a jump on its timeline: this animal is drawn where its pose has it at once, not walked there, and on its rig at once. */
     cutTo?: (id: string) => void;
+    /** TOWN-FILM: whether this animal is there to be seen: its own model and its rig are in (or its kind has none). A film begins then. */
+    modelIn?: (id: string) => boolean;
+    /** TOWN-FILM: how far this animal would have to tip forward over its feet (rad) for its mouth to come to the ground in the clip these names play on its rig; null: its rig is not in (yet). */
+    mouthTip?: (id: string, clips: readonly string[]) => number | null;
     /** TOWN-FILM: where the light comes from now (the sun, by night the moon; degrees, in the scene's frame), and how much night it is (0 to 1). */
     lightFrom?: () => {elevation: number; azimuth: number; night: number};
     /** V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis (`tan`: its half angle's tangent) as far as `end` metres from the camera; null: none. */

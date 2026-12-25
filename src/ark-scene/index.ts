@@ -491,6 +491,7 @@ import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/a
 import {arkActClipsOn, createArkActClips, type ArkActClips} from "@/ark-scene/act-clips";
 import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {caughtUp, heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {mouthTip} from "@/ark-scene/mouth-reach";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
 import {SpeechScene} from "@/ark-scene/speech-scene";
@@ -2699,6 +2700,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let shotClosest: number | null = null;
     /** TOWN-FILM: how low the shot's camera may look (its largest polar), and its target stays where it is put; null: the page's own limits. */
     let shotLowest: number | null = null;
+    /** TOWN-FILM: the animals of a town film (`cutTo`). */
+    const filmed = new Set<string>();
     /** Meal ids pinned (drawn one by one) while the live world acts them. */
     let mealPins = new Set<string>();
     /**
@@ -8876,6 +8879,8 @@ const walkOf = (slug: string): number => {
         // Far walk cycles: from its walk on its far model straight into the same stride on its rig (`seedRig`), not from the bind.
         if (!peeking && state.weight <= 0 && target > 0) seedRig(state, entry.farWalk, rig);
         if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
+        // (TOWN-FILM: a filmed one is on its rig from its first frame: eased out of its rest pose, a bird's flight wings hung out under it.)
+        if (!peeking && target > 0 && filmed.has(entry.animal.id)) state.weight = 1;
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
         // GLITCH-FIX D: its own path's step this frame: the drawn pose less the collisions' and keepApart's pushes (the
@@ -20621,10 +20626,23 @@ const walkOf = (slug: string): number => {
         },
         // TOWN-FILM: a film's cut, or a jump on its timeline: drawn where its pose has it at once, not walked there (`continuity.ts`).
         cutTo: (id) => {
+            filmed.add(id);
             const entry = findEntry(id);
             if (!entry) return;
             entry.continuity = entry.continuityLate = null;
             entry.gapFace = undefined;
+        },
+        // TOWN-FILM: whether it is there to be seen: its own model and rig are in (or it has none).
+        modelIn: (id) => {
+            const entry = findEntry(id);
+            const slug = entry ? drawSlug(entry) : null;
+            return slug !== null && (!library.has(slug) || (Boolean(library.get(slug)?.near) && (!rigs.available(slug) || Boolean(rigs.get(slug)))));
+        },
+        // TOWN-FILM: how far it would have to tip over its feet for its mouth to come to the ground in these clips (`mouth-reach.ts`).
+        mouthTip: (id, clips) => {
+            const entry = findEntry(id);
+            const rig = entry ? rigs.get(drawSlug(entry)) : undefined;
+            return rig ? mouthTip(rig, clips) : null;
         },
         // TOWN-FILM: where the light comes from now (the sun, by night the moon), degrees; `night`: 0 day, 1 night.
         lightFrom: () => ({elevation: lighting.daylight.light.elevation, azimuth: lighting.daylight.light.azimuth, night: lighting.daylight.night}),
