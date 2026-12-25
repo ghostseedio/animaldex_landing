@@ -32,7 +32,7 @@ test("the head is back, the name with its lesson under it, New conversation, the
 });
 
 test("only the new Talk's own chat has it: off, a visit, a public chat and a Trial's chat keep theirs", () => {
-    assert.match(chat, /const talkMenu = talk\.phase !== "off";/);
+    assert.match(chat, /const talkMenu = talk\.head;/);
     assert.match(chat, /enabled: ownerChat && messenger && !subject\.ark && !aboutTrial,/);
     assert.match(chat, /&& !resolvedSubject\.trialContext\n    \);/);
     // Today's two heads are still there, with what they held.
@@ -45,7 +45,7 @@ test("nothing is lost: its card, reading aloud and the drawer's full page are in
     assert.match(chat, /voiceItems: AskMenuItem\[\] = \(rootSwitcher \|\| talkMenu\) && voicesOn \? /);
     assert.match(chat, /talkSettingsLead: AskMenuItem\[\] = talkMenu \? \[\.\.\.nameItems, \.\.\.voiceItems,/);
     assert.match(chat, /talkMenu && fullScreenHref \? \[\{label: labels\.fullScreen,/);
-    assert.match(head, /talk\.phase === "on" && !talk\.read\?\.ark && !\(rootSwitcher && arkLife\) \? page\?\.headerAccessory/);
+    assert.match(head, /talk\.phase !== "asking" && !talk\.read\?\.ark && !\(rootSwitcher && arkLife\) \? page\?\.headerAccessory/);
     assert.match(head, /page\?\.dockClose \? <ArkTalkHideButton \/>/);
 });
 

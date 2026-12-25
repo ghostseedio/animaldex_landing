@@ -62,7 +62,7 @@ test("the switch off or unknown: nothing new is asked or drawn", () => {
     const hook = readFileSync("src/components/ask-animaldex/use-talk-kinds.ts", "utf8");
     assert.match(hook, /useAppFeatureFlag\("talk_two_kinds", false, enabled && Boolean\(captureId\)\)/);
     assert.match(hook, /if \(!active \|\| !captureId\) return undefined;/);
-    assert.match(hook, /if \(!active\) return enabled && switchedOn && known\?\.today !== undefined \? \{\.\.\.OFF, today: known\.today\} : OFF;/);
+    assert.match(hook, /return enabled && switchedOn && known\?\.today !== undefined \? \{\.\.\.OFF, head, today: known\.today\} : \{\.\.\.OFF, head\};/);
     // Somebody who is not let in: that one answer is today's chat, not asked for again.
     assert.match(conversation, /given: talk\.today/);
     assert.match(readFileSync("src/components/ask-animaldex/use-order-hints.ts", "utf8"), /given !== undefined \? Promise\.resolve\(given\) : fetch\(/);
@@ -302,7 +302,7 @@ test("the menu: four rows and the rest under Settings, sounds after the voice; t
     assert.ok(at.every((place, index) => place > (at[index - 1] ?? -1)), String(at));
     assert.doesNotMatch(rows, /debate|gather/i);
     assert.match(conversation, /const chatExtraItems: AskMenuItem\[\] = talkMenu \? talkMenuRows : \[/);
-    assert.match(conversation, /const talkMenu = talk\.phase !== "off";/);
+    assert.match(conversation, /const talkMenu = talk\.head;/);
 });
 
 test("an open chat asks for new messages briskly for half a minute after one was sent, then every twenty seconds", () => {

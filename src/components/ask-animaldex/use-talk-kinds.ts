@@ -6,9 +6,10 @@
  * `talk_two_kinds`.
  */
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {decodeTalkRead, talkStatusesAfter, type TalkRead, type TalkStatusAt} from "@/lib/talk-kinds";
+import {keepTalkLetIn, talkAnswerSays, talkHeadStands, wasLetIntoTalk} from "@/lib/talk-let-in";
 
 /** Longer than this and what the chat already holds stays. */
 const PATIENCE_MS = 4000;
@@ -16,6 +17,8 @@ const PATIENCE_MS = 4000;
 export type TalkKindsState = {
     /** `asking`: the switch is on and the first answer is on its way. `off`: today's chat. */
     phase: "off" | "asking" | "on";
+    /** The new head and menu: never for somebody who is not let in, also not while the answer is on its way (`talk-let-in.ts`). */
+    head: boolean;
     read: TalkRead | null;
     /** When it was read; null before the first answer. */
     readAt: number | null;
@@ -26,10 +29,12 @@ export type TalkKindsState = {
 };
 
 const NO_STATUSES: readonly TalkStatusAt[] = [];
-const OFF: TalkKindsState = {phase: "off", read: null, readAt: null, statuses: NO_STATUSES};
+const OFF: TalkKindsState = {phase: "off", head: false, read: null, readAt: null, statuses: NO_STATUSES};
 
-export function useTalkKinds({captureId, speciesProfileId, enabled, turn, openedAt}: {
+export function useTalkKinds({captureId, viewerId, speciesProfileId, enabled, turn, openedAt}: {
     captureId: string | null;
+    /** The account that is signed in. */
+    viewerId: string | null;
     speciesProfileId: string | null;
     /** The chat is the person's own animal's (no visit, no Trial thread). */
     enabled: boolean;
@@ -39,7 +44,7 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
     openedAt: number;
 }): TalkKindsState {
     const switchedOn = useAppFeatureFlag("talk_two_kinds", false, enabled && Boolean(captureId));
-    const [state, setState] = useState<{captureId: string; readAt: number; read: TalkRead | null; statuses: readonly TalkStatusAt[]; today?: unknown} | null>(null);
+    const [state, setState] = useState<{captureId: string; readAt: number; read: TalkRead | null; statuses: readonly TalkStatusAt[]; today?: unknown; unanswered?: boolean} | null>(null);
     const known = state && state.captureId === captureId ? state : null;
     // An answer without `talk` is today's chat until it is opened again.
     const active = enabled && switchedOn && Boolean(captureId) && !(known && !known.read);
@@ -62,6 +67,7 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
             .then((payload) => {
                 window.clearTimeout(timer);
                 if (cancelled) return;
+                keepTalkLetIn(payload);
                 const read = decodeTalkRead(payload);
                 // No answer, or `ok: false`, keeps what was there (its age too, so the next answer asks again); an answer without `talk`
                 // does not.
@@ -70,7 +76,7 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
                     const before = current?.captureId === captureId ? current : null;
                     if (refused && before?.read) return before;
                     const statuses = before?.statuses ?? NO_STATUSES;
-                    return {captureId, readAt: Date.now(), read, statuses: read ? talkStatusesAfter(statuses, read, statuses.length > 0 ? Date.now() : openedAtRef.current) : NO_STATUSES, ...(read ? {} : {today: payload})};
+                    return {captureId, readAt: Date.now(), read, statuses: read ? talkStatusesAfter(statuses, read, statuses.length > 0 ? Date.now() : openedAtRef.current) : NO_STATUSES, ...(read ? {} : {today: payload, unanswered: talkAnswerSays(payload) === "nothing"})};
                 });
             });
         return () => {
@@ -80,7 +86,13 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
         };
     }, [active, captureId, speciesProfileId, turn]);
 
-    if (!active) return enabled && switchedOn && known?.today !== undefined ? {...OFF, today: known.today} : OFF;
-    if (!known) return {phase: "asking", read: null, readAt: null, statuses: NO_STATUSES};
-    return {phase: "on", read: known.read, readAt: known.readAt, statuses: known.statuses};
+    // As it was when this chat opened: an answer changes it for the next one.
+    const letInBefore = useMemo(() => enabled && Boolean(captureId) && wasLetIntoTalk(viewerId), [enabled, captureId, viewerId]);
+
+    if (!active) {
+        const head = enabled && switchedOn && talkHeadStands({phase: "off", unanswered: known?.unanswered === true, letInBefore});
+        return enabled && switchedOn && known?.today !== undefined ? {...OFF, head, today: known.today} : {...OFF, head};
+    }
+    if (!known) return {phase: "asking", head: talkHeadStands({phase: "asking", unanswered: false, letInBefore}), read: null, readAt: null, statuses: NO_STATUSES};
+    return {phase: "on", head: true, read: known.read, readAt: known.readAt, statuses: known.statuses};
 }

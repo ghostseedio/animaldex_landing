@@ -277,6 +277,7 @@ import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
 import TalkHead from "@/components/ask-animaldex/talk-head";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
@@ -695,6 +696,8 @@ type AskContextPayload = {
     suggestions: AskSuggestion[];
     limit: number;
     signedIn: boolean;
+    /** The account signed in, to itself. */
+    viewerId?: string | null;
     isPro: boolean;
     hasWildProfile?: boolean;
     available: boolean;
@@ -1112,7 +1115,10 @@ function AskConversation({
         void fetchAskContext(askContextRequestBody(locale, subject))
             .then((response) => (response.ok ? response.json() : null))
             .then((payload: AskContextPayload | null) => {
-                if (!cancelled && payload) setContext(payload);
+                if (!cancelled && payload) {
+                    if (!payload.signedIn) forgetTalkLetIn();
+                    setContext(payload);
+                }
             })
             .catch(() => undefined);
         return () => {
@@ -2056,6 +2062,7 @@ function AskConversation({
     const [talkWanted, setTalkWanted] = useState(false);
     const talk = useTalkKinds({
         captureId: lifeCaptureId,
+        viewerId: context?.viewerId ?? null,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
         turn: talkTurn,
@@ -4242,9 +4249,8 @@ function AskConversation({
         setPastReload((value) => value + 1);
         sticksToBottom.current = true;
     };
-    // The new Talk's head and menu (`talk-head.tsx`), from the moment its first answer is on its way, so the head does not change under the
-    // reader's eyes; a server without it brings today's back.
-    const talkMenu = talk.phase !== "off";
+    // The new Talk's head and menu (`talk-head.tsx`): for those the server lets in, and while it is asked only for those it let in last time.
+    const talkMenu = talk.head;
     // TALK-WEB: the rows both menus share, today's and the one of the two kinds (four rows, the rest under Settings).
     const askAnotherItems: AskMenuItem[] = askAnotherAnimal && page ? [{
         label: page.words.askAnother,
@@ -4429,7 +4435,7 @@ function AskConversation({
                             <>
                                 {page?.dockClose ? <ArkTalkHideButton /> : null}
                                 {/* The status line is the way to the Ark; a chat whose answer has none (gone, or not said) keeps the button. */}
-                                {onPage && talk.phase === "on" && !talk.read?.ark && !(rootSwitcher && arkLife) ? page?.headerAccessory ?? null : null}
+                                {onPage && talk.phase !== "asking" && !talk.read?.ark && !(rootSwitcher && arkLife) ? page?.headerAccessory ?? null : null}
                             </>
                         )}
                         fresh={{label: labels.newConversation, onClick: () => setConfirmingClear(true), disabled: messages.length === 0, icon: <NewConversationIcon />}}
