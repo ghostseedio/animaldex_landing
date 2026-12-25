@@ -42,5 +42,23 @@ export function creditFontSize(photoWidth: number) {
     return Math.max(13, Math.min(36, Math.round(photoWidth * 0.022)));
 }
 
+/** The longest side of a stored original: what a small copy was made from. */
+export const STORED_ORIGINAL_SIDE = 1280;
+
+const SMALL_COPY = /\/derived\/[0-9a-f-]{36}\/(?:card_640|thumb_320)\.jpg$/i;
+
+/** One of the two small copies the server makes of a photo (never an original that is only small itself). */
+export function isSmallPhotoCopy(path: string) {
+    return SMALL_COPY.test(path);
+}
+
+/**
+ * How much larger the credit is laid out than a small copy is, before it is shrunk onto it: the same credit in the same
+ * place as on the full photo, only smaller with it.
+ */
+export function smallCopyCreditScale(width: number, height: number) {
+    return Math.max(1, STORED_ORIGINAL_SIDE / Math.max(width, height, 1));
+}
+
 /** The headers every capture photo response carries: not a page, and not for model training. */
 export const CAPTURE_PHOTO_ROBOTS = "noindex, nofollow, noai, noimageai";
