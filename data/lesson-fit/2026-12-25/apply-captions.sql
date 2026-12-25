@@ -22,3 +22,8 @@ begin
   get diagnostics w = row_count; if w<>want then raise exception 'wrote %', w; end if;
   if rehearse then raise exception 'REHEARSAL OK, NOTHING SAVED: % rows, % match the live animation', w, k; end if;
 end $do$;
+-- The White-rumped Vulture's Trial (LOW) uses the animation of the Mealworm Beetle's (LOW), so it takes over its captions:
+-- insert into public.trial_motion_caption_translations(species_profile_id, frequency, lang, source_captions, captions, updated_at)
+-- select v.id, 'LOW', c.lang, c.source_captions, c.captions, now() from public.trial_motion_caption_translations c join public.species_profiles m on m.id=c.species_profile_id and m.animaldex_number=2045
+-- cross join (select id from public.species_profiles where animaldex_number=1924) v where c.frequency='LOW'
+-- on conflict (species_profile_id, frequency, lang) do update set source_captions=excluded.source_captions, captions=excluded.captions, updated_at=excluded.updated_at;
