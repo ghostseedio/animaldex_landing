@@ -132,6 +132,7 @@ module.exports = {
                 'panel': 'var(--r-panel)',
                 'card': 'var(--r-card)',
                 'inline': 'var(--r-inline)',
+                'chip': 'var(--r-chip)',
             },
             transitionTimingFunction: {
                 // The state-change curve (DECISIONS section 3).

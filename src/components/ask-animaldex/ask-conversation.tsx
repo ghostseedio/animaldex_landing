@@ -268,6 +268,9 @@ import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
+import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
+import {talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
@@ -2016,12 +2019,52 @@ function AskConversation({
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
     // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
     // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    // TALK-WEB (`talk-kinds.ts`): with `talk_two_kinds` on and a server that knows it, the ideas for its lesson and for the Ark stand in
+    // the conversation instead. They are asked for as the chat opens, then when something of theirs may have changed, never while typing.
+    const [talkTurn, setTalkTurn] = useState(0);
+    const [talkWanted, setTalkWanted] = useState(false);
+    const talk = useTalkKinds({
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
+        turn: talkTurn
+    });
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
-        sentCount: messages.filter((message) => message.role === "user").length
+        sentCount: messages.filter((message) => message.role === "user").length,
+        held: talk.phase !== "off"
     });
+    const talkReadAtRef = useRef<number | null>(null);
+    talkReadAtRef.current = talk.readAt;
+    useEffect(() => {
+        if (!talkWanted || composer.length > 0 || isSending) return;
+        setTalkWanted(false);
+        setTalkTurn((value) => value + 1);
+    }, [talkWanted, composer, isSending]);
+    const wasTalkingRef = useRef(false);
+    useEffect(() => {
+        const ended = wasTalkingRef.current && !animalTalking;
+        wasTalkingRef.current = animalTalking;
+        const last = messagesRef.current[messagesRef.current.length - 1];
+        if (!ended || last?.role !== "assistant" || last.isGreeting) return;
+        if (talkReadDue({
+            partDone: Boolean(last.companionEvent?.stepDone),
+            trialTaken: Boolean(last.companionEvent?.stepSet),
+            orderGiven: threadArkCards(last.arkCards ?? []).some((card) => card.variant === "order"),
+            readAt: talkReadAtRef.current,
+            now: Date.now()
+        })) setTalkWanted(true);
+    }, [animalTalking]);
+    // A Trial taken on a card or done elsewhere, not in an answer.
+    const talkStepRef = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (!loopLoaded) return;
+        const step = openStep?.id ?? null;
+        if (talkStepRef.current !== undefined && talkStepRef.current !== step) setTalkWanted(true);
+        talkStepRef.current = step;
+    }, [loopLoaded, openStep]);
     // An order's card has come back in this chat: the person knows how to ask.
     const orderGiven = useMemo(
         () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
@@ -2568,6 +2611,7 @@ function AskConversation({
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
+        if (outcome.result.passed) setTalkWanted(true);
         // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
         if (outcome.result.passed && lifeCaptureId) {
             if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
@@ -3386,6 +3430,13 @@ function AskConversation({
     const latestStepPreviewId = publicChat
         ? [...messages].reverse().find((message) => message.role === "assistant" && message.companionEvent?.stepPreview)?.id ?? null
         : null;
+    const replySpecials = (message: AskMessage) => askReplySpecials({
+        message,
+        warmupUnavailable: warmupOfferState === "hidden",
+        warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
+        trialsUnavailable: trials !== null && trials.length === 0,
+        debatesOffered
+    });
     const replySpecial = (message: AskMessage) => {
         if (message.role !== "assistant" || message.status !== "complete") return null;
         if (pacer.messageId === message.id && pacer.revealing) return null;
@@ -3395,15 +3446,44 @@ function AskConversation({
             const previews = askPublicReplySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
             return previews.length > 0 ? <>{previews}</> : null;
         }
-        const sections = askReplySpecials({
-            message,
-            warmupUnavailable: warmupOfferState === "hidden",
-            warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
-            trialsUnavailable: trials !== null && trials.length === 0,
-            debatesOffered
-        }).map((special) => specialSection(message, special)).filter(Boolean);
+        const sections = replySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
         return sections.length > 0 ? <>{sections}</> : null;
     };
+    // TALK-WEB: the row under its last words. What a reply offers of its own hides the ideas of the same kind, and its
+    // next chip of either kind stands in their place.
+    const talkLast = messages[messages.length - 1] ?? null;
+    const talkNext = talk.phase === "on" && talkLast && talkLast.id === nextChipId && !talkLast.aware && talkLast.next && talkKindOfNext(talkLast.next.type) ? talkLast.next : null;
+    const talkMode = talk.phase !== "on" ? "none" : talkIdeasMode({
+        last: talkLast,
+        awaitingHello: awaitingGreeting,
+        talking: animalTalking,
+        readAloud: speech.isPlaying || voiceWaiting,
+        typing: composer.length > 0 || mentions.length > 0,
+        asleep: Boolean(asleepLine),
+        gone: deadChat,
+        busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
+    });
+    const talkOffered: TalkKind[] = talkLast === null || talkMode === "none" ? [] : [
+        ...(replySpecials(talkLast).some((special) => special.kind === "warmup" || special.kind === "trials" || special.kind === "step") || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind === "lesson")) ? ["lesson" as const] : []),
+        ...(mentionChoicesId || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
+    ];
+    const talkIdeas = talkMode === "none" ? null : (
+        <TalkIdeas
+            items={talkRow(talk.read?.ideas ?? [], talkNext, talkOffered)}
+            held={talkMode === "held"}
+            words={words.ark.talk}
+            className={messages.length === 0 ? "mt-3 justify-center px-4" : "px-4 pt-1.5"}
+            onIdea={(idea) => {
+                trackEvent("talk_idea_tapped", {idea: idea.id, kind: idea.kind, surface: "web"});
+                // Its act goes with its words as `order_act`; without one they are a plain message.
+                noteAwareOrder(idea.act ?? null);
+                submit(idea.text, "chip");
+            }}
+            onNext={() => {
+                if (talkLast) openNext(talkLast);
+            }}
+        />
+    );
     /** A Warmup question in the thread: only the run's last question carries its check, its problem and Try again. */
     const warmupProps = (message: AskMessage) => {
         const item = message.warmup;
@@ -3729,6 +3809,7 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {messages.length === 0 ? talkIdeas : null}
                             {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
                             {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
                                 <AnimalPostEntryCard data={animalPost.friends} name={speakerName} words={words.ark.post} onOpen={() => setShowingAnimalPost(true)} />
@@ -3796,7 +3877,7 @@ function AskConversation({
                                             warmup={warmupProps(message)}
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
-                                            nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            nextOffer={message.id === nextChipId && !talkNext ? message.next ?? null : null}
                                             mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
                                             aware={message.id === awareChipsId ? message.aware ?? null : null}
                                             intent={shownIntent(message)}
@@ -3836,6 +3917,7 @@ function AskConversation({
                                 {threadStepAt === messages.length ? threadStepMessage : null}
                                 {arkThread?.atEnd.map(arkReveal)}
                                 {debateSetupMessage}
+                                {messages.length > 0 ? talkIdeas : null}
                                 {messages.length === 0 && awaitingGreeting ? (
                                     <AskTypingBubble plain avatarUrl={faceUrl} label={labels.typing} />
                                 ) : null}
@@ -4024,6 +4106,7 @@ function AskConversation({
                 });
         }
         clear();
+        setTalkWanted(true);
         if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
         // The open step's card does not come back with the new hello (it is still the server's step: the bar's own button keeps it).
         setStepLetGo(openStep?.id ?? null);

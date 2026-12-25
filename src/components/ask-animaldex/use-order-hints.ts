@@ -13,13 +13,15 @@ import {trackEvent} from "@/lib/analytics";
 
 export type OrderHintsState = {read: ArkOrderHintsRead; /** Messages the person sent since the ideas arrived. */ sent: number};
 
-export function useOrderHints({captureId, speciesProfileId, enabled, sentCount}: {
+export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, held = false}: {
     captureId: string | null;
     speciesProfileId: string | null;
     /** The chat is the person's own, plain, alive animal's (no visit, Trial or call). */
     enabled: boolean;
     /** How many messages the person has sent in this thread so far. */
     sentCount: number;
+    /** The two kinds of Talk are in their place (`use-talk-kinds.ts`), or being asked for: nothing is asked or drawn here. */
+    held?: boolean;
 }): OrderHintsState | null {
     const cardsOn = useAppFeatureFlag("ark_cards", false, enabled && Boolean(captureId));
     const [state, setState] = useState<{captureId: string; read: ArkOrderHintsRead; baseline: number} | null>(null);
@@ -27,7 +29,7 @@ export function useOrderHints({captureId, speciesProfileId, enabled, sentCount}:
     sentRef.current = sentCount;
 
     useEffect(() => {
-        if (!enabled || !cardsOn || !captureId) return undefined;
+        if (!enabled || held || !cardsOn || !captureId) return undefined;
         let cancelled = false;
         void fetch("/api/ask/order-hints", {
             method: "POST",
@@ -45,8 +47,8 @@ export function useOrderHints({captureId, speciesProfileId, enabled, sentCount}:
         return () => {
             cancelled = true;
         };
-    }, [enabled, cardsOn, captureId, speciesProfileId]);
+    }, [enabled, held, cardsOn, captureId, speciesProfileId]);
 
-    if (!enabled || !state || state.captureId !== captureId) return null;
+    if (!enabled || held || !state || state.captureId !== captureId) return null;
     return {read: state.read, sent: Math.max(sentCount - state.baseline, 0)};
 }

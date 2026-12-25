@@ -48,7 +48,9 @@ export const WEB_FEATURE_FLAGS = [
     "ark_needs_ui",
     "ark_circle",
     "ark_return_stack",
-    "ark_order_replays"
+    "ark_order_replays",
+    // The chat with one's own animal shows its two kinds, the lesson and the Ark (`lib/talk-kinds.ts`).
+    "talk_two_kinds"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

@@ -109,7 +109,7 @@ test("the route proxies ark-order-hints exactly as mention-suggestions proxies i
     // Not signed in is a 401; a closed gate, an older server and any failure are `{ok: false}`.
     assert.match(route, /json\(\{ok: false, error: "not_authenticated"\}, 401\)/);
     assert.match(route, /if \(!upstream\.ok\) return json\(\{ok: false\}, 200\);/);
-    assert.match(route, /body: JSON\.stringify\(\{capture_id: capture, species_profile_id: speciesRaw \|\| null\}\)/);
+    assert.match(route, /body: JSON\.stringify\(\{capture_id: capture, species_profile_id: speciesRaw \|\| null, \.\.\.\(talk \? \{talk: true\} : \{\}\)\}\)/);
     const conversation = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
     // Only the person's own plain chat with its animal alive: never a visit, a Trial or a call.
     assert.match(conversation, /enabled: ownerChat && !subject\.ark && !aboutTrial && arkLife\?\.status === "alive" && !deadChat && !onCall,/);

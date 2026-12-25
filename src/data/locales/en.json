@@ -4043,6 +4043,10 @@
         "familyLiving": "Alive now: {count}",
         "familyNoYoung": "No young yet"
       },
+      "talk": {
+        "lesson": "Lesson",
+        "ark": "Ark"
+      },
       "post": {
         "friendOf": "{owner}'s {kind}",
         "friendKind": "a {kind} friend",

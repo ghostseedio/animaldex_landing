@@ -6,12 +6,15 @@ import {NextResponse} from "next/server";
  * (the switches, the tester list, the card theirs, the animal alive and aboard, an adult account). Passed to the apps' edge function as
  * the reader, so the web and the apps give the same ideas. Nothing is written and no model is asked. Before the function is deployed
  * (404), closed, or on any failure the body is `{ok:false}` and the chat draws nothing of Orders (the bar keeps its words).
+ * Asked with `talk: true` (`talk_two_kinds`), a server that knows it answers with both kinds of ideas (`lib/talk-kinds.ts`); one that does
+ * not answers as before.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
+import {decodeTalkRead} from "@/lib/talk-kinds";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,6 +36,8 @@ export async function POST(request: Request) {
     const speciesRaw = typeof body?.species_profile_id === "string" ? body.species_profile_id.trim().toLowerCase() : "";
     if (!UUID.test(capture) || (speciesRaw && !UUID.test(speciesRaw))) return json({ok: false, error: "invalid_request"}, 400);
 
+    const talk = body.talk === true;
+
     const supabase = createSupabaseServerClient();
     const url = getSupabaseUrl();
     const apiKey = getSupabasePublicKey();
@@ -45,12 +50,15 @@ export async function POST(request: Request) {
         const upstream = await fetch(`${url}/functions/v1/ark-order-hints`, {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
-            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null}),
+            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null, ...(talk ? {talk: true} : {})}),
             cache: "no-store",
             signal: request.signal
         });
         if (!upstream.ok) return json({ok: false}, 200);
-        const read = decodeOrderHints(await upstream.json().catch(() => null));
+        const answer: unknown = await upstream.json().catch(() => null);
+        const both = talk ? decodeTalkRead(answer) : null;
+        if (both) return json({ok: true, talk: true, ...both}, 200);
+        const read = decodeOrderHints(answer);
         return json(read ? {ok: true, title: read.title, hints: read.hints, ordered: read.ordered} : {ok: false}, 200);
     } catch {
         return json({ok: false}, 200);

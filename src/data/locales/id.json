@@ -4045,6 +4045,10 @@
         "familyLiving": "Masih hidup: {count}",
         "familyNoYoung": "Belum punya anak"
       },
+      "talk": {
+        "lesson": "Lesson",
+        "ark": "Ark"
+      },
       "post": {
         "friendOf": "{kind} milik {owner}",
         "friendKind": "Teman: {kind}",
