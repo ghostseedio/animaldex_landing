@@ -33,6 +33,18 @@ const FAILURE_LABEL: Partial<Record<AskFailureKind, keyof CallFailureLabels>> = 
     generic: "errorGeneric"
 };
 
+/**
+ * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
+ * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
+ * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
+ */
+export class CallTurnFailure extends Error {
+    constructor(message: string, readonly ends: boolean) {
+        super(message);
+        this.name = "CallTurnFailure";
+    }
+}
+
 /** The reply that failed since `sinceMs` (the moment the call sent the turn): the last message of a thread, the animal's, failed. */
 export function failedTurnSince(threads: AskThreads, sinceMs: number): AskMessage | null {
     let found: AskMessage | null = null;

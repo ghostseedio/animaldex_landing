@@ -34,6 +34,7 @@ import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-
 import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing} from "@/components/ask-animaldex/voice-call/call-listener";
 import {CallServerListener, type CallTranscribe} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import type {CallCopy} from "@/lib/ask-animaldex/call-copy";
+import {CallTurnFailure} from "@/lib/ask-animaldex/call-turn-failure";
 import {firstSnapSpecInReply} from "@/lib/ark-snap-call";
 import {decodeVoiceWarmup, voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import type {AskSnapSpec} from "@/lib/ask-animaldex/visuals";
@@ -91,17 +92,7 @@ export type CallAskTurn = {
 /** A turn stopped: the reply `keeps` what it had said, is `taken back` (they went on), or never began (`unanswered`: the question stays, to be asked again). */
 export type CallStop = "keeps" | "taken back" | "unanswered";
 
-/**
- * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
- * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
- * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
- */
-export class CallTurnFailure extends Error {
-    constructor(message: string, readonly ends: boolean) {
-        super(message);
-        this.name = "CallTurnFailure";
-    }
-}
+export {CallTurnFailure};
 
 /** The whole reply's voice as one clip (the chat's spoken reply), for a turn whose voice did not stream. */
 export type CallSpeak = (reply: string, signal: AbortSignal) => Promise<CallClip>;
