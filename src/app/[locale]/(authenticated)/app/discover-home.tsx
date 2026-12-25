@@ -1074,10 +1074,13 @@ export default function DiscoverHome({
                 />
             </div>
 
-            {segment === "discover" ? shareBand : null}
+            {/* The band takes its room under the floating bar, so the cards below it have no bar over them to keep clear of. */}
+            {segment === "discover" && shareBand ? (
+                <div data-discover-share-band="" className="shrink-0 bg-[#0b0d0c] pt-[var(--app-hud-top,0px)] lg:hidden">{shareBand}</div>
+            ) : null}
 
             {segment === "discover" ? (
-                <div className="min-h-0 flex-1 lg:grid lg:w-full lg:grid-cols-[10rem_minmax(0,42rem)_20rem] lg:items-start lg:justify-between lg:gap-4 xl:grid-cols-[12rem_minmax(0,42rem)_20rem]">
+                <div className={`${shareBand ? "[--app-hud-top:0px] " : ""}min-h-0 flex-1 lg:grid lg:w-full lg:grid-cols-[10rem_minmax(0,42rem)_20rem] lg:items-start lg:justify-between lg:gap-4 xl:grid-cols-[12rem_minmax(0,42rem)_20rem]`}>
                     <div aria-hidden="true" className="hidden lg:block" />
                     <div className="h-full min-h-0 min-w-0">
                         {feedSlots.length ? (
@@ -1151,7 +1154,7 @@ export default function DiscoverHome({
             ) : collectorItems.length ? (
                 // iOS keeps the last collector row and pagination spinner above
                 // the floating tab bar (padding.bottom 124) — same here.
-                <section className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-8 pt-2 [scrollbar-width:none] lg:mx-auto lg:h-auto lg:max-w-3xl lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-0 [&::-webkit-scrollbar]:hidden">
+                <section className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-8 pt-[calc(var(--app-hud-top,0px)+0.5rem)] [scrollbar-width:none] lg:mx-auto lg:h-auto lg:max-w-3xl lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-0 [&::-webkit-scrollbar]:hidden">
                     {collectorItems.map((collector) => <CollectorCard key={collector.userId} collector={collector} arkWords={debateWords?.ark ?? ARK_COPY} />)}
                     {isLoadingCollectors ? (
                         <CollectorLoadingSkeleton />
@@ -1161,7 +1164,7 @@ export default function DiscoverHome({
                     ) : null}
                 </section>
             ) : (
-                <div className="px-4 py-6 lg:p-0">
+                <div className="px-4 pb-6 pt-[calc(var(--app-hud-top,0px)+1.5rem)] lg:p-0">
                     <AppEmpty icon="collection" title={shellWords.noCollectors} detail={shellWords.noCollectorsDetail} />
                 </div>
             )}
