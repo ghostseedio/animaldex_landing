@@ -18,14 +18,14 @@
 
 export const ANSWERS_WORDS_EN = {
     /* Best animal identification apps: the header, quick answer and comparison (best-animal-identification-app/page.tsx). */
-    bestEyebrow: "Independent buying guide · Updated August 12th 2026",
+    bestEyebrow: "By the makers of AnimalDex · Updated December 25th 2026",
     bestH1: "Best Animal Identification Apps",
     bestH1Year: "(2026)",
-    bestLead: "We compared wildlife identification apps, bird apps and AI animal scanners to help you choose the right one.",
+    bestLead: "We make AnimalDex, so we have a favourite. Here is how it compares with other wildlife identification apps, bird apps and AI animal scanners, and where they are better.",
     bestQuickComparison: "Quick comparison",
     bestQuickEyebrow: "Quick answer",
     bestQuickTitle: "Five excellent apps. Five different jobs.",
-    bestPick1Label: "Best overall for collecting + learning",
+    bestPick1Label: "Best for collecting + learning",
     bestPick1Note: "Grades every capture, scores each species, and turns sightings into a collection and learning system.",
     bestPick2Label: "Best for wildlife science",
     bestPick2Note: "Community-reviewed observations that can support research.",
@@ -71,7 +71,6 @@ export const ANSWERS_WORDS_EN = {
     /* Each app's review (appReviews). */
     bestReviewsEyebrow: "Honest strengths",
     bestReviewsTitle: "Where each app wins—and where it doesn’t",
-    bestReviewed: "Reviewed",
     bestBestIf: "Best if…",
     bestNotIdealIf: "Not ideal if…",
     bestStrengths: "Strengths",
@@ -149,7 +148,7 @@ export const ANSWERS_WORDS_EN = {
     bestChooserTitle: "Which app is right for you?",
     bestChooserLead: "Choose the job you actually need the app to do.",
     bestChooserRecommend: "Our recommendation",
-    bestChooserNote: "Recommendation changes by task—not by sponsor ranking.",
+    bestChooserNote: "The recommendation changes with the task.",
     bestChoice1Label: "Identify birds",
     bestChoice1Reason: "Its bird-only focus, Sound ID, Photo ID and downloadable bird packs make it the specialist choice.",
     bestChoice2Label: "Collect animals",
@@ -314,7 +313,7 @@ export const ANSWERS_WORDS_EN = {
     bestFooterLink4: "Google Lens methodology ↗",
     bestFooterLink5: "PictureThis features ↗",
     bestSchemaHeadline: "Best Animal Identification Apps (2026)",
-    bestSchemaDescription: "An independent comparison of AnimalDex, iNaturalist, Seek, Merlin Bird ID, Google Lens and PictureThis.",
+    bestSchemaDescription: "The makers of AnimalDex compare it with iNaturalist, Seek, Merlin Bird ID, Google Lens and PictureThis, and say where those are better.",
 
     /* Animal Wisdom (animal-wisdom/page.tsx): the metadata, the hero and the intro. */
     wisdomTitle: "Animal Wisdom",
