@@ -91,7 +91,7 @@ const POPULAR_SLUGS = [
 const FAQ_KEYS = ["anyPair", "howItWorks", "accuracy", "missing"] as const;
 const HOW_IT_WORKS_KEYS = ["pick", "generate", "read"] as const;
 const QUICK_CATEGORIES: Array<{key: QuickCategory; icon: string}> = [
-    {key: "popular", icon: "🔥"},
+    {key: "popular", icon: "🐾"},
     {key: "predators", icon: "🦁"},
     {key: "reptiles", icon: "🐍"},
     {key: "mammals", icon: "🐻"},
@@ -267,7 +267,7 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
         .filter((entry): entry is ChallengeEntry => Boolean(entry))
         .slice(0, 6);
     // The inline Ask box (CC 2): the hub speaks to the animal with the edge
-    // in its most-read matchup (the first popular pair), by the same rule the
+    // in the first of our picked pairs, by the same rule the
     // pair's own page uses. Its words are the locale's; its data loads in the browser.
     const hubPair = popularPairs[0] ?? null;
     const hubAsk = hubPair ? (() => {

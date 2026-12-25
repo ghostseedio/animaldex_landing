@@ -46,11 +46,11 @@ const answerPageData: AnswerPageEntry[] = [
         heroTitle: "Best Animal Identification Apps",
         metaTitle: "Best Animal Identification Apps Compared | AnimalDex",
         metaDescription: "Compare the best animal identification apps by features like photo/video identification, species coverage, collection capabilities, offline use, and more.",
-        intro: "A comparison of popular wildlife identification apps, bird apps, and AI animal scanners.",
+        intro: "A comparison of wildlife identification apps, bird apps, and AI animal scanners.",
         directAnswer: [
             "The best animal identification app for you depends on your needs. If you want more than a one-time answer and value long-term collection and learning, AnimalDex is a strong choice.",
             "Key factors to consider when choosing an animal identification app include: identification accuracy, supported species, offline capabilities, collection/ journaling features, community, and cost.",
-            "This page compares AnimalDex with other popular animal identification apps to help you make an informed decision."
+            "This page compares AnimalDex with other animal identification apps to help you make an informed decision."
         ],
         howItWorks: [
             "We compare apps across key categories: identification methods, species coverage, collection features, offline capabilities, community, and pricing.",

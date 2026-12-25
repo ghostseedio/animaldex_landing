@@ -20,3 +20,24 @@ test("the search field keeps the person's own recent searches, on the device, an
     assert.match(page, /recentTitle: t\("recentTitle"\)/);
     assert.doesNotMatch(page, /trending/i);
 });
+
+test("a list written by hand is never called trending, popular or most viewed", () => {
+    const claims = /trending|sedang tren|\bpopular\b|populer|most[- ](viewed|read)|paling banyak (dilihat|dibaca)/i;
+    const said: string[] = [];
+    const walk = (value: unknown, path: string) => {
+        if (typeof value === "string") {
+            if (claims.test(value)) said.push(path);
+        } else if (value && typeof value === "object") {
+            for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+        }
+    };
+    for (const locale of ["en", "id"]) walk(JSON.parse(read(`data/locales/${locale}.json`)), locale);
+    // Ten people's likes on one capture: counted.
+    assert.deepEqual(said.filter((path) => !path.endsWith(".likes10Detail")), []);
+    const hub = read(`${SEARCH}/page.tsx`);
+    assert.match(hub, /trySearching=\{hubSearchesToTry\}/);
+    assert.match(hub, /\["tiger", "lion", "wolf", "owl", "bird", "shark", "reptile", "endangered"\]/);
+    for (const [locale, title] of [["en", "Try searching"], ["id", "Coba cari"]]) {
+        assert.equal(JSON.parse(read(`data/locales/${locale}.json`)).animalSearch.trySearchingTitle, title);
+    }
+});

@@ -36,7 +36,7 @@ const PAGE_SIZE = 18;
 const FEATURED_SLUGS = ["common-kingfisher", "octopus", "wolf", "honey-bee", "elephant", "barn-owl", "red-fox"];
 const POPULAR_SLUGS = ["wolf", "barn-owl", "red-fox", "elephant", "octopus", "honey-bee", "common-kingfisher"];
 const TAGS: Array<{key: LessonTag; icon: string}> = [
-    {key: "popular", icon: "🔥"},
+    {key: "popular", icon: "🐾"},
     {key: "leadership", icon: "🦁"},
     {key: "wisdom", icon: "🦉"},
     {key: "teamwork", icon: "🐜"},

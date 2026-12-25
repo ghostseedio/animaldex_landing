@@ -17,7 +17,7 @@ export const PAGE_COMPARE_HUB_WORDS_EN = {
     supportSearchAria: "Search help articles",
     /** The search box while it looks. */
     supportSearching: "Searching",
-    supportTopicsAria: "Popular help topics",
+    supportTopicsAria: "Help topics",
     supportAccountControl: "Account control",
     supportLatestTitle: "Get the latest AnimalDex version",
     supportLatestBody: "Updates include reliability fixes and identification improvements.",

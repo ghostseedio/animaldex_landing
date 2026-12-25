@@ -21,7 +21,7 @@ export const ANSWERS_WORDS_EN = {
     bestEyebrow: "Independent buying guide · Updated August 12th 2026",
     bestH1: "Best Animal Identification Apps",
     bestH1Year: "(2026)",
-    bestLead: "We compared the most popular wildlife identification apps, bird apps and AI animal scanners to help you choose the right one.",
+    bestLead: "We compared wildlife identification apps, bird apps and AI animal scanners to help you choose the right one.",
     bestQuickComparison: "Quick comparison",
     bestQuickEyebrow: "Quick answer",
     bestQuickTitle: "Five excellent apps. Five different jobs.",

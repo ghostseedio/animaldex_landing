@@ -54,16 +54,8 @@ type CatalogQuickLink = {
     icon: "bird" | "paw" | "bolt" | "gem" | "snail" | "mountain" | "alert" | "lizard";
 };
 
-const hubTrendingSearches = [
-    {query: "tiger", isPopular: true},
-    {query: "lion", isPopular: true},
-    {query: "wolf", isPopular: true},
-    {query: "owl", isPopular: true},
-    {query: "bird", isPopular: false},
-    {query: "shark", isPopular: false},
-    {query: "reptile", isPopular: false},
-    {query: "endangered", isPopular: false}
-];
+/** Written by hand: a few searches to try, not what people search most. */
+const hubSearchesToTry = ["tiger", "lion", "wolf", "owl", "bird", "shark", "reptile", "endangered"];
 
 const catalogQuickLinks: CatalogQuickLink[] = [
     {label: "Birds", href: "/animals?q=bird", kind: "query", icon: "bird"},
@@ -272,7 +264,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
     const order = getDefaultSpeciesDirectorySortOrder(sort);
     const tier = "all" as const;
     const ts = await getScopedTranslator(locale, "animalSearch");
-    // Beside the hub's trending searches, as in the apps' search (AnimalDex 47548e8f).
+    // Beside the hub's searches to try, as in the apps' search (AnimalDex 47548e8f).
     const mostTalkedTo = await fetchMostTalkedTo(6).catch(() => []);
     const directoryPage = getSpeciesDirectoryPage({
         query,
@@ -354,7 +346,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                             name: entry.name,
                             animalDexNumber: getAnimalDexNumberFromEntry(entry)
                         }))}
-                    trending={hubTrendingSearches}
+                    trySearching={hubSearchesToTry}
                     mostTalkedTo={mostTalkedTo}
                     copy={{
                         placeholder: ts("placeholder"),
@@ -365,8 +357,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                         recentTitle: ts("recentTitle"),
                         clearAll: ts("clearAll"),
                         seeMore: ts("seeMore"),
-                        trendingTitle: ts("trendingTitle"),
-                        popularBadge: ts("popularBadge"),
+                        trySearchingTitle: ts("trySearchingTitle"),
                         mostTalkedToTitle: ts("mostTalkedToTitle"),
                         peopleBadge: ts("peopleBadge"),
                         suggestionsTitle: ts("suggestionsTitle"),

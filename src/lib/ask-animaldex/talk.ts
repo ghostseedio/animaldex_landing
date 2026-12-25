@@ -42,7 +42,7 @@ export const TALK_WORDS_EN = {
     searchPlaceholder: "Search every animal",
     searchLabel: "Search animals by name",
     searchEmpty: "No animal by that name yet.",
-    popular: "Popular to talk to",
+    popular: "Start with one of these",
     disagree: "They'll disagree",
     disagreeHint: "Ask both the same thing.",
     /** "They'll disagree": what each pair pulls apart on (WEB-5). */

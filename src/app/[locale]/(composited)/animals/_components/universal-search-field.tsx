@@ -18,9 +18,8 @@ export type UniversalSearchFieldCopy = {
     recentTitle: string;
     clearAll: string;
     seeMore: string;
-    /** Only with `trending`. */
-    trendingTitle?: string;
-    popularBadge?: string;
+    /** Only with `trySearching`. */
+    trySearchingTitle?: string;
     /** "Most talked-to" (Speak to [Animal]), and "{count} people" beside each. */
     mostTalkedToTitle: string;
     peopleBadge: string;
@@ -35,7 +34,7 @@ type UniversalSearchFieldProps = {
     initialQuery?: string;
     catalogEntries: SuggestionCatalogEntry[];
     /** The animals page's own fixed list; the search page has none. */
-    trending?: Array<{query: string; isPopular: boolean}>;
+    trySearching?: string[];
     /** The animals the most people have talked to; a click searches for one. */
     mostTalkedTo?: Array<{name: string; people: number}>;
     copy: UniversalSearchFieldCopy;
@@ -94,7 +93,7 @@ export default function UniversalSearchField({
     locale,
     initialQuery = "",
     catalogEntries,
-    trending = [],
+    trySearching = [],
     mostTalkedTo = [],
     copy,
     autoFocus = false,
@@ -371,23 +370,18 @@ export default function UniversalSearchField({
                         </>
                     ) : null}
 
-                    {showDiscovery && trending.length ? (
+                    {showDiscovery && trySearching.length ? (
                         <>
-                            <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.16em] text-ink-400">{copy.trendingTitle}</p>
-                            {trending.slice(0, 8).map((item) => (
+                            <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.16em] text-ink-400">{copy.trySearchingTitle}</p>
+                            {trySearching.slice(0, 8).map((item) => (
                                 <button
-                                    key={`trending:${item.query}`}
+                                    key={`try:${item}`}
                                     type="button"
-                                    onClick={() => submit(item.query)}
+                                    onClick={() => submit(item)}
                                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-white/5"
                                 >
                                     <span className="text-ink-500" aria-hidden="true">↗</span>
-                                    <span className="min-w-0 flex-1 truncate text-sm text-white">{item.query}</span>
-                                    {item.isPopular ? (
-                                        <span className="shrink-0 bg-primary-400/20 px-2 py-0.5 text-[0.65rem] font-black uppercase text-primary-100">
-                                            {copy.popularBadge}
-                                        </span>
-                                    ) : null}
+                                    <span className="min-w-0 flex-1 truncate text-sm text-white">{item}</span>
                                 </button>
                             ))}
                         </>
