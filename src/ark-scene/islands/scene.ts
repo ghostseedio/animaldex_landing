@@ -272,10 +272,11 @@ export function nextTask(): Promise<void> {
  * `prepared`: the town's prebuild worker's answer (`islands/town/prebuild.ts`, decision 153). `sliceMs`: the build runs
  * in slices of about this long (its meshes chunk by chunk), never one long task; absent: all at once. `between`: what
  * a slice waits for: an idle moment (default; before the live scene draws) or the next task (`nextTask`, once it does).
+ * `zooOpen`: the zoo's open plots (absent: those its animals name; an order's replay has only a few of them, `town/film.ts`).
  */
-export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"}): Promise<ArkIslandScene> {
+export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"; zooOpen?: readonly string[]}): Promise<ArkIslandScene> {
     const pause = options.between === "task" ? nextTask : idle;
-    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid, toLocal}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome, zooFeedingAt}, {SLOT_SECONDS, slotOffset}, {townHeight}, {feedNow, feedStation, itemLeft, residentLength, visitOffsets, zooFed, zooFeedingTimes}] = await Promise.all([
+    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, layoutInPiece, zooLayout}, {inPoly, centroid, toLocal}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome, zooFeedingAt}, {SLOT_SECONDS, slotOffset}, {townHeight}, {feedNow, feedStation, itemLeft, residentLength, visitOffsets, zooFed, zooFeedingTimes}] = await Promise.all([
         import("@/ark-scene/islands/town/render/index"),
         import("@/ark-scene/islands/town/people"),
         import("@/ark-scene/islands/town/placement"),
@@ -313,7 +314,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     let eaveLoad: Promise<void> | null = null;
     const def = ARK_ISLANDS.town;
     const has = (animal: Pick<ArkAnimal, "island" | "area">) => animal.island === "town" || (!animal.island && (animal.area === "house" || animal.area === "farm" || animal.area === "zoo"));
-    const open = enclosuresIn(options.animals.filter(has));
+    const open = options.zooOpen ? [...options.zooOpen] : enclosuresIn(options.animals.filter(has));
     const zooOpen = open.length ? open : launchEnclosures();
     const prepared = options.prepared ?? null;
     const steps = townIslandSteps({tier: options.tier, zooOpen, built: prepared?.built ?? undefined});
@@ -406,7 +407,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const zooStart = performance.now();
     // (ZOO FEEDING TIME: the keepers' food lands on the drawn floor, a house's too.)
     const foodFloor = (x: number, z: number) => townDrawnHeight(x, z);
-    let zooLife = buildZooLife(zooLayout(openKey.split(",")).enclosures, townHeight, foodFloor);
+    let zooLife = buildZooLife(layoutInPiece(zooLayout(openKey.split(","))).enclosures, townHeight, foodFloor);
     town.root.add(zooLife.group);
     houseFloors = zooLife.floors;
     walkSurfacesNow();
@@ -703,7 +704,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
                 town.setZooOpen(placed.open);
                 town.root.remove(zooLife.group);
                 zooLife.dispose();
-                zooLife = buildZooLife(zooLayout(placed.open).enclosures, townHeight, foodFloor);
+                zooLife = buildZooLife(layoutInPiece(zooLayout(placed.open)).enclosures, townHeight, foodFloor);
                 town.root.add(zooLife.group);
                 houseFloors = zooLife.floors;
                 walkSurfacesNow();

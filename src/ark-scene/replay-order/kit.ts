@@ -14,7 +14,9 @@ import {decodeReplay, fromBase64, readReplayFile, replayPoseAt} from "@/ark-cont
 import {abilitiesOf} from "@/ark-control/species";
 import {orderDrawn, orderWords, remoteAt, withOrderLean} from "@/ark-scene/control/scene-watch";
 import {eats} from "@/ark-scene/food-links";
+import {townWorldOrigin} from "@/ark-scene/islands";
+import {mountTownFilm} from "@/ark-scene/islands/town/film";
 import {pinArkClock} from "@/ark-scene/shared-clock";
 
-export const arkReplayKit = {readReplayFile, decodeReplay, fromBase64, replayPoseAt, pinArkClock, orderDrawn, orderWords, remoteAt, withOrderLean, abilitiesOf, eats};
+export const arkReplayKit = {readReplayFile, decodeReplay, fromBase64, replayPoseAt, pinArkClock, orderDrawn, orderWords, remoteAt, withOrderLean, abilitiesOf, eats, mountTownFilm, townWorldOrigin};
 export type ArkReplayKit = typeof arkReplayKit;

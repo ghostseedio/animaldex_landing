@@ -15,6 +15,8 @@ import {SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/
 import {clipStreets, cutAt, keptPieces, keptRanges, subLine, type ClipStreet} from "@/ark-scene/islands/town/street-clip";
 import {townCorners} from "@/ark-scene/islands/town/network";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {townChunkOf} from "@/ark-scene/islands/town/chunks";
+import {inTownPiece} from "@/ark-scene/islands/town/piece";
 import {ZOO_SERVICE_GATE_V3} from "@/ark-scene/islands/town/plan";
 
 type Colour = [number, number, number];
@@ -477,6 +479,8 @@ export function streetSurfaces(plan: TownPlan, out: StreetSurfacesOut) {
         const {surface, colour} = streetSurface(s);
         for (const part of cornerRuns(s.line, s.width).flatMap((run) => streetPieces(run))) {
             const mid = part[Math.floor(part.length / 2)];
+            // (TOWN-FILM: not worked out where a replay's piece of the town does not reach, `piece.ts`.)
+            if (!inTownPiece(townChunkOf(mid.x, mid.z))) continue;
             const geo = chunkAt(mid.x, mid.z).decal;
             const z = runsAlongZ(part);
             for (const [a, b, lowered] of carriagewayRuns(part, s.width, cut("carriageway"))) strip(geo, subLine(part, a, b), s.width, heightAt, ROAD_LIFT - (lowered ? GIVE_WAY_DROP : 0), colour, surface, {alongZ: z});

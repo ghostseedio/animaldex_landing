@@ -190,6 +190,12 @@ export type TownSampler = ArkWorldSampler & {
  */
 export type TownSamplerData = {solid: Uint8Array; points: AttachPoint[]};
 
+/** TOWN-FILM: a world nobody lives a day in (`film.ts`: every animal is a puppet on its recorded way): no obstacle, no place. */
+export function emptyTownSampler(): TownSamplerData {
+    const n = Math.ceil((TOWN_HALF * 2) / RASTER);
+    return {solid: new Uint8Array(n * n), points: []};
+}
+
 /** The sampler's heavy part (its obstacle raster and its places, world frame): pure, so the prebuild worker makes it (decision 153). */
 export function townSamplerData(open: readonly string[], origin: {x: number; z: number} = {x: 0, z: 0}): TownSamplerData {
     const plan = townPlan();

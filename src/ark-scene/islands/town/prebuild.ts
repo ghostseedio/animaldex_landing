@@ -16,6 +16,7 @@ import type {Collider} from "@/ark-scene/collide";
 import type {TownPlan} from "@/ark-scene/islands/town/plan";
 import type {PavementGraph} from "@/ark-scene/humans/pavements";
 import type {TownAreas} from "@/ark-scene/islands/town/areas";
+import type {TownFilmPlan, TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import type {TownBuildData} from "@/ark-scene/islands/town/render/index";
 import type {TownPlace} from "@/ark-scene/islands/town/placement";
 import type {Placement} from "@/ark-scene/placement";
@@ -25,8 +26,17 @@ import type {BuildingCamera} from "@/ark-scene/islands/town/render/building-part
 /** The walkers' triangles for another open set (`walk-sources.ts` workTownControlWalk): answered `{type: "walk", open, tris}`. */
 export type TownWalkRequest = {type: "walk"; open: string[]};
 
-/** `hold`: the worker keeps its answer until the page sends `{type: "send"}` (`startTown`'s `collect`). */
+/**
+ * `hold`: the worker keeps its answer until the page sends `{type: "send"}` (`startTown`'s `collect`).
+ */
 export type TownPrebuildRequest = {animals: ArkAnimal[]; origin: {x: number; z: number}; open: string[]; hold?: boolean};
+
+/**
+ * TOWN-FILM: an order's replay asks for the piece of the town round its animals' way alone (`film-plan.ts`), with no one's
+ * day in it: no walk raster, no walkers' ground, no pavements. Its worker is told the world in its URL (`?world=v3`), so the
+ * town's place in it (`townWorldOrigin`) and the open plots are the worker's own.
+ */
+export type TownFilmBuild = {film: TownFilmRequest};
 
 export type TownPrebuild = {
     plan: TownPlan;
@@ -41,6 +51,8 @@ export type TownPrebuild = {
     walkTops?: {open: string[]; tris: Float32Array};
     /** The walkers' pavement graph for the plan (PERF 12-05; absent from an older worker). */
     pavements?: PavementGraph;
+    /** TOWN-FILM: the piece built and the plots open, for a film's request. */
+    film?: TownFilmPlan;
     ms: number;
     /** Each step's time in the worker (ms): plan, areas, ground, scenery, buildings, zoo, places, raster, colliders, cameraParts, pack. */
     steps?: Record<string, number>;
@@ -133,7 +145,7 @@ function requestTownControlWalk(url: string, open: readonly string[], timeoutMs 
  * The town's worker, asked now: it works at once and keeps its answer until `collect` asks for it, so nothing of the
  * town lands on the page's main thread before then (null on any failure; `timeoutMs` counts from `collect`).
  */
-function ask(url: string, message: TownPrebuildRequest): {collect: (timeoutMs: number) => Promise<TownPrebuild | null>; cancel: () => void; ready: Promise<boolean>} {
+function ask(url: string, message: TownPrebuildRequest): TownAsked {
     let worker: Worker | null = null;
     let settle: ((data: TownPrebuild | null) => void) | null = null;
     let early: TownPrebuild | null | undefined;
@@ -179,6 +191,8 @@ export type TownPrepared = {
     sampler: TownSamplerData | null;
     colliders: Collider[] | null;
     cameraParts?: BuildingCamera[] | null;
+    /** TOWN-FILM: the piece the worker built and the plots open in it. */
+    film?: TownFilmPlan;
     where: "worker" | "main";
     /** From asking the worker to the answer primed (ms). */
     ms: number;
@@ -192,16 +206,19 @@ export type TownPrepared = {
  */
 export type TownStart = {collect: () => Promise<TownPrepared>; cancel: () => void; ready: Promise<boolean>};
 
+/** A worker asked already (TOWN-FILM: the replay page starts its own beside the scene's code, `replay-order/entry.ts`): its answer, null on any failure. */
+export type TownAsked = {collect: (timeoutMs: number) => Promise<TownPrebuild | null>; cancel: () => void; ready: Promise<boolean>};
+
 /**
  * The town's heavy work started in its worker now (decision 153: before the wild island's first frame is fine, it is
  * another thread); `collect`, after the first frame, takes its answer and primes the town's modules (plan, areas,
  * the animals' places). `collect` resolves (never rejects); with no worker, nothing is primed and the town builds as
  * before.
  */
-export function startTown(request: TownPrebuildRequest, options: {workerUrl?: string; timeoutMs?: number} = {}): TownStart {
+export function startTown(request: TownPrebuildRequest, options: {workerUrl?: string; timeoutMs?: number; asked?: TownAsked} = {}): TownStart {
     const started = performance.now();
     if (typeof Worker === "undefined") return {collect: () => Promise.resolve({built: null, sampler: null, colliders: null, where: "main", ms: 0}), cancel: () => undefined, ready: Promise.resolve(false)};
-    const asked = ask(options.workerUrl ?? "/ark/ark-town-worker.js", request);
+    const asked = options.asked ?? ask(options.workerUrl ?? "/ark/ark-town-worker.js", request);
     let collecting: Promise<TownPrepared> | null = null;
     const collect = async (): Promise<TownPrepared> => {
         const collected = performance.now();
@@ -224,13 +241,15 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         if (answer.pavements) (await import("@/ark-scene/humans/pavements")).primePavementGraph(townPlan(), answer.pavements);
         primeTownAreas(answer.areas);
         unpackTownBuild(answer.built, Geo.prototype);
-        primeTownPlacements(townPlacementKey(request.animals), {places: new Map(answer.placed.places), town: new Map(answer.placed.town), open: answer.placed.open}, request.animals);
+        // (A film's few animals are placed on the page: their worker was asked before the page knew them, `film.ts`.)
+        if (!answer.film) primeTownPlacements(townPlacementKey(request.animals), {places: new Map(answer.placed.places), town: new Map(answer.placed.town), open: answer.placed.open}, request.animals);
         const done = performance.now();
         return {
             built: answer.built,
             sampler: answer.sampler,
             colliders: answer.colliders,
             cameraParts: answer.cameraParts ?? null,
+            ...(answer.film ? {film: answer.film} : {}),
             where: "worker",
             ms: Math.round(done - started),
             worker: {ms: answer.ms, steps: answer.steps ?? {}, collectedAfter: Math.round(collected - started), waited: Math.round(answered - collected), prime: Math.round(done - answered)}
