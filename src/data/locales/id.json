@@ -5293,7 +5293,7 @@
       "ruleReport": "Laporkan konten yang tidak pantas saat kamu melihatnya.",
       "ruleBlock": "Blokir pengguna yang kasar agar kontennya langsung hilang dari feed-mu.",
       "ruleRemoval": "AnimalDex dapat menghapus konten dan mengeluarkan pengguna yang melanggar aturan ini.",
-      "rulePeople": "Tangkapan bisa memperlihatkan orang. Orang dikenali sebagai Manusia, dan orang lain tidak bisa melihat foto itu kecuali kamu mengirimkannya atau memberikan kartunya kepada mereka.",
+      "rulePeople": "Tangkapan bisa memperlihatkan orang. Jika sebuah foto dikenali sebagai Manusia, orang lain tidak bisa melihatnya kecuali kamu mengirimkannya atau memberikan kartunya kepada mereka. Foto hewan yang juga memperlihatkan orang bisa menjadi publik.",
       "rulePermission": "Tangkap atau unggah foto seseorang hanya jika kamu punya izinnya atau berhak membagikan fotonya.",
       "ruleRemovalRequest": "Siapa pun yang terlihat di foto bisa meminta tangkapan dihapus: ketuk Laporkan pada tangkapan itu, atau kirim email ke support@animaldex.app.",
       "legalPrefix": "Aturan ini adalah bagian dari",
