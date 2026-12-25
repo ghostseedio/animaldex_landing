@@ -55,7 +55,9 @@ export const TALK_KINDS_WORDS_EN = {
     arkOwn: "On its own",
     arkSafe: "Safe",
     /** The chat's menu, first row. */
-    seeCard: "See its card"
+    seeCard: "See its card",
+    /** The empty message field: it names neither kind, because the chat is for both. */
+    message: "Message {name}…"
 };
 export type TalkKindsWords = typeof TALK_KINDS_WORDS_EN;
 
@@ -202,6 +204,14 @@ export function talkIdeasMode(state: {
         if (last.atOnce || last.text.includes(HELP_DIRECTORY)) return "none";
     }
     return state.typing ? "held" : "shown";
+}
+
+/** A chat opened again this soon after an answer is still the same visit. */
+const SAME_VISIT_MS = 30 * 60_000;
+
+/** Whether no ideas stand under the newest message: the server said so with it (`quiet`), in this visit or shortly before it. */
+export function talkQuiet(last: {quiet?: boolean; createdAt: string} | null, openedAt: number): boolean {
+    return last?.quiet === true && !(openedAt - Date.parse(last.createdAt) >= SAME_VISIT_MS);
 }
 
 /** An open chat reads the account's thread every four seconds for this long after a message was sent. */

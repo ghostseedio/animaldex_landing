@@ -52,6 +52,8 @@ export type AskMessage = {
     aiLine?: string;
     /** The fixed reply to an emergency: shown whole, never typed out word by word. */
     atOnce?: boolean;
+    /** No ideas for what to say next under this reply (`talk_quiet`): its words were for something that hurts. Kept with the thread. */
+    quiet?: boolean;
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.
@@ -227,6 +229,7 @@ export function createAskMessage(
         followUpPrompts: overrides.followUpPrompts ?? [],
         createdAt: overrides.createdAt ?? new Date().toISOString(),
         ...(overrides.isGreeting ? {isGreeting: true} : {}),
+        ...(overrides.quiet ? {quiet: true} : {}),
         ...aiLineField(overrides.aiLine),
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
@@ -379,6 +382,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
             : [],
         createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
         ...(row.isGreeting === true ? {isGreeting: true} : {}),
+        ...(row.quiet === true ? {quiet: true} : {}),
         ...aiLineField(row.aiLine),
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),

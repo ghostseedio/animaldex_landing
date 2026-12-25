@@ -4054,7 +4054,8 @@
         "arkStrong": "Strong on the Ark",
         "arkOwn": "On its own",
         "arkSafe": "Safe",
-        "seeCard": "See its card"
+        "seeCard": "See its card",
+        "message": "Message {name}…"
       },
       "post": {
         "friendOf": "{owner}'s {kind}",

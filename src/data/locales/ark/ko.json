@@ -2828,7 +2828,8 @@
                 "arkStrong": "Ark에서 강함",
                 "arkOwn": "자립",
                 "arkSafe": "안전",
-                "seeCard": "카드 보기"
+                "seeCard": "카드 보기",
+                "message": "{name}에게 메시지…"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

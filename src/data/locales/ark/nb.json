@@ -2828,7 +2828,8 @@
                 "arkStrong": "Sterk i Ark",
                 "arkOwn": "Klarer seg selv",
                 "arkSafe": "Trygg",
-                "seeCard": "Se kortet"
+                "seeCard": "Se kortet",
+                "message": "Skriv til {name}…"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

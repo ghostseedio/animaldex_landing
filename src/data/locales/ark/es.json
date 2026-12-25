@@ -2828,7 +2828,8 @@
                 "arkStrong": "Fuerte en el Ark",
                 "arkOwn": "Autónomo",
                 "arkSafe": "A salvo",
-                "seeCard": "Ver su carta"
+                "seeCard": "Ver su carta",
+                "message": "Escribe a {name}…"
             },
             "post": {
                 "friendOf": "{kind} de {owner}",

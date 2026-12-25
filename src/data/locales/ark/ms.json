@@ -2828,7 +2828,8 @@
                 "arkStrong": "Kuat di Ark",
                 "arkOwn": "Berdikari",
                 "arkSafe": "Selamat",
-                "seeCard": "Lihat kadnya"
+                "seeCard": "Lihat kadnya",
+                "message": "Hantar mesej kepada {name}…"
             },
             "post": {
                 "friendOf": "{kind} milik {owner}",

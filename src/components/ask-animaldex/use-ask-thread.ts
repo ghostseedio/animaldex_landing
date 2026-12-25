@@ -247,6 +247,8 @@ type StreamEvent = {
     greeting?: boolean;
     /** "crisis": a fixed text, not the animal's. */
     turn_kind?: string;
+    /** No ideas are drawn under this answer. */
+    talk_quiet?: boolean;
     /** An emergency on a call: the reply as the chat keeps it, with its links (what is read aloud has none). */
     chat_answer?: string;
     delta?: string;
@@ -608,6 +610,7 @@ export function useAskThread(params: {
 
         // The answer is the fixed reply to an emergency (`turn_kind`).
         let emergency = false;
+        let quiet = false;
         const settle = (
             text: string,
             followUps: string[],
@@ -633,6 +636,7 @@ export function useAskThread(params: {
                 ...next[index],
                 ...(line ? {aiLine: line} : {}),
                 ...(emergency ? {atOnce: true} : {}),
+                ...(!failed && quiet ? {quiet: true} : {}),
                 text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
@@ -731,6 +735,7 @@ export function useAskThread(params: {
         /** The answer in one piece, put in the placeholder's place. */
         const settleWhole = (whole: CompleteAnswer) => {
             emergency = whole.turn_kind === "crisis";
+            quiet = whole.talk_quiet === true;
             const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
             answer = whole.answer ?? "";
             settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
@@ -843,6 +848,7 @@ export function useAskThread(params: {
                 if (event.done) {
                     didFinish = true;
                     emergency = event.turn_kind === "crisis";
+                    quiet = event.talk_quiet === true;
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
                     const split = splitStreamedReply(splitAiLine(answer).said);

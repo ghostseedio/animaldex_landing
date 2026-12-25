@@ -2828,7 +2828,8 @@
                 "arkStrong": "Ark-এ শক্তিশালী",
                 "arkOwn": "স্বনির্ভর",
                 "arkSafe": "নিরাপদ",
-                "seeCard": "এর কার্ড দেখুন"
+                "seeCard": "এর কার্ড দেখুন",
+                "message": "{name}-কে বার্তা পাঠান…"
             },
             "post": {
                 "friendOf": "{owner}-এর {kind}",

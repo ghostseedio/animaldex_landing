@@ -2828,7 +2828,8 @@
                 "arkStrong": "Erős az Arkon",
                 "arkOwn": "Önálló",
                 "arkSafe": "Biztonságban",
-                "seeCard": "A kártyája megtekintése"
+                "seeCard": "A kártyája megtekintése",
+                "message": "Üzenet: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -274,7 +274,7 @@ import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
 import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
-import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
+import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
@@ -2101,9 +2101,11 @@ function AskConversation({
         () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
         [messages]
     );
-    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna". With the two kinds of Talk on it is always that one (`orderHints` is then
-    // null): "Ask Luna to do something…" names the Ark alone.
-    const placeholder = orderHints && animalName && !aboutTrial
+    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna". With the two kinds of Talk on: "Message Luna…", as on the phones, because
+    // "Ask Luna to do something…" names the Ark alone.
+    const placeholder = talk.phase === "on" && animalName
+        ? fillWords(words.ark.talk.message, {name: nickname ?? animalName})
+        : orderHints && animalName && !aboutTrial
         ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
         : messenger && animalName && !(aboutTrial && !hasConversation)
         ? labels.sayHey.replace("{name}", nickname ?? animalName)
@@ -3522,7 +3524,7 @@ function AskConversation({
     ];
     const talkIdeas = talkMode === "none" ? null : (
         <TalkIdeas
-            items={talkRow(talk.read?.ideas ?? [], talkNext, talkOffered)}
+            items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talk.read?.ideas ?? [], talkNext, talkOffered)}
             held={talkMode === "held"}
             words={words.ark.talk}
             className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}

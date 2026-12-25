@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync} from "node:fs";
 import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {crisisReplyText} from "@/lib/ask-animaldex/crisis-helplines";
 import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
+import {createAskMessage, loadAskThreads, saveAskThreads} from "@/lib/ask-animaldex/thread";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
+import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
 
 // TALK-WEB (2026-12-25): the chat with one's own animal shows its two kinds, the lesson and the Ark.
 
@@ -70,8 +71,6 @@ test("the switch off or unknown: nothing new is asked or drawn", () => {
     assert.match(conversation, /const talkMode = talk\.phase !== "on" \? "none"/);
     // Only the person's own animal's chat: never a visit or a Trial thread.
     assert.match(conversation, /enabled: ownerChat && messenger && !subject\.ark && !aboutTrial,/);
-    // The message field keeps its neutral words: the ones about doing something come with today's ideas only.
-    assert.match(conversation, /const placeholder = orderHints && animalName && !aboutTrial/);
     // The server is asked for it only when the page asked, and then told it is the web.
     assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /\.\.\.\(talk \? \{talk: true, platform: "web"\} : \{\}\)/);
     assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /const talk = body\.talk === true;/);
@@ -111,6 +110,38 @@ test("never under the fixed reply to an emergency, fresh or read again later, in
             assert.equal(talkIdeasMode({...calm, last: {...said, text}}), "none", languageName);
         }
     }
+});
+
+test("no ideas under an answer to something that hurts, in this visit and shortly after; what the reply offers itself stays", () => {
+    const answered = Date.parse("2026-12-26T10:00:00Z");
+    const minutes = (count: number) => answered + count * 60_000;
+    const last = {quiet: true, createdAt: new Date(answered).toISOString()};
+    // The chat was open when it came, however long ago; opened again within half an hour; later.
+    for (const [openedAt, quiet] of [[minutes(-300), true], [minutes(29), true], [minutes(30), false]] as const) assert.equal(talkQuiet(last, openedAt), quiet, String(openedAt - answered));
+    for (const other of [null, {createdAt: last.createdAt}, {...last, quiet: false}]) assert.equal(talkQuiet(other, minutes(0)), false);
+    assert.ok(conversation.includes("items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talk.read?.ideas ?? [], talkNext, talkOffered)}"));
+    assert.deepEqual(texts(talkRow([], {type: "trial", label: "Try it"})), ["next:Try it"]);
+    // Kept with the thread, so it still holds when the page is loaded again.
+    const stored = new Map<string, string>();
+    const storage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)};
+    saveAskThreads(storage, {one: [createAskMessage("user", "I feel lonely"), createAskMessage("assistant", "Sit with me.", {quiet: true}), createAskMessage("user", "And now?"), createAskMessage("assistant", "Walk.")]});
+    assert.deepEqual(loadAskThreads(storage).one.map((message) => message.quiet ?? null), [null, true, null, null]);
+    const hook = readFileSync("src/components/ask-animaldex/use-ask-thread.ts", "utf8");
+    for (const frame of ["event", "whole"]) assert.ok(hook.includes(`quiet = ${frame}.talk_quiet === true;`), frame);
+});
+
+test("the empty field says \"Message Biscuit\" where the new Talk is on, in every language; every other chat keeps its words", () => {
+    const field = conversation.slice(conversation.indexOf("const placeholder ="), conversation.indexOf("const visitorPlaceholder ="));
+    const order = ['talk.phase === "on" && animalName', "words.ark.talk.message", "orderHints && animalName && !aboutTrial", "words.ark.match.askToDoSomething", "labels.sayHey"].map((part) => field.indexOf(part));
+    assert.ok(order.every((place, index) => place > (order[index - 1] ?? 0)), String(order));
+    const folder = "src/data/locales/ark";
+    const files = ["src/data/locales/en.json", "src/data/locales/id.json", ...readdirSync(folder).filter((name) => name.endsWith(".json")).map((name) => `${folder}/${name}`)];
+    const said = files.map((file) => (/"seeCard": "[^\n]*\n\s*"message": ("[^\n]*")/.exec(readFileSync(file, "utf8"))?.[1] ?? "null"));
+    assert.equal(files.length, 45);
+    said.forEach((words, index) => assert.equal((JSON.parse(words) as string | null)?.split("{name}").length, 2, files[index]));
+    assert.equal(JSON.parse(said[0]), TALK_KINDS_WORDS_EN.message);
+    // Only English says it in English.
+    assert.equal(said.filter((words) => words === said[0]).length, 1);
 });
 
 test("typing hides the ideas and moves nothing: the same row, out of sight and out of reach", async () => {

@@ -4056,7 +4056,8 @@
         "arkStrong": "Kuat di Ark",
         "arkOwn": "Mandiri",
         "arkSafe": "Aman",
-        "seeCard": "Lihat kartunya"
+        "seeCard": "Lihat kartunya",
+        "message": "Kirim pesan ke {name}…"
       },
       "post": {
         "friendOf": "{kind} milik {owner}",

@@ -33,6 +33,7 @@ type Seen = {kind: "model" | "read" | "json" | "rpc"; name: string; body: string
 let seen: Seen[] = [];
 let reply = "";
 let readAnswer = "";
+let crisisAnswer = '{"risk":"none","category":null}';
 let owner = OWNER;
 let talkOn: unknown = true;
 let done: string[] = [];
@@ -108,7 +109,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
         if (sent.stream) return modelStream(reply);
         return json({
             id: "m", type: "message", role: "assistant", model: sent.model, stop_reason: "end_turn",
-            content: [{type: "text", text: crisis ? '{"risk":"none","category":null}' : readAnswer}], usage: {input_tokens: 1, output_tokens: 1}
+            content: [{type: "text", text: crisis ? crisisAnswer : readAnswer}], usage: {input_tokens: 1, output_tokens: 1}
         });
     }
     if (url.hostname === "generativelanguage.googleapis.com") {
@@ -116,7 +117,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
         const crisis = !streamed && body.includes("for an emergency");
         seen.push({kind: streamed ? "model" : crisis ? "json" : "read", name: url.pathname, body});
         const said = {
-            candidates: [{content: {role: "model", parts: [{text: streamed ? reply : crisis ? '{"risk":"none","category":null}' : readAnswer}]}, finishReason: "STOP"}],
+            candidates: [{content: {role: "model", parts: [{text: streamed ? reply : crisis ? crisisAnswer : readAnswer}]}, finishReason: "STOP"}],
             usageMetadata: {promptTokenCount: 1, candidatesTokenCount: 1}
         };
         return streamed ? new Response(`data: ${JSON.stringify(said)}\n\n`, {headers: {"Content-Type": "text/event-stream"}}) : json(said);
@@ -150,6 +151,7 @@ beforeEach(() => {
     settings = {};
     roster = [CATS];
     readAnswer = CHAT;
+    crisisAnswer = '{"risk":"none","category":null}';
     told = TOLD;
     flags = null;
     tester = false;
@@ -393,6 +395,31 @@ test("a turn that touches something sensitive is answered in words alone; any ot
     assert.ok(old.includes("their message touches something sensitive, so check first") && !old.includes("words_only"));
     talkOn = false;
     assert.deepEqual(asked(await asks({sensitive: true})), asked(old));
+});
+
+test("under an answer in words alone, and an emergency's, the page is told to draw no ideas; any other answer says nothing of it", async () => {
+    reply = say("Lie down where it is warm.");
+    const quiet = async (read: Record<string, unknown>, query: Record<string, unknown> = {}) => {
+        readAnswer = JSON.stringify({kind: "problem", depth: "full", ...read});
+        const {end, shown} = await turn({question: ASKS_HARD, ...query});
+        assert.ok(end.done && shown);
+        return "talk_quiet" in end ? end.talk_quiet : "absent";
+    };
+    assert.equal(await quiet({sensitive: false}), "absent", "ordinary");
+    assert.equal(await quiet({sensitive: true}), true, "sensitive");
+    assert.equal(await quiet({safety: true}), true, "danger");
+    focus = {id: REFERRAL, focus: "Sleeping again", sensitive: true};
+    assert.equal(await quiet({sensitive: false}), true, "a sensitive problem they work on");
+    focus = null;
+    assert.equal(await quiet({sensitive: true}, {supported_visuals: OLD}), "absent", "a page without the new Talk");
+    talkOn = false;
+    assert.equal(await quiet({sensitive: true}), "absent", "somebody not let in");
+    // An emergency's fixed answer says it to every page, and in one piece too.
+    crisisAnswer = '{"risk":"crisis","category":"suicide"}';
+    const emergency = {question: "I don't want to be here anymore"};
+    for (const visuals of [NEW, OLD]) assert.equal(await quiet({}, {...emergency, supported_visuals: visuals}), true, "emergency");
+    const whole = JSON.parse((await turn({...emergency, mode: "complete"})).text) as Record<string, unknown>;
+    assert.deepEqual([typeof whole.answer, whole.talk_quiet], ["string", true]);
 });
 
 test("a sensitive turn thinks short for whom the setting names; where someone may be in danger, or unread, as long as before", async () => {

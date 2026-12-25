@@ -2828,7 +2828,8 @@
                 "arkStrong": "Δυνατό στην Ark",
                 "arkOwn": "Αυτόνομο",
                 "arkSafe": "Ασφαλές",
-                "seeCard": "Δες την κάρτα του"
+                "seeCard": "Δες την κάρτα του",
+                "message": "Μήνυμα σε {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2828,7 +2828,8 @@
                 "arkStrong": "Сильна в Ark",
                 "arkOwn": "Самостійна",
                 "arkSafe": "У безпеці",
-                "seeCard": "Переглянути її картку"
+                "seeCard": "Переглянути її картку",
+                "message": "{name} чекає на ваше повідомлення…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

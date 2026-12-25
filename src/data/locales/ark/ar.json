@@ -2828,7 +2828,8 @@
                 "arkStrong": "قوي على Ark",
                 "arkOwn": "مستقل",
                 "arkSafe": "آمن",
-                "seeCard": "عرض بطاقته"
+                "seeCard": "عرض بطاقته",
+                "message": "راسِل {name}…"
             },
             "post": {
                 "friendOf": "{kind} الخاص بـ{owner}",
