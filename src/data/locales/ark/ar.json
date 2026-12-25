@@ -1935,6 +1935,7 @@
                 "microphone": "الميكروفون",
                 "muted": "مكتومة",
                 "connecting": "جارٍ الاتصال…",
+                "reconnecting": "جارٍ إعادة الاتصال…",
                 "listening": "جارٍ الاستماع",
                 "tapToSend": "اضغط للإرسال",
                 "thinking": "{animal} يفكّر",
@@ -2825,7 +2826,7 @@
                 "arkWeak": "ضعيف على Ark",
                 "arkGrowing": "يزداد قوة على Ark",
                 "arkStrong": "قوي على Ark",
-                "arkOwn": "مستقل على Ark",
+                "arkOwn": "مستقل",
                 "arkSafe": "آمن",
                 "seeCard": "عرض بطاقته"
             },

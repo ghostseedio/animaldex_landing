@@ -204,7 +204,7 @@ test("the status: its lesson with five dots, then the Ark in words, with its sen
 });
 
 test("every known state has its words; an unknown one, gone and not aboard draw no Ark line", async () => {
-    const said: Record<string, string> = {weak: "Weak on the Ark", growing: "Growing on the Ark", strong: "Strong on the Ark", own: "On its own on the Ark", safe: "Safe"};
+    const said: Record<string, string> = {weak: "Weak on the Ark", growing: "Growing on the Ark", strong: "Strong on the Ark", own: "On its own", safe: "Safe"};
     for (const [state, words] of Object.entries(said)) assert.equal(plainText(await drawStatus({...ANSWER, ark: {state, text: ""}})), `Its lesson 1 of 5 ${words}`);
     for (const state of ["gone", "not_aboard", "flying", null]) assert.equal(plainText(await drawStatus({...ANSWER, ark: {state, text: "x"}})), "Its lesson 1 of 5");
     assert.equal(await drawStatus({...ANSWER, ark: null, lesson: null}), "");
@@ -291,7 +291,7 @@ test("the server's other answers: asleep, dead, at home, mastered, no lesson, an
     assert.deepEqual(decodeTalkRead(home)?.ideas.map((idea) => idea.act ?? null), [null]);
     const mastered = {...ANSWER, lesson: {...ANSWER.lesson, done: 5, mastered: true, next: null, parts: ANSWER.lesson.parts.map((part) => ({...part, done: true}))}, ark: {state: "own", text: ""}};
     const html = await drawStatus(mastered);
-    assert.equal(plainText(html), "Its lesson Mastered On its own on the Ark");
+    assert.equal(plainText(html), "Its lesson Mastered On its own");
     assert.equal(html.match(/data-done="1"/g)?.length, 5);
     // No lesson: no line and no dots, only the Ark.
     const none = await drawStatus({...ANSWER, lesson: null, stay_on_ark: true});

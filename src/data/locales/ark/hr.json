@@ -1935,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Utišano",
                 "connecting": "Povezivanje…",
+                "reconnecting": "Ponovno povezivanje…",
                 "listening": "Slušanje",
                 "tapToSend": "Dodirni za slanje",
                 "thinking": "{animal} razmišlja",
@@ -2823,10 +2824,10 @@
                 "partsDone": "{done} od {total}",
                 "mastered": "Svladano",
                 "arkWeak": "Slaba na Arku",
-                "arkGrowing": "Raste na Arku",
+                "arkGrowing": "Jača na Arku",
                 "arkStrong": "Snažna na Arku",
-                "arkOwn": "Samostalna na Arku",
-                "arkSafe": "Sigurno",
+                "arkOwn": "Samostalna",
+                "arkSafe": "Na sigurnom",
                 "seeCard": "Pogledaj njezinu karticu"
             },
             "post": {

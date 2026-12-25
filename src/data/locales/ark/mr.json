@@ -1935,6 +1935,7 @@
                 "microphone": "मायक्रोफोन",
                 "muted": "म्यूट केलेले",
                 "connecting": "कनेक्ट होत आहे…",
+                "reconnecting": "पुन्हा कनेक्ट होत आहे…",
                 "listening": "ऐकत आहे",
                 "tapToSend": "पाठवण्यासाठी टॅप करा",
                 "thinking": "{animal} विचार करत आहे",
@@ -2825,7 +2826,7 @@
                 "arkWeak": "Ark वर कमकुवत",
                 "arkGrowing": "Ark वर बळकट होत आहे",
                 "arkStrong": "Ark वर बळकट",
-                "arkOwn": "Ark वर स्वावलंबी",
+                "arkOwn": "स्वावलंबी",
                 "arkSafe": "सुरक्षित",
                 "seeCard": "त्याचे कार्ड पाहा"
             },

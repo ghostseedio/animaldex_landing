@@ -1935,6 +1935,7 @@
                 "microphone": "麦克风",
                 "muted": "已静音",
                 "connecting": "正在连接…",
+                "reconnecting": "正在重新连接…",
                 "listening": "正在聆听",
                 "tapToSend": "点按发送",
                 "thinking": "{animal}正在思考",
@@ -2825,7 +2826,7 @@
                 "arkWeak": "在 Ark 上还很弱",
                 "arkGrowing": "在 Ark 上成长中",
                 "arkStrong": "在 Ark 上很强",
-                "arkOwn": "在 Ark 上已能独立",
+                "arkOwn": "已能独立",
                 "arkSafe": "安全",
                 "seeCard": "查看它的卡片"
             },
