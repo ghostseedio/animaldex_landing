@@ -5,6 +5,7 @@ The data the review writes into the database, and the statements that write it.
 | File | What it corrects | One row |
 | --- | --- | --- |
 | `texts.json` | 2,672 stored texts of 1,027 animals | dex number, where the text stands, md5 of the reviewed text, the changed stretches (start, length, new words) |
+| `texts-2.json` | 101 more texts of 60 animals: trials whose goal no longer fitted their instructions, and facts from the last read that stood elsewhere too | as above; apply with `apply-texts.sql` and this file's md5 |
 | `routines.json` | 296 daily routines | dex number, md5 of the reviewed line, new line, effort levels |
 | `examples.json` | the examples from other fields for 176 animals with two modes | dex number, for each mode the 18 examples |
 | `names.json` | 79 outdated or misspelt scientific names, and the old and new names of 142 animals that lead to the right entry | dex number, corrected name or null, all names |
