@@ -43,6 +43,11 @@ let told: unknown;
 let flags: unknown = null;
 let tester = false;
 let focus: unknown = null;
+let progress: unknown = null;
+/** Rows of tables a test fills itself. */
+let rowsOf: Record<string, unknown[]> = {};
+/** How many characters the model sends at a time (0: all at once). */
+let pieces = 0;
 const PROBLEM = '{"kind":"problem","depth":"full","needs":"what to do","open_to_action":true}';
 const CHAT = '{"kind":"chat","depth":"light"}';
 const CATS = {species_profile_id: CAT, capture_id: "c0000000-0000-4000-8000-0000000000c2", animal: "Cat", nickname: "Momo", power: "Night Ears", lesson: "Listen before you move."};
@@ -60,6 +65,7 @@ const RPC: Record<string, (args: Record<string, unknown>) => unknown> = {
     animal_companion_state: () => ({focus, open_trial: null, your_trials_done: 0, recent_done: [], referral: null}),
     animal_companion_roster: () => roster,
     app_feature_flags_v1: () => flags,
+    animal_chat_owner_progress: () => progress,
     talk_on_v1: () => talkOn,
     lesson_parts_v1: () => ({ok: true, parts: ["story", "warmup", "trial_1", "trial_2", "trial_3"].map((id) => ({id, done: done.includes(id)}))}),
     lesson_told_v1: () => told,
@@ -76,6 +82,7 @@ const SPECIES: Record<string, {normalized_identity_key: string; landing_page_slu
     [HERON]: {normalized_identity_key: "gray_heron", landing_page_slug: "gray-heron", display_name: "Gray Heron"}
 };
 const table = (name: string, query: URLSearchParams): unknown[] => {
+    if (rowsOf[name]) return rowsOf[name];
     if (name === "profiles" && query.get("select") === "is_dev_tester") return [{is_dev_tester: tester}];
     if (name === "captures" && query.get("id") === `eq.${CARD}`) return [{user_id: owner, title: "Luna", captured_at: "2026-11-30T01:00:00Z"}];
     if (name === "species_profiles" && query.get("id")?.startsWith("in.")) {
@@ -87,10 +94,11 @@ const table = (name: string, query: URLSearchParams): unknown[] => {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}});
 function modelStream(text: string): Response {
+    const parts = pieces > 0 ? text.match(new RegExp(`[\\s\\S]{1,${pieces}}`, "g")) ?? [text] : [text];
     const events: Array<Record<string, unknown>> = [
         {type: "message_start", message: {id: "m", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, usage: {input_tokens: 1, output_tokens: 0}}},
         {type: "content_block_start", index: 0, content_block: {type: "text", text: ""}},
-        {type: "content_block_delta", index: 0, delta: {type: "text_delta", text}},
+        ...parts.map((part) => ({type: "content_block_delta", index: 0, delta: {type: "text_delta", text: part}})),
         {type: "content_block_stop", index: 0},
         {type: "message_delta", delta: {stop_reason: "end_turn"}, usage: {output_tokens: 1}},
         {type: "message_stop"}
@@ -156,6 +164,9 @@ beforeEach(() => {
     flags = null;
     tester = false;
     focus = null;
+    progress = null;
+    rowsOf = {};
+    pieces = 0;
 });
 
 async function turn(query: Record<string, unknown> = {}, options: {signedIn?: boolean; card?: string | null} = {}) {
@@ -449,4 +460,89 @@ test("a sensitive turn thinks short for whom the setting names; where someone ma
         delete process.env.GEMINI_API_KEY;
         delete process.env.ANIMAL_CHAT_QUICK_SENSITIVE;
     }
+});
+
+const CARD_BLOCK = (kind: string) => `\`\`\`animaldex-card\n{"kind":"${kind}","title":"T","body":"B","cta":"Open","frequency":"MID"}\n\`\`\``;
+const PROGRESS = {warmup: {available: true, passed: false}, trials: [], loop_step: "your_step"};
+const TRIAL_ROW = {frequency: "MID", title: "Take the Front Once", objective: "Go first in one hard thing.", instructions: "Do it today."};
+
+test("a sketch too wide for the phone is broken at its arrows: in pieces, all at once and in one piece, for every page", async () => {
+    const sketch = (body: string) => `Three moves.\n\n\`\`\`text\n${body}\n\`\`\`\n\nWhich dish first?`;
+    const wide = sketch("Rest quietly → Pick the minute → Wash them all fast");
+    const fits = sketch("Rest quietly\n→ Pick the minute\n→ Wash them all fast");
+    const question = "How do I start on the dishes?";
+    for (const visuals of [NEW, OLD, ["rich", ...NEW]]) {
+        for (pieces of [0, 4]) {
+            reply = say(wide);
+            assert.equal((await turn({question, supported_visuals: visuals, text_columns: 49})).shown.trimEnd(), fits, `${visuals.length} kinds, pieces of ${pieces}`);
+        }
+        const before = readAnswer;
+        readAnswer = JSON.stringify({answer: wide, follow_up_prompts: ["Go on"]});
+        const whole = JSON.parse((await turn({question, supported_visuals: visuals, mode: "complete"})).text) as {answer?: string};
+        readAnswer = before;
+        assert.equal(whole.answer, fits, "in one piece");
+    }
+});
+
+test("one button for one thing: no offer under a card that does the same, on every page", async () => {
+    progress = PROGRESS;
+    readAnswer = PROBLEM;
+    rowsOf = {species_trials: [TRIAL_ROW]};
+    const next = async (words: string, line: string, visuals: string[], ...hidden: string[]) => {
+        reply = say(words, line, ...hidden);
+        return ((await turn({question: "Quiz me", supported_visuals: visuals})).end.next as {type?: string} | undefined)?.type ?? null;
+    };
+    for (const visuals of [NEW, OLD]) {
+        assert.equal(await next("My lesson is taking turns.", "NEXT: training | Start Warmup", visuals), "training", "without a card it is offered");
+        assert.equal(await next(`Two quick ones.\n\n${CARD_BLOCK("training")}`, "NEXT: training | Start Warmup", visuals), null);
+        assert.equal(await next(`Two quick ones.\n\n${CARD_BLOCK("training")}`, "NEXT: ask | How do you hunt?", visuals), "ask", "another thing stays");
+        assert.equal(await next("We take turns in front.", "NEXT: trial | Show me your Trials", visuals), "trial");
+        assert.equal(await next(`They ask you to go first once.\n\n${CARD_BLOCK("trial")}`, "NEXT: trial | Show me your Trials", visuals), null);
+        assert.equal(await next("Wash one plate at seven.", "NEXT: trial | Show me your Trials", visuals, "TRIAL: Wash one plate at seven. | 1"), null, "beside one of their own");
+    }
+});
+
+test("a wrong answer in the Warmup: the animal gets the question, their answer and the right one, the page never; nothing is read for any other message", async () => {
+    progress = PROGRESS;
+    rowsOf = {
+        species_training_quizzes: [{
+            content_version: 1,
+            questions: [
+                {prompt: "Who breaks the snow?", choices: ["The oldest", "Each in turn", "Nobody"], answer: 1, explain: "Turns keep all of them strong."},
+                {prompt: "When do they howl?", choices: ["At noon", "While eating", "To find each other"], answer: 2, explain: "A howl carries for miles."}
+            ]
+        }],
+        user_species_training_attempts: [{content_version: 1, answers: [1, 0], correct: [true, false], passed: false}]
+    };
+    reply = say("We howl to find each other.");
+    const user = (body: string) => JSON.stringify((JSON.parse(body) as {messages: unknown}).messages);
+    const facts = ["warmup_missed", "When do they howl?", "At noon", "To find each other", "A howl carries for miles."];
+    for (const visuals of [NEW, OLD]) {
+        const result = await turn({question: "I got 1 of 2 on your warmup.", supported_visuals: visuals});
+        for (const fact of facts) {
+            assert.ok(user(result.prompt).includes(fact), fact);
+            assert.ok(!result.text.includes(fact), `the page never gets it: ${fact}`);
+        }
+        assert.ok(!user(result.prompt).includes("Who breaks the snow?"), "what they got right is no news");
+        assert.ok(!user((await turn({question: "When do you howl?", supported_visuals: visuals})).prompt).includes("warmup_missed"));
+    }
+    owner = OTHER;
+    assert.ok(!(await turn({question: "I got 1 of 2 on your warmup."})).prompt.includes("warmup_missed"), "somebody else's card");
+    owner = OWNER;
+    rowsOf.user_species_training_attempts = [{content_version: 1, answers: [1, 2], correct: [true, true], passed: true}];
+    assert.ok(!(await turn({question: "I got 1 of 2 on your warmup."})).prompt.includes("warmup_missed"), "never a guess");
+});
+
+test("the new Talk knows which Trials stand on its card; without it, and for somebody who wants no steps, nothing is added", async () => {
+    progress = PROGRESS;
+    rowsOf = {species_trials: [TRIAL_ROW]};
+    reply = say(`They ask you to go first once.\n\n${CARD_BLOCK("trial")}`);
+    const line = 'trial_cards — the Trials of yours they see, each with its own button, when you send the trial card: ' +
+        '[{"title":"Take the Front Once","asks":"Go first in one hard thing."}]';
+    const user = (body: string) => JSON.stringify((JSON.parse(body) as {messages: unknown}).messages);
+    const asks = async (query: Record<string, unknown> = {}) => user((await turn({question: "Give me your Trial", ...query})).prompt);
+    assert.ok((await asks()).includes(JSON.stringify(line).slice(1, -1)));
+    assert.ok(!(await asks({supported_visuals: OLD})).includes("trial_cards"));
+    settings = {suggest_steps: false};
+    assert.ok(!(await asks()).includes("trial_cards"));
 });
