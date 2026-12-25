@@ -19,9 +19,9 @@ test("embed: no request for icon art the bucket does not hold (UI clean-up 12-05
     assert.match(html, /var entry = \[\]\.concat\(body\.noIcon\[n\]\);\s*iconless\[entry\[0\]\] = entry\[1\] \|\| "";/);
     assert.match(html, /iconUrl: function \(slug\) \{ return iconFor\(slug\); \}/);
     // The panel and card (ark-ui.js) are told too, at mount and on each read.
-    assert.match(html, /if \(noIcon && ui\.noIcon\) ui\.noIcon\(noIcon\);\s*ui\.snapshot\(shown \|\| snapshot\);/);
-    assert.match(html, /if \(ui && ui\.noIcon\) ui\.noIcon\(noIcon\);/);
-    assert.match(readFileSync("src/ark-scene/embed-ui/embed-ui-entry.tsx", "utf8"), /noIcon: \(list\) => \{\s*noteArkIconless\(list\);/);
+    assert.match(html, /if \(noIcon && ui\.noIcon\) ui\.noIcon\(noIcon, Object\.keys\(spokenFor\)\);\s*ui\.snapshot\(shown \|\| snapshot\);/);
+    assert.match(html, /if \(ui && ui\.noIcon\) ui\.noIcon\(noIcon, Object\.keys\(spokenFor\)\);/);
+    assert.match(readFileSync("src/ark-scene/embed-ui/embed-ui-entry.tsx", "utf8"), /noIcon: \(list, aboard = \[\]\) => \{\s*noteArkIcons\(list, aboard/);
     // The same rule in the bundle's own module: an alias asks for its file.
     const {noteArkIconless, arkIconUrl} = await import("@/ark-scene/placeholder-icon");
     noteArkIconless([["domestic-pigeon", "rock-pigeon"], "no-art-kind"]);
