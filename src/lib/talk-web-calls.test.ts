@@ -8,7 +8,8 @@ import {renderToString} from "react-dom/server";
 
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
-import {VoiceCallController} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {CallMicrophone} from "@/components/ask-animaldex/voice-call/call-audio";
+import {CallTurnFailure, VoiceCallController} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {CallListenError} from "@/components/ask-animaldex/voice-call/call-listener";
 import {awareUpstreamBody} from "@/lib/ark-aware";
 import {callCopy, callCopyWith} from "@/lib/ask-animaldex/call-copy";
@@ -91,7 +92,7 @@ const until = async (done: () => boolean, ms = 4_000) => {
     assert.equal(done(), true, "it did not come to that in time");
 };
 
-test("1. a dropped connection comes back by itself: up to three tries, the words so far stay", async () => {
+test("1. a dropped connection comes back by itself: two repeats at most, the words so far stay", async () => {
     const {chat, thread} = openChat();
     const seen: string[] = [];
     await withServer([() => stream([{delta: "I sleep "}], true), down, spoken("I sleep in the shade.")], async (sent) => {
@@ -105,7 +106,55 @@ test("1. a dropped connection comes back by itself: up to three tries, the words
     });
     assert.equal(seen.includes("away: I sleep"), true, "the words so far stay while it reconnects");
     assert.deepEqual(thread().map((message) => [message.role, message.status]), [["user", "complete"], ["assistant", "complete"]]);
-    assert.deepEqual([0, 1, 2, 3].map((dropped) => retry.callRetryWait("dropped", {dropped, failed: 0}) !== null), [true, true, true, false]);
+    assert.deepEqual([0, 1, 2, 3].map((dropped) => retry.callRetryWait("dropped", {dropped, failed: 0}) !== null), [true, true, false, false]);
+});
+
+test("1. one turn is sent three times at most, whatever goes wrong on the way", async () => {
+    const broken = () => new Response("{}", {status: 503});
+    for (const answers of [[down, down, down, spoken("no")], [broken, down, down, spoken("no")], [down, broken, broken, spoken("no")]]) {
+        const {chat} = openChat();
+        await withServer(answers, async (sent) => {
+            await chat.send("Are you there?", {onCallEvent: () => undefined, onCallConnection: () => undefined});
+            assert.equal(sent.length, 3);
+            assert.equal(new Set(sent.map((body) => body.requestId)).size, 1);
+        });
+    }
+    assert.deepEqual([[...retry.CALL_RECONNECT_WAITS_MS], retry.CALL_ONLINE_WAIT_MS], [[1_000, 2_000], 8_000]);
+});
+
+/** A real microphone (`CallMicrophone`) on a call, its track played by the test. */
+async function withTrack(run: (track: {stopped: boolean}, microphone: CallMicrophone) => Promise<void>) {
+    const track = {stopped: false, stop() { this.stopped = true; }, getSettings: () => ({echoCancellation: false})};
+    const node = () => ({connect: () => undefined, disconnect: () => undefined, fftSize: 0});
+    const media = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {configurable: true, value: {getUserMedia: async () => ({getAudioTracks: () => [track], getTracks: () => [track]})}});
+    try {
+        await run(track, new CallMicrophone({createMediaStreamSource: node, createAnalyser: node} as unknown as AudioContext));
+    } finally {
+        if (media) Object.defineProperty(navigator, "mediaDevices", media);
+        else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    }
+}
+
+test("2. a call that has stopped lets go of the microphone at once: hearing failed, the voice used up, the day's limit", async () => {
+    const cases: Array<[string, Heard, Record<string, unknown>]> = [
+        ["failed", {listen: async () => { throw new CallListenError("not-allowed"); }}, {}],
+        ["voiceUsedUp", {listen: async () => "Hello there"}, {ask: async () => "Hi.", speak: async () => ({kind: "limit"})}],
+        ["voiceUsedUp", {listen: async () => "Hello there"}, {ask: async (_said: string, onEvent: (frame: Body) => void) => {
+            onEvent({call_voice: {available: false, reason: "speech_limit_reached"}});
+            return "Hi.";
+        }}],
+        ["failed", {listen: async () => "Hello there"}, {ask: async () => { throw new CallTurnFailure("Used up.", true); }}]
+    ];
+    for (const [phase, hearing, params] of cases) {
+        await withTrack(async (track, microphone) => {
+            const {call} = openCall(hearing, params);
+            Object.assign(call, {microphone});
+            call.start();
+            await until(() => call.phase === phase);
+            assert.equal(track.stopped, true, `${phase}: the track is stopped without the screen closing`);
+        });
+    }
 });
 
 test("1. the recognizer's connection comes back too, shown as Reconnecting, with what was heard before it went", async () => {

@@ -321,8 +321,16 @@ export class VoiceCallController {
         return -120;
     }
 
+    /** The call cannot go on: why, and the microphone is let go of at once (not only when the screen closes). */
     private fail(message: string) {
+        this.stopHearing();
         this.set({phase: "failed", failure: message});
+    }
+
+    /** Today's spoken replies are used up: the call takes no more turns, so nothing listens. */
+    private useUpVoice() {
+        this.stopHearing();
+        this.set({phase: "voiceUsedUp"});
     }
 
     private async run() {
@@ -553,7 +561,7 @@ export class VoiceCallController {
         // Set by the stream's frames, after the checks above narrowed it.
         const voice = this.turnVoice as CallVoiceInfo | null;
         if (voice?.reason === "speech_limit_reached") {
-            this.set({phase: "voiceUsedUp"});
+            this.useUpVoice();
             return;
         }
         // The voice did not stream (none offered, or it failed): the whole reply's clip, as iOS does.
@@ -581,7 +589,7 @@ export class VoiceCallController {
         }
         if (this.cancelled || this.talkedOver || request.signal.aborted) return;
         if (clip.kind === "limit") {
-            this.set({phase: "voiceUsedUp"});
+            this.useUpVoice();
             return;
         }
         if (clip.kind !== "audio") return;

@@ -8,12 +8,12 @@ import {createAskMessage, type AskMessage} from "@/lib/ask-animaldex/thread";
 /** What went wrong: the connection (it comes back), the answer (asked for once more), or a no that a second ask would only repeat. */
 export type CallTrouble = "dropped" | "failed" | "final";
 
-/** The waits before the tries after a dropped connection: three, then it is told. */
-export const CALL_RECONNECT_WAITS_MS = [700, 2_000, 4_000] as const;
+/** The waits before the two repeats after a dropped connection: three requests in all, then it is told. */
+export const CALL_RECONNECT_WAITS_MS = [1_000, 2_000] as const;
 /** The wait before the one more ask after a failed answer. */
 export const CALL_FAILED_WAIT_MS = 600;
 /** Offline: how long one try waits for the connection before it asks anyway. */
-export const CALL_ONLINE_WAIT_MS = 10_000;
+export const CALL_ONLINE_WAIT_MS = 8_000;
 /** Nothing at all from the server for this long: the connection is gone, whatever the browser says. */
 export const CALL_STALL_MS = 20_000;
 /** The same for a turn that is not streamed as voice (a whole answer in one piece takes longer to begin). */
@@ -24,9 +24,11 @@ export const CALL_HEARING_BACK_MS = 1_500;
 /** How often this turn was asked again so far, by kind. */
 export type CallTries = {dropped: number; failed: number};
 
-/** How long to wait before asking again; null: no more. */
+/** How long to wait before asking again; null: no more. One turn is never sent more than three times, whatever went wrong. */
 export function callRetryWait(trouble: CallTrouble, tries: CallTries): number | null {
-    if (trouble === "dropped") return CALL_RECONNECT_WAITS_MS[tries.dropped] ?? null;
+    const repeats = tries.dropped + tries.failed;
+    if (repeats >= CALL_RECONNECT_WAITS_MS.length) return null;
+    if (trouble === "dropped") return CALL_RECONNECT_WAITS_MS[repeats];
     if (trouble === "failed") return tries.failed === 0 ? CALL_FAILED_WAIT_MS : null;
     return null;
 }
