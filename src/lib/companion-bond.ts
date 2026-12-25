@@ -58,6 +58,8 @@ export type CompanionSummary = {
     captureId: string | null;
     /** The species' icon-art slug (added by /api/app/companions), when known. */
     slug: string | null;
+    /** Its chat's slug in the Talk catalog, when the server knows it (companion-cards.ts). */
+    talkSlug?: string | null;
     animal: string;
     nickname: string | null;
     level: number;
@@ -945,6 +947,7 @@ export function decodeCompanionSummaries(raw: unknown): CompanionSummary[] {
             speciesProfileId,
             captureId: str(row.capture_id),
             slug: str(row.slug),
+            ...(str(row.talk_slug) ? {talkSlug: str(row.talk_slug)} : {}),
             animal: str(row.animal) ?? "",
             nickname: str(row.nickname),
             level: Math.max(1, int(row.level, 1)),

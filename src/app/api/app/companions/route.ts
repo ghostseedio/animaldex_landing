@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {talkSlugsForSpecies} from "@/data/talk-animals";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
  *
  * GET lists every animal you hold from `animal_companions_v1`, in the
  * server's order (an unread message, a referral waiting, an open step, then
- * the most recent), each with the species slug its icon art is filed under.
+ * the most recent), each with the species slug its icon art is filed under
+ * and its chat's (`talk_slug`), when the Talk catalog has the species.
  * GET ?speciesProfileId= reads one animal's bond from `animal_bond_v1`.
  *
  * Both run as you. Until the migration is live they fail; the answer is then
@@ -64,9 +66,13 @@ export async function GET(request: Request) {
         return NextResponse.json({companions: [], available: false});
     }
     const rows = Array.isArray(data) ? data as Array<Record<string, unknown>> : [];
-    const slugs = await slugsFor(rows.map((row) => String(row.species_profile_id ?? "")).filter((id) => UUID_PATTERN.test(id)));
+    const ids = rows.map((row) => String(row.species_profile_id ?? "")).filter((id) => UUID_PATTERN.test(id));
+    const [slugs, talk] = await Promise.all([slugsFor(ids), talkSlugsForSpecies(ids)]);
     return NextResponse.json({
-        companions: rows.map((row) => ({...row, slug: slugs.get(String(row.species_profile_id ?? "").toLowerCase()) ?? null})),
+        companions: rows.map((row) => {
+            const id = String(row.species_profile_id ?? "").toLowerCase();
+            return {...row, slug: slugs.get(id) ?? null, talk_slug: talk.get(id) ?? null};
+        }),
         available: true
     });
 }

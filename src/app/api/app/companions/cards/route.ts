@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {talkSlugsForSpecies} from "@/data/talk-animals";
 import {parseCaptureSettingLabel} from "@/lib/capture-setting-label";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
  * `animal_owned_capture_for_species` picks them: ready, not merged into
  * another, not sealed in a pack, a card rather than a sighting. Each one's
  * species is folded into its canonical one, the bond's, with the slug its
- * icon art is filed under.
+ * icon art is filed under and its chat's (`talk_slug`).
  *
  * Read with the service role, keyed only on the verified signed-in user.
  */
@@ -94,6 +95,7 @@ export async function GET() {
         }
     }
     const canonicalIds = Array.from(new Set(rawIds.map((id) => canonicalOf.get(id) ?? id)));
+    const talk = await talkSlugsForSpecies(canonicalIds);
     const slugOf = new Map<string, string>();
     for (let index = 0; index < canonicalIds.length; index += 300) {
         const {data} = await service
@@ -115,6 +117,7 @@ export async function GET() {
                 animal: card.animal,
                 nickname: card.nickname,
                 slug: slugOf.get(species) ?? null,
+                talk_slug: talk.get(species.toLowerCase()) ?? null,
                 captured_at: card.capturedAt,
                 setting: card.setting
             };

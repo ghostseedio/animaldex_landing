@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {talkChatPath} from "@/lib/ask-animaldex/talk";
 import {decodeCompanionSummaries} from "@/lib/companion-bond";
 import {decodeCompanionCards} from "@/lib/companion-cards";
 import {
@@ -119,4 +120,26 @@ test("animals held before the bond has them follow, newest card each, unread fir
     // The bond row keeps the server's card and finds its art among the cards.
     assert.equal(rows[0].captureId, "w1");
     assert.equal(rows[0].slug, "gray-wolf");
+});
+
+test("a row knows its chat's own slug beside its icon's, so a cat's link opens its own chat and is not forwarded", () => {
+    const CAT = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    const DOG = "99999999-9999-4999-8999-999999999999";
+    const cards = decodeCompanionCards([
+        {capture_id: "c1", species_profile_id: CAT, animal: "Cat", slug: "cat", talk_slug: "domestic-cat", captured_at: "2026-12-20T00:00:00Z"},
+        {capture_id: "d1", species_profile_id: DOG, animal: "Dog", slug: "dog", talk_slug: "domestic-dog", captured_at: "2026-12-19T00:00:00Z"},
+        {capture_id: "f1", species_profile_id: FOX, animal: "Red Fox", slug: "red-fox", talk_slug: null, captured_at: "2026-12-18T00:00:00Z"}
+    ]);
+    // The bond's own row; one whose chat slug only the cards know; one the catalog lacks keeps the slug it has.
+    const companions = decodeCompanionSummaries([{species_profile_id: CAT, capture_id: "c1", animal: "Cat", slug: "cat", talk_slug: "domestic-cat"}]);
+    const rows = buildCompanionRows({companions, conversations: [], cards});
+    const href = (id: string) => {
+        const row = rows.find((entry) => entry.speciesProfileId === id)!;
+        return talkChatPath({slug: (row.talkSlug ?? row.slug) as string, captureId: row.captureId});
+    };
+    assert.equal(href(CAT), "/talk/domestic-cat?card=c1");
+    assert.equal(href(DOG), "/talk/domestic-dog?card=d1");
+    assert.equal(href(FOX), "/talk/red-fox?card=f1");
+    assert.equal(rows.find((row) => row.speciesProfileId === CAT)!.slug, "cat");
+    assert.equal(buildCompanionRows({companions: decodeCompanionSummaries([{species_profile_id: DOG, animal: "Dog"}]), conversations: [], cards})[0].talkSlug, "domestic-dog");
 });

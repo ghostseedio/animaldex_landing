@@ -19,6 +19,8 @@ export type CompanionCard = {
     nickname: string | null;
     /** The species' icon-art slug. */
     slug: string | null;
+    /** Its chat's slug in the Talk catalog, when the server knows it: "domestic-cat" for the icon's "cat". A link to the chat uses this one. */
+    talkSlug?: string | null;
     capturedAt: string | null;
     /** Where it was captured, for the side menu's chip (owner 2026-12-21): only "wild" and "zoo" are said; absent: not known. */
     setting?: "wild" | "zoo" | null;
@@ -48,6 +50,7 @@ export function decodeCompanionCards(raw: unknown): CompanionCard[] {
             animal: str(row.animal) ?? "",
             nickname: str(row.nickname),
             slug: str(row.slug),
+            ...(str(row.talk_slug) ? {talkSlug: str(row.talk_slug)} : {}),
             capturedAt: str(row.captured_at),
             setting: row.setting === "wild" || row.setting === "zoo" ? row.setting : null
         }];

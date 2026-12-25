@@ -58,7 +58,7 @@ export function useFrontDoorOwnAnimals(enabled: boolean, words: CompanionWords =
                 kind: "own",
                 speciesProfileId: row.speciesProfileId,
                 captureId,
-                slug: row.slug,
+                slug: row.talkSlug ?? row.slug,
                 name: row.displayName,
                 power: row.powerName,
                 lastTalkedAt: latest(talked.get(row.speciesProfileId) ?? null, lastSaidHere(captureId)),
