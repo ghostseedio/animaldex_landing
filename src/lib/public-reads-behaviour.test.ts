@@ -18,6 +18,9 @@ const shim = (name: string, exports: unknown) => {
     require.cache[id] = {id, filename: id, loaded: true, exports} as unknown as NodeModule;
 };
 shim("server-only", {});
+/** What a save has thrown out: Next lets go of every kept page that has one of these tags. */
+const thrownOut = new Set<string>();
+shim("next/cache", {revalidateTag: (tag: string) => thrownOut.add(tag), revalidatePath() {}});
 // (Pictures are drawn plain: next.config.js, which names the image hosts, is not loaded here.)
 shim("next/image", {__esModule: true, default: ({src, alt}: {src: string; alt: string}) => createElement("img", {src, alt})});
 (globalThis as {React?: typeof React}).React = React;
@@ -48,7 +51,7 @@ const limit = AbortSignal.timeout.bind(AbortSignal);
 AbortSignal.timeout = (ms) => (limits.push(ms), limit(ms));
 
 type Args = Record<string, unknown>;
-type Call = {name: string; args: Args; query: URLSearchParams; key: string | null; init: RequestInit & {next?: {revalidate?: number}}};
+type Call = {name: string; args: Args; query: URLSearchParams; key: string | null; init: RequestInit & {next?: {revalidate?: number; tags?: string[]}}};
 type LogRow = {id: number; at: string; kind: string; [key: string]: unknown};
 /** A guide as the stand-in holds it: with every animal it covers, and its price in Credits (which only the guide itself says). */
 type Guide = GuideCard & {species: string[]; creditsPrice?: number};
@@ -109,7 +112,7 @@ function select(rows: Args[], query: URLSearchParams): Args[] {
     const columns = (query.get("select") ?? "*").split(",").map((column) => /^(?:([^:]+):)?(.+)$/s.exec(column)!);
     const from = Number(query.get("offset") ?? 0);
     return rows.filter((row) => rules.every(([path, rule]) => lets(at(row, path), rule))).slice(from, from + Math.min(1000, Number(query.get("limit") ?? 1000)))
-        .map((row) => query.has("select") ? Object.fromEntries(columns.map(([, name, path]) => [name ?? path.split(/->>?/).pop()!, at(row, path)])) : row);
+        .map((row) => (query.get("select") ?? "*") !== "*" ? Object.fromEntries(columns.map(([, name, path]) => [name ?? path.split(/->>?/).pop()!, at(row, path)])) : row);
 }
 /** The database's order: newest first, and by id within one moment. */
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
@@ -174,6 +177,7 @@ function answer(call: Call): Response {
         case "admin_content_entries":
         case "admin_content_videos":
             if (call.key !== "service-key") return json({code: "42501", message: `permission denied for table ${name}`}, 401);
+            if (call.init.method === "POST") return json([{id: uuid(702), ...args}], 201);
             return json(select(name === "admin_content_entries" ? db.written : db.videos, query));
         case "species_catalog_v1":
             return json(select(db.lessons, query));
@@ -964,7 +968,7 @@ const dayOf = (file: {xml: string} | null, path: string) => new RegExp(`<loc>[^<
 /** A post or page as the admin saves it. */
 const written = (slug: string, extra: Args = {}, payload: Args = {}): Args => ({
     id: uuid(700), content_type: "blog", slug, is_published: true, created_at: iso(now - DAY), updated_at: iso(now - DAY), ...extra,
-    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", readingMinutes: 3, featuredImage: {src: "/a.webp", alt: "a"}, sections: [{heading: "One", paragraphs: ["The whole text."]}], ...payload}
+    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", readingMinutes: 3, featuredImage: {src: "/a.webp", alt: "a"}, sections: [{title: "One", paragraphs: ["The whole text."]}], ...payload}
 });
 const video = (type: string, slug: string, extra: Args = {}): Args => ({
     id: uuid(701), source_type: type, source_slug: slug, source_title: slug, video_path: "a.mp4", poster_path: "a.jpg", plan: {title: "The whole plan."}, published_at: "2026-12-19T10:00:00+00:00", archived_at: null, ...extra
@@ -1227,6 +1231,8 @@ test("a post saved with something odd in it does not take the blog's front page 
     assert.deepEqual(posts.slice(0, 3), ["how-wolves-howl", "odd-words", "words-in-one"]);
     assert.equal(posts.length, 12);
     assert.ok(keywords.includes("howling") && keywords.includes("why wolves howl") && keywords.every((word) => typeof word === "string"));
+    const {getManagedBlogPost} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    assert.deepEqual((await getManagedBlogPost("words-in-one"))?.searchIntents, ["why wolves howl"], "and its own page is there too");
 });
 
 test("the blog's front page asks for what its cards show, never for the texts, and waits for nothing without end", async () => {
@@ -1252,6 +1258,91 @@ test("an article or page of the admin's is not taken for gone because the databa
     const [article, managed, all] = await Promise.all([getManagedBlogPost("how-wolves-howl"), getManagedPage("our-story"), getManagedBlogPosts()]);
     assert.ok(article && managed && all.some((post) => post.slug === "how-wolves-howl"));
     assert.deepEqual([calls.length, limits.length], [3, 0]);
+});
+
+test("an article is gone only when the database says so: one that cannot be read is an error, which leaves its page up", async () => {
+    type At = {params: {locale: string; slug: string}};
+    const page = require("@/app/[locale]/(composited)/blog/[slug]/page") as {default(at: At): Promise<unknown>; generateMetadata(at: At): Promise<{title?: unknown}>};
+    /** Whose article the page shows, if any, and search engines are told of. */
+    const ask = async (slug: string, locale: string) => {
+        const [shown, told] = await Promise.allSettled([page.default({params: {locale, slug}}), page.generateMetadata({params: {locale, slug}})]);
+        const title = told.status === "fulfilled" ? JSON.stringify(told.value.title ?? null) : "error";
+        if (shown.status === "rejected") assert.ok(String(shown.reason).length < 500, "the log gets it at every try, every few seconds");
+        if (shown.status === "rejected") return `${(shown.reason as {digest?: string}).digest === "NEXT_NOT_FOUND" ? "gone" : "error"}, ${title}`;
+        return title.includes(`About ${slug}`) ? "the admin's" : /Axolotl/.test(title) ? "the site's own" : `up, ${title}`;
+    };
+    const GONE = "gone, null", ERROR = "error, error";
+    const all = async () => {
+        const [en, id] = await Promise.all(["en", "id"].map((locale) => Promise.all(["only-in-the-admin", "a-draft", "nowhere", "axolotl-symbolism"].map((slug) => ask(slug, locale)))));
+        assert.deepEqual(en, id);
+        return en;
+    };
+    db.written = [written("only-in-the-admin"), written("a-draft", {is_published: false}), written("axolotl-symbolism")];
+    assert.deepEqual(await all(), ["the admin's", GONE, GONE, "the admin's"]);
+    assert.ok(calls.every((call) => Number(call.init.next?.revalidate) <= 300), "one read that Next may not keep, and it refuses the page");
+    db.down.add("admin_content_entries");
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"]);
+    db.down.clear();
+    onCall = () => new Response("[{\"slug\": \"only-in", {status: 200});
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"], "an answer cut off on its way says nothing either");
+    onCall = () => new Response("<html>522".padEnd(7000), {status: 522});
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"], "nor does the page that a gateway sends in its place");
+    onCall = () => {
+        throw new TypeError("fetch failed");
+    };
+    assert.deepEqual(await all(), [ERROR, ERROR, ERROR, "the site's own"], "nor does a database that is not there");
+    onCall = () => undefined;
+    db.written = [];
+    assert.deepEqual(await all(), [GONE, GONE, GONE, "the site's own"], "the admin has taken them down");
+    // A copy of the site without the key, such as the image build, has nothing of the admin's to miss.
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    try {
+        assert.deepEqual(await all(), [GONE, GONE, GONE, "the site's own"]);
+    } finally {
+        process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key";
+    }
+});
+
+test("a save in the admin throws out its own page and the lists, never another article's: in an outage Next would have none to show", async () => {
+    const {getManagedBlogPost, getManagedBlogPosts, getBlogCards, getManagedPage, getManagedPageImages, saveContentEntry} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    const {getPublishedContentVideo, listPublishedContentVideos} = require("@/lib/content-video/store") as typeof import("@/lib/content-video/store");
+    shim("@/lib/support-admin-auth", {isSupportAdminRequestAuthorized: async () => true});
+    const {PATCH} = require("@/app/api/admin/content-videos/[id]/route") as {PATCH(request: Request, at: {params: {id: string}}): Promise<Response>};
+    const reads: Record<string, () => Promise<unknown>> = {
+        "the article": () => getManagedBlogPost("saved"), "another article": () => getManagedBlogPost("another"), "the blog": getBlogCards, "the feed": getManagedBlogPosts,
+        "the page": () => getManagedPage("our-story"), "another page": () => getManagedPage("our-team"), "the pages' pictures": getManagedPageImages,
+        "the article's video": () => getPublishedContentVideo("saved"), "another article's video": () => getPublishedContentVideo("another"), "the videos": listPublishedContentVideos
+    };
+    const tags: Record<string, string[]> = {};
+    for (const [name, read] of Object.entries(reads)) {
+        calls = [];
+        await read();
+        tags[name] = calls.flatMap((call) => call.init.next?.tags ?? []);
+    }
+    const after = async (act: () => Promise<unknown>) => {
+        thrownOut.clear();
+        await act();
+        return Object.keys(tags).filter((name) => tags[name].some((tag) => thrownOut.has(tag)));
+    };
+    assert.deepEqual(await after(() => saveContentEntry("blog", "saved", {})), ["the article", "the blog", "the feed"]);
+    assert.deepEqual(await after(() => saveContentEntry("page", "our-story", {})), ["the page", "the pages' pictures"]);
+    db.videos = [video("blog", "saved", {status: "ready"})];
+    for (const action of ["publish", "unpublish", "archive"]) {
+        const press = async () => assert.equal((await PATCH(new Request("https://x.test", {method: "PATCH", body: JSON.stringify({action})}), {params: {id: uuid(701)}})).status, 200);
+        assert.deepEqual(await after(press), ["the article's video", "the videos"], action);
+    }
+});
+
+test("one article that cannot be read does not stop the run that makes videos: it goes on to another page", async () => {
+    let started = "";
+    shim("@/lib/content-video/runner", {contentVideoBusy: () => false, resumeStatus: () => "", startContentVideoJob: (id: string) => Boolean(started = id)});
+    const {runAutoGenerate} = require("@/lib/content-video/auto-generate") as typeof import("@/lib/content-video/auto-generate");
+    const sections = [1, 2].map((n) => ({title: `Part ${n}`, paragraphs: ["The whole text."], media: {type: "image", image: {src: `/images/${n}.webp`, alt: "a"}}}));
+    db.written = [written("the-news", {}, {publishedAt: iso(now - HOUR), sections})];
+    onCall = ({name, query}) => name === "admin_content_entries" && query.has("slug") ? timedOut() : undefined;
+    const {acted, summary} = await runAutoGenerate();
+    assert.ok(calls.some((call) => call.query.get("slug") === "eq.the-news"), "the news come first");
+    assert.deepEqual([acted, started], [true, uuid(702)], summary);
 });
 
 test("the guides on the blog's front page have the picture that the admin gave them, or their own", async () => {

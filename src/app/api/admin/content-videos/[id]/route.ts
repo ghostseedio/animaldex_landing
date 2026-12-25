@@ -2,7 +2,7 @@ import {revalidatePath, revalidateTag} from "next/cache";
 import {NextRequest, NextResponse} from "next/server";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 import {contentVideoBusy, isContentVideoRunning, resumeStatus, startContentVideoJob} from "@/lib/content-video/runner";
-import {CONTENT_VIDEO_CACHE_TAG, getContentVideo, publicStorageUrl, updateContentVideo} from "@/lib/content-video/store";
+import {CONTENT_VIDEO_CACHE_TAG, contentVideoCacheTag, getContentVideo, publicStorageUrl, updateContentVideo} from "@/lib/content-video/store";
 import {fixPlan, videoProblems} from "@/lib/content-video/fix";
 import {isRecordedSourceType} from "@/lib/content-video/plan";
 import {submitIndexNow} from "@/lib/indexnow";
@@ -12,6 +12,7 @@ type Action = "publish" | "unpublish" | "resume" | "rerender" | "archive" | "fix
 
 function revalidatePost(slug: string) {
     revalidateTag(CONTENT_VIDEO_CACHE_TAG);
+    revalidateTag(contentVideoCacheTag(slug));
     revalidatePath(`/blog/${slug}`);
 }
 

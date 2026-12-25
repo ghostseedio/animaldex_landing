@@ -27,7 +27,8 @@ export function normalizeBlogPost(post: BlogPost): BlogPost {
     return {
         ...post,
         tags: post.tags ?? [],
-        searchIntents: (post.searchIntents ?? []).filter((intent) => typeof intent === "string"),
+        // (One saved as a text and not as a list took its page down.)
+        searchIntents: [post.searchIntents ?? []].flat().filter((intent) => typeof intent === "string"),
         speciesSlugs: post.speciesSlugs ?? [],
         sections: post.sections.map(normalizeSection)
     };

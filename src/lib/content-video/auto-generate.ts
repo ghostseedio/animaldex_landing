@@ -142,7 +142,7 @@ async function run(): Promise<AutoGenerateResult> {
         const {type, page} = pick;
         available[type] = (available[type] ?? []).filter((candidate) => candidate.slug !== page.slug);
         if (filmed[type]) filmed[type] = filmed[type]!.filter((candidate) => candidate.slug !== page.slug);
-        const source = await loadPageSource(type, page.slug);
+        const source = await loadPageSource(type, page.slug).catch(() => null);
         if (!source || source.images.length < minimumImages(type)) continue;
         let inserted: Awaited<ReturnType<typeof insertContentVideo>>;
         try {
