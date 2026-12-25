@@ -13,7 +13,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {AI_SAFETY_HREF, useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
-import {AiNotice, AiTag} from "@/components/ai-gate/ai-notices";
+import {AiNoticePassing, AiTag} from "@/components/ai-gate/ai-notices";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {splitAiLine} from "@/lib/ask-animaldex/ai-line";
@@ -308,7 +308,7 @@ export default function HomeIdeaDemo({chips, words, locale, animalImage}: {
                             </div>
                         ) : (
                             <>
-                            {aiLine ? <AiNotice text={aiLine} className="pb-2 !text-left" /> : null}
+                            {aiLine ? <AiNoticePassing text={aiLine} due /> : null}
                             <p className="whitespace-pre-line text-[15px] leading-6 text-white sm:text-base sm:leading-7" data-testid="hero-take-text">
                                 {shown}
                                 {busy ? <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-primary-300 motion-safe:animate-pulse" /> : null}

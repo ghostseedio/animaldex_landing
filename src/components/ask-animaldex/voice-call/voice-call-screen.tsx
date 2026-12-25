@@ -12,6 +12,7 @@
  */
 
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
+import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
 import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-cards";
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
@@ -249,7 +250,7 @@ export default function VoiceCallScreen({
         : state.phase === "listening" && !state.isMuted
             ? LIME
             : "rgba(255, 255, 255, 0.7)";
-    // A long talk's reminder came with the last answer (`done.ai_line`): it stands where the line about AI does, until the next answer.
+    // A long talk's reminder came with the last answer (`done.ai_line`): it stands under the name until the next answer.
     const reminder = typeof state.finished?.done?.ai_line === "string" ? state.finished.done.ai_line : null;
     // An emergency: the whole reply with its numbers to tap, also with the captions off. The animal steps aside and their own words go, to make room.
     const help = state.finished?.done?.turn_kind === "crisis" && typeof state.finished.done.chat_answer === "string" ? state.finished.done.chat_answer : null;
@@ -274,7 +275,7 @@ export default function VoiceCallScreen({
                     <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-2">
                         <div className="flex max-w-full items-center justify-center gap-1.5">
                             <p className="min-w-0 truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
-                            {/* The small "i" by the name, as in the chat's hero; the line about AI stands under the row, always in sight. */}
+                            {/* The small "i" by the name, as in the chat's hero: the words about AI are behind it. */}
                             {info}
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -289,9 +290,8 @@ export default function VoiceCallScreen({
                         <CaptionsIcon size={18} filled={showsCaptions} />
                     </RoundButton>
                 </div>
-                <p className="mx-auto max-w-md px-5 pt-1.5 text-center text-[11px] leading-4 text-white/70" role={reminder ? "status" : undefined} data-testid="ai-notice">
-                    {reminder ?? copy.aiNotice}
-                </p>
+                <AiNoticePassing text={copy.aiNotice} />
+                {reminder ? <p className="mx-auto max-w-md px-5 pt-1.5 text-center text-[11px] leading-4 text-white/70" role="status" data-testid="ai-reminder">{reminder}</p> : null}
 
                 {/* The animal. The floor and its shadow fade out instead of ending at an edge.
                     (FABLE-UX-PERF: 42% of the screen while there is room, and the one part that gives way: with captions on

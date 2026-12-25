@@ -10,6 +10,7 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
+import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
 import {arkTalkNow} from "@/components/ark/ark-talk-store";
 import {liveVoiceLeave, liveVoiceTick, readLiveTimeline, TIMELINE_MS} from "@/components/ark/ark-live-gatherings";
 import {arkDialogueArtSlug} from "@/lib/ark-dialogue";
@@ -139,7 +140,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
                 </section>
 
                 {/* The talk, line by line at its moment. */}
-                {said > 0 ? <p className="px-4 pt-3 text-center text-[11px] leading-4 text-ink-400" data-testid="ai-notice">{words.aiNotice}</p> : null}
+                {said > 0 ? <AiNoticePassing text={words.aiNotice} /> : null}
                 <ol ref={list}>
                     {g.lines.slice(0, said).map((line, index) => {
                         const speaker = byId.get(line.animalId);

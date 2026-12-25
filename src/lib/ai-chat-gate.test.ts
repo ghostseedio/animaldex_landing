@@ -131,6 +131,7 @@ describe("every web chat carries the disclosure and asks through the gate (SPEC 
         assert.match(chat, /<AiTag label=\{labels\.aiTagLabel\} linksToSafety \/>/);
         assert.equal(chat.match(/<AiLine message=\{message\}/g)?.length, 3, "every thread draws it");
         assert.match(chat, /labels\.aiNoticeBreak : labels\.aiNoticeLong/);
+        assert.match(chat, /aiSession\.due && \(mayBeInUsa \|\| aiGate\.band === "teen"\)/);
         assert.match(chat, /if \(!\(await aiGate\.request\(\)\)\) return null;/);
         assert.match(chat, /aiGate\.blocked \?/);
         assert.match(readRepo("src/app/[locale]/talk/talk-chat.tsx"), /<AiTag label=\{labels\.aiTagLabel\} \/>/);
@@ -140,7 +141,7 @@ describe("every web chat carries the disclosure and asks through the gate (SPEC 
         const demo = readRepo("src/app/[locale]/(composited)/(home)/_components/home-idea-demo.tsx");
         assert.match(demo, /gate\.request\(\{ownWords: false\}\)/);
         assert.match(demo, /<AiTag/);
-        assert.match(demo, /<AiNotice text=\{aiLine\}/);
+        assert.match(demo, /<AiNoticePassing text=\{aiLine\}/);
         // The consent links the safety page, which exists.
         assert.match(readRepo("src/components/ai-gate/ai-chat-gate.tsx"), /AI_SAFETY_HREF = "\/legal\/ai-and-safety"/);
         assert.match(readRepo("src/app/legal/ai-and-safety/page.tsx"), /ai-and-safety/);
