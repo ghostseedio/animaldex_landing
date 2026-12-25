@@ -382,7 +382,7 @@ export default function VoiceCallScreen({
                     </p>
                     {live ? <p className="max-w-[80%] truncate text-[13px] font-medium text-white/70" data-testid="animal-voice-call-live">{live}</p> : null}
                     {offer ? (
-                        <Link href={offer.href} data-testid="animal-voice-call-offer" className="mb-0.5 rounded-lg px-4 py-1.5 text-[13px] font-semibold text-black" style={{backgroundColor: LIME}}>
+                        <Link href={offer.href} data-testid="animal-voice-call-offer" className="mb-0.5 rounded-card px-4 py-1.5 text-[13px] font-semibold text-black" style={{backgroundColor: LIME}}>
                             {offer.label}
                         </Link>
                     ) : null}
