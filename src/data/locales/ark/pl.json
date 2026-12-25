@@ -2774,6 +2774,19 @@
                 "familyLiving": "Żyje teraz: {count}",
                 "familyNoYoung": "Jeszcze bez młodych"
             },
+            "talk": {
+                "lesson": "Lesson",
+                "ark": "Ark",
+                "itsLesson": "Its lesson",
+                "partsDone": "{done} of {total}",
+                "mastered": "Mastered",
+                "arkWeak": "Weak on the Ark",
+                "arkGrowing": "Growing on the Ark",
+                "arkStrong": "Strong on the Ark",
+                "arkOwn": "On its own on the Ark",
+                "arkSafe": "Safe",
+                "seeCard": "See its card"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Przyjaciel: {kind}",
