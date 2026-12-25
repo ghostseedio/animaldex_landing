@@ -14,9 +14,11 @@ import {isPublishedLessonSlug} from "@/lib/published-seo-slugs";
 import {getSnapshotLessonBySlug} from "@/lib/published-seo-page-data";
 import {getCatalogSpeciesPower} from "@/lib/species-power";
 import {assertNoRemoteDuringSeoSsg} from "@/lib/seo-ssg-remote-guard";
-import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
 
 const BEHAVIOR_LESSONS_REVALIDATE_SECONDS = 86400;
+/** For the list of all lessons, which this process keeps itself: only how soon a page that had to do without it is made again. */
+const LESSON_LIST_REVALIDATE_SECONDS = 300;
 
 export type SpeciesBehaviorLesson = {
     slug: string;
@@ -278,7 +280,8 @@ async function fetchApplicationExamplesFromSupabase(
             });
             const profileResponse = await fetch(`${config.supabaseUrl}/rest/v1/species_profiles?${profileSearchParams.toString()}`, {
                 headers: config.headers,
-                next: {revalidate: BEHAVIOR_LESSONS_REVALIDATE_SECONDS}
+                next: {revalidate: BEHAVIOR_LESSONS_REVALIDATE_SECONDS},
+                signal: AbortSignal.timeout(READ_TIMEOUT_MS)
             });
 
             if (!profileResponse.ok) {
@@ -326,7 +329,8 @@ async function fetchApplicationExamplesFromSupabase(
 
             const response = await fetch(`${config.supabaseUrl}/rest/v1/species_behavior_principles?${searchParams.toString()}`, {
                 headers: config.headers,
-                next: {revalidate: BEHAVIOR_LESSONS_REVALIDATE_SECONDS}
+                next: {revalidate: BEHAVIOR_LESSONS_REVALIDATE_SECONDS},
+                signal: AbortSignal.timeout(READ_TIMEOUT_MS)
             });
 
             if (!response.ok) {
@@ -394,7 +398,8 @@ async function fetchBehaviorLessonsFromSupabase(): Promise<SpeciesBehaviorLesson
 
         const response = await fetch(`${config.supabaseUrl}/rest/v1/species_catalog_v1?${searchParams.toString()}`, {
             headers: config.headers,
-            next: {revalidate: BEHAVIOR_LESSONS_REVALIDATE_SECONDS}
+            next: {revalidate: LESSON_LIST_REVALIDATE_SECONDS},
+            signal: AbortSignal.timeout(READ_TIMEOUT_MS)
         });
 
         if (!response.ok) {
@@ -427,14 +432,20 @@ let behaviorLessonIndexPromise: Promise<SpeciesBehaviorLesson[]> | null = null;
 const BEHAVIOR_LESSON_TTL_MS = 15_000;
 const behaviorLessonBySlug = new Map<string, {expiresAt: number; value: Promise<SpeciesBehaviorLesson | null>}>();
 
-export async function getBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
-    if (!behaviorLessonIndexPromise) {
-        behaviorLessonIndexPromise = fetchBehaviorLessonsFromSupabase()
-            .then(mergeCatalogAndLocalLessons)
-            .catch(() => mergeCatalogAndLocalLessons([]));
-    }
-
+/** Every lesson, the catalog's and the site's own, read once per process. Throws when the catalog cannot be read, and the next call asks again. */
+export function readBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
+    behaviorLessonIndexPromise ??= fetchBehaviorLessonsFromSupabase()
+        .then(mergeCatalogAndLocalLessons)
+        .catch((error: unknown) => {
+            behaviorLessonIndexPromise = null;
+            throw error;
+        });
     return behaviorLessonIndexPromise;
+}
+
+/** The same for a page: the site's own lessons alone while the catalog cannot be read. */
+export async function getBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
+    return readBehaviorLessonIndex().catch(() => mergeCatalogAndLocalLessons([]));
 }
 
 function buildLocalLessonForSlug(slug: string): SpeciesBehaviorLesson | null {

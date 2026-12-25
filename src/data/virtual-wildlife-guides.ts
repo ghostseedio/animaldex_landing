@@ -1,7 +1,8 @@
 import "server-only";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {readFailed, readSupabaseRows, readSupabaseRpc, retryRead, type SupabaseRead, type SupabaseReadGap} from "@/lib/supabase-http";
 import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
+import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import type {GuideBought, GuideCard, GuideDetail, GuideEarnings, GuideSale, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
 import type {GuideLocationQuery} from "@/data/wildlife-guide-locations";
 
@@ -41,7 +42,8 @@ export async function getVirtualGuideProfile(userId: string, isOwner: boolean): 
         if (error || !data || typeof data !== "object") return {kind: "owner", mine: null};
         return {kind: "owner", mine: normalizeMyGuides(data as Record<string, unknown>)};
     }
-    return {kind: "public", guides: await getPublicWildlifeGuides({userId, limit: 50})};
+    // (Their profile is made for each visitor: it opens without the guides rather than not at all.)
+    return {kind: "public", guides: await getPublicWildlifeGuides({userId, limit: 50}).catch(() => [])};
 }
 
 export function normalizeMyGuides(payload: Record<string, unknown>): MyWildlifeGuides {
@@ -64,34 +66,140 @@ export function normalizeMyGuides(payload: Record<string, unknown>): MyWildlifeG
     };
 }
 
-/** (Kept in the process, `public-read-cache.ts`: a crawl of the species and location pages costs a read per window.) */
-function publicRpc<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
-    return cachedPublicRead(`guides:${name}:${JSON.stringify(body)}`, publicReadTtlMs(revalidate), () => publicRpcNow<T>(name, body, revalidate, tags));
+/**
+ * A public read, kept in the process (`public-read-cache.ts`: a crawl of the species and location pages costs a read
+ * per window). "Not there" is an answer and is kept as one; only a read that failed leaves the last good answer.
+ */
+function publicRpc<T>(name: string, args: Record<string, unknown>, revalidate: number, tags: string[]): Promise<SupabaseRead<T>> {
+    return cachedPublicRead(
+        `guides:${name}:${JSON.stringify(args)}`,
+        publicReadTtlMs(revalidate),
+        () => readSupabaseRpc<T>(name, args, {next: {revalidate, tags}}),
+        readFailed
+    );
 }
 
-async function publicRpcNow<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    if (!url || !key) return null;
-    try {
-        const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
-            method: "POST",
-            headers: getSupabaseHeaders(key, {"Content-Type": "application/json", Accept: "application/json"}),
-            body: JSON.stringify(body),
-            next: {revalidate, tags}
-        });
-        if (!response.ok) return null;
-        return await response.json() as T;
-    } catch {
-        return null;
+/** Seconds. The animal pages are made again once a day, and no read of theirs makes them again sooner. */
+const DAY_S = 86_400;
+/** Seconds. Guide pages are drawn for every visitor, from an answer the process keeps this long. */
+const GUIDE_S = 300;
+
+/**
+ * Making a release's pages, not serving them. A build makes every animal's page, so it asks once for all animals; a
+ * server makes a page again now and then, and asks for that animal.
+ */
+const isBuild = isSeoSsgRemoteForbidden;
+
+const unreadable = (what: string) => new Error(`${what} could not be read.`);
+
+/**
+ * The rows of a list read. A read that failed throws: an animal's page is then kept as it is, guides and all, and a page
+ * drawn for each visitor says that something went wrong, not that there are no guides. A build has no page to keep and
+ * goes on without.
+ */
+function rowsOf<T>(read: SupabaseRead<T[]>): T[] {
+    if (readFailed(read) && !isBuild()) throw unreadable("The guides");
+    return read.ok && Array.isArray(read.value) ? read.value : [];
+}
+
+/** The guide a read came back with, or null when the database says there is no such public guide. A failed read throws: "gone" would show "unavailable" and tell search engines to drop the page. */
+function guideOf(read: SupabaseRead<GuideDetail | null>): GuideDetail | null {
+    if (readFailed(read)) throw unreadable("The guide");
+    return read.ok && read.value && typeof read.value === "object" && "id" in read.value ? read.value : null;
+}
+
+const GUIDES_A_PAGE = 50;
+const GUIDE_PAGES = 40;
+
+/** Every public guide, newest first, and why the list stops short if it does. */
+async function listPublicGuides(revalidate: number): Promise<{guides: GuideCard[]; gap: SupabaseReadGap | null}> {
+    // (On a server a visitor may be waiting for it: one try.)
+    const tries = isBuild() ? 3 : 1;
+    const guides = new Map<string, GuideCard>();
+    let cursor: string | null = null;
+    for (let page = 0; page < GUIDE_PAGES; page += 1) {
+        const args: Record<string, unknown> = {p_cursor: cursor, p_limit: GUIDES_A_PAGE};
+        const read = await retryRead(() => readSupabaseRpc<GuideCard[]>("get_public_wildlife_guides", args, {next: {revalidate, tags: ["public-wildlife-guides"]}}), tries);
+        if (!read.ok) return {guides: Array.from(guides.values()), gap: read.gap};
+        const rows = rowsOf(read);
+        const known = guides.size;
+        for (const guide of rows) if (!guides.has(guide.id)) guides.set(guide.id, guide);
+        const last: string | null | undefined = rows[rows.length - 1]?.publishedAt;
+        if (rows.length < GUIDES_A_PAGE || !last) break;
+        if (guides.size === known) {
+            console.warn(`[wildlife-guides] more than ${GUIDES_A_PAGE} guides share the moment ${last}: those past the first ${GUIDES_A_PAGE} are not listed`);
+            break;
+        }
+        // The database gives the guides before the cursor. Guides published together share a moment (39 did on launch
+        // day), so the next page starts just after the last one's: the ones already here are known by their id.
+        cursor = new Date(Date.parse(last) + 1).toISOString();
     }
+    return {guides: Array.from(guides.values()), gap: null};
+}
+
+/** The guides that cover each animal, newest first, and the species that an animal's own page stands for (a breed's is its species). */
+type GuidesBySpecies = {guides: Map<string, GuideCard[]>; speciesOf: Map<string, string>};
+
+const GUIDES_AT_ONCE = 6;
+const SPECIES_A_READ = 100;
+/** Kinds of profile the database does not take to their species (its `guide_canonical_terminal_species_id`). */
+const OWN_SPECIES_KINDS = new Set(["domestic_parent", "genus", "group"]);
+
+/**
+ * Made from the whole list and one read per guide: the list names only a guide's top animals, the guide names all of
+ * them. A few reads at a time, straight from the database: about 60 for 58 guides (Dec 2026), whatever the number of
+ * animal pages, where a build used to ask once for each of 2,470.
+ */
+async function loadGuidesBySpecies(): Promise<SupabaseRead<GuidesBySpecies>> {
+    const list = await listPublicGuides(DAY_S);
+    if (list.gap) return {ok: false, gap: list.gap};
+    const next = {revalidate: DAY_S, tags: ["public-wildlife-guides"]};
+    const guides = new Map<string, GuideCard[]>();
+    for (let i = 0; i < list.guides.length; i += GUIDES_AT_ONCE) {
+        const some = list.guides.slice(i, i + GUIDES_AT_ONCE);
+        const opened = await Promise.all(some.map((guide) => retryRead(() => readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: guide.id}, {next}))));
+        for (let n = 0; n < some.length; n++) {
+            const read = opened[n];
+            if (!read.ok) return read;
+            // (Null: taken down since the list was read.)
+            for (const id of new Set(read.value?.species.map((animal) => animal.speciesProfileId))) guides.set(id, [...(guides.get(id) ?? []), some[n]]);
+        }
+    }
+    const speciesOf = new Map<string, string>();
+    const species = Array.from(guides.keys());
+    for (let i = 0; i < species.length; i += SPECIES_A_READ) {
+        const query = new URLSearchParams({
+            select: "id,canonical_species_profile_id,identity_kind",
+            canonical_species_profile_id: `in.(${species.slice(i, i + SPECIES_A_READ).join(",")})`
+        });
+        const read = await retryRead(() => readSupabaseRows<{id: string; canonical_species_profile_id: string; identity_kind: string | null}>("species_profiles", query, {next}));
+        if (!read.ok) return read;
+        for (const row of read.value) {
+            if (!OWN_SPECIES_KINDS.has((row.identity_kind ?? "").trim().toLowerCase())) speciesOf.set(row.id, row.canonical_species_profile_id);
+        }
+    }
+    return {ok: true, value: {guides, speciesOf}};
+}
+
+/** The public guides that cover an animal, or null when that could not be worked out. */
+async function guidesCovering(speciesProfileId: string): Promise<GuideCard[] | null> {
+    const read = await cachedPublicRead("guides:by-species", publicReadTtlMs(DAY_S), loadGuidesBySpecies, readFailed);
+    if (!read.ok) return null;
+    const id = speciesProfileId.toLowerCase();
+    return read.value.guides.get(read.value.speciesOf.get(id) ?? id) ?? [];
 }
 
 /**
  * Published, public virtual guides. Empty until the owner turns on
  * `virtual_guide_config.public_enabled`, so every caller must handle [].
+ * Throws when they could not be read: never [] for guides that are there.
  */
 export async function getPublicWildlifeGuides(query: PublicGuideQuery = {}): Promise<GuideCard[]> {
+    if (isBuild() && query.speciesProfileId && !query.userId && !query.countryCode && !query.near) {
+        const covering = await guidesCovering(query.speciesProfileId);
+        if (covering) return covering.slice(0, Math.max(query.limit ?? 50, 1));
+        // (It could not be worked out for every animal: this one's own read, below.)
+    }
     const body = {
         p_user_id: query.userId ?? null,
         p_species_profile_id: query.speciesProfileId ?? null,
@@ -103,22 +211,27 @@ export async function getPublicWildlifeGuides(query: PublicGuideQuery = {}): Pro
         p_limit: Math.min(Math.max(query.limit ?? 50, 1), 50)
     };
     const tags = ["public-wildlife-guides", ...(query.userId ? [`public-wildlife-guides-${query.userId}`] : [])];
-    const value = await publicRpc<unknown>("get_public_wildlife_guides", body, query.revalidate ?? 300, tags);
-    return Array.isArray(value) ? value as GuideCard[] : [];
+    return rowsOf(await publicRpc<GuideCard[]>("get_public_wildlife_guides", body, query.revalidate ?? 300, tags));
 }
+
+/** What the database says of a species nobody has seen. */
+const NO_SIGHTINGS: SpeciesSightings = {threatened: false, sightingCount: 0, explorerCount: 0, monthCounts: Array.from({length: 12}, () => 0), places: []};
 
 /**
  * Where explorers saw a species in the wild. Threatened species only list
  * countries. Cached for a day, like the animal pages that show it.
+ *
+ * In a build one read answers for every species. Until the database has it (handoff/animaldex-migrations), or when it
+ * fails, each is asked about on its own.
  */
 export async function getPublicSpeciesSightings(speciesProfileId: string): Promise<SpeciesSightings | null> {
-    const value = await publicRpc<SpeciesSightings>(
-        "get_public_species_sightings",
-        {p_species_profile_id: speciesProfileId, p_limit: 8},
-        86400,
-        ["species-sightings"]
-    );
-    return value && Array.isArray(value.places) ? value : null;
+    const places = {p_limit: 8}, tags = ["species-sightings"];
+    if (isBuild()) {
+        const all = await publicRpc<Record<string, SpeciesSightings> | null>("get_public_species_sightings_all", places, DAY_S, tags);
+        if (all.ok && all.value) return all.value[speciesProfileId.toLowerCase()] ?? NO_SIGHTINGS;
+    }
+    const read = await publicRpc<SpeciesSightings>("get_public_species_sightings", {p_species_profile_id: speciesProfileId, ...places}, DAY_S, tags);
+    return read.ok && Array.isArray(read.value?.places) ? read.value : null;
 }
 
 /** Public guides for a location page: by country, or near the place's centre. */
@@ -128,31 +241,26 @@ export function getPublicWildlifeGuidesForLocation(query: GuideLocationQuery) {
         : {near: {lat: query.lat, lng: query.lng, radiusM: query.radiusM}, limit: 50});
 }
 
-/** Every public guide, paged by publish date (sitemap and index page). */
-export async function getAllPublicWildlifeGuides(maxPages = 40): Promise<GuideCard[]> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    if (!url || !key) return [];
-    const guides: GuideCard[] = [];
-    let cursor: string | null = null;
-    for (let page = 0; page < maxPages; page += 1) {
-        const rows: GuideCard[] = await publicRpc<unknown>(
-            "get_public_wildlife_guides",
-            {p_cursor: cursor, p_limit: 50},
-            300,
-            ["public-wildlife-guides"]
-        ).then((value) => (Array.isArray(value) ? value as GuideCard[] : []));
-        guides.push(...rows);
-        const next: string | undefined = rows[rows.length - 1]?.publishedAt;
-        if (rows.length < 50 || !next || next === cursor) break;
-        cursor = next;
-    }
-    return Array.from(new Map(guides.map((guide) => [guide.id, guide])).values());
+/** Every public guide (sitemap and index page), newest first. Throws when any could not be read: a shorter list would take guides off both. */
+export async function getAllPublicWildlifeGuides(): Promise<GuideCard[]> {
+    const {guides, gap} = await cachedPublicRead("guides:all", publicReadTtlMs(GUIDE_S), () => listPublicGuides(GUIDE_S), (list) => list.gap === "failed");
+    if (gap === "failed") throw unreadable("The guides");
+    return guides;
 }
 
+const readGuide = (listingId: string) => readSupabaseRpc<GuideDetail | null>("get_public_wildlife_guide", {p_listing_id: listingId}, {cache: "no-store"});
+
+/**
+ * One public guide, at most a few minutes old; null once its author or a moderator has taken it down. Throws when it
+ * cannot be read. (Kept by the process only: kept by Next as well, a guide taken down was shown for one round more.)
+ */
 export async function getPublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
-    const value = await publicRpc<unknown>("get_public_wildlife_guide", {p_listing_id: listingId}, 300, [`public-wildlife-guide-${listingId}`]);
-    return value && typeof value === "object" && !Array.isArray(value) && "id" in value ? value as GuideDetail : null;
+    return guideOf(await cachedPublicRead(`guides:one:${listingId}`, publicReadTtlMs(GUIDE_S), () => readGuide(listingId), readFailed));
+}
+
+/** The same guide as the database has it this moment, never a kept copy: what a buyer is about to pay for. */
+export async function getLivePublicWildlifeGuide(listingId: string): Promise<GuideDetail | null> {
+    return guideOf(await readGuide(listingId));
 }
 
 export async function getMyWildlifeGuides(): Promise<MyWildlifeGuides | null> {

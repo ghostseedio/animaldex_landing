@@ -5,12 +5,15 @@
  *
  * Per key: an answer younger than its time to live is served as is; an older one is served at once while one read
  * refreshes it in the background (stale-while-revalidate); with no answer yet every caller waits on one read (a
- * single read in flight per key). A failed read is kept `FAIL_MS` only, and never replaces a good answer: the pages
- * keep the last good one while the database is down (stale-if-error), and a crawl costs at most a read per key per
- * time to live, whatever its rate.
+ * single read in flight per key). A failed read is kept `FAIL_MS`, then twice as long after each further failure, up to
+ * `FAIL_MAX_MS` (a read that never fits the database's limit is not tried for every page), but never longer than a good
+ * answer would be: a list that changes every half minute is right again as soon as the database is. It never replaces a
+ * good answer: the pages keep the last good one while the database is down (stale-if-error), and a crawl costs at most a
+ * read per key per time to live, whatever its rate.
  */
 
-type Entry = {value: unknown; at: number; ok: boolean; good: {value: unknown; at: number} | null};
+/** `fails`: failed reads in a row up to now; 0 for a good answer. */
+type Entry = {value: unknown; at: number; fails: number; good: {value: unknown; at: number} | null};
 
 type Store = typeof globalThis & {
     __adexPublicReads?: Map<string, Entry>;
@@ -21,8 +24,10 @@ const store = globalThis as Store;
 const entries = (): Map<string, Entry> => (store.__adexPublicReads ??= new Map());
 const pending = (): Map<string, Promise<unknown>> => (store.__adexPublicReadsPending ??= new Map());
 
-/** A failed read is asked again after this long (ms). */
+/** A failed read is asked again after this long (ms), then after twice as long each time... */
 export const PUBLIC_READ_FAIL_MS = 30_000;
+/** ...and at least this often, so that the pages are right again minutes after an outage, however long it was (ms). */
+const PUBLIC_READ_FAIL_MAX_MS = 5 * 60_000;
 /** A good answer is served, refreshed behind, for at most this long past its time to live (ms). */
 export const PUBLIC_READ_STALE_MS = 24 * 3_600_000;
 /** Keys kept at most (the oldest written let go first). */
@@ -58,7 +63,7 @@ function refresh<T>(key: string, load: () => Promise<T>, failed: (value: T) => b
             const before = entries().get(key);
             const at = now();
             const good = ok ? {value, at} : (before?.good ?? null);
-            write(key, {value: ok ? value : good ? good.value : value, at, ok, good});
+            write(key, {value: ok ? value : good ? good.value : value, at, fails: ok ? 0 : (before?.fails ?? 0) + 1, good});
             if (!ok && !good && value === undefined) throw new Error("public read failed");
             return (ok ? value : good ? good.value : value) as T;
         })
@@ -69,14 +74,16 @@ function refresh<T>(key: string, load: () => Promise<T>, failed: (value: T) => b
 
 /**
  * `load()`'s answer for `key`, kept `ttlMs` (see the file's note). `failed(value)`: an answer that is a failure (kept
- * `PUBLIC_READ_FAIL_MS`, never over a good one). A load that throws is a failure too; with no good answer to fall back
+ * from `PUBLIC_READ_FAIL_MS` on, never over a good one). A load that throws is a failure too; with no good answer to fall back
  * on, the caller's own fallback must come from `load` (catch inside it), or the call rejects.
  */
 export async function cachedPublicRead<T>(key: string, ttlMs: number, load: () => Promise<T>, failed: (value: T) => boolean = (value) => value === null || value === undefined, now: () => number = Date.now): Promise<T> {
     const entry = entries().get(key);
     if (entry) {
         const age = now() - entry.at;
-        const life = entry.ok ? ttlMs : PUBLIC_READ_FAIL_MS;
+        const life = entry.fails
+            ? Math.min(PUBLIC_READ_FAIL_MS * 2 ** (entry.fails - 1), PUBLIC_READ_FAIL_MAX_MS, Math.max(PUBLIC_READ_FAIL_MS, ttlMs))
+            : ttlMs;
         if (age < life) return entry.value as T;
         // Stale: the last good answer now, a refresh behind it (its failure is logged and kept, not thrown here).
         if (entry.good && now() - entry.good.at < ttlMs + PUBLIC_READ_STALE_MS) {

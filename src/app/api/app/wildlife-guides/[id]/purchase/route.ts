@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {isUuid} from "@/lib/virtual-wildlife-guides";
+import {isUuid, purchaseIsActive, type GuideDetail} from "@/lib/virtual-wildlife-guides";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,12 @@ const NO_STORE = {"Cache-Control": "private, no-store"};
  * Buy a guide with Credits. One idempotency key per guide page: a retried tap
  * never charges twice. buyerTermsVersion is the Wildlife Guide Buyer Terms
  * version the buyer ticked; the database refuses the purchase without it.
+ *
+ * The database takes the price the guide has at that moment, so the page says
+ * which one it showed (`shownCreditsPrice`), and it is looked up here first: if
+ * the author has changed it since, nothing is charged, and the reply carries the
+ * new price for the page to show. (Only a change in the instant between that
+ * look and the purchase gets past it: the database would have to compare them.)
  */
 export async function POST(request: Request, {params}: {params: {id: string}}) {
     if (!isUuid(params.id)) return NextResponse.json({error: "Guide not found."}, {status: 404, headers: NO_STORE});
@@ -24,6 +30,24 @@ export async function POST(request: Request, {params}: {params: {id: string}}) {
     const buyerTermsVersion = typeof body.buyerTermsVersion === "string" ? body.buyerTermsVersion.trim().slice(0, 80) : "";
     if (!buyerTermsVersion) {
         return NextResponse.json({error: "Agree to the Buyer Terms to buy this guide.", code: "buyer_terms_required"}, {status: 400, headers: NO_STORE});
+    }
+
+    const {data: current, error: unread} = await supabase.rpc("get_public_wildlife_guide", {p_listing_id: params.id});
+    if (unread) return NextResponse.json({error: "The guide could not be bought. Try again."}, {status: 503, headers: NO_STORE});
+    const guide = current as GuideDetail | null;
+    // Theirs already: a tap in another tab, or one whose reply got lost.
+    if (purchaseIsActive(guide?.purchase)) return NextResponse.json({guide}, {headers: NO_STORE});
+    // (Null: a page from before prices were sent. It cannot say what it showed, so it reloads.)
+    const shown = typeof body.shownCreditsPrice === "number" ? body.shownCreditsPrice : null;
+    // (A guide that is not public any more has no price here, and the database does not sell it.)
+    if (guide && (shown === null || shown !== guide.creditsPrice)) {
+        return NextResponse.json({
+            error: shown === null
+                ? "Reload the page to see the current price, then try again."
+                : `This guide now costs ${guide.creditsPrice} Credits. Nothing was charged.`,
+            code: "price_changed",
+            price: {amountMinor: guide.amountMinor, currencyCode: guide.currencyCode, creditsPrice: guide.creditsPrice}
+        }, {status: 409, headers: NO_STORE});
     }
 
     const {data, error} = await supabase.rpc("purchase_wildlife_guide_with_credits", {

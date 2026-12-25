@@ -7,8 +7,16 @@ import {escapeSitemapXml, type SitemapXmlEntry} from "@/lib/sitemap-xml";
  * anything unmatched is in `pages`.
  */
 
-export const SITEMAP_SECTIONS = ["pages", "ark", "species", "powers", "comparisons", "hybrids", "captures", "blog", "locations", "id"] as const;
+export const SITEMAP_SECTIONS = ["pages", "ark", "species", "powers", "comparisons", "hybrids", "captures", "blog", "videos", "locations", "id"] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
+
+/** The sections that the admin writes. An image build has no key for them, so it is always the server that makes them. */
+export const ADMIN_SECTIONS: readonly SitemapSection[] = ["blog", "videos"];
+/**
+ * The sections that are a list from the database, which can refuse it. Each has a route of its own beside `/sitemaps/[file]`: a build
+ * without the list leaves its file to the server, and Next would leave all of `[file]` with it.
+ */
+export const LISTED_SECTIONS: readonly SitemapSection[] = ["powers", "captures", "locations", ...ADMIN_SECTIONS];
 
 const PREFIXES: Array<[SitemapSection, RegExp]> = [
     ["id", /^\/id(\/|$)/],
@@ -19,6 +27,7 @@ const PREFIXES: Array<[SitemapSection, RegExp]> = [
     ["hybrids", /^\/(animal-hybrids|pokemon-animals)\//],
     ["captures", /^\/p\//],
     ["blog", /^\/blog\//],
+    ["videos", /^\/videos(\/|$)/],
     ["locations", /^\/(locations|wildlife-guides|guides)\//]
 ];
 
@@ -59,10 +68,10 @@ function newest(entries: SitemapXmlEntry[]): string | null {
     return best ? new Date(best).toISOString() : null;
 }
 
-/** The sitemap index: one <sitemap> per section that has URLs. */
-export function serializeSitemapIndexXml(siteUrl: string, sections: Record<SitemapSection, SitemapXmlEntry[]>): string {
-    const items = SITEMAP_SECTIONS.filter((section) => sections[section].length > 0).map((section) => {
-        const lastmod = newest(sections[section]);
+/** The sitemap index: one <sitemap> per section that has URLs, or whose list was not read (`unread`): of that its newest day is not known. */
+export function serializeSitemapIndexXml(siteUrl: string, sections: Record<SitemapSection, SitemapXmlEntry[]>, unread: SitemapSection[] = []): string {
+    const items = SITEMAP_SECTIONS.filter((section) => sections[section].length > 0 || unread.includes(section)).map((section) => {
+        const lastmod = unread.includes(section) ? null : newest(sections[section]);
         return `<sitemap><loc>${escapeSitemapXml(`${siteUrl}${sitemapSectionPath(section)}`)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</sitemap>`;
     }).join("");
     return `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`;

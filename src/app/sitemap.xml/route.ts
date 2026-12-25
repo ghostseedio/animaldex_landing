@@ -1,6 +1,6 @@
 import {getSiteUrl} from "@/lib/site";
 import {partitionSitemap, serializeSitemapIndexXml} from "@/lib/sitemap-sections";
-import {cachedSitemapEntries} from "@/lib/sitemap-entries-cache";
+import {sitemapUrls} from "@/lib/sitemap-entries-cache";
 
 export const revalidate = 86400;
 
@@ -10,9 +10,8 @@ export const revalidate = 86400;
  * reports each on its own. The same URLs as before, split.
  */
 export async function GET() {
-    const sections = partitionSitemap(await cachedSitemapEntries());
-
-    return new Response(serializeSitemapIndexXml(getSiteUrl(), sections), {
+    const {entries, unread} = await sitemapUrls();
+    return new Response(serializeSitemapIndexXml(getSiteUrl(), partitionSitemap(entries), unread), {
         headers: {
             "Content-Type": "application/xml; charset=utf-8",
             "Cache-Control": "public, max-age=0, must-revalidate",

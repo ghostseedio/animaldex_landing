@@ -4,7 +4,7 @@ import type {BlogPost} from "@/data/blog/types";
 import {blogPosts, getIndexedBlogPosts} from "@/data/blog";
 import {normalizeBlogPost} from "@/data/blog/normalize";
 import {answerPages} from "@/data/answer-pages";
-import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
 
 export const ADMIN_CONTENT_CACHE_TAG = "admin-content";
 export const ADMIN_CONTENT_REVALIDATE_SECONDS = 300;
@@ -160,29 +160,46 @@ export async function getManagedBlogPost(slug: string) {
     return blogPosts.find((post) => post.slug === slug);
 }
 
-export async function getManagedBlogPosts() {
-    const compiled = getIndexedBlogPosts();
+/** The compiled posts, with the admin's over or beside them. */
+function withSaved<T extends {slug: string}>(compiled: T[], saved: T[]): T[] {
+    return Array.from(new Map([...compiled, ...saved].map((post) => [post.slug, post])).values());
+}
+
+/** The blog, newest first. While the admin's posts cannot be read: `fallback`. */
+async function blogWith<T extends {slug: string; publishedAt: string}>(compiled: T[], readSaved: () => Promise<T[]>, fallback = () => compiled): Promise<T[]> {
     try {
-        const overrides = await listContentEntries("blog", "public");
-        const overrideMap = new Map(
-            overrides
-                .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-                .map((entry) => [entry.slug, normalizeBlogPost(entry.payload as BlogPost)])
-        );
-        const merged = compiled.map((post) => overrideMap.get(post.slug) ?? post);
-        const compiledSlugs = new Set(compiled.map((post) => post.slug));
-        overrides.forEach((entry) => {
-            if (entry.is_published && isBlogPost(entry.payload) && !compiledSlugs.has(entry.slug)) {
-                merged.push(normalizeBlogPost(entry.payload));
-            }
-        });
-        return merged.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+        return withSaved(compiled, await readSaved()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     } catch (error) {
-        console.warn("[admin-content] Falling back to compiled blog index", {
+        console.warn("[admin-content] The admin's blog posts cannot be read", {
             error: error instanceof Error ? error.message : "Unknown error"
         });
-        return compiled;
+        return fallback();
     }
+}
+
+export async function getManagedBlogPosts(): Promise<BlogPost[]> {
+    return blogWith(getIndexedBlogPosts(), async () => (await listContentEntries("blog", "public"))
+        .filter((entry) => entry.is_published && isBlogPost(entry.payload))
+        .map((entry) => normalizeBlogPost(entry.payload as BlogPost)));
+}
+
+const CARD_FIELDS = ["title", "description", "author", "publishedAt", "updatedAt", "readingMinutes", "tags", "searchIntents", "featuredImage"] as const;
+/** What the blog's front page shows of a post. */
+export type BlogCard = Pick<BlogPost, "slug" | (typeof CARD_FIELDS)[number]>;
+
+/** The list as the front page had it last, for the while that the database cannot be read. */
+let lastCards: BlogCard[] | undefined;
+
+/** The same list for the blog's front page, without the texts: those are 2.4 MB, more than Next keeps, and it needs 61 KB of them. */
+export async function getBlogCards(): Promise<BlogCard[]> {
+    const compiled: BlogCard[] = getIndexedBlogPosts();
+    const readSaved = async () => {
+        const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
+        // (One without a day has no place in a list by day, and the page could not write it.)
+        return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
+            .map((row) => normalizeBlogPost({...row, searchIntents: [row.searchIntents ?? []].flat(), updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
+    };
+    return lastCards = await blogWith(compiled, readSaved, () => lastCards ?? compiled);
 }
 
 export async function getManagedPage(slug: string) {
@@ -206,6 +223,47 @@ export async function getManagedPages() {
     } catch {
         return [];
     }
+}
+
+/**
+ * The posts or pages the admin has published, the last changed first, and of each only `fields`: the rows that
+ * `isBlogPost` lets a page show. Throws when they cannot be read. (`cacheMode`: in a route that Next does not keep,
+ * "public" would give the list of the visit before.)
+ */
+async function readPublished<T>(type: "blog" | "page", fields: string[], cacheMode: RequestCacheMode): Promise<Array<T & {slug: string}>> {
+    const query = new URLSearchParams({
+        content_type: `eq.${type}`,
+        is_published: "is.true",
+        "payload->>slug": "not.is.null",
+        "payload->>title": "not.is.null",
+        "payload->>description": "not.is.null",
+        // (A list, as text. Of a JSON null, Postgres says that it is not null.)
+        "payload->>sections": "like.[*",
+        "payload->featuredImage->>src": "neq.",
+        select: ["slug", ...fields].join(),
+        order: "updated_at.desc"
+    });
+    // Not waited for without end: in the outage of 24 December some reads hung for two minutes, and whoever wants a list has
+    // another to go on with. (A single article has not: cut short, it would be taken for gone, and Next would keep that.)
+    return request(`admin_content_entries?${query}`, {cacheMode, contentType: type, signal: AbortSignal.timeout(READ_TIMEOUT_MS)});
+}
+
+/** What the sitemap lists of a post or page: its address, and the day it was last changed. */
+export type PublishedAddress = {slug: string; changed: string | null};
+
+/** The addresses the admin has published. */
+export async function readPublishedAddresses(type: "blog" | "page", cacheMode: RequestCacheMode): Promise<PublishedAddress[]> {
+    const rows = await readPublished<{updatedAt: string | null; publishedAt: string | null}>(type, ["updatedAt:payload->>updatedAt", "publishedAt:payload->>publishedAt"], cacheMode);
+    return rows.map(({slug, updatedAt, publishedAt}) => {
+        const changed = updatedAt || publishedAt;
+        return {slug, changed: changed && Number.isFinite(Date.parse(changed)) ? changed : null};
+    });
+}
+
+/** The same for the whole blog: the compiled posts, with the admin's over or beside them (see `getManagedBlogPosts`). */
+export async function readBlogAddresses(): Promise<PublishedAddress[]> {
+    const compiled = getIndexedBlogPosts().map((post) => ({slug: post.slug, changed: post.updatedAt || post.publishedAt}));
+    return withSaved<PublishedAddress>(compiled, await readPublishedAddresses("blog", "no-store"));
 }
 
 export function getCompiledBlogSummaries() {
@@ -366,40 +424,8 @@ export function getCompiledPageSummaries() {
     return [...answerSummaries, ...additionalSummaries].sort((left, right) => left.title.localeCompare(right.title));
 }
 
-export async function getManagedPageSummaries() {
-    const compiled = getCompiledPageSummaries();
-    try {
-        const overrides = await listContentEntries("page", "public");
-        const overrideMap = new Map(
-            overrides
-                .filter((entry) => entry.is_published && isBlogPost(entry.payload))
-                .map((entry) => [entry.slug, normalizeBlogPost(entry.payload as BlogPost)])
-        );
-        const merged = compiled.map((page) => {
-            const override = overrideMap.get(page.slug);
-            return override ? {
-                slug: override.slug,
-                title: override.title,
-                description: override.description,
-                featuredImage: override.featuredImage,
-                updatedAt: override.updatedAt ?? override.publishedAt
-            } : page;
-        });
-        const compiledSlugs = new Set(compiled.map((page) => page.slug));
-        overrides.forEach((entry) => {
-            if (entry.is_published && isBlogPost(entry.payload) && !compiledSlugs.has(entry.slug)) {
-                const page = entry.payload;
-                merged.push({
-                    slug: page.slug,
-                    title: page.title,
-                    description: page.description,
-                    featuredImage: page.featuredImage,
-                    updatedAt: page.updatedAt ?? page.publishedAt
-                });
-            }
-        });
-        return merged.sort((left, right) => left.title.localeCompare(right.title));
-    } catch {
-        return compiled;
-    }
+/** The pictures that the admin has given the pages. */
+export async function getManagedPageImages() {
+    const rows = await readPublished<Pick<BlogPost, "featuredImage">>("page", ["featuredImage:payload->featuredImage"], "public").catch(() => []);
+    return new Map(rows.map((row) => [row.slug, row.featuredImage]));
 }

@@ -30,6 +30,7 @@ import {formatScenarioFamilyLabel, normalizeScenarioFamily} from "@/lib/matchup-
 import {logDevPerfEvent, timeDevAsync, timeDevStep} from "@/lib/dev-request-timing";
 import {devCacheTtlMs, withServerMemoryCache} from "@/lib/server-memory-cache";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
+import {readSupabaseRows, retryRead} from "@/lib/supabase-http";
 import {fillPosterIndexedCounts, rememberPosterIndexedCounts} from "@/data/poster-indexed-counts";
 import {animalLevel} from "@/lib/animal-level";
 import {
@@ -2315,34 +2316,39 @@ export async function getRecentPublicCaptures(
     return animals.map((capture) => ({...capture, imageSrc: toCaptureCardThumbnailRoute(capture.imageSrc)}));
 }
 
-const sitemapFeedSelect = "capture_id,feed_activity_at,capture_created_at,media_assets,scientific_name,normalized_identity_key";
+/** How many days back the sitemap looks for its newest posts: further only when the nearer days hold too few (30 held 539 on 2026-12-24). */
+const SITEMAP_FEED_DAYS = [30, 120, 480];
+const DAY_MS = 86_400_000;
 
-async function fetchDiscoverSitemapRows(supabase: DiscoverSupabaseClient, limit: number) {
-    const capped = Math.max(24, Math.min(limit, 500));
-    const result = await supabase
-        .from("discover_feed_v1")
-        .select(sitemapFeedSelect)
-        .order("feed_activity_at", {ascending: false})
-        .limit(capped);
-
-    if (!result.error) {
-        return (result.data ?? []) as unknown as QueryRow[];
+/**
+ * The newest shared posts. The feed view works out every post before it sorts them, so "the newest 400" of all of them
+ * ran past the database's limit in every build; of the last month only, it is a fraction of a second.
+ * Throws when they cannot be read: an empty list would say that nobody has posted.
+ */
+async function readNewestPostsForSitemap(limit: number): Promise<QueryRow[]> {
+    const wanted = Math.max(24, Math.min(limit, 500));
+    const midnight = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+    let newest: QueryRow[] = [];
+    for (const days of SITEMAP_FEED_DAYS) {
+        const query = new URLSearchParams({
+            select: "capture_id,feed_activity_at,capture_created_at,media_assets",
+            feed_activity_at: `gte.${new Date(midnight - days * DAY_MS).toISOString()}`,
+            order: "feed_activity_at.desc",
+            limit: String(wanted)
+        });
+        const read = await retryRead(() => readSupabaseRows<QueryRow>("discover_feed_v1", query, {next: {revalidate: 86_400, tags: ["discover-sitemap"]}}));
+        if (read.ok) newest = read.value;
+        else if (read.gap === "unconfigured") return [];
+        // (Going further back failed: the nearer days' posts are fewer than asked for, but they are the newest.)
+        else if (newest.length) return newest;
+        else throw new Error("The newest shared posts could not be read.");
+        if (newest.length >= wanted) break;
     }
-
-    const fallback = await supabase
-        .from("discover_feed_v1")
-        .select("capture_id,feed_activity_at,capture_created_at")
-        .order("feed_activity_at", {ascending: false})
-        .limit(capped);
-
-    return (fallback.data ?? []) as unknown as QueryRow[];
+    return newest;
 }
 
 export async function getDiscoverCapturePostsForSitemap(limit = 500): Promise<DiscoverSitemapPost[]> {
-    const supabase = createSupabasePublicClient() ?? createSupabaseServerClient();
-    if (!supabase) return [];
-
-    const rows = await fetchDiscoverSitemapRows(supabase, limit);
+    const rows = await readNewestPostsForSitemap(limit);
 
     return rows.map((row) => {
         const captureId = readString(row, "capture_id") ?? "";

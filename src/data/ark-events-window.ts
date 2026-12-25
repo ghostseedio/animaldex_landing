@@ -1,80 +1,84 @@
 import "server-only";
 import type {ArkTrendWindow} from "@/lib/ark-species-trend";
-import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
+import {readFailed, readSupabaseRpc, type ReadInit, type SupabaseRead, type SupabaseReadGap} from "@/lib/supabase-http";
 
 /**
- * The Ark's event log over the last few days, read once per process per
- * window for every species page (SEO lane S3): `voyage_events_since_v1`, the
- * same public read as /api/ark/events (kinds, times, species, public animals,
- * never a user), with the public key, so nothing on a page is personal.
+ * The Ark's event log, read here for everything on the server that needs it: /api/ark/events ("while you were away"),
+ * the home page's populations (`ark-landing.ts`) and the last week's figures (`readArkEventsWindow`). Read as a visitor
+ * reads it (kinds, times, species, public animals, never a user), so nothing on a page is personal.
  *
- * The window starts at a UTC midnight, so every page built on one day asks the
- * same question and shares Next's fetch cache; each page of the log is cached
- * for `revalidate` seconds. When the log is longer than `MAX_PAGES` pages the
- * window is marked incomplete and the pages say nothing about the trend.
+ * The database gives a page at a time (`{events, next_since, more}`, never cut inside a commit), and `followArkLog` is
+ * the one loop that follows them: a page after the one before it, never several at once.
  */
 
-const PAGE = 500;
-const MAX_PAGES = 30;
+type ArkLogPage = {events?: unknown; next_since?: unknown; more?: unknown; hearts_rules?: unknown};
+/** One page of the log, from just after `since`. */
+export type AskArkLog = (since: string) => Promise<SupabaseRead<ArkLogPage | null>>;
+
+/** Every row, as /ark replays them; the database gives 500 a page at most. */
+export const wholeArkLog = (limit: number, init: ReadInit): AskArkLog => (since) => readSupabaseRpc("voyage_events_since_v1", {p_since: since, p_limit: limit}, init);
+
+/** (The database gives up to 5,000, but Next keeps an answer of 2 MB at most and those were 1.93 on 2026-12-24.) */
+const COUNTED_PAGE = 4_000;
+/**
+ * Only the rows that change who is aboard, cut to what a count reads: about 7 of every 100 (a week was 88,000 rows on
+ * 2026-12-24, and 6,100 of these). `missing` until the database has the function (handoff/animaldex-migrations).
+ */
+export const countedArkLog = (init: ReadInit): AskArkLog => (since) => readSupabaseRpc("voyage_population_events_v1", {p_since: since, p_limit: COUNTED_PAGE}, init);
+
+export type ArkLogRead<Row> = {
+    rows: Row[];
+    /** Where the next read starts: everything up to here has been read. */
+    cursor: string;
+    /** `end`: read up to now. `pages`: there is more than `maxPages` hold. Otherwise why a page had no answer. */
+    stopped: "end" | "pages" | SupabaseReadGap;
+    /** The rule the server runs for a heart, where the log says it. */
+    heartsRules: unknown;
+};
+
+/** Reads the log from `since`, at most `maxPages` pages, keeping what `take` makes of each row (null: not kept). What was read before a page failed is kept, and `stopped` says so. */
+export async function followArkLog<Row>(ask: AskArkLog, since: string, maxPages: number, take: (row: unknown) => Row | null): Promise<ArkLogRead<Row>> {
+    const read: ArkLogRead<Row> = {rows: [], cursor: since, stopped: "pages", heartsRules: null};
+    for (let page = 0; page < maxPages; page++) {
+        const answer = await ask(read.cursor);
+        if (!answer.ok) return {...read, stopped: answer.gap};
+        const {events, next_since: next, more, hearts_rules: heartsRules} = answer.value ?? {};
+        if (!Array.isArray(events)) return {...read, stopped: "failed"};
+        for (const event of events) {
+            const row = take(event);
+            if (row !== null) read.rows.push(row);
+        }
+        read.heartsRules ??= heartsRules ?? null;
+        const from = read.cursor;
+        if (typeof next === "string") read.cursor = next;
+        if (more !== true) return {...read, stopped: "end"};
+        if (read.cursor === from) break;
+    }
+    return read;
+}
+
+const WEEK_PAGES = 10;
 const DAY_MS = 86_400_000;
 
-type EventsPage = {events: unknown[]; next: string | null; more: boolean};
-
-/** (Kept in the process, `public-read-cache.ts`: every page built in a day asks the same pages.) */
-function readPage(since: string, revalidate: number): Promise<EventsPage | null> {
-    return cachedPublicRead(`ark-events-window:${since}`, publicReadTtlMs(revalidate), () => readPageNow(since, revalidate));
+async function loadWindow(since: string, revalidate: number): Promise<SupabaseRead<ArkTrendWindow | null>> {
+    const read = await followArkLog(countedArkLog({next: {revalidate, tags: ["ark-events-window"]}}), since, WEEK_PAGES, (row) => row);
+    if (read.stopped === "end") return {ok: true, value: {since, until: new Date(Date.now()).toISOString(), complete: true, events: read.rows}};
+    if (read.stopped !== "pages") return {ok: false, gap: read.stopped};
+    console.warn(`[ark] the log since ${since} is longer than ${WEEK_PAGES} pages: the pages say nothing about the week`);
+    return {ok: true, value: null};
 }
 
-async function readPageNow(since: string, revalidate: number): Promise<EventsPage | null> {
-    const url = getSupabaseUrl();
-    const key = getSupabasePublicKey();
-    if (!url || !key) return null;
-    try {
-        const response = await fetch(`${url}/rest/v1/rpc/voyage_events_since_v1`, {
-            method: "POST",
-            headers: getSupabaseHeaders(key, {"Content-Type": "application/json"}),
-            body: JSON.stringify({p_since: since, p_limit: PAGE}),
-            next: {revalidate, tags: ["ark-events-window"]}
-        });
-        if (!response.ok) return null;
-        const body = (await response.json().catch(() => null)) as {events?: unknown; next_since?: unknown; more?: unknown} | null;
-        if (!body || !Array.isArray(body.events)) return null;
-        return {events: body.events, next: typeof body.next_since === "string" ? body.next_since : null, more: body.more === true};
-    } catch {
-        return null;
-    }
-}
-
-async function loadWindow(days: number, revalidate: number, now: number): Promise<ArkTrendWindow | null> {
-    const midnight = Math.floor(now / DAY_MS) * DAY_MS;
-    const since = new Date(midnight - days * DAY_MS).toISOString();
-    const events: unknown[] = [];
-    let cursor = since;
-    for (let page = 0; page < MAX_PAGES; page++) {
-        const read = await readPage(cursor, revalidate);
-        if (!read) return page === 0 ? null : {since, until: new Date(now).toISOString(), complete: false, events};
-        events.push(...read.events);
-        if (!read.more) return {since, until: new Date(now).toISOString(), complete: true, events};
-        if (!read.next || read.next === cursor) break;
-        cursor = read.next;
-    }
-    return {since, until: new Date(now).toISOString(), complete: false, events};
-}
-
-const memo = new Map<string, {at: number; promise: Promise<ArkTrendWindow | null>}>();
-
-/** The last `days` whole days of the log up to now, or null when it cannot be read. */
-export function readArkEventsWindow(days = 7, revalidate = 86_400): Promise<ArkTrendWindow | null> {
-    const now = Date.now();
-    const key = `${days}|${Math.floor(now / DAY_MS)}`;
-    const hit = memo.get(key);
-    if (hit && now - hit.at < revalidate * 1000) return hit.promise;
-    memo.clear();
-    const promise = loadWindow(days, revalidate, now).then((window) => {
-        if (!window) memo.delete(key);
-        return window;
-    });
-    memo.set(key, {at: now, promise});
-    return promise;
+/**
+ * The rows that change who is aboard over the last `days` whole days up to now, for the species pages' "In the Ark"
+ * (SEO lane S3) and the survival pages; null when they cannot be read whole, and the pages then say nothing about them.
+ *
+ * From a UTC midnight, so every page built on one day asks the same question, and kept in the process as one answer:
+ * it is refreshed as one read, a page after another (kept page by page it was refreshed 30 pages at the same moment,
+ * past the database's limit, Dec 2026). The whole log is never read for it: a week of that no longer fits.
+ */
+export async function readArkEventsWindow(days = 7, revalidate = 86_400): Promise<ArkTrendWindow | null> {
+    const since = new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS - days * DAY_MS).toISOString();
+    const read = await cachedPublicRead(`ark-events-window:${since}`, publicReadTtlMs(revalidate), () => loadWindow(since, revalidate), readFailed);
+    return read.ok ? read.value : null;
 }

@@ -3,7 +3,7 @@ import {templateSafeTitle, withBrandSuffix} from "@/lib/brand-title";
 import Image from "next/image";
 import {notFound} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import {getManagedBlogPosts, getManagedPageSummaries} from "@/lib/admin-content";
+import {getBlogCards, getManagedPageImages} from "@/lib/admin-content";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -16,8 +16,10 @@ import {withOgCard} from "@/lib/og/og-image";
 
 export const revalidate = 86400;
 
+// Not in the build, which has no key for the admin's posts: its copy showed none of the newest for a day, and Cloudflare
+// kept it as long. The server makes the page at the first request.
 export function generateStaticParams() {
-    return [{locale: "en"}, {locale: "id"}];
+    return [];
 }
 
 const POSTS_PER_PAGE = 12;
@@ -64,7 +66,7 @@ export async function generateMetadata({params}: BlogIndexPageProps): Promise<Me
     const locale = params.locale;
     const messages = await loadLocaleMessages(locale);
     const baseKeywords = Array.isArray(messages.meta?.keywords) ? messages.meta.keywords : [];
-    const indexedBlogPosts = await getManagedBlogPosts();
+    const indexedBlogPosts = await getBlogCards();
     const postKeywords = Array.from(new Set(indexedBlogPosts.flatMap((post) => post.searchIntents)));
     const title = messages.blog?.metaTitle || "AnimalDex Blog";
     const description = messages.blog?.metaDescription || messages.meta?.description || "";
@@ -105,9 +107,7 @@ export async function generateMetadata({params}: BlogIndexPageProps): Promise<Me
 export default async function BlogIndexPage({params}: BlogIndexPageProps) {
     const locale = params.locale;
     const t = await getScopedTranslator(locale, "blog");
-    const indexedBlogPosts = await getManagedBlogPosts();
-    const managedPageSummaries = await getManagedPageSummaries();
-    const pageSummaryBySlug = new Map(managedPageSummaries.map((page) => [page.slug, page]));
+    const [indexedBlogPosts, managedPageImages] = await Promise.all([getBlogCards(), getManagedPageImages()]);
     const currentPage = 1;
     const totalPages = Math.max(1, Math.ceil(indexedBlogPosts.length / POSTS_PER_PAGE));
 
@@ -329,8 +329,7 @@ export default async function BlogIndexPage({params}: BlogIndexPageProps) {
 
                     <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
                         {answerPages.map((page, index) => {
-                            const pageSummary = pageSummaryBySlug.get(page.slug);
-                            const guideImage = getAnswerPageImage(page, pageSummary?.featuredImage);
+                            const guideImage = getAnswerPageImage(page, managedPageImages.get(page.slug));
                             return (
                             <article key={page.slug} className="group min-w-0">
                                 <Link
