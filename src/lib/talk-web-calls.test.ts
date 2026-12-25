@@ -92,7 +92,7 @@ const until = async (done: () => boolean, ms = 4_000) => {
     assert.equal(done(), true, "it did not come to that in time");
 };
 
-test("1. a dropped connection comes back by itself: two repeats at most, the words so far stay", async () => {
+test("1. a dropped connection comes back by itself: three asks at most in all, the words so far stay", async () => {
     const {chat, thread} = openChat();
     const seen: string[] = [];
     await withServer([() => stream([{delta: "I sleep "}], true), down, spoken("I sleep in the shade.")], async (sent) => {
@@ -106,7 +106,9 @@ test("1. a dropped connection comes back by itself: two repeats at most, the wor
     });
     assert.equal(seen.includes("away: I sleep"), true, "the words so far stay while it reconnects");
     assert.deepEqual(thread().map((message) => [message.role, message.status]), [["user", "complete"], ["assistant", "complete"]]);
-    assert.deepEqual([0, 1, 2, 3].map((dropped) => retry.callRetryWait("dropped", {dropped, failed: 0}) !== null), [true, true, false, false]);
+    // Three asks in all under one id, whatever went wrong: the server gives two repeats for free, a fourth ask would be paid for again.
+    assert.deepEqual([0, 1, 2, 3].map((dropped) => retry.callRetryWait("dropped", {dropped, failed: 0})), [1_000, 2_000, null, null]);
+    assert.deepEqual([retry.callRetryWait("failed", {dropped: 1, failed: 0}) !== null, retry.callRetryWait("failed", {dropped: 2, failed: 0}), retry.callRetryWait("dropped", {dropped: 1, failed: 1})], [true, null, null]);
 });
 
 test("1. one turn is sent three times at most, whatever goes wrong on the way", async () => {
@@ -119,7 +121,7 @@ test("1. one turn is sent three times at most, whatever goes wrong on the way", 
             assert.equal(new Set(sent.map((body) => body.requestId)).size, 1);
         });
     }
-    assert.deepEqual([[...retry.CALL_RECONNECT_WAITS_MS], retry.CALL_ONLINE_WAIT_MS], [[1_000, 2_000], 8_000]);
+    assert.equal(retry.CALL_ONLINE_WAIT_MS, 8_000);
 });
 
 /** A real microphone (`CallMicrophone`) on a call, its track played by the test. */
