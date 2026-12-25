@@ -427,14 +427,20 @@ let behaviorLessonIndexPromise: Promise<SpeciesBehaviorLesson[]> | null = null;
 const BEHAVIOR_LESSON_TTL_MS = 15_000;
 const behaviorLessonBySlug = new Map<string, {expiresAt: number; value: Promise<SpeciesBehaviorLesson | null>}>();
 
-export async function getBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
-    if (!behaviorLessonIndexPromise) {
-        behaviorLessonIndexPromise = fetchBehaviorLessonsFromSupabase()
-            .then(mergeCatalogAndLocalLessons)
-            .catch(() => mergeCatalogAndLocalLessons([]));
-    }
-
+/** Every lesson, the catalog's and the site's own, read once per process. Throws when the catalog cannot be read, and the next call asks again. */
+export function readBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
+    behaviorLessonIndexPromise ??= fetchBehaviorLessonsFromSupabase()
+        .then(mergeCatalogAndLocalLessons)
+        .catch((error: unknown) => {
+            behaviorLessonIndexPromise = null;
+            throw error;
+        });
     return behaviorLessonIndexPromise;
+}
+
+/** The same for a page: the site's own lessons alone while the catalog cannot be read. */
+export async function getBehaviorLessonIndex(): Promise<SpeciesBehaviorLesson[]> {
+    return readBehaviorLessonIndex().catch(() => mergeCatalogAndLocalLessons([]));
 }
 
 function buildLocalLessonForSlug(slug: string): SpeciesBehaviorLesson | null {

@@ -56,6 +56,8 @@ const db = {
     sightings: {} as Record<string, {sightingCount: number; places: unknown[]; monthCounts: number[]}>,
     log: [] as LogRow[],
     feed: [] as Array<{capture_id: string; feed_activity_at: string; media_assets?: unknown}>,
+    /** The catalog's lessons (the site has some of its own). */
+    lessons: [] as Args[],
     /** Card purchases by the buyer page's key, and what each payment page was made for. */
     purchases: {} as Record<string, {id: string; listing_id: unknown; status: string; buyer_email: string; charge_amount_minor: number; paddle_transaction_id: string | null}>,
     payments: [] as number[],
@@ -82,6 +84,25 @@ function subjectOf(asked: string) {
     return db.kinds[id] === "genus" ? id : db.aliases[id] ?? id;
 }
 /** The database's order: newest first, and by id within one moment. */
+/** A table as the database's API gives it: the rows its filters let through, and of each only the columns asked for (`name:column->key->>key`). */
+function select(rows: Args[], query: URLSearchParams): Args[] {
+    const at = (row: unknown, path: string) => {
+        const value = path.split(/->>?/).reduce<unknown>((part, key) => (part as Args | null | undefined)?.[key], row) ?? null;
+        return path.includes("->>") && value !== null && typeof value !== "string" ? JSON.stringify(value) : value;
+    };
+    const lets = (value: unknown, rule: string) => {
+        const [, not, how, wanted] = /^(not\.)?(eq|neq|is|gte|like)\.(.*)$/s.exec(rule) ?? assert.fail(`not a filter: ${rule}`);
+        if (how === "is") return (String(value) === wanted) === !not;
+        assert.ok(!not, `a rule the stand-in does not know: ${rule}`);
+        if (how === "like") return value !== null && String(value).startsWith(wanted.replace(/\*$/, ""));
+        return value !== null && (how === "eq" ? String(value) === wanted : how === "neq" ? String(value) !== wanted : String(value) >= wanted);
+    };
+    const rules = [...query].filter(([name]) => !["select", "order", "limit", "offset"].includes(name));
+    const columns = (query.get("select") ?? "*").split(",").map((column) => /^(?:([^:]+):)?(.+)$/s.exec(column)!);
+    const from = Number(query.get("offset") ?? 0);
+    return rows.filter((row) => rules.every(([path, rule]) => lets(at(row, path), rule))).slice(from, from + Math.min(1000, Number(query.get("limit") ?? 1000)))
+        .map((row) => query.has("select") ? Object.fromEntries(columns.map(([, name, path]) => [name ?? path.split(/->>?/).pop()!, at(row, path)])) : row);
+}
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
 const cardOf = ({species: _species, ...card}: Guide) => card;
 const asAna = (call: Call) => new Headers(call.init.headers).get("authorization") === "Bearer ana-token";
@@ -141,6 +162,8 @@ function answer(call: Call): Response {
             return json([...db.feed].sort((a, b) => oldestFirst * a.feed_activity_at.localeCompare(b.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000))
                 .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
         }
+        case "species_catalog_v1":
+            return json(select(db.lessons, query));
         case "purchase_wildlife_guide_with_credits": {
             // In the database's own order: this key's purchase, whatever became of it; a guide that is not for sale; one that is theirs
             // already; and only then the Credits it costs at this moment.
@@ -226,7 +249,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}, lessons: []});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -965,6 +988,24 @@ test("a sitemap short of a list is never published: a build leaves that section 
         assert.equal((await sitemapFile("captures"))?.urls.length, 400);
         assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
     }
+});
+
+const {lessons: LESSON_PAGES} = require("@/data/published-seo-slugs.json") as {lessons: string[]};
+const lesson = (slug: string): Args => ({landing_page_slug: slug, display_name: slug, normalized_identity_key: slug.replace(/-/g, "_"), principle_name: "Patience", core_lesson: "Wait."});
+test("the animal powers: a read that failed is not kept, and one that did not is", async () => {
+    db.lessons = LESSON_PAGES.map(lesson);
+    const powers = fresh<typeof import("@/data/species-behavior-lessons")>("@/data/species-behavior-lessons");
+    db.down.add("species_catalog_v1");
+    const ownOnly = await powers.getBehaviorLessonIndex();
+    assert.ok(ownOnly.length > 500 && ownOnly.every((row) => row.source === "local"), "a page shows the site's own lessons meanwhile");
+    db.down.clear();
+    calls = [];
+    const [all, again] = await Promise.all([powers.getBehaviorLessonIndex(), powers.getBehaviorLessonIndex()]);
+    assert.ok(all.length > ownOnly.length + 1000);
+    assert.equal(again, all);
+    now += 3 * DAY;
+    assert.equal(await powers.getBehaviorLessonIndex(), all);
+    assert.equal(asked("species_catalog_v1").length, Math.floor(LESSON_PAGES.length / 1000) + 1, "one reading, page after page");
 });
 
 test("a slip while the sitemap is made is not a failure: it is asked again", async () => {
