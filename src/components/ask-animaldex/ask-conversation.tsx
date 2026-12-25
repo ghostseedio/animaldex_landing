@@ -1115,16 +1115,18 @@ function AskConversation({
         void fetchAskContext(askContextRequestBody(locale, subject))
             .then((response) => (response.ok ? response.json() : null))
             .then((payload: AskContextPayload | null) => {
-                if (!cancelled && payload) {
-                    if (!payload.signedIn) forgetTalkLetIn();
-                    setContext(payload);
-                }
+                if (!cancelled && payload) setContext(payload);
             })
             .catch(() => undefined);
         return () => {
             cancelled = true;
         };
     }, [subject, locale]);
+    // Signed out some other way than by the button: nobody is remembered as let into the new Talk.
+    const signedOut = context?.signedIn === false;
+    useEffect(() => {
+        if (signedOut) forgetTalkLetIn();
+    }, [signedOut]);
 
     /**
      * Chat history on every device (docs/chat-sync/SPEC.md, section 3): a

@@ -142,7 +142,7 @@ test("signing out forgets every account, wherever it is done, and nothing else i
         assert.equal(source.match(/forgetTalkLetIn\(\)/g)?.length, source.match(/fetch\("\/api\/auth\/logout"/g)?.length, path);
     }
     // Signed out any other way (it ran out, another tab): the next chat clears it.
-    assert.match(readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8"), /if \(!payload\.signedIn\) forgetTalkLetIn\(\);/);
+    assert.match(readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8"), /if \(signedOut\) forgetTalkLetIn\(\);/);
 });
 
 test("the route says whom the answer is for, and tells a refusal from a server it could not reach", () => {
