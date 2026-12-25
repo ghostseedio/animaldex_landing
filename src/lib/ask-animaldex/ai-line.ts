@@ -1,7 +1,7 @@
 /**
- * "Replies are AI-generated. You're not talking to a person." opens every chat, and comes back after a long talk. It is ours, not the
- * animal's: it arrives as a quote on its own above the answer, from this site's route and from the apps' function alike, and the page
- * takes it out of the animal's words and draws it small and grey above them. So it is never spoken, copied, kept or sent back as
+ * "Replies are AI-generated. You're not talking to a person." where a chat begins in the USA (`ai-line-where.ts`), and with more words
+ * after a long talk. It is ours, not the animal's: it arrives as a quote on its own above the answer, from this site's route and from
+ * the apps' function alike, and the page takes it out of the animal's words. So it is never spoken, copied, kept or sent back as
  * something the animal said.
  *
  * No server imports: the pages use it.
@@ -21,7 +21,13 @@ export const AI_LINE_WORDS = {
     }
 } as const;
 
-/** The notice in the page's language, where it stands at the head from the start: a debate, the Wild Profile interview. */
+/** What a long talk is told, not the notice where a chat begins. */
+export const isAiReminder = (line: string): boolean => Object.values(AI_LINE_WORDS).some(({long}) => line.includes(long));
+
+/** Our line without its link to the safety page, for a message that can't be tapped. */
+export const withoutLink = (line: string): string => line.replace(/\s*\[[^\]]*\]\([^)]*\)$/, "");
+
+/** The notice in the page's language, where no answer brings it: a debate, the Wild Profile interview. */
 export const aiNoticeFor = (locale?: string | null): string => (locale?.toLowerCase().startsWith("id") ? AI_LINE_WORDS.Indonesian : AI_LINE_WORDS.English).notice;
 
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim();

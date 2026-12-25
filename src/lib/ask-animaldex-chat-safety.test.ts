@@ -76,6 +76,14 @@ describe("when the line is due", () => {
         assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: said, quietMinutes: 15}).notice, true);
         for (const quietMinutes of [null, undefined, "soon", {}]) assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: said, quietMinutes}).notice, false);
         assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: said}).reminder, false);
+        // The connection says where they are; without a country they may be in the USA.
+        assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: [], country: "US"}).notice, true);
+        assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: [], country: "XX"}).notice, true);
+        assert.equal(pageSafetyTurn(on, {key, signedIn: false, history: [], country: "ID"}).notice, false);
+        for (const country of ["US", null, undefined]) assert.equal(pageSafetyTurn(on, {key, signedIn: true, history: [], country}).notice, true, String(country));
+        assert.equal(pageSafetyTurn({...on, notice: true}, {key, signedIn: true, history: [], country: "ID"}).notice, false);
+        // What a long talk is told does not ask where somebody is.
+        assert.equal(pageSafetyTurn({...on, reminder: true}, {key, signedIn: true, history: said, country: "ID"}).reminder, true);
     });
 
     it("waits for the animal's own first words: the emergency reply is not one of them", () => {

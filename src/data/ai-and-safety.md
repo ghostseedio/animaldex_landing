@@ -6,8 +6,9 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 
 ## The animals are AI
 - Every reply from an animal is written by an AI model, guided by what is known about how that species really lives. The AI isn't a person, and it has no feelings.
-- Every chat starts with a notice that the replies are AI-generated and that you are not talking to a person. If you go on talking, we tell you again after about two and a half hours, at the latest after three.
-- On a voice call, the notice stays on the screen while you talk: on this website now, and in the apps from version 3.6.
+- Before your first conversation we tell you that the animals are AI and that an AI writes every reply, and we ask for your OK.
+- In the United States we also say it as you start chatting, and on a voice call (in the apps from version 3.6): the replies are AI-generated, and you are not talking to a person. It is a short message that goes by itself; in every chat the same words stand behind the "i". If you go on talking, we tell you again after about two and a half hours, at the latest after three.
+- To know whether you are in the United States, we look at your phone's clock and at the place of your newest photo. On the website we look at your browser's time zone and at the country your connection comes from. If they don't tell us, you see the notice too.
 - The animals are not doctors, therapists, lawyers or financial advisers. They offer a different way to look at an idea, a plan or a decision. What you do with it is up to you.
 - An animal is there to talk with, never as a partner. No romance and nothing sexual, whatever you ask for.
 
@@ -39,7 +40,7 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 
 ## Ages
 - **Under 13:** AnimalDex isn't available. If the age check shows someone is under 13, we close the account and delete what's in it.
-- **13 to 17:** conversations run in teen mode. The animals don't send messages first, don't remember sensitive details, and keep to stricter safety rules. If a chat goes on, we say again at least once an hour that the replies are AI-generated, and suggest a break. We do the same for an account whose age we don't know.
+- **13 to 17:** conversations run in teen mode. The animals don't send messages first, don't remember sensitive details, and keep to stricter safety rules. If a chat goes on, we say at least once an hour that the replies are AI-generated, and suggest a break. In the United States we do the same for an account whose age we don't know.
 - Companion chatbots, like the animals here, may not be suitable for some minors.
 - We ask for your birth year once, before your first conversation, to set this up. It stays private to your account.
 

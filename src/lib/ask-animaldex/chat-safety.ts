@@ -10,6 +10,7 @@
  */
 
 import {AI_LINE_WORDS} from "@/lib/ask-animaldex/ai-line";
+import {mayBeUsaCountry} from "@/lib/ask-animaldex/ai-line-where";
 import {isCrisisReply} from "@/lib/ask-animaldex/crisis-helplines";
 
 export type SafetyTurn = {
@@ -71,7 +72,8 @@ const GUEST_SITTING_MINUTES = 15;
 /**
  * The rules for this turn on a page. Here a conversation can begin anew with the same animal ("New conversation"), so the line also
  * opens one in which the animal has not spoken yet. Without an account the page says the rest as well: how long the chat was quiet, and
- * an emergency reply in it means they were given one a moment ago.
+ * an emergency reply in it means they were given one a moment ago. Where the connection says its country, that decides whether the line
+ * is for them: without an account the database can't know, and with one it says "maybe" for everybody whose phone it has never seen.
  */
 export function pageSafetyTurn(rules: SafetyTurn, chat: {
     key: string | null;
@@ -80,14 +82,17 @@ export function pageSafetyTurn(rules: SafetyTurn, chat: {
     history: ReadonlyArray<{role: string; content: string}>;
     goesOn?: boolean;
     quietMinutes?: unknown;
+    /** `cf-ipcountry`. */
+    country?: string | null;
 }): SafetyTurn {
     const answers = chat.history.filter((turn) => turn.role === "assistant").map((turn) => turn.content);
     const begins = !chat.goesOn && answers.every(isCrisisReply);
     const opens = (due: boolean) => due && chat.key !== null && rules.on.has("safety_chat_notice");
-    if (chat.signedIn) return {...rules, notice: rules.notice || opens(begins)};
+    const here = mayBeUsaCountry(chat.country);
+    if (chat.signedIn) return {...rules, notice: here && (rules.notice || opens(begins))};
     return {
         ...rules,
-        notice: opens(begins || Number(chat.quietMinutes) >= GUEST_SITTING_MINUTES),
+        notice: here && opens(begins || Number(chat.quietMinutes) >= GUEST_SITTING_MINUTES),
         reminder: false,
         crisisLately: rules.on.has("safety_crisis_next_step") && answers.some(isCrisisReply)
     };

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import {describe, it} from "node:test";
-import {AI_LINE_WORDS, aiNoticeFor, splitAiLine, withoutAiLines} from "@/lib/ask-animaldex/ai-line";
+import {AI_LINE_WORDS, aiNoticeFor, isAiReminder, splitAiLine, withoutAiLines, withoutLink} from "@/lib/ask-animaldex/ai-line";
+import {AI_NOTICE_AGAIN_MS, aiNoticeDue, mayBeUsaClock, mayBeUsaCountry} from "@/lib/ask-animaldex/ai-line-where";
 import {callCopy} from "@/lib/ask-animaldex/call-copy";
 import {createAskMessage, loadAskThreads, saveAskThreads} from "@/lib/ask-animaldex/thread";
 import {heroDemoAiLine, heroDemoThreadText, heroDemoVisibleText} from "@/lib/hero-demo";
@@ -71,11 +72,52 @@ describe("our line above an answer", () => {
     });
 });
 
+describe("who sees it", () => {
+    it("a connection from the USA or its territories, or one that doesn't say", () => {
+        for (const country of ["US", "us", " PR ", "GU", "XX", "T1", "", null, undefined]) assert.equal(mayBeUsaCountry(country), true, String(country));
+        for (const country of ["ID", "GB", "CA", "MX", "BR", "DE", "AU", "JP"]) assert.equal(mayBeUsaCountry(country), false, country);
+    });
+
+    it("a browser on a clock of the USA, or one that hides its clock", () => {
+        for (const zone of ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "America/Adak", "Pacific/Honolulu",
+            "America/Indiana/Indianapolis", "America/Kentucky/Louisville", "America/North_Dakota/Center", "US/Eastern", "UTC", "Etc/UTC", "", null, undefined]) {
+            assert.equal(mayBeUsaClock(zone), true, String(zone));
+        }
+        for (const zone of ["Asia/Jakarta", "Europe/London", "America/Toronto", "America/Vancouver", "America/Mexico_City", "America/Sao_Paulo", "America/Bogota", "Australia/Sydney", "Pacific/Auckland",
+            "Atlantic/Reykjavik", "Etc/GMT-7"]) {
+            assert.equal(mayBeUsaClock(zone), false, zone);
+        }
+    });
+
+    it("once, and again only half an hour later", () => {
+        const now = 1_800_000_000_000;
+        for (const never of [null, undefined, "", "soon", String(now + 60_000)]) assert.equal(aiNoticeDue(never, now), true, String(never));
+        assert.equal(aiNoticeDue(String(now - AI_NOTICE_AGAIN_MS + 1), now), false);
+        assert.equal(aiNoticeDue(String(now - AI_NOTICE_AGAIN_MS), now), true);
+    });
+
+    it("the notice goes by itself, what a long talk is told stays", () => {
+        for (const words of Object.values(AI_LINE_WORDS)) {
+            assert.equal(isAiReminder(words.notice), false);
+            assert.equal(isAiReminder(`${words.long} ${words.notice} ${words.rest}`), true);
+        }
+        assert.equal(withoutLink(`${NOTICE} [animaldex.app](https://animaldex.app/legal/ai-and-safety)`), NOTICE);
+        assert.equal(withoutLink(NOTICE), NOTICE);
+        const chat = read("src/components/ask-animaldex/ask-conversation.tsx");
+        assert.ok(chat.includes("isAiReminder(message.aiLine)") && chat.includes("<AiNoticePassing text={withoutLink(message.aiLine)} due />"));
+        // It takes no room in any page: no file draws the words in the page itself, but for the "i" and the long talk.
+        for (const file of ["src/app/[locale]/talk/talk-chat.tsx", "src/app/[locale]/talk/[slug]/talk-landing.tsx", "src/components/ark/ark-gathering-sheet.tsx", "src/components/ark/ark-gathering-live-view.tsx",
+            "src/components/debates/debate-thread.tsx", "src/components/ask-animaldex/voice-call/voice-call-screen.tsx"]) {
+            assert.equal(/<AiNotice[ >]|>\{words\.aiNotice\}/.test(read(file)), false, file);
+        }
+    });
+});
+
 describe("where there is no first answer to stand above", () => {
-    it("a voice call has it under the name the whole time, in the page's language, and a long talk's reminder in its place", () => {
+    it("a voice call says it as it opens, in the page's language, and a long talk's reminder stands under the name", () => {
         assert.deepEqual([callCopy("en").aiNotice, callCopy("id").aiNotice], [NOTICE, AI_LINE_WORDS.Indonesian.notice]);
         const screen = read("src/components/ask-animaldex/voice-call/voice-call-screen.tsx");
-        assert.ok(screen.includes("{reminder ?? copy.aiNotice}") && screen.includes("state.finished?.done?.ai_line"));
+        assert.ok(screen.includes("<AiNoticePassing text={copy.aiNotice} />") && screen.includes("{reminder}</p>") && screen.includes("state.finished?.done?.ai_line"));
         // The Ark speaks more languages than the site: its calls use the words of its gatherings.
         for (const file of readdirSync("src/data/locales/ark")) {
             const {ark, arkGathering} = JSON.parse(read(`src/data/locales/ark/${file}`));
@@ -87,10 +129,10 @@ describe("where there is no first answer to stand above", () => {
         assert.ok(read("src/lib/wild-profile-interview.ts").includes(`"identity-interview-next", {session_id: sessionId, surface: "web"}`));
     });
 
-    it("a debate and the Wild Profile interview have it at their head", () => {
+    it("a debate and the Wild Profile interview say it as they open", () => {
         assert.deepEqual([aiNoticeFor("en"), aiNoticeFor("id"), aiNoticeFor(null)], [NOTICE, AI_LINE_WORDS.Indonesian.notice, NOTICE]);
         for (const file of ["src/components/debates/debate-thread.tsx", "src/app/[locale]/(authenticated)/app/train/wild-profile/interview/wild-profile-interview.tsx"]) {
-            assert.ok(read(file).includes("<AiNotice text={aiNoticeFor(locale)}"), file);
+            assert.ok(read(file).includes("<AiNoticePassing text={aiNoticeFor(locale)}"), file);
         }
         // The server says it in a debate too: it is not part of an animal's turn.
         assert.ok(read("src/components/debates/debate-thread.tsx").includes("director.received(event.index, splitAiLine(event.text).said);"));
