@@ -27,6 +27,7 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
+import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
 import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
@@ -62,6 +63,7 @@ export default function AskVoiceCallButton({
     asText = null,
     hear = null,
     voiceOffer = null,
+    chatLabels = null,
     arkFocus = false,
     cardWords = null
 }: {
@@ -109,6 +111,8 @@ export default function AskVoiceCallButton({
     hear?: CallHear | null;
     /** Today's voice used up on the call: what gives more of it (Pro); null where nothing is offered. */
     voiceOffer?: CallOffer | null;
+    /** The chat's own words, for a turn that failed. */
+    chatLabels?: AskDrawerLabels | null;
     /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
     arkFocus?: boolean;
 }) {
@@ -235,6 +239,7 @@ export default function AskVoiceCallButton({
                         status={status}
                         onTypeInstead={onTypeInstead}
                         voiceOffer={voiceOffer}
+                        chatLabels={chatLabels}
                         cardWords={cardWords}
                         onClose={() => setOpen(false)}
                     />,
