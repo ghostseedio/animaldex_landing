@@ -10,7 +10,9 @@ import {
     buildNextOptions,
     extractNextLine,
     NEXT_RULES,
+    NEXT_TYPES,
     nextOptionsLines,
+    offerOnCard,
     offersLetPass,
     seeTaste,
     shortMemoryMuted,
@@ -301,4 +303,14 @@ test("CHAT-TUNE: an order let pass is muted in the conversation like the other f
 test("CHAT-TUNE: the rule and the hidden line teach the order chip", () => {
     assert.ok(NEXT_RULES.join("\n").includes("a real order in next_options fits"));
     assert.ok(buildAskStreamingSystemPrompt({scope: "species", animalName: "African Lion", mode: "auto", next: true}).includes("NEXT: order | <the act id you picked>"));
+});
+
+test("what the reply's own card does is not offered again under it, and nothing else is held back", () => {
+    const card = (kind: string) => `Ready?\n\n\`\`\`animaldex-card\n{"kind":"${kind}","title":"T","body":"B","cta":"Open"}\n\`\`\``;
+    const held = (answer: string, ownTrial = false) => NEXT_TYPES.filter((type) => offerOnCard(type, {answer, ownTrial}));
+    assert.deepEqual(held(card("training")), ["training"]);
+    assert.deepEqual(held(card("trial")), ["trial"]);
+    assert.deepEqual(held("Wash them tonight.", true), ["trial"], "a Trial of their own, set in this reply");
+    assert.deepEqual(held(card("debate")), []);
+    assert.deepEqual(held("Want to try my Warmup?"), []);
 });

@@ -141,12 +141,15 @@ import {
     type TalkChat,
     talkLessonLines,
     type TalkPrompt,
+    talkTrialCardLines,
     type TalkWildAnimal,
     talkWildLines,
     tellLesson,
     withoutDrawings
 } from "@/lib/ask-animaldex/talk-chat";
 import {trialWord} from "@/lib/ask-animaldex/trial-words";
+import {fitSketches, sketchFittedSource} from "@/lib/ask-animaldex/sketch-lines";
+import {loadWarmupMisses, type WarmupMiss, warmupMissedLines} from "@/lib/ask-animaldex/warmup-missed";
 import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
 import {
     arkFirstness,
@@ -238,6 +241,7 @@ import {
     type ArkDangerOffer,
     extractNextLine,
     nextOptionsLines,
+    offerOnCard,
     ORDER_CHIP_VISUAL,
     type NextOffer,
     type NextOption,
@@ -1029,6 +1033,15 @@ export async function POST(request: Request) {
             saysTalkChat(body.supported_visuals)
         ? loadTalkChat(service, () => talkReader, {userId: viewer.userId, captureId: subject.captureId})
         : Promise.resolve(null);
+    // They tell their Warmup's result and missed something: which question, and what is right (`warmup-missed.ts`), for the animal alone.
+    // Read with the server's own key, beside the other reads, only for a line that reads like the page's result.
+    const warmupMissedPending: Promise<WarmupMiss[]> = service && personalise && !aboutTrial && !isGreeting && !isCall && !stepReportId
+        ? ownerSpeciesIdPending.then((ownerSpeciesId) =>
+            ownerSpeciesId && viewer.userId
+                ? loadWarmupMisses(service, {userId: viewer.userId, speciesProfileId: ownerSpeciesId, message: question ?? "", now: askedAt})
+                : []
+        ).catch(() => [])
+        : Promise.resolve([]);
     // Wild kinds it may send them to when none of theirs fits: only for something real they brought, with few animals of their own.
     const talkWildPending: Promise<TalkWildAnimal[]> = personalise && !isGreeting && !isCall
         ? Promise.all([talkPending, ownerPending, kindVerdict, speciesIdPending]).then(([talk, owner, read, speciesId]) =>
@@ -1092,6 +1105,7 @@ export async function POST(request: Request) {
     const loop = owner?.loop ?? null;
     const talk = await talkPending;
     const talkWild = loop && talk ? await talkWildPending : [];
+    const warmupMissed = loop ? await warmupMissedPending : [];
     // 3.2 Debates: whether the offer may be made in this reply, and on a call whether a yes may be handed over.
     const debate = owner?.debate ?? NO_DEBATE;
     // Another of their animals sent them here about something not yet taken up.
@@ -1242,7 +1256,8 @@ export async function POST(request: Request) {
     const orderTimingNotes: Record<string, unknown> = {
         ...(arkChat?.orderNotes ?? {}),
         ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {}),
-        ...(talk ? {talk: {story_untold: talk.lesson?.story === false, wild: talkWild.length}} : {})
+        ...(talk ? {talk: {story_untold: talk.lesson?.story === false, wild: talkWild.length}} : {}),
+        ...(warmupMissed.length > 0 ? {warmup_missed: warmupMissed.length} : {})
     };
     const orderTimingFields = Object.keys(orderTimingNotes).length > 0 ? {notes: orderTimingNotes} : {};
     const talkPrompt: TalkPrompt | null = talk ? {trialWord: trialWord(languageName), storyUntold: talk.lesson?.story === false} : null;
@@ -1360,7 +1375,7 @@ export async function POST(request: Request) {
                     secondOpinion,
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
-                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild)] : []), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
+                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
             }
             : {})
     };
@@ -1909,7 +1924,12 @@ export async function POST(request: Request) {
             intentChip: bondChipFor(got.intent)
         };
     };
-    const oneShot = async () => withBondIntent(await requestAskAnswerJSON({
+    const sketchColumns = askRichColumns(body.text_columns);
+    const oneShot = async () => {
+        const whole = withBondIntent(await oneShotAnswer());
+        return whole ? {...whole, answer: fitSketches(whole.answer, sketchColumns)} : whole;
+    };
+    const oneShotAnswer = async () => requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
         // The one-piece answer draws no chip: its prompt carries no next options.
         userPrompt: userPromptWith(false),
@@ -1920,7 +1940,7 @@ export async function POST(request: Request) {
         // one for verified Pro only (DECISIONS 618).
         model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), (rate?.deepPro ?? rate?.isPro) === true) : undefined,
         signal: request.signal
-    }));
+    });
     /** A one-piece answer, with the notice the stream would have led with. */
     // (SHOWCASE: its chart fences are filled with the real data first; data-chart.ts.)
     const shownWhole = (answer: string) => {
@@ -2063,9 +2083,10 @@ export async function POST(request: Request) {
     const streamingSystemBlocks = buildAskStreamingSystemBlocks(promptOptions);
     const modelSource = (provider: AskProviderName, signal: AbortSignal, prompt = userPrompt): AnswerDeltaSource | null => {
         const params = {systemPrompt: streamingSystemBlocks, userPrompt: prompt, history: historyTurns, effort, signal, route};
-        return call
-            ? call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")})
-            : askAnswerSource(provider, params);
+        if (call) return call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")});
+        // (A sketch's line too wide for a small phone is broken at its arrows: `sketch-lines.ts`.)
+        const answering = askAnswerSource(provider, params);
+        return answering ? sketchFittedSource(answering, sketchColumns) : null;
     };
     const sourceFor = (provider: AskProviderName, signal: AbortSignal = request.signal): AnswerDeltaSource | null => {
         const source = modelSource(provider, signal);
@@ -2202,7 +2223,9 @@ export async function POST(request: Request) {
                 await speaker?.finish();
                 // The new Talk: this reply brought the animal's story to its end, and all of it went out (on a call: was spoken).
                 const lessonDone = reply.lines.lessonTold && again === null && !closed && !request.signal.aborted ? await tellStory(answer).catch(() => ({})) : {};
-                const next = answer.trim() && again === null ? reply.next : null;
+                const offered = answer.trim() && again === null ? reply.next : null;
+                // (One button for one thing: what the reply's own card already does is not offered a second time under it.)
+                const next = offered && offerOnCard(offered.type, {answer, ownTrial: reply.lines.trial !== null}) ? null : offered;
                 const intentChip = answer.trim() && again === null ? bondChipFor(reply.intent) : null;
                 send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).

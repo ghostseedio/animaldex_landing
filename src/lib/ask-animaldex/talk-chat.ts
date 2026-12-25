@@ -122,12 +122,20 @@ const TALK_QUIZ_RULE = [
   "  then the training card, whatever companion.warmup.may_offer says.",
 ];
 
+/// In the chat, where a card stands under the words.
+const TALK_CARD_RULES = [
+  "- With the trial card, your words lead up to the Trials that stand on it (trial_cards): one or two short sentences, as",
+  "  yourself, about what those ask of them. They pick one there. So your words set them nothing to do: no other task, no",
+  "  'For example,' and no idea of your own.",
+  "- What a card in this reply already offers is offered nowhere else in it: no follow-up and no NEXT line for the same.",
+];
+
 /** companionLoopRules with the new Talk's referral, names and lesson. `call`: the Warmup there has a rule of its own. */
 export function talkLoopRules(rules: readonly string[], talk: TalkPrompt, options: { call?: boolean } = {}): string[] {
   return [
     ...trialNamed(replaceBullet(rules, TALK_REFERRAL_START, TALK_REFERRAL_RULES), talk),
     ...TALK_LESSON_RULES,
-    ...(options.call ? [] : TALK_QUIZ_RULE),
+    ...(options.call ? [] : [...TALK_QUIZ_RULE, ...TALK_CARD_RULES]),
   ];
 }
 
@@ -196,6 +204,8 @@ export const talkLastCheck = (call: boolean): string[] =>
     : [
       "Last of all: did they ask who else to talk to, or whether another animal is better at this? Then your whole reply is two",
       "or three short sentences about that animal and why its way fits, and nothing of the five tiny paragraphs.",
+      "And is the trial card in your reply? Then the words above it are only about the Trials in trial_cards, and name no other",
+      "thing to do.",
     ];
 
 export const TALK_CALL_REPLY_LINE =
@@ -219,6 +229,14 @@ export function talkLessonLines(lesson: TalkLessonFacts | null): string[] {
       warmup_passed: lesson.warmup,
       trial_days: lesson.trials,
     })
+  }`];
+}
+
+/** The Trials that stand on the trial card (the app shows all of them, whichever the card names), so its words can lead up to those. */
+export function talkTrialCardLines(trials: ReadonlyArray<{ title: string; objective: string; instructions: string }>): string[] {
+  if (trials.length === 0) return [];
+  return [`trial_cards — the Trials of yours they see, each with its own button, when you send the trial card: ${
+    JSON.stringify(trials.map(({ title, objective, instructions }) => ({ title, asks: objective || instructions })))
   }`];
 }
 
