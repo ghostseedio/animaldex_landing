@@ -5,6 +5,9 @@
 
 import type {ProfileCaptureGridSort} from "@/lib/profile-editor";
 
+/** A phone's first screen of the grid (three rows): asked for at once; the rest when they come near. */
+export const PROFILE_FIRST_PICTURES = 9;
+
 export type ProfileGridCapture = {
     id: string;
     animalName: string;

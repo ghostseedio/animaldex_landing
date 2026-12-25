@@ -100,7 +100,8 @@ const HOUR = 3_600_000;
 const host = globalThis as Record<string, any>;
 /** As after a restart: nothing remembered. */
 const forget = () => {
-    for (const name of ["__animalDexSignedUrlCache", "__animalDexBrandedPhotoCache"]) host[name]?.clear();
+    host.__animalDexSignedUrlCache?.clear();
+    for (const shelf of Object.values(host.__animalDexBrandedPhotoShelves ?? {}) as Array<{cache: Map<string, unknown>}>) shelf.cache.clear();
 };
 
 beforeEach(async () => {

@@ -71,6 +71,11 @@ async function viewerIsInvited(request: NextRequest, bucket: string, path: strin
     }
 }
 
+/** What a stranger is told about this file: the same remembered answer their request for it is given. */
+export async function strangerMayOpenCaptureFile(bucket: string, path: string): Promise<boolean> {
+    return isServableCaptureMediaReference(bucket, path) && captureFileIsPublic(bucket, path);
+}
+
 export async function captureFileAccess(request: NextRequest, bucket: string, path: string): Promise<CaptureFileAccess> {
     if (!isServableCaptureMediaReference(bucket, path)) return null;
     return decideCaptureFileAccess({
@@ -81,6 +86,21 @@ export async function captureFileAccess(request: NextRequest, bucket: string, pa
     });
 }
 
+/** Names a page has just read from the public feed together with its cards, so their photos need not ask again. */
+const CREDIT_KEEP_MS = 10 * 60_000;
+const MAX_CREDITS = 5_000;
+const creditHost = globalThis as typeof globalThis & {__animalDexCaptureCredits?: Map<string, {name: string | null; until: number}>};
+const knownCredits = creditHost.__animalDexCaptureCredits ?? (creditHost.__animalDexCaptureCredits = new Map());
+
+/** `name`: the feed's own `profile_username` on the row of the card this file belongs to. Says nothing about who may see it. */
+export function rememberCaptureFileCredit(bucket: string, path: string, name: string | null) {
+    const key = `${bucket}/${path}`;
+    knownCredits.delete(key);
+    knownCredits.set(key, {name: name?.trim() || null, until: Date.now() + CREDIT_KEEP_MS});
+    const oldest = knownCredits.keys().next().value as string | undefined;
+    if (knownCredits.size > MAX_CREDITS && oldest !== undefined) knownCredits.delete(oldest);
+}
+
 /**
  * The name on a photo's credit: of the public card the file belongs to. Null when it has none.
  *
@@ -89,6 +109,8 @@ export async function captureFileAccess(request: NextRequest, bucket: string, pa
  */
 export async function captureFileCredit(bucket: string, path: string): Promise<string | null> {
     if (!isServableCaptureMediaReference(bucket, path)) return null;
+    const known = knownCredits.get(`${bucket}/${path}`);
+    if (known && known.until > Date.now()) return known.name;
     const file = await askRow<{capture_id?: string | null}>("capture_images", getSupabaseServerReadKey(), {
         select: "capture_id",
         or: `(${captureFileRowFilter(bucket, path)})`

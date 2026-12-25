@@ -10,7 +10,7 @@ import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profi
 import {formatDisplayMoney} from "@/lib/account-settings";
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
-import {buildProfileGridItems, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, PROFILE_FIRST_PICTURES, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {DebateRow} from "@/components/debates/debate-views";
@@ -513,7 +513,7 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
  * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
  */
-export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; words: PageProfileWords}) {
+export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, first = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; first?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
     // Someone else's grid (owner, 2026-12-11): the Ark glyph alone (no "Alive" word; the full line is its label), from
     // the public aboard read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts
@@ -531,6 +531,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 alt={capture.animalName}
                 fill
                 unoptimized
+                priority={first}
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
@@ -1299,8 +1300,8 @@ export default function ProfileContent({
                         </div>
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
-                            {gridItems.slice(0, historyLimit).map((item) => (
-                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} />
+                            {gridItems.slice(0, historyLimit).map((item, index) => (
+                                <ProfileGridCell key={item.id} item={item} first={index < PROFILE_FIRST_PICTURES} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} />
                             ))}
                         </div>
                     )}

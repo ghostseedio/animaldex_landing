@@ -4,6 +4,7 @@ import {readArkScore, readArkWorldWeekChange, type ArkScoreRead} from "@/lib/ark
 import {getUnifiedSpeciesEntries} from "@/data/database-species-pages";
 import {speciesEntries as staticSpeciesEntries} from "@/data/species";
 import {resolveCollectionArchetype} from "@/lib/collection-archetype";
+import {fetchSmallPictures, smallPictureRoute} from "@/data/profile-grid-pictures";
 import {getCaptureImageRoute} from "@/lib/capture-storage-image";
 import {countCaptureSettingLabels, getCaptureContextLabel} from "@/lib/capture-setting-label";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
@@ -34,6 +35,7 @@ type ProfileRow = {
 
 type PublicCaptureRow = {
     capture_id: string;
+    profile_username?: string | null;
     capture_grade?: number | null;
     capture_stars?: number | null;
     star_score?: number | string | null;
@@ -753,6 +755,7 @@ export async function getPublicProfileCard(rawHandle: string): Promise<PublicPro
 
     const captureSelect = [
         "capture_id",
+        "profile_username",
         "animal_name",
         "normalized_identity_key",
         "species_profile_id",
@@ -868,7 +871,15 @@ export async function getPublicProfileCard(rawHandle: string): Promise<PublicPro
 
     const topCaptures = topRows.map(mapCaptureRow);
     const recentCaptures = recentRows.map(mapCaptureRow);
-    const pets = await fetchProfilePets(profile.id, captureSelect, mapCaptureRow);
+    // One question for all the grid's small pictures, beside the pets', instead of several per picture later.
+    const [pets, smallPictures] = await Promise.all([
+        fetchProfilePets(profile.id, captureSelect, mapCaptureRow),
+        fetchSmallPictures([...recentRows, ...topRows])
+    ]);
+    for (const capture of [...recentCaptures, ...topCaptures]) {
+        const small = smallPictures.get(capture.id);
+        if (small) capture.imageSrc = smallPictureRoute(capture.id, small);
+    }
     const allCaptures = recentCaptures.length > 0 ? recentCaptures : topCaptures;
 
     // Insight leaders are ranked across the whole collection, so the winners
