@@ -609,6 +609,28 @@ export class NullGeo extends Geo {
     override tri() {}
 }
 
+/**
+ * TOWN-FILM: a Geo that draws nothing and works nothing out, for a chunk outside a replay's piece of the town (`piece.ts`).
+ * (`as` still runs what it is given, and `smoothLump` still takes its share of the caller's random numbers, so what the
+ * builders draw after it is what they always draw.)
+ */
+export class VoidGeo extends NullGeo {
+    override quad() {}
+    override box() {}
+    override gable() {}
+    override hip() {}
+    override pyramid() {}
+    override cylinder() {}
+    override blob() {}
+    override rock() {}
+    override triShaded() {}
+    override triTagged() {}
+    override bush() {}
+    override ribbon() {}
+    override drape() {}
+    override addGeometry() {}
+}
+
 const spheres = new Map<number, {points: V3[]; faces: Array<[number, number, number]>}>();
 
 /** A unit icosphere (`detail` subdivisions), cached. */

@@ -21,7 +21,7 @@ import {corners, hashText, inBox, inPoly, local, rng, type Box} from "@/ark-scen
 import {raisedPool} from "@/ark-scene/islands/town/raised-pool";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
-import {townHouseholds, zooLayout, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
+import {layoutInPiece, townHouseholds, zooLayout, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {townAllotmentBeds} from "@/ark-scene/islands/town/allotments";
@@ -159,7 +159,7 @@ export function townWaterholes(open: readonly string[], plan: TownPlan = townPla
     const hit = plan === townPlan() ? waterMemo.get(key) : undefined;
     if (hit) return hit;
     const out: TownWaterhole[] = [];
-    for (const e of zooLayout(open, plan).enclosures) {
+    for (const e of layoutInPiece(zooLayout(open, plan)).enclosures) {
         if (e.shared) continue;
         const form = ZOO_TYPES[e.type].form;
         if (form !== "paddock" && form !== "aviary") continue;
@@ -182,7 +182,7 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
     const out: TownSolid[] = [];
     const v3 = arkWorld() === "v3";
     let hallDone = false;
-    for (const e of zooLayout(open, plan).enclosures) {
+    for (const e of layoutInPiece(zooLayout(open, plan)).enclosures) {
         if (e.shared) continue;
         const s = e.slot.at;
         const form = ZOO_TYPES[e.type].form;

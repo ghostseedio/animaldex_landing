@@ -21,7 +21,7 @@ export type OrderReplayAnswer = {
     /** `ready`: the file; `none` (none_reason) or `expired`: no replay (the card shows the account and the beats only). */
     replay: {status: "ready"; body: string; sha256: string; bytes: number; t0: string; t1: string; format: number} | {status: "none"; none_reason?: string | null} | {status: "expired"} | null;
     /** The world the replay happened in: the wild island's layout then (`arkWildIslandFor`), the voyage's start (the island's clock). */
-    world: {wild: "v1" | "v2" | "v3"; started_at: string | null; voyage: {slug: string; name: string}};
+    world: {wild: "v1" | "v2" | "v3"; started_at: string | null; voyage: {slug: string; name: string}; /** (A town replay) the zoo's open plots by name; missing: the page opens its own (`film-plan.ts` townFilmZoo). */ zoo?: string[]};
     roster: ReplayRosterRow[];
     labels?: Record<string, ReplayLabel>;
     events?: ReplayEventIn[];
@@ -37,6 +37,7 @@ export type OrderReplayRefusal = {ok: false; code: "off" | "not_here" | "not_you
 const ZONE = /^[a-z_]{2,24}$/;
 const UUIDISH = /^[0-9a-f-]{36}$/i;
 const SLUG = /^[a-z0-9-]{1,80}$/;
+const PLOT = /^[a-z0-9_-]{2,40}$/;
 
 /** The answer, checked (null: not one). Unknown fields are dropped. */
 export function readOrderReplayAnswer(v: unknown): OrderReplayAnswer | OrderReplayRefusal | null {
@@ -57,7 +58,8 @@ export function readOrderReplayAnswer(v: unknown): OrderReplayAnswer | OrderRepl
     else if (r?.status === "expired") replay = {status: "expired"};
     const w = (a.world && typeof a.world === "object" ? a.world : {}) as Record<string, unknown>;
     const voyage = (w.voyage && typeof w.voyage === "object" ? w.voyage : {}) as Record<string, unknown>;
-    const world = {wild: (w.wild === "v1" || w.wild === "v3" ? w.wild : "v2") as "v1" | "v2" | "v3", started_at: typeof w.started_at === "string" ? w.started_at : null, voyage: {slug: typeof voyage.slug === "string" ? voyage.slug : "ark", name: typeof voyage.name === "string" ? voyage.name : "The Ark"}};
+    const zoo = (Array.isArray(w.zoo) ? w.zoo.slice(0, 200) : []).filter((id): id is string => typeof id === "string" && PLOT.test(id));
+    const world = {wild: (w.wild === "v1" || w.wild === "v3" ? w.wild : "v2") as "v1" | "v2" | "v3", started_at: typeof w.started_at === "string" ? w.started_at : null, voyage: {slug: typeof voyage.slug === "string" ? voyage.slug : "ark", name: typeof voyage.name === "string" ? voyage.name : "The Ark"}, ...(zoo.length ? {zoo} : {})};
     const roster: ReplayRosterRow[] = [];
     for (const row of Array.isArray(a.roster) ? a.roster.slice(0, 16) : []) {
         if (!row || typeof row !== "object") continue;

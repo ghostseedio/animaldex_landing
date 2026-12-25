@@ -609,8 +609,8 @@ export class ArkLighting {
         return {x: -this.direction.x / len, z: -this.direction.z / len, perHeight: Math.min(len / up, 6)};
     }
 
-    fitShadow(target: Vector3, viewDistance: number) {
-        const half = MathUtils.clamp(viewDistance * 0.85, 14, 170);
+    fitShadow(target: Vector3, viewDistance: number, least = 14) {
+        const half = MathUtils.clamp(viewDistance * 0.85, least, 170);
         const camera = this.sun.shadow.camera;
         // Whole texels, so the edges don't crawl as the view moves.
         const texel = (half * 2) / Math.max(this.sun.shadow.mapSize.x, 1);
@@ -621,7 +621,8 @@ export class ArkLighting {
         // (The owner, 2026-12-01: a garden fence striped and flickering, its own shadow on it: the offset that keeps a
         // surface out of its own shadow was 4 cm at every view while a texel of the map is up to 17 cm wide. It scales with
         // the texel now (a texel and a bit), never under the 4 cm it was close in.)
-        this.sun.shadow.normalBias = Math.max(0.04, texel * 1.2);
+        // (A tighter box than the page's own, `least`: by its texel alone.)
+        this.sun.shadow.normalBias = Math.max(least < 14 ? 0.004 : 0.04, texel * 1.2);
         if (this.soft) this.sun.shadow.radius = sunSpread(camera.far - camera.near, this.sun.shadow.mapSize.x, half * 2);
         // SHADOWS lane: the same map for the water (`ARK_SUN_SHADOW`); none until the renderer has drawn one.
         const map = this.sun.castShadow ? this.sun.shadow.map?.texture ?? null : null;
