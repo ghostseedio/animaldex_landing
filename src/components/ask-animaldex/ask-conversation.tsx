@@ -2055,7 +2055,8 @@ function AskConversation({
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
         sentCount: messages.filter((message) => message.role === "user").length,
-        held: talk.phase !== "off"
+        held: talk.phase !== "off",
+        given: talk.today
     });
     historyCalmRef.current = talk.phase === "on";
     const talkReadAtRef = useRef<number | null>(null);

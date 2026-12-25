@@ -21,6 +21,8 @@ export type TalkKindsState = {
     readAt: number | null;
     /** The status to draw, and where in time each stands. */
     statuses: readonly TalkStatusAt[];
+    /** What the server answered when it was not `talk`: today's ideas are drawn from it, without a second request. */
+    today?: unknown;
 };
 
 const NO_STATUSES: readonly TalkStatusAt[] = [];
@@ -37,7 +39,7 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
     openedAt: number;
 }): TalkKindsState {
     const switchedOn = useAppFeatureFlag("talk_two_kinds", false, enabled && Boolean(captureId));
-    const [state, setState] = useState<{captureId: string; readAt: number; read: TalkRead | null; statuses: readonly TalkStatusAt[]} | null>(null);
+    const [state, setState] = useState<{captureId: string; readAt: number; read: TalkRead | null; statuses: readonly TalkStatusAt[]; today?: unknown} | null>(null);
     const known = state && state.captureId === captureId ? state : null;
     // An answer without `talk` is today's chat until it is opened again.
     const active = enabled && switchedOn && Boolean(captureId) && !(known && !known.read);
@@ -60,13 +62,15 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
             .then((payload) => {
                 window.clearTimeout(timer);
                 if (cancelled) return;
-                // No answer keeps what was there (its age too, so the next answer asks again); an answer without `talk` does not.
+                const read = decodeTalkRead(payload);
+                // No answer, or `ok: false`, keeps what was there (its age too, so the next answer asks again); an answer without `talk`
+                // does not.
+                const refused = !read && (payload as {ok?: unknown} | null | undefined)?.ok !== true;
                 setState((current) => {
                     const before = current?.captureId === captureId ? current : null;
-                    if (payload === undefined && before?.read) return before;
-                    const read = decodeTalkRead(payload);
+                    if (refused && before?.read) return before;
                     const statuses = before?.statuses ?? NO_STATUSES;
-                    return {captureId, readAt: Date.now(), read, statuses: read ? talkStatusesAfter(statuses, read, statuses.length > 0 ? Date.now() : openedAtRef.current) : NO_STATUSES};
+                    return {captureId, readAt: Date.now(), read, statuses: read ? talkStatusesAfter(statuses, read, statuses.length > 0 ? Date.now() : openedAtRef.current) : NO_STATUSES, ...(read ? {} : {today: payload})};
                 });
             });
         return () => {
@@ -76,7 +80,7 @@ export function useTalkKinds({captureId, speciesProfileId, enabled, turn, opened
         };
     }, [active, captureId, speciesProfileId, turn]);
 
-    if (!active) return OFF;
+    if (!active) return enabled && switchedOn && known?.today !== undefined ? {...OFF, today: known.today} : OFF;
     if (!known) return {phase: "asking", read: null, readAt: null, statuses: NO_STATUSES};
     return {phase: "on", read: known.read, readAt: known.readAt, statuses: known.statuses};
 }

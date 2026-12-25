@@ -5,6 +5,7 @@ import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {crisisReplyText} from "@/lib/ask-animaldex/crisis-helplines";
+import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
 import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
@@ -60,7 +61,10 @@ test("the switch off or unknown: nothing new is asked or drawn", () => {
     const hook = readFileSync("src/components/ask-animaldex/use-talk-kinds.ts", "utf8");
     assert.match(hook, /useAppFeatureFlag\("talk_two_kinds", false, enabled && Boolean\(captureId\)\)/);
     assert.match(hook, /if \(!active \|\| !captureId\) return undefined;/);
-    assert.match(hook, /if \(!active\) return OFF;/);
+    assert.match(hook, /if \(!active\) return enabled && switchedOn && known\?\.today !== undefined \? \{\.\.\.OFF, today: known\.today\} : OFF;/);
+    // Somebody who is not let in: that one answer is today's chat, not asked for again.
+    assert.match(conversation, /given: talk\.today/);
+    assert.match(readFileSync("src/components/ask-animaldex/use-order-hints.ts", "utf8"), /given !== undefined \? Promise\.resolve\(given\) : fetch\(/);
     // Today's row only stands back while the two kinds are there or being asked for.
     assert.match(conversation, /held: talk\.phase !== "off"/);
     assert.match(conversation, /const talkMode = talk\.phase !== "on" \? "none"/);
@@ -268,4 +272,28 @@ test("an open chat asks for new messages briskly for half a minute after one was
     // Off: every four seconds, as before.
     assert.match(conversation, /if \(historyCalmRef\.current && !historyReadDue\(/);
     assert.match(conversation, /historyCalmRef\.current = talk\.phase === "on";/);
+});
+
+test("the server's other answers: asleep, dead, at home, mastered, no lesson, an order to a place", async () => {
+    const asleep = {...ANSWER, ark: {state: "weak", text: "Asleep until 17:31"}, ideas: []};
+    assert.equal(plainText(await drawStatus(asleep)), "Its lesson 1 of 5 Weak on the Ark Asleep until 17:31");
+    assert.equal(await render(talkRow(decodeTalkRead(asleep)?.ideas ?? [], null)), "", "no ideas, no empty row");
+    const dead = {...ANSWER, ark: {state: "gone", text: "Caught by a lion"}, ideas: []};
+    assert.equal(plainText(await drawStatus(dead)), "Its lesson 1 of 5");
+    assert.deepEqual(decodeTalkRead(dead)?.ideas, []);
+    const home = {...ANSWER, ark: {state: "safe", text: "Safe at home"}, ideas: [{id: "ark.how", kind: "ark", text: "How are you doing on the Ark?"}]};
+    assert.match(plainText(await drawStatus(home)), /Safe Safe at home$/);
+    assert.deepEqual(decodeTalkRead(home)?.ideas.map((idea) => idea.act ?? null), [null]);
+    const mastered = {...ANSWER, lesson: {...ANSWER.lesson, done: 5, mastered: true, next: null, parts: ANSWER.lesson.parts.map((part) => ({...part, done: true}))}, ark: {state: "own", text: ""}};
+    const html = await drawStatus(mastered);
+    assert.equal(plainText(html), "Its lesson Mastered On its own on the Ark");
+    assert.equal(html.match(/data-done="1"/g)?.length, 5);
+    // No lesson: no line and no dots, only the Ark.
+    const none = await drawStatus({...ANSWER, lesson: null, stay_on_ark: true});
+    assert.equal(plainText(none), "Weak on the Ark New here. Easy for a hawk to catch.");
+    assert.doesNotMatch(none, /data-done/);
+    // The place goes along as it came, and our own chat route reads it.
+    const place = decodeTalkRead({...ANSWER, ideas: [{id: "go.shade", kind: "ark", text: "Go to the shade", act: "go_to:shade"}]})?.ideas[0];
+    assert.equal(place?.act, "go_to:shade");
+    assert.equal(orderActFromRequest(place?.act), "go_to:shade");
 });

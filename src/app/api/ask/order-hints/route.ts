@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         const upstream = await fetch(`${url}/functions/v1/ark-order-hints`, {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
-            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null, ...(talk ? {talk: true} : {})}),
+            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null, ...(talk ? {talk: true, platform: "web"} : {})}),
             cache: "no-store",
             signal: request.signal
         });

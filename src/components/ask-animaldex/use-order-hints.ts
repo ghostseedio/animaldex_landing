@@ -13,7 +13,7 @@ import {trackEvent} from "@/lib/analytics";
 
 export type OrderHintsState = {read: ArkOrderHintsRead; /** Messages the person sent since the ideas arrived. */ sent: number};
 
-export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, held = false}: {
+export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, held = false, given}: {
     captureId: string | null;
     speciesProfileId: string | null;
     /** The chat is the person's own, plain, alive animal's (no visit, Trial or call). */
@@ -22,6 +22,8 @@ export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, 
     sentCount: number;
     /** The two kinds of Talk are in their place (`use-talk-kinds.ts`), or being asked for: nothing is asked or drawn here. */
     held?: boolean;
+    /** The server's answer, when the chat has it already: nothing is asked again. */
+    given?: unknown;
 }): OrderHintsState | null {
     const cardsOn = useAppFeatureFlag("ark_cards", false, enabled && Boolean(captureId));
     const [state, setState] = useState<{captureId: string; read: ArkOrderHintsRead; baseline: number} | null>(null);
@@ -31,12 +33,12 @@ export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, 
     useEffect(() => {
         if (!enabled || held || !cardsOn || !captureId) return undefined;
         let cancelled = false;
-        void fetch("/api/ask/order-hints", {
+        const answer = given !== undefined ? Promise.resolve(given) : fetch("/api/ask/order-hints", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({capture_id: captureId, species_profile_id: speciesProfileId})
-        })
-            .then((response) => (response.ok ? response.json() as Promise<unknown> : null))
+        }).then((response) => (response.ok ? response.json() as Promise<unknown> : null));
+        void answer
             .then((payload) => {
                 const read = decodeOrderHints(payload);
                 if (cancelled || !read) return;
@@ -47,7 +49,7 @@ export function useOrderHints({captureId, speciesProfileId, enabled, sentCount, 
         return () => {
             cancelled = true;
         };
-    }, [enabled, held, cardsOn, captureId, speciesProfileId]);
+    }, [enabled, held, given, cardsOn, captureId, speciesProfileId]);
 
     if (!enabled || held || !state || state.captureId !== captureId) return null;
     return {read: state.read, sent: Math.max(sentCount - state.baseline, 0)};
