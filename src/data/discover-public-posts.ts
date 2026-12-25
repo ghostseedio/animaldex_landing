@@ -3,13 +3,12 @@ import "server-only";
 import {getCaptureCardCatalogEnrichment} from "@/data/database-species-pages";
 import {getCatalogLandingPageIndex} from "@/data/catalog-landing-pages";
 import {parseDiscoverPostId, type ParsedDiscoverPostId} from "@/lib/discover-post";
-import {createSupabasePublicClient} from "@/lib/supabase/server";
 import {readSupabaseRows, retryRead} from "@/lib/supabase-http";
 import type {DiscoverAnimalTrialItem, DiscoverCaptureItem, DiscoverTimelineItem} from "@/data/discover-types";
 import {
-    compatibilityFeedSelect,
-    discoverChallengeSelect,
-    discoverTradeSelect,
+    olderCaptureColumns,
+    battleColumns,
+    tradeColumns,
     hasVideoMedia,
     mapAlignmentRow,
     mapAnimalTrialRow,
@@ -19,7 +18,7 @@ import {
     mapTradeRow,
     type QueryRow,
     readString,
-    richFeedSelect,
+    captureColumns,
     type SpeciesHrefResolver
 } from "@/data/discover-cards";
 
@@ -34,6 +33,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 /** What Postgres says when it is asked for a column that it does not have. */
 const UNKNOWN_COLUMN = "42703";
 
+/**
+ * Rows as any visitor would get them, asked for again after a hiccup. Without a time of its own (`{}`): a page keeps the
+ * answer as long as itself, and the pages behind sign-in, which show the same posts, never get it from there.
+ */
+const ask = (view: string, query: Record<string, string>) => retryRead(() => readSupabaseRows<QueryRow>(view, new URLSearchParams(query), {}));
+
 type PostSource = {
     view: string;
     idColumn: string;
@@ -45,12 +50,12 @@ type PostSource = {
 
 /** Where a post of each kind is read, and the card that its row becomes. */
 const POST_SOURCES: Record<ParsedDiscoverPostId["kind"], PostSource> = {
-    "capture": {view: "discover_feed_v1", idColumn: "capture_id", columns: richFeedSelect, olderColumns: compatibilityFeedSelect, card: captureCard},
+    "capture": {view: "discover_feed_v1", idColumn: "capture_id", columns: captureColumns, olderColumns: olderCaptureColumns, card: captureCard},
     "alignment": {view: "discover_alignment_timeline_v1", idColumn: "proof_id", columns: "*", card: mapAlignmentRow},
     "fusion": {view: "discover_principle_fusion_timeline_v1", idColumn: "fusion_id", columns: "*", card: mapFusionRow},
     // (3.2's Debates replaced the battles. The link of an old one still opens it.)
-    "challenge": {view: "discover_challenge_history_v2", idColumn: "id", columns: discoverChallengeSelect, card: mapChallengeRow},
-    "trade": {view: "discover_trade_history_v1", idColumn: "id", columns: discoverTradeSelect, card: mapTradeRow},
+    "challenge": {view: "discover_challenge_history_v2", idColumn: "id", columns: battleColumns, card: mapChallengeRow},
+    "trade": {view: "discover_trade_history_v1", idColumn: "id", columns: tradeColumns, card: mapTradeRow},
     "animal-trial": {view: "discover_animal_trial_timeline_v1", idColumn: "post_id", columns: "*", card: async (row) => mapAnimalTrialRow(row, await buildSpeciesHrefResolver())}
 };
 
@@ -63,16 +68,13 @@ async function captureCard(row: QueryRow): Promise<DiscoverCaptureItem> {
 /**
  * One post, or null when the database has none by that id. Only the database can say so: a read that failed throws, and
  * Next then leaves up the page that it has, where a "not found" would take its place for a day.
- *
- * Asked as any visitor would, without a time of its own (`{}`): a page keeps the answer as long as itself, and the pages
- * behind sign-in, which show the same posts, never get it from there.
  */
 async function readPost(kind: ParsedDiscoverPostId["kind"], id: string): Promise<DiscoverTimelineItem | null> {
     if (!UUID_PATTERN.test(id)) return null;
     const {view, idColumn, columns, olderColumns, card} = POST_SOURCES[kind];
-    const ask = (select: string) => retryRead(() => readSupabaseRows<QueryRow>(view, new URLSearchParams({select, [idColumn]: `eq.${id}`, limit: "1"}), {}));
-    let read = await ask(columns);
-    if (!read.ok && read.code === UNKNOWN_COLUMN && olderColumns) read = await ask(olderColumns);
+    const one = {[idColumn]: `eq.${id}`, limit: "1"};
+    let read = await ask(view, {select: columns, ...one});
+    if (!read.ok && read.code === UNKNOWN_COLUMN && olderColumns) read = await ask(view, {select: olderColumns, ...one});
     if (!read.ok) throw new Error(`The post ${kind}-${id} could not be read.`);
     return read.value.length ? card(read.value[0]) : null;
 }
@@ -81,9 +83,8 @@ export async function getDiscoverCaptureById(captureId: string): Promise<Discove
     return await readPost("capture", captureId.trim()) as DiscoverCaptureItem | null;
 }
 
-const DISCOVER_POST_TTL_MS = 15_000;
-
-const discoverPostByIdCache = new Map<string, {expiresAt: number; value: Promise<DiscoverTimelineItem | null>}>();
+const POST_KEPT_MS = 15_000;
+const keptPosts = new Map<string, {expiresAt: number; value: Promise<DiscoverTimelineItem | null>}>();
 
 /** The post at a shared address. A page and its metadata ask within one render: they share one read. */
 export async function getDiscoverPostById(rawPostId: string): Promise<DiscoverTimelineItem | null> {
@@ -91,18 +92,18 @@ export async function getDiscoverPostById(rawPostId: string): Promise<DiscoverTi
     if (!parsed) return null;
 
     const now = Date.now();
-    const existing = discoverPostByIdCache.get(parsed.postId);
+    const existing = keptPosts.get(parsed.postId);
     if (existing && existing.expiresAt > now) return existing.value;
 
     const value = readPost(parsed.kind, parsed.entityId);
-    discoverPostByIdCache.set(parsed.postId, {expiresAt: now + DISCOVER_POST_TTL_MS, value});
+    keptPosts.set(parsed.postId, {expiresAt: now + POST_KEPT_MS, value});
     // (What failed is asked for again by the next visitor. By then somebody else's read may stand here: that one stays.)
     value.catch(() => {
-        if (discoverPostByIdCache.get(parsed.postId)?.value === value) discoverPostByIdCache.delete(parsed.postId);
+        if (keptPosts.get(parsed.postId)?.value === value) keptPosts.delete(parsed.postId);
     });
-    if (discoverPostByIdCache.size > 64) {
-        discoverPostByIdCache.forEach((entry, key) => {
-            if (entry.expiresAt <= now) discoverPostByIdCache.delete(key);
+    if (keptPosts.size > 64) {
+        keptPosts.forEach((entry, key) => {
+            if (entry.expiresAt <= now) keptPosts.delete(key);
         });
     }
     return value;
@@ -120,8 +121,6 @@ async function buildSpeciesHrefResolver(): Promise<SpeciesHrefResolver> {
 /** For a list, which nobody keeps: without the catalogue each Trial leads to the directory. */
 export const speciesHrefOrDirectory = () => buildSpeciesHrefResolver().catch((): SpeciesHrefResolver => () => "/animals");
 
-const ANIMAL_TRIAL_POST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Other public Trial posts for the same index, newest first. The card pins the
  * post already on screen and pages through the rest, as the phone does.
@@ -133,31 +132,22 @@ export async function getDiscoverAnimalTrialCohort(
     /** One Trial's attempts only (`LOW`/`MID`/`HIGH`). The written route is its own frequency and never mixes in. */
     frequency: string | null = null
 ): Promise<DiscoverAnimalTrialItem[]> {
-    const ids = Array.from(new Set(speciesProfileIds.map((id) => id.trim().toLowerCase()).filter((id) => ANIMAL_TRIAL_POST_ID_PATTERN.test(id))));
+    const ids = Array.from(new Set(speciesProfileIds.map((id) => id.trim().toLowerCase()).filter((id) => UUID_PATTERN.test(id))));
     if (!ids.length) return [];
 
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return [];
-
-    const pageSize = Math.max(1, Math.min(40, Math.floor(limit)));
-    const start = Math.max(0, Math.floor(offset));
-    let query = supabase
-        .from("discover_animal_trial_timeline_v1")
-        .select("*")
-        .in("species_profile_id", ids);
-    const normalizedFrequency = frequency?.trim().toUpperCase();
-    if (normalizedFrequency && /^[A-Z]{3,12}$/.test(normalizedFrequency)) {
-        query = query.eq("frequency", normalizedFrequency);
-    }
-    const [{data, error}, speciesHref] = await Promise.all([
-        query
-            .order("completed_at", {ascending: false})
-            .order("post_id", {ascending: false})
-            .range(start, start + pageSize - 1),
+    const kind = frequency?.trim().toUpperCase();
+    const [read, speciesHref] = await Promise.all([
+        ask("discover_animal_trial_timeline_v1", {
+            select: "*",
+            species_profile_id: `in.(${ids.join(",")})`,
+            ...(kind && /^[A-Z]{3,12}$/.test(kind) ? {frequency: `eq.${kind}`} : {}),
+            order: "completed_at.desc,post_id.desc",
+            offset: String(Math.max(0, Math.floor(offset))),
+            limit: String(Math.max(1, Math.min(40, Math.floor(limit))))
+        }),
         speciesHrefOrDirectory()
     ]);
-    if (error || !data?.length) return [];
-    return (data as unknown as QueryRow[]).map((row) => mapAnimalTrialRow(row, speciesHref));
+    return read.ok ? read.value.map((row) => mapAnimalTrialRow(row, speciesHref)) : [];
 }
 
 /**
@@ -166,30 +156,15 @@ export async function getDiscoverAnimalTrialCohort(
  * private can be named here.
  */
 export async function getDiscoverAnimalTrialEvidenceReference(postId: string): Promise<{bucket: string; path: string} | null> {
-    const normalized = postId.trim().toLowerCase();
-    if (!ANIMAL_TRIAL_POST_ID_PATTERN.test(normalized)) return null;
+    const id = postId.trim();
+    if (!UUID_PATTERN.test(id)) return null;
 
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return null;
-
-    const {data, error} = await supabase
-        .from("discover_animal_trial_timeline_v1")
-        .select("evidence_storage_bucket,evidence_storage_path")
-        .eq("post_id", normalized)
-        .limit(1);
-    if (error || !data?.length) return null;
-
-    const row = data[0] as unknown as QueryRow;
+    const read = await ask("discover_animal_trial_timeline_v1", {select: "evidence_storage_bucket,evidence_storage_path", post_id: `eq.${id}`, limit: "1"});
+    const row = read.ok ? read.value[0] ?? {} : {};
     const bucket = readString(row, "evidence_storage_bucket");
     const path = readString(row, "evidence_storage_path");
     return bucket && path ? {bucket, path} : null;
 }
-
-export type DiscoverSitemapPost = {
-    postId: string;
-    date: string;
-    hasVideoMedia: boolean;
-};
 
 /** How many days back the sitemap looks for its newest posts: further only when the nearer days hold too few (30 held 539 on 2026-12-24). */
 const SITEMAP_FEED_DAYS = [30, 120, 480];
@@ -223,7 +198,7 @@ async function readNewestPostsForSitemap(limit: number): Promise<QueryRow[]> {
     return newest;
 }
 
-export async function getDiscoverCapturePostsForSitemap(limit = 500): Promise<DiscoverSitemapPost[]> {
+export async function getDiscoverCapturePostsForSitemap(limit = 500): Promise<Array<{postId: string; date: string; hasVideoMedia: boolean}>> {
     const rows = await readNewestPostsForSitemap(limit);
 
     return rows.map((row) => {

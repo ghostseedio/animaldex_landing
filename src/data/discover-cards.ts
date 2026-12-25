@@ -7,8 +7,13 @@ import {getBehavioralPrincipleProfile} from "@/data/species-behavioral-principle
 import {speciesSystemsIntelligence} from "@/data/species-systems-intelligence";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {coverFirstMediaOrder, timelineMediaOrder} from "@/lib/capture-media-order";
-import {getCaptureImageRoute} from "@/lib/capture-storage-image";
-import {hasUsableIdentityGuess, resolveCaptureHeadlineDisplay, resolveChallengeAnalysisHeadlineDisplay} from "@/lib/capture-headline-display";
+import {getCaptureImageRoute, getCaptureMediaRoute} from "@/lib/capture-storage-image";
+import {
+    hasUsableIdentityGuess,
+    resolveCaptureHeadlineDisplay,
+    resolveChallengeAnalysisHeadlineDisplay,
+    shouldShowUncertaintyFallback
+} from "@/lib/capture-headline-display";
 import type {CaptureGradeSource} from "@/lib/capture-grade";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 import {animalTrialEvidenceRoute} from "@/lib/discover-animal-trial";
@@ -38,165 +43,52 @@ export type QueryRow = Record<string, unknown>;
 
 const PLACEHOLDER_IMAGE = "/images/placeholders/species-no-image.svg";
 
-export const discoverChallengeSelect = [
-    "id", "created_at", "attacker_user_id", "attacker_capture_id", "defender_user_id", "defender_capture_id",
-    "attacker_battle_power", "defender_battle_power", "attacker_tier", "defender_tier",
-    "winner_user_id", "winner_capture_id", "chosen_stat", "attacker_stat_value", "defender_stat_value",
-    "resolution_rule", "points_awarded", "rewarded", "stake_amount", "escrow_amount", "payout_amount", "burn_amount",
-    "scenario_key", "scenario_family", "scenario_domain", "scenario_title", "scenario_description",
-    "deciding_edge_label", "attacker_context_score", "defender_context_score",
-    "winner_explanation", "strategic_insight", "scenario_version",
-    "challenge_format", "battle_status", "required_votes", "votes_count",
-    "round1_winner_capture_id", "round2_winner_capture_id", "round3_winner_capture_id",
-    "overall_winner_capture_id", "rounds_won_attacker", "rounds_won_defender",
-    "round3_species_comparison_slug", "voting_deadline_at", "settlement_reason",
-    "round2_draw", "overall_draw",
-    "attacker_profile_display_name", "attacker_profile_username", "attacker_profile_avatar_url", "attacker_profile_instagram_url",
-    "defender_profile_display_name", "defender_profile_username", "defender_profile_avatar_url", "defender_profile_instagram_url",
-    "attacker_animal_name", "attacker_scientific_name", "attacker_breed_guess", "attacker_breed_confidence",
-    "attacker_human_context", "attacker_life_stage", "attacker_gender_guess", "attacker_gender_confidence",
-    "attacker_zoo_or_wild", "attacker_conservation_tier", "attacker_confidence", "attacker_type_tags",
-    "attacker_signals", "attacker_raw_json", "attacker_game_stats", "attacker_premium_details", "attacker_place_or_habitat_label",
-    "attacker_image_bucket", "attacker_image_path", "attacker_image_mime_type", "attacker_image_media_kind", "attacker_image_duration_ms",
-    "defender_animal_name", "defender_scientific_name", "defender_breed_guess", "defender_breed_confidence",
-    "defender_human_context", "defender_life_stage", "defender_gender_guess", "defender_gender_confidence",
-    "defender_zoo_or_wild", "defender_conservation_tier", "defender_confidence", "defender_type_tags",
-    "defender_signals", "defender_raw_json", "defender_game_stats", "defender_premium_details", "defender_place_or_habitat_label",
-    "defender_image_bucket", "defender_image_path", "defender_image_mime_type", "defender_image_media_kind", "defender_image_duration_ms"
+/** What an old battle's card reads: of each side the animal, its photo and its person. */
+export const battleColumns = [
+    "id", "created_at", "attacker_user_id", "attacker_capture_id", "defender_user_id", "defender_capture_id", "attacker_battle_power",
+    "defender_battle_power", "attacker_tier", "defender_tier", "winner_user_id", "winner_capture_id", "chosen_stat", "stake_amount", "payout_amount",
+    "scenario_family", "scenario_domain", "scenario_title", "scenario_description", "deciding_edge_label", "attacker_context_score",
+    "defender_context_score", "winner_explanation", "strategic_insight", "challenge_format", "battle_status", "required_votes", "votes_count",
+    "round1_winner_capture_id", "round2_winner_capture_id", "round3_winner_capture_id", "overall_winner_capture_id", "rounds_won_attacker",
+    "rounds_won_defender", "round3_species_comparison_slug", "voting_deadline_at", "settlement_reason", "round2_draw", "overall_draw",
+    "attacker_profile_display_name", "attacker_profile_username", "attacker_profile_avatar_url", "defender_profile_display_name",
+    "defender_profile_username", "defender_profile_avatar_url", "attacker_animal_name", "attacker_scientific_name", "attacker_breed_guess",
+    "attacker_breed_confidence", "attacker_human_context", "attacker_zoo_or_wild", "attacker_confidence", "attacker_premium_details",
+    "attacker_image_bucket", "attacker_image_path", "attacker_image_mime_type", "attacker_image_media_kind", "defender_animal_name",
+    "defender_scientific_name", "defender_breed_guess", "defender_breed_confidence", "defender_human_context", "defender_zoo_or_wild",
+    "defender_confidence", "defender_premium_details", "defender_image_bucket", "defender_image_path", "defender_image_mime_type",
+    "defender_image_media_kind"
 ].join(",");
 
-export const discoverTradeSelect = [
+/** What a trade's card reads. */
+export const tradeColumns = [
     "id", "completed_at", "created_at", "offerer_user_id", "receiver_user_id", "offerer_capture_id", "receiver_capture_id",
-    "offerer_profile_display_name", "offerer_profile_username", "receiver_profile_display_name", "receiver_profile_username",
-    "offerer_animal_name", "receiver_animal_name", "offerer_image_bucket", "offerer_image_path", "offerer_image_mime_type", "offerer_image_media_kind",
+    "offerer_profile_display_name", "offerer_profile_username", "receiver_profile_display_name", "receiver_profile_username", "offerer_animal_name",
+    "receiver_animal_name", "offerer_image_bucket", "offerer_image_path", "offerer_image_mime_type", "offerer_image_media_kind",
     "receiver_image_bucket", "receiver_image_path", "receiver_image_mime_type", "receiver_image_media_kind"
 ].join(",");
 
-export const richFeedSelect = [
-    "capture_id",
-    "battle_tier",
-    "user_id",
-    "feed_activity_at",
-    "capture_created_at",
-    "capture_title",
-    "capture_notes",
-    "card_style",
-    "card_auto_style",
-    "image_filter",
-    "image_rotation_degrees",
-    "image_zoom_scale",
-    "image_offset_x",
-    "image_offset_y",
-    "is_challenge_ready",
-    "challenge_health",
-    "challenge_health_updated_at",
-    "challenge_stake",
-    "challenge_available",
-    "dominance_boost",
-    "speed_boost",
-    "intelligence_boost",
-    "comparison_dominance_boost",
-    "comparison_speed_boost",
-    "comparison_size_boost",
-    "comparison_intelligence_boost",
-    "comparison_rarity_boost",
-    "learned_sub_principles",
-    "total_progression_xp",
-    "recent_progression_source",
-    "dominance_endorsements",
-    "speed_endorsements",
-    "size_endorsements",
-    "intelligence_endorsements",
-    "rarity_endorsements",
-    "endorsement_count",
-    "viewer_endorsement_stat",
-    "last_stat_boost_at",
-    "location_lat",
-    "location_lng",
-    "location_display_label",
-    "image_bucket",
-    "image_path",
-    "image_mime_type",
-    "image_media_kind",
-    "image_duration_ms",
-    "media_assets",
-    "animal_name",
-    "scientific_name",
-    "breed_guess",
-    "breed_confidence",
-    "human_context",
-    "life_stage",
-    "gender_guess",
-    "gender_confidence",
-    "zoo_or_wild",
-    "conservation_tier",
-    "confidence",
-    "type_tags",
-    "signals",
-    "raw_json",
-    "game_stats",
-    "species_profile_id",
-    "normalized_identity_key",
-    "refined_identity",
-    "refined_identity_kind",
-    "refined_scientific_name",
-    "identity_kind",
-    "identity_resolution_mode",
-    "identity_explanation",
-    "identity_evidence_guidance",
-    "observed_market_modifiers",
-    "price_estimate",
-    "premium_details",
-    "place_or_habitat_label",
-    "capture_grade",
-    "completed_at",
-    "profile_display_name",
-    "profile_username",
-    "profile_avatar_url",
-    "profile_instagram_url",
-    "score",
-    // STATS-GROW (migration 20261225120000): what its Ark animal earned; read after the migration (else the compatibility select).
-    "ark_stat_gains"
+/** What a capture's card reads. A column that is not here arrives as nothing. */
+export const captureColumns = [
+    "capture_id", "battle_tier", "user_id", "feed_activity_at", "capture_created_at", "capture_title", "capture_notes", "card_style",
+    "is_challenge_ready", "challenge_health", "challenge_stake", "challenge_available", "dominance_boost", "speed_boost", "intelligence_boost",
+    "comparison_dominance_boost", "comparison_speed_boost", "comparison_size_boost", "comparison_intelligence_boost", "comparison_rarity_boost",
+    "learned_sub_principles", "total_progression_xp", "recent_progression_source", "dominance_endorsements", "speed_endorsements",
+    "size_endorsements", "intelligence_endorsements", "rarity_endorsements", "endorsement_count", "viewer_endorsement_stat", "location_lat",
+    "location_lng", "location_display_label", "image_bucket", "image_path", "image_mime_type", "image_media_kind", "image_duration_ms",
+    "media_assets", "animal_name", "scientific_name", "breed_guess", "breed_confidence", "human_context", "life_stage", "gender_guess", "zoo_or_wild",
+    "conservation_tier", "confidence", "type_tags", "signals", "raw_json", "game_stats", "species_profile_id", "normalized_identity_key",
+    "refined_identity", "refined_identity_kind", "identity_kind", "identity_explanation", "identity_evidence_guidance", "observed_market_modifiers",
+    "premium_details", "capture_grade", "profile_display_name", "profile_username", "profile_avatar_url", "score", "ark_stat_gains"
 ].join(",");
 
-export const compatibilityFeedSelect = [
-    "capture_id",
-    "user_id",
-    "feed_activity_at",
-    "capture_created_at",
-    "animal_name",
-    "scientific_name",
-    "breed_guess",
-    "conservation_tier",
-    "normalized_identity_key",
-    "score",
-    "human_context",
-    "zoo_or_wild",
-    "location_display_label",
-    "profile_display_name",
-    "profile_username",
-    "profile_avatar_url",
-    "dominance_endorsements",
-    "speed_endorsements",
-    "size_endorsements",
-    "intelligence_endorsements",
-    "rarity_endorsements",
-    "endorsement_count",
-    "viewer_endorsement_stat",
-    "game_stats",
-    "type_tags",
-    "confidence",
-    "life_stage",
-    "gender_guess",
-    "gender_confidence",
-    "breed_confidence",
-    "premium_details",
-    "place_or_habitat_label",
-    "capture_grade",
-    "species_profile_id",
-    "total_progression_xp",
-    "recent_progression_source",
-    "media_assets"
+/** The ones that every database of ours has. For the time when a newer one is not there yet: the site can be ahead of its database. */
+export const olderCaptureColumns = [
+    "capture_id", "user_id", "feed_activity_at", "capture_created_at", "animal_name", "scientific_name", "breed_guess", "conservation_tier",
+    "normalized_identity_key", "score", "human_context", "zoo_or_wild", "location_display_label", "profile_display_name", "profile_username",
+    "profile_avatar_url", "dominance_endorsements", "speed_endorsements", "size_endorsements", "intelligence_endorsements", "rarity_endorsements",
+    "endorsement_count", "viewer_endorsement_stat", "game_stats", "type_tags", "confidence", "life_stage", "gender_guess", "breed_confidence",
+    "premium_details", "capture_grade", "species_profile_id", "total_progression_xp", "recent_progression_source", "media_assets"
 ].join(",");
 
 export function readString(row: QueryRow, key: string) {
@@ -220,8 +112,7 @@ function readBoolean(row: QueryRow, key: string) {
 }
 
 function readStats(row: QueryRow) {
-    const stats = row.game_stats;
-    return stats && typeof stats === "object" && !Array.isArray(stats) ? stats as Record<string, number> : {};
+    return (asQueryRow(row.game_stats) ?? {}) as Record<string, number>;
 }
 
 function readStringArray(row: QueryRow, key: string) {
@@ -234,8 +125,7 @@ function readStringArray(row: QueryRow, key: string) {
 
 function readObjectArray(row: QueryRow, key: string) {
     const value = row[key];
-    if (!Array.isArray(value)) return [] as QueryRow[];
-    return value.filter((item): item is QueryRow => Boolean(item) && typeof item === "object" && !Array.isArray(item)) as QueryRow[];
+    return Array.isArray(value) ? value.filter((item): item is QueryRow => asQueryRow(item) !== null) : [];
 }
 
 function asQueryRow(value: unknown): QueryRow | null {
@@ -275,12 +165,6 @@ function formatLabel(value: string | null) {
         .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function toSpeciesSlug(identityKey: string | null) {
-    if (!identityKey) return null;
-    const slug = identityKey.trim().toLowerCase().replace(/_/g, "-");
-    return slug || null;
-}
-
 function getContextLabel(row: QueryRow) {
     const setting = readString(row, "zoo_or_wild");
     if (setting && setting !== "Unknown") return setting;
@@ -299,19 +183,17 @@ function getContextLabel(row: QueryRow) {
     }
 }
 
-function collectorFromRow(row: QueryRow, prefix = "profile"): DiscoverCollectorRef {
-    const userId = readString(row, prefix === "profile" ? "user_id" : `${prefix}_user_id`) ?? "";
-    const username = readString(row, `${prefix}_username`) ?? readString(row, "profile_username");
-    const displayName = readString(row, `${prefix}_display_name`) ?? readString(row, "profile_display_name");
-    const avatarUrl = readString(row, `${prefix}_avatar_url`) ?? readString(row, "profile_avatar_url");
+const profileHref = (username: string | null) => username ? `/u/${encodeURIComponent(username)}` : null;
 
+function collectorFromRow(row: QueryRow): DiscoverCollectorRef {
+    const username = readString(row, "profile_username");
     return {
-        userId,
-        name: displayName || (username ? `@${username}` : "AnimalDex collector"),
+        userId: readString(row, "user_id") ?? "",
+        name: readString(row, "profile_display_name") ?? (username ? `@${username}` : "AnimalDex collector"),
         username,
-        avatarUrl,
-        href: username ? `/u/${encodeURIComponent(username)}` : null,
-        indexedCount: prefix === "profile" ? readNullableNumber(row, "profile_indexed_species_count") : null
+        avatarUrl: readString(row, "profile_avatar_url"),
+        href: profileHref(username),
+        indexedCount: readNullableNumber(row, "profile_indexed_species_count")
     };
 }
 
@@ -337,24 +219,19 @@ function resolveImageSrc(
     return PLACEHOLDER_IMAGE;
 }
 
-function getCaptureMediaRoute(captureId: string, asset: Pick<DiscoverMediaAsset, "kind" | "mimeType"> & {bucket?: string | null; path?: string | null}) {
-    const params = new URLSearchParams();
-    if (asset.bucket) params.set("bucket", asset.bucket);
-    if (asset.path) params.set("path", asset.path);
-    if (asset.mimeType) params.set("mime", asset.mimeType);
-    params.set("kind", asset.kind);
-    const query = params.toString();
-    return `/api/capture-media/${encodeURIComponent(captureId)}${query ? `?${query}` : ""}`;
+/** The name that the site's addresses know an animal by. */
+function speciesSlug(identityKey: string | null) {
+    return resolveCanonicalSlugFromIdentity(identityKey) ?? (identityKey?.trim().toLowerCase().replace(/_/g, "-") || null);
 }
 
-function resolveHref(slug: string | null, identityKey: string | null = null) {
-    const canonicalSlug = resolveCanonicalSlugFromIdentity(identityKey) ?? slug;
-    if (!canonicalSlug) return "/animals";
-    const species = getSpeciesBySlug(canonicalSlug);
+function resolveHref(identityKey: string | null) {
+    const slug = speciesSlug(identityKey);
+    if (!slug) return "/animals";
+    const species = getSpeciesBySlug(slug);
     if (species) return `/animals/${species.slug}`;
     // Signed-out readers follow this from a card's title; a species the site
     // has no page for (horse, common carp…) would be a 404, so the catalogue.
-    return isPublishedAnimalSlug(canonicalSlug) ? `/animals/${canonicalSlug}` : "/animals";
+    return isPublishedAnimalSlug(slug) ? `/animals/${slug}` : "/animals";
 }
 
 function endorsementCount(row: QueryRow) {
@@ -374,23 +251,7 @@ export function parseDate(value: string | null) {
     return Number.isFinite(ms) ? ms : 0;
 }
 
-function shouldShowUncertaintyFallback(row: QueryRow) {
-    const animalName = readString(row, "animal_name")?.toLowerCase();
-    if (animalName === "unknown animal") return true;
-    return Number(readNullableNumber(row, "confidence") ?? 0) < 0.4;
-}
-
 function captureGradeSourceFromRow(row: QueryRow): CaptureGradeSource {
-    const signals = row.signals && typeof row.signals === "object" && !Array.isArray(row.signals)
-        ? row.signals as CaptureGradeSource["signals"]
-        : null;
-    const premiumDetails = row.premium_details && typeof row.premium_details === "object" && !Array.isArray(row.premium_details)
-        ? row.premium_details as CaptureGradeSource["premium_details"]
-        : null;
-    const market = row.observed_market_modifiers && typeof row.observed_market_modifiers === "object" && !Array.isArray(row.observed_market_modifiers)
-        ? row.observed_market_modifiers as CaptureGradeSource["observed_market_modifiers"]
-        : null;
-
     return {
         capture_grade: readNullableNumber(row, "capture_grade"),
         raw_json: row.raw_json,
@@ -401,36 +262,30 @@ function captureGradeSourceFromRow(row: QueryRow): CaptureGradeSource {
         zoo_or_wild: readString(row, "zoo_or_wild"),
         confidence: readNullableNumber(row, "confidence"),
         breed_confidence: readNullableNumber(row, "breed_confidence"),
-        signals,
-        premium_details: premiumDetails,
-        observed_market_modifiers: market
+        signals: asQueryRow(row.signals) as CaptureGradeSource["signals"],
+        premium_details: asQueryRow(row.premium_details) as CaptureGradeSource["premium_details"],
+        observed_market_modifiers: asQueryRow(row.observed_market_modifiers) as CaptureGradeSource["observed_market_modifiers"]
     };
 }
 
-/** The stored grade and what explains it; both null when the row carries no capture_grade. */
-function storedGradeFieldsForRow(row: QueryRow) {
-    return storedGradeFields(captureGradeSourceFromRow(row));
-}
-
-function mediaKind(value: unknown) {
-    return typeof value === "string" ? value.trim().toLowerCase() : "";
-}
-
-function normalizedMediaKind(value: unknown): DiscoverMediaAsset["kind"] {
-    const kind = mediaKind(value);
-    return kind === "video" || kind === "loop" ? kind : "photo";
-}
-
-function mediaAssets(row: QueryRow) {
-    return readObjectArray(row, "media_assets");
-}
-
+/** A photo's field, in either of the spellings that it is stored with. */
 function mediaField(row: QueryRow, snakeKey: string, camelKey: string) {
     return row[snakeKey] ?? row[camelKey];
 }
 
+/** The same where it is a text with something in it, as it stands there. */
+function mediaText(row: QueryRow, snakeKey: string, camelKey: string) {
+    const value = mediaField(row, snakeKey, camelKey);
+    return typeof value === "string" && value.trim() ? value : null;
+}
+
+function mediaKindOf(row: QueryRow): DiscoverMediaAsset["kind"] {
+    const kind = mediaText(row, "media_kind", "mediaKind")?.trim().toLowerCase();
+    return kind === "video" || kind === "loop" ? kind : "photo";
+}
+
 function rawMediaAssetRows(row: QueryRow): QueryRow[] {
-    const assets = mediaAssets(row);
+    const assets = readObjectArray(row, "media_assets");
     if (assets.length) return assets;
 
     const bucket = readString(row, "image_bucket");
@@ -464,29 +319,25 @@ function orderableMediaRow(row: QueryRow) {
     return {
         row,
         id: mediaAssetKey(row),
-        kind: normalizedMediaKind(mediaField(row, "media_kind", "mediaKind")),
+        kind: mediaKindOf(row),
         sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
         createdAt: createdAt > 0 ? createdAt : null
     };
 }
 
 function toMediaAsset(captureId: string, row: QueryRow, analysisPhoto: QueryRow | null): DiscoverMediaAsset | null {
-    const bucket = mediaField(row, "storage_bucket", "bucket");
-    const path = mediaField(row, "storage_path", "path");
-    if (typeof bucket !== "string" || !bucket.trim() || typeof path !== "string" || !path.trim()) return null;
+    const bucket = mediaText(row, "storage_bucket", "bucket");
+    const path = mediaText(row, "storage_path", "path");
+    if (!bucket || !path) return null;
 
-    const kind = normalizedMediaKind(mediaField(row, "media_kind", "mediaKind"));
-    const mimeType = typeof mediaField(row, "mime_type", "mimeType") === "string"
-        ? mediaField(row, "mime_type", "mimeType") as string
-        : null;
+    const kind = mediaKindOf(row);
+    const mime = mediaField(row, "mime_type", "mimeType");
+    const mimeType = typeof mime === "string" ? mime : null;
     const duration = Number(mediaField(row, "duration_ms", "durationMs") ?? 0);
     const sortOrder = Number(mediaField(row, "sort_order", "sortOrder") ?? 0);
-    const posterBucket = mediaField(row, "poster_storage_bucket", "posterBucket");
-    const posterPath = mediaField(row, "poster_storage_path", "posterPath");
-    const fallbackPosterBucket = analysisPhoto ? mediaField(analysisPhoto, "storage_bucket", "bucket") : null;
-    const fallbackPosterPath = analysisPhoto ? mediaField(analysisPhoto, "storage_path", "path") : null;
-    const resolvedPosterBucket = kind === "photo" ? null : typeof posterBucket === "string" && posterBucket.trim() ? posterBucket : fallbackPosterBucket;
-    const resolvedPosterPath = kind === "photo" ? null : typeof posterPath === "string" && posterPath.trim() ? posterPath : fallbackPosterPath;
+    // What moves shows a still until it plays: its own, else the photo that was analysed.
+    const posterBucket = mediaText(row, "poster_storage_bucket", "posterBucket") ?? mediaField(analysisPhoto ?? {}, "storage_bucket", "bucket");
+    const posterPath = mediaText(row, "poster_storage_path", "posterPath") ?? mediaField(analysisPhoto ?? {}, "storage_path", "path");
 
     return {
         id: mediaAssetKey(row),
@@ -494,8 +345,8 @@ function toMediaAsset(captureId: string, row: QueryRow, analysisPhoto: QueryRow 
         url: kind === "photo"
             ? resolveImageSrc(captureId, {bucket, path, mimeType, mediaKind: kind})
             : getCaptureMediaRoute(captureId, {bucket, path, mimeType, kind}),
-        posterUrl: typeof resolvedPosterBucket === "string" && typeof resolvedPosterPath === "string"
-            ? resolveImageSrc(captureId, {bucket: resolvedPosterBucket, path: resolvedPosterPath, mimeType: "image/jpeg", mediaKind: "photo"})
+        posterUrl: kind !== "photo" && typeof posterBucket === "string" && typeof posterPath === "string"
+            ? resolveImageSrc(captureId, {bucket: posterBucket, path: posterPath, mimeType: "image/jpeg", mediaKind: "photo"})
             : null,
         mimeType,
         durationMs: Number.isFinite(duration) && duration > 0 ? duration : null,
@@ -547,10 +398,7 @@ export function discoverMediaAssets(
 }
 
 export function hasVideoMedia(row: QueryRow) {
-    return rawMediaAssetRows(row).some((asset) => {
-        const kind = normalizedMediaKind(mediaField(asset, "media_kind", "mediaKind"));
-        return kind === "loop" || kind === "video";
-    });
+    return rawMediaAssetRows(row).some((asset) => mediaKindOf(asset) !== "photo");
 }
 
 function mediaCount(row: QueryRow) {
@@ -634,7 +482,6 @@ function endorsementBonuses(row: QueryRow) {
 
 function resolveAnimalDexNumber(
     row: QueryRow,
-    slug: string | null,
     species: ReturnType<typeof getSpeciesBySlug> | null,
     animalDexNumbers: Map<string, number>
 ) {
@@ -647,34 +494,14 @@ function resolveAnimalDexNumber(
     }
 
     const identityKey = readString(row, "normalized_identity_key")?.toLowerCase();
-    if (identityKey) {
-        return animalDexNumbers.get(identityKey)
-            ?? animalDexNumbers.get(identityKey.replace(/_/g, "-"))
-            ?? null;
-    }
-
-    return slug ? animalDexNumbers.get(slug) ?? null : null;
-}
-
-function readPremiumCoreLesson(premiumDetails: Record<string, unknown> | null | undefined) {
-    if (!premiumDetails) {
-        return null;
-    }
-
-    for (const key of ["core_lesson", "coreLesson", "lesson"]) {
-        const value = premiumDetails[key];
-        if (typeof value === "string" && value.trim()) {
-            return value.trim();
-        }
-    }
-
-    return null;
+    if (!identityKey) return null;
+    return animalDexNumbers.get(identityKey) ?? animalDexNumbers.get(identityKey.replace(/_/g, "-")) ?? null;
 }
 
 function resolveCaptureCoreLesson(
     catalogPrinciple: ReturnType<typeof resolveCatalogBehaviorPrinciple>,
     species: ReturnType<typeof getSpeciesBySlug> | null,
-    premiumDetails: Record<string, unknown> | null | undefined
+    premiumDetails: QueryRow | null
 ) {
     const catalogLesson = catalogPrinciple?.coreLesson?.trim();
     if (catalogLesson) {
@@ -697,7 +524,9 @@ function resolveCaptureCoreLesson(
         }
     }
 
-    return readPremiumCoreLesson(premiumDetails);
+    // A premium analysis may bring its own, under one of three names.
+    const own = premiumDetails ?? {};
+    return readString(own, "core_lesson") ?? readString(own, "coreLesson") ?? readString(own, "lesson");
 }
 
 export function mapCaptureRow(
@@ -707,9 +536,8 @@ export function mapCaptureRow(
 ): DiscoverCaptureItem {
     const captureId = readString(row, "capture_id") ?? "";
     const identityKey = readString(row, "normalized_identity_key");
-    const slug = toSpeciesSlug(identityKey);
-    const canonicalSlug = resolveCanonicalSlugFromIdentity(identityKey) ?? slug;
-    const species = canonicalSlug ? getSpeciesBySlug(canonicalSlug) : null;
+    const slug = speciesSlug(identityKey);
+    const species = slug ? getSpeciesBySlug(slug) : null;
     const stats = readStats(row);
     const catalogPrinciple = resolveCatalogBehaviorPrinciple(
         behaviorPrinciples,
@@ -722,9 +550,7 @@ export function mapCaptureRow(
     const refreshedMedia = isMediaRefreshActivity(row);
     const learnedPrincipleName = primaryLearnedPrincipleName(row);
     const {timeline: media, coverFirst: coverFirstMedia} = discoverMediaAssets(row, captureId);
-    const premiumDetails = row.premium_details && typeof row.premium_details === "object" && !Array.isArray(row.premium_details)
-        ? row.premium_details as Record<string, unknown>
-        : null;
+    const premiumDetails = asQueryRow(row.premium_details);
     const headlineInput = {
         animalName: readString(row, "animal_name"),
         scientificName: readString(row, "scientific_name"),
@@ -744,7 +570,8 @@ export function mapCaptureRow(
     const animalName = headline.animalName;
     const catalogBestFor = catalogPrinciple?.bestUseCases ?? [];
     const learnedTags = learnedBestForTags(row);
-    const {captureGrade: grade, gradeBreakdown} = storedGradeFieldsForRow(row);
+    // (Both null when the row carries no grade.)
+    const {captureGrade, gradeBreakdown} = storedGradeFields(captureGradeSourceFromRow(row));
     const boosts = statBoosts(row);
     const comparison = comparisonBoosts(row);
     const endorsements = endorsementBonuses(row);
@@ -767,7 +594,7 @@ export function mapCaptureRow(
     // The Uncertain badge and frame show only when there is no usable guess to name (the owner, 2026-12-18, as iOS); grade and
     // scoring are untouched (`hasUncertaintyFallback`, the stored grade).
     const isUncertain = !usableGuess;
-    const hasUncertaintyFallback = shouldShowUncertaintyFallback(row);
+    const hasUncertaintyFallback = shouldShowUncertaintyFallback(headlineInput);
     const captureValidity = analysisToken(row, "capture_validity", "captureValidity")
         ?? (readString(row, "animal_name")?.toLowerCase() === "unknown animal" ? "no_animal_detected" : "unclear_capture");
     const authenticityStatus = analysisToken(row, "authenticity_status", "authenticityStatus");
@@ -800,7 +627,7 @@ export function mapCaptureRow(
         headlineSupportingName: headline.headlineSupportingName,
         lifeStageChip: headline.lifeStageChip,
         sameSpeciesHelper: headline.sameSpeciesHelper,
-        speciesSlug: canonicalSlug,
+        speciesSlug: slug,
         speciesProfileId: readString(row, "species_profile_id"),
         normalizedIdentityKey: identityKey,
         identityKind,
@@ -816,7 +643,7 @@ export function mapCaptureRow(
         isChallengeAnalysisEligible,
         hasChallengeGameStats,
         score: readNumber(row, "score"),
-        captureGrade: grade,
+        captureGrade,
         gradeBreakdown,
         isUncertain,
         endorsementCount: endorsementCount(row),
@@ -836,14 +663,14 @@ export function mapCaptureRow(
         imageSrc: media[0]?.posterUrl ?? media[0]?.url ?? resolveImageSrc(captureId),
         mediaAssets: media,
         ...(coverFirstMedia ? {coverFirstMediaAssets: coverFirstMedia} : {}),
-        href: resolveHref(slug, identityKey),
+        href: resolveHref(identityKey),
         scientificName: readString(row, "scientific_name"),
         breedGuess: readString(row, "breed_guess"),
         conservationTier: readString(row, "conservation_tier"),
         totalProgressionXP: progressionXP,
         level: animalLevel(progressionXP),
         recentProgressionSource: readString(row, "recent_progression_source"),
-        animalDexNumber: resolveAnimalDexNumber(row, slug, species, animalDexNumbers),
+        animalDexNumber: resolveAnimalDexNumber(row, species, animalDexNumbers),
         mediaCount: mediaCount(row),
         hasVideoMedia: media.some((asset) => asset.kind === "loop" || asset.kind === "video"),
         isMediaRefreshActivity: refreshedMedia,
@@ -868,8 +695,6 @@ export function mapCaptureRow(
 export function mapAlignmentRow(row: QueryRow): DiscoverAlignmentItem {
     const proofId = readString(row, "proof_id") ?? "";
     const rewardedCaptureId = readString(row, "rewarded_capture_id") ?? "";
-    const identityKey = readString(row, "normalized_identity_key");
-    const slug = toSpeciesSlug(identityKey);
 
     return {
         kind: "alignment",
@@ -884,7 +709,7 @@ export function mapAlignmentRow(row: QueryRow): DiscoverAlignmentItem {
         rewardedAnimalName: readString(row, "rewarded_animal_name") ?? "Animal",
         collector: collectorFromRow(row),
         imageSrc: resolveImageSrc(rewardedCaptureId),
-        href: resolveHref(slug, identityKey)
+        href: resolveHref(readString(row, "normalized_identity_key"))
     };
 }
 
@@ -908,7 +733,8 @@ export function mapFusionRow(row: QueryRow): DiscoverFusionItem {
         collector: collectorFromRow(row),
         receiverImageSrc: resolveImageSrc(receiverCaptureId),
         donorImageSrc: donorCaptureId ? resolveImageSrc(donorCaptureId) : null,
-        href: resolveHref(null)
+        // (Two animals: neither's page.)
+        href: "/animals"
     };
 }
 
@@ -938,13 +764,6 @@ export function mapAnimalTrialRow(row: QueryRow, speciesHref: SpeciesHrefResolve
         evidenceSrc: hasEvidence && postId ? animalTrialEvidenceRoute(postId) : null,
         href: speciesHref(speciesProfileId)
     };
-}
-
-function formatDecidingStatLabel(value: string | null) {
-    if (!value) return null;
-    return value
-        .replace(/_/g, " ")
-        .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function challengeWinnerXpAmount(attackerWon: boolean, item: {
@@ -977,7 +796,7 @@ function challengeOutcomeLine(input: {
         return `${input.scenarioTitle} favored ${input.winnerDisplayName}`;
     }
 
-    const statLabel = formatDecidingStatLabel(input.chosenStat);
+    const statLabel = formatLabel(input.chosenStat);
     if (statLabel) {
         return `${input.winnerDisplayName} had the edge on ${statLabel}`;
     }
@@ -988,6 +807,16 @@ function challengeOutcomeLine(input: {
 function challengeWinningsLine(winnerDisplayName: string, payoutAmount: number) {
     if (payoutAmount <= 0) return null;
     return `${winnerDisplayName} won ${payoutAmount} credit${payoutAmount === 1 ? "" : "s"}`;
+}
+
+/** The photo of one side's animal, in a post about two. */
+function sideImageSrc(row: QueryRow, side: "attacker" | "defender" | "offerer" | "receiver") {
+    return resolveImageSrc(readString(row, `${side}_capture_id`) ?? "", {
+        bucket: readString(row, `${side}_image_bucket`),
+        path: readString(row, `${side}_image_path`),
+        mimeType: readString(row, `${side}_image_mime_type`),
+        mediaKind: readString(row, `${side}_image_media_kind`)
+    });
 }
 
 function mapChallengeParticipant(
@@ -1009,15 +838,10 @@ function mapChallengeParticipant(
         displayName,
         username,
         avatarUrl,
-        imageSrc: resolveImageSrc(captureId, {
-            bucket: readString(row, `${side}_image_bucket`),
-            path: readString(row, `${side}_image_path`),
-            mimeType: readString(row, `${side}_image_mime_type`),
-            mediaKind: readString(row, `${side}_image_media_kind`)
-        }),
+        imageSrc: sideImageSrc(row, side),
         battleTier: readString(row, `${side}_tier`),
         battlePower: readNullableNumber(row, `${side}_battle_power`),
-        href: username ? `/u/${encodeURIComponent(username)}` : null
+        href: profileHref(username)
     };
 }
 
@@ -1093,43 +917,26 @@ export function mapChallengeRow(row: QueryRow): DiscoverChallengeItem {
     };
 }
 
-export function mapTradeRow(row: QueryRow): DiscoverTradeItem {
-    const id = readString(row, "id") ?? "";
-    const offererCaptureId = readString(row, "offerer_capture_id") ?? "";
-    const receiverCaptureId = readString(row, "receiver_capture_id") ?? "";
-    const offererUsername = readString(row, "offerer_profile_username");
-    const receiverUsername = readString(row, "receiver_profile_username");
+/** One of the two who traded, and the animal they gave. */
+function tradeSide(row: QueryRow, side: "offerer" | "receiver"): DiscoverTradeItem["offerer"] {
+    const username = readString(row, `${side}_profile_username`);
+    return {
+        userId: readString(row, `${side}_user_id`) ?? "",
+        name: readString(row, `${side}_profile_display_name`) ?? (username ? `@${username}` : "Collector"),
+        username,
+        animalName: readString(row, `${side}_animal_name`) ?? "Animal",
+        imageSrc: sideImageSrc(row, side),
+        href: profileHref(username)
+    };
+}
 
+export function mapTradeRow(row: QueryRow): DiscoverTradeItem {
     return {
         kind: "trade",
-        id: `trade-${id}`,
+        id: `trade-${readString(row, "id") ?? ""}`,
         date: readString(row, "completed_at") ?? readString(row, "created_at") ?? new Date(0).toISOString(),
         sortRank: 4,
-        offerer: {
-            userId: readString(row, "offerer_user_id") ?? "",
-            name: readString(row, "offerer_profile_display_name") ?? (offererUsername ? `@${offererUsername}` : "Collector"),
-            username: offererUsername,
-            animalName: readString(row, "offerer_animal_name") ?? "Animal",
-            imageSrc: resolveImageSrc(offererCaptureId, {
-                bucket: readString(row, "offerer_image_bucket"),
-                path: readString(row, "offerer_image_path"),
-                mimeType: readString(row, "offerer_image_mime_type"),
-                mediaKind: readString(row, "offerer_image_media_kind")
-            }),
-            href: offererUsername ? `/u/${encodeURIComponent(offererUsername)}` : null
-        },
-        receiver: {
-            userId: readString(row, "receiver_user_id") ?? "",
-            name: readString(row, "receiver_profile_display_name") ?? (receiverUsername ? `@${receiverUsername}` : "Collector"),
-            username: receiverUsername,
-            animalName: readString(row, "receiver_animal_name") ?? "Animal",
-            imageSrc: resolveImageSrc(receiverCaptureId, {
-                bucket: readString(row, "receiver_image_bucket"),
-                path: readString(row, "receiver_image_path"),
-                mimeType: readString(row, "receiver_image_mime_type"),
-                mediaKind: readString(row, "receiver_image_media_kind")
-            }),
-            href: receiverUsername ? `/u/${encodeURIComponent(receiverUsername)}` : null
-        }
+        offerer: tradeSide(row, "offerer"),
+        receiver: tradeSide(row, "receiver")
     };
 }

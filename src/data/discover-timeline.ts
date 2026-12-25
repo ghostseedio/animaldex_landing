@@ -3,7 +3,7 @@ import "server-only";
 import {getCatalogBehaviorPrincipleIndex, getUnifiedSpeciesEntries} from "@/data/database-species-pages";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {logDevPerfEvent} from "@/lib/dev-request-timing";
-import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {fillPosterIndexedCounts, rememberPosterIndexedCounts} from "@/data/poster-indexed-counts";
 import {
     DISCOVER_FEED_ITEMS_FUNCTION,
@@ -26,31 +26,28 @@ import {readUnseenActivity} from "@/lib/discover-activity";
 import {getViewerUserId} from "@/lib/viewer";
 import type {
     DiscoverAlignmentItem,
-    DiscoverAnimalTrialItem,
     DiscoverCaptureItem,
-    DiscoverChallengeItem,
     DiscoverFeaturedItem,
     DiscoverFusionItem,
     DiscoverMediaAsset,
     DiscoverTimelineBundle,
     DiscoverTimelineCursor,
-    DiscoverTimelineItem,
-    DiscoverTradeItem
+    DiscoverTimelineItem
 } from "@/data/discover-types";
 import {
-    compatibilityFeedSelect,
+    captureColumns,
     discoverMediaAssets,
-    discoverTradeSelect,
     mapAlignmentRow,
     mapAnimalTrialRow,
     mapCaptureRow,
     mapFusionRow,
     mapTradeRow,
     mediaAssetKey,
+    olderCaptureColumns,
     parseDate,
-    type QueryRow,
     readString,
-    richFeedSelect
+    tradeColumns,
+    type QueryRow
 } from "@/data/discover-cards";
 import {speciesHrefOrDirectory} from "@/data/discover-public-posts";
 
@@ -68,12 +65,17 @@ export {
  * The entrance to the rest of Discover too: whoever wants a card's type or a shared post finds it here.
  */
 
-type DiscoverSupabaseClient = NonNullable<
-    ReturnType<typeof createSupabaseServerClient> | ReturnType<typeof createSupabasePublicClient>
->;
+/** The database as this reader may see it. */
+type ReaderClient = NonNullable<ReturnType<typeof createSupabaseServerClient>>;
+const rowsOf = (data: unknown) => (data ?? []) as QueryRow[];
 
-const DUPLICATE_CAPTURE_WINDOW_MS = 120_000;
+/** Each capture once, where it first stands. */
+function oncePerCapture<Item extends {captureId: string}>(items: Item[]) {
+    const seen = new Set<string>();
+    return items.filter(({captureId}) => !seen.has(captureId) && seen.add(captureId));
+}
 
+/** The AnimalDex number of every animal, by each name that a post may know it by. */
 async function buildAnimalDexNumberIndex() {
     const entries = await getUnifiedSpeciesEntries();
     const index = new Map<string, number>();
@@ -97,67 +99,18 @@ async function buildAnimalDexNumberIndex() {
     return index;
 }
 
-function excludedCaptureIds(
-    captures: DiscoverCaptureItem[],
-    alignments: DiscoverAlignmentItem[],
-    fusions: DiscoverFusionItem[]
-) {
-    const captureById = new Map(captures.map((item) => [item.captureId, item]));
-    const excluded = new Set<string>();
+/** A capture is not shown beside the alignment or the fusion that it was made for, if they are of the same two minutes. */
+const SAME_MOMENT_MS = 120_000;
 
-    for (const proof of alignments) {
-        const capture = captureById.get(proof.rewardedCaptureId);
-        if (!capture) continue;
-        if (Math.abs(parseDate(capture.date) - parseDate(proof.date)) < DUPLICATE_CAPTURE_WINDOW_MS) {
-            excluded.add(proof.rewardedCaptureId);
-        }
-    }
-
-    for (const fusion of fusions) {
-        const capture = captureById.get(fusion.receiverCaptureId);
-        if (!capture) continue;
-        if (Math.abs(parseDate(capture.date) - parseDate(fusion.date)) < DUPLICATE_CAPTURE_WINDOW_MS) {
-            excluded.add(fusion.receiverCaptureId);
-        }
-    }
-
-    return excluded;
+function capturesShownByOthers(captures: DiscoverCaptureItem[], alignments: DiscoverAlignmentItem[], fusions: DiscoverFusionItem[]) {
+    const dates = new Map(captures.map((item) => [item.captureId, parseDate(item.date)]));
+    const others = [...alignments.map((item) => ({id: item.rewardedCaptureId, date: item.date})), ...fusions.map((item) => ({id: item.receiverCaptureId, date: item.date}))];
+    return new Set(others.filter(({id, date}) => dates.has(id) && Math.abs(dates.get(id)! - parseDate(date)) < SAME_MOMENT_MS).map(({id}) => id));
 }
 
-function buildDiscoverTimeline(
-    captures: DiscoverCaptureItem[],
-    alignments: DiscoverAlignmentItem[],
-    fusions: DiscoverFusionItem[],
-    challenges: DiscoverChallengeItem[],
-    trades: DiscoverTradeItem[],
-    limit = 60,
-    animalTrials: DiscoverAnimalTrialItem[] = []
-): DiscoverTimelineItem[] {
-    const excluded = excludedCaptureIds(captures, alignments, fusions);
-    const captureItems = captures
-        .filter((item) => !excluded.has(item.captureId))
-        .map((item) => item as DiscoverTimelineItem);
-
-    const items: DiscoverTimelineItem[] = [
-        ...captureItems,
-        ...alignments,
-        ...fusions,
-        ...challenges,
-        ...trades,
-        ...animalTrials
-    ];
-
-    return items
-        .sort((left, right) => {
-            const leftDate = parseDate(left.date);
-            const rightDate = parseDate(right.date);
-            if (leftDate === rightDate) {
-                if (left.sortRank !== right.sortRank) return left.sortRank - right.sortRank;
-                return left.id.localeCompare(right.id);
-            }
-            return rightDate - leftDate;
-        })
-        .slice(0, limit);
+/** The order of the unranked feed. Of one moment, the kinds in their own order. */
+function newestFirst(left: DiscoverTimelineItem, right: DiscoverTimelineItem) {
+    return parseDate(right.date) - parseDate(left.date) || left.sortRank - right.sortRank || left.id.localeCompare(right.id);
 }
 
 function timelineCursorForItem(item: DiscoverTimelineItem, afterCaptureId: string | null = null): DiscoverTimelineCursor {
@@ -174,86 +127,31 @@ function lastDeliveredCaptureId(page: DiscoverTimelineItem[], previous: string |
 }
 
 function itemIsAfterTimelineCursor(item: DiscoverTimelineItem, cursor: DiscoverTimelineCursor) {
-    const itemDate = parseDate(item.date);
-    const cursorDate = parseDate(cursor.date);
-    if (itemDate !== cursorDate) return itemDate < cursorDate;
-    if (item.sortRank !== cursor.sortRank) return item.sortRank > cursor.sortRank;
-    return item.id.localeCompare(cursor.id) > 0;
+    return (parseDate(cursor.date) - parseDate(item.date) || item.sortRank - cursor.sortRank || item.id.localeCompare(cursor.id)) > 0;
 }
 
+const featuredItem = (item: DiscoverCaptureItem, kind: DiscoverFeaturedItem["kind"]): DiscoverFeaturedItem => ({
+    captureId: item.captureId,
+    animalName: item.animalName,
+    imageSrc: item.imageSrc,
+    href: item.href,
+    kind,
+    endorsementCount: item.endorsementCount,
+    rarity: item.rarity
+});
+
+/** Above the feed: up to six of the most endorsed captures, then the rarest, twelve at most. */
 function buildDiscoverFeatured(captures: DiscoverCaptureItem[]): DiscoverFeaturedItem[] {
-    const topEndorsed = captures
+    const oldestFirst = (left: DiscoverCaptureItem, right: DiscoverCaptureItem) => parseDate(left.date) - parseDate(right.date);
+    const endorsed = captures
         .filter((item) => item.endorsementCount > 0)
-        .sort((left, right) => {
-            if (left.endorsementCount !== right.endorsementCount) return right.endorsementCount - left.endorsementCount;
-            if (left.rarity !== right.rarity) return right.rarity - left.rarity;
-            return parseDate(left.date) - parseDate(right.date);
-        })
-        .map((item) => ({
-            captureId: item.captureId,
-            animalName: item.animalName,
-            imageSrc: item.imageSrc,
-            href: item.href,
-            kind: "endorsed" as const,
-            endorsementCount: item.endorsementCount,
-            rarity: item.rarity
-        }));
+        .sort((left, right) => right.endorsementCount - left.endorsementCount || right.rarity - left.rarity || oldestFirst(left, right))
+        .slice(0, 6);
+    const rare = [...captures]
+        .sort((left, right) => right.rarity - left.rarity || right.endorsementCount - left.endorsementCount || oldestFirst(left, right))
+        .slice(0, endorsed.length === 0 ? 10 : 8);
 
-    const rareFinds = [...captures]
-        .sort((left, right) => {
-            if (left.rarity !== right.rarity) return right.rarity - left.rarity;
-            if (left.endorsementCount !== right.endorsementCount) return right.endorsementCount - left.endorsementCount;
-            return parseDate(left.date) - parseDate(right.date);
-        })
-        .map((item) => ({
-            captureId: item.captureId,
-            animalName: item.animalName,
-            imageSrc: item.imageSrc,
-            href: item.href,
-            kind: "rare" as const,
-            endorsementCount: item.endorsementCount,
-            rarity: item.rarity
-        }));
-
-    const seen = new Set<string>();
-    const result: DiscoverFeaturedItem[] = [];
-
-    for (const item of topEndorsed.slice(0, 6)) {
-        if (seen.has(item.captureId)) continue;
-        seen.add(item.captureId);
-        result.push(item);
-    }
-
-    const rareLimit = result.length === 0 ? 10 : 8;
-    for (const item of rareFinds.slice(0, rareLimit)) {
-        if (seen.has(item.captureId)) continue;
-        seen.add(item.captureId);
-        result.push(item);
-        if (result.length >= 12) break;
-    }
-
-    return result;
-}
-
-/**
- * The session feed: `discover_feed_ranked_v1` ranks every post, the seen ones down-weighted (see
- * `src/lib/discover-ranked-feed.ts`). RANKED_MISSING when the function is not on the server yet; any
- * other failure is retried once and then thrown.
- */
-async function fetchRankedDiscoverFeedRows(
-    supabase: DiscoverSupabaseClient,
-    limit: number,
-    afterCaptureId: string | null,
-    asOf: string
-): Promise<QueryRow[] | typeof RANKED_MISSING> {
-    const result = await callRankedFeedWithOneRetry(async () => {
-        const {data, error} = await supabase
-            .rpc("discover_feed_ranked_v1", discoverRankedFeedArgs({asOf, limit, afterCaptureId}))
-            .select(richFeedSelect);
-        return {data: (data ?? null) as unknown as QueryRow[] | null, error};
-    });
-    if (result === RANKED_MISSING) return RANKED_MISSING;
-    return result;
+    return oncePerCapture([...endorsed.map((item) => featuredItem(item, "endorsed")), ...rare.map((item) => featuredItem(item, "rare"))]).slice(0, 12);
 }
 
 /**
@@ -264,130 +162,94 @@ async function fetchRankedDiscoverFeedRows(
 type RankedFeedPage = {items: FeedItemV2[]; received: number; fromFeedItems: boolean};
 
 /**
- * `discover_feed_items_v2` first (captures and Ark moments as one ranked list); a server without it (PGRST202) is
- * answered by `discover_feed_ranked_v1` exactly as before, with no moments (the page then reads them the old way).
- * RANKED_MISSING when neither function is on the server; any other failure is retried once and then thrown.
+ * `discover_feed_items_v2` first: captures and Ark moments as one ranked list, the posts that were seen down-weighted (see
+ * `src/lib/discover-ranked-feed.ts`). A server without it is asked for `discover_feed_ranked_v1`, which has no moments (the
+ * page then reads them the old way). RANKED_MISSING when neither function is there; any other failure is retried once and
+ * then thrown.
  */
 async function fetchRankedDiscoverFeedPage(
-    supabase: DiscoverSupabaseClient,
+    supabase: ReaderClient,
     limit: number,
     afterItemId: string | null,
     asOf: string
 ): Promise<RankedFeedPage | typeof RANKED_MISSING> {
-    const answer = await callRankedFeedWithOneRetry(
-        async () => {
-            const {data, error} = await supabase.rpc(DISCOVER_FEED_ITEMS_FUNCTION, discoverFeedItemsArgs({asOf, limit, afterItemId}));
-            return {data: (data ?? null) as unknown, error};
-        },
+    const answer = await callRankedFeedWithOneRetry<unknown>(
+        async () => supabase.rpc(DISCOVER_FEED_ITEMS_FUNCTION, discoverFeedItemsArgs({asOf, limit, afterItemId})),
         {label: DISCOVER_FEED_ITEMS_FUNCTION}
     );
-    if (answer !== RANKED_MISSING) {
-        const parsed = parseFeedItemsV2(answer);
-        return {...parsed, fromFeedItems: true};
-    }
-    const rows = await fetchRankedDiscoverFeedRows(supabase, limit, afterItemId, asOf);
-    if (rows === RANKED_MISSING) return RANKED_MISSING;
-    return {
-        items: rows.map((row) => ({kind: "capture" as const, id: readString(row, "capture_id") ?? "", row})),
-        received: rows.length,
-        fromFeedItems: false
-    };
+    if (answer !== RANKED_MISSING) return {...parseFeedItemsV2(answer), fromFeedItems: true};
+
+    const older = await callRankedFeedWithOneRetry<unknown>(
+        async () => supabase.rpc("discover_feed_ranked_v1", discoverRankedFeedArgs({asOf, limit, afterCaptureId: afterItemId})).select(captureColumns)
+    );
+    if (older === RANKED_MISSING) return RANKED_MISSING;
+    const rows = rowsOf(older);
+    return {items: rows.map((row) => ({kind: "capture" as const, id: readString(row, "capture_id") ?? "", row})), received: rows.length, fromFeedItems: false};
+}
+
+/** A page of the ranked feed as the reader gets it. `asOf`: the session it belongs to. `cursorItemId`: the item it continues after. */
+type RankedPage = {items: FeedItemV2[]; fromFeedItems: boolean; hasMore: boolean; asOf: string; cursorItemId: string | null};
+
+/** Null when the server does not have the ranked feed. */
+async function readRankedPage(supabase: ReaderClient, limit: number, cursor: DiscoverTimelineCursor | null): Promise<RankedPage | null> {
+    const {asOf, afterCaptureId: cursorItemId} = planRankedPage(cursor);
+    const first = await fetchRankedDiscoverFeedPage(supabase, limit, cursorItemId, asOf);
+    if (first === RANKED_MISSING) return null;
+    // Judged on the items the server sent (captures and moments together), against the limit.
+    const page = {items: first.items, fromFeedItems: first.fromFeedItems, hasMore: rankedFeedHasMore(first.received, limit), asOf, cursorItemId};
+    if (!cursorItemId || page.hasMore) return page;
+
+    // The session's list is exhausted: start one new session and append its first page.
+    // Only when that has nothing either does the feed end ("You're caught up").
+    const renewedAsOf = newDiscoverSessionAsOf();
+    const renewed = await fetchRankedDiscoverFeedPage(supabase, limit, null, renewedAsOf);
+    if (renewed === RANKED_MISSING) return page;
+    return {...page, ...appendRenewedFeedItems(first, renewed, limit), fromFeedItems: first.fromFeedItems || renewed.fromFeedItems, asOf: renewedAsOf};
 }
 
 /** `discover_feed_shuffled_v1` clamps its page to this. */
 const DISCOVER_FEED_RPC_MAX_LIMIT = 80;
 
 /**
- * The signed-in reader's capture feed: newest first, with everything they have
- * already scrolled past left out.
+ * The unranked capture feed: newest first, with everything the reader has already scrolled past left out.
  *
- * `discover_feed_shuffled_v1` is the function iOS reads. Its name is history —
- * since 20260905 it is a newest-first keyset page over `discover_feed_v1` that
- * excludes the viewer's `discover_feed_seen` rows, and for a signed-out viewer
- * it returns exactly what the view does. The seed is kept for its signature.
+ * `discover_feed_shuffled_v1` is the function iOS reads. Its name is history: since 20260905 it is a newest-first keyset
+ * page over `discover_feed_v1` that excludes the viewer's `discover_feed_seen` rows, and for a signed-out viewer it returns
+ * exactly what the view does. The seed is kept for its signature.
  *
- * Returns null when the call fails, and the caller falls back to the view: a
- * feed that repeats a post is better than no feed.
+ * Where it fails the view itself is read: a feed that repeats a post is better than no feed. Of a view that does not know
+ * the newest columns yet, the older ones.
  */
-async function fetchUnseenDiscoverFeedRows(
-    supabase: DiscoverSupabaseClient,
-    limit: number,
-    afterCaptureId: string | null
-) {
-    const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const requestedLimit = Math.min(DISCOVER_FEED_RPC_MAX_LIMIT, Math.max(limit, 24));
-    const {data, error} = await supabase
-        .rpc("discover_feed_shuffled_v1", {
-            p_seed: "web",
-            p_limit: requestedLimit,
-            p_after_capture_id: afterCaptureId
-        })
-        .select(richFeedSelect);
+async function fetchNewestFeedRows(supabase: ReaderClient, limit: number, afterCaptureId: string | null): Promise<QueryRow[]> {
+    const wanted = Math.max(limit, 24);
+    const unseen = await supabase
+        .rpc("discover_feed_shuffled_v1", {p_seed: "web", p_limit: Math.min(DISCOVER_FEED_RPC_MAX_LIMIT, wanted), p_after_capture_id: afterCaptureId})
+        .select(captureColumns);
+    if (!unseen.error) return rowsOf(unseen.data);
+    logDevPerfEvent("discover.feed", "unseen rpc failed", {error: unseen.error.message});
 
-    if (error) {
-        if (process.env.NODE_ENV !== "production") {
-            logDevPerfEvent("discover.feed", "unseen rpc failed", {requestedLimit, error: error.message});
-        }
-        return null;
+    for (const columns of [captureColumns, olderCaptureColumns]) {
+        const newest = await supabase.from("discover_feed_v1").select(columns).order("feed_activity_at", {ascending: false}).limit(wanted);
+        if (!newest.error) return rowsOf(newest.data);
+        logDevPerfEvent("discover.feed", "newest posts failed", {error: newest.error.message});
     }
-
-    const rows = (data ?? []) as unknown as QueryRow[];
-    if (process.env.NODE_ENV !== "production") {
-        const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
-        logDevPerfEvent("discover.feed", "unseen rpc", {
-            requestedLimit,
-            keyset: Boolean(afterCaptureId),
-            rowCount: rows.length,
-            totalMs: Math.round(totalMs)
-        });
-    }
-    return rows;
-}
-
-async function fetchDiscoverFeedRows(supabase: DiscoverSupabaseClient, limit: number, afterCaptureId: string | null = null) {
-    const unseenRows = await fetchUnseenDiscoverFeedRows(supabase, limit, afterCaptureId);
-    if (unseenRows) return unseenRows;
-
-    const requestedLimit = Math.max(limit, 24);
-    const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const richResult = await supabase
-        .from("discover_feed_v1")
-        .select(richFeedSelect)
-        .order("feed_activity_at", {ascending: false})
-        .limit(requestedLimit);
-
-    if (!richResult.error) {
-        const rows = (richResult.data ?? []) as unknown as QueryRow[];
-        if (process.env.NODE_ENV !== "production") {
-            const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
-            logDevPerfEvent("discover.feed", "rich select", {requestedLimit, rowCount: rows.length, totalMs: Math.round(totalMs)});
-        }
-        return rows;
-    }
-
-    const fallbackResult = await supabase
-        .from("discover_feed_v1")
-        .select(compatibilityFeedSelect)
-        .order("feed_activity_at", {ascending: false})
-        .limit(requestedLimit);
-
-    const rows = (fallbackResult.data ?? []) as unknown as QueryRow[];
-    if (process.env.NODE_ENV !== "production") {
-        const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
-        logDevPerfEvent("discover.feed", "fallback select", {
-            requestedLimit,
-            rowCount: rows.length,
-            totalMs: Math.round(totalMs),
-            error: richResult.error.message
-        });
-    }
-    return rows;
+    return [];
 }
 
 export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTimelineCursor | null = null): Promise<DiscoverTimelineBundle> {
     const supabase = createSupabaseServerClient();
-    if (!supabase) {
-        return {timeline: [] as DiscoverTimelineItem[], featured: [] as DiscoverFeaturedItem[], nextCursor: null as DiscoverTimelineCursor | null};
+    if (!supabase) return {timeline: [], featured: [], nextCursor: null};
+
+    // The ranked session feed is for signed-in readers (the RPC is not open to anon).
+    const signedIn = Boolean(await getViewerUserId());
+    let ranked: RankedPage | null = null;
+    try {
+        if (signedIn) ranked = await readRankedPage(supabase, limit, cursor);
+    } catch (error) {
+        // A failed ranked call (retried once) is an error, never a reason to continue a ranked
+        // cursor in the shipped feed. The first page cannot throw into the page render: an empty feed.
+        if (cursor) throw error;
+        return {timeline: [], featured: [], nextCursor: null};
     }
 
     const afterCaptureId = cursor?.afterCaptureId?.trim() || null;
@@ -395,112 +257,48 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
     // page still has to over-read from the top and filter.
     const candidateLimit = cursor && !afterCaptureId ? Math.max(120, limit * 8) : Math.max(limit + 1, 24);
     const activityLimit = Math.max(12, Math.min(48, Math.ceil(Math.max(candidateLimit, cursor ? 96 : 0) / 2)));
-
-    // The ranked session feed is for signed-in readers (the RPC is not open to anon).
-    const viewerId = await getViewerUserId();
-    const signedIn = Boolean(viewerId);
-    // The ranked page's items in the server's order: captures, and (from `discover_feed_items_v2`) Ark moments.
-    let rankedItems: FeedItemV2[] | null = null;
-    let rankedFromFeedItems = false;
-    let rankedHasMore = false;
-    let sessionAsOf = "";
-    // The item a cursor page continues after (null on a first page, and on a cursor that carries no session).
-    let cursorItemId: string | null = null;
-    if (viewerId) {
-        const plan = planRankedPage(cursor);
-        sessionAsOf = plan.asOf;
-        cursorItemId = plan.afterCaptureId;
-        try {
-            const first = await fetchRankedDiscoverFeedPage(supabase, limit, plan.afterCaptureId, plan.asOf);
-            if (first !== RANKED_MISSING) {
-                rankedItems = first.items;
-                rankedFromFeedItems = first.fromFeedItems;
-                // Judged on the items the server sent (captures and moments together), against the limit.
-                rankedHasMore = rankedFeedHasMore(first.received, limit);
-                if (plan.afterCaptureId && !rankedHasMore) {
-                    // The session's list is exhausted: start one new session and append its first page.
-                    // Only when that has nothing either does the feed end ("You're caught up").
-                    const renewedAsOf = newDiscoverSessionAsOf();
-                    const renewed = await fetchRankedDiscoverFeedPage(supabase, limit, null, renewedAsOf);
-                    if (renewed !== RANKED_MISSING) {
-                        const merged = appendRenewedFeedItems(first, renewed, limit);
-                        rankedItems = merged.items;
-                        rankedFromFeedItems = first.fromFeedItems || renewed.fromFeedItems;
-                        rankedHasMore = merged.hasMore;
-                        sessionAsOf = renewedAsOf;
-                    }
-                }
-            }
-        } catch (error) {
-            // A failed ranked call (retried once) is an error, never a reason to continue a ranked
-            // cursor in the shipped feed. The first page cannot throw into the page render: an empty feed.
-            if (cursor) throw error;
-            return {timeline: [] as DiscoverTimelineItem[], featured: [] as DiscoverFeaturedItem[], nextCursor: null as DiscoverTimelineCursor | null};
-        }
-    }
-
-    const [
-        feedRows,
-        alignmentResult,
-        fusionResult,
-        tradeResult,
-        animalTrialResult,
-        animalDexNumbers,
-        behaviorPrinciples,
-        speciesHref
-    ] = await Promise.all([
-        rankedItems ? Promise.resolve(captureRowsOfFeedItems(rankedItems) as QueryRow[]) : fetchDiscoverFeedRows(supabase, candidateLimit, afterCaptureId),
-        readUnseenActivity(supabase, "discover_alignment_timeline_unseen_v1", "discover_alignment_timeline_v1", "*", "completed_at", activityLimit, signedIn),
-        readUnseenActivity(supabase, "discover_principle_fusion_timeline_unseen_v1", "discover_principle_fusion_timeline_v1", "*", "created_at", activityLimit, signedIn),
-        readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", discoverTradeSelect, "completed_at", activityLimit, signedIn),
-        readUnseenActivity(supabase, "discover_animal_trial_timeline_unseen_v1", "discover_animal_trial_timeline_v1", "*", "completed_at", activityLimit, signedIn),
+    // (3.2's Debates replaced the battles: an old one has its link, and no place in the feed. The debates join it from `getDiscoverDebates`.)
+    const readActivity = async (name: string, columns: string, orderColumn: string) =>
+        rowsOf((await readUnseenActivity(supabase, `${name}_unseen_v1`, `${name}_v1`, columns, orderColumn, activityLimit, signedIn)).data);
+    const [feedRows, alignmentRows, fusionRows, tradeRows, trialRows, animalDexNumbers, behaviorPrinciples, speciesHref] = await Promise.all([
+        ranked ? captureRowsOfFeedItems(ranked.items) as QueryRow[] : fetchNewestFeedRows(supabase, candidateLimit, afterCaptureId),
+        readActivity("discover_alignment_timeline", "*", "completed_at"),
+        readActivity("discover_principle_fusion_timeline", "*", "created_at"),
+        readActivity("discover_trade_history", tradeColumns, "completed_at"),
+        readActivity("discover_animal_trial_timeline", "*", "completed_at"),
         buildAnimalDexNumberIndex(),
         getCatalogBehaviorPrincipleIndex(),
         speciesHrefOrDirectory()
     ]);
 
-    const mappedCaptures = feedRows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
-    // DISCOVER-INDEXED (as iOS): the poster's Indexed count rides only in `discover_feed_items_v2`. Note the counts it carried (the ranking strip under a post reuses
-    // them); a page that came from the v1 feed has none, so one batched read fills it. A v2 page is not read again: a poster without a stats row is null there by design.
-    let captures = mappedCaptures;
-    if (rankedFromFeedItems) rememberPosterIndexedCounts(mappedCaptures);
-    else captures = await fillPosterIndexedCounts(mappedCaptures);
-    const alignments = ((alignmentResult.data ?? []) as unknown as QueryRow[]).map(mapAlignmentRow);
-    const fusions = ((fusionResult.data ?? []) as unknown as QueryRow[]).map(mapFusionRow);
-    // 3.2 Debates replace battles: an old battle post is no longer in the feed
-    // (its /p link still opens it, read only). Public debates join the feed
-    // from `getDiscoverDebates`.
-    const challenges: DiscoverChallengeItem[] = [];
-    const trades = ((tradeResult.data ?? []) as unknown as QueryRow[]).map(mapTradeRow);
-    const animalTrials = ((animalTrialResult.data ?? []) as unknown as QueryRow[]).map((row) => mapAnimalTrialRow(row, speciesHref));
+    // DISCOVER-INDEXED (as iOS): the poster's Indexed count rides only in `discover_feed_items_v2`. Note the counts it carried (the ranking strip under a post
+    // reuses them); a page that came from the v1 feed has none, so one batched read fills it. A v2 page is not read again: a poster without a stats row is null
+    // there by design.
+    let captures = feedRows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
+    if (ranked?.fromFeedItems) rememberPosterIndexedCounts(captures);
+    else captures = await fillPosterIndexedCounts(captures);
+    const alignments = alignmentRows.map(mapAlignmentRow);
+    const fusions = fusionRows.map(mapFusionRow);
+    const activity: DiscoverTimelineItem[] = [...alignments, ...fusions, ...tradeRows.map(mapTradeRow), ...trialRows.map((row) => mapAnimalTrialRow(row, speciesHref))];
+    const shownByOthers = capturesShownByOthers(captures, alignments, fusions);
+    const shown: DiscoverTimelineItem[] = captures.filter((item) => !shownByOthers.has(item.captureId));
+    const featured = buildDiscoverFeatured(captures);
 
-    if (rankedItems) {
+    if (ranked) {
         // The server decided the order of the captures: keep it. Activity cards are slotted in
         // between. The feed has ended when the server sent fewer captures than asked for.
-        const hasMore = rankedHasMore;
-        const excluded = excludedCaptureIds(captures, alignments, fusions);
-        const captureItems = captures
-            .filter((item) => !excluded.has(item.captureId))
-            .map((item) => item as DiscoverTimelineItem);
-        const activity: DiscoverTimelineItem[] = [...alignments, ...fusions, ...challenges, ...trades, ...animalTrials];
-        const page = composeRankedTimeline(captureItems, activity, {feedEnded: !hasMore});
+        const {items, hasMore, asOf, cursorItemId, fromFeedItems} = ranked;
+        const timeline = composeRankedTimeline(shown, activity, {feedEnded: !hasMore});
         // The next page starts after the last ITEM the server sent: a capture, or a moment when the page ended on one.
-        const lastCaptureId = rankedItems[rankedItems.length - 1]?.id || null;
-        const lastItem = page[page.length - 1];
+        const lastItemId = items[items.length - 1]?.id;
+        const last = timeline[timeline.length - 1];
         return {
-            timeline: page,
-            featured: buildDiscoverFeatured(captures),
-            nextCursor: hasMore && lastItem && lastCaptureId
-                ? {...timelineCursorForItem(lastItem, lastCaptureId), asOf: sessionAsOf}
-                : null,
+            timeline,
+            featured,
+            nextCursor: hasMore && last && lastItemId ? {...timelineCursorForItem(last, lastItemId), asOf} : null,
             // Moments follow the nearest capture the page really shows (one dropped above is not an anchor).
-            ...(rankedFromFeedItems
-                ? {
-                    arkMoments: feedMomentPageEntries(
-                        splitFeedItemsV2(rankedItems, {cursorItemId, keepCapture: (id) => !excluded.has(id)}).moments
-                    ),
-                    arkMomentsFromFeed: true
-                }
+            ...(fromFeedItems
+                ? {arkMoments: feedMomentPageEntries(splitFeedItemsV2(items, {cursorItemId, keepCapture: (id) => !shownByOthers.has(id)}).moments), arkMomentsFromFeed: true}
                 : {})
         };
     }
@@ -508,16 +306,14 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
     // On a cursor page the activity lists are still read from the top, so the
     // merge has to be wide enough to hold the ones the cursor will discard;
     // otherwise they crowd the next captures out of the merged list.
-    const mergeLimit = cursor ? candidateLimit + activityLimit * 4 : candidateLimit;
-    const timeline = buildDiscoverTimeline(captures, alignments, fusions, challenges, trades, mergeLimit, animalTrials);
-    const filteredTimeline = cursor ? timeline.filter((item) => itemIsAfterTimelineCursor(item, cursor)) : timeline;
-    const page = filteredTimeline.slice(0, limit);
-
+    const merged = [...shown, ...activity].sort(newestFirst).slice(0, cursor ? candidateLimit + activityLimit * 4 : candidateLimit);
+    const rest = cursor ? merged.filter((item) => itemIsAfterTimelineCursor(item, cursor)) : merged;
+    const timeline = rest.slice(0, limit);
     return {
-        timeline: page,
-        featured: buildDiscoverFeatured(captures),
-        nextCursor: filteredTimeline.length > limit && page.length
-            ? timelineCursorForItem(page[page.length - 1], lastDeliveredCaptureId(page, afterCaptureId))
+        timeline,
+        featured,
+        nextCursor: rest.length > limit && timeline.length
+            ? timelineCursorForItem(timeline[timeline.length - 1], lastDeliveredCaptureId(timeline, afterCaptureId))
             : null
     };
 }
@@ -533,6 +329,7 @@ export function seedTimelineWithFocusPost(
 
 const RANKING_SIBLING_PAGE_SIZE = 10;
 
+/** The other posts of a post's animal, by score: a page of the strip under it. */
 export async function getDiscoverRankingSiblings(options: {
     captureId: string;
     speciesProfileId?: string | null;
@@ -551,56 +348,22 @@ export async function getDiscoverRankingSiblings(options: {
         return {items: [], hasMore: false, nextOffset: null};
     }
 
-    let query = supabase
+    const {data, error} = await supabase
         .from("discover_feed_v1")
-        .select(richFeedSelect)
+        .select(captureColumns)
+        .match(speciesProfileId ? {species_profile_id: speciesProfileId} : {normalized_identity_key: identityKey})
         .order("score", {ascending: false})
         .order("capture_created_at", {ascending: false})
         .range(offset, offset + limit);
+    const rows = rowsOf(data);
+    if (error || !rows.length) return {items: [], hasMore: false, nextOffset: null};
 
-    if (speciesProfileId) {
-        query = query.eq("species_profile_id", speciesProfileId);
-    } else if (identityKey) {
-        query = query.eq("normalized_identity_key", identityKey);
-    }
-
-    const {data, error} = await query;
-    if (error || !data?.length) {
-        return {items: [], hasMore: false, nextOffset: null};
-    }
-
-    const [animalDexNumbers, behaviorPrinciples] = await Promise.all([
-        buildAnimalDexNumberIndex(),
-        getCatalogBehaviorPrincipleIndex()
-    ]);
-
-    const mapped = (data as unknown as QueryRow[])
-        .map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples))
-        .filter((item) => Boolean(item.captureId));
-
-    // Keep cohort identity tight when filtering by profile id alone.
-    const cohort = identityKey
-        ? mapped.filter((item) => {
-            if (item.captureId === captureId) return true;
-            const key = item.normalizedIdentityKey?.toLowerCase() ?? null;
-            if (key && key === identityKey) return true;
-            if (speciesProfileId && item.speciesProfileId === speciesProfileId) return true;
-            return !speciesProfileId;
-        })
-        : mapped;
-
-    const deduped: DiscoverCaptureItem[] = [];
-    const seen = new Set<string>();
-    for (const item of cohort) {
-        if (seen.has(item.captureId)) continue;
-        seen.add(item.captureId);
-        deduped.push(item);
-    }
-
-    const hasMore = (data as unknown as QueryRow[]).length > limit;
+    const [animalDexNumbers, behaviorPrinciples] = await Promise.all([buildAnimalDexNumberIndex(), getCatalogBehaviorPrincipleIndex()]);
+    const cards = oncePerCapture(rows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples)));
+    const hasMore = rows.length > limit;
     // DISCOVER-INDEXED (PARITY-GAPS, as iOS): these are `discover_feed_v1` rows, which do not carry the poster's Indexed count, so each collector's header
     // ("@user · N indexed") had none. One batched `public_user_profile_stats_v1` read fills the page, cached per poster for 15 minutes.
-    const page = await fillPosterIndexedCounts(deduped.slice(0, limit));
+    const page = await fillPosterIndexedCounts(cards.slice(0, limit));
 
     // Pin the seed capture to the front on the first page so horizontal swipe starts on the focused post.
     if (offset === 0) {
@@ -626,10 +389,6 @@ export async function getDiscoverRankingSiblings(options: {
  * the capture held. Read with the viewer's own session, so row security decides
  * what comes back; any failure returns nothing and the card falls back to its
  * one primary image.
- *
- * Lives at the end of the file on purpose: the public single-post loaders
- * above must never touch the signed-in client, and this is the one reader here
- * that has to.
  */
 export async function getOwnedCaptureMediaAssets(captureId: string): Promise<DiscoverMediaAsset[]> {
     const normalizedCaptureId = captureId.trim();
@@ -643,9 +402,9 @@ export async function getOwnedCaptureMediaAssets(captureId: string): Promise<Dis
         .select("capture_id,id,storage_bucket,storage_path,mime_type,media_kind,duration_ms,sort_order,created_at,poster_storage_bucket,poster_storage_path,observation_id")
         .eq("capture_id", normalizedCaptureId);
 
-    if (error || !data?.length) return [];
+    const rows = rowsOf(data);
+    if (error || !rows.length) return [];
 
-    const rows = data as unknown as QueryRow[];
     const {timeline, coverFirst} = discoverMediaAssets(
         {capture_id: normalizedCaptureId, media_assets: rows},
         normalizedCaptureId
@@ -687,5 +446,3 @@ export async function getOwnedCapturePetState(captureId: string): Promise<boolea
 
     return !error && Boolean(data?.length);
 }
-
-// MARK: - Animal Trial posts
