@@ -86,7 +86,6 @@ function subjectOf(asked: string) {
     const id = asked.toLowerCase();
     return db.kinds[id] === "genus" ? id : db.aliases[id] ?? id;
 }
-/** The database's order: newest first, and by id within one moment. */
 /** A table as the database's API gives it: the rows its filters let through, and of each only the columns asked for (`name:column->key->>key`). */
 function select(rows: Args[], query: URLSearchParams): Args[] {
     const at = (row: unknown, path: string) => {
@@ -106,6 +105,7 @@ function select(rows: Args[], query: URLSearchParams): Args[] {
     return rows.filter((row) => rules.every(([path, rule]) => lets(at(row, path), rule))).slice(from, from + Math.min(1000, Number(query.get("limit") ?? 1000)))
         .map((row) => query.has("select") ? Object.fromEntries(columns.map(([, name, path]) => [name ?? path.split(/->>?/).pop()!, at(row, path)])) : row);
 }
+/** The database's order: newest first, and by id within one moment. */
 const newestFirst = () => [...db.guides].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || b.id.localeCompare(a.id));
 const cardOf = ({species: _species, ...card}: Guide) => card;
 const asAna = (call: Call) => new Headers(call.init.headers).get("authorization") === "Bearer ana-token";
@@ -1063,7 +1063,6 @@ test("a section needs its own list and no other: it is the same made alone as wi
         assert.deepEqual(asks, LISTED[section] ? [LISTED[section].list] : [], section);
         if (LISTED[section]) assert.notEqual(dayOf(alone, LISTED[section].path), null, `${section} has its list`);
         if (section === "powers") assert.ok(alone?.urls.some((url) => url.includes("/qualities/")), "and the qualities, which come from the lessons too");
-        if (section === "powers") assert.ok(alone?.urls.some((url) => url.includes("/qualities/")), "and the qualities, which come from the lessons");
     }
 });
 

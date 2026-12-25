@@ -1,6 +1,6 @@
 import "server-only";
 import {buildSitemapEntries, type SitemapUrls} from "@/lib/build-sitemap";
-import {partitionSitemap, type SitemapSection} from "@/lib/sitemap-sections";
+import type {SitemapSection} from "@/lib/sitemap-sections";
 import {serializeSitemapXml} from "@/lib/sitemap-xml";
 
 /** The URLs of a file are put together at most once an hour in this process... */
@@ -14,7 +14,7 @@ export function sitemapUrls(section?: SitemapSection): Promise<SitemapUrls> {
     const file = section ?? "index", now = Date.now(), last = kept.get(file);
     if (last && now < last.until) return last.urls;
     const urls = buildSitemapEntries(section).catch((error: unknown) => {
-        // (A file that Next keeps is asked for again after a day: then this fails, and Next goes on with its own and soon tries again.)
+        // (The files that Next keeps for a day are past this by then: it fails, and Next goes on with its own and soon tries again.)
         if (!last || now >= last.made + LAST_MS) {
             kept.delete(file);
             throw error;
@@ -33,7 +33,7 @@ export async function sitemapSectionResponse(section: SitemapSection): Promise<R
     // (Only a build can be short of a list. Next keeps no error answer of a build, and leaves this file to the server, which makes it,
     // whole, when it is asked for: a deploy asks for every one.)
     if (unread.length) return new Response("Not made in this build", {status: 503});
-    return new Response(serializeSitemapXml(partitionSitemap(entries)[section]), {
+    return new Response(serializeSitemapXml(entries), {
         headers: {
             "Content-Type": "application/xml; charset=utf-8",
             "Cache-Control": "public, max-age=0, must-revalidate",

@@ -30,7 +30,7 @@ import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
-import {ADMIN_SECTIONS, type SitemapSection} from "@/lib/sitemap-sections";
+import {ADMIN_SECTIONS, sitemapSectionOf, type SitemapSection} from "@/lib/sitemap-sections";
 import {getSupabaseServiceKey} from "@/lib/supabase-http";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
@@ -379,7 +379,8 @@ export async function buildSitemapEntries(only?: SitemapSection): Promise<Sitema
         ];
     });
 
-    return {entries: uniqueSitemapEntries(localizedEntries), unread};
+    const entries = uniqueSitemapEntries(localizedEntries);
+    return {entries: only ? entries.filter(({url}) => sitemapSectionOf(url) === only) : entries, unread};
 }
 
 export {serializeSitemapXml, uniqueSitemapEntries} from "@/lib/sitemap-xml";
