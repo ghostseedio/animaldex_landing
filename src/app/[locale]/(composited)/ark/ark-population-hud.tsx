@@ -5,7 +5,7 @@ import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkBarCeiling, arkBarShare} from "@/lib/ark-live-bars";
 import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, type ArkChange, type ArkChangeScope, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkSpeciesRow} from "@/lib/ark-population";
@@ -382,7 +382,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                                     >
                                         {selected ? <span aria-hidden="true" className="absolute inset-y-1 left-0 w-[3px] rtl:left-auto rtl:right-0 rounded-full bg-[#c8fa63]" /> : null}
                                         <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]">
-                                            <ArkSpeciesIcon src={arkIconUrl(row.slug)} size={24} className="h-[84%] w-[84%] object-contain" />
+                                            <ArkSpeciesIcon src={arkNamedIconUrl(row.slug)} size={24} className="h-[84%] w-[84%] object-contain" />
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="flex items-center gap-1.5">

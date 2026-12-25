@@ -24,7 +24,7 @@ import {ARK_NO_FOUNDERS, type ArkFounders} from "@/lib/ark-founders";
 import {arkRelationLinesOn, arkSetRelationLinesOn, ARK_RELATION_LINES_EVENT} from "@/lib/ark-relations";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {setArkEmbedLinkHandler} from "@/ark-scene/embed-ui/link-shim";
-import {noteArkIconless} from "@/ark-scene/placeholder-icon";
+import {noteArkIcons} from "@/lib/ark-named-icon";
 
 export type ArkEmbedUiOptions = {
     scene: () => ArkSceneHandle | null;
@@ -325,8 +325,8 @@ export type ArkEmbedUi = {
     setWords: (words: ArkWords, locale: string) => void;
     setSound: (on: boolean) => void;
     /** The Ark read's `noIcon` (slugs, or `[slug, file]` for art filed under another name): the panel and card ask the
-     * bucket only for files it holds (a missing one was a 400 and a console error on every load: UI clean-up 12-05). */
-    noIcon: (list: unknown) => void;
+     * bucket only for files it holds; `aboard`: the kinds that read spoke for, any other goes through the artwork route (a missing one was a 400 and a console error on every load: UI clean-up 12-05). */
+    noIcon: (list: unknown, aboard?: readonly string[]) => void;
     dispose: () => void;
 };
 
@@ -342,8 +342,8 @@ export function mountArkEmbedUi(host: HTMLElement, options: ArkEmbedUiOptions): 
         },
         setWords: (words, locale) => store.set({words, locale}),
         setSound: (on) => store.set({soundOn: on}),
-        noIcon: (list) => {
-            noteArkIconless(list);
+        noIcon: (list, aboard = []) => {
+            noteArkIcons(list, aboard.map((model_slug) => ({model_slug})));
             // (Drawn again with the right icons.)
             store.set({});
         },

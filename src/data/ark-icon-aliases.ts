@@ -1,5 +1,5 @@
 import "server-only";
-import {arkIconAlias, type ArkIconProfile} from "@/lib/ark-icons";
+import {arkIconAlias, arkIconlessSlugs, type ArkIconProfile} from "@/lib/ark-icons";
 import type {ArtworkIndex} from "@/data/species-artwork-resolution";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 
@@ -11,7 +11,21 @@ const RETRY_MS = 60 * 1000;
 const IDS_PER_READ = 100;
 const COLUMNS = "id,landing_page_slug,normalized_identity_key,display_name,animal_name,refined_identity,scientific_name";
 
-type Memo = {artwork: object; at: number; found: Map<string, string | null>; retryAt: number; pending: Promise<void> | null};
+/** Rows per request of the Ark's kinds, and requests at most. */
+const KINDS_PER_READ = 1000;
+const KINDS_MAX_READS = 10;
+
+type Kind = {model_slug: string; species_profile_id: string};
+type Memo = {
+    artwork: object;
+    at: number;
+    found: Map<string, string | null>;
+    retryAt: number;
+    pending: Promise<void> | null;
+    /** Every kind the Ark knows looked up (`arkIconFileOf`): once per listing, by whoever asks first. */
+    kinds: Promise<boolean> | null;
+    kindsRetryAt: number;
+};
 let memo: Memo | null = null;
 
 /**
@@ -23,9 +37,7 @@ let memo: Memo | null = null;
  * keeps the generic figure for it, as before.
  */
 export async function readArkIconAliases(animals: ReadonlyArray<{model_slug: string; species_profile_id: string}>, missing: readonly string[], artwork: ArtworkIndex): Promise<Map<string, string>> {
-    const now = Date.now();
-    if (!memo || memo.artwork !== artwork || now - memo.at >= TTL_MS) memo = {artwork, at: now, found: new Map(), retryAt: 0, pending: null};
-    const state = memo;
+    const state = memoOf(artwork);
     const todo = () => missing.filter((slug) => !state.found.has(slug));
     if (state.pending) await state.pending;
     if (todo().length && Date.now() >= state.retryAt) {
@@ -40,6 +52,55 @@ export async function readArkIconAliases(animals: ReadonlyArray<{model_slug: str
         if (file) aliases.set(slug, file);
     }
     return aliases;
+}
+
+function memoOf(artwork: ArtworkIndex): Memo {
+    const now = Date.now();
+    if (!memo || memo.artwork !== artwork || now - memo.at >= TTL_MS) memo = {artwork, at: now, found: new Map(), retryAt: 0, pending: null, kinds: null, kindsRetryAt: 0};
+    return memo;
+}
+
+/**
+ * The same second name for one Ark slug by itself (`/api/species-artwork/<slug>?own=ark`), aboard or gone: `file` is the
+ * drawing's name without `.webp`, or null when it has none. No question per request: the memo above answers, and what it
+ * lacks is read for all of the Ark's kinds at once, one time per listing (`voyage_species`, then their names). `sure` is
+ * false while that could not be read: the answer is then not to be kept for long.
+ */
+export async function arkIconFileOf(slug: string, artwork: ArtworkIndex): Promise<{file: string | null; sure: boolean}> {
+    const name = slug.trim().toLowerCase();
+    const state = memoOf(artwork);
+    let sure = true;
+    if (!state.found.has(name)) {
+        if (!state.kinds && Date.now() >= state.kindsRetryAt) {
+            state.kinds = findAll(state, artwork).catch(() => false).then((done) => {
+                if (!done) {
+                    state.kinds = null;
+                    state.kindsRetryAt = Date.now() + RETRY_MS;
+                }
+                return done;
+            });
+        }
+        sure = state.kinds ? await state.kinds : false;
+    }
+    return {file: state.found.get(name) ?? null, sure: sure || state.found.has(name)};
+}
+
+/** Reads the Ark's kinds and looks up those without a file at their own slug; false when a read failed. */
+async function findAll(state: Memo, artwork: ArtworkIndex): Promise<boolean> {
+    const url = getSupabaseUrl();
+    const key = getSupabaseServerReadKey();
+    if (!url || !key) return false;
+    const kinds: Kind[] = [];
+    for (let page = 0; page < KINDS_MAX_READS; page += 1) {
+        const response = await fetch(`${url}/rest/v1/voyage_species?select=species_profile_id,model_slug&model_slug=not.is.null&order=species_profile_id&limit=${KINDS_PER_READ}&offset=${page * KINDS_PER_READ}`, {headers: getSupabaseHeaders(key), cache: "no-store"});
+        if (!response.ok) return false;
+        const rows = (await response.json()) as Kind[];
+        kinds.push(...rows);
+        if (rows.length < KINDS_PER_READ) break;
+    }
+    const missing = arkIconlessSlugs(kinds, artwork.bySlug).filter((slug) => !state.found.has(slug));
+    if (missing.length) await load(state, kinds, missing, artwork);
+    return missing.every((slug) => state.found.has(slug));
 }
 
 async function load(state: Memo, animals: ReadonlyArray<{model_slug: string; species_profile_id: string}>, slugs: readonly string[], artwork: ArtworkIndex): Promise<void> {

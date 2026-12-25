@@ -7,7 +7,8 @@ import Link from "@/app/[locale]/_components/link";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
-import {arkIconUrl, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkRestIsSleep, arkRestWords} from "@/lib/ark-rest-words";
 import {arkBringerLabel, arkJoinLabels, type ArkLife} from "@/lib/ark-life";
 import type {ArkAnimalFounders, ArkFounder, ArkFounderStory} from "@/lib/ark-founders";
@@ -509,7 +510,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                 {/* Who: icon, name, its sex and index number, what it is doing; who brought it under. */}
                 <div className="flex items-center gap-3">
                     <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] ring-1 ring-white/20 md:h-12 md:w-12">
-                        <ArkSpeciesIcon src={arkIconUrl(animal.model_slug)} size={48} className="h-[82%] w-[82%] object-contain" />
+                        <ArkSpeciesIcon src={arkNamedIconUrl(animal.model_slug)} size={48} className="h-[82%] w-[82%] object-contain" />
                     </span>
                     <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center gap-2">
