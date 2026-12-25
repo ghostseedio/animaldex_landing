@@ -769,3 +769,19 @@ test("@mention: another animal's read, or no mention, leaves the order what it w
     assert.deepEqual(elsewhere.result.lines, plain.result.lines);
     assert.equal(elsewhere.result.orderNotes.mention, undefined);
 });
+
+test("no order this turn: what they could give it now fits the home it lives in", async () => {
+    const choices = async (area: string | null) => {
+        const facts = selfFacts({zone: "grassland"});
+        const run = await turn({
+            slug: "domestic-cat", message: "how was your day?", order: null,
+            facts: {...facts, place: area ? {island: "home", zone: null, region: null, area, kept: true} : facts.place}
+        });
+        assert.equal(run.calls.some((c) => c.name === "voyage_animal_order_put_v1"), false);
+        return run.result.orderChoices.map((choice) => choice.act);
+    };
+    const free = await choices(null), house = await choices("house");
+    for (const act of ["dig_burrow", "go_to:water", "explore"]) assert.ok(free.includes(act), `living free: ${act} (${free.join(",")})`);
+    for (const act of ["dig_burrow", "go_to:water", "swim", "explore", "run"]) assert.ok(!house.includes(act), `in a house: ${act}`);
+    assert.ok(house.length >= 2, house.join(","));
+});

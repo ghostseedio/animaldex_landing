@@ -7,7 +7,7 @@
 #   WEB=/path/to/landing-checkout   (default: the checkout this script lives in; lane web-chat-port, 2026-12-18)
 #
 # What goes where (source = $APP/supabase/functions/_shared/):
-#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
+#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn,mentions,kept-offers,order-offers}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
 #   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   ark-together-chain.ts (friends together: the help chain, which ark-bond.ts imports) -> src/lib/ask-animaldex/ark-together-chain.ts
 #   ark-self-recent.ts, ark-injuries.ts, ark-ecology/injury-effects.ts (lane FABLE-AWARENESS: `ark_my_recent`, its open injuries)
@@ -108,7 +108,7 @@ def lib_text(rel: str) -> bytes:
 lib_files = {}
 # (mentions: the @mention binding, the aimed order and the mention's lines; web-match-2 prompt-copy, 2026-12-19. Its `reach.ts` import is a
 #  type only: the web's reach.ts is its own twin (web atlas), hand-adapted.)
-for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "order-offers", "chip-order", "survival-talk"]:
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn", "mentions", "kept-offers", "order-offers", "chip-order", "survival-talk"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
 # What the person points at on their screen, and negotiation (lane ARK-AWARE, 2026-12-19): the chat's three steps and their words.
 for name in ["chat", "seen", "negotiate", "strings"]:
