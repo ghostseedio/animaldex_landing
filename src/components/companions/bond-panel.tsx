@@ -32,7 +32,7 @@ import {
     type CompanionWords
 } from "@/lib/companion-bond";
 import {type AnimalTrial} from "@/lib/animal-trials";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {type AnimalStep, type StepFrequency, type StepRecordWithMedia} from "@/lib/your-step";
 import {stepProblemText, warmupOfferText} from "@/lib/your-step-words";
 
@@ -214,7 +214,7 @@ export default function BondPanel({
     };
 
     const power = bond?.power.name ?? powerName;
-    const artUrl = slug && !artFailed ? getSpeciesArtworkUrl(slug) : null;
+    const artUrl = slug && !artFailed ? arkNamedIconUrl(slug) : null;
 
     return (
         <div className="flex flex-col" data-testid="bond-panel">

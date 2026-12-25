@@ -19,6 +19,7 @@ import "server-only";
  */
 
 import {anthropicApiKey, anthropicClient} from "@/lib/anthropic-keys";
+import {askFailureLine} from "@/lib/ask-animaldex/failure-line";
 import type {AskChatEffort} from "@/lib/ask-animaldex/persona";
 import type {AskConversationTurn} from "@/lib/ask-animaldex/prompt";
 
@@ -386,8 +387,7 @@ export async function requestAskAnswerJSON(params: {
             model: params.model ?? resolveClaudeAskModel(),
             effort: params.effort ?? "low"
         }).catch((error) => {
-            const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message.slice(0, 160)})` : "";
-            console.warn("[ask-animaldex] claude one-piece answer failed", `${error instanceof Error ? error.message.slice(0, 200) : "unknown"}${cause}`);
+            console.warn("[ask-animaldex] claude one-piece answer failed", askFailureLine(error));
             return null;
         });
         if (parsed) return parsed;

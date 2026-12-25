@@ -11,7 +11,7 @@ import {getProfileViewerState} from "@/data/profile-authenticated";
 import {getPublicArkSummary, getPublicProfileCard, normalizePublicHandle} from "@/data/public-profiles";
 import {arkPersonView, arkScoreShare, arkSignedChange, readArkScore} from "@/lib/ark-world";
 import {fillArkWords} from "@/lib/ark-words";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {getAbsoluteUrl, getLocalePath} from "@/lib/site";
 import {getArkWords} from "@/loaders/ark-words";
 
@@ -199,7 +199,7 @@ export default async function PersonArkPage({params, searchParams}: Props) {
                             <li key={species.speciesProfileId || species.slug} className="flex items-center gap-3 border-b border-white/[0.06] py-3" data-testid="person-ark-species">
                                 <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7]">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={getSpeciesArtworkUrl(species.slug)} alt="" width={44} height={44} className="h-[82%] w-[82%] object-contain" />
+                                    <img src={arkNamedIconUrl(species.slug)} alt="" width={44} height={44} className="h-[82%] w-[82%] object-contain" />
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[15px] font-semibold text-white">
@@ -233,7 +233,7 @@ export default async function PersonArkPage({params, searchParams}: Props) {
                                 <li key={animal.id} className="flex items-start gap-3 border-b border-white/[0.06] py-3.5" data-testid="person-ark-story">
                                     <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7]">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={getSpeciesArtworkUrl(animal.model_slug ?? "")} alt="" width={44} height={44} className="h-[82%] w-[82%] object-contain" />
+                                        <img src={arkNamedIconUrl(animal.model_slug)} alt="" width={44} height={44} className="h-[82%] w-[82%] object-contain" />
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className="flex flex-wrap items-baseline gap-x-2 text-[15px] font-semibold text-white">

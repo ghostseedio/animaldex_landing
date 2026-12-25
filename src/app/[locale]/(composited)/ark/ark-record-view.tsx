@@ -2,7 +2,7 @@
 
 import React, {useEffect, useRef, useState} from "react";
 import type {ArkSnapshot} from "@/ark-scene/types";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkTwoIslands} from "@/lib/ark-islands";
 import {arkChooseWorlds, arkWildIslandFor} from "@/ark-scene/islands/wild-default";
 
@@ -68,7 +68,7 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
                     if (disposed) return;
                     const plan = planArkEventReplay(replay, eventLog, initial, {now: Date.now()});
                     el.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;padding:16px;background:#0b1422";
-                    renderArkReplayCard(el, plan, arkReplayText(plan, null, document.documentElement.lang || "en", {sample: fixture || plan.provisional}), getSpeciesArtworkUrl);
+                    renderArkReplayCard(el, plan, arkReplayText(plan, null, document.documentElement.lang || "en", {sample: fixture || plan.provisional}), arkNamedIconUrl);
                     setState("ready");
                 })
                 .catch((error) => {
@@ -103,7 +103,7 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
                 const handle = mountArk(el, {
                     snapshot: initial,
                     modelBase,
-                    iconUrl: getSpeciesArtworkUrl,
+                    iconUrl: arkNamedIconUrl,
                     recording: true,
                     hours: 10.5,
                     ...(town ? {island: town, wildAnimals: arkIslandSnapshot(initial, "wild").animals} : {})

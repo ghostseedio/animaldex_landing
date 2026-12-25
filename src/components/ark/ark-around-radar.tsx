@@ -11,7 +11,8 @@
  */
 
 import {useId, useMemo, useState} from "react";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {
     arkAroundAllFar, arkAroundArtSlug, arkAroundClock, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundMetres, arkAroundPlace,
     arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, type ArkAround, type ArkAroundAction, type ArkAroundDot, type ArkAroundRelation, type ArkAroundTie
@@ -106,7 +107,7 @@ export function arkAroundDirectionWord(deg: number, words: Words): string {
 }
 
 function dotSrc(dot: Pick<ArkAroundDot, "kindName">): string {
-    return dot.kindName ? arkIconUrl(arkAroundArtSlug(dot.kindName)) : ARK_PLACEHOLDER_ICON;
+    return dot.kindName ? arkNamedIconUrl(arkAroundArtSlug(dot.kindName)) : ARK_PLACEHOLDER_ICON;
 }
 
 /** The kind's art in a cream disc, with the Ark's generic figure when its file is missing. */

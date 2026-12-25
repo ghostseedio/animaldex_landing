@@ -3,7 +3,8 @@
 import {useEffect, useId, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkAloneDetail, arkAloneFold, fetchArkAlone, type ArkAlone, type ArkAloneWords} from "@/lib/ark-mate-wanted";
 
 /**
@@ -19,7 +20,7 @@ function Row({one, words, locale}: {one: ArkAlone; words: ArkAloneWords; locale:
     const body = (
         <>
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]">
-                <ArkSpeciesIcon src={one.modelSlug ? arkIconUrl(one.modelSlug) : ARK_PLACEHOLDER_ICON} size={24} className="h-[84%] w-[84%] object-contain" />
+                <ArkSpeciesIcon src={one.modelSlug ? arkNamedIconUrl(one.modelSlug) : ARK_PLACEHOLDER_ICON} size={24} className="h-[84%] w-[84%] object-contain" />
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold leading-tight">{one.name}</span>

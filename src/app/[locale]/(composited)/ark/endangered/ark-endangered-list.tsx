@@ -3,7 +3,8 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {
     arkCrisisBandWord,
     arkCrisisCountries,
@@ -58,7 +59,7 @@ function Card({crisis, words, locale, now, highlighted}: {crisis: ArkCrisis; wor
         >
             <div className="flex items-start gap-3">
                 <span className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f6f1e7] ${open ? "" : "opacity-70 grayscale"}`}>
-                    <ArkSpeciesIcon src={crisis.modelSlug ? arkIconUrl(crisis.modelSlug) : ARK_PLACEHOLDER_ICON} size={56} className="h-[86%] w-[86%] object-contain" />
+                    <ArkSpeciesIcon src={crisis.modelSlug ? arkNamedIconUrl(crisis.modelSlug) : ARK_PLACEHOLDER_ICON} size={56} className="h-[86%] w-[86%] object-contain" />
                 </span>
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

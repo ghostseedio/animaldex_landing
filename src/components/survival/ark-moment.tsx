@@ -3,7 +3,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import type {ArkReplayText} from "@/ark-scene/replay/text";
 import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {filmLookAgain, type DeathFilm} from "@/lib/survival-moment";
 import {survivalFight, survivalReplayEventId, survivalReplayRows} from "@/lib/survival-replay";
 import {useSurvivalWords} from "@/components/survival/use-survival-words";
@@ -95,7 +95,7 @@ export default function ArkMoment({eventId, at, days, language, dir, film, ready
         import("@/ark-scene/replay/text").then(({renderArkReplayCard}) => {
             if (off) return;
             into.replaceChildren();
-            renderArkReplayCard(into, told.replay, told.text, getSpeciesArtworkUrl);
+            renderArkReplayCard(into, told.replay, told.text, arkNamedIconUrl);
         }).catch(() => undefined);
         return () => {
             off = true;

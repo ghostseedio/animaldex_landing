@@ -5,7 +5,7 @@ import type {ArkSnapshot} from "@/ark-scene/types";
 import type {ArkLiteHandle} from "@/ark-scene/lite/lite-view";
 import type {ArkFounders} from "@/lib/ark-founders";
 import type {ArkWords} from "@/lib/ark-words";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {ARK_POSTER} from "@/lib/ark-poster";
 
 /**
@@ -42,7 +42,7 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
             const lite = mountArkLite(host, {
                 words: now.words as unknown as Record<string, unknown>,
                 locale: now.locale,
-                iconUrl: arkIconUrl,
+                iconUrl: arkNamedIconUrl,
                 posterUrl: ARK_POSTER.tall,
                 linkLocale,
                 talk,

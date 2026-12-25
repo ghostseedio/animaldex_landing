@@ -4,7 +4,8 @@ import {notFound} from "next/navigation";
 import {readSharedOrderReplay} from "@/data/ark-order-replay";
 import {localeConfig} from "@/i18n";
 import {fillWords, orderReplayWords} from "@/ark-scene/replay-order/words";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {getSpeciesArtworkUrl} from "@/data/species-artwork";
+import {getOwnSpeciesArtworkResolver} from "@/data/species-artwork-index";
 import {ARK_PATH, arkPageImage} from "@/lib/seo/ark-pages";
 import {buildPageMetadata} from "@/lib/seo/page-metadata";
 import {getLocalePath} from "@/lib/site";
@@ -43,12 +44,13 @@ async function readShare(params: Props["params"]) {
 export async function generateMetadata({params}: Props): Promise<Metadata> {
     const share = await readShare(params);
     if (!share) return {robots: {index: false, follow: false}};
+    const drawing = share.slug ? (await getOwnSpeciesArtworkResolver())(share.slug) : null;
     return buildPageMetadata({
         locale: share.locale,
         path: `${ARK_PATH}/replay/${params.token}`,
         title: fillWords(share.words.pageTitle, {animal: share.species}),
         description: fillWords(share.words.pageDescription, {animal: share.species}),
-        image: share.slug ? arkIconUrl(share.slug) : arkPageImage(),
+        image: drawing ? getSpeciesArtworkUrl(share.slug ?? "", drawing) : arkPageImage(),
         imageAlt: share.species,
         noindex: true
     });

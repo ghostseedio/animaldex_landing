@@ -31,6 +31,12 @@ const SLIDESHOW_IMAGES = [
     "sealed-pack.webp"
 ];
 
+/** Every pack picture the bucket holds: a theme with none of its own shows the sealed pack, without asking for a file. */
+const PACK_PICTURES = new Set(
+    ["amphibian", "apex", "aquatic", "bird", "canine", "coastal", "domestic", "farm", "feline", "jungle", "mixed", "night", "primate", "rare", "reptile", "safari", "sealed", "ungulate", "wetland", "wild", "zoo"]
+        .map((theme) => `${theme}-pack.webp`)
+);
+
 function fileNameForTitle(title: string) {
     const normalized = title
         .trim()
@@ -47,7 +53,7 @@ function packArtworkUrls(pack: TrainAnimalPack) {
         pack.specialtyTheme ? fileNameForTitle(`${pack.specialtyTheme} Pack`) : null,
         pack.baseTheme ? fileNameForTitle(`${pack.baseTheme} Pack`) : null,
         "sealed-pack.webp"
-    ].filter(Boolean) as string[];
+    ].filter((name): name is string => name !== null && PACK_PICTURES.has(name));
 
     return Array.from(new Set(names)).map((name) => `${STORAGE_BASE}/${name}`);
 }

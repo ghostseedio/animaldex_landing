@@ -30,7 +30,7 @@
 
 import Link from "@/app/[locale]/_components/link";
 import {AskSpecialBubble} from "@/components/ask-animaldex/ask-messenger";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkArrivalLine, arkStepOfferLine, type ArkStepOffer, type ArkWorldWords} from "@/lib/ark-world";
 import {arkStepResultLines, type ArkStepResult, type ArkStepResultWords} from "@/lib/ark-thrive";
 import {pluralAnimalName} from "@/lib/ark-population";
@@ -111,7 +111,7 @@ export function ArkStepResultLine({result, slug, fresh, words, locale, plain = t
                     {slug ? (
                         <span className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7] ${fresh ? "ark-arrival-icon" : ""}`}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={getSpeciesArtworkUrl(slug)} alt="" width={36} height={36} className="h-[82%] w-[82%] object-contain" />
+                            <img src={arkNamedIconUrl(slug)} alt="" width={36} height={36} className="h-[82%] w-[82%] object-contain" />
                         </span>
                     ) : null}
                     <div className="min-w-0 flex-1">
@@ -161,7 +161,7 @@ export function ArkArrivalLine({species, slug, fresh, words, locale, onSee, plai
                 <div className="flex items-center gap-3" role={fresh ? "status" : undefined}>
                     <span className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7] ${fresh ? "ark-arrival-icon" : ""}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={getSpeciesArtworkUrl(slug)} alt="" width={36} height={36} className="h-[82%] w-[82%] object-contain" />
+                        <img src={arkNamedIconUrl(slug)} alt="" width={36} height={36} className="h-[82%] w-[82%] object-contain" />
                     </span>
                     <p className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-white">
                         <span className="mr-1.5 inline-block align-[-2px] text-primary-300"><ArkGlyph /></span>

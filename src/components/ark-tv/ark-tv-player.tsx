@@ -3,7 +3,8 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {useArkTvConfig} from "@/components/ark-tv/use-ark-tv-config";
 import {
     animalsAt,
@@ -384,7 +385,7 @@ function WhoSheet({sidecar, at, words, onClose}: {sidecar: ArkTvSidecar | null; 
                             return (
                                 <li key={animal.speciesId ?? animal.slug ?? animal.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                                     <span className="flex min-w-0 flex-1 basis-40 items-center gap-3">
-                                        <ArkSpeciesIcon src={slug ? arkIconUrl(slug) : ARK_PLACEHOLDER_ICON} size={40} className="h-10 w-10 shrink-0 object-contain" />
+                                        <ArkSpeciesIcon src={slug ? arkNamedIconUrl(slug) : ARK_PLACEHOLDER_ICON} size={40} className="h-10 w-10 shrink-0 object-contain" />
                                         <span className="min-w-0 truncate text-[15px] font-semibold text-white">{animal.name}</span>
                                     </span>
                                     <span className="flex flex-wrap items-center gap-2">

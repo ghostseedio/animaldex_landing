@@ -8,7 +8,7 @@ import type {ArkFoodChainEntry} from "@/lib/ark-food-chain";
 import {arkHuntingRegion, isArkFoodChainSlug} from "@/lib/ark-food-chain";
 import {arkTimeLeftFetch} from "@/lib/ark-time-left-facts";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {ARK_RELATION_LINES_EVENT, ARK_RELATIONS_ENGLISH, arkFoodChainRows, arkHostRows, type ArkFoodChainKind, ARK_RELATION_KINDS, ARK_RELATION_STYLE, arkRelationLinesOn, arkRelations, arkRelationShown, arkSetRelationLinesOn, type ArkRelationKind, type ArkRelations, type ArkRelationsWords} from "@/lib/ark-relations";
 import type {ArkRelationLinesHandle} from "@/ark-scene/relation-lines";
 
@@ -178,7 +178,7 @@ export default function ArkRelationsPanel({animal, snapshot, scene, words, local
         const where = kind.here ? [fillArkWords(w.here, {n: kind.here.toLocaleString(locale)}), near].filter(Boolean).join(" · ") : w.noneNearby;
         return (
             <button key={kind.id} type="button" aria-pressed={focusKind === kind.id} onClick={() => tapKind(kind)} aria-label={`${kind.name}: ${where}`} title={`${kind.name} · ${where}`} className={`relative h-7 w-7 shrink-0 rounded-full transition-transform duration-150 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none ${focusKind === kind.id ? "ring-2 ring-primary-300" : "ring-1 ring-white/15"} ${kind.here ? "" : "opacity-45 grayscale"}`}>
-                <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]"><ArkSpeciesIcon src={arkIconUrl(kind.slug)} size={28} className="h-[84%] w-[84%] object-contain" /></span>
+                <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]"><ArkSpeciesIcon src={arkNamedIconUrl(kind.slug)} size={28} className="h-[84%] w-[84%] object-contain" /></span>
                 {kind.here > 1 ? <span aria-hidden="true" className="absolute -bottom-1 -end-1 min-w-[15px] rounded-full bg-[#141816] px-[3px] text-center text-[9.5px] font-bold leading-[15px] tabular-nums text-white ring-1 ring-white/20">{kind.here > 99 ? "99+" : kind.here}</span> : null}
             </button>
         );
@@ -210,7 +210,7 @@ export default function ArkRelationsPanel({animal, snapshot, scene, words, local
                     const tip = [target.name, far(target.distance)].filter(Boolean).join(" · ");
                     return (
                         <button key={target.id} type="button" onClick={() => scene()?.select(target.id)} aria-label={tip} title={tip} className="h-7 w-7 shrink-0 rounded-full ring-1 ring-white/15 transition-transform duration-150 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none">
-                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]"><ArkSpeciesIcon src={arkIconUrl(target.slug)} size={28} className="h-[84%] w-[84%] object-contain" /></span>
+                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]"><ArkSpeciesIcon src={arkNamedIconUrl(target.slug)} size={28} className="h-[84%] w-[84%] object-contain" /></span>
                         </button>
                     );
                 })}
