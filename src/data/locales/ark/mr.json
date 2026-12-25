@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "अजून पिल्ले नाहीत"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "धडा",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "त्याचा धडा",
+                "partsDone": "{total} पैकी {done}",
+                "mastered": "प्रभुत्व मिळवले",
+                "arkWeak": "Ark वर कमकुवत",
+                "arkGrowing": "Ark वर बळकट होत आहे",
+                "arkStrong": "Ark वर बळकट",
+                "arkOwn": "Ark वर स्वावलंबी",
+                "arkSafe": "सुरक्षित",
+                "seeCard": "त्याचे कार्ड पाहा"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

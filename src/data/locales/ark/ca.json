@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Encara sense cries"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Lliçó",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "La seva lliçó",
+                "partsDone": "{done} de {total}",
+                "mastered": "Dominat",
+                "arkWeak": "Feble a l'Ark",
+                "arkGrowing": "Creixent a l'Ark",
+                "arkStrong": "Fort a l'Ark",
+                "arkOwn": "Autònom a l'Ark",
+                "arkSafe": "Segur",
+                "seeCard": "Veure la seva carta"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "ಇನ್ನೂ ಮರಿಗಳಿಲ್ಲ"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "ಪಾಠ",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "ಅದರ ಪಾಠ",
+                "partsDone": "{done} / {total}",
+                "mastered": "ಪರಿಣತಿ ಪಡೆದಿದೆ",
+                "arkWeak": "Ark ನಲ್ಲಿ ದುರ್ಬಲ",
+                "arkGrowing": "Ark ನಲ್ಲಿ ಬೆಳೆಯುತ್ತಿದೆ",
+                "arkStrong": "Ark ನಲ್ಲಿ ಬಲಿಷ್ಠ",
+                "arkOwn": "Ark ನಲ್ಲಿ ಸ್ವಾವಲಂಬಿ",
+                "arkSafe": "ಸುರಕ್ಷಿತ",
+                "seeCard": "ಅದರ ಕಾರ್ಡ್ ನೋಡಿ"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

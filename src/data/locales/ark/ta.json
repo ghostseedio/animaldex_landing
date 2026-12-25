@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "இன்னும் குட்டிகள் இல்லை"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "பாடம்",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "அதன் பாடம்",
+                "partsDone": "{done} / {total}",
+                "mastered": "தேர்ச்சி பெற்றது",
+                "arkWeak": "Ark-இல் பலவீனமானது",
+                "arkGrowing": "Ark-இல் வலுப்பெறுகிறது",
+                "arkStrong": "Ark-இல் வலிமையானது",
+                "arkOwn": "Ark-இல் தனித்து நிற்கிறது",
+                "arkSafe": "பாதுகாப்பு",
+                "seeCard": "அதன் கார்டைப் பார்"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Chưa có con"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Bài học",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Bài học của nó",
+                "partsDone": "{done} trên {total}",
+                "mastered": "Thành thạo",
+                "arkWeak": "Còn yếu trên Ark",
+                "arkGrowing": "Đang lớn mạnh trên Ark",
+                "arkStrong": "Mạnh trên Ark",
+                "arkOwn": "Tự lập trên Ark",
+                "arkSafe": "An toàn",
+                "seeCard": "Xem thẻ của nó"
             },
             "post": {
                 "friendOf": "{kind} của {owner}",

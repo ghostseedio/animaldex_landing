@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Belum ada anak"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Pengajaran",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Pengajarannya",
+                "partsDone": "{done} daripada {total}",
+                "mastered": "Dikuasai",
+                "arkWeak": "Lemah di Ark",
+                "arkGrowing": "Semakin kuat di Ark",
+                "arkStrong": "Kuat di Ark",
+                "arkOwn": "Berdikari di Ark",
+                "arkSafe": "Selamat",
+                "seeCard": "Lihat kadnya"
             },
             "post": {
                 "friendOf": "{kind} milik {owner}",

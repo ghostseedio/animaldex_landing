@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Inga ungar än"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Lärdom",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Dess lärdom",
+                "partsDone": "{done} av {total}",
+                "mastered": "Bemästrad",
+                "arkWeak": "Svag i Ark",
+                "arkGrowing": "Växer i Ark",
+                "arkStrong": "Stark i Ark",
+                "arkOwn": "Klarar sig själv i Ark",
+                "arkSafe": "Säker",
+                "seeCard": "Se dess kort"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "ഇതുവരെ കുഞ്ഞുങ്ങളില്ല"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "പാഠം",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "അതിന്റെ പാഠം",
+                "partsDone": "{done} / {total}",
+                "mastered": "പ്രാവീണ്യം നേടി",
+                "arkWeak": "Ark-ൽ ദുർബലം",
+                "arkGrowing": "Ark-ൽ വളരുന്നു",
+                "arkStrong": "Ark-ൽ ശക്തം",
+                "arkOwn": "Ark-ൽ സ്വയംപര്യാപ്തം",
+                "arkSafe": "സുരക്ഷിതം",
+                "seeCard": "അതിന്റെ കാർഡ് കാണുക"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

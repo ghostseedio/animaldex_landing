@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Wala pang anak"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Aral",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Ang aral nito",
+                "partsDone": "{done} ng {total}",
+                "mastered": "Bihasa na",
+                "arkWeak": "Mahina sa Ark",
+                "arkGrowing": "Lumalakas sa Ark",
+                "arkStrong": "Malakas sa Ark",
+                "arkOwn": "Kaya na ang sarili sa Ark",
+                "arkSafe": "Ligtas",
+                "seeCard": "Tingnan ang card nito"
             },
             "post": {
                 "friendOf": "{kind} ni {owner}",

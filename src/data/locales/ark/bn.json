@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "এখনও কোনো ছানা নেই"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "শিক্ষা",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "এর শিক্ষা",
+                "partsDone": "{done}/{total}",
+                "mastered": "আয়ত্ত",
+                "arkWeak": "Ark-এ দুর্বল",
+                "arkGrowing": "Ark-এ বেড়ে উঠছে",
+                "arkStrong": "Ark-এ শক্তিশালী",
+                "arkOwn": "Ark-এ স্বনির্ভর",
+                "arkSafe": "নিরাপদ",
+                "seeCard": "এর কার্ড দেখুন"
             },
             "post": {
                 "friendOf": "{owner}-এর {kind}",

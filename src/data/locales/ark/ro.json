@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Încă fără pui"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Lecție",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Lecția sa",
+                "partsDone": "{done} din {total}",
+                "mastered": "Stăpânit",
+                "arkWeak": "Slab în Ark",
+                "arkGrowing": "Crește în Ark",
+                "arkStrong": "Puternic în Ark",
+                "arkOwn": "Independent în Ark",
+                "arkSafe": "În siguranță",
+                "seeCard": "Vezi-i cartea"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

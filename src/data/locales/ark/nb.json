@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Ingen unger ennå"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Leksjon",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Dyrets leksjon",
+                "partsDone": "{done} av {total}",
+                "mastered": "Mestret",
+                "arkWeak": "Svak i Ark",
+                "arkGrowing": "Vokser i Ark",
+                "arkStrong": "Sterk i Ark",
+                "arkOwn": "Klarer seg selv i Ark",
+                "arkSafe": "Trygg",
+                "seeCard": "Se kortet"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

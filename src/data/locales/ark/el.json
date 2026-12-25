@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Δεν έχει μικρά ακόμη"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Μάθημα",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Το μάθημά του",
+                "partsDone": "{done} από {total}",
+                "mastered": "Μαεστρία",
+                "arkWeak": "Αδύναμο στην Ark",
+                "arkGrowing": "Δυναμώνει στην Ark",
+                "arkStrong": "Δυνατό στην Ark",
+                "arkOwn": "Αυτόνομο στην Ark",
+                "arkSafe": "Ασφαλές",
+                "seeCard": "Δες την κάρτα του"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Noch keine Jungen"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Lektion",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Seine Lektion",
+                "partsDone": "{done} von {total}",
+                "mastered": "Gemeistert",
+                "arkWeak": "Schwach in der Ark",
+                "arkGrowing": "Wird stärker in der Ark",
+                "arkStrong": "Stark in der Ark",
+                "arkOwn": "Selbstständig in der Ark",
+                "arkSafe": "Sicher",
+                "seeCard": "Seine Karte ansehen"
             },
             "post": {
                 "friendOf": "{kind} von {owner}",

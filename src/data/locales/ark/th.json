@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "ยังไม่มีลูก"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "บทเรียน",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "บทเรียนของมัน",
+                "partsDone": "{done} จาก {total}",
+                "mastered": "เชี่ยวชาญแล้ว",
+                "arkWeak": "ยังอ่อนแอบน Ark",
+                "arkGrowing": "กำลังเติบโตบน Ark",
+                "arkStrong": "แข็งแรงบน Ark",
+                "arkOwn": "พึ่งพาตัวเองได้บน Ark",
+                "arkSafe": "ปลอดภัย",
+                "seeCard": "ดูการ์ดของมัน"
             },
             "post": {
                 "friendOf": "{kind}ของ{owner}",

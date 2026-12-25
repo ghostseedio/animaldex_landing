@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "아직 새끼가 없어요"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "교훈",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "이 동물의 교훈",
+                "partsDone": "{done} / {total}",
+                "mastered": "마스터",
+                "arkWeak": "Ark에서 약함",
+                "arkGrowing": "Ark에서 성장 중",
+                "arkStrong": "Ark에서 강함",
+                "arkOwn": "Ark에서 자립",
+                "arkSafe": "안전",
+                "seeCard": "카드 보기"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

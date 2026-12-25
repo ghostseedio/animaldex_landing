@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "עדיין אין גורים"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "לקח",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "הלקח שלו",
+                "partsDone": "{done} מתוך {total}",
+                "mastered": "שליטה מלאה",
+                "arkWeak": "חלש ב-Ark",
+                "arkGrowing": "מתחזק ב-Ark",
+                "arkStrong": "חזק ב-Ark",
+                "arkOwn": "עצמאי ב-Ark",
+                "arkSafe": "בטוח",
+                "seeCard": "הצג את הקלף שלו"
             },
             "post": {
                 "friendOf": "{kind} של {owner}",

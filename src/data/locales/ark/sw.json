@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Bado hana watoto"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Somo",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Somo lake",
+                "partsDone": "{done} kati ya {total}",
+                "mastered": "Ustadi",
+                "arkWeak": "Dhaifu ndani ya Ark",
+                "arkGrowing": "Anakua ndani ya Ark",
+                "arkStrong": "Ana nguvu ndani ya Ark",
+                "arkOwn": "Anajitegemea ndani ya Ark",
+                "arkSafe": "Salama",
+                "seeCard": "Tazama kadi yake"
             },
             "post": {
                 "friendOf": "{kind} wa {owner}",

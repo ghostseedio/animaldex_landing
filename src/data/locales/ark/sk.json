@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Zatiaľ žiadne mláďatá"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Lekcia",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Jeho lekcia",
+                "partsDone": "{done} z {total}",
+                "mastered": "Zvládnuté",
+                "arkWeak": "Slabé v Ark",
+                "arkGrowing": "Silnie v Ark",
+                "arkStrong": "Silné v Ark",
+                "arkOwn": "Samostatné v Ark",
+                "arkSafe": "V bezpečí",
+                "seeCard": "Zobraziť jeho kartu"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

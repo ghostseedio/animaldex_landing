@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "Ei vielä poikasia"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "Opetus",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "Sen opetus",
+                "partsDone": "{done}/{total}",
+                "mastered": "Hallittu",
+                "arkWeak": "Heikko Arkissa",
+                "arkGrowing": "Vahvistuu Arkissa",
+                "arkStrong": "Vahva Arkissa",
+                "arkOwn": "Omillaan Arkissa",
+                "arkSafe": "Turvassa",
+                "seeCard": "Näytä sen kortti"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

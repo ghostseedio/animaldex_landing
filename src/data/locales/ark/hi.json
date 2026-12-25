@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "अभी कोई बच्चा नहीं"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "सबक",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "इसका सबक",
+                "partsDone": "{total} में से {done}",
+                "mastered": "महारत हासिल",
+                "arkWeak": "Ark पर कमज़ोर",
+                "arkGrowing": "Ark पर मज़बूत हो रहा है",
+                "arkStrong": "Ark पर मज़बूत",
+                "arkOwn": "Ark पर आत्मनिर्भर",
+                "arkSafe": "सुरक्षित",
+                "seeCard": "इसका कार्ड देखो"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

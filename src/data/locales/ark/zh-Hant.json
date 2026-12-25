@@ -2775,17 +2775,17 @@
                 "familyNoYoung": "還沒有幼崽"
             },
             "talk": {
-                "lesson": "Lesson",
+                "lesson": "啟示",
                 "ark": "Ark",
-                "itsLesson": "Its lesson",
-                "partsDone": "{done} of {total}",
-                "mastered": "Mastered",
-                "arkWeak": "Weak on the Ark",
-                "arkGrowing": "Growing on the Ark",
-                "arkStrong": "Strong on the Ark",
-                "arkOwn": "On its own on the Ark",
-                "arkSafe": "Safe",
-                "seeCard": "See its card"
+                "itsLesson": "牠的啟示",
+                "partsDone": "{done}／{total}",
+                "mastered": "已掌握",
+                "arkWeak": "在 Ark 上還很弱",
+                "arkGrowing": "在 Ark 上成長中",
+                "arkStrong": "在 Ark 上很強",
+                "arkOwn": "在 Ark 上已能獨立",
+                "arkSafe": "安全",
+                "seeCard": "查看牠的卡片"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",
