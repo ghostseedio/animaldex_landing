@@ -171,9 +171,36 @@ test("the small copy carries the same watermark as the full photo, only smaller 
     assert.ok(apart(copy, full) < apart(copy, plain) / 3, `and where the full photo has it (${apart(copy, full)} of ${apart(copy, plain)})`);
 });
 
-test("the page begins the first pictures for a visitor, never for the owner", () => {
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const opens = (sent: Record<string, string>) => (require("@/lib/person-opens-page") as typeof import("@/lib/person-opens-page")).personOpensPage(new Headers(sent));
+const NAVIGATION = {"sec-fetch-mode": "navigate", "sec-fetch-dest": "document"};
+
+test("a browser opening the page begins the pictures", () => {
+    assert.equal(opens({...NAVIGATION, "user-agent": IPHONE}), true);
+    // Not a browser that only loads the page ahead, a frame, or a script's own request.
+    assert.equal(opens({...NAVIGATION, "user-agent": IPHONE, "sec-purpose": "prefetch;prerender"}), false);
+    assert.equal(opens({...NAVIGATION, "sec-fetch-dest": "iframe", "user-agent": IPHONE}), false);
+    assert.equal(opens({"sec-fetch-mode": "cors", "sec-fetch-dest": "empty", "user-agent": IPHONE}), false);
+});
+
+test("a crawler does not, whether it is silent about itself or loads pages with a real browser", () => {
+    assert.equal(opens({"user-agent": IPHONE}), false);
+    for (const agent of ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Mozilla/5.0 (compatible; bingbot/2.0)", "Mozilla/5.0 (compatible; GPTBot/1.2)", ""]) {
+        assert.equal(opens({"user-agent": agent}), false, agent);
+        assert.equal(opens({...NAVIGATION, "user-agent": agent}), false, `${agent}, as a browser`);
+    }
+});
+
+test("a link preview does not", () => {
+    for (const agent of ["WhatsApp/2.24.6.77 A", "facebookexternalhit/1.1", "TelegramBot (like TwitterBot)", "Slackbot-LinkExpanding 1.0", "Mozilla/5.0 (compatible; Discordbot/2.0)"]) {
+        assert.equal(opens({"user-agent": agent}), false, agent);
+    }
+});
+
+test("the page begins the first pictures only for a person opening it, never for the owner", () => {
     const page = readFileSync("src/app/[locale]/(composited)/u/[handle]/profile-page-body.tsx", "utf8");
-    assert.match(page, /if \(!viewer\.isOwner\) \{[^}]*?prepareCapturePhotos\(/);
+    assert.match(page, /if \(!viewer\.isOwner && personOpensPage\(headers\(\)\)\) \{[^}]*?prepareCapturePhotos\(/);
+    assert.equal((page.match(/prepareCapturePhotos\(/g) ?? []).length, 1);
 });
 
 test("the grid's first rows are asked for at once, the rest when they come near", () => {

@@ -10,6 +10,8 @@ import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/su
  * The small pictures of a profile's grid: the 640 px copy the server already keeps of every photo, asked for all the
  * cards in one question. The picture's address then names the file, so the picture route has nothing left to look up but
  * whether this visitor may see it, which it asks for every file as before. The watermark is the picture route's too.
+ *
+ * (The feed's own `card_image_path` is not used: for a card with several photos it can be another one than the grid shows.)
  */
 
 export type SmallPicture = {bucket: string; path: string};
