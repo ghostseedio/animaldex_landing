@@ -31,6 +31,8 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
             return String(value);
         }
     };
+    // Safe, the server's sentence says it whole ("Safe in a zoo"): it is the line, and the word stands only where there is no sentence.
+    const whole = ark?.state === "safe" && ark.text !== "" ? ark.text : null;
     const line = lesson ? (
         <span className="flex max-w-full flex-wrap items-center gap-x-1.5 text-white">
             <TalkSign kind="lesson" />
@@ -51,9 +53,9 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
                 <button type="button" onClick={onArk} className={LINE} data-testid="talk-status-ark" data-state={ark.state}>
                     <span className="flex max-w-full items-center gap-1.5 text-white">
                         <TalkSign kind="ark" />
-                        <bdi className="min-w-0 break-words">{words[ARK_WORD[ark.state]]}</bdi>
+                        <bdi className="min-w-0 break-words">{whole ?? words[ARK_WORD[ark.state]]}</bdi>
                     </span>{" "}
-                    {ark.text ? <span className="block max-w-full break-words ps-[22px] font-normal text-ink-300">{ark.text}</span> : null}
+                    {ark.text && !whole ? <span className="block max-w-full break-words ps-[22px] font-normal text-ink-300">{ark.text}</span> : null}
                 </button>
             ) : null}
         </div>

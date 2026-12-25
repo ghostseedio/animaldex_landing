@@ -33,6 +33,7 @@
 
 import {ASK_FOLLOW_UP_SENTINEL} from "@/lib/ask-animaldex/prompt";
 import type {StepProofStatus} from "@/lib/ask-animaldex/step-proof";
+import {LESSON_TOLD_PREFIX, parseTalkRefer, saysLessonTold, type TalkRefer} from "@/lib/ask-animaldex/talk-chat";
 
 /** `sensitive`: the life sim's flag (docs/life-sim/CONTRACT.md section 5), when animal_companion_state carries it; sticky once set. */
 export type CompanionFocus = {id: string; focus: string; since?: string | null; sensitive?: boolean};
@@ -99,6 +100,9 @@ export type CompanionLines = {
     debate: {problem: string; keys: string[]} | null;
     /** A call: the animal just offered a debate by voice (noted, so it is made once for a problem). */
     debateOffered: boolean;
+    /** The new Talk (`talk-chat.ts`) only: this reply brought its story to the end, and up to two animals to go to, each with a reason. */
+    lessonTold?: true;
+    refers?: TalkRefer[];
 };
 
 /** The bond as `animal_companion_bond` returns it; only what the client is sent is typed. */
@@ -135,15 +139,20 @@ function text(value: unknown, max: number): string | null {
 
 /**
  * Takes the companion lines out of a streamed reply (after the follow-ups
- * sentinel only), so they are neither shown nor turned into chips.
+ * sentinel only), so they are neither shown nor turned into chips. `talk`: the
+ * new Talk's lines are read too (its REFER has a reason).
  */
-export function extractCompanionLines(raw: string): {raw: string; lines: CompanionLines} {
+export function extractCompanionLines(raw: string, talk = false): {raw: string; lines: CompanionLines} {
     const lines: CompanionLines = {focus: null, trial: null, done: null, doneOutcome: null, refer: null, debate: null, debateOffered: false};
     const at = raw.indexOf(ASK_FOLLOW_UP_SENTINEL);
     if (at < 0) return {raw, lines};
     const head = raw.slice(0, at + ASK_FOLLOW_UP_SENTINEL.length);
     const kept = raw.slice(at + ASK_FOLLOW_UP_SENTINEL.length).split("\n").filter((line) => {
         const trimmed = line.replace(/^[-*\s]+/, "").trim();
+        if (talk && trimmed.toUpperCase().startsWith(LESSON_TOLD_PREFIX)) {
+            if (saysLessonTold(trimmed.slice(LESSON_TOLD_PREFIX.length).trim())) lines.lessonTold = true;
+            return false;
+        }
         const prefix = PREFIXES.find((p) => trimmed.toUpperCase().startsWith(p));
         if (!prefix) return true;
         const body = trimmed.slice(prefix.length).trim();
@@ -171,6 +180,9 @@ export function extractCompanionLines(raw: string): {raw: string; lines: Compani
             if (cleaned && !lines.trial) {
                 lines.trial = {step: cleaned, checkInAfterDays: Number.isFinite(n) ? Math.max(1, Math.min(14, n)) : 3};
             }
+        } else if (talk) {
+            const refer = parseTalkRefer(body);
+            if (refer) (lines.refers ??= []).push(refer);
         } else {
             const bar = body.indexOf("|");
             const key = (bar >= 0 ? body.slice(0, bar) : body).trim().toLowerCase();

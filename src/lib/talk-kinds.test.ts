@@ -210,6 +210,18 @@ test("every known state has its words; an unknown one, gone and not aboard draw 
     assert.equal(await drawStatus({...ANSWER, ark: null, lesson: null}), "");
 });
 
+test("safe: the server's sentence alone, in one line, and the word only without a sentence", async () => {
+    const safe = async (text: string | null) => drawStatus({...ANSWER, ark: {state: "safe", text}});
+    const html = await safe("Safe in a zoo");
+    assert.equal(plainText(html), "Its lesson 1 of 5 Safe in a zoo");
+    // It is the line itself, beside the Ark's sign, not the quiet one under it.
+    assert.match(html, /<bdi class="[^"]*">Safe in a zoo<\/bdi>/);
+    assert.doesNotMatch(html, /text-ink-300">Safe/);
+    for (const none of ["", null]) assert.equal(plainText(await safe(none)), "Its lesson 1 of 5 Safe");
+    // Every other state keeps its word with the fact under it.
+    assert.match(plainText(await drawStatus({...ANSWER, ark: {state: "strong", text: "Safe in a zoo"}})), /Strong on the Ark Safe in a zoo$/);
+});
+
 test("it stands where the chat opens, and once more after a part of the lesson was done", () => {
     const old = [{createdAt: "2026-12-24T10:00:00Z"}, {createdAt: "2026-12-24T10:01:00Z"}];
     const opened = Date.parse("2026-12-25T12:00:00Z");
@@ -287,7 +299,7 @@ test("the server's other answers: asleep, dead, at home, mastered, no lesson, an
     assert.equal(plainText(await drawStatus(dead)), "Its lesson 1 of 5");
     assert.deepEqual(decodeTalkRead(dead)?.ideas, []);
     const home = {...ANSWER, ark: {state: "safe", text: "Safe at home"}, ideas: [{id: "ark.how", kind: "ark", text: "How are you doing on the Ark?"}]};
-    assert.match(plainText(await drawStatus(home)), /Safe Safe at home$/);
+    assert.match(plainText(await drawStatus(home)), /1 of 5 Safe at home$/);
     assert.deepEqual(decodeTalkRead(home)?.ideas.map((idea) => idea.act ?? null), [null]);
     const mastered = {...ANSWER, lesson: {...ANSWER.lesson, done: 5, mastered: true, next: null, parts: ANSWER.lesson.parts.map((part) => ({...part, done: true}))}, ark: {state: "own", text: ""}};
     const html = await drawStatus(mastered);

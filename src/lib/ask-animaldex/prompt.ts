@@ -53,6 +53,20 @@ import {ANIMAL_STORY_OUTPUT_LINE, ANIMAL_STORY_RULES} from "@/lib/ask-animaldex/
 import {askGroupLoopRules} from "@/lib/ask-animaldex/group-rules";
 import {NEXT_OUTPUT_LINE, NEXT_RULES} from "@/lib/ask-animaldex/next";
 import {ANIMAL_CALL_COMPANION_NOTE, ANIMAL_CALL_WARMUP_VOICE_RULES} from "@/lib/ask-animaldex/voice-parity";
+import {
+    ADVICE_SHAPE_START,
+    CALL_SIZE_START,
+    lessonToldOutputLines,
+    replaceBullet,
+    TALK_CALL_ADVICE_SHAPE,
+    TALK_CALL_SIZE_RULE,
+    talkLastCheck,
+    TALK_STORY_RULES,
+    talkLoopRules,
+    talkOutputLines,
+    trialNamed,
+    type TalkPrompt
+} from "@/lib/ask-animaldex/talk-chat";
 
 export const ASK_FOLLOW_UP_SENTINEL = "§§FOLLOW_UPS§§";
 
@@ -864,6 +878,8 @@ export type AskPromptOptions = {
     /// be offered steps. `debates`: the chat draws the debate card (3.2), so
     /// the one-time debate offer is in the loop's rules.
     companionLoop?: {offersSteps: boolean; debates?: boolean} | null;
+    /** The new Talk (`talk-chat.ts`), for somebody it is switched on for, on their own card. Absent: every rule is what it was. */
+    talk?: TalkPrompt | null;
     /** A group conversation (`group-rules.ts`): these replace the loop and relationship rules. */
     groupLines?: string[] | null;
     /// Species scope, one-to-one: the client draws rich answers (it sent
@@ -1011,6 +1027,19 @@ function hasCards(options: AskPromptOptions): boolean {
     return options.scope === "species" && (options.supportedVisuals ?? []).includes("card");
 }
 
+/** The loop's rules, as this reader's Talk has them. The apps' `ownerLoopRules`. */
+function ownerLoopRules(options: AskPromptOptions, loop: NonNullable<AskPromptOptions["companionLoop"]>): string[] {
+    const rules = companionLoopRules(loop);
+    return options.talk ? talkLoopRules(rules, options.talk, {call: options.call}) : rules;
+}
+
+/** The loop's hidden lines, as this reader's Talk has them. The apps' `ownerLoopOutputLines`. */
+function ownerLoopOutputLines(options: AskPromptOptions): string[] {
+    const loop = Boolean(options.companionLoop) && speciesMode(options) !== "training";
+    const lines = loop ? COMPANION_OUTPUT_LINES : [];
+    return options.talk ? [...talkOutputLines(lines), ...(options.talk.storyUntold ? lessonToldOutputLines(!loop) : [])] : lines;
+}
+
 /**
  * The apps' `loopRules`: a visitor gets the visitor's rules; a group its own;
  * training (a Trial thread) has no loop rules on the web (the apps' goal rules
@@ -1029,7 +1058,8 @@ function companionRules(options: AskPromptOptions): string[] {
     if (options.publicChat) {
         const publicMode = speciesMode(options);
         const modeLines = publicMode === "chat" ? ANIMAL_CHAT_MODE_RULES : publicMode === "auto" ? ANIMAL_AUTO_MODE_RULES : [];
-        const publicRules = publicStepsOn(options) ? ANIMAL_PUBLIC_STEP_RULES : ANIMAL_PUBLIC_CHAT_RULES;
+        const steps = options.talk ? trialNamed(ANIMAL_PUBLIC_STEP_RULES, options.talk) : ANIMAL_PUBLIC_STEP_RULES;
+        const publicRules = publicStepsOn(options) ? steps : ANIMAL_PUBLIC_CHAT_RULES;
         return [...modeLines, ...(modeLines.length > 0 ? [""] : []), ...publicRules, "", ...ANIMAL_RELATIONSHIP_RULES];
     }
     if (options.groupLines?.length) return askGroupLoopRules(options.groupLines);
@@ -1047,7 +1077,7 @@ function companionRules(options: AskPromptOptions): string[] {
         return [
             ...modeLines,
             "",
-            ...companionLoopRules(options.companionLoop),
+            ...ownerLoopRules(options, options.companionLoop),
             "",
             ...ANIMAL_CALL_COMPANION_NOTE,
             ...warmup,
@@ -1064,7 +1094,7 @@ function companionRules(options: AskPromptOptions): string[] {
             : [...modeLines, "", ...ANIMAL_CALL_STEP_RULES, ...warmup, "", ...ANIMAL_RELATIONSHIP_RULES];
     }
     const steps = options.companionLoop
-        ? ["", ...companionLoopRules(options.companionLoop)]
+        ? ["", ...ownerLoopRules(options, options.companionLoop)]
         : cards
         ? askStepOfferRules(options.suggestSteps !== false, mode)
         : options.suggestSteps === false ? ANIMAL_NO_STEP_OFFER_RULES : [];
@@ -1194,11 +1224,12 @@ function speciesBody(options: AskPromptOptions, formattingLead: string): string[
         "",
         ...(rich ? [ANIMAL_RICH_FORMAT_LEAD, ...animalRichFormatRules(rich.columns)] : [formattingLead, ...ANIMAL_FORMAT_RULES]),
         // A call is heard, not read: how much it says follows what they need (owner 2026-12-19).
-        ...(options.call ? ["", ...CALL_SPOKEN_RULES] : []),
+        ...(options.call ? ["", ...(options.talk ? replaceBullet(CALL_SPOKEN_RULES, CALL_SIZE_START, TALK_CALL_SIZE_RULE) : CALL_SPOKEN_RULES)] : []),
         // A group talks it over: its turns end the way a person's would.
         ...animalClosingRules(options.groupLines?.length ? "chat" : mode, options.nature?.asks),
         "",
         ...companionRules(options),
+        ...(options.talk?.storyUntold ? ["", ...TALK_STORY_RULES] : []),
         ...(locale.length > 0 ? ["", ...locale] : [])
     ];
 }
@@ -1233,7 +1264,11 @@ const NEXT_OUTPUT_LINES = [
  */
 export function buildAskStreamingSystemBlocks(options: AskPromptOptions): string[] {
     if (options.scope === "species") {
-        return [askSharedRuleLines().join("\n"), [
+        // (The new Talk's calls share a block of their own: the shape of advice in it is the spoken one.)
+        const shared = options.talk && options.call
+            ? replaceBullet(askSharedRuleLines(), ADVICE_SHAPE_START, TALK_CALL_ADVICE_SHAPE)
+            : askSharedRuleLines();
+        return [shared.join("\n"), [
             ...speciesBody(options, "Formatting — your reply is rendered as markdown, so markdown works, but keep it conversational:"),
             "",
             "Output shape — plain markdown, no JSON, no code fence around the whole reply:",
@@ -1244,7 +1279,7 @@ export function buildAskStreamingSystemBlocks(options: AskPromptOptions): string
             `2. Then a line containing exactly ${ASK_FOLLOW_UP_SENTINEL}`,
             "3. Then 2-3 follow-ups, one per line, no bullets or numbering.",
             ...(options.stories ? [ANIMAL_STORY_OUTPUT_LINE] : []),
-            ...(options.companionLoop && speciesMode(options) !== "training" ? COMPANION_OUTPUT_LINES : []),
+            ...ownerLoopOutputLines(options),
             ...(publicStepsOn(options) ? PUBLIC_STEP_OUTPUT_LINES : []),
             ...(options.call && options.callDebates ? CALL_DEBATE_OUTPUT_LINES : []),
             ...(options.next && !options.call ? NEXT_OUTPUT_LINES : []),
@@ -1253,6 +1288,7 @@ export function buildAskStreamingSystemBlocks(options: AskPromptOptions): string
             ...(options.next && !options.call ? ["", ...NEXT_RULES] : []),
             "",
             ...animalLastCheck(options),
+            ...(options.talk ? talkLastCheck(Boolean(options.call)) : []),
             ...speciesRecordSection(options)
         ].join("\n")];
     }
@@ -1290,7 +1326,9 @@ export function buildAskStreamingSystemBlocks(options: AskPromptOptions): string
  * part-way. Same rules, one payload — so a reader behind a buffering proxy
  * still gets the answer the streaming path would have produced.
  */
-export function buildAskSystemPrompt(options: AskPromptOptions): string {
+export function buildAskSystemPrompt(given: AskPromptOptions): string {
+    // (No hidden lines in this shape, so a story told here counts nothing: its rule stays out.)
+    const options: AskPromptOptions = given.talk ? {...given, talk: {...given.talk, storyUntold: false}} : given;
     if (options.scope === "species") {
         return [
             ...askSharedRuleLines(),

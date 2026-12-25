@@ -29,6 +29,7 @@
 /// moves between Haiku and the deep model keeps one warm cache for each.
 
 import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
+import {llmProvider} from "@/lib/gemini-bridge";
 
 export type ChatEffort = "low" | "medium" | "high";
 
@@ -141,6 +142,19 @@ function light(tier: "greeting" | "small_talk", model: string): ChatRoute {
     return { tier, model, effort: "low", thinking: haiku ? "off" : "adaptive", fallback: !haiku };
 }
 
+/// ANIMAL_CHAT_QUICK_SENSITIVE ("true" everybody, "testers", else nobody): a sensitive turn thinks at "low", so that its first word comes
+/// as soon as any other's. Never where someone may be in danger, nor a turn nobody could read: those think as long as before.
+/// (The crisis check is its own step before all this and is not touched. `includes` is asked only for such a turn.)
+export async function quickSensitive(
+    env: (name: string) => string | undefined,
+    read: { depth?: AskTurnDepth | null; sensitive?: boolean; safety?: boolean } | null | undefined,
+    focusSensitive: boolean,
+    includes: (setting: string | undefined) => Promise<boolean>,
+): Promise<boolean> {
+    if (llmProvider(env) !== "gemini" || !read?.depth || read.safety === true || !(read.sensitive === true || focusSensitive)) return false;
+    return await includes(env("ANIMAL_CHAT_QUICK_SENSITIVE"));
+}
+
 export function routeChatTurn(params: {
     /// How much the turn deserves (the turn read's depth, 3.4 C34-TALK): light
     /// goes to the small-talk model; full, or no read at all, to the deep model.
@@ -164,6 +178,8 @@ export function routeChatTurn(params: {
     personaEffort: ChatEffort;
     /// ANIMAL_CHAT_MAX_EFFORT; medium when unset.
     maxEffort?: string | null;
+    /// quickSensitive: this deep turn thinks at "low". Never a step report or a Trial question (`forceDeep`).
+    quick?: boolean;
     config: ChatRoutingConfig;
     /// CLAUDE_ANIMAL_CHAT_MODEL: every turn's model with routing off.
     chatModel: string;
@@ -188,7 +204,7 @@ export function routeChatTurn(params: {
     if (params.orderOnly && !params.forceDeep && !params.liveMedia) return light("small_talk", params.config.smallTalkModel);
     if (params.depth === "light" && !params.forceDeep && !params.liveMedia) return light("small_talk", params.config.smallTalkModel);
     const model = deepModelFor(params.config, params.isPro);
-    if (params.greeting || params.depth === "light") {
+    if (params.greeting || params.depth === "light" || params.quick && !params.forceDeep) {
         return {tier: "deep", model, effort: "low", thinking: "adaptive", fallback: !isHaikuModel(model)};
     }
     return {

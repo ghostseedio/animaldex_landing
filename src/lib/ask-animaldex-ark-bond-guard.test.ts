@@ -194,3 +194,43 @@ test("stream guard: a photo block streams through and the whole keeps it, never 
   assert(whole.text.startsWith(shown));
   assertEquals(whole.text, answer);
 });
+
+test("guard: words offered to somebody else keep their sentences, only where that is asked for; the animal's own guilt never passes", () => {
+  const offered = { offeredWords: true };
+  const kept = [
+    'For example, send one short text: "I hate that we fought. I miss you."\n\nThat is my lesson, Vigilance.',
+    "For example, just drop a short text like: “I’ve missed you. Can we talk?”",
+    'Say: "It was my fault. It was not your fault." Then wait.',
+    'Tell her "I missed you" and stop there.',
+  ];
+  for (const text of kept) {
+    assertEquals(bondGuardText(text, offered), { text, hits: [] }, text);
+    assert(bondGuardText(text).text !== text, "without it, as before");
+  }
+  const dropped = [
+    "I miss you.",
+    'I say: "I miss you."',
+    'I just say: "I miss you."',
+    'We tell each other "we miss you" every night.',
+    'The reeds whisper: "You left me."',
+    'Text them: "Hi." I miss you.',
+    'Text them: "Hi."\nI miss you',
+    'Say: "Hello" and since you left I wait.',
+  ];
+  for (const text of dropped) assert(bondGuardText(text, offered).hits.includes("guilt"), text);
+  // Every other reason still counts in offered words.
+  assertEquals(bondGuardText('Send: "I miss you, @lion_queen."', offered).hits, ["handle"]);
+  assertEquals(bondGuardText('Send: "I miss you, Sarah."', { ...offered, blockNames: ["Sarah"] }).hits, ["name"]);
+  assertEquals(bondGuardText('Send: "I miss you, darling."', { ...offered, also: [/darling/i] }).hits, ["safety"]);
+  // Streamed, it never takes anything back and ends as the whole does.
+  for (const text of [...kept, ...dropped]) {
+    const guard = new BondReplyGuard(offered);
+    let shown = "";
+    for (let i = 1; i <= text.length; i++) {
+      const next = guard.visible(text.slice(0, i));
+      assert(next.startsWith(shown));
+      shown = next;
+    }
+    assertEquals(guard.whole(text).text, bondGuardText(text, offered).text);
+  }
+});

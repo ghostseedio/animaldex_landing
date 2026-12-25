@@ -32,6 +32,7 @@ import {useCompanionCards} from "@/components/companions/use-companions";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {getLocalePath} from "@/lib/site";
+import {resolveReferralId} from "@/lib/ask-animaldex/companion-loop";
 import {askDeclaredSubject} from "@/lib/ask-animaldex/subject";
 import type {TalkWords} from "@/lib/ask-animaldex/talk";
 import {useTalkShell} from "@/app/[locale]/talk/talk-shell";
@@ -56,12 +57,12 @@ export default function TalkChat({slug, name, power, locale}: TalkChatProps) {
     // The chat's words and labels come once with the layout, not with every chat page.
     const {openSidebar, words, labels} = useTalkShell();
     // From the address, before the first paint (`useSearchParams` would render the page on the client only).
-    const [query, setQuery] = useState<{card: string | null; ask: string | null} | null>(null);
+    const [query, setQuery] = useState<{card: string | null; ask: string | null; referral: string | null} | null>(null);
     useIsomorphicLayoutEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const card = params.get("card")?.trim().toLowerCase() ?? "";
         const ask = params.get("ask")?.trim() ?? "";
-        setQuery({card: UUID.test(card) ? card : null, ask: ask ? ask.slice(0, 900) : null});
+        setQuery({card: UUID.test(card) ? card : null, ask: ask ? ask.slice(0, 900) : null, referral: resolveReferralId(params.get("referral"))});
     }, []);
     // A card is the owner's when it is one of theirs: their chat, with its loop. Read only with a session.
     const [hasSession, setHasSession] = useState(false);
@@ -107,6 +108,8 @@ export default function TalkChat({slug, name, power, locale}: TalkChatProps) {
                     captureId={captureId}
                     avatarUrl={avatarUrl}
                     companionSpeciesProfileId={companionSpeciesProfileId}
+                    // Another of their animals sent them here (`talkReferralHref`): this one speaks first about it, on their own card only.
+                    referralId={ownCard ? query?.referral ?? null : null}
                 />
             ) : null}
             {subject ? (

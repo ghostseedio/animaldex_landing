@@ -98,7 +98,40 @@ export type BondGuardOptions = {
   blockNames?: readonly string[];
   /// More sentences to drop for this person (under-18.ts).
   also?: readonly RegExp[];
+  /// Words it offers them to send or say to somebody else ("text them: \"I miss you.\"") are theirs, not the animal's: no guilt is
+  /// read in them. Only the new Talk asks for it, and never the guard of a young person (under-18.ts makes that one itself).
+  offeredWords?: boolean;
 };
+
+/// What leads in words offered to them: "send one short text:", "say:", "just drop a short text like:". Never "I say:" or "we tell".
+const OFFERED_LEAD =
+  /(?<!\b(?:i|we|i'd|we'd|i'll|we'll|i would|we would|i just|we just)\s)\b(?:text|say|write|send|tell|message|reply|type|drop|try)\b[^"“”.!?\n]{0,60}$/i;
+
+/// The text with the offered words blanked out, letter for letter, so the sentences stay where they are. Read from left to right and only
+/// within a line: a quote still open in a stream reads exactly as it does in the whole.
+function withoutOfferedWords(text: string): string {
+  let out = "";
+  let line = "";
+  let open = false;
+  let offered = false;
+  for (const ch of text) {
+    if (ch === "\n") {
+      open = offered = false;
+      line = "";
+      out += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "“" || ch === "”") {
+      open = ch === "“" ? true : ch === "”" ? false : !open;
+      offered = open && OFFERED_LEAD.test(line.replace(/[’]/g, "'"));
+      out += ch;
+    } else {
+      out += open && offered && /[\p{L}\p{N}]/u.test(ch) ? "_".repeat(ch.length) : ch;
+    }
+    line += ch;
+  }
+  return out;
+}
 
 export type BondGuardHit = "guilt" | "handle" | "username" | "name" | "intent" | "stage" | "safety";
 
@@ -113,12 +146,17 @@ function nameMatchers(names: readonly string[] | undefined): RegExp[] {
     .map((name) => new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escape(name)}(?:$|[^\\p{L}\\p{N}_])`, "iu"));
 }
 
+function readsGuilt(sentence: string): boolean {
+  const text = sentence.replace(/[’]/g, "'");
+  return BOND_GUILT_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 /// Why one sentence would be dropped, or null when it may stay (after the owner rewrite).
-export function bondSentenceHit(sentence: string, options: BondGuardOptions = {}): BondGuardHit | null {
+export function bondSentenceHit(sentence: string, options: BondGuardOptions = {}, guiltRead = false): BondGuardHit | null {
   const text = sentence.replace(/[’]/g, "'");
   if (INTENT.test(sentence.trim())) return "intent";
   if (isStageDirection(sentence)) return "stage";
-  if (BOND_GUILT_PATTERNS.some((pattern) => pattern.test(text))) return "guilt";
+  if (!guiltRead && readsGuilt(text)) return "guilt";
   if (HANDLE.test(sentence)) return "handle";
   if (USERNAME.test(sentence) || UUID.test(sentence)) return "username";
   if (nameMatchers(options.blockNames).some((pattern) => pattern.test(sentence))) return "name";
@@ -247,13 +285,17 @@ function bondGuardProse(raw: string, options: BondGuardOptions): { text: string;
     }).join("\n")
     : raw;
   const ends = [...bondSentenceEnds(text), text.length];
+  const own = options.offeredWords ? withoutOfferedWords(text) : text;
   let out = "";
   let from = 0;
   for (const end of ends) {
     if (end <= from) continue;
     const piece = text.slice(from, end);
+    const ownPiece = own.slice(from, end);
     from = end;
-    const hit = bondSentenceHit(piece, options);
+    let hit = bondSentenceHit(piece, options);
+    // (Every other reason still counts in offered words: a handle, a name, what the law or the age rating leaves out.)
+    if (hit === "guilt" && ownPiece !== piece && !readsGuilt(ownPiece)) hit = bondSentenceHit(piece, options, true);
     if (hit) {
       hits.push(hit);
       const breaks = piece.match(/\n+$/)?.[0] ?? "";

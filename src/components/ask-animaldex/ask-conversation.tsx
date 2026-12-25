@@ -271,6 +271,7 @@ import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
+import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
 import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
@@ -2080,7 +2081,7 @@ function AskConversation({
         const last = messagesRef.current[messagesRef.current.length - 1];
         if (!ended || last?.role !== "assistant" || last.isGreeting) return;
         if (talkReadDue({
-            partDone: Boolean(last.companionEvent?.stepDone),
+            partDone: Boolean(last.companionEvent?.stepDone || last.companionEvent?.lessonTold),
             trialTaken: Boolean(last.companionEvent?.stepSet),
             orderGiven: threadArkCards(last.arkCards ?? []).some((card) => card.variant === "order"),
             readAt: talkReadAtRef.current,
@@ -5474,8 +5475,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
         ? <AskCheckInChips topic={message.followUp.topic} labels={labels} onResolve={onResolveFollowUp} />
         : null;
     // A step done is the reply's special message; another of their animals it sent them to stays under it.
-    const event = !isLive && companionEvent?.referral
-        ? <CompanionEventBlock event={{referral: companionEvent.referral}} name={speakerName} labels={labels} onOpen={actions.onOpenReferral} />
+    const event = !isLive && (companionEvent?.referral || companionEvent?.referrals)
+        ? <CompanionEventBlock event={{referral: companionEvent.referral, referrals: companionEvent.referrals}} name={speakerName} labels={labels} onOpen={actions.onOpenReferral} />
         : null;
     return (
         <div className="group/reply">
@@ -5837,7 +5838,7 @@ const MessageBlock = memo(function MessageBlock({
                 </div>
             ) : null}
 
-            {finished && companionEvent && (companionEvent.stepDone || companionEvent.referral) ? (
+            {finished && companionEvent && (companionEvent.stepDone || companionEvent.referral || companionEvent.referrals) ? (
                 <CompanionEventBlock event={companionEvent} name={labels.title} labels={labels} />
             ) : null}
 
@@ -5917,7 +5918,9 @@ function CompanionEventBlock({event, name, labels, onOpen}: {event: AskCompanion
                     <p className="text-[11px] leading-4 text-ink-300">{done.step}</p>
                 </div>
             ) : null}
-            {referral && referralHref ? (
+            {event.referrals ? (
+                <TalkReferrals referrals={event.referrals} words={{talkTo: labels.talkTo, displayName: labels.companions.displayName}} onOpen={onOpen} />
+            ) : referral && referralHref ? (
                 <Link
                     href={referralHref}
                     title={labels.talkToHint}
