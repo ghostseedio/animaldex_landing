@@ -173,6 +173,7 @@ import {
 import {
     ASK_RESPONSE_HEADERS,
     askLanguageName,
+    endAskTurn,
     refundAskTurn,
     takeAskGreeting,
     takeAskTurn,
@@ -472,6 +473,10 @@ export async function POST(request: Request) {
     const refund = async () => {
         const taken = ratePending ? await ratePending.catch(() => null) : null;
         if (taken?.allowed) await refundAskTurn(viewer, taken);
+    };
+    // How this run of the message ended, where nothing is refunded: answered, or over with nothing in it.
+    const ended = (answered: boolean) => {
+        void ratePending?.then((taken) => (taken.allowed ? endAskTurn(viewer, taken, answered) : undefined)).catch(() => undefined);
     };
     // VOICE-CONTROL (2026-12-22, `ark-talk-block.ts`; the apps' VOICE-LIVE sleep gate, owner 2026-12-21: "if animals are sleeping, they
     // shouldn't allow talking"): the reader's own card's Ark animal asleep, dormant or lying up takes no turn, typed or by voice, here as
@@ -1937,6 +1942,7 @@ export async function POST(request: Request) {
         try {
             const whole = await oneShot();
             if (whole?.answer.trim()) {
+                ended(true);
                 aiLine.answered();
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
@@ -2202,6 +2208,7 @@ export async function POST(request: Request) {
                 const next = answer.trim() && again === null ? reply.next : null;
                 const intentChip = answer.trim() && again === null ? bondChipFor(reply.intent) : null;
                 send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
+                ended(Boolean(answer.trim()));
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {
@@ -2248,6 +2255,7 @@ export async function POST(request: Request) {
                     if (request.signal.aborted) {
                         // The reader pressed stop. Whatever arrived is already
                         // on their screen and is theirs to keep.
+                        ended(emitted > 0);
                         controller.close();
                         return;
                     }
@@ -2282,6 +2290,7 @@ export async function POST(request: Request) {
                     show(shownWhole(whole.answer));
                     await speaker?.finish();
                     send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
+                    ended(Boolean(whole.answer.trim()));
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                     aiLine.answered();
                     afterAnswer(whole.answer);
