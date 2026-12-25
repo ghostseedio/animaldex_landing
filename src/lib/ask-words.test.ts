@@ -77,7 +77,7 @@ test("a failed read is tried again; after three it gives up, and the next openin
 });
 
 test("every control that opens the chat says so, for the words to start as a finger comes near", () => {
-    const files = readdirSync("src", {recursive: true, encoding: "utf8"}).filter((file) => file.endsWith(".tsx") && !file.includes("/dev/"));
+    const files = (readdirSync("src", {recursive: true} as object) as unknown as string[]).filter((file) => file.endsWith(".tsx") && !file.includes("/dev/"));
     const openers = files.filter((file) => /askAboutAnimal\(/.test(readFileSync(join("src", file), "utf8")));
     assert.ok(openers.length >= 4);
     for (const file of openers) assert.match(readFileSync(join("src", file), "utf8"), /data-ask-open=""/, file);
