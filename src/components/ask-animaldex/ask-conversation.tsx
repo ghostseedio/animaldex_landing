@@ -4728,7 +4728,8 @@ function AskConversation({
                                 chat={wayBackChat}
                             />
                         </div>
-                    ) : messenger && quota.reached && !showingMemory ? (
+                    ) : messenger && quota.reached && !showingMemory && !onCall ? (
+                        // (Not under a call: its screen lives in the message line, and says why it stopped itself.)
                         <div className="pb-1">{limitNoticeContent}</div>
                     ) : (
                         <>
@@ -5018,6 +5019,7 @@ function AskConversation({
                                         // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
                                         // An answer to a Warmup question or to what the animal offered is taken as a typed one is.
                                         hear={awareChat.hearOnCall}
+                                        chatLabels={labels}
                                         voiceOffer={quota.signedIn && quota.isPro === false && quota.canBuy !== false ? {label: labels.limitCtaSignedIn, href: labels.limitHrefSignedIn} : null}
                                         asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
                                         status={() => arkGuidedWire(resolvedSubject.captureId ?? null).guided?.doing ?? null}
