@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24",
+  "generatedAt": "2026-12-25",
   "note": "Hand-coded /animals pages linked to the catalog: their own indexed species_profile_id, a folded duplicate's canonical profile, or, for group pages with no indexed group profile, the indexed species they cover. Written by scripts/refreshStaticSpeciesProfiles.mts; the build never queries Supabase.",
   "entries": {
     "aardvark": {
@@ -3017,8 +3017,8 @@
       "source": "own"
     },
     "maine-coon-cat": {
-      "speciesProfileId": "5c5fab8a-0426-4588-8024-a1d30bcbbca2",
-      "source": "canonical"
+      "speciesProfileId": "cff09d4a-749b-4e0a-86c3-8efd676ff980",
+      "source": "own"
     },
     "mainland-serow": {
       "speciesProfileId": "cf444ab6-a7bb-4c16-9713-f203196a21c6",
@@ -3348,6 +3348,10 @@
     },
     "northern-tamandua": {
       "speciesProfileId": "461642f5-ebaa-4ae6-94a2-a2500ca32a3a",
+      "source": "own"
+    },
+    "norwegian-forest-cat": {
+      "speciesProfileId": "84926499-1a7a-497c-bd20-9b2bcacd8aa4",
       "source": "own"
     },
     "numbat": {
@@ -4648,6 +4652,10 @@
     },
     "siamese-crocodile": {
       "speciesProfileId": "78a04935-7ccf-4910-9819-3e1fbbe367c3",
+      "source": "own"
+    },
+    "siberian-cat": {
+      "speciesProfileId": "fed9ae91-28be-444d-a523-dfefe1c19eac",
       "source": "own"
     },
     "siberian-crane": {

@@ -29,9 +29,8 @@ test("published EN animal and lesson static params cover the slug index", () => 
 
     assert.ok(publishedSeoSlugs.animals.length >= 2300);
     assert.ok(publishedSeoSlugs.lessons.length >= 2400);
-    // Pinned to the last operator refresh (2026-12-24, less three merged entries and the Venus Flytrap); bump when
-    // re-running refresh:published-seo.
-    assert.equal(animalSnapshot.entries.length, 1712);
+    // Pinned to the last operator refresh (2026-12-25); bump when re-running refresh:published-seo.
+    assert.equal(animalSnapshot.entries.length, 1718);
     assert.equal(lessonSnapshot.entries.length, 1746);
     assert.deepEqual(
         animalSnapshot.entries.map((entry) => entry.slug),
