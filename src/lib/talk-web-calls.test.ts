@@ -65,8 +65,9 @@ async function withServer(answers: Array<() => Response | Promise<Response>>, ru
         globalThis.fetch = real;
     }
 }
+const json = (body: unknown) => new Response(JSON.stringify(body), {status: 200, headers: {"Content-Type": "application/json"}});
 const down = () => Promise.reject(new TypeError("Failed to fetch"));
-const whole = (answer: string) => () => Response.json({answer, follow_up_prompts: []});
+const whole = (answer: string) => () => json({answer, follow_up_prompts: []});
 const spoken = (answer: string) => () => stream([{delta: answer}, {done: true, follow_up_prompts: []}]);
 const ID = /^[0-9a-f-]{36}$/;
 
@@ -164,7 +165,7 @@ test("3. an answer the page takes itself is kept: the action, eight lines at mos
     const sent: string[] = [];
     await awareKeep(capture, [line(1, "animal") as never, line(2) as never], (async (_url: unknown, init: RequestInit) => {
         sent.push(String(init.body));
-        return sent.length === 1 ? new Response(null, {status: 503}) : Response.json({ok: true});
+        return sent.length === 1 ? new Response(null, {status: 503}) : json({ok: true});
     }) as never, [1, 1]);
     assert.equal(sent.length, 2);
     assert.equal(sent[0], sent[1], "sent again with the same ids");

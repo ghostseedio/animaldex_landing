@@ -238,6 +238,8 @@ export default function AskVoiceCallButton({
         <>
             <button
                 type="button"
+                // The press leaves the cursor in the text field: losing it moves this row, and the press would end beside the button.
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => void openRef.current()}
                 disabled={disabled}
                 aria-label={label}
