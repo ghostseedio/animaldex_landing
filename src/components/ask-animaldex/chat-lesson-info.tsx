@@ -7,7 +7,7 @@
  * Escape or a tap past it closes, and focus goes back to the "i".
  */
 
-import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent} from "react";
+import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AiNotice} from "@/components/ai-gate/ai-notices";
 
@@ -28,7 +28,7 @@ export type ChatLessonTopic = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiNotice}: {
+export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiNotice, line = null}: {
     /** The lesson to explain; null (a call with no lesson to explain): the sheet is the AI notice alone. */
     topic: ChatLessonTopic | null;
     /** "About Burrow Strategy": the button's name for a screen reader. */
@@ -38,6 +38,8 @@ export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiN
     moreLabel: string;
     /** "Replies are AI-generated.": the notice the visible tag used to carry. */
     aiNotice: string;
+    /** TALK-WEB: a line of the chat that opens the same sheet, in the place of the "i". */
+    line?: {content: ReactNode; className: string} | null;
 }) {
     const [open, setOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -77,7 +79,11 @@ export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiN
     };
     return (
         <>
-                <button
+                {line ? (
+                    <button ref={buttonRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={line.className} data-testid="talk-status-lesson">
+                        {line.content}
+                    </button>
+                ) : <button
                     ref={buttonRef}
                     type="button"
                     onClick={() => setOpen(true)}
@@ -93,7 +99,7 @@ export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiN
                         <path d="M10 9v4.6" />
                         <path d="M10 6.4h.01" strokeWidth={2.2} />
                     </svg>
-                </button>
+                </button>}
                 {open ? (
                     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 sm:items-center" onClick={close} role="presentation">
                         <div

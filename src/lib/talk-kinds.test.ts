@@ -7,7 +7,7 @@ import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {crisisReplyText} from "@/lib/ask-animaldex/crisis-helplines";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {TALK_KINDS_WORDS_EN, decodeTalkRead, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, type TalkIdea} from "@/lib/talk-kinds";
+import {TALK_KINDS_WORDS_EN, decodeTalkRead, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
 
 // TALK-WEB (2026-12-25): the chat with one's own animal shows its two kinds, the lesson and the Ark.
 
@@ -171,4 +171,63 @@ test("Arabic: the server's words as they are, nothing pinned to a side, English 
     for (const key of Object.keys(TALK_KINDS_WORDS_EN) as (keyof typeof TALK_KINDS_WORDS_EN)[]) assert.ok(words[key], key);
     const en = JSON.parse(readFileSync("src/data/locales/en.json", "utf8")) as {companions: {ark: {talk: unknown}}};
     assert.deepEqual(en.companions.ark.talk, TALK_KINDS_WORDS_EN);
+});
+
+const read = decodeTalkRead(ANSWER) as TalkRead;
+const drawStatus = async (raw: unknown, words = TALK_KINDS_WORDS_EN, locale = "en") => {
+    const Status = (await import("@/components/ask-animaldex/talk-status")).default;
+    const {lesson, ark} = decodeTalkRead(raw) as TalkRead;
+    return renderToStaticMarkup(createElement(Status, {status: {lesson, ark}, words, locale, lessonLine: null, onArk: () => undefined}));
+};
+const plainText = (html: string) => html.replace(/<\/(?:p|button)>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+
+test("the status: its lesson with five dots, then the Ark in words, with its sentence", async () => {
+    assert.deepEqual(read.lesson, {parts: [true, false, false, false, false], done: 1, of: 5, mastered: false});
+    assert.deepEqual(read.ark, {state: "weak", text: "New here. Easy for a hawk to catch."});
+    const html = await drawStatus(ANSWER);
+    assert.equal(plainText(html), "Its lesson 1 of 5 Weak on the Ark New here. Easy for a hawk to catch.");
+    assert.equal(html.match(/data-done="1"/g)?.length, 1);
+    assert.equal(html.match(/data-done="0"/g)?.length, 4);
+    // Quiet: no heading, no box.
+    assert.doesNotMatch(html, /<h\d|role="heading"|\bbg-white|border-white/);
+    const all = {...ANSWER, lesson: {...ANSWER.lesson, done: 5, mastered: true, parts: ANSWER.lesson.parts.map((part) => ({...part, done: true}))}};
+    assert.match(plainText(await drawStatus(all)), /^Its lesson Mastered Weak/);
+});
+
+test("every known state has its words; an unknown one, gone and not aboard draw no Ark line", async () => {
+    const said: Record<string, string> = {weak: "Weak on the Ark", growing: "Growing on the Ark", strong: "Strong on the Ark", own: "On its own on the Ark", safe: "Safe"};
+    for (const [state, words] of Object.entries(said)) assert.equal(plainText(await drawStatus({...ANSWER, ark: {state, text: ""}})), `Its lesson 1 of 5 ${words}`);
+    for (const state of ["gone", "not_aboard", "flying", null]) assert.equal(plainText(await drawStatus({...ANSWER, ark: {state, text: "x"}})), "Its lesson 1 of 5");
+    assert.equal(await drawStatus({...ANSWER, ark: null, lesson: null}), "");
+});
+
+test("it stands where the chat opens, and once more after a part of the lesson was done", () => {
+    const old = [{createdAt: "2026-12-24T10:00:00Z"}, {createdAt: "2026-12-24T10:01:00Z"}];
+    const opened = Date.parse("2026-12-25T12:00:00Z");
+    const first = talkStatusesAfter([], read, opened);
+    assert.deepEqual([...talkStatusPlaces(first, []).keys()], [0], "an empty chat: first");
+    assert.deepEqual([...talkStatusPlaces(first, old).keys()], [2], "after the last old message");
+    const now = [...old, {createdAt: "2026-12-25T12:00:05Z"}, {createdAt: "2026-12-25T12:01:00Z"}, {createdAt: "2026-12-25T12:01:01Z"}];
+    assert.deepEqual([...talkStatusPlaces(first, now).keys()], [2], "before the hello, and it stays there");
+    // The same read again adds nothing; one more part done adds one.
+    assert.equal(talkStatusesAfter(first, read, opened + 1), first);
+    const further: TalkRead = {...read, lesson: {parts: [true, true, false, false, false], done: 2, of: 5, mastered: false}};
+    const second = talkStatusesAfter(first, further, Date.parse("2026-12-25T12:01:30Z"));
+    assert.deepEqual([...talkStatusPlaces(second, now).entries()].map(([index, status]) => [index, status.lesson?.done]), [[2, 1], [5, 2]]);
+    // A new conversation, nothing in it yet: the newer one alone.
+    assert.deepEqual([...talkStatusPlaces(second, []).values()].map((status) => status.lesson?.done), [2]);
+});
+
+test("the status opens what exists: the lesson's information and the Ark; it is never a message", () => {
+    assert.match(conversation, /line=\{\{content, className\}\}/);
+    assert.match(conversation, /askNextTapAction\(\{type: "ark", label: ""\}/);
+    const sheet = readFileSync("src/components/ask-animaldex/chat-lesson-info.tsx", "utf8");
+    assert.equal(sheet.match(/setOpen\(true\)/g)?.length, 2, "both ways open the one sheet, with its AI notice");
+    assert.doesNotMatch(readFileSync("src/components/ask-animaldex/use-ask-thread.ts", "utf8"), /talk-kinds|talk-status/);
+});
+
+test("the status in Arabic: its own digits, nothing pinned to a side, the quiet line under the words", async () => {
+    const html = await drawStatus({...ANSWER, ark: {state: "strong", text: "قوي"}}, {...TALK_KINDS_WORDS_EN, partsDone: "{done} من {total}"}, "ar-EG");
+    assert.match(plainText(html), /١ من ٥/);
+    assert.doesNotMatch(html, /\b(?:text-left|text-right|m[lr]-\d|p[lr]-)/);
 });

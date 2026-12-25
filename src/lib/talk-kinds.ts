@@ -19,7 +19,18 @@ export type TalkIdea = {
     act?: string;
 };
 
+/** How far its lesson is: five parts, each done or not. */
+export type TalkLesson = {parts: boolean[]; done: number; of: number; mastered: boolean};
+
+/** How it is doing on the Ark, in words of its own here; `gone` and `not_aboard` have none, and draw no line. */
+export const TALK_ARK_STATES = ["weak", "growing", "strong", "own", "safe"] as const;
+export type TalkArkState = typeof TALK_ARK_STATES[number];
+export type TalkArk = {state: TalkArkState; /** One sentence, in the reader's language; empty when there is none. */ text: string};
+
 export type TalkRead = {
+    lesson: TalkLesson | null;
+    /** Null for a state this page has no words for. */
+    ark: TalkArk | null;
     ideas: TalkIdea[];
 };
 
@@ -32,7 +43,17 @@ export const TALK_IDEA_LONGEST = 80;
 export const TALK_KINDS_WORDS_EN = {
     /** Read before an idea's words by a screen reader, where the eye has the sign: "Lesson: Quiz me". */
     lesson: "Lesson",
-    ark: "Ark"
+    ark: "Ark",
+    /** The status, line one: "Its lesson", five dots, "1 of 5" (all done: "Mastered"). */
+    itsLesson: "Its lesson",
+    partsDone: "{done} of {total}",
+    mastered: "Mastered",
+    /** The status, line two. */
+    arkWeak: "Weak on the Ark",
+    arkGrowing: "Growing on the Ark",
+    arkStrong: "Strong on the Ark",
+    arkOwn: "On its own on the Ark",
+    arkSafe: "Safe"
 };
 export type TalkKindsWords = typeof TALK_KINDS_WORDS_EN;
 
@@ -61,11 +82,26 @@ function decodeIdeas(raw: unknown): TalkIdea[] {
     return [...kinds.lesson, ...kinds.ark];
 }
 
+function decodeLesson(raw: unknown): TalkLesson | null {
+    const lesson = row(raw);
+    const parts = (Array.isArray(lesson?.parts) ? lesson?.parts as unknown[] : []).map((part) => row(part)?.done === true || part === true).slice(0, 8);
+    if (!lesson || parts.length === 0) return null;
+    const done = parts.filter(Boolean).length;
+    return {parts, done, of: parts.length, mastered: lesson.mastered === true || done === parts.length};
+}
+
+function decodeArk(raw: unknown): TalkArk | null {
+    const ark = row(raw);
+    const state = TALK_ARK_STATES.find((known) => known === ark?.state);
+    const text = trimmed(ark?.text);
+    return state ? {state, text: text.replace(/\s+/g, " ")} : null;
+}
+
 /** The answer as the chat draws it; null unless the server said both `ok` and `talk`: then the chat stays as it was. */
 export function decodeTalkRead(raw: unknown): TalkRead | null {
     const answer = row(raw);
     if (!answer || answer.ok !== true || answer.talk !== true) return null;
-    return {ideas: decodeIdeas(answer.ideas)};
+    return {lesson: decodeLesson(answer.lesson), ark: decodeArk(answer.ark), ideas: decodeIdeas(answer.ideas)};
 }
 
 /** Which kind a reply's own next chip is of; null for the ones that keep their plain look (ask, catch). */
@@ -107,6 +143,30 @@ export const TALK_READ_KEEPS_MS = 2 * 60_000;
 /** Whether an answer that has just ended calls for a new read: a part of the lesson done, a Trial taken, an order given, or the last read is old. */
 export function talkReadDue(state: {partDone: boolean; trialTaken: boolean; orderGiven: boolean; readAt: number | null; now: number}): boolean {
     return state.partDone || state.trialTaken || state.orderGiven || state.readAt === null || state.now - state.readAt > TALK_READ_KEEPS_MS;
+}
+
+/** The status as it stood at one point of the conversation. */
+export type TalkStatusAt = {at: number; lesson: TalkLesson | null; ark: TalkArk | null};
+
+/** The statuses to draw after a new read: the first one, and one more each time a part of the lesson was done since the last. */
+export function talkStatusesAfter(shown: readonly TalkStatusAt[], read: TalkRead, at: number): readonly TalkStatusAt[] {
+    const last = shown[shown.length - 1];
+    if (last && !((read.lesson?.done ?? 0) > (last.lesson?.done ?? 0) || (read.lesson?.mastered && !last.lesson?.mastered))) return shown;
+    return [...shown, {at, lesson: read.lesson, ark: read.ark}];
+}
+
+/**
+ * Where each stands: before the message with this index, or at the end (the number of messages). The first is after what was written before
+ * the chat opened; a later one after what had been said when the part was done. Two at one place: the newer one alone.
+ */
+export function talkStatusPlaces(shown: readonly TalkStatusAt[], messages: readonly {createdAt: string}[]): ReadonlyMap<number, TalkStatusAt> {
+    const places = new Map<number, TalkStatusAt>();
+    for (const status of shown) {
+        let index = messages.length;
+        while (index > 0 && !(Date.parse(messages[index - 1].createdAt) < status.at)) index -= 1;
+        places.set(index, status);
+    }
+    return places;
 }
 
 /** The fixed reply to an emergency always names this directory (`crisis-helplines.ts`): known by it after a reload, on any device. */

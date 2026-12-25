@@ -269,8 +269,9 @@ import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
+import TalkStatus from "@/components/ask-animaldex/talk-status";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
-import {talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, type TalkKind} from "@/lib/talk-kinds";
+import {talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
@@ -2019,6 +2020,15 @@ function AskConversation({
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
     // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
     // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    /**
+     * When this chat opened: what was written before it is the history it
+     * opened on, and the open step a reply here does not carry goes after
+     * that, as a message of its own (`askThreadStep`).
+     */
+    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
+    useEffect(() => {
+        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
+    }, [threadKey]);
     // TALK-WEB (`talk-kinds.ts`): with `talk_two_kinds` on and a server that knows it, the ideas for its lesson and for the Ark stand in
     // the conversation instead. They are asked for as the chat opens, then when something of theirs may have changed, never while typing.
     const [talkTurn, setTalkTurn] = useState(0);
@@ -2027,7 +2037,8 @@ function AskConversation({
         captureId: lifeCaptureId,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
-        turn: talkTurn
+        turn: talkTurn,
+        openedAt: visit.openedAt
     });
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
@@ -2267,15 +2278,6 @@ function AskConversation({
     const [stepBusy, setStepBusy] = useState(false);
     /** Why the last step button did not go through, in words. */
     const [stepProblem, setStepProblem] = useState<string | null>(null);
-    /**
-     * When this chat opened: what was written before it is the history it
-     * opened on, and the open step a reply here does not carry goes after
-     * that, as a message of its own (`askThreadStep`).
-     */
-    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
-    useEffect(() => {
-        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
-    }, [threadKey]);
     /**
      * The step that message shows this visit: the open one while no reply
      * carries it, then as it resolves. A cleared thread starts it again.
@@ -3463,6 +3465,36 @@ function AskConversation({
         gone: deadChat,
         busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
     });
+    // The status: where the chat opened, and where a part of the lesson was done; never under words still being written.
+    const talkPlaces = useMemo(() => talkStatusPlaces(talk.statuses, messages), [talk.statuses, messages]);
+    const talkStatusAt = (index: number) => {
+        const status = talkPlaces.get(index);
+        if (!status || (index > 0 && index === messages.length && animalTalking)) return null;
+        return (
+            <TalkStatus
+                key={`talk-status-${status.at}`}
+                status={status}
+                words={words.ark.talk}
+                locale={locale}
+                lessonLine={lessonTopic ? (content, className) => (
+                    <ChatLessonInfo
+                        topic={lessonTopic}
+                        label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic.name})}
+                        closeLabel={labels.close}
+                        moreLabel={labels.openOnCard}
+                        aiNotice={labels.aiNotice}
+                        line={{content, className}}
+                    />
+                ) : null}
+                onArk={() => {
+                    const action = askNextTapAction({type: "ark", label: ""}, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
+                    if (action.kind !== "ark") return;
+                    if (action.panel && arkPanel) arkPanel.openPanel();
+                    else if (action.href) router.push(getLocalePath(locale, action.href));
+                }}
+            />
+        );
+    };
     const talkOffered: TalkKind[] = talkLast === null || talkMode === "none" ? [] : [
         ...(replySpecials(talkLast).some((special) => special.kind === "warmup" || special.kind === "trials" || special.kind === "step") || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind === "lesson")) ? ["lesson" as const] : []),
         ...(mentionChoicesId || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
@@ -3809,6 +3841,7 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {messages.length === 0 && talk.statuses.length > 0 ? <div className="mt-2 flex justify-center">{talkStatusAt(0)}</div> : null}
                             {messages.length === 0 ? talkIdeas : null}
                             {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
                             {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
@@ -3847,6 +3880,7 @@ function AskConversation({
                                                 text={askTimeLabel(new Date(message.createdAt), {locale, today: labels.today, yesterday: labels.yesterday})}
                                             />
                                         ) : null}
+                                        {talkStatusAt(index)}
                                         <AiLine message={message} className="px-4 pb-2" />
                                         {message.role === "assistant" && message.arkMessage ? (
                                             message.arkMessage.kind === "ark_post" ? (
@@ -3917,6 +3951,7 @@ function AskConversation({
                                 {threadStepAt === messages.length ? threadStepMessage : null}
                                 {arkThread?.atEnd.map(arkReveal)}
                                 {debateSetupMessage}
+                                {messages.length > 0 ? talkStatusAt(messages.length) : null}
                                 {messages.length > 0 ? talkIdeas : null}
                                 {messages.length === 0 && awaitingGreeting ? (
                                     <AskTypingBubble plain avatarUrl={faceUrl} label={labels.typing} />

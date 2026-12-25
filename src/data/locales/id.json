@@ -4047,7 +4047,15 @@
       },
       "talk": {
         "lesson": "Lesson",
-        "ark": "Ark"
+        "ark": "Ark",
+        "itsLesson": "Its lesson",
+        "partsDone": "{done} of {total}",
+        "mastered": "Mastered",
+        "arkWeak": "Weak on the Ark",
+        "arkGrowing": "Growing on the Ark",
+        "arkStrong": "Strong on the Ark",
+        "arkOwn": "On its own on the Ark",
+        "arkSafe": "Safe"
       },
       "post": {
         "friendOf": "{kind} milik {owner}",
