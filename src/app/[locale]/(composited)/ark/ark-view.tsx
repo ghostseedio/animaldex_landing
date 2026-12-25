@@ -26,7 +26,8 @@ import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-con
 import type {ArkGuideApi} from "@/app/[locale]/(composited)/ark/ark-guide-host";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
-import {arkIconFallback, arkIconUrl, isArkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
+import {arkIconFallback, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl, noteArkIcons} from "@/lib/ark-named-icon";
 import {arkFocusAnimals, arkLookKey, arkPairStatus, arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
 import {arkRankedSpecies} from "@/lib/ark-population-change";
 import type {ArkBehaviourState} from "@/ark-scene/behaviour-state";
@@ -824,7 +825,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         ...(process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).get("behaviour") === "0" ? {behaviour: false} : {}),
                         // Development only (WORLD-LAYOUT, coordinator 2026-12-02): `?hour=HH` pins the island's hour, for stills by day.
                         ...(process.env.NODE_ENV !== "production" && Number.isFinite(Number(new URLSearchParams(window.location.search).get("hour") ?? "x")) ? {hours: Number(new URLSearchParams(window.location.search).get("hour"))} : {}),
-                        iconUrl: arkIconUrl,
+                        iconUrl: arkNamedIconUrl,
                         onSelect,
                         onBehaviour,
                         onRest,
@@ -1378,7 +1379,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 }
                 setFounders(decodeArkFounders(body?.founders));
                 // (Before the rows and the scene ask for icons: the species with no icon art show the generic figure.)
-                noteArkIconless(body?.noIcon);
+                noteArkIcons(body?.noIcon, next.animals);
                 apply(next);
             })
             .catch(() => {
@@ -1430,7 +1431,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 const body = await response.json() as {snapshot?: unknown; founders?: unknown; noIcon?: unknown};
                 const next = decodeArkSnapshot(body.snapshot);
                 if (next && !stopped) {
-                    noteArkIconless(body.noIcon);
+                    noteArkIcons(body.noIcon, next.animals);
                     apply(next);
                     // A story shared (or a name shown) can change with the same animals aboard.
                     const named = decodeArkFounders(body.founders);
@@ -1948,7 +1949,7 @@ function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onTalk, onMeet, 
                 <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[4rem_minmax(0,1fr)_auto] md:gap-x-5">
                     <span className="flex h-[3.25rem] w-[3.25rem] items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] md:h-16 md:w-16">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={arkIconUrl(herd.slug)} alt="" onError={arkIconFallback} width={64} height={64} className="h-[82%] w-[82%] object-contain" />
+                        <img src={arkNamedIconUrl(herd.slug)} alt="" onError={arkIconFallback} width={64} height={64} className="h-[82%] w-[82%] object-contain" />
                     </span>
                     <div className="min-w-0">
                         <h2 id="ark-herd-title" ref={headingRef} tabIndex={-1} className="truncate font-display text-lg font-extrabold leading-tight text-white outline-none focus-visible:underline md:text-xl">{fillArkWords(words.herd.title, {animal: herd.name})}</h2>

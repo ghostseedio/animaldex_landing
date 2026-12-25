@@ -3,7 +3,7 @@
 import React, {useContext, useId, useMemo, useState} from "react";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {ARK_GRAPH_ENGLISH, type ArkGraphWords} from "@/lib/ark-graph-words";
 import {arkKindAlone, arkKindHereText, arkKindRuleShown, arkKindWhere, arkKindWholeText, type ArkKindWhere} from "@/lib/ark-kind-where";
@@ -286,7 +286,7 @@ export const arkHudLines = arkHistoryLines;
 function Icon({slug, size}: {slug: string; size: number}) {
     return (
         <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]" style={{width: size, height: size}}>
-            <ArkSpeciesIcon src={arkIconUrl(slug)} size={size} className="h-[84%] w-[84%] object-contain" />
+            <ArkSpeciesIcon src={arkNamedIconUrl(slug)} size={size} className="h-[84%] w-[84%] object-contain" />
         </span>
     );
 }

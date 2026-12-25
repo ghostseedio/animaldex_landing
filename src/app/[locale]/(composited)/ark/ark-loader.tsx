@@ -3,7 +3,8 @@
 import React, {useEffect, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {ARK_GLASS} from "@/app/[locale]/(composited)/ark/ark-world-tools";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkAgoText, arkLoaderStageText, arkLoadProgress, arkLoadStage, arkLoadWorking, type ArkLoadState} from "@/lib/ark-loading";
 import type {ArkWords} from "@/lib/ark-words";
 
@@ -74,7 +75,7 @@ export default function ArkLoaderCard({state, words, newest, locale, offer = nul
             {newest ? (
                 <div className="mt-2.5 hidden min-w-0 items-center gap-2.5 border-t border-white/10 pt-2.5 md:flex">
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full transition-colors duration-300 motion-reduce:transition-none ${showIcon ? "bg-[#f6f1e7]" : "bg-white/[0.12]"}`}>
-                        {showIcon ? <ArkSpeciesIcon src={newest.slug ? arkIconUrl(newest.slug) : ARK_PLACEHOLDER_ICON} size={36} className="rows-in h-[82%] w-[82%] object-contain" /> : null}
+                        {showIcon ? <ArkSpeciesIcon src={newest.slug ? arkNamedIconUrl(newest.slug) : ARK_PLACEHOLDER_ICON} size={36} className="rows-in h-[82%] w-[82%] object-contain" /> : null}
                     </span>
                     <span className="min-w-0 flex-1 leading-tight">
                         <span className="flex min-w-0 items-baseline justify-between gap-2">

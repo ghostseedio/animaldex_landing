@@ -9,7 +9,7 @@ import LevelChip, {type LevelActions} from "@/components/card-level/level-chip";
 import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
 import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkAroundArtSlug} from "@/lib/ark-around-me";
 import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkNeedsCard} from "@/lib/ark-cards/types";
@@ -442,7 +442,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                 locale={locale}
                                 captureId={life.captureId}
                                 centreName={who}
-                                centreArt={kind || who ? arkIconUrl(arkAroundArtSlug(kind || who)) : null}
+                                centreArt={kind || who ? arkNamedIconUrl(arkAroundArtSlug(kind || who)) : null}
                                 onAroundMention={chatRows?.aroundMention}
                                 onSurvivalTaken={onClose}
                             />

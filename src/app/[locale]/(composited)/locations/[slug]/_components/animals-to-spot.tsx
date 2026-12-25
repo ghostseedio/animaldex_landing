@@ -1,6 +1,6 @@
 import Link from "@/app/[locale]/_components/link";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
-import {getSpeciesArtworkUrl} from "@/data/species-artwork";
+import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
 
 export type PlaceSpecies = {
@@ -36,7 +36,7 @@ export default function AnimalsToSpot({species, title, description, readSpecies,
                     <Link key={entry.slug} href={`/animals/${entry.slug}`} className="group rounded-2xl bg-white/[0.055] p-4 hover:bg-white/[0.09]">
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-xl font-bold text-white group-hover:text-primary-100">
                             <img
-                                src={entry.artworkSrc ?? getSpeciesArtworkUrl(entry.slug)}
+                                src={entry.artworkSrc ?? getSpeciesArtworkRoute(entry.slug)}
                                 alt=""
                                 width={26}
                                 height={26}

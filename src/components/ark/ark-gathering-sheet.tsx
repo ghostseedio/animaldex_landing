@@ -13,7 +13,7 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {createPortal} from "react-dom";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {useDialoguePlayer} from "@/components/ark/use-dialogue-player";
 import {arkDialogueArtSlug} from "@/lib/ark-dialogue";
 import {
@@ -78,7 +78,7 @@ function Face({one, size}: {one: ArkGatheringParticipant | undefined; size: 32 |
     const slug = one?.modelSlug ?? arkDialogueArtSlug(one?.species ?? "");
     return (
         <span aria-hidden="true" className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] ${size === 40 ? "h-10 w-10" : "h-8 w-8"}`}>
-            <ArkSpeciesIcon src={arkIconUrl(slug)} size={size} className="h-[82%] w-[82%] object-contain" />
+            <ArkSpeciesIcon src={arkNamedIconUrl(slug)} size={size} className="h-[82%] w-[82%] object-contain" />
         </span>
     );
 }

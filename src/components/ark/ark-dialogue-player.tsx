@@ -12,7 +12,7 @@ import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import {createPortal} from "react-dom";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {useDialoguePlayer} from "@/components/ark/use-dialogue-player";
 import {
     arkDialogueArtSlug,
@@ -227,7 +227,7 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
                     {dialogue ? dialogue.lines.map((one, index) => (
                         <li key={one.n} data-line={index} data-speaker={one.speaker} data-mine={one.who.mine ? "" : undefined} aria-current={index === line && status === "playing" ? "true" : undefined} className={`flex gap-3 px-4 py-2.5 transition-colors ${index === line && status !== "done" ? "bg-white/[0.06]" : one.who.mine ? "bg-primary-300/[0.07]" : one.speaker === "b" ? "bg-white/[0.025]" : ""}`}>
                             <span aria-hidden="true" className={`h-10 w-10 shrink-0 rounded-full ${one.who.mine ? "ring-2 ring-primary-300" : ""}`}>
-                                <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(one.species))} size={40} className="h-10 w-10 object-contain" />
+                                <ArkSpeciesIcon src={arkNamedIconUrl(arkDialogueArtSlug(one.species))} size={40} className="h-10 w-10 object-contain" />
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className={`text-[11px] font-bold uppercase tracking-wide ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{names[one.speaker] ?? one.species}</p>
