@@ -60,16 +60,20 @@ async function open(store: TalkLetInStore, viewerId: string, answer: unknown): P
         return null;
     }
     const app = createRoot(root);
-    const soon = () => new Promise((resolve) => setTimeout(resolve, 25));
+    // Until it is so, however busy the machine is; then a moment more, for anything that would still change.
+    const until = async (is: () => boolean) => {
+        for (let tries = 0; !is() && tries < 2000; tries += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => setTimeout(resolve, 25));
+    };
     app.render(createElement(Chat));
-    await soon();
+    await until(() => seen.at(-1)?.phase === "asking" && asked.length > 0);
     assert.deepEqual(asked, ["/api/ask/order-hints"]);
     assert.equal(seen.at(-1)?.phase, "asking", "the answer is on its way");
     seen.push(seen.at(-1) as TalkKindsState);
     release();
-    await soon();
+    await until(() => seen.at(-1)?.phase !== "asking");
     app.unmount();
-    await soon();
+    await until(() => true);
     globalThis.fetch = before;
     // From the moment it asks: (before that the public switch itself is not read yet, and today's head stands for everybody).
     const asking = seen.findIndex((state) => state.phase === "asking");
