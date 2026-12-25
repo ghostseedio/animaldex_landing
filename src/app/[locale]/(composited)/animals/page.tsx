@@ -275,7 +275,9 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
     const list = storedList ?? toFirstSpeciesDirectoryList({
         directoryPage: localPage!,
         imageState: new Map(),
-        artworkUrls
+        artworkUrls,
+        // The site's own species have their pages at their own slugs.
+        pageSlugs: new Map()
     });
     // What a visitor has caught is not in the stored page: every lock starts closed.
     const capturedSpecies = Object.fromEntries(list.entries.map((entry) => [entry.slug, false]));
