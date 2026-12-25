@@ -16,7 +16,7 @@ import {ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
 import {appStoreUrl, googlePlayUrl} from "@/lib/store-links";
 import {AskAnimalDexProvider} from "@/components/ask-animaldex/ask-animaldex-provider";
 import AskAnimalDexSurface from "@/components/ask-animaldex/ask-animaldex-surface";
-import {getAskDrawerLabels} from "@/loaders/ask-labels";
+import {getAskLauncherWords} from "@/loaders/ask-labels";
 import {getAiGateWords} from "@/loaders/ai-gate-words";
 import {AiChatGateProvider} from "@/components/ai-gate/ai-chat-gate";
 import ThemeScript from "@/components/theme/theme-script";
@@ -48,10 +48,9 @@ export default async function RootLayout(
     // Ask AnimalDex is mounted once for every locale route — the composited
     // pages, the authenticated app, the journal and the legal pages — so one
     // conversation follows the reader instead of each surface owning a copy.
-    // Its copy is resolved here because this codebase hands translations to
-    // client components as props rather than through a context.
+    // Only its pill's words are here: the chat's own come when it is opened.
     // Every chat surface asks through one gate: the age check and the AI consent (SPEC 3.1).
-    const [askLabels, gateWords] = await Promise.all([getAskDrawerLabels(locale), getAiGateWords(locale)]);
+    const [launcherWords, gateWords] = await Promise.all([getAskLauncherWords(locale), getAiGateWords(locale)]);
 
     // noinspection HtmlRequiredTitleElement
     return (
@@ -70,7 +69,7 @@ export default async function RootLayout(
             <AiChatGateProvider words={gateWords}>
                 <AskAnimalDexProvider locale={locale}>
                     {children}
-                    <AskAnimalDexSurface labels={askLabels} />
+                    <AskAnimalDexSurface words={launcherWords} />
                 </AskAnimalDexProvider>
             </AiChatGateProvider>
         </body>

@@ -7,6 +7,15 @@ import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {getSpeciesImageAltText} from "@/lib/species-image-public";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {speciesDirectorySearchMatch} from "@/lib/species-life-stage-policy";
+import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
+import {
+    asksForFirstList,
+    buildDirectoryRequestUrl,
+    parseDirectorySearch,
+    withOwnCaptures,
+    type DirectoryFilters,
+    type DirectoryTileEntry
+} from "@/lib/species-directory-request";
 // Type-only: erased at build time, so the catalog never reaches this chunk.
 import type {SpeciesEntry} from "@/data/species";
 import {
@@ -57,15 +66,12 @@ type SpeciesDirectoryCopy = {
     rarityStatuses: Record<SpeciesRarityStatusKey, string>;
 };
 
-/**
- * The directory API may attach a resolved artwork URL per entry, and the slug of its page when that is not the
- * entry's own (renamed since its page was published); the static page attaches neither.
- */
-type DirectoryEntry = SpeciesEntry & {artworkUrl?: string; pageSlug?: string};
 
 type SpeciesDirectoryProps = {
     locale: string;
-    speciesEntries: DirectoryEntry[];
+    /** The entries are the real first list, so it stays. False only when the page was stored without the database. */
+    holdsFirstList: boolean;
+    speciesEntries: DirectoryTileEntry[];
     capturedSpecies: Record<string, boolean>;
     speciesImages: Record<string, string>;
     publicCaptureSpecies: Record<string, boolean>;
@@ -86,7 +92,7 @@ type SpeciesDirectoryProps = {
 };
 
 type DirectoryPageResponse = {
-    entries: DirectoryEntry[];
+    entries: DirectoryTileEntry[];
     capturedSpecies: Record<string, boolean>;
     speciesImages: Record<string, string>;
     publicCaptureSpecies: Record<string, boolean>;
@@ -95,48 +101,6 @@ type DirectoryPageResponse = {
     total: number;
     hasMore: boolean;
 };
-
-function parseDirectorySearch(search: string) {
-    const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-    const query = params.get("q")?.trim() ?? "";
-    const letter = params.get("letter")?.trim() || "all";
-    const region = (params.get("region")?.trim() || "all") as NativeRangeRegionKey | "all";
-    const location = params.get("location")?.trim() || "all";
-    const status = (params.get("status")?.trim() || "all") as SpeciesRarityStatusKey | "all";
-    const sort = (params.get("sort")?.trim() || "number") as SpeciesDirectorySort;
-    const orderParam = params.get("order")?.trim().toLowerCase();
-    const order = (orderParam === "asc" || orderParam === "desc"
-        ? orderParam
-        : getDefaultSpeciesDirectorySortOrder(sort)) as SpeciesDirectorySortOrder;
-    const rawTier = params.get("tier")?.trim().toUpperCase() || "all";
-    const tier: SpeciesDirectoryTierFilter = isSpeciesDirectoryTierFilter(rawTier) ? rawTier : "all";
-    const parsedPage = Number.parseInt(params.get("page") ?? "1", 10);
-    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-    const parsedPerPage = Number.parseInt(params.get("perPage") ?? "", 10);
-    const perPage: SpeciesDirectoryPageSize = Number.isFinite(parsedPerPage) && isSpeciesDirectoryPageSize(parsedPerPage)
-        ? parsedPerPage
-        : SPECIES_DIRECTORY_PAGE_SIZE;
-    return {query, letter, region, location, status, sort, order, tier, page, perPage};
-}
-
-type DirectoryFilters = ReturnType<typeof parseDirectorySearch>;
-
-/** One place that knows the directory query shape, so a prefetch and the real
- *  request produce byte-identical URLs and share the browser's HTTP cache. */
-function buildDirectoryRequestUrl(filters: DirectoryFilters, page: number) {
-    const params = new URLSearchParams();
-    if (filters.query.trim()) params.set("q", filters.query.trim());
-    if (filters.letter !== "all") params.set("letter", filters.letter);
-    if (filters.region !== "all") params.set("region", filters.region);
-    if (filters.location !== "all") params.set("location", filters.location);
-    if (filters.status !== "all") params.set("status", filters.status);
-    if (filters.sort !== "number") params.set("sort", filters.sort);
-    if (filters.order !== getDefaultSpeciesDirectorySortOrder(filters.sort)) params.set("order", filters.order);
-    if (filters.tier !== "all") params.set("tier", filters.tier);
-    if (filters.perPage !== SPECIES_DIRECTORY_PAGE_SIZE) params.set("perPage", String(filters.perPage));
-    params.set("page", String(page));
-    return `/api/animals/directory?${params.toString()}`;
-}
 
 /**
  * De-duplicates concurrent requests for the same page. A prefetch and the
@@ -319,7 +283,7 @@ const SORT_OPTION_ICONS: Record<SpeciesDirectorySort, {badge: string; tint: stri
     }
 };
 
-function getCanonicalSortStatValue(entry: SpeciesEntry, sort: SortStatKey): number | null {
+function getCanonicalSortStatValue(entry: DirectoryTileEntry, sort: SortStatKey): number | null {
     const value = Number(entry.databaseSource?.canonicalGameStats?.[sort]);
     return Number.isFinite(value) ? value : null;
 }
@@ -439,7 +403,7 @@ function CatalogGlyphThumbnail({
     hasPublicCapture,
     statKey
 }: {
-    entry: DirectoryEntry;
+    entry: DirectoryTileEntry;
     animalDexNumber: number | null;
     captured: boolean;
     imageSrc: string;
@@ -451,10 +415,9 @@ function CatalogGlyphThumbnail({
     const targetImageSrc = !captured && !hasPublicCapture
         ? entry.artworkUrl ?? getSpeciesArtworkRoute(entry.slug, 240)
         : `${imageSrc}${imageSrc.includes("?") ? "&" : "?"}thumbnail=1`;
-    // The page is server-rendered from the static catalog, then the directory fetch
-    // replaces every tile's URL with a database-backed one. Pointing the live <img>
-    // at the new URL straight away empties all 48 tiles at once, which is what made
-    // the grid look stuck on black — so decode the replacement first, then swap.
+    // A tile's picture can change in place (a signed-in visitor's own photo). Pointing
+    // the live <img> at the new URL straight away empties the tile until it has
+    // loaded, so decode the replacement first, then swap.
     const [displaySrc, setDisplaySrc] = useState(targetImageSrc);
     // Kept per-src rather than as a boolean so a swap re-arms the loading state.
     const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -550,6 +513,7 @@ function CatalogGlyphThumbnail({
 }
 
 export default function SpeciesDirectory({
+    holdsFirstList,
     speciesEntries,
     capturedSpecies,
     speciesImages,
@@ -593,7 +557,7 @@ export default function SpeciesDirectory({
     const [totalCount, setTotalCount] = useState(total);
     const [isApplyingFilters, setIsApplyingFilters] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
-    // One-slot cache for the next page, warmed as soon as the current one settles.
+    // One-slot cache for the next page, warmed once the page buttons are near.
     const prefetchRef = useRef<{url: string; payload: Promise<DirectoryPageResponse>} | null>(null);
     const [overrideFilters, setOverrideFilters] = useState<ReturnType<typeof parseDirectorySearch> | null>(null);
     /** Guards against a second page request while one is already in flight. */
@@ -602,6 +566,12 @@ export default function SpeciesDirectory({
     const serverPageRef = useRef<string | null>(null);
     const directoryRequestIdRef = useRef(0);
     const gridRef = useRef<HTMLDivElement | null>(null);
+    const pagerRef = useRef<HTMLElement | null>(null);
+    /** The page buttons have been near the screen, so the next page may be asked for ahead. */
+    const [pagerReached, setPagerReached] = useState(false);
+    /** The list the page brought, kept so that clearing the filters or going back shows it again without a request. */
+    const firstListRef = useRef({holdsFirstList, speciesEntries, capturedSpecies, speciesImages, publicCaptureSpecies, totalPages, total});
+    firstListRef.current = {holdsFirstList, speciesEntries, capturedSpecies, speciesImages, publicCaptureSpecies, totalPages, total};
     const activeQuery = overrideFilters?.query ?? currentQuery;
     const activeLetter = overrideFilters?.letter ?? currentLetter;
     const activeRegion = overrideFilters?.region ?? currentRegion;
@@ -645,9 +615,9 @@ export default function SpeciesDirectory({
     useEffect(() => {
         // These props are fresh objects on every server render, so depending on their
         // identity meant any re-render threw away everything the client had loaded:
-        // appended pages collapsed back to the first, and every tile reverted to the
-        // artwork icon, because the server payload deliberately carries no capture
-        // state. Only adopt the server's page when it actually describes a new one.
+        // a later page collapsed back to the first, and a signed-in visitor's catches
+        // were locked again. Only adopt the server's page when it actually describes a
+        // new one.
         const serverPage = `${filterKey}|${currentPage}|${totalPages}|${total}|${speciesEntries.length}`;
         if (serverPageRef.current === serverPage) return;
         serverPageRef.current = serverPage;
@@ -667,8 +637,35 @@ export default function SpeciesDirectory({
     const applyDirectoryFilters = useCallback(async (filters: DirectoryFilters) => {
         const requestId = directoryRequestIdRef.current + 1;
         directoryRequestIdRef.current = requestId;
-        requestLockRef.current = true;
         prefetchRef.current = null;
+
+        const first = firstListRef.current;
+        if (first.holdsFirstList && asksForFirstList(filters)) {
+            requestLockRef.current = false;
+            setIsApplyingFilters(false);
+            setEntries(first.speciesEntries);
+            setCapturedState(first.capturedSpecies);
+            setSpeciesImageState(first.speciesImages);
+            setPublicCaptureState(first.publicCaptureSpecies);
+            setPage(1);
+            setPageCount(first.totalPages);
+            setTotalCount(first.total);
+            setLoadError(null);
+
+            // What this visitor has caught is the one thing the stored page cannot know: it opens their locks and
+            // leaves the list as it is. Without it the list is complete, so a failure is not shown.
+            if (requestHasSupabaseAuthCookie(document.cookie)) {
+                const answer = await fetchDirectoryPage(buildDirectoryRequestUrl(filters, 1)).catch(() => null);
+                if (answer && requestId === directoryRequestIdRef.current) {
+                    const own = withOwnCaptures(first, answer);
+                    setCapturedState(own.capturedSpecies);
+                    setSpeciesImageState(own.speciesImages);
+                }
+            }
+            return;
+        }
+
+        requestLockRef.current = true;
         setIsApplyingFilters(true);
 
         try {
@@ -748,9 +745,21 @@ export default function SpeciesDirectory({
         });
     }, [activeFilters, activePerPage, applyDirectoryFilters, pathname]);
 
-    // Warm the next page so the forward chevron feels instant.
+    const hasPager = entries.length > 0 && pageCount > 1;
     useEffect(() => {
-        if (page >= pageCount || isApplyingFilters) return undefined;
+        const pager = pagerRef.current;
+        if (!hasPager || pagerReached || !pager || typeof IntersectionObserver === "undefined") return undefined;
+
+        const observer = new IntersectionObserver((records) => {
+            if (records.some((record) => record.isIntersecting)) setPagerReached(true);
+        }, {rootMargin: "200px 0px"});
+        observer.observe(pager);
+        return () => observer.disconnect();
+    }, [hasPager, pagerReached]);
+
+    // Warm the next page so the forward chevron feels instant, once the visitor has come down to it.
+    useEffect(() => {
+        if (!pagerReached || page >= pageCount || isApplyingFilters) return undefined;
 
         const url = buildDirectoryRequestUrl(activeFilters, page + 1);
         if (prefetchRef.current?.url === url) return undefined;
@@ -772,7 +781,7 @@ export default function SpeciesDirectory({
             cancelled = true;
             if (prefetchRef.current?.payload === payload) prefetchRef.current = null;
         };
-    }, [activeFilters, isApplyingFilters, page, pageCount]);
+    }, [activeFilters, isApplyingFilters, page, pageCount, pagerReached]);
 
     function pushFilters({
         nextQuery = activeQuery,
@@ -1231,8 +1240,8 @@ export default function SpeciesDirectory({
                 </div>
             )}
 
-            {entries.length > 0 && pageCount > 1 ? (
-                <nav aria-label={copy.paginationLabel} className="flex items-center justify-center gap-1 border-t border-line-300 pt-6">
+            {hasPager ? (
+                <nav ref={pagerRef} aria-label={copy.paginationLabel} className="flex items-center justify-center gap-1 border-t border-line-300 pt-6">
                     <PageChevron
                         direction="previous"
                         label={copy.paginationPrevious}

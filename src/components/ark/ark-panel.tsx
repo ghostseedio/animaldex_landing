@@ -30,7 +30,8 @@ import Link from "@/app/[locale]/_components/link";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {emitAnimalVoice, onAnimalVoice, voiceIsAbout} from "@/lib/ark/animal-voice";
-import {arkIconFallback, arkIconUrl, noteArkIconless} from "@/ark-scene/placeholder-icon";
+import {arkIconFallback} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl, noteArkIcons} from "@/lib/ark-named-icon";
 import {arkBringerLabel} from "@/lib/ark-life";
 import {arkFoundersOf, ARK_NO_FOUNDERS, decodeArkFounders, type ArkFounders} from "@/lib/ark-founders";
 import {ArkFounderAvatar, ArkFounderLink, ArkFounderStoryBlock, arkTemplateParts} from "@/components/ark/ark-founder-bits";
@@ -344,7 +345,7 @@ async function readSnapshot(onFounders?: (founders: ArkFounders) => void): Promi
         if (snapshot) {
             onFounders?.(decodeArkFounders(body.founders));
             // (The species with no icon art: the generic figure, never a request that fails.)
-            noteArkIconless(body.noIcon);
+            noteArkIcons(body.noIcon, snapshot.animals);
         }
         return snapshot;
     } catch {
@@ -425,7 +426,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
                         snapshot,
                         modelBase: models,
                         talkingBase: TALKING_MODELS_BASE_URL,
-                        iconUrl: arkIconUrl,
+                        iconUrl: arkNamedIconUrl,
                         onSelect,
                         reducedMotion,
                         onReady: () => setReady(true)
@@ -636,7 +637,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalk
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={arkIconUrl(shown.model_slug)} alt="" onError={arkIconFallback} width={44} height={44} className="h-[82%] w-[82%] object-contain" />
+                            <img src={arkNamedIconUrl(shown.model_slug)} alt="" onError={arkIconFallback} width={44} height={44} className="h-[82%] w-[82%] object-contain" />
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-[15px] font-semibold leading-5 text-white">{shown.name}</p>

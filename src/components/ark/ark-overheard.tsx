@@ -8,7 +8,7 @@
 
 import {useCallback, useEffect, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import ArkDialoguePlayer from "@/components/ark/ark-dialogue-player";
 import {
     arkDialogueArtSlug,
@@ -58,7 +58,7 @@ export default function ArkOverheard({animalId, locale}: {animalId: string; loca
                             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                 {item.speakers.slice(0, 2).map((species, at) => (
                                     <span key={at} className={`h-8 w-8 rounded-full ${item.who[at]?.mine ? "ring-2 ring-primary-300" : ""}`}>
-                                        <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={32} className="h-8 w-8 object-contain" />
+                                        <ArkSpeciesIcon src={arkNamedIconUrl(arkDialogueArtSlug(species))} size={32} className="h-8 w-8 object-contain" />
                                     </span>
                                 ))}
                             </span>

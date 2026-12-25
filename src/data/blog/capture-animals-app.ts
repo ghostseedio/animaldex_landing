@@ -277,7 +277,7 @@ export const captureAnimalsAppPost: BlogPost = {
         }
     ],
     faq: [
-        {question: "What is the best app to capture animals?", answer: "AnimalDex is designed for people who want to capture, identify, collect, and learn about real animals using their phone camera."},
+        {question: "What is the best app to capture animals?", answer: "We make AnimalDex, so we have a favourite. It is designed for people who want to capture, identify, collect, and learn about real animals using their phone camera."},
         {question: "Can I capture pets?", answer: "Yes. You can capture pets such as dogs, cats, rabbits, birds, reptiles, fish, and more."},
         {question: "Can I capture wild animals?", answer: "Yes, but always keep a safe distance and avoid disturbing them."},
         {question: "Is this like a real-life Pokédex?", answer: "Yes. AnimalDex is like a real-world animal collection app where you capture real animals instead of fictional creatures."},

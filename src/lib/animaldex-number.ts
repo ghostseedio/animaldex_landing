@@ -4,7 +4,7 @@ export function formatAnimalDexNumber(value: number) {
     return `#${String(value).padStart(3, "0")}`;
 }
 
-export function getAnimalDexNumberFromEntry(entry: Pick<SpeciesEntry, "databaseSource"> | null | undefined) {
+export function getAnimalDexNumberFromEntry(entry: {databaseSource?: {animalDexNumber?: number}} | null | undefined) {
     const number = entry?.databaseSource?.animalDexNumber;
 
     if (typeof number !== "number" || number < 1) {

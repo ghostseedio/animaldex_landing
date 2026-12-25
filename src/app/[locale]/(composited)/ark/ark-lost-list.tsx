@@ -3,7 +3,8 @@
 import {useEffect, useId, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkExtinctHow, arkExtinctRowWhen, arkLostHeadline, arkLostHeadlineShort, fetchArkExtinct, type ArkExtinctCounts, type ArkExtinction, type ArkLostWords} from "@/lib/ark-extinct";
 
 /**
@@ -25,7 +26,7 @@ function Row({one, words, locale}: {one: ArkExtinction; words: ArkLostWords; loc
     const body = (
         <>
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] ${one.backAboard ? "" : "opacity-60 grayscale"}`}>
-                <ArkSpeciesIcon src={one.modelSlug ? arkIconUrl(one.modelSlug) : ARK_PLACEHOLDER_ICON} size={24} className="h-[84%] w-[84%] object-contain" />
+                <ArkSpeciesIcon src={one.modelSlug ? arkNamedIconUrl(one.modelSlug) : ARK_PLACEHOLDER_ICON} size={24} className="h-[84%] w-[84%] object-contain" />
             </span>
             <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">

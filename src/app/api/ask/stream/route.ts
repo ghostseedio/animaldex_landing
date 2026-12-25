@@ -101,6 +101,7 @@ import {loadAskRecordExtras} from "@/data/ask-animal-record";
 import {loadAskChatSettings, loadAskMemory, rememberAskTurn} from "@/lib/ask-animaldex/memory";
 import {type ChatMind, individualVoiceLines, loadChatMind, personMindLines} from "@/lib/ask-animaldex/chat-mind";
 import {askFastJSON} from "@/lib/ask-animaldex/ark-server";
+import {askFailureLine} from "@/lib/ask-animaldex/failure-line";
 import {
     parseVoiceQuiz,
     parseWarmupVoice,
@@ -1255,7 +1256,7 @@ export async function POST(request: Request) {
                 submit: async (answers) => {
                     const graded = await reader.rpc("submit_species_training", {p_species_profile_id: ownerSpeciesId, p_answers: answers});
                     if (graded.error) {
-                        console.warn("[ask] warmup_voice submit_species_training failed", graded.error.message);
+                        console.warn("[ask] warmup_voice submit_species_training failed", askFailureLine({status: graded.status}));
                         return null;
                     }
                     return graded.data && typeof graded.data === "object" ? graded.data as Record<string, unknown> : null;
@@ -1894,7 +1895,7 @@ export async function POST(request: Request) {
                 return askJson({answer: aiLine.above(shownWhole(whole.answer)), follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
             }
         } catch (error) {
-            console.error("[ask-animaldex] one-piece answer failed", error instanceof Error ? error.message.slice(0, 200) : "unknown");
+            console.error("[ask-animaldex] one-piece answer failed", askFailureLine(error));
         }
         await refund();
         return askJson({error: "unavailable"}, 503);
@@ -2187,8 +2188,8 @@ export async function POST(request: Request) {
                         controller.close();
                         return;
                     }
-                    const detail = error instanceof Error ? error.message.slice(0, 200) : "unknown";
-                    failures.push(`${provider}: ${detail}`);
+                    // (The status and our word for it, in the log and in the error event: never the other side's text.)
+                    failures.push(askFailureLine(error));
                     // A provider that already wrote half an answer cannot be
                     // retried with a second one: the reader would watch the
                     // answer restart mid-sentence.

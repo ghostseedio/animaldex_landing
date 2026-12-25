@@ -2,11 +2,13 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import ArkOverheardHear from "@/components/ark/ark-overheard-hear";
 import {Breadcrumbs} from "@/components/seo/text-page";
 import {arkDialogueWordsFor} from "@/data/ark-dialogues";
 import {arkSwitchOn} from "@/data/ark-talk";
+import {getSpeciesArtworkUrl} from "@/data/species-artwork";
+import {getOwnSpeciesArtworkResolver} from "@/data/species-artwork-index";
 import {localeConfig} from "@/i18n";
 import {arkDialogueArtSlug, arkDialogueHeading, arkDialogueSpeakerNames, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue} from "@/lib/ark-dialogue";
 import {ARK_DIALOGUES_FLAG} from "@/lib/ark-talk";
@@ -67,11 +69,18 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export default async function ArkOverheardPage({params}: Props) {
     if (!(await arkSwitchOn(ARK_DIALOGUES_FLAG))) notFound();
     const locale = pageLocale(params.locale);
-    const [words, seo, dialogues] = await Promise.all([
+    const [words, seo, dialogues, drawingOf] = await Promise.all([
         arkDialogueWordsFor(locale),
         getPageWords(locale, "seo"),
-        readOverheard().catch(() => [] as ArkDialogue[])
+        readOverheard().catch(() => [] as ArkDialogue[]),
+        getOwnSpeciesArtworkResolver()
     ]);
+    /** The speaker's own drawing, or the generic figure: only a file the listing holds is asked for. */
+    const iconOf = (species: string) => {
+        const slug = arkDialogueArtSlug(species);
+        const file = drawingOf(slug);
+        return file ? getSpeciesArtworkUrl(slug, file) : ARK_PLACEHOLDER_ICON;
+    };
     const crumbs = [
         {name: word(seo, "breadcrumbHome"), href: "/"},
         {name: word(seo, "breadcrumbArk"), href: ARK_PATH},
@@ -95,7 +104,7 @@ export default async function ArkOverheardPage({params}: Props) {
                                 <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                     {names.slice(0, 2).map((species, at) => (
                                         <span key={at} className={`h-11 w-11 rounded-full ${dialogue.speakers[at]?.who.mine ? "ring-2 ring-primary-300" : ""}`}>
-                                            <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={44} className="h-11 w-11 object-contain" />
+                                            <ArkSpeciesIcon src={iconOf(species)} size={44} className="h-11 w-11 object-contain" />
                                         </span>
                                     ))}
                                 </span>

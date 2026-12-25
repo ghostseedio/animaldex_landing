@@ -105,6 +105,23 @@ function scoreCandidate(candidateSlug: string, slugTokens: string[]) {
 }
 
 /**
+ * A species' own drawing within `index`: its exact file, its file under the alias table's name, or under the
+ * letters-only spelling. Null when it has none; never a relative's.
+ */
+export function resolveOwnArtworkFileInIndex(index: ArtworkIndex, slug: string): string | null {
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) return null;
+
+    const alias = Object.prototype.hasOwnProperty.call(ARTWORK_ALIASES, normalized) ? ARTWORK_ALIASES[normalized] : null;
+
+    return index.bySlug.get(normalized)
+        ?? (alias ? index.bySlug.get(alias) : undefined)
+        // (No letters at all, a name in another script, is no spelling of anything.)
+        ?? (compactKey(normalized) ? index.byCompact.get(compactKey(normalized)) : undefined)
+        ?? null;
+}
+
+/**
  * Artwork file name for a species slug within `index`.
  *
  * Exact file, then the alias table, then the letters-only spelling; failing
@@ -116,12 +133,8 @@ export function resolveArtworkFileInIndex(index: ArtworkIndex, slug: string): st
     const normalized = slug.trim().toLowerCase();
     if (!normalized) return null;
 
-    const alias = ARTWORK_ALIASES[normalized];
-    const exact = index.bySlug.get(normalized)
-        ?? (alias ? index.bySlug.get(alias) : undefined)
-        ?? index.byCompact.get(compactKey(normalized));
-
-    if (exact) return exact;
+    const own = resolveOwnArtworkFileInIndex(index, normalized);
+    if (own) return own;
 
     const slugTokens = tokenize(normalized);
     // Any name containing the whole slug must contain its rarest word, so the

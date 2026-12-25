@@ -2,7 +2,6 @@ import {NextResponse} from "next/server";
 import {databaseSpeciesCanonicalSlug} from "@/data/database-species-pages";
 import {
     normalizeSearchQuery,
-    recordCatalogSearch,
     runUniversalSearch
 } from "@/data/universal-search";
 import {publishedAnimalPageSlug} from "@/lib/published-animal-page";
@@ -48,9 +47,6 @@ export async function POST(request: Request) {
     if (!response) {
         return NextResponse.json({error: "search_failed"}, {status: 502});
     }
-
-    // Feeds the trending rail; never blocks the response.
-    void recordCatalogSearch(query);
 
     // The live catalog lists animals before their page is published; a hit without one is shown, not linked.
     const species = response.species.map((hit) => ({

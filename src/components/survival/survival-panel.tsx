@@ -12,7 +12,7 @@ import Link from "@/app/[locale]/_components/link";
 import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
 import {useSurvivalOn} from "@/components/survival/survival-config";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
 import {survival36Words} from "@/lib/survival-36-words";
@@ -59,7 +59,7 @@ const HELP_ICON = {
 function Art({slug, size, grey = false}: {slug: string | null; size: string; grey?: boolean}) {
     if (!slug) return null;
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={getSpeciesArtworkUrl(slug)} alt="" className={`${size} shrink-0 rounded-full bg-white/[0.06] object-contain p-1.5 ring-1 ring-white/15 ${grey ? "opacity-70 grayscale" : ""}`} />;
+    return <img src={arkNamedIconUrl(slug)} alt="" className={`${size} shrink-0 rounded-full bg-white/[0.06] object-contain p-1.5 ring-1 ring-white/15 ${grey ? "opacity-70 grayscale" : ""}`} />;
 }
 
 export function SurvivalHearts({hearts, max, label}: {hearts: number; max: number; label: string}) {

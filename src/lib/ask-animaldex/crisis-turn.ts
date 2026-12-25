@@ -77,7 +77,7 @@ export function crisisAnswer(safety: SafetyTurn, params: {
         teen: params.teen,
         eating: category === "eating_disorder",
         links: safety.on.has("safety_crisis_links") && !params.call,
-        maybeUSA: !known,
+        maybeUSA: !known && safety.on.has("safety_crisis_links"),
         again: safety.crisisLately && (category === "suicide" || category === "self_harm" || (source === "pattern" && category === "other"))
     });
 }

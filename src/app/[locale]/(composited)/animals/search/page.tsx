@@ -7,7 +7,7 @@ import {
     getStarterComparableAnimals,
     searchComparableAnimals
 } from "@/data/comparison-animals";
-import {fetchMostTalkedTo, fetchTrendingSearches, normalizeSearchQuery} from "@/data/universal-search";
+import {fetchMostTalkedTo, normalizeSearchQuery} from "@/data/universal-search";
 import {getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 
@@ -38,10 +38,9 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
     const t = await getScopedTranslator(locale, "animalSearch");
     const query = getQuery(searchParams);
 
-    const [suggestionCatalog, previewMatches, trending, mostTalkedTo] = await Promise.all([
+    const [suggestionCatalog, previewMatches, mostTalkedTo] = await Promise.all([
         getStarterComparableAnimals(40).catch(() => []),
         query ? searchComparableAnimals(query, 6).catch(() => []) : Promise.resolve([]),
-        fetchTrendingSearches(8).catch(() => []),
         fetchMostTalkedTo(6).catch(() => [])
     ]);
 
@@ -76,7 +75,6 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                     locale={locale}
                     initialQuery={query}
                     catalogEntries={catalogEntries}
-                    trending={trending.map((item) => ({query: item.query, isPopular: item.isPopular}))}
                     mostTalkedTo={mostTalkedTo}
                     copy={{
                         placeholder: t("placeholder"),
@@ -87,8 +85,6 @@ export default async function AnimalSearchPage({params, searchParams}: Props) {
                         recentTitle: t("recentTitle"),
                         clearAll: t("clearAll"),
                         seeMore: t("seeMore"),
-                        trendingTitle: t("trendingTitle"),
-                        popularBadge: t("popularBadge"),
                         mostTalkedToTitle: t("mostTalkedToTitle"),
                         peopleBadge: t("peopleBadge"),
                         suggestionsTitle: t("suggestionsTitle"),

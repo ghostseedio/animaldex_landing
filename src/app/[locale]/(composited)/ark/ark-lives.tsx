@@ -3,7 +3,7 @@
 import React, {useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {healHeart} from "@/components/debates/use-debates";
 import {arkCanRestoreHeart, arkHeartsMax, arkLivesRowText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import {fillArkWords} from "@/lib/ark-words";
@@ -128,7 +128,7 @@ export function ArkRecoveringCard({entries, words, locale, cost, onRestored, onC
                 {entries.map((entry, index) => (
                     <div key={entry.id} className={`flex items-start gap-3 ${index > 0 ? "mt-2.5 border-t border-line-300/60 pt-2.5" : ""}`}>
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7] opacity-80 grayscale-[35%] md:h-12 md:w-12">
-                            {entry.modelSlug ? <ArkSpeciesIcon src={arkIconUrl(entry.modelSlug)} size={48} className="h-[82%] w-[82%] object-contain" /> : null}
+                            {entry.modelSlug ? <ArkSpeciesIcon src={arkNamedIconUrl(entry.modelSlug)} size={48} className="h-[82%] w-[82%] object-contain" /> : null}
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="truncate font-display text-base font-extrabold leading-tight text-white md:text-lg">{entry.name ?? ""}</p>

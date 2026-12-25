@@ -70,7 +70,7 @@ export default function SpeciesPowerOwnership({
             {ownChatHref ? (
                 <Link href={ownChatHref} className={buttonClass}>{words.bond.talkToIt}</Link>
             ) : (
-                <button type="button" onClick={() => askAboutAnimal()} className={buttonClass}>
+                <button type="button" data-ask-open="" onClick={() => askAboutAnimal()} className={buttonClass}>
                     {words.bond.talkToIt}
                 </button>
             )}

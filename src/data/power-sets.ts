@@ -964,7 +964,7 @@ function curationReason(key: string, context: PowerSetCurationContext) {
     }
 
     if (context.starterPowerKeys.includes(key)) {
-        return "Popular starter power";
+        return "Many animals have this one";
     }
 
     return null;

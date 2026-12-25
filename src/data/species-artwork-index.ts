@@ -5,7 +5,8 @@ import {
     ArtworkIndex,
     EMPTY_ARTWORK_INDEX,
     buildArtworkIndex,
-    resolveArtworkFileInIndex
+    resolveArtworkFileInIndex,
+    resolveOwnArtworkFileInIndex
 } from "@/data/species-artwork-resolution";
 import artworkSnapshot from "@/data/species-artwork-snapshot.json";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
@@ -176,11 +177,6 @@ export async function getResolvedSpeciesArtworkUrl(slug: string) {
     return buildSpeciesArtworkSrc(slug, await resolveSpeciesArtworkFile(slug));
 }
 
-/** Thumbnail URL that points at a file the bucket actually holds. */
-export async function getResolvedSpeciesArtworkThumbnailUrl(slug: string, size = 240) {
-    return getSpeciesArtworkThumbnailUrl(slug, await resolveSpeciesArtworkFile(slug), size);
-}
-
 /** Largest thumbnail the storage image renderer is asked for; mirrors the artwork route. */
 const MAX_THUMBNAIL_SIZE = 1024;
 
@@ -243,6 +239,18 @@ export async function getExactSpeciesArtworkFile(slug: string): Promise<string |
     if (!normalized) return null;
     const live = isSeoSsgRemoteForbidden() ? null : await getSpeciesArtworkSlugs();
     return (live ?? getSnapshotIndex().bySlug).get(normalized) ?? null;
+}
+
+/**
+ * Slug (or a name made into one) to the species' own drawing, or null when the bucket holds none: never a relative's.
+ * From the live listing, or from the committed snapshot while the listing is unavailable, so there is always a list and
+ * nobody has to try a file name to find out.
+ */
+export async function getOwnSpeciesArtworkResolver(): Promise<(slug: string) => string | null> {
+    const live = isSeoSsgRemoteForbidden() ? null : await getSpeciesArtworkIndex().catch(() => null);
+    const index = live ?? getSnapshotIndex();
+
+    return (slug) => resolveOwnArtworkFileInIndex(index, slug);
 }
 
 /** Whether the committed snapshot holds the slug's own artwork: for pages built without remote reads. */

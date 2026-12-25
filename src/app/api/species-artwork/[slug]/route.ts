@@ -1,6 +1,7 @@
 import {NextRequest, NextResponse} from "next/server";
+import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {getSpeciesArtworkThumbnailUrl, getSpeciesArtworkUrl} from "@/data/species-artwork";
-import {resolveSpeciesArtworkFile} from "@/data/species-artwork-index";
+import {getOwnSpeciesArtworkResolver, resolveSpeciesArtworkFile} from "@/data/species-artwork-index";
 import {SPECIES_NO_IMAGE_SRC} from "@/lib/species-image-public";
 
 export const runtime = "nodejs";
@@ -12,10 +13,24 @@ export const runtime = "nodejs";
  * than any single illustration (`tiger` has none; `bengal-tiger` does). Going
  * through this route means every surface — server or client — lands on a real
  * file instead of a broken image.
+ *
+ * `?own=1`: only the species' own drawing, never a relative's; without one the site's "no image" picture.
+ * `?own=ark`: the same for the Ark's icons, whose picture for a species without a drawing is the generic figure.
  */
+const ARK_FIGURE = decodeURIComponent(ARK_PLACEHOLDER_ICON.slice(ARK_PLACEHOLDER_ICON.indexOf(",") + 1));
+
 export async function GET(request: NextRequest, {params}: {params: {slug: string}}) {
     const size = Number(request.nextUrl.searchParams.get("size"));
-    const artworkFile = await resolveSpeciesArtworkFile(params.slug).catch(() => null);
+    const own = request.nextUrl.searchParams.get("own");
+    const artworkFile = own
+        ? (await getOwnSpeciesArtworkResolver())(params.slug)
+        : await resolveSpeciesArtworkFile(params.slug).catch(() => null);
+
+    if (!artworkFile && own === "ark") {
+        return new NextResponse(ARK_FIGURE, {
+            headers: {"Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600"}
+        });
+    }
 
     if (!artworkFile) {
         // Relative Location: behind the proxy request.url is the container's

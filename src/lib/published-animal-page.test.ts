@@ -92,15 +92,17 @@ test("the directory pages and counts only the animals it can open", () => {
 });
 
 test("the directory and the search results link through the page lookup", () => {
+    const list = read("data/species-directory-list.ts");
     const directory = read("app/api/animals/directory/route.ts");
     const tiles = read("app/[locale]/(composited)/animals/species-directory.tsx");
     const search = read("app/api/animals/search/route.ts");
     const results = read("app/[locale]/(composited)/animals/_components/universal-search-results.tsx");
 
-    // Before paging, or the totals count tiles nobody sees.
-    const filtered = directory.indexOf("animalsWithPages(");
-    assert.ok(filtered > 0 && filtered < directory.indexOf("getSpeciesDirectoryPage({"));
-    assert.match(directory, /entries: listed\b/);
+    // Before paging, or the totals count tiles nobody sees. The /animals page and the API share this list.
+    const filtered = list.indexOf("animalsWithPages(");
+    assert.ok(filtered > 0 && filtered < list.indexOf("getSpeciesDirectoryPage({"));
+    assert.match(list, /entries: listed\b/);
+    assert.match(directory, /pageSlug: pageSlugs\.get\(entry\.slug\)/);
     assert.match(tiles, /href=\{`\/animals\/\$\{entry\.pageSlug \?\? entry\.slug\}`\}/);
     assert.match(search, /page_slug: publishedAnimalPageSlug\(/);
     assert.match(results, /hit\.page_slug \? `\/animals\/\$\{hit\.page_slug\}` : null/);

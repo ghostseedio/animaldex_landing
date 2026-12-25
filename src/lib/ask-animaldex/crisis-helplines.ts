@@ -577,7 +577,7 @@ export function crisisReplyText(params: {
     const help = crisisHelpFor(params.country ?? null, { teen: params.teen, eating: params.eating });
     const listed = (line: Helpline, where = "") => `- ${line.name}${where}: ${params.links && line.tap ? line.tap : line.contact}`;
     const lines = help.lines.map((line) => listed(line));
-    if (params.links && params.maybeUSA) lines.push(listed(CRISIS_HELP.US.lines[0], " (USA)"));
+    if (params.maybeUSA) lines.push(listed(CRISIS_HELP.US.lines[0], " (USA)"));
     if (next) lines.push(`- ${next.near}`, `- ${next.safe}`);
     const directory = params.links
         ? words.directory.replace(HELPLINE_DIRECTORY, `[${HELPLINE_DIRECTORY}](https://${HELPLINE_DIRECTORY})`)

@@ -3,7 +3,7 @@
 import React from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkAnimal} from "@/ark-scene/types";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import type {ArkWords} from "@/lib/ark-words";
 
 /** Faces shown before the rest are one "+n". */
@@ -44,7 +44,7 @@ export default function ArkMineFaces({className, animals, words, locale, onPick,
                     onPick(animal.id);
                     if (event.detail === 0) focusCard();
                 }} aria-label={`${animal.name}, ${words.hud.yours}`} title={animal.name} className={`${face} bg-[#f6f1e7]`}>
-                    <ArkSpeciesIcon src={arkIconUrl(animal.model_slug)} size={44} className="h-[80%] w-[80%] object-contain" />
+                    <ArkSpeciesIcon src={arkNamedIconUrl(animal.model_slug)} size={44} className="h-[80%] w-[80%] object-contain" />
                 </button>
             ))}
             {mine.length > shown.length ? (

@@ -36,7 +36,7 @@ import {lazy, Suspense, useEffect, useState, useSyncExternalStore} from "react";
 import ArkLifeSoFar from "@/app/[locale]/(composited)/ark/ark-life-so-far";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {useAppShellChrome, useArkLifeWords, useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {ArkAroundPanel} from "@/components/ark/ark-around-panel";
 import {arkAroundDirectionWord, ARK_AROUND_TINT} from "@/components/ark/ark-around-radar";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
@@ -235,7 +235,7 @@ function DangerRow({dot, read, words, locale, onMention, reaches}: {dot: ArkArou
     return (
         <div className="flex items-center gap-3" data-testid="ark-focus-danger">
             <span aria-hidden="true" className="grid h-[34px] w-[34px] shrink-0 place-items-center overflow-hidden rounded-full border-[1.5px] bg-[#f6f1e7]" style={{borderColor: ARK_AROUND_TINT.predator}}>
-                <ArkSpeciesIcon src={arkIconUrl(arkAroundArtSlug(dot.kindName ?? name))} size={34} className="h-[82%] w-[82%] object-contain" />
+                <ArkSpeciesIcon src={arkNamedIconUrl(arkAroundArtSlug(dot.kindName ?? name))} size={34} className="h-[82%] w-[82%] object-contain" />
             </span>
             <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold leading-5 text-white">{dot.count > 1 ? `${name} ${arkAroundSay(words.aroundMany, {count: dot.count})}` : name}</p>
@@ -553,7 +553,7 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
             }}
         />
     ) : null;
-    const centreArt = subject.kind || subject.name ? arkIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null;
+    const centreArt = subject.kind || subject.name ? arkNamedIconUrl(arkAroundArtSlug(subject.kind || subject.name)) : null;
     const draw = (section: ArkFocusSection) => {
         switch (section) {
             case "survival":

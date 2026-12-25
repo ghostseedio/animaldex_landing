@@ -83,6 +83,10 @@ describe("where there is no first answer to stand above", () => {
         }
     });
 
+    it("the Wild Profile interview says that it is the website, for the yearly number", () => {
+        assert.ok(read("src/lib/wild-profile-interview.ts").includes(`"identity-interview-next", {session_id: sessionId, surface: "web"}`));
+    });
+
     it("a debate and the Wild Profile interview have it at their head", () => {
         assert.deepEqual([aiNoticeFor("en"), aiNoticeFor("id"), aiNoticeFor(null)], [NOTICE, AI_LINE_WORDS.Indonesian.notice, NOTICE]);
         for (const file of ["src/components/debates/debate-thread.tsx", "src/app/[locale]/(authenticated)/app/train/wild-profile/interview/wild-profile-interview.tsx"]) {

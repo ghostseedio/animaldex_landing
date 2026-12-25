@@ -1,7 +1,7 @@
 import Link from "@/app/[locale]/_components/link";
 import SpeciesImage from "@/app/[locale]/(composited)/animals/species-image";
 import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-badge";
-import {getSpeciesArtworkUrl} from "@/data/species-artwork";
+import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
 
 type LocationAnimalsListProps = {
@@ -61,7 +61,7 @@ export default function LocationAnimalsList({
                             </div>
                             <h3 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 break-words font-display text-2xl font-bold leading-tight text-white">
                                 <img
-                                    src={item.artworkSrc ?? getSpeciesArtworkUrl(item.speciesSlug)}
+                                    src={item.artworkSrc ?? getSpeciesArtworkRoute(item.speciesSlug)}
                                     alt=""
                                     width={28}
                                     height={28}
