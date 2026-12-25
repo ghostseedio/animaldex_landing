@@ -47,6 +47,20 @@ test("an unknown language gets the default one, and the answer is the same for e
     assert.doesNotMatch(readFileSync("src/app/api/ask/words/route.ts", "utf8"), /cookies|headers\(\)/);
 });
 
+test("the words travel compressed, and are the same words", async () => {
+    const {GET} = await import("@/app/api/ask/words/route");
+    const {brotliDecompressSync, gunzipSync} = await import("node:zlib");
+    const plain = await (await words("en")).text();
+    for (const [encoding, open] of [["br", brotliDecompressSync], ["gzip", gunzipSync]] as const) {
+        const response = await GET(new Request("https://animaldex.app/api/ask/words?locale=en", {headers: {"Accept-Encoding": encoding}}));
+        assert.equal(response.headers.get("content-encoding"), encoding);
+        assert.equal(response.headers.get("vary"), "Accept-Encoding");
+        const bytes = Buffer.from(await response.arrayBuffer());
+        assert.ok(bytes.length * 2 < plain.length, `${encoding}: ${bytes.length} of ${plain.length}`);
+        assert.equal(open(bytes).toString("utf8"), plain);
+    }
+});
+
 test("the pill's words are the only ones a page carries", async () => {
     const {getAskLauncherWords} = await import("@/loaders/ask-labels");
     const pill = await getAskLauncherWords("en");
