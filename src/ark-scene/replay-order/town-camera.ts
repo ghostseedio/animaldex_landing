@@ -196,7 +196,7 @@ export function townRound(at: Point, solids: readonly Collider[], near: number):
 }
 
 /** How good a side it is seen from (0: it looks into the camera, 180: from behind; degrees). */
-const SIDE: ReadonlyArray<[number, number]> = [[0, 0.5], [30, 0.85], [60, 1], [100, 0.95], [130, 0.55], [180, 0.1]];
+const SIDE: ReadonlyArray<[number, number]> = [[0, 0.5], [30, 0.85], [60, 1], [100, 0.95], [130, 0.2], [180, -1]];
 export function sideOn(turn: number): number {
     const deg = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) / DEG;
     for (let i = 1; i < SIDE.length; i++) {
@@ -228,9 +228,9 @@ function worth(way: TownWay, at: TownMoment, round: Float32Array, {solids, plant
     const {distance, length, height} = way;
     const eye = still ?? townEye(at, bearing, distance, way.heightAt);
     // (Leaves are kept half a step clear of: between two moments the camera passes through all that lies between.)
-    let value = sideOn(bearing - at.yaw) - 5 * Math.min(leavesBefore(plants, eye, at, length, height, still ? 0 : TURN / 2), 2);
+    let value = sideOn(bearing - at.yaw) - 10 * Math.min(leavesBefore(plants, eye, at, length, height, still ? 0 : TURN / 2), 2);
     // The sun behind the camera, not in its eye.
-    if (way.sun) value += 0.4 * way.sun.weight * Math.cos(bearing - way.sun.azimuth);
+    if (way.sun) value += 0.2 * way.sun.weight * Math.cos(bearing - way.sun.azimuth);
     // What is behind it, over the picture's width.
     const half = Math.atan((TALL_AT_1M / 2) * Math.min(way.aspect, 1)) / DEG;
     let seen = 0;
@@ -240,7 +240,7 @@ function worth(way: TownWay, at: TownMoment, round: Float32Array, {solids, plant
         seen += round[Math.floor(deg) % round.length];
         n++;
     }
-    value += (1.6 * seen) / Math.max(n, 1);
+    value += (2.4 * seen) / Math.max(n, 1);
     // What is in the way: of its middle, its head, its tail and its feet.
     const dx = Math.sin(at.yaw);
     const dz = Math.cos(at.yaw);
@@ -314,8 +314,9 @@ export function townBearings(way: TownWay): (play: number) => number {
             const near = nearby(way, at, way.distance + 2);
             return Array.from({length: BEARINGS}, (_, k) => worth(way, at, round!, near, k * TURN));
         });
-        // The best way through them, turning as little as it can.
-        const best: number[][] = [worths[0]];
+        // The best way through them, turning as little as it can; each counts for as long as it lasts (it may stand there for seconds).
+        const lasts = moments.map((at, i) => Math.max(((moments[i + 1]?.play ?? to) - at.play) / MOMENT, 1));
+        const best: number[][] = [worths[0].map((v) => v * lasts[0])];
         const from_: number[][] = [];
         for (let i = 1; i < moments.length; i++) {
             const seconds = Math.max((moments[i].play - moments[i - 1].play) / 1000, 0.1);
@@ -326,13 +327,16 @@ export function townBearings(way: TownWay): (play: number) => number {
                 let at = 0;
                 for (let j = 0; j < BEARINGS; j++) {
                     const steps = Math.min(Math.abs(k - j), BEARINGS - Math.abs(k - j));
-                    const value = best[i - 1][j] - (0.35 * steps * steps) / seconds;
+                    let value = best[i - 1][j] - (0.35 * steps * steps) / seconds;
+                    // (And it sees all that it turns past on its way there.)
+                    const round1 = (k - j + BEARINGS) % BEARINGS === steps ? 1 : BEARINGS - 1;
+                    for (let s = 1; s < steps; s++) value -= Math.max(worths[i][k] - worths[i][(j + s * round1) % BEARINGS], 0);
                     if (value > top) {
                         top = value;
                         at = j;
                     }
                 }
-                row.push(top + worths[i][k]);
+                row.push(top + worths[i][k] * lasts[i]);
                 back.push(at);
             }
             best.push(row);

@@ -7,22 +7,25 @@
  * In the words an animal's row carries (`placement.ts`, `containers.ts`). Everywhere else in the town (a garden, a farm, the
  * zoo, a roof) is drawn whoever lives there: no words needed. Pure in the plan.
  *
- * And what stands in a zoo plot that no walker is stopped by, for the film's camera (`plotThings`), and what grows there
- * and by the ponds (`plotPlants`).
+ * And what stands in a zoo plot that no walker is stopped by, for the film's camera (`plotThings`), what grows there and by
+ * the ponds (`plotPlants`), and the parked cars and the trees' crowns along the way (`carsAndCrowns`).
  */
 
 import {townIndoors} from "@/ark-control/indoors-town";
 import type {Collider} from "@/ark-scene/collide/colliders";
-import {townHouseholds, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
+import {townHouseholds, zooLayout, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {toLocal} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
+import {townClockAt} from "@/ark-scene/islands/town/people";
 import {townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {townPlantings} from "@/ark-scene/islands/town/render/nature";
+import {CAR_HALF_LENGTH, CAR_HALF_WIDTH, parkedCar, townParking} from "@/ark-scene/islands/town/render/vehicles";
 import {paddockPlants} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {hallClimbs, hallLimbs, hallPlants} from "@/ark-scene/islands/town/render/zoo-houses";
 import {zooToyParts} from "@/ark-scene/islands/town/render/zoo-life";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
 import {homeSites, type HomeDisplay} from "@/ark-scene/islands/town/tanks";
+import {townTrees, townZooTrees} from "@/ark-scene/islands/town/trees";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {ASSETS} from "@/ark-scene/tree-pick";
 
@@ -74,6 +77,25 @@ export function plotThings(plots: ReadonlyArray<ZooEnclosure | null>, origin: {x
         for (const limb of hallLimbs(e)) stand(limb.foot[0], limb.foot[2], 0.2, limb.foot[1], limb.fork[1]);
     }
     return out;
+}
+
+/** Past this far (m) from the way a car or a crown is behind the animal at most. */
+const ALONG = 40;
+
+/** The cars parked at a time (ms) and the crowns of the trees along a way: drawn, but no colliders. As colliders for the camera, moved by `origin`. */
+export function carsAndCrowns(way: ReadonlyArray<{x: number; z: number}>, zoo: readonly string[], ms: number, origin: {x: number; z: number}): Collider[] {
+    const plan = townPlan();
+    const clock = townClockAt(ms);
+    const along = (at: {x: number; z: number}) => way.some((p) => Math.hypot(p.x - at.x, p.z - at.z) < ALONG);
+    const cars = townParking(plan).filter((s) => along(s) && parkedCar(s, clock).parked).map((s): Collider => {
+        const y = townHeight(s.x, s.z);
+        const [w, l] = [CAR_HALF_WIDTH, CAR_HALF_LENGTH];
+        return {id: `film:${s.id}`, kind: "hay", gap: 0, shape: "box", cx: s.x + origin.x, cz: s.z + origin.z, cos: Math.cos(s.turn), sin: Math.sin(s.turn), hx0: -w, hx1: w, hz0: -l, hz1: l, reach: Math.hypot(w, l), y0: y, y1: y + 1.5};
+    });
+    const crowns = [...townTrees(plan), ...townZooTrees(zooLayout(zoo, plan), plan)].filter((t) => !t.low && along(t)).map((t): Collider => (
+        {id: `film:crown-${t.id}`, kind: "shrub", gap: 0, shape: "circle", cx: t.x + origin.x, cz: t.z + origin.z, r: t.crown, reach: t.crown, y0: t.y + t.crownBase, y1: t.y + t.height}
+    ));
+    return [...cars, ...crowns];
 }
 
 /** A clump of leaves: how far it reaches round its foot, and up to where (`top`, the world's height). */

@@ -6,7 +6,7 @@
  */
 
 import {townWorldOrigin} from "@/ark-scene/islands";
-import {plotPlants, plotThings, townHomeAt, type FilmPlant} from "@/ark-scene/islands/town/film-home";
+import {carsAndCrowns, plotPlants, plotThings, townHomeAt, type FilmPlant} from "@/ark-scene/islands/town/film-home";
 import {openPlotAt, townFilmPlan, type TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import {primeOpenSea} from "@/ark-scene/islands/town/open-sea";
 import {setTownPiece} from "@/ark-scene/islands/town/piece";
@@ -14,6 +14,7 @@ import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {startTown, type TownAsked} from "@/ark-scene/islands/town/prebuild";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkStartTier} from "@/ark-scene/runtime/prebuild";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import type {ArkAnimal, ArkSceneHandle, ArkSceneOptions} from "@/ark-scene/types";
 import type {Collider} from "@/ark-scene/collide/colliders";
 
@@ -56,7 +57,7 @@ export async function mountTownFilm(el: HTMLElement, options: TownFilmOptions): 
     island.joining(true);
     performance.mark("replay:town-scene");
     const plots = Array.from(starts.values(), (at) => openPlotAt(chosen.zoo, at.x, at.z));
-    const solids = [...(prepared?.colliders ?? townColliderList(chosen.zoo, origin)), ...plotThings(plots, origin)];
+    const solids = [...(prepared?.colliders ?? townColliderList(chosen.zoo, origin)), ...plotThings(plots, origin), ...carsAndCrowns(film.path, chosen.zoo, arkNowMs(), origin)];
     // (The player's own buttons stand where the scene's "Back to the whole Ark" would.)
     return {handle: await mountArk(el, {...scene, snapshot, island, wildAnimals, openIsland: "town", resetButton: false}), solids, plants: plotPlants(plots, origin)};
 }

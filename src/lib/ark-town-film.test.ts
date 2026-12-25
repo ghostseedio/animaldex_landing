@@ -235,12 +235,12 @@ test("an animal recorded in a room, a flat, a cage or a tank has that very one d
 
 /** The camera's view of a town sample: its animal's way, size and what stands around it. */
 async function wayOf(name: Name) {
-    const {openPlotAt, plotPlants, setTownPiece, townColliderList, townFilmPlan, townHeight} = await town();
-    const sizes: Partial<Record<Name, [number, number]>> = {fox: [0.7, 0.4], meerkat: [0.3, 0.25], dove: [0.21, 0.12]};
+    const {carsAndCrowns, openPlotAt, plotPlants, setTownPiece, townColliderList, townFilmPlan, townHeight} = await town();
+    const sizes: Partial<Record<Name, [number, number]>> = {fox: [0.7, 0.4], meerkat: [0.29, 0.316], dove: [0.21, 0.12]};
     const plan = planOf(name);
     const {zoo, piece} = townFilmPlan({path: recordedWay(rawOf(name))});
     setTownPiece(piece);
-    const solids = townColliderList(zoo, {x: 0, z: 0});
+    const solids = [...townColliderList(zoo, {x: 0, z: 0}), ...carsAndCrowns(recordedWay(rawOf(name)), zoo, plan.t0, {x: 0, z: 0})];
     setTownPiece(null);
     const [length, height] = sizes[name]!;
     const at = (play: number) => drawnPoseAt(plan, plan.subject, play)!;
@@ -273,8 +273,9 @@ test("the camera: near and low, never in a wall, and nothing between it and the 
             assert.ok(turn < 0.2, `${name} at ${play}: turned ${turn}`);
             before = bearing(play);
         }
-        // (A clump of grass may brush past it, no more.)
+        // (A clump of grass may brush past it, no more; and it is not left with its back to us.)
         assert.ok(hidden <= 300, `${name}: ${hidden} ms behind leaves`);
+        assert.ok(sideOn(bearing(way.duration) - at(way.duration).yaw) > 0.4, `${name}: from behind at its end`);
     }
 });
 

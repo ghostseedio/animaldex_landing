@@ -545,7 +545,7 @@ function replayPatch(plan: OrderReplayPlan, subjectLength: number): ArkReplayPat
     return {square, view, places};
 }
 
-function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null, sceneryWorkers: {url: string; list: Worker[]} | null = null, town: {solids: readonly Collider[]} | null = null): void {
+function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null, sceneryWorkers: {url: string; list: Worker[]} | null = null, town: Pick<TownFilm, "solids" | "plants"> | null = null): void {
     const subject = plan.subject;
     const subjectRow = answer.roster.find((r) => r.id === subject.id);
     const animals = plan.drawn.map((d) => rowOf(d, answer.roster, subjectRow?.zone ?? "grassland"));
