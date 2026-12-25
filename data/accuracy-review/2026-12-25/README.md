@@ -7,6 +7,7 @@ The data the review writes into the database, and the statements that write it.
 | `texts.json` | 2,672 stored texts of 1,027 animals | dex number, where the text stands, md5 of the reviewed text, the changed stretches (start, length, new words) |
 | `texts-2.json` | 101 more texts of 60 animals: trials whose goal no longer fitted their instructions, and facts from the last read that stood elsewhere too | as above; apply with `apply-texts.sql` and this file's md5 |
 | `texts-3.json` | 4 texts of 4 animals a last check found | as above |
+| `texts-4.json` | 32 texts of 30 animals that still repeated a passage corrected elsewhere in the same animal | as above |
 | `newest.json` | the newest animals: six daily routines, four scores, the strike of the Largemouth Bass, the hairs of the American Dagger Moth | by dex number |
 | `routines.json` | 296 daily routines | dex number, md5 of the reviewed line, new line, effort levels |
 | `examples.json` | the examples from other fields for 176 animals with two modes | dex number, for each mode the 18 examples |
