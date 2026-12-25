@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import {beforeEach, test} from "node:test";
+import React, {createElement, type ReactElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {AppRouterContext} from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type {GuideCard, GuideDetail} from "@/lib/virtual-wildlife-guides";
 
 /*
@@ -15,6 +18,9 @@ const shim = (name: string, exports: unknown) => {
     require.cache[id] = {id, filename: id, loaded: true, exports} as unknown as NodeModule;
 };
 shim("server-only", {});
+// (Pictures are drawn plain: next.config.js, which names the image hosts, is not loaded here.)
+shim("next/image", {__esModule: true, default: ({src, alt}: {src: string; alt: string}) => createElement("img", {src, alt})});
+(globalThis as {React?: typeof React}).React = React;
 /** Who is looking, and whether with a session the database would accept. */
 let viewer = "ana", signedIn = false;
 const session = () => `base64-${Buffer.from(JSON.stringify({access_token: "ana-token", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(now / 1000) + 3600, user: {id: "u9"}})).toString("base64url")}`;
@@ -958,7 +964,7 @@ const dayOf = (file: {xml: string} | null, path: string) => new RegExp(`<loc>[^<
 /** A post or page as the admin saves it. */
 const written = (slug: string, extra: Args = {}, payload: Args = {}): Args => ({
     id: uuid(700), content_type: "blog", slug, is_published: true, created_at: iso(now - DAY), updated_at: iso(now - DAY), ...extra,
-    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", featuredImage: {src: "/a.webp", alt: "a"}, sections: [{heading: "One", paragraphs: ["The whole text."]}], ...payload}
+    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", readingMinutes: 3, featuredImage: {src: "/a.webp", alt: "a"}, sections: [{heading: "One", paragraphs: ["The whole text."]}], ...payload}
 });
 const video = (type: string, slug: string, extra: Args = {}): Args => ({
     id: uuid(701), source_type: type, source_slug: slug, source_title: slug, video_path: "a.mp4", poster_path: "a.jpg", plan: {title: "The whole plan."}, published_at: "2026-12-19T10:00:00+00:00", archived_at: null, ...extra
@@ -1177,4 +1183,85 @@ test("a slip while the sitemap is made is not a failure: it is asked again", asy
     now += 2 * HOUR;
     slipped.delete("discover_feed_v1");
     assert.equal((await sitemapFile("captures"))?.urls.length, 400);
+});
+
+// MARK: The blog's front page
+
+/** The page as a visitor gets it: its posts in order, how many it says there are, and its search words. */
+async function frontPage(locale = "en") {
+    const page = require("@/app/[locale]/(composited)/blog/page") as {default(at: {params: {locale: string}}): Promise<ReactElement>; generateMetadata(at: {params: {locale: string}}): Promise<{keywords?: string[]}>; generateStaticParams(): unknown[]};
+    const [element, {keywords = []}] = await Promise.all([page.default({params: {locale}}), page.generateMetadata({params: {locale}})]);
+    const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {value: {back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}}}, element));
+    return {html, keywords, posts: [...new Set(Array.from(html.matchAll(/href="(?:\/id)?\/blog\/([a-z0-9-]+)"/g), (match) => match[1]))], count: Number(/>(\d+)(?:<!-- -->)? stories</.exec(html)?.[1])};
+}
+const newestOfAll = async () => (await (require("@/lib/admin-content") as typeof import("@/lib/admin-content")).getManagedBlogPosts()).map((post) => post.slug);
+
+test("the blog's front page shows the newest posts, what the admin wrote among them, from a release's first request on", async () => {
+    const {generateStaticParams} = require("@/app/[locale]/(composited)/blog/page") as {generateStaticParams(): unknown[]};
+    assert.deepEqual(generateStaticParams(), [], "a build has no key for the admin's posts: its copy missed them for a day, and Cloudflare kept it as long");
+    const own = (await newestOfAll()).length;
+    db.written = [
+        written("how-wolves-howl", {}, {publishedAt: "2026-12-20", title: "How \"wolves\" howl & why", readingMinutes: 7, searchIntents: ["why do wolves howl", 5], tags: ["wolves"]}),
+        written("an-older-one", {}, {publishedAt: "2026-03-01"}), written("the-day-before", {}, {publishedAt: "2026-12-19", tags: undefined, searchIntents: undefined, updatedAt: undefined}),
+        written("a-draft", {is_published: false}, {publishedAt: "2026-12-24"}), written("no-picture", {}, {publishedAt: "2026-12-24", featuredImage: {src: ""}})
+    ];
+    for (const locale of ["en", "id"]) {
+        const {html, keywords, posts, count} = await frontPage(locale);
+        assert.deepEqual(posts, (await newestOfAll()).slice(0, 12), locale);
+        assert.deepEqual(posts.slice(0, 2), ["how-wolves-howl", "the-day-before"]);
+        assert.equal(count, own + 3);
+        assert.ok(html.includes("How &quot;wolves&quot; howl &amp; why"));
+        assert.match(html, /> · 7 \w|>7(<!-- -->)? \w/, "and how long it takes to read");
+        assert.ok(keywords.includes("why do wolves howl") && keywords.every((word) => typeof word === "string"));
+        assert.deepEqual(html.match(/.{60}(undefined|\bnull\b|NaN).{20}/), null);
+    }
+});
+
+test("a post saved with something odd in it does not take the blog's front page down, nor the other posts off it", async () => {
+    db.written = [
+        written("how-wolves-howl", {}, {publishedAt: "2026-12-20"}), written("no-day-at-all", {}, {publishedAt: undefined}), written("a-day-to-come", {}, {publishedAt: "soon"}),
+        written("odd-words", {}, {publishedAt: "2026-12-19", tags: null, searchIntents: [null, {}, "howling"], author: null, featuredImage: {src: "https://elsewhere.invalid/a.png"}})
+    ];
+    const {posts, keywords} = await frontPage();
+    assert.deepEqual(posts.slice(0, 2), ["how-wolves-howl", "odd-words"]);
+    assert.equal(posts.length, 12);
+    assert.ok(keywords.includes("howling") && keywords.every((word) => typeof word === "string"));
+});
+
+test("the blog's front page asks for what its cards show, never for the texts, and waits for nothing without end", async () => {
+    db.written = [written("how-wolves-howl", {}, {publishedAt: "2026-12-20"}), written("our-story", {content_type: "page"})];
+    const answers: string[] = [];
+    onCall = (call) => {
+        const response = answer(call);
+        void response.clone().text().then((text) => answers.push(text));
+        return response;
+    };
+    assert.equal((await frontPage()).posts[0], "how-wolves-howl");
+    await settle();
+    assert.ok(calls.length >= 2 && calls.length <= 4, `${calls.length} reads`);
+    assert.doesNotMatch(answers.join(), /The whole text/);
+    assert.equal(limits.length, calls.length);
+    assert.ok(calls.every((call) => Number(call.init.next?.revalidate) <= 300), "Next, and so Cloudflare, keeps a page for as long as its shortest read");
+});
+
+test("the blog's front page while the admin's posts cannot be read: as it was last, or the site's own posts; and asked again within minutes", async () => {
+    const startAgain = () => {
+        for (const id of Object.keys(require.cache)) if (/admin-content|composited\)\/blog\/page/.test(id)) delete require.cache[id];
+    };
+    startAgain();
+    db.written = [written("how-wolves-howl", {}, {publishedAt: "2026-12-20"})];
+    db.down.add("admin_content_entries");
+    const {posts: own, count} = await frontPage();
+    assert.ok(own.length === 12 && !own.includes("how-wolves-howl"), "a server that has just started");
+    assert.ok(calls.length && calls.every((call) => Number(call.init.next?.revalidate) <= 300));
+    db.down.clear();
+    const good = await frontPage();
+    assert.deepEqual([good.posts, good.count], [["how-wolves-howl", ...own.slice(0, 11)], count + 1]);
+    db.down.add("admin_content_entries");
+    now += 3 * HOUR;
+    assert.deepEqual((await frontPage()).posts, good.posts, "one that has shown them goes on with them");
+    // And no longer than the outage: what has been written, or withdrawn, meanwhile counts at once.
+    db.written = [written("the-next-one", {}, {publishedAt: "2026-12-21"})];
+    db.down.clear();
+    assert.deepEqual((await frontPage()).posts, ["the-next-one", ...own.slice(0, 11)]);
 });
