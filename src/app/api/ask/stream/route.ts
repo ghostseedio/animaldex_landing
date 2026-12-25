@@ -583,6 +583,7 @@ export async function POST(request: Request) {
             angle: null,
             signed_in: viewer.signedIn,
             conversation_mode: "auto",
+            talk_quiet: true,
             ...(onCall ? {chat_answer: written} : {})
         });
     };
@@ -1854,6 +1855,8 @@ export async function POST(request: Request) {
             ...bondFrame,
             // What the turn was, and the behaviour its take was built on (SPEC 3.3).
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {}),
+            // Answered in words alone: the page draws no ideas under it.
+            ...(wordsOnly ? {talk_quiet: true} : {}),
             // VOICE-PARITY: where the Warmup by voice stands after this answer (the next question, the grade, or stopped).
             ...(warmupVoiceDone ? {warmup_voice: warmupVoiceDone} : {})
         };

@@ -2828,7 +2828,8 @@
                 "arkStrong": "在 Ark 上很强",
                 "arkOwn": "已能独立",
                 "arkSafe": "安全",
-                "seeCard": "查看它的卡片"
+                "seeCard": "查看它的卡片",
+                "message": "给{name}发消息…"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",

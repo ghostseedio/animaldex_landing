@@ -2828,7 +2828,8 @@
                 "arkStrong": "Malakas sa Ark",
                 "arkOwn": "Kaya na ang sarili",
                 "arkSafe": "Ligtas",
-                "seeCard": "Tingnan ang card nito"
+                "seeCard": "Tingnan ang card nito",
+                "message": "Mag-message kay {name}…"
             },
             "post": {
                 "friendOf": "{kind} ni {owner}",

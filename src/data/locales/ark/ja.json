@@ -2828,7 +2828,8 @@
                 "arkStrong": "Arkで強い",
                 "arkOwn": "ひとり立ち",
                 "arkSafe": "安全",
-                "seeCard": "カードを見る"
+                "seeCard": "カードを見る",
+                "message": "{name}にメッセージ…"
             },
             "post": {
                 "friendOf": "{owner}の{kind}",

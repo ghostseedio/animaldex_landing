@@ -2828,7 +2828,8 @@
                 "arkStrong": "Puternic în Ark",
                 "arkOwn": "Independent",
                 "arkSafe": "În siguranță",
-                "seeCard": "Vezi-i cartea"
+                "seeCard": "Vezi-i cartea",
+                "message": "Mesaj către {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

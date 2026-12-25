@@ -2828,7 +2828,8 @@
                 "arkStrong": "Ana nguvu ndani ya Ark",
                 "arkOwn": "Anajitegemea",
                 "arkSafe": "Salama",
-                "seeCard": "Tazama kadi yake"
+                "seeCard": "Tazama kadi yake",
+                "message": "Mtumie {name} ujumbe…"
             },
             "post": {
                 "friendOf": "{kind} wa {owner}",

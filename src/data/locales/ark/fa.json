@@ -2828,7 +2828,8 @@
                 "arkStrong": "قوی در Ark",
                 "arkOwn": "مستقل",
                 "arkSafe": "در امان",
-                "seeCard": "دیدن کارتش"
+                "seeCard": "دیدن کارتش",
+                "message": "پیام به {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2828,7 +2828,8 @@
                 "arkStrong": "Snažna na Arku",
                 "arkOwn": "Samostalna",
                 "arkSafe": "Na sigurnom",
-                "seeCard": "Pogledaj njezinu karticu"
+                "seeCard": "Pogledaj njezinu karticu",
+                "message": "Poruka: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2828,7 +2828,8 @@
                 "arkStrong": "חזק ב-Ark",
                 "arkOwn": "עצמאי",
                 "arkSafe": "במקום בטוח",
-                "seeCard": "הצג את הקלף שלו"
+                "seeCard": "הצג את הקלף שלו",
+                "message": "הודעה ל-{name}…"
             },
             "post": {
                 "friendOf": "{kind} של {owner}",

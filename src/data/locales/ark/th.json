@@ -2828,7 +2828,8 @@
                 "arkStrong": "แข็งแรงบน Ark",
                 "arkOwn": "พึ่งพาตัวเองได้",
                 "arkSafe": "ปลอดภัย",
-                "seeCard": "ดูการ์ดของมัน"
+                "seeCard": "ดูการ์ดของมัน",
+                "message": "ส่งข้อความถึง {name}…"
             },
             "post": {
                 "friendOf": "{kind}ของ{owner}",

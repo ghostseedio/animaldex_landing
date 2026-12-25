@@ -2828,7 +2828,8 @@
                 "arkStrong": "Stark in der Ark",
                 "arkOwn": "Selbstständig",
                 "arkSafe": "In Sicherheit",
-                "seeCard": "Seine Karte ansehen"
+                "seeCard": "Seine Karte ansehen",
+                "message": "Nachricht an {name}…"
             },
             "post": {
                 "friendOf": "{kind} von {owner}",

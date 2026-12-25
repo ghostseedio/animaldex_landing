@@ -2828,7 +2828,8 @@
                 "arkStrong": "Ark లో బలంగా ఉంది",
                 "arkOwn": "స్వతంత్రంగా ఉంది",
                 "arkSafe": "సురక్షితం",
-                "seeCard": "దాని కార్డ్ చూడండి"
+                "seeCard": "దాని కార్డ్ చూడండి",
+                "message": "{name}కు మెసేజ్ చేయండి…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

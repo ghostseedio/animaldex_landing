@@ -2828,7 +2828,8 @@
                 "arkStrong": "Mạnh trên Ark",
                 "arkOwn": "Tự lập",
                 "arkSafe": "An toàn",
-                "seeCard": "Xem thẻ của nó"
+                "seeCard": "Xem thẻ của nó",
+                "message": "Nhắn cho {name}…"
             },
             "post": {
                 "friendOf": "{kind} của {owner}",
