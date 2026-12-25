@@ -8,7 +8,6 @@ function video(partial: Partial<StoryMediaItem>): StoryMediaItem {
         kind: "story_video",
         media_type: "video",
         stable_url: "https://cdn.example/story.mp4",
-        signed_url: null,
         duration_seconds: 80,
         loop: false,
         capture_id: null,

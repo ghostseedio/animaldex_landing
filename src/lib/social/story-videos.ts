@@ -12,7 +12,6 @@ export type AdminStoryVideo = {
     kind: StoryMediaItem["kind"];
     locale: string | null;
     stableUrl: string;
-    signedUrl: string | null;
     /** A still from the same species (same capture when there is one), for the admin card's poster. */
     posterUrl: string | null;
     durationSeconds: number | null;
@@ -61,7 +60,6 @@ async function videosForSpecies(row: StoryMediaIndexRow & {species_profile_id: s
             kind: item.kind,
             locale: item.locale ?? null,
             stableUrl: item.stable_url,
-            signedUrl: item.signed_url,
             posterUrl: posterFor(item.capture_id),
             durationSeconds: item.duration_seconds,
             hasAudio: item.kind === "story_video",

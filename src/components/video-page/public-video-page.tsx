@@ -34,7 +34,7 @@ type PageParams = {locale: string; id: string};
 async function load(route: PublicVideoRoute, {locale, id: rawId}: PageParams) {
     const id = videoIdOf(rawId);
     if (!id) return null;
-    const data = await getPublicVideoPageData(id);
+    const data = await getPublicVideoPageData(id, {publicFileOnly: route === "ark-moment"});
     if (!data?.playable) return null;
     const {row, playable} = data;
     // /videos/ark-moment/<id> is only a published public moment; /videos/card-video/<id> is any public video of a card.
