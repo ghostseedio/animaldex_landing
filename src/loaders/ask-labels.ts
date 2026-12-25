@@ -5,13 +5,21 @@ import {loadLocaleMessages} from "@/loaders/locale";
 import {talkCapabilityWords, talkWords} from "@/lib/ask-animaldex/talk";
 import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
 
+/** The floating pill's words: all that a page carries of the chat while it is closed. */
+export type AskLauncherWords = {launcher: string; speakLauncher: string};
+
+export async function getAskLauncherWords(locale: string): Promise<AskLauncherWords> {
+    const askT = await getScopedTranslator(locale, "askAnimalDex");
+    return {launcher: askT("launcher"), speakLauncher: askT("speakLauncher")};
+}
+
 /**
- * Ask AnimalDex's words in the reader's language: the drawer's (and the
- * launcher's), which the full-screen Talk page's conversation shares. This
- * codebase hands translations to client components as props rather than
- * through a context, so both the root layout and the Talk pages read them here.
+ * Ask AnimalDex's words in the reader's language: the drawer's, which the
+ * full-screen Talk page's conversation shares. The Talk pages are the chat and
+ * are handed them; everywhere else the browser reads them when a chat opens
+ * (`/api/ask/words`), so a page does not carry them.
  */
-export async function getAskDrawerLabels(locale: string): Promise<AskDrawerLabels & {launcher: string}> {
+export async function getAskDrawerLabels(locale: string): Promise<AskDrawerLabels> {
     const [askT, companionWords, messages] = await Promise.all([
         getScopedTranslator(locale, "askAnimalDex"),
         // The bond sheet the chat's bond chip opens.
@@ -20,7 +28,6 @@ export async function getAskDrawerLabels(locale: string): Promise<AskDrawerLabel
         loadLocaleMessages(locale).catch(() => null)
     ]);
     return {
-        launcher: askT("launcher"),
         speakLauncher: askT("speakLauncher"),
         inOwnWords: askT("inOwnWords"),
         title: askT("title"),

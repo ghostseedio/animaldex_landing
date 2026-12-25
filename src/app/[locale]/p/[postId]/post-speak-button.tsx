@@ -9,7 +9,7 @@ import {askAboutAnimal} from "@/lib/ask-animaldex/events";
  */
 export default function PostSpeakButton({className, children}: {className?: string; children: ReactNode}) {
     return (
-        <button type="button" onClick={() => askAboutAnimal()} className={className}>
+        <button type="button" data-ask-open="" onClick={() => askAboutAnimal()} className={className}>
             {children}
         </button>
     );

@@ -269,6 +269,7 @@ export default function ApplyItYourWay({
                                     <button
                                         key={suggestion.title}
                                         type="button"
+                                        data-ask-open=""
                                         onClick={() => openAsk(suggestion.prompt)}
                                         className="min-h-9 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-semibold text-white/80 transition hover:border-white/25 hover:text-white"
                                     >
@@ -278,6 +279,7 @@ export default function ApplyItYourWay({
                             </div>
                             <button
                                 type="button"
+                                data-ask-open=""
                                 onClick={() => openAsk()}
                                 className="flex min-h-11 w-full items-center justify-between border border-white/10 bg-black/25 px-4 text-left text-sm text-white/55"
                             >

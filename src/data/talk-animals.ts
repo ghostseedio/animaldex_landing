@@ -32,7 +32,7 @@ export type TalkCatalog = {
     animals: TalkAnimal[];
     /** The picker's first animals: the featured ones, then the most talked to (`talkFeaturedAnimals`). */
     popular: string[];
-    /** Kept for older pickers: the first rows are "Popular to talk to" either way now. */
+    /** Kept for older pickers: the first rows have one heading either way now. */
     popularBy: "talked" | "caught";
     disagree: Array<[string, string]>;
     /** Each pair's question, by its words key ("disagreeWaitOrGo"); null for a pair the catalog made. */
