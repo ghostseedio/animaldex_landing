@@ -302,7 +302,7 @@ test("the menu: four rows and the rest under Settings, sounds after the voice; t
     assert.ok(at.every((place, index) => place > (at[index - 1] ?? -1)), String(at));
     assert.doesNotMatch(rows, /debate|gather/i);
     assert.match(conversation, /const chatExtraItems: AskMenuItem\[\] = talkMenu \? talkMenuRows : \[/);
-    assert.match(conversation, /const talkMenu = talk\.phase === "on";/);
+    assert.match(conversation, /const talkMenu = talk\.phase !== "off";/);
 });
 
 test("an open chat asks for new messages briskly for half a minute after one was sent, then every twenty seconds", () => {

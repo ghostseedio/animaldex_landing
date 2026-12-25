@@ -115,7 +115,7 @@ test("the sheet the pill opens carries Right now, the level and the zoo / upkeep
 });
 test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the Ark pill centred, New conversation and the ⋯ at the right", () => {
     // The root header floats over the thread; only the other presentations keep their rule under it.
-    assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\);/);
+    assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\) && !talkMenu;/);
     assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&>\*\]:pointer-events-auto"/);
     assert.match(CHAT, /onPage \? "border-b border-white\/10 py-3"/);
     // No fade behind the icons any more (iOS: no background at all).
@@ -134,9 +134,9 @@ test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the A
     assert.match(bar, /aria-label=\{page\?\.words\.openChats\}/);
     assert.doesNotMatch(CHAT, /SwitchAnimalsIcon/, "the swap-animals button is gone: the menu lists the animals");
     // At the root New conversation is no row of the menu (it is the button); elsewhere it is.
-    assert.match(CHAT, /newConversationItems: AskMenuItem\[\] = rootSwitcher \? \[\] : \[\{\s+label: labels\.newConversation/);
+    assert.match(CHAT, /newConversationItems: AskMenuItem\[\] = rootSwitcher \|\| talkMenu \? \[\] : \[\{\s+label: labels\.newConversation/);
     // The voice switch is the first row of Settings (the bar has no speaker), and "See its card" is a row.
-    assert.match(CHAT, /voiceItems: AskMenuItem\[\] = rootSwitcher && voicesOn \? \[\{\s+label: speech\.autoplay \? labels\.voiceOff : labels\.voiceOn/);
+    assert.match(CHAT, /voiceItems: AskMenuItem\[\] = \(rootSwitcher \|\| talkMenu\) && voicesOn \? \[\{\s+label: speech\.autoplay \? labels\.voiceOff : labels\.voiceOn/);
     assert.match(CHAT, /label: labels\.openOnCard,\s+icon: <CardIcon \/>/);
     // The call (voice to voice) and the mic stay in the composer for a signed-in owner.
     // (WEB-ARK-VOICE: a visitor's chat with another person's Ark animal has it too, where that chat's voices are on.)
