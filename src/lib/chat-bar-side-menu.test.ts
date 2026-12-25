@@ -134,9 +134,9 @@ test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the A
     assert.match(bar, /aria-label=\{page\?\.words\.openChats\}/);
     assert.doesNotMatch(CHAT, /SwitchAnimalsIcon/, "the swap-animals button is gone: the menu lists the animals");
     // At the root New conversation is no row of the menu (it is the button); elsewhere it is.
-    assert.match(CHAT, /\.\.\.\(rootSwitcher \? \[\] : \[\{\s+label: labels\.newConversation/);
+    assert.match(CHAT, /newConversationItems: AskMenuItem\[\] = rootSwitcher \? \[\] : \[\{\s+label: labels\.newConversation/);
     // The voice switch is the first row of Settings (the bar has no speaker), and "See its card" is a row.
-    assert.match(CHAT, /\.\.\.\(rootSwitcher && voicesOn \? \[\{\s+label: speech\.autoplay \? labels\.voiceOff : labels\.voiceOn/);
+    assert.match(CHAT, /voiceItems: AskMenuItem\[\] = rootSwitcher && voicesOn \? \[\{\s+label: speech\.autoplay \? labels\.voiceOff : labels\.voiceOn/);
     assert.match(CHAT, /label: labels\.openOnCard,\s+icon: <CardIcon \/>/);
     // The call (voice to voice) and the mic stay in the composer for a signed-in owner.
     // (WEB-ARK-VOICE: a visitor's chat with another person's Ark animal has it too, where that chat's voices are on.)

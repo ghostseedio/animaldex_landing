@@ -268,6 +268,10 @@ import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
+import TalkStatus from "@/components/ask-animaldex/talk-status";
+import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
+import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
@@ -1551,13 +1555,23 @@ function AskConversation({
     // once it is answered, so the question and the reply arrive together.
     const animalTalkingRef = useRef(animalTalking);
     animalTalkingRef.current = animalTalking;
+    const historyCalmRef = useRef(false);
+    const historyReadAtRef = useRef(0);
+    const lastSentAtRef = useRef(0);
+    lastSentAtRef.current = lastMessageSentAt(messages);
     useEffect(() => {
         if (!historyKey) return;
         const tick = () => {
             if (document.visibilityState !== "visible" || animalTalkingRef.current) return;
+            historyReadAtRef.current = Date.now();
             setHistorySyncTick((value) => value + 1);
         };
-        const timer = window.setInterval(tick, LIVE_HISTORY_INTERVAL_MS);
+        // TALK-WEB: that often only just after a message was sent; else more seldom (`historyReadDue`).
+        const timed = () => {
+            if (historyCalmRef.current && !historyReadDue({sentAt: lastSentAtRef.current, readAt: historyReadAtRef.current, now: Date.now()})) return;
+            tick();
+        };
+        const timer = window.setInterval(timed, LIVE_HISTORY_INTERVAL_MS);
         document.addEventListener("visibilitychange", tick);
         window.addEventListener("focus", tick);
         return () => {
@@ -2016,18 +2030,71 @@ function AskConversation({
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
     // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
     // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    /**
+     * When this chat opened: what was written before it is the history it
+     * opened on, and the open step a reply here does not carry goes after
+     * that, as a message of its own (`askThreadStep`).
+     */
+    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
+    useEffect(() => {
+        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
+    }, [threadKey]);
+    // TALK-WEB (`talk-kinds.ts`): with `talk_two_kinds` on and a server that knows it, the ideas for its lesson and for the Ark stand in
+    // the conversation instead. They are asked for as the chat opens, then when something of theirs may have changed, never while typing.
+    const [talkTurn, setTalkTurn] = useState(0);
+    const [talkWanted, setTalkWanted] = useState(false);
+    const talk = useTalkKinds({
+        captureId: lifeCaptureId,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
+        turn: talkTurn,
+        openedAt: visit.openedAt
+    });
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
-        sentCount: messages.filter((message) => message.role === "user").length
+        sentCount: messages.filter((message) => message.role === "user").length,
+        held: talk.phase !== "off",
+        given: talk.today
     });
+    historyCalmRef.current = talk.phase === "on";
+    const talkReadAtRef = useRef<number | null>(null);
+    talkReadAtRef.current = talk.readAt;
+    useEffect(() => {
+        if (!talkWanted || composer.length > 0 || isSending) return;
+        setTalkWanted(false);
+        setTalkTurn((value) => value + 1);
+    }, [talkWanted, composer, isSending]);
+    const wasTalkingRef = useRef(false);
+    useEffect(() => {
+        const ended = wasTalkingRef.current && !animalTalking;
+        wasTalkingRef.current = animalTalking;
+        const last = messagesRef.current[messagesRef.current.length - 1];
+        if (!ended || last?.role !== "assistant" || last.isGreeting) return;
+        if (talkReadDue({
+            partDone: Boolean(last.companionEvent?.stepDone),
+            trialTaken: Boolean(last.companionEvent?.stepSet),
+            orderGiven: threadArkCards(last.arkCards ?? []).some((card) => card.variant === "order"),
+            readAt: talkReadAtRef.current,
+            now: Date.now()
+        })) setTalkWanted(true);
+    }, [animalTalking]);
+    // A Trial taken on a card or done elsewhere, not in an answer.
+    const talkStepRef = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (!loopLoaded) return;
+        const step = openStep?.id ?? null;
+        if (talkStepRef.current !== undefined && talkStepRef.current !== step) setTalkWanted(true);
+        talkStepRef.current = step;
+    }, [loopLoaded, openStep]);
     // An order's card has come back in this chat: the person knows how to ask.
     const orderGiven = useMemo(
         () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
         [messages]
     );
-    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna".
+    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna". With the two kinds of Talk on it is always that one (`orderHints` is then
+    // null): "Ask Luna to do something…" names the Ark alone.
     const placeholder = orderHints && animalName && !aboutTrial
         ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
         : messenger && animalName && !(aboutTrial && !hasConversation)
@@ -2224,15 +2291,6 @@ function AskConversation({
     const [stepBusy, setStepBusy] = useState(false);
     /** Why the last step button did not go through, in words. */
     const [stepProblem, setStepProblem] = useState<string | null>(null);
-    /**
-     * When this chat opened: what was written before it is the history it
-     * opened on, and the open step a reply here does not carry goes after
-     * that, as a message of its own (`askThreadStep`).
-     */
-    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
-    useEffect(() => {
-        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
-    }, [threadKey]);
     /**
      * The step that message shows this visit: the open one while no reply
      * carries it, then as it resolves. A cleared thread starts it again.
@@ -2568,6 +2626,7 @@ function AskConversation({
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
+        if (outcome.result.passed) setTalkWanted(true);
         // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
         if (outcome.result.passed && lifeCaptureId) {
             if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
@@ -3386,6 +3445,13 @@ function AskConversation({
     const latestStepPreviewId = publicChat
         ? [...messages].reverse().find((message) => message.role === "assistant" && message.companionEvent?.stepPreview)?.id ?? null
         : null;
+    const replySpecials = (message: AskMessage) => askReplySpecials({
+        message,
+        warmupUnavailable: warmupOfferState === "hidden",
+        warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
+        trialsUnavailable: trials !== null && trials.length === 0,
+        debatesOffered
+    });
     const replySpecial = (message: AskMessage) => {
         if (message.role !== "assistant" || message.status !== "complete") return null;
         if (pacer.messageId === message.id && pacer.revealing) return null;
@@ -3395,15 +3461,74 @@ function AskConversation({
             const previews = askPublicReplySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
             return previews.length > 0 ? <>{previews}</> : null;
         }
-        const sections = askReplySpecials({
-            message,
-            warmupUnavailable: warmupOfferState === "hidden",
-            warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
-            trialsUnavailable: trials !== null && trials.length === 0,
-            debatesOffered
-        }).map((special) => specialSection(message, special)).filter(Boolean);
+        const sections = replySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
         return sections.length > 0 ? <>{sections}</> : null;
     };
+    // TALK-WEB: the row under its last words. What a reply offers of its own hides the ideas of the same kind, and its
+    // next chip of either kind stands in their place.
+    const talkLast = messages[messages.length - 1] ?? null;
+    const talkNext = talk.phase === "on" && talkLast && talkLast.id === nextChipId && !talkLast.aware && talkLast.next && talkKindOfNext(talkLast.next.type) ? talkLast.next : null;
+    const talkMode = talk.phase !== "on" ? "none" : talkIdeasMode({
+        last: talkLast,
+        awaitingHello: awaitingGreeting,
+        talking: animalTalking,
+        readAloud: speech.isPlaying || voiceWaiting,
+        typing: composer.length > 0 || mentions.length > 0,
+        asleep: Boolean(asleepLine),
+        gone: deadChat,
+        busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
+    });
+    // The status: where the chat opened, and where a part of the lesson was done; never under words still being written.
+    const talkPlaces = useMemo(() => talkStatusPlaces(talk.statuses, messages), [talk.statuses, messages]);
+    const talkStatusAt = (index: number) => {
+        const status = talkPlaces.get(index);
+        if (!status || (index > 0 && index === messages.length && animalTalking)) return null;
+        return (
+            <TalkStatus
+                key={`talk-status-${status.at}`}
+                status={status}
+                words={words.ark.talk}
+                locale={locale}
+                lessonLine={lessonTopic ? (content, className) => (
+                    <ChatLessonInfo
+                        topic={lessonTopic}
+                        label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic.name})}
+                        closeLabel={labels.close}
+                        moreLabel={labels.openOnCard}
+                        aiNotice={labels.aiNotice}
+                        line={{content, className}}
+                    />
+                ) : null}
+                onArk={() => {
+                    const action = askNextTapAction({type: "ark", label: ""}, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
+                    if (action.kind !== "ark") return;
+                    if (action.panel && arkPanel) arkPanel.openPanel();
+                    else if (action.href) router.push(getLocalePath(locale, action.href));
+                }}
+            />
+        );
+    };
+    const talkOffered: TalkKind[] = talkLast === null || talkMode === "none" ? [] : [
+        ...(replySpecials(talkLast).some((special) => special.kind === "warmup" || special.kind === "trials" || special.kind === "step") || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind === "lesson")) ? ["lesson" as const] : []),
+        ...(mentionChoicesId || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
+    ];
+    const talkIdeas = talkMode === "none" ? null : (
+        <TalkIdeas
+            items={talkRow(talk.read?.ideas ?? [], talkNext, talkOffered)}
+            held={talkMode === "held"}
+            words={words.ark.talk}
+            className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}
+            onIdea={(idea) => {
+                trackEvent("talk_idea_tapped", {idea: idea.id, kind: idea.kind, surface: "web"});
+                // Its act goes with its words as `order_act`; without one they are a plain message.
+                noteAwareOrder(idea.act ?? null);
+                submit(idea.text, "chip");
+            }}
+            onNext={() => {
+                if (talkLast) openNext(talkLast);
+            }}
+        />
+    );
     /** A Warmup question in the thread: only the run's last question carries its check, its problem and Try again. */
     const warmupProps = (message: AskMessage) => {
         const item = message.warmup;
@@ -3729,6 +3854,8 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {messages.length === 0 && talk.statuses.length > 0 ? <div className="mt-2 flex justify-center">{talkStatusAt(0)}</div> : null}
+                            {messages.length === 0 ? talkIdeas : null}
                             {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
                             {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
                                 <AnimalPostEntryCard data={animalPost.friends} name={speakerName} words={words.ark.post} onOpen={() => setShowingAnimalPost(true)} />
@@ -3766,6 +3893,7 @@ function AskConversation({
                                                 text={askTimeLabel(new Date(message.createdAt), {locale, today: labels.today, yesterday: labels.yesterday})}
                                             />
                                         ) : null}
+                                        {talkStatusAt(index)}
                                         <AiLine message={message} className="px-4 pb-2" />
                                         {message.role === "assistant" && message.arkMessage ? (
                                             message.arkMessage.kind === "ark_post" ? (
@@ -3796,7 +3924,7 @@ function AskConversation({
                                             warmup={warmupProps(message)}
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
-                                            nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            nextOffer={message.id === nextChipId && !talkNext ? message.next ?? null : null}
                                             mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
                                             aware={message.id === awareChipsId ? message.aware ?? null : null}
                                             intent={shownIntent(message)}
@@ -3836,6 +3964,8 @@ function AskConversation({
                                 {threadStepAt === messages.length ? threadStepMessage : null}
                                 {arkThread?.atEnd.map(arkReveal)}
                                 {debateSetupMessage}
+                                {messages.length > 0 ? talkStatusAt(messages.length) : null}
+                                {messages.length > 0 ? talkIdeas : null}
                                 {messages.length === 0 && awaitingGreeting ? (
                                     <AskTypingBubble plain avatarUrl={faceUrl} label={labels.typing} />
                                 ) : null}
@@ -4024,6 +4154,7 @@ function AskConversation({
                 });
         }
         clear();
+        setTalkWanted(true);
         if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
         // The open step's card does not come back with the new hello (it is still the server's step: the bar's own button keeps it).
         setStepLetGo(openStep?.id ?? null);
@@ -4063,18 +4194,64 @@ function AskConversation({
         setPastReload((value) => value + 1);
         sticksToBottom.current = true;
     };
+    // TALK-WEB: the rows both menus share, today's and the one of the two kinds (four rows, the rest under Settings).
+    const askAnotherItems: AskMenuItem[] = askAnotherAnimal && page ? [{
+        label: page.words.askAnother,
+        icon: <ReferralIcon />,
+        onSelect: () => askAnotherAnimal(askAnotherProblem())
+    }] : [];
+    const nameItems: AskMenuItem[] = nameTitle ? [{
+        label: nameTitle,
+        icon: <PencilIcon />,
+        onSelect: () => setShowingNameSheet(true)
+    }] : [];
+    const newConversationItems: AskMenuItem[] = rootSwitcher ? [] : [{
+        label: labels.newConversation,
+        icon: <PencilIcon />,
+        // A chat holding only the hello can start over too, and the
+        // fresh hello brings the animal's call again (AnimalDex 46809a93).
+        disabled: messages.length === 0,
+        onSelect: () => setConfirmingClear(true)
+    }];
+    // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
+    const animalPostItems: AskMenuItem[] = animalPost.friends && lifeCaptureId ? [{
+        label: fillWords(words.ark.post.menuSend, {name: speakerName}),
+        icon: <MailIcon />,
+        onSelect: () => setShowingAnimalPost(true)
+    }] : [];
+    // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
+    const voiceItems: AskMenuItem[] = rootSwitcher && voicesOn ? [{
+        label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
+        icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
+        onSelect: () => speech.setAutoplay(!speech.autoplay),
+        keepsOpen: true
+    }] : [];
     // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
     // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
     // anywhere else the ••• dropdown, with New conversation as its row.
-    const chatExtraItems: AskMenuItem[] = [
+    const talkMenu = talk.phase === "on";
+    const talkMenuRows: AskMenuItem[] = [
+        ...(resolvedSubject.captureId ? [{
+            label: words.ark.talk.seeCard,
+            icon: <CardIcon />,
+            onSelect: () => router.push(getLocalePath(locale, `/app/capture/${encodeURIComponent(resolvedSubject.captureId ?? "")}`))
+        }] : []),
+        // Not on a server without the feature (the count is then unknown); with none yet, its sheet says so.
+        ...(past.countForMenu !== null ? [{
+            label: words.ark.match.pastConversations,
+            icon: <PastIcon />,
+            onSelect: () => setShowingPast(true)
+        }] : []),
+        ...askAnotherItems
+    ];
+    // Name it, the voice, then the sounds; a new conversation (where the bar has no button for it) and the note through a friend's
+    // animal have no other place of their own, so they stay within reach here.
+    const talkSettingsLead: AskMenuItem[] = talkMenu ? [...nameItems, ...voiceItems, ...newConversationItems, ...animalPostItems] : [];
+    const chatExtraItems: AskMenuItem[] = talkMenu ? talkMenuRows : [
         // The top of the menu: four things a newcomer understands at a glance
         // (design pass, 2026-11-06, as iOS). Each shows only once it applies.
         // "Name your Gray Wolf" while it has no name.
-        ...(nameTitle ? [{
-            label: nameTitle,
-            icon: <PencilIcon />,
-            onSelect: () => setShowingNameSheet(true)
-        }] : []),
+        ...nameItems,
         // "See its card" (the owner, 2026-12-18, as iOS): the animal's own card, from the tab's ⋯.
         ...(rootSwitcher && ownerChat && resolvedSubject.captureId ? [{
             label: labels.openOnCard,
@@ -4088,14 +4265,7 @@ function AskConversation({
             icon: <PastIcon />,
             onSelect: () => setShowingPast(true)
         }] : []),
-        ...(rootSwitcher ? [] : [{
-            label: labels.newConversation,
-            icon: <PencilIcon />,
-            // A chat holding only the hello can start over too, and the
-            // fresh hello brings the animal's call again (AnimalDex 46809a93).
-            disabled: messages.length === 0,
-            onSelect: () => setConfirmingClear(true)
-        }]),
+        ...newConversationItems,
         // 3.2 Debates: once its Power is earned, and while the server has them on.
         ...(debatesOffered ? [{
             label: words.debate.start,
@@ -4113,26 +4283,11 @@ function AskConversation({
             }
         }] : []),
         // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
-        ...(askAnotherAnimal && page ? [{
-            label: page.words.askAnother,
-            icon: <ReferralIcon />,
-            onSelect: () => askAnotherAnimal(askAnotherProblem())
-        }] : []),
-        // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
-        ...(animalPost.friends && lifeCaptureId ? [{
-            label: fillWords(words.ark.post.menuSend, {name: speakerName}),
-            icon: <MailIcon />,
-            onSelect: () => setShowingAnimalPost(true)
-        }] : [])
+        ...askAnotherItems,
+        ...animalPostItems
     ];
     const chatSettingsItems: AskMenuItem[] = [
-        // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
-        ...(rootSwitcher && voicesOn ? [{
-            label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
-            icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
-            onSelect: () => speech.setAutoplay(!speech.autoplay),
-            keepsOpen: true
-        }] : []),
+        ...(talkMenu ? [] : voiceItems),
         // Under Settings: its messages, what it remembers, what you are working on.
         // "Mute messages from Luna" / "Let Luna message you" (AnimalDex 51293f02).
         ...(animalMuted === null ? [] : [{
@@ -4171,7 +4326,7 @@ function AskConversation({
     // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
     // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
     const rootMenu = rootSwitcher && messenger
-        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, ...chatMenuHandlers})
+        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
         : null;
     const rootMenuItems: AskMenuItem[] = rootMenu
         ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
@@ -4418,6 +4573,7 @@ function AskConversation({
                             onCredits={chatMenuHandlers.onCredits}
                             extraItems={chatExtraItems}
                             settingsItems={chatSettingsItems}
+                            settingsLead={talkSettingsLead}
                         />
                         </span>
                     ) : null}
