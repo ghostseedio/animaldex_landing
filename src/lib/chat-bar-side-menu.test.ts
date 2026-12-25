@@ -115,14 +115,14 @@ test("the sheet the pill opens carries Right now, the level and the zoo / upkeep
 });
 test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the Ark pill centred, New conversation and the ⋯ at the right", () => {
     // The root header floats over the thread; only the other presentations keep their rule under it.
-    assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\) && !talkMenu;/);
+    assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\);/);
     assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&>\*\]:pointer-events-auto"/);
     assert.match(CHAT, /onPage \? "border-b border-white\/10 py-3"/);
     // No fade behind the icons any more (iOS: no background at all).
     assert.doesNotMatch(CHAT, /chat-top-fade/);
     assert.doesNotMatch(CHAT, /scrolledUnder/);
     // The bar's order: hamburger, the pill (or the Ark button where there is no pill), New conversation, the ⋯.
-    const bar = CHAT.slice(CHAT.indexOf('data-testid="chat-top-bar"'), CHAT.indexOf("                ) : (\n                <header"));
+    const bar = CHAT.slice(CHAT.indexOf('data-testid="chat-top-bar"'), CHAT.indexOf("                ) : talkMenu ? ("));
     const dots = bar.indexOf('data-testid="talk-menu"');
     const pill = bar.indexOf("<ArkLifeTagView");
     const fallback = bar.indexOf("page?.headerAccessory ?? null");
