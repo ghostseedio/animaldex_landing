@@ -1,5 +1,5 @@
--- Lessons that only described the animal, reworded; and three "too little / balanced / too much" parts that were about
--- another trait than their lesson. Data: lessons.json. %ID%: what net.http_get returned for the file; %MD5%: its md5;
+-- Lessons that gave a person nothing to do, reworded, with their examples; background facts that were wrong; and "too little /
+-- balanced / too much" parts that were about another trait than their lesson. Data: lessons.json, lessons-2.json. %ID%: what net.http_get returned for the file; %MD5%: its md5;
 -- %REHEARSE%: true changes nothing.
 do $do$
 declare v jsonb; body text; k int; w int; rehearse boolean := %REHEARSE%;
@@ -13,7 +13,7 @@ begin
   select count(*) into k from lx join public.species_behavior_principles b on b.species_profile_id=lx.id where md5(b.core_lesson)=lx.x->>'was' and b.content_version is not distinct from lx.x->>'v';
   if k<>jsonb_array_length(v) then raise exception 'only % unchanged since the review', k; end if;
   insert into public.species_fix_backup_20261225(table_name, species_profile_id, row_data, backed_up_at) select 'species_behavior_principles', b.species_profile_id, to_jsonb(b), now() from public.species_behavior_principles b join lx on lx.id=b.species_profile_id;
-  update public.species_behavior_principles b set core_lesson=coalesce(lx.x->>'lesson', b.core_lesson), application_example=coalesce(lx.x->>'example', b.application_example), power_continuum=coalesce(lx.x->'range', b.power_continuum), embodiment_practices=coalesce(lx.x->'practices', b.embodiment_practices),
+  update public.species_behavior_principles b set core_lesson=coalesce(lx.x->>'lesson', b.core_lesson), application_example=coalesce(lx.x->>'example', b.application_example), power_continuum=coalesce(lx.x->'range', b.power_continuum), biological_basis=coalesce(lx.x->>'bio', b.biological_basis), embodiment_practices=coalesce(lx.x->'practices', b.embodiment_practices),
     reflection_questions=case when lx.x ? 'questions' then array(select jsonb_array_elements_text(lx.x->'questions')) else b.reflection_questions end,
     related_powers=case when lx.x ? 'powers' then array(select jsonb_array_elements_text(lx.x->'powers')) else b.related_powers end
   from lx where lx.id=b.species_profile_id;
