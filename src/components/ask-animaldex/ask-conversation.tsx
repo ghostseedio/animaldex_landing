@@ -277,7 +277,7 @@ import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
 import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
-import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
+import {useAwareChat, type WarmupNext} from "@/components/ask-animaldex/use-aware-chat";
 import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
 import {noteAwareOrder} from "@/components/ark/ark-aware-store";
 import type {AwareChip} from "@/lib/ark-aware";
@@ -293,6 +293,7 @@ import {debateSeedProblem, type Debate, type DebateNamedAnimal, type DebateReque
 import {ASK_DIAGRAM_ADVANCE_PX, askCopyText, askReplyIsRealProblem, askTextColumns} from "@/lib/ask-animaldex/rich";
 import {talkAskAnotherOffered, talkChatPath, type TalkCapabilityWords, type TalkWords} from "@/lib/ask-animaldex/talk";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import {CREDITS_HREF} from "@/lib/ask-animaldex/call-retry";
 import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
@@ -709,9 +710,6 @@ type AskContextPayload = {
 };
 
 const THINKING_PHASE_MS = 2200;
-
-/** The website's Credits page, at the packs. */
-const CREDITS_HREF = "/app/credits#credits";
 
 /** Sign in, then back to the page the reader was on (`Link` adds the locale). */
 function signInHrefFor(pathname: string | null) {
@@ -2615,7 +2613,7 @@ function AskConversation({
      * result line shows on the last, and a beat later the result goes to the
      * animal as their own message, which reacts in character.
      */
-    const checkWarmup = useCallback(async (runId: string, answers: number[], speciesProfileId: string) => {
+    const checkWarmup = useCallback(async (runId: string, answers: number[], speciesProfileId: string, onCall = false): Promise<WarmupNext> => {
         setWarmupChecking((current) => new Set(current).add(runId));
         setWarmupErrors((current) => {
             const next = {...current};
@@ -2629,8 +2627,9 @@ function AskConversation({
             return next;
         });
         if (!outcome.ok) {
-            setWarmupErrors((current) => ({...current, [runId]: stepProblemText(/not_authenticated/i.test(outcome.code) ? "not_authenticated" : null, words)}));
-            return;
+            const problem = stepProblemText(/not_authenticated/i.test(outcome.code) ? "not_authenticated" : null, words);
+            setWarmupErrors((current) => ({...current, [runId]: problem}));
+            return {problem};
         }
         transformThread((current) => current.map((message) => (message.warmup?.runId === runId
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
@@ -2643,32 +2642,37 @@ function AskConversation({
             awareCelebrateRef.current?.();
         }
         sticksToBottom.current = true;
-        warmupTimers.current.push(window.setTimeout(() => submitRef.current(warmupResultMessage(outcome.result, words), "chip"), 600));
+        const result = warmupResultMessage(outcome.result, words);
+        // (On a call it goes as the call's own turn.)
+        if (!onCall) warmupTimers.current.push(window.setTimeout(() => submitRef.current(result, "chip"), 600));
+        return {result};
     }, [transformThread, training, setTraining, words, lifeCaptureId]);
     /** A choice tapped: kept on the question, and after a beat the next question appears; the last one sends the answers. */
-    const answerWarmup = useCallback((messageId: string, choice: number) => {
+    const answerWarmup = useCallback(async (messageId: string, choice: number, onCall = false): Promise<WarmupNext> => {
         const item = messages.find((message) => message.id === messageId)?.warmup;
-        if (!item || warmupChecking.has(item.runId)) return;
+        if (!item || warmupChecking.has(item.runId)) return null;
         const answered = answerAskWarmupItem(item, choice);
-        if (answered === item) return;
+        if (answered === item) return null;
         updateMessage(messageId, {warmup: answered});
         sticksToBottom.current = true;
         const asked = askWarmupItems(messages, item.runId).map((entry) => (entry.index === item.index ? answered : entry));
         const next = askWarmupNextIndex(answered, asked);
         if (next !== null) {
             // A beat, the way the next question would come in a chat.
-            warmupTimers.current.push(window.setTimeout(() => {
+            const showNext = () => {
                 const question = training ? askWarmupItem(training, next, item.runId) : null;
                 if (!question) return;
                 transformThread((current) => (current.some((message) => message.warmup?.runId === item.runId && message.warmup.index === next)
                     ? current
                     : [...current, createAskMessage("assistant", "", {warmup: question})]));
                 sticksToBottom.current = true;
-            }, 350));
-            return;
+            };
+            if (onCall) showNext();
+            else warmupTimers.current.push(window.setTimeout(showNext, 350));
+            return {question: true};
         }
         const answers = askWarmupAnswers(asked);
-        if (answers) void checkWarmup(item.runId, answers, item.speciesProfileId);
+        return answers ? checkWarmup(item.runId, answers, item.speciesProfileId, onCall) : null;
     }, [messages, warmupChecking, updateMessage, training, transformThread, checkWarmup]);
     /** Try again, with the same answers, when they never reached the grader. */
     const retryWarmup = useCallback((runId: string) => {
@@ -2746,6 +2750,10 @@ function AskConversation({
         },
         openWarmup: openWarmupItem ? {messageId: messages.find((message) => message.warmup === openWarmupItem)?.id ?? "", prompt: openWarmupItem.prompt, choices: openWarmupItem.choices} : null,
         answerWarmup,
+        questionNow: () => {
+            const asked = [...askSessionStore.messages(threadKey)].reverse().find((message) => message.warmup);
+            return asked?.warmup && typeof asked.warmup.chosen !== "number" ? {messageId: asked.id, prompt: asked.warmup.prompt, choices: asked.warmup.choices} : null;
+        },
         guideTo: () => {
             const own = arkLife?.animalId;
             if (!own) return;
@@ -4978,6 +4986,9 @@ function AskConversation({
                                         arkFocus={Boolean(arkTalk || page?.dockClose)}
                                         // GUIDE (owner 2026-12-21: "voice control as well, giving orders and seeing them act on them live"): while this
                                         // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
+                                        // An answer to a Warmup question or to what the animal offered is taken as a typed one is.
+                                        hear={awareChat.hearOnCall}
+                                        voiceOffer={quota.signedIn && quota.isPro === false && quota.canBuy !== false ? {label: labels.limitCtaSignedIn, href: labels.limitHrefSignedIn} : null}
                                         asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
                                         status={() => arkGuidedWire(resolvedSubject.captureId ?? null).guided?.doing ?? null}
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
@@ -5422,6 +5433,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     className="min-w-0 rounded-bubble border px-3.5 py-2.5"
                     style={{borderColor: ASK_BUBBLE_INCOMING}}
                 >
+                    {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
                     {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                         {limit?.link ? (
@@ -5774,7 +5786,8 @@ const MessageBlock = memo(function MessageBlock({
         const limit = message.limitNotice ? limitFailure(message.limitNotice, labels, signInHref) : null;
         return (
             <div className="border border-white/10 bg-white/[0.035] p-3.5">
-                {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
+                {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
+                    {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     {limit?.link ? (
                         <Link

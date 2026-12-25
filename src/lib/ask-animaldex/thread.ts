@@ -104,6 +104,8 @@ export type AskMessage = {
     call?: boolean;
     /** Said on a call in halves (they went on after a pause): the ids of the halves this message holds, never read back from their history. */
     joins?: string[];
+    /** On a call's failed reply only: what the animal had said before it broke off; it stands above the reason. */
+    saidSoFar?: string;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -311,6 +313,18 @@ function callFields(row: {call?: unknown; joins?: unknown}): Pick<AskMessage, "c
     return {...(row.call === true ? {call: true} : {}), ...(joins.length > 0 ? {joins} : {})};
 }
 
+const FAILURE_KINDS: readonly AskFailureKind[] = ["unavailable", "empty", "offline", "timeout", "network", "generic", "asleep", "unanswered"];
+const LIMIT_NOTICES: readonly AskLimitNotice[] = ["anon", "free", "pro", "credits"];
+
+/** Why a call's last reply failed, and what was said of it, as stored. */
+function failedFields(row: Record<string, unknown>): Pick<AskMessage, "saidSoFar" | "failureKind" | "limitNotice"> {
+    return {
+        ...(typeof row.saidSoFar === "string" && row.saidSoFar ? {saidSoFar: row.saidSoFar} : {}),
+        ...(FAILURE_KINDS.includes(row.failureKind as AskFailureKind) ? {failureKind: row.failureKind as AskFailureKind} : {}),
+        ...(LIMIT_NOTICES.includes(row.limitNotice as AskLimitNotice) ? {limitNotice: row.limitNotice as AskLimitNotice} : {})
+    };
+}
+
 /** The thumbnail and its kind travel together, on a report only. */
 function stepReportMediaFields(row: {stepReportThumb?: unknown; stepReportKind?: unknown}): Pick<AskMessage, "stepReportThumb" | "stepReportKind"> {
     const thumb = askStepReportThumb(row.stepReportThumb);
@@ -327,10 +341,13 @@ export function newAskMessageId(): string {
 /**
  * In-flight and failed turns are session-scoped, and a question whose answer
  * was never persisted goes with it — otherwise a reopened thread ends on a
- * question nothing ever answered.
+ * question nothing ever answered. The last thing said on a call is the exception.
  */
 export function persistableAskMessages(messages: AskMessage[]): AskMessage[] {
     const kept = messages.filter((message) => message.status === "complete");
+    // Said on a call and not answered: it stays, with its "Try again".
+    const [asked, failed] = messages.slice(-2);
+    if (asked?.role === "user" && asked.call && failed?.role === "assistant" && failed.status === "failed") return [...kept, failed];
     while (kept.length > 0 && kept[kept.length - 1].role === "user") {
         kept.pop();
     }
@@ -395,7 +412,8 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),
         ...warmupField(row.warmup),
-        ...callFields(row)
+        ...callFields(row),
+        ...(status === "failed" ? failedFields(row) : {})
     };
 }
 

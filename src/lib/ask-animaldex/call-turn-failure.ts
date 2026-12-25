@@ -8,11 +8,13 @@
  *
  * Pure, and loaded with the call screen only (nothing of it is in a page's first JS).
  */
+import {CREDITS_HREF, type CallOffer} from "@/lib/ask-animaldex/call-retry";
 import type {AskFailureKind, AskLimitNotice, AskMessage, AskThreads} from "@/lib/ask-animaldex/thread";
 
 /** The chat's words this reads (a part of the drawer's labels; none given: the stored English stands in). */
 export type CallFailureLabels = Partial<Record<
     | "failedLimitAnon" | "failedLimitSignedIn" | "failedLimitPro" | "failedNoCredits"
+    | "limitCtaSignedIn" | "limitHrefSignedIn" | "creditsGet"
     | "errorUnavailable" | "errorEmpty" | "errorOffline" | "errorTimeout" | "errorNetwork" | "errorGeneric",
     string
 >>;
@@ -51,9 +53,11 @@ export function failedTurnSince(threads: AskThreads, sinceMs: number): AskMessag
  * What the call says for it. `ends`: the day's limit (or no Credits left): nothing more can be asked by voice either, so the call
  * stops listening and "Type instead" shows the chat, where the way forward is. Any other failure is said and the call listens on.
  */
-export function callTurnFailureOf(message: AskMessage, labels: CallFailureLabels | null | undefined): {message: string; ends: boolean} {
+export function callTurnFailureOf(message: AskMessage, labels: CallFailureLabels | null | undefined): {message: string; ends: boolean; offer?: CallOffer} {
     if (message.limitNotice) {
-        return {message: labels?.[LIMIT_LABEL[message.limitNotice]] || message.text, ends: true};
+        const [label, href] = message.limitNotice === "free" ? [labels?.limitCtaSignedIn, labels?.limitHrefSignedIn]
+            : message.limitNotice === "credits" ? [labels?.creditsGet, CREDITS_HREF] : [];
+        return {message: labels?.[LIMIT_LABEL[message.limitNotice]] || message.text, ends: true, ...(label && href ? {offer: {label, href}} : {})};
     }
     // Asleep: the Ark's own word for it is the reply's text, and nothing more can be said to it until it wakes.
     if (message.failureKind === "asleep") return {message: message.text, ends: true};

@@ -18,7 +18,7 @@ export const CALL_TURN_REPEATS = 2;
 /** The wait before the one more ask after a failed answer. */
 export const CALL_FAILED_WAIT_MS = 600;
 /** Offline: how long one try waits for the connection before it asks anyway. */
-export const CALL_ONLINE_WAIT_MS = 10_000;
+export const CALL_ONLINE_WAIT_MS = 8_000;
 /** Nothing at all from the server for this long: the connection is gone, whatever the browser says. */
 export const CALL_STALL_MS = 20_000;
 /** The same for a turn that is not streamed as voice (a whole answer in one piece takes longer to begin). */
@@ -77,4 +77,22 @@ export function withoutFirstHalf(thread: readonly AskMessage[]): {thread: AskMes
 export function withUnanswered(thread: readonly AskMessage[]): readonly AskMessage[] {
     const last = thread[thread.length - 1];
     return last?.role === "user" ? [...thread, createAskMessage("assistant", "", {status: "failed", failureKind: "unanswered"})] : thread;
+}
+
+/** Where Credits are bought. */
+export const CREDITS_HREF = "/app/credits#credits";
+
+/** A link that stands beside the reason a call stopped. */
+export type CallOffer = {label: string; href: string};
+
+/**
+ * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
+ * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
+ * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
+ */
+export class CallTurnFailure extends Error {
+    constructor(message: string, readonly ends: boolean, readonly offer: CallOffer | null = null) {
+        super(message);
+        this.name = "CallTurnFailure";
+    }
 }

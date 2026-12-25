@@ -611,6 +611,8 @@ export function useAskThread(params: {
         // The answer is the fixed reply to an emergency (`turn_kind`).
         let emergency = false;
         let quiet = false;
+        // A call's reply that never came whole: what was said of it.
+        let saidSoFar = "";
         const settle = (
             text: string,
             followUps: string[],
@@ -652,6 +654,7 @@ export function useAskThread(params: {
                 ...(!failed && mentionChoices ? {mentionChoices} : {}),
                 // ARK-AWARE: the chips under this reply (not kept past the page).
                 ...(!failed && aware ? {aware} : {}),
+                ...(failed && saidSoFar ? {saidSoFar} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -932,7 +935,7 @@ export function useAskThread(params: {
 
                 if (whole?.answer?.trim()) {
                     settleWhole(whole);
-                } else if (partial.answer.trim()) {
+                } else if (partial.answer.trim() && !asksAgain) {
                     // The whole answer could not be had either. What arrived is
                     // still an answer to the question that was asked, so it is
                     // kept rather than replaced with an error.
@@ -1011,10 +1014,9 @@ export function useAskThread(params: {
                 if (kept && !unansweredRef.current) settle(kept, [], false);
                 else if (unansweredRef.current) settle("", [], true, undefined, undefined, undefined, "unanswered");
                 else drop();
-            } else if (asksAgain && splitStreamedReply(splitAiLine(arrived).said).answer.trim()) {
-                // The connection did not come back: what the animal had said on the call stays.
-                settle(splitStreamedReply(splitAiLine(arrived).said).answer, [], false);
             } else {
+                // The connection did not come back: what the animal had said on the call stays, with the reason and "Try again" under it.
+                if (asksAgain) saidSoFar = splitStreamedReply(splitAiLine(arrived).said).answer.trim();
                 settle(
                     error instanceof AskAsleepError ? error.message : askErrorMessage(error),
                     [],
