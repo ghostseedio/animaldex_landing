@@ -124,8 +124,11 @@ test("known drawings: no page makes a file name of a slug by itself", () => {
         "app/[locale]/(composited)/how-it-works/page.tsx"
     ]);
     const root = join(process.cwd(), "src");
-    const pages = ["app", "components"].flatMap((folder) =>
-        readdirSync(join(root, folder), {recursive: true}).map((file) => join(folder, String(file))).filter((file) => file.endsWith(".tsx") || file.endsWith(".ts")));
+    const sources = (folder: string): string[] => readdirSync(join(root, folder), {withFileTypes: true}).flatMap((entry) => {
+        const path = join(folder, entry.name);
+        return entry.isDirectory() ? sources(path) : /\.tsx?$/.test(entry.name) ? [path] : [];
+    });
+    const pages = ["app", "components"].flatMap(sources);
     const guessers = pages.filter((file) => {
         const text = readFileSync(join(root, file), "utf8");
         return /getSpeciesArtworkUrl\((?:[^(),]|\([^()]*\))*\)/.test(text) || text.includes('from "@/lib/species-artwork"');
