@@ -25,7 +25,7 @@ import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, pla
 import {inStoryMoment, readReplayStory, type ReplayStory, STORY_SLOW, storyLineAt} from "@/ark-scene/replay-order/story";
 import {planInWorld, recordedWay, replayShow} from "@/ark-scene/replay-order/town";
 import {TOWN_POLAR, TOWN_RAISE, townBearings, townDistance, type TownMoment} from "@/ark-scene/replay-order/town-camera";
-import {fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
+import {actWord, fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
 import type {TownFilmRequest} from "@/ark-scene/islands/town/film-plan";
 import type {TownAsked, TownFilmBuild, TownPrebuild} from "@/ark-scene/islands/town/prebuild";
 import type {OrderWire} from "@/ark-control/order-wire";
@@ -168,7 +168,7 @@ async function checkedFile(body: string, sha256: string): Promise<{bytes: Uint8A
 
 function beatLine(words: OrderReplayWords, beat: string, act: string, a?: string): string {
     const line = (words.beats as Record<string, string>)[beat] ?? words.beats.settle;
-    return fillWords(line, {act: (a ?? act).replace(/[._]/g, " ")});
+    return fillWords(line, {act: words.acts[actWord(a ?? act)]});
 }
 
 function showText(plan: OrderReplayPlan, words: OrderReplayWords, headline: string | null): void {
