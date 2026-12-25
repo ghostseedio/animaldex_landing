@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import test from "node:test";
 import {createClient} from "@supabase/supabase-js";
 import {readUnseenActivity} from "@/lib/discover-activity";
@@ -33,12 +32,4 @@ test("a signed-in reader gets the ranked list, and the normal ones where it fail
     const {lists, rows} = await asked(true, ["_ranked_", "_unseen_"]);
     assert.deepEqual(lists, ["discover_trade_history_ranked_v1", "discover_trade_history_unseen_v1", "discover_trade_history_v1"]);
     assert.deepEqual(rows, [{id: "discover_trade_history_v1"}]);
-});
-
-test("the Discover page passes on whether somebody is signed in, for every activity list", () => {
-    const source = fs.readFileSync("src/data/discover-timeline.ts", "utf8");
-    assert.match(source, /const signedIn = Boolean\(viewerId\);/);
-    const calls = source.split("\n").filter((line) => line.includes("readUnseenActivity(supabase"));
-    assert.equal(calls.length, 4);
-    for (const call of calls) assert.match(call, /, activityLimit, signedIn\),$/);
 });

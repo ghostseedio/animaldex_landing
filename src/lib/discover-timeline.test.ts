@@ -312,6 +312,16 @@ test("a post shows the photos that the feed lists, in the order of the phone, an
     assert.equal(asked("capture_images").length, 0);
 });
 
+test("a card shows the name that was guessed, however sure the guess; Uncertain is a card without a name. Trades and grades still ask how sure", async () => {
+    const nameless = {normalized_identity_key: null, species_profile_id: null, scientific_name: null};
+    db.rows.discover_feed_v1 = [capture(1, 1, {confidence: 0.2, capture_grade: 1}), capture(2, 1, {...nameless, animal_name: "Unknown animal", confidence: 0.9, capture_grade: null}), capture(3, 1, {...nameless, animal_name: "Wing pattern"}), capture(4, 1, {zoo_or_wild: "Zoo"})];
+    const cards = await Promise.all([1, 2, 3, 4].map((n) => discover.getDiscoverCaptureById(uuid(n))));
+    assert.deepEqual(cards.map((card) => [card?.animalName, card?.isUncertain, card?.hasUncertaintyFallback, card?.isChallengeAnalysisEligible, card?.captureGrade]), [
+        ["Red Fox", false, true, false, 1], ["Uncertain animal", true, true, false, null], ["Uncertain animal", true, false, true, 8], ["Red Fox", false, false, false, 8]
+    ]);
+    assert.deepEqual([cards[1]?.gradeBreakdown, Boolean(cards[0]?.gradeBreakdown)], [null, true], "no grade, no word on how it came about");
+});
+
 // MARK: The feed
 
 const feedOf = async (limit: number, cursor: DiscoverTimelineCursor | null = null) => discover.getDiscoverTimelineBundle(limit, cursor);
@@ -338,6 +348,8 @@ test("without an account the feed is newest first, with the other posts between,
     assert.deepEqual(ids(first.timeline), ["alignment-101", "capture-2", "animal-trial-106", "fusion-103", "capture-4", "capture-5", "capture-6", "trade-105"]);
     assert.deepEqual(first.nextCursor, {date: iso(now - 6.5 * HOUR), sortRank: 4, id: `trade-${uuid(105)}`, afterCaptureId: uuid(6)});
     assert.deepEqual(said(first.timeline[1]), EVERYTHING);
+    // (The ranked lists are for members alone: the server refuses everybody else.)
+    assert.deepEqual([calls.filter(({name}) => name.includes("_ranked_")).length, new Set(calls.map(({name}) => name).filter((name) => name.includes("_unseen_"))).size], [0, 4]);
     const seen = [...first.timeline];
     for (let cursor: DiscoverTimelineCursor | null = first.nextCursor; cursor;) {
         const next: Awaited<ReturnType<typeof feedOf>> = await feedOf(8, cursor);
@@ -385,6 +397,7 @@ test("somebody signed in gets the server's order, moments and other posts betwee
     assert.ok(first.timeline.every((item) => item.kind !== "capture" || item.collector.indexedCount === 12));
     assert.deepEqual(said(first.timeline[0]), EVERYTHING);
     assert.equal(asked("public_user_profile_stats_v1").length, 0, "the posters' counts came with the page");
+    assert.equal(new Set(calls.map(({name}) => name).filter((name) => /_ranked_v1$/.test(name))).size, 4, "all four kinds of other posts, in this reader's own order");
     assert.deepEqual(first.arkMoments?.map((entry) => [entry.afterPostId, (entry.row as Row).moment_id]), [[`capture-${uuid(9)}`, uuid(201)]]);
     assert.deepEqual([first.arkMomentsFromFeed, first.nextCursor?.afterCaptureId, first.nextCursor?.asOf], [true, uuid(2), SESSION.asOf]);
     now += 60_000;
@@ -434,6 +447,7 @@ test("the ranking strip under a post: its animal's posts by score, the post itse
     assert.deepEqual([ids(first.items), first.hasMore, first.nextOffset], [["capture-12", "capture-11", "capture-10", "capture-9", "capture-8"], true, 5]);
     assert.deepEqual([...new Set(first.items.map((item) => item.collector.indexedCount))], [31]);
     assert.deepEqual(said(first.items[0]), EVERYTHING);
+    assert.equal(asked("public_user_profile_stats_v1").length, 1);
     const third = await strip(5, {normalizedIdentityKey: "Red_Fox"});
     assert.deepEqual([ids(third.items), third.nextOffset], [["capture-7", "capture-6", "capture-5", "capture-4", "capture-3"], 10], "further down it stays where its score puts it");
     assert.deepEqual(ids((await discover.getDiscoverRankingSiblings({captureId: uuid(3), speciesProfileId: uuid(7000)})).items).slice(0, 2), ["capture-3", "capture-12"], "on the first page it is first");
