@@ -93,6 +93,7 @@ export async function POST(request: Request) {
         limit: allowance.limit,
         remaining: allowance.remaining,
         signedIn: viewer.signedIn,
+        viewerId: viewer.signedIn ? viewer.userId : null,
         isPro: allowance.isPro,
         hasWildProfile: wildProfile.hasWildProfile,
         speciesProfileId,

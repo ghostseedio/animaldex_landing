@@ -275,7 +275,9 @@ import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
 import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
 import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
 import TalkStatus from "@/components/ask-animaldex/talk-status";
+import TalkHead from "@/components/ask-animaldex/talk-head";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
@@ -694,6 +696,8 @@ type AskContextPayload = {
     suggestions: AskSuggestion[];
     limit: number;
     signedIn: boolean;
+    /** The account signed in, to itself. */
+    viewerId?: string | null;
     isPro: boolean;
     hasWildProfile?: boolean;
     available: boolean;
@@ -1118,6 +1122,11 @@ function AskConversation({
             cancelled = true;
         };
     }, [subject, locale]);
+    // Signed out some other way than by the button: nobody is remembered as let into the new Talk.
+    const signedOut = context?.signedIn === false;
+    useEffect(() => {
+        if (signedOut) forgetTalkLetIn();
+    }, [signedOut]);
 
     /**
      * Chat history on every device (docs/chat-sync/SPEC.md, section 3): a
@@ -2055,6 +2064,7 @@ function AskConversation({
     const [talkWanted, setTalkWanted] = useState(false);
     const talk = useTalkKinds({
         captureId: lifeCaptureId,
+        viewerId: context?.viewerId ?? null,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
         turn: talkTurn,
@@ -4241,6 +4251,9 @@ function AskConversation({
         setPastReload((value) => value + 1);
         sticksToBottom.current = true;
     };
+    // The new Talk's menu, and its head (`talk-head.tsx`) where the chat is not the tab's root: for those the server lets in, and while it is
+    // asked only for those it let in last time.
+    const talkMenu = talk.head;
     // TALK-WEB: the rows both menus share, today's and the one of the two kinds (four rows, the rest under Settings).
     const askAnotherItems: AskMenuItem[] = askAnotherAnimal && page ? [{
         label: page.words.askAnother,
@@ -4252,7 +4265,7 @@ function AskConversation({
         icon: <PencilIcon />,
         onSelect: () => setShowingNameSheet(true)
     }] : [];
-    const newConversationItems: AskMenuItem[] = rootSwitcher ? [] : [{
+    const newConversationItems: AskMenuItem[] = rootSwitcher || talkMenu ? [] : [{
         label: labels.newConversation,
         icon: <PencilIcon />,
         // A chat holding only the hello can start over too, and the
@@ -4267,7 +4280,7 @@ function AskConversation({
         onSelect: () => setShowingAnimalPost(true)
     }] : [];
     // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
-    const voiceItems: AskMenuItem[] = rootSwitcher && voicesOn ? [{
+    const voiceItems: AskMenuItem[] = (rootSwitcher || talkMenu) && voicesOn ? [{
         label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
         icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
         onSelect: () => speech.setAutoplay(!speech.autoplay),
@@ -4276,7 +4289,6 @@ function AskConversation({
     // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
     // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
     // anywhere else the ••• dropdown, with New conversation as its row.
-    const talkMenu = talk.phase === "on";
     const talkMenuRows: AskMenuItem[] = [
         ...(resolvedSubject.captureId ? [{
             label: words.ark.talk.seeCard,
@@ -4333,6 +4345,18 @@ function AskConversation({
         ...askAnotherItems,
         ...animalPostItems
     ];
+    const goFullScreen = () => {
+        if (!fullScreenHref) return;
+        speech.stop();
+        sounds.stop();
+        // The Talk page files it under the catalog's slug: the same conversation goes with it.
+        if (fullScreenSlug && !resolvedSubject.captureId && fullScreenSlug !== resolvedSubject.slug) {
+            askSessionStore.move(threadKey, askThreadKey({scope: "species", slug: fullScreenSlug}));
+        }
+        // The drawer stays up until the Talk page is on screen (the surface closes it
+        // there): the thread never leaves the screen on the way to full screen.
+        router.push(getLocalePath(locale, fullScreenHref));
+    };
     const chatSettingsItems: AskMenuItem[] = [
         ...(talkMenu ? [] : voiceItems),
         // Under Settings: its messages, what it remembers, what you are working on.
@@ -4357,7 +4381,9 @@ function AskConversation({
             detail: labels.workingOn.replace("{focus}", companionLoop.focus),
             icon: <CloseIcon />,
             onSelect: clearCompanionFocus
-        }] : [])
+        }] : []),
+        // The drawer's way to the same chat on its own page: the new Talk's head has no button for it.
+        ...(talkMenu && fullScreenHref ? [{label: labels.fullScreen, icon: <ExpandIcon />, onSelect: goFullScreen}] : [])
     ];
     const chatMenuHandlers = {
         onHearCall: () => {
@@ -4372,7 +4398,7 @@ function AskConversation({
     };
     // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
     // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
-    const rootMenu = rootSwitcher && messenger
+    const rootMenu = (rootSwitcher || talkMenu) && messenger
         ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
         : null;
     const rootMenuItems: AskMenuItem[] = rootMenu
@@ -4456,6 +4482,35 @@ function AskConversation({
                             ) : null}
                         </div>
                     </header>
+                ) : talkMenu ? (
+                    // The new Talk's head stands only where a chat has a head with a line: never at the tab's root, whose bar floats.
+                    <TalkHead
+                        back={onPage && page
+                            ? {
+                                label: page.dockClose?.label ?? page.words.openChats,
+                                onClick: page.onMenu,
+                                icon: page.dockClose ? "close" : "back",
+                                narrowOnly: !page.dockClose
+                            }
+                            : {label: labels.close, onClick: close, icon: "close"}}
+                        name={speakerName}
+                        lesson={lessonName}
+                        // SPEC 3.1: the AI tag, always visible in the chat's header.
+                        tag={<AiTag label={labels.aiTagLabel} linksToSafety />}
+                        sign={deadChat && arkLife ? (
+                            <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} compact pill brokenHeart name={speakerName} kind={animalName ?? speakerName} />
+                        ) : null}
+                        extra={(
+                            <>
+                                {page?.dockClose ? <ArkTalkHideButton /> : null}
+                                {/* The status line is the way to the Ark; a chat whose answer has none (gone, or not said) keeps the button. */}
+                                {onPage && (talk.phase !== "asking" || talk.unread) && !talk.read?.ark ? page?.headerAccessory ?? null : null}
+                            </>
+                        )}
+                        fresh={{label: labels.newConversation, onClick: () => setConfirmingClear(true), disabled: messages.length === 0, icon: <NewConversationIcon />}}
+                        menu={{label: labels.chatOptions, items: rootMenuItems}}
+                        sheet={!onPage}
+                    />
                 ) : (
                 <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
                     {(arkTalk || page?.dockClose) && page ? (
@@ -4638,17 +4693,7 @@ function AskConversation({
                         // The same conversation on the Talk page (SPEC section 4.2).
                         <button
                             type="button"
-                            onClick={() => {
-                                speech.stop();
-                                sounds.stop();
-                                // The Talk page files it under the catalog's slug: the same conversation goes with it.
-                                if (fullScreenSlug && !resolvedSubject.captureId && fullScreenSlug !== resolvedSubject.slug) {
-                                    askSessionStore.move(threadKey, askThreadKey({scope: "species", slug: fullScreenSlug}));
-                                }
-                                // The drawer stays up until the Talk page is on screen (the surface closes it
-                                // there): the thread never leaves the screen on the way to full screen.
-                                router.push(getLocalePath(locale, fullScreenHref));
-                            }}
+                            onClick={goFullScreen}
                             // Intent on the button fetches the Talk page, so the switch is ready when tapped.
                             onPointerEnter={() => router.prefetch(getLocalePath(locale, fullScreenHref))}
                             onPointerDown={() => router.prefetch(getLocalePath(locale, fullScreenHref))}
