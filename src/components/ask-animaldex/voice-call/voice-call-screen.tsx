@@ -21,6 +21,7 @@ import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState, type CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
@@ -79,6 +80,7 @@ export default function VoiceCallScreen({
     status: statusLine = null,
     onTypeInstead = null,
     voiceOffer = null,
+    chatLabels = null,
     cardWords = null,
     onClose
 }: {
@@ -114,6 +116,8 @@ export default function VoiceCallScreen({
     onTypeInstead?: ((note: string | null) => void) | null;
     /** Today's voice used up: what gives more of it (Pro); null where nothing is offered. */
     voiceOffer?: CallOffer | null;
+    /** The chat's own words, so a failed turn is told in them at once. */
+    chatLabels?: AskDrawerLabels | null;
     /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
     cardWords?: CompanionWords | null;
     onClose: () => void;
@@ -128,7 +132,8 @@ export default function VoiceCallScreen({
     const askRef = useRef(ask);
     askRef.current = ask;
     // The chat's words (the drawer's labels, where the site gave them): what a failed turn says on the call.
-    const labels = useAskDrawerLabels();
+    const kept = useAskDrawerLabels(!chatLabels);
+    const labels = chatLabels ?? kept;
     const labelsRef = useRef(labels);
     labelsRef.current = labels;
     const cancelRef = useRef(cancelAsk);

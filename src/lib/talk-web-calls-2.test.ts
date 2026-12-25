@@ -313,4 +313,7 @@ test("8. the day's messages used up: the call stops, says why and offers Pro; no
     assert.deepEqual([call.snapshot().failure, (call.snapshot() as unknown as Body).offer], ["That was today's messages.", {label: "See Pro", href: "/pro"}]);
     const screen = readFileSync("src/components/ask-animaldex/voice-call/voice-call-screen.tsx", "utf8");
     assert.match(screen, /href=\{offer\.href\}/);
+    assert.match(screen, /chatLabels \?\? kept/, "told in the chat's own words, already here");
+    // The message line, which holds the call, is not swapped for the limit notice while the call is open.
+    assert.match(readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8"), /messenger && quota\.reached && !showingMemory && !onCall \?/);
 });
