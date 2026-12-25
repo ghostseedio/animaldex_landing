@@ -1170,18 +1170,17 @@ function mapFusionRow(row: QueryRow): DiscoverFusionItem {
 
 type SpeciesHrefResolver = (speciesProfileId: string) => string;
 
-/** Species pages are keyed by slug; the Trial view carries only the profile id. */
+/** Species pages are keyed by slug; the Trial view carries only the profile id. Throws when the catalogue cannot be read. */
 async function buildSpeciesHrefResolver(): Promise<SpeciesHrefResolver> {
-    try {
-        const index = await getCatalogLandingPageIndex();
-        return (speciesProfileId) => {
-            const status = index.resolve({species_profile_id: speciesProfileId});
-            return status.hasPage && status.path ? status.path : "/animals";
-        };
-    } catch {
-        return () => "/animals";
-    }
+    const index = await getCatalogLandingPageIndex();
+    return (speciesProfileId) => {
+        const status = index.resolve({species_profile_id: speciesProfileId});
+        return status.hasPage && status.path ? status.path : "/animals";
+    };
 }
+
+/** For a list, which nobody keeps: without the catalogue each Trial leads to the directory. */
+const speciesHrefOrDirectory = () => buildSpeciesHrefResolver().catch((): SpeciesHrefResolver => () => "/animals");
 
 function mapAnimalTrialRow(row: QueryRow, speciesHref: SpeciesHrefResolver): DiscoverAnimalTrialItem {
     const postId = (readString(row, "post_id") ?? "").toLowerCase();
@@ -1485,6 +1484,13 @@ const discoverChallengeSelect = [
     "defender_zoo_or_wild", "defender_conservation_tier", "defender_confidence", "defender_type_tags",
     "defender_signals", "defender_raw_json", "defender_game_stats", "defender_premium_details", "defender_place_or_habitat_label",
     "defender_image_bucket", "defender_image_path", "defender_image_mime_type", "defender_image_media_kind", "defender_image_duration_ms"
+].join(",");
+
+const discoverTradeSelect = [
+    "id", "completed_at", "created_at", "offerer_user_id", "receiver_user_id", "offerer_capture_id", "receiver_capture_id",
+    "offerer_profile_display_name", "offerer_profile_username", "receiver_profile_display_name", "receiver_profile_username",
+    "offerer_animal_name", "receiver_animal_name", "offerer_image_bucket", "offerer_image_path", "offerer_image_mime_type", "offerer_image_media_kind",
+    "receiver_image_bucket", "receiver_image_path", "receiver_image_mime_type", "receiver_image_media_kind"
 ].join(",");
 
 const richFeedSelect = [
@@ -1908,11 +1914,11 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
         rankedItems ? Promise.resolve(captureRowsOfFeedItems(rankedItems) as QueryRow[]) : fetchDiscoverFeedRows(supabase, candidateLimit, afterCaptureId),
         readUnseenActivity(supabase, "discover_alignment_timeline_unseen_v1", "discover_alignment_timeline_v1", "*", "completed_at", activityLimit, signedIn),
         readUnseenActivity(supabase, "discover_principle_fusion_timeline_unseen_v1", "discover_principle_fusion_timeline_v1", "*", "created_at", activityLimit, signedIn),
-        readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", "id,completed_at,created_at,offerer_user_id,receiver_user_id,offerer_capture_id,receiver_capture_id,offerer_profile_display_name,offerer_profile_username,receiver_profile_display_name,receiver_profile_username,offerer_animal_name,receiver_animal_name,offerer_image_bucket,offerer_image_path,offerer_image_mime_type,offerer_image_media_kind,receiver_image_bucket,receiver_image_path,receiver_image_mime_type,receiver_image_media_kind", "completed_at", activityLimit, signedIn),
+        readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", discoverTradeSelect, "completed_at", activityLimit, signedIn),
         readUnseenActivity(supabase, "discover_animal_trial_timeline_unseen_v1", "discover_animal_trial_timeline_v1", "*", "completed_at", activityLimit, signedIn),
         buildAnimalDexNumberIndex(),
         getCatalogBehaviorPrincipleIndex(),
-        buildSpeciesHrefResolver()
+        speciesHrefOrDirectory()
     ]);
 
     const mappedCaptures = feedRows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
@@ -1978,156 +1984,76 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
     };
 }
 
-async function fetchDiscoverFeedRowByCaptureId(
-    supabase: DiscoverSupabaseClient,
-    captureId: string
-) {
-    const richResult = await supabase
-        .from("discover_feed_v1")
-        .select(richFeedSelect)
-        .eq("capture_id", captureId)
-        .limit(1);
+/** The id of a post is a uuid, whatever its kind. */
+const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+/** What Postgres says when it is asked for a column that it does not have. */
+const UNKNOWN_COLUMN = "42703";
 
-    if (!richResult.error && richResult.data?.length) {
-        const hydrated = await hydrateDiscoverFeedMediaRows(supabase, richResult.data as unknown as QueryRow[]);
-        return hydrated[0] ?? null;
-    }
+type PostSource = {
+    view: string;
+    idColumn: string;
+    columns: string;
+    /** For a site that is ahead of its database: the columns to ask for while one of the newest is not there yet. */
+    olderColumns?: string;
+    card: (row: QueryRow) => DiscoverTimelineItem | Promise<DiscoverTimelineItem>;
+};
 
-    const fallbackResult = await supabase
-        .from("discover_feed_v1")
-        .select(compatibilityFeedSelect)
-        .eq("capture_id", captureId)
-        .limit(1);
+/** Where a post of each kind is read, and the card that its row becomes. */
+const POST_SOURCES: Record<ParsedDiscoverPostId["kind"], PostSource> = {
+    "capture": {view: "discover_feed_v1", idColumn: "capture_id", columns: richFeedSelect, olderColumns: compatibilityFeedSelect, card: captureCard},
+    "alignment": {view: "discover_alignment_timeline_v1", idColumn: "proof_id", columns: "*", card: mapAlignmentRow},
+    "fusion": {view: "discover_principle_fusion_timeline_v1", idColumn: "fusion_id", columns: "*", card: mapFusionRow},
+    // (3.2's Debates replaced the battles. The link of an old one still opens it.)
+    "challenge": {view: "discover_challenge_history_v2", idColumn: "id", columns: discoverChallengeSelect, card: mapChallengeRow},
+    "trade": {view: "discover_trade_history_v1", idColumn: "id", columns: discoverTradeSelect, card: mapTradeRow},
+    "animal-trial": {view: "discover_animal_trial_timeline_v1", idColumn: "post_id", columns: "*", card: async (row) => mapAnimalTrialRow(row, await buildSpeciesHrefResolver())}
+};
 
-    if (fallbackResult.error || !fallbackResult.data?.length) return null;
-    const hydrated = await hydrateDiscoverFeedMediaRows(supabase, fallbackResult.data as unknown as QueryRow[]);
-    return hydrated[0] ?? null;
+async function captureCard(row: QueryRow): Promise<DiscoverCaptureItem> {
+    const known = (key: string) => [readString(row, key)].filter((value): value is string => value !== null);
+    const {animalDexNumbers, behaviorPrinciples} = await getCaptureCardCatalogEnrichment({speciesProfileIds: known("species_profile_id"), identityKeys: known("normalized_identity_key")});
+    return mapCaptureRow(row, animalDexNumbers, behaviorPrinciples);
 }
 
-async function mapCaptureRowsForKeys(rows: QueryRow[]): Promise<DiscoverCaptureItem[]> {
-    if (!rows.length) return [];
-
-    const speciesProfileIds = Array.from(new Set(
-        rows
-            .map((row) => readString(row, "species_profile_id"))
-            .filter((id): id is string => Boolean(id))
-    ));
-    const identityKeys = Array.from(new Set(
-        rows
-            .map((row) => readString(row, "normalized_identity_key"))
-            .filter((key): key is string => Boolean(key))
-    ));
-    const {animalDexNumbers, behaviorPrinciples} = await getCaptureCardCatalogEnrichment({
-        speciesProfileIds,
-        identityKeys
-    });
-    return rows.map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples));
+/**
+ * One post, or null when the database has none by that id. Only the database can say so: a read that failed throws, and
+ * Next then leaves up the page that it has, where a "not found" would take its place for a day.
+ *
+ * Asked as any visitor would, without a time of its own (`{}`): a page keeps the answer as long as itself, and the pages
+ * behind sign-in, which show the same posts, never get it from there.
+ */
+async function readPost(kind: ParsedDiscoverPostId["kind"], id: string): Promise<DiscoverTimelineItem | null> {
+    if (!UUID_PATTERN.test(id)) return null;
+    const {view, idColumn, columns, olderColumns, card} = POST_SOURCES[kind];
+    const ask = (select: string) => retryRead(() => readSupabaseRows<QueryRow>(view, new URLSearchParams({select, [idColumn]: `eq.${id}`, limit: "1"}), {}));
+    let read = await ask(columns);
+    if (!read.ok && read.code === UNKNOWN_COLUMN && olderColumns) read = await ask(olderColumns);
+    if (!read.ok) throw new Error(`The post ${kind}-${id} could not be read.`);
+    return read.value.length ? card(read.value[0]) : null;
 }
 
 export async function getDiscoverCaptureById(captureId: string): Promise<DiscoverCaptureItem | null> {
-    const normalizedCaptureId = captureId.trim();
-    if (!normalizedCaptureId) return null;
-
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return null;
-
-    const row = await fetchDiscoverFeedRowByCaptureId(supabase, normalizedCaptureId);
-    if (!row) return null;
-    const [item] = await mapCaptureRowsForKeys([row]);
-    return item ?? null;
+    return await readPost("capture", captureId.trim()) as DiscoverCaptureItem | null;
 }
 
 const DISCOVER_POST_TTL_MS = 15_000;
 const discoverPostByIdCache = new Map<string, {expiresAt: number; value: Promise<DiscoverTimelineItem | null>}>();
 
-async function resolveDiscoverPostByIdOnce(parsed: ParsedDiscoverPostId): Promise<DiscoverTimelineItem | null> {
-    if (parsed.kind === "capture") {
-        return getDiscoverCaptureById(parsed.entityId);
-    }
-
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return null;
-
-    if (parsed.kind === "alignment") {
-        const {data, error} = await supabase
-            .from("discover_alignment_timeline_v1")
-            .select("*")
-            .eq("id", parsed.entityId)
-            .limit(1);
-        if (error || !data?.length) {
-            const fallback = await supabase
-                .from("discover_alignment_timeline_v1")
-                .select("*")
-                .eq("proof_id", parsed.entityId)
-                .limit(1);
-            if (fallback.error || !fallback.data?.length) return null;
-            return mapAlignmentRow(fallback.data[0] as unknown as QueryRow);
-        }
-        return mapAlignmentRow(data[0] as unknown as QueryRow);
-    }
-
-    if (parsed.kind === "fusion") {
-        const {data, error} = await supabase
-            .from("discover_principle_fusion_timeline_v1")
-            .select("*")
-            .eq("fusion_id", parsed.entityId)
-            .limit(1);
-        if (error || !data?.length) {
-            const fallback = await supabase
-                .from("discover_principle_fusion_timeline_v1")
-                .select("*")
-                .eq("id", parsed.entityId)
-                .limit(1);
-            if (fallback.error || !fallback.data?.length) return null;
-            return mapFusionRow(fallback.data[0] as unknown as QueryRow);
-        }
-        return mapFusionRow(data[0] as unknown as QueryRow);
-    }
-
-    if (parsed.kind === "challenge") {
-        const {data, error} = await supabase
-            .from("discover_challenge_history_v2")
-            .select(discoverChallengeSelect)
-            .eq("id", parsed.entityId)
-            .limit(1);
-        if (error || !data?.length) return null;
-        return mapChallengeRow(data[0] as unknown as QueryRow);
-    }
-
-    if (parsed.kind === "animal-trial") {
-        const [{data, error}, speciesHref] = await Promise.all([
-            supabase
-                .from("discover_animal_trial_timeline_v1")
-                .select("*")
-                .eq("post_id", parsed.entityId.toLowerCase())
-                .limit(1),
-            buildSpeciesHrefResolver()
-        ]);
-        if (error || !data?.length) return null;
-        return mapAnimalTrialRow(data[0] as unknown as QueryRow, speciesHref);
-    }
-
-    const {data, error} = await supabase
-        .from("discover_trade_history_v1")
-        .select("id,completed_at,created_at,offerer_user_id,receiver_user_id,offerer_capture_id,receiver_capture_id,offerer_profile_display_name,offerer_profile_username,receiver_profile_display_name,receiver_profile_username,offerer_animal_name,receiver_animal_name,offerer_image_bucket,offerer_image_path,offerer_image_mime_type,offerer_image_media_kind,receiver_image_bucket,receiver_image_path,receiver_image_mime_type,receiver_image_media_kind")
-        .eq("id", parsed.entityId)
-        .limit(1);
-    if (error || !data?.length) return null;
-    return mapTradeRow(data[0] as unknown as QueryRow);
-}
-
+/** The post at a shared address. A page and its metadata ask within one render: they share one read. */
 export async function getDiscoverPostById(rawPostId: string): Promise<DiscoverTimelineItem | null> {
     const parsed = parseDiscoverPostId(rawPostId);
     if (!parsed) return null;
 
     const now = Date.now();
     const existing = discoverPostByIdCache.get(parsed.postId);
-    if (existing && existing.expiresAt > now) {
-        return existing.value;
-    }
+    if (existing && existing.expiresAt > now) return existing.value;
 
-    const value = resolveDiscoverPostByIdOnce(parsed);
+    const value = readPost(parsed.kind, parsed.entityId);
     discoverPostByIdCache.set(parsed.postId, {expiresAt: now + DISCOVER_POST_TTL_MS, value});
+    // (What failed is asked for again by the next visitor. By then somebody else's read may stand here: that one stays.)
+    value.catch(() => {
+        if (discoverPostByIdCache.get(parsed.postId)?.value === value) discoverPostByIdCache.delete(parsed.postId);
+    });
     if (discoverPostByIdCache.size > 64) {
         discoverPostByIdCache.forEach((entry, key) => {
             if (entry.expiresAt <= now) discoverPostByIdCache.delete(key);
@@ -2470,7 +2396,7 @@ export async function getDiscoverAnimalTrialCohort(
             .order("completed_at", {ascending: false})
             .order("post_id", {ascending: false})
             .range(start, start + pageSize - 1),
-        buildSpeciesHrefResolver()
+        speciesHrefOrDirectory()
     ]);
     if (error || !data?.length) return [];
     return (data as unknown as QueryRow[]).map((row) => mapAnimalTrialRow(row, speciesHref));

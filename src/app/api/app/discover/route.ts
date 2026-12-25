@@ -51,7 +51,8 @@ export async function GET(request: NextRequest) {
 
     const [bundle, focusPost, viewerUserId] = await Promise.all([
         getDiscoverTimelineBundle(limit, cursor),
-        focusPostId ? getDiscoverPostById(focusPostId) : Promise.resolve(null),
+        // (The page has this post already. The feed can go on without it.)
+        focusPostId ? getDiscoverPostById(focusPostId).catch(() => null) : Promise.resolve(null),
         hydrate ? getViewerUserId() : Promise.resolve(null)
     ]);
 
