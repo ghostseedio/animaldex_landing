@@ -120,14 +120,15 @@ function readEnv(name) {
  * sitemap alone could never publish a species the last build left out.
  * Keyed by species_profile_id, so a renamed species can be followed.
  * `mergedInto`: hidden entries that were merged into another one, to the kept
- * entry's id, so a merged species can be followed too.
+ * entry's id, so a merged species can be followed too. `hidden`: every hidden
+ * entry's id; one that was not merged was taken out of the dex.
  */
 async function collectIndexedCatalogSlugs() {
     const url = readEnv("SUPABASE_URL") || readEnv("NEXT_PUBLIC_SUPABASE_URL");
     const key = readEnv("SUPABASE_SERVICE_ROLE_KEY") || readEnv("SUPABASE_ANON_KEY") || readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
     if (!url || !key) {
         console.warn("No Supabase credentials: publishing from the live sitemap only.");
-        return {slugs: new Map(), mergedInto: new Map()};
+        return {slugs: new Map(), mergedInto: new Map(), hidden: new Set()};
     }
     const {isNonCanonicalLifeStageCatalogIdentity} = await import("../src/lib/species-life-stage-policy.ts");
     const headers = {apikey: key, Authorization: `Bearer ${key}`};
@@ -145,7 +146,7 @@ async function collectIndexedCatalogSlugs() {
     const [profiles, catalog, hidden] = await Promise.all([
         all("species_profiles", "id,animaldex_number,catalog_status"),
         all("species_catalog_v1", "species_profile_id,landing_page_slug,normalized_identity_key"),
-        all("species_profiles", "id,canonical_species_profile_id", "catalog_status=eq.hidden&canonical_species_profile_id=not.is.null&order=id.asc")
+        all("species_profiles", "id,canonical_species_profile_id", "catalog_status=eq.hidden&order=id.asc")
     ]);
     const numbers = new Map(profiles.filter((row) => row.catalog_status !== "hidden").map((row) => [row.id, row.animaldex_number]));
     const slugs = new Map();
@@ -158,8 +159,8 @@ async function collectIndexedCatalogSlugs() {
             .toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
         if (slug) slugs.set(row.species_profile_id, slug);
     }
-    const mergedInto = new Map(hidden.filter((row) => row.canonical_species_profile_id !== row.id).map((row) => [row.id, row.canonical_species_profile_id]));
-    return {slugs, mergedInto};
+    const merged = hidden.filter((row) => row.canonical_species_profile_id && row.canonical_species_profile_id !== row.id);
+    return {slugs, mergedInto: new Map(merged.map((row) => [row.id, row.canonical_species_profile_id])), hidden: new Set(hidden.map((row) => row.id))};
 }
 
 /**
@@ -168,8 +169,9 @@ async function collectIndexedCatalogSlugs() {
  * (phyllopteryx-eques → leafy-seadragon). The deployed sitemap still lists the
  * old slug, so without this it stays in the index with no page behind it, and
  * refreshRenamedSpeciesSlugs.mts never sees it go, so never redirects it.
+ * `removed`: pages of entries taken out of the dex (Venus Flytrap, a plant).
  */
-function renamedSinceSnapshot({slugs, mergedInto}, localAnimals) {
+function renamedSinceSnapshot({slugs, mergedInto, hidden}, localAnimals) {
     const snapshot = JSON.parse(readFileSync(join(dataRoot, "published-seo-animal-pages.json"), "utf8"));
     const live = new Set(slugs.values());
     const keptEntry = (id) => {
@@ -182,38 +184,48 @@ function renamedSinceSnapshot({slugs, mergedInto}, localAnimals) {
     };
     const renamed = new Map();
     const merged = new Map();
+    const removed = [];
     for (const {slug, speciesProfileId} of snapshot.entries) {
         const current = slugs.get(keptEntry(speciesProfileId));
-        if (!current || current === slug || live.has(slug) || localAnimals.has(slug)) continue;
+        if (current === slug || live.has(slug) || localAnimals.has(slug)) continue;
+        if (!current) {
+            if (hidden.has(speciesProfileId)) removed.push(slug);
+            continue;
+        }
         renamed.set(slug, current);
         if (mergedInto.has(speciesProfileId)) merged.set(slug, current);
     }
-    return {renamed, merged};
+    return {renamed, merged, removed};
 }
 
 /**
  * A merged species leaves nothing in the snapshot that says where it went, so
- * its redirect is recorded here; refreshRenamedSpeciesSlugs.mts, the last step,
- * keeps it, follows later renames of the kept species and sorts the file.
+ * its redirect is recorded here, and so is a removed species' slug;
+ * refreshRenamedSpeciesSlugs.mts, the last step, keeps both, follows later
+ * renames of the kept species and sorts the file.
  */
-function recordMergeRedirects(merged) {
-    if (!merged.size) return;
+function recordMergedAndRemoved(merged, removed) {
+    if (!merged.size && !removed.length) return;
     const path = join(dataRoot, "renamed-species-slugs.json");
     const file = JSON.parse(readFileSync(path, "utf8"));
     file.redirects = {...file.redirects, ...Object.fromEntries(merged)};
+    file.removed = [...new Set([...(file.removed ?? []), ...removed])];
     writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`);
 }
 
 const local = collectLocalSlugs();
 const remote = await collectSitemapSlugs();
 const catalog = await collectIndexedCatalogSlugs();
-const {renamed, merged} = renamedSinceSnapshot(catalog, local.animals);
-recordMergeRedirects(merged);
-// The deployed sitemap also lists slugs that an earlier refresh, not deployed yet, already moved: follow those too, unless
-// the slug is in use again.
-const recorded = JSON.parse(readFileSync(join(dataRoot, "renamed-species-slugs.json"), "utf8")).redirects ?? {};
+const {renamed, merged, removed} = renamedSinceSnapshot(catalog, local.animals);
+recordMergedAndRemoved(merged, removed);
+// The deployed sitemap also lists slugs that an earlier refresh, not deployed yet, already moved or removed: follow those
+// too, unless the slug is in use again.
+const recorded = JSON.parse(readFileSync(join(dataRoot, "renamed-species-slugs.json"), "utf8"));
 const inUse = new Set([...catalog.slugs.values(), ...local.animals]);
-const followRenames = (slugs) => [...slugs].map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded[slug]) ?? slug);
+const gone = new Set(recorded.removed ?? []);
+const followRenames = (slugs) => [...slugs]
+    .map((slug) => renamed.get(slug) ?? (inUse.has(slug) ? undefined : recorded.redirects?.[slug]) ?? slug)
+    .filter((slug) => inUse.has(slug) || !gone.has(slug));
 const payload = {
     generatedAt: new Date().toISOString().slice(0, 10),
     source: "indexed catalog species plus live sitemap.xml plus local static species/lesson slugs",
@@ -226,4 +238,5 @@ console.log(`wrote ${outputPath}`);
 console.log(`animals ${payload.animals.length}`);
 console.log(`lessons ${payload.lessons.length}`);
 console.log(`renamed or merged since the last snapshot ${renamed.size}${renamed.size ? `: ${[...renamed].map(([from, to]) => `${from} -> ${to}`).join(", ")}` : ""}`);
+if (removed.length) console.log(`taken out of the dex: ${removed.join(", ")}`);
 console.log("New database-only species stay unpublished until this file is refreshed.");

@@ -1,6 +1,6 @@
 /**
  * scripts/refreshPublishedSeoSlugs.mjs against a small catalog of its own: the page list follows a species that was renamed
- * or merged into another one, so its old address forwards instead of giving a 404.
+ * or merged into another one, and lets go of one that was taken out of the dex, so no old address gives a 404.
  */
 import assert from "node:assert/strict";
 import {execFile} from "node:child_process";
@@ -21,21 +21,25 @@ const CATALOG = [
     row("heron", 1200, "grey-heron", "ardea_cinerea"),
     // Merged twice over: the entry it went into was merged in turn.
     row("eques", null, null, "phyllopteryx_eques", "relative"),
-    row("relative", null, null, "leafy_seadragon_relative", "leafy")
+    row("relative", null, null, "leafy_seadragon_relative", "leafy"),
+    // Taken out: a plant. (Its own entry is hidden, and there is none it was merged into.)
+    {...row("flytrap", null, null, "dionaea_muscipula"), catalog_status: "hidden"},
+    // A breed: no number, but not hidden, so its page stays.
+    row("kelpie", null, "australian-kelpie", "australian_kelpie")
 ];
 /** What the deployed site still serves: every old address. */
-const SITEMAP = ["ardea-cinerea", "leafy-seadragon", "phyllopteryx-eques", "older-name", "lion"];
+const SITEMAP = ["ardea-cinerea", "leafy-seadragon", "phyllopteryx-eques", "older-name", "lion", "venus-flytrap", "australian-kelpie"];
 
 /** The three reads the script makes: the sitemap, the profiles, the catalog view. */
 function serve(url: URL): {type: string; body: string} {
-    if (url.pathname === "/sitemap.xml") return {type: "application/xml", body: SITEMAP.map((slug) => `<loc>https://animaldex.app/animals/${slug}</loc>`).join("")};
+    if (url.pathname === "/sitemap.xml") return {type: "application/xml", body: SITEMAP.map((slug) => `<loc>https://animaldex.app/animals/${slug}</loc><loc>https://animaldex.app/animal-powers/${slug}</loc>`).join("")};
     const wanted = url.searchParams.get("catalog_status") === "eq.hidden"
-        ? CATALOG.filter((entry) => entry.catalog_status === "hidden" && entry.canonical_species_profile_id)
+        ? CATALOG.filter((entry) => entry.catalog_status === "hidden")
         : CATALOG.filter((entry) => entry.animaldex_number !== null);
     return {type: "application/json", body: JSON.stringify(Number(url.searchParams.get("offset")) ? [] : wanted)};
 }
 
-test("a renamed and a merged species' old pages leave the list and forward to the page that is there", async () => {
+test("old pages of renamed, merged and removed species leave the list and lead to a page that is there", async () => {
     const dir = mkdtempSync(join(tmpdir(), "seo-slugs-"));
     const server = createServer((request, response) => {
         const {type, body} = serve(new URL(request.url ?? "/", "http://localhost"));
@@ -57,19 +61,21 @@ test("a renamed and a merged species' old pages leave the list and forward to th
                 cwd: dir,
                 env: {NODE_ENV: "test", PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: "test", NO_PROXY: "127.0.0.1"}
             });
-            return JSON.parse(readFileSync(data("published-seo-slugs.json"), "utf8")).animals as string[];
+            const {animals, lessons} = JSON.parse(readFileSync(data("published-seo-slugs.json"), "utf8")) as Record<string, string[]>;
+            return {animals, flytrapLesson: lessons.includes("venus-flytrap"), leafyLesson: lessons.includes("leafy-seadragon")};
         };
-        const redirects = () => JSON.parse(readFileSync(data("renamed-species-slugs.json"), "utf8")).redirects as Record<string, string>;
+        const list = () => JSON.parse(readFileSync(data("renamed-species-slugs.json"), "utf8")) as {redirects: Record<string, string>; removed: string[]};
 
-        snapshot(["leafy-seadragon", "leafy"], ["phyllopteryx-eques", "eques"], ["ardea-cinerea", "heron"]);
-        const expected = ["grey-heron", "leafy-seadragon", "lion", "tiger"];
+        snapshot(["leafy-seadragon", "leafy"], ["phyllopteryx-eques", "eques"], ["ardea-cinerea", "heron"], ["venus-flytrap", "flytrap"], ["australian-kelpie", "kelpie"]);
+        const expected = {animals: ["australian-kelpie", "grey-heron", "leafy-seadragon", "lion", "tiger"], flytrapLesson: false, leafyLesson: true};
         assert.deepEqual(await refresh(), expected);
-        assert.deepEqual(redirects(), {"older-name": "leafy-seadragon", "phyllopteryx-eques": "leafy-seadragon"});
+        assert.deepEqual(list().redirects, {"older-name": "leafy-seadragon", "phyllopteryx-eques": "leafy-seadragon"});
+        assert.deepEqual(list().removed, ["venus-flytrap"]);
 
         // Refreshed again before the deploy: the snapshot has moved on, the live sitemap has not. (The rename's redirect is
         // written by the last step, refreshRenamedSpeciesSlugs.mts.)
-        snapshot(["leafy-seadragon", "leafy"], ["grey-heron", "heron"]);
-        writeFileSync(data("renamed-species-slugs.json"), JSON.stringify({note: "", redirects: {...redirects(), "ardea-cinerea": "grey-heron"}}));
+        snapshot(["leafy-seadragon", "leafy"], ["grey-heron", "heron"], ["australian-kelpie", "kelpie"]);
+        writeFileSync(data("renamed-species-slugs.json"), JSON.stringify({...list(), redirects: {...list().redirects, "ardea-cinerea": "grey-heron"}}));
         assert.deepEqual(await refresh(), expected);
     } finally {
         server.close();

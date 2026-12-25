@@ -51,10 +51,11 @@ for (const entry of after) {
 }
 const beforeBySlug = new Map(before.map((entry) => [entry.slug, entry]));
 
-const existing: Record<string, string> = existsSync(OUTPUT)
-    ? (JSON.parse(readFileSync(OUTPUT, "utf8")) as {redirects?: Record<string, string>}).redirects ?? {}
-    : {};
+const file: {redirects?: Record<string, string>; removed?: string[]} = existsSync(OUTPUT) ? JSON.parse(readFileSync(OUTPUT, "utf8")) : {};
+const existing: Record<string, string> = file.redirects ?? {};
 const redirects: Record<string, string> = {...existing};
+/** Pages of entries taken out of the dex (refreshPublishedSeoSlugs.mjs): they lead to the directory. */
+const removed = new Set(file.removed ?? []);
 const added: string[] = [];
 const orphaned: string[] = [];
 
@@ -67,7 +68,7 @@ for (const slug of publishedBefore) {
     if (successor && successor !== slug && published.has(successor)) {
         if (redirects[slug] !== successor) added.push(`${slug} -> ${successor}`);
         redirects[slug] = successor;
-    } else if (!redirects[slug]) {
+    } else if (!redirects[slug] && !removed.has(slug)) {
         orphaned.push(slug);
     }
 }
@@ -83,6 +84,10 @@ for (const [from, to] of Object.entries(redirects)) {
         seen.add(target);
         target = redirects[target];
     }
+    if (removed.has(target) && !published.has(from)) {
+        removed.add(from);
+        continue;
+    }
     if (published.has(from) || !published.has(target) || target === from) {
         dropped.push(`${from} -> ${target}`);
         continue;
@@ -92,8 +97,9 @@ for (const [from, to] of Object.entries(redirects)) {
 
 const sorted = Object.fromEntries(Object.entries(resolved).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(OUTPUT, `${JSON.stringify({
-    note: "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species.",
-    redirects: sorted
+    note: "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species. `removed`: entries taken out of the dex; their old pages lead to the directory.",
+    redirects: sorted,
+    removed: [...removed].filter((slug) => !published.has(slug)).sort((a, b) => a.localeCompare(b))
 }, null, 2)}\n`);
 
 console.log(`renamed species slugs: ${Object.keys(sorted).length} (${added.length} new)`);

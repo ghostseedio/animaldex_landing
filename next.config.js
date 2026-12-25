@@ -173,6 +173,13 @@ module.exports = withNextIntl({
                 destination: `/animals/${to}`,
                 permanent: true
             }))),
+            // Entries taken out of the dex because they are no animals (Venus
+            // Flytrap): their old pages lead to the directory.
+            ...(renamedSpeciesSlugs.removed ?? []).flatMap((slug) => ["", "/id"].flatMap((prefix) => ["animals", "animal-powers"].map((section) => ({
+                source: `${prefix}/${section}/${slug}`,
+                destination: `${prefix}/${section}`,
+                permanent: true
+            })))),
             // Indexed misspellings of the mating-drive tier list (Search Console, Oct 2026).
             ...[
                 "animals-highest-mating-drive",
