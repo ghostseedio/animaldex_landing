@@ -212,6 +212,8 @@ test("a hiccup of the database costs nobody the post: it is asked again, for all
     }
     // The page says how long it is kept. A read with a time of its own would show the card behind sign-in as it was yesterday.
     assert.ok(calls.filter((call) => call.name.startsWith("discover_")).every(({init}) => !init.next && !init.cache));
+    // And one that Next may not keep (signing a photo's link is such a one) would have the page made for every visitor.
+    assert.ok(calls.every(({init}) => init.cache !== "no-store"));
 });
 
 test("a post's page is not kept without what else belongs on it: the lesson and the number, or a Trial's animal", async () => {
@@ -347,6 +349,7 @@ test("without an account the feed is newest first, with the other posts between,
     assert.deepEqual(ids(seen).filter((id) => id.startsWith("capture")), Array.from({length: 40}, (_, i) => `capture-${i + 1}`).filter((id) => id !== "capture-1" && id !== "capture-3"));
     assert.deepEqual(ids(seen).filter((id) => !id.startsWith("capture")).sort(), ["alignment-101", "alignment-102", "animal-trial-106", "fusion-103", "fusion-104", "trade-105"]);
     assert.equal(asked("discover_challenge_history_v2").length, 0, "an old battle has its link, and no place in the feed");
+    assert.equal(asked("capture_images").length, 0);
 });
 
 test("where the feed's function fails, the newest posts are read from the view, with older columns if need be", async () => {
@@ -390,7 +393,7 @@ test("somebody signed in gets the server's order, moments and other posts betwee
     assert.deepEqual([ids(last.timeline), last.nextCursor], [["capture-7", "capture-4", "alignment-101", "alignment-102"], null]);
     assert.deepEqual(last.arkMoments?.map((entry) => entry.afterPostId), [`capture-${uuid(4)}`]);
     assert.equal(asked("discover_feed_items_v2").filter((call) => call.args.p_as_of !== SESSION.asOf).length, 1, "a new session is tried once before the feed ends");
-    assert.equal(asked("discover_feed_shuffled_v1").length, 0);
+    assert.deepEqual([asked("discover_feed_shuffled_v1").length, asked("capture_images").length], [0, 0]);
 });
 
 test("a server without the newest feed function is asked for the one before, and then for the newest posts", async () => {

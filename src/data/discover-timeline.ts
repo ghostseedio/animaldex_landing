@@ -12,7 +12,6 @@ import {getBehavioralPrincipleProfile} from "@/data/species-behavioral-principle
 import {speciesSystemsIntelligence} from "@/data/species-systems-intelligence";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {coverFirstMediaOrder, timelineMediaOrder} from "@/lib/capture-media-order";
-import {toCaptureCardThumbnailRoute} from "@/lib/capture-card-thumbnail";
 import {getCaptureImageRoute} from "@/lib/capture-storage-image";
 import {hasUsableIdentityGuess, resolveCaptureHeadlineDisplay, resolveChallengeAnalysisHeadlineDisplay} from "@/lib/capture-headline-display";
 import {type CaptureGradeBreakdown, type CaptureGradeSource} from "@/lib/capture-grade";
@@ -27,8 +26,7 @@ import {captureBattleTier} from "@/lib/capture-battle-tier";
 import {decodeCardStatGains, type CardStatGains} from "@/lib/ark-stat-gains";
 import {resolveCanonicalSlugFromIdentity} from "@/lib/species-life-stage-policy";
 import {formatScenarioFamilyLabel, normalizeScenarioFamily} from "@/lib/matchup-result-copy";
-import {logDevPerfEvent, timeDevAsync, timeDevStep} from "@/lib/dev-request-timing";
-import {devCacheTtlMs, withServerMemoryCache} from "@/lib/server-memory-cache";
+import {logDevPerfEvent} from "@/lib/dev-request-timing";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
 import {readSupabaseRows, retryRead} from "@/lib/supabase-http";
 import {fillPosterIndexedCounts, rememberPosterIndexedCounts} from "@/data/poster-indexed-counts";
@@ -1348,7 +1346,7 @@ function excludedCaptureIds(
     return excluded;
 }
 
-export function buildDiscoverTimeline(
+function buildDiscoverTimeline(
     captures: DiscoverCaptureItem[],
     alignments: DiscoverAlignmentItem[],
     fusions: DiscoverFusionItem[],
@@ -1405,7 +1403,7 @@ function itemIsAfterTimelineCursor(item: DiscoverTimelineItem, cursor: DiscoverT
     return item.id.localeCompare(cursor.id) > 0;
 }
 
-export function buildDiscoverFeatured(captures: DiscoverCaptureItem[]): DiscoverFeaturedItem[] {
+function buildDiscoverFeatured(captures: DiscoverCaptureItem[]): DiscoverFeaturedItem[] {
     const topEndorsed = captures
         .filter((item) => item.endorsementCount > 0)
         .sort((left, right) => {
@@ -1620,41 +1618,6 @@ const compatibilityFeedSelect = [
     "media_assets"
 ].join(",");
 
-async function hydrateDiscoverFeedMediaRows(supabase: DiscoverSupabaseClient, rows: QueryRow[]) {
-    const captureIdsNeedingMedia = rows
-        .filter((row) => mediaAssets(row).length <= 1)
-        .map((row) => readString(row, "capture_id"))
-        .filter((id): id is string => Boolean(id));
-
-    if (!captureIdsNeedingMedia.length) return rows;
-
-    const {data, error} = await supabase
-        .from("capture_images")
-        .select("capture_id,id,storage_bucket,storage_path,mime_type,media_kind,duration_ms,sort_order,created_at,poster_storage_bucket,poster_storage_path")
-        .in("capture_id", Array.from(new Set(captureIdsNeedingMedia)));
-
-    if (error || !data?.length) return rows;
-
-    const mediaByCapture = new Map<string, QueryRow[]>();
-    for (const mediaRow of data as unknown as QueryRow[]) {
-        const captureId = readString(mediaRow, "capture_id");
-        if (!captureId) continue;
-        const list = mediaByCapture.get(captureId) ?? [];
-        list.push(mediaRow);
-        mediaByCapture.set(captureId, list);
-    }
-
-    if (!mediaByCapture.size) return rows;
-
-    return rows.map((row) => {
-        const captureId = readString(row, "capture_id");
-        const hydrated = captureId ? mediaByCapture.get(captureId) : null;
-        if (!hydrated || hydrated.length <= rawMediaAssetRows(row).length) return row;
-        // Order is decided where the assets are built, not here.
-        return {...row, media_assets: hydrated};
-    });
-}
-
 /**
  * The session feed: `discover_feed_ranked_v1` ranks every post, the seen ones down-weighted (see
  * `src/lib/discover-ranked-feed.ts`). RANKED_MISSING when the function is not on the server yet; any
@@ -1673,7 +1636,7 @@ async function fetchRankedDiscoverFeedRows(
         return {data: (data ?? null) as unknown as QueryRow[] | null, error};
     });
     if (result === RANKED_MISSING) return RANKED_MISSING;
-    return await hydrateDiscoverFeedMediaRows(supabase, result);
+    return result;
 }
 
 /**
@@ -1703,11 +1666,7 @@ async function fetchRankedDiscoverFeedPage(
     );
     if (answer !== RANKED_MISSING) {
         const parsed = parseFeedItemsV2(answer);
-        // The card rows are v1's rows, so they get v1's media hydration, then go back to their places.
-        const hydrated = await hydrateDiscoverFeedMediaRows(supabase, captureRowsOfFeedItems(parsed.items) as QueryRow[]);
-        let next = 0;
-        const items = parsed.items.map((item) => (item.kind === "capture" ? {...item, row: hydrated[next++] ?? item.row} : item));
-        return {items, received: parsed.received, fromFeedItems: true};
+        return {...parsed, fromFeedItems: true};
     }
     const rows = await fetchRankedDiscoverFeedRows(supabase, limit, afterItemId, asOf);
     if (rows === RANKED_MISSING) return RANKED_MISSING;
@@ -1755,7 +1714,7 @@ async function fetchUnseenDiscoverFeedRows(
         return null;
     }
 
-    const rows = await hydrateDiscoverFeedMediaRows(supabase, (data ?? []) as unknown as QueryRow[]);
+    const rows = (data ?? []) as unknown as QueryRow[];
     if (process.env.NODE_ENV !== "production") {
         const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
         logDevPerfEvent("discover.feed", "unseen rpc", {
@@ -1781,7 +1740,7 @@ async function fetchDiscoverFeedRows(supabase: DiscoverSupabaseClient, limit: nu
         .limit(requestedLimit);
 
     if (!richResult.error) {
-        const rows = await hydrateDiscoverFeedMediaRows(supabase, (richResult.data ?? []) as unknown as QueryRow[]);
+        const rows = (richResult.data ?? []) as unknown as QueryRow[];
         if (process.env.NODE_ENV !== "production") {
             const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
             logDevPerfEvent("discover.feed", "rich select", {requestedLimit, rowCount: rows.length, totalMs: Math.round(totalMs)});
@@ -1795,7 +1754,7 @@ async function fetchDiscoverFeedRows(supabase: DiscoverSupabaseClient, limit: nu
         .order("feed_activity_at", {ascending: false})
         .limit(requestedLimit);
 
-    const rows = await hydrateDiscoverFeedMediaRows(supabase, (fallbackResult.data ?? []) as unknown as QueryRow[]);
+    const rows = (fallbackResult.data ?? []) as unknown as QueryRow[];
     if (process.env.NODE_ENV !== "production") {
         const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
         logDevPerfEvent("discover.feed", "fallback select", {
@@ -1803,31 +1762,6 @@ async function fetchDiscoverFeedRows(supabase: DiscoverSupabaseClient, limit: nu
             rowCount: rows.length,
             totalMs: Math.round(totalMs),
             error: richResult.error.message
-        });
-    }
-    return rows;
-}
-
-/** The home page only needs card essentials, not the full interactive feed payload. */
-async function fetchRecentPublicCaptureRows(supabase: DiscoverSupabaseClient, limit: number) {
-    const requestedLimit = Math.max(limit, 24);
-    const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const result = await supabase
-        .from("discover_feed_v1")
-        .select(compatibilityFeedSelect)
-        .order("feed_activity_at", {ascending: false})
-        .limit(requestedLimit);
-
-    const rows = result.error
-        ? []
-        : await hydrateDiscoverFeedMediaRows(supabase, (result.data ?? []) as unknown as QueryRow[]);
-    if (process.env.NODE_ENV !== "production") {
-        const totalMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
-        logDevPerfEvent("discover.feed", "home select", {
-            requestedLimit,
-            rowCount: rows.length,
-            totalMs: Math.round(totalMs),
-            ...(result.error ? {error: result.error.message} : {})
         });
     }
     return rows;
@@ -2109,13 +2043,12 @@ export async function getDiscoverRankingSiblings(options: {
         return {items: [], hasMore: false, nextOffset: null};
     }
 
-    const hydrated = await hydrateDiscoverFeedMediaRows(supabase, data as unknown as QueryRow[]);
     const [animalDexNumbers, behaviorPrinciples] = await Promise.all([
         buildAnimalDexNumberIndex(),
         getCatalogBehaviorPrincipleIndex()
     ]);
 
-    const mapped = hydrated
+    const mapped = (data as unknown as QueryRow[])
         .map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples))
         .filter((item) => Boolean(item.captureId));
 
@@ -2162,85 +2095,8 @@ export async function getDiscoverRankingSiblings(options: {
 export type DiscoverSitemapPost = {
     postId: string;
     date: string;
-    animalName: string;
     hasVideoMedia: boolean;
-    contextLabel: string | null;
 };
-
-function recentCaptureFeedLimit(limit: number) {
-    return Math.min(Math.max(limit * 8, 24), 48);
-}
-
-async function loadRecentPublicCaptures(limit: number): Promise<DiscoverCaptureItem[]> {
-    const supabase = createSupabasePublicClient();
-    if (!supabase) return [];
-
-    const feedLimit = recentCaptureFeedLimit(limit);
-    const rows = await timeDevAsync("discover.recent", "fetch-feed", () => fetchRecentPublicCaptureRows(supabase, feedLimit), {feedLimit});
-
-    const speciesProfileIds = Array.from(new Set(
-        rows
-            .map((row) => readString(row, "species_profile_id"))
-            .filter((id): id is string => Boolean(id))
-    ));
-    const identityKeys = Array.from(new Set(
-        rows
-            .map((row) => readString(row, "normalized_identity_key"))
-            .filter((key): key is string => Boolean(key))
-    ));
-
-    // Homepage cards only need enrichment for the candidate capture rows — not the full ~2k catalog.
-    const {animalDexNumbers, behaviorPrinciples} = await timeDevAsync(
-        "discover.recent",
-        "card-catalog-enrichment",
-        () => getCaptureCardCatalogEnrichment({speciesProfileIds, identityKeys}),
-        {profileIds: speciesProfileIds.length, identityKeys: identityKeys.length}
-    );
-
-    return timeDevAsync("discover.recent", "map-rows", () =>
-        rows
-            .map((row) => mapCaptureRow(row, animalDexNumbers, behaviorPrinciples))
-            .filter((item) =>
-                item.imageSrc
-                && !item.isUncertain
-                && item.mediaAssets.length > 0
-                && Boolean(item.coreLesson?.trim())
-                && item.animalDexNumber != null
-                && item.animalDexNumber >= 1
-            )
-            .slice(0, limit),
-        {rowCount: rows.length, limit}
-    );
-}
-
-/**
- * Which image URL a recent-capture card carries.
- *
- * "route" is the default: `/api/capture-images/<id>?bucket=…&path=…`, a
- * redirect to the full-size signed original, resolved per request. The /app
- * discover feed and every other caller get this.
- *
- * "card-thumbnail" is for the home page: the same route one segment deeper
- * (`/api/capture-images/<id>/card`), which redirects to a 640×480 render of the
- * photo instead of the original. It is a URL rewrite and nothing more — the
- * signing happens in that route, per request, so the ISR page render stays
- * fetch-free and cacheable. See capture-card-thumbnail.ts.
- */
-export type RecentPublicCaptureImageVariant = "route" | "card-thumbnail";
-
-export async function getRecentPublicCaptures(
-    limit = 4,
-    options: {imageVariant?: RecentPublicCaptureImageVariant} = {}
-): Promise<DiscoverCaptureItem[]> {
-    const captures = await withServerMemoryCache(
-        `recent-public-captures:${limit}`,
-        devCacheTtlMs(5 * 60 * 1000),
-        () => loadRecentPublicCaptures(limit)
-    );
-    const animals = captures;
-    if ((options.imageVariant ?? "route") !== "card-thumbnail") return animals;
-    return animals.map((capture) => ({...capture, imageSrc: toCaptureCardThumbnailRoute(capture.imageSrc)}));
-}
 
 /** How many days back the sitemap looks for its newest posts: further only when the nearer days hold too few (30 held 539 on 2026-12-24). */
 const SITEMAP_FEED_DAYS = [30, 120, 480];
@@ -2281,14 +2137,10 @@ export async function getDiscoverCapturePostsForSitemap(limit = 500): Promise<Di
         return {
             postId: `capture-${captureId}`,
             date: readString(row, "feed_activity_at") ?? readString(row, "capture_created_at") ?? new Date(0).toISOString(),
-            animalName: "",
-            hasVideoMedia: hasVideoMedia(row),
-            contextLabel: null
+            hasVideoMedia: hasVideoMedia(row)
         };
     });
 }
-
-export type {ParsedDiscoverPostId};
 
 /**
  * Every media row on a capture the signed-in person owns, in detail order.
