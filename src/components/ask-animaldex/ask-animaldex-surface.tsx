@@ -316,6 +316,12 @@ function AskSurface({words}: {words: AskLauncherWords}) {
             void import("@/components/ask-animaldex/ask-drawer").catch(() => undefined);
         }, 2500);
     }, [mounted, quiet, speaksAsAnimal]);
+    // A phone gives no sign before the tap, so its words come once the pill has first shown: after the first screen, and
+    // before a finger can reach it.
+    const pillShown = speaksAsAnimal && placement.shown;
+    useEffect(() => {
+        if (pillShown) return onIdle(() => void loadAskDrawerLabels(locale).catch(() => undefined), 0);
+    }, [pillShown, locale]);
     const setPillRef = useCallback((element: HTMLElement | null) => {
         placement.ref.current = element;
     }, [placement.ref]);

@@ -83,6 +83,9 @@ test("every control that opens the chat says so, for the words to start as a fin
     for (const file of openers) assert.match(readFileSync(join("src", file), "utf8"), /data-ask-open=""/, file);
     const surface = readFileSync("src/components/ask-animaldex/ask-animaldex-surface.tsx", "utf8");
     assert.match(surface, /closest\("\[data-ask-open\]"\)\) warmConversation\(locale\)/);
+    // On a phone nothing comes before the tap: an animal's pill brings them as it first shows, after the first screen.
+    assert.match(surface, /const pillShown = speaksAsAnimal && placement\.shown;/);
+    assert.match(surface, /usePillPlacement\(mounted && !quiet, true\)/);
     // Closed, the site-wide surface asks for nothing.
     assert.match(surface, /const labels = useAskDrawerLabels\(false\);/);
 });
