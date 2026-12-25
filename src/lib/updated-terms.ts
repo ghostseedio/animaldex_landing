@@ -17,7 +17,7 @@ export const UPDATED_TERMS_WORDS = {
     title: "Updated Terms",
     lead: "We've updated the AnimalDex Terms of Use. Please read them and agree to keep using AnimalDex.",
     rules: [
-        "Captures can show people. A person is identified as Human, like any animal, and the card can be public like any other capture.",
+        "Captures can show people. A person is identified as Human, and other people can't see that photo unless you send it to them or give them the card.",
         "Only capture or upload a person if you have their permission or the right to share the photo.",
         "Anyone pictured can ask for a capture to be removed: tap Report on it, or email support@animaldex.app.",
         "No objectionable, abusive, harassing, hateful, sexual, violent, or illegal content. Report it when you see it, and block abusive users."
