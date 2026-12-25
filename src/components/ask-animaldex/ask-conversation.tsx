@@ -96,6 +96,7 @@ import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
 import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
 import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
+import {isAiReminder, withoutLink} from "@/lib/ask-animaldex/ai-line";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
@@ -121,7 +122,7 @@ import {
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
 import {firstMessageOrigin} from "@/lib/talk-front-door";
-import {AiNotice, AiTag, useAiLongSession} from "@/components/ai-gate/ai-notices";
+import {AiNotice, AiNoticePassing, AiTag, useAiLongSession, useMayBeInUsa} from "@/components/ai-gate/ai-notices";
 import {noteFunnelMessage, noteFunnelReply, trackFunnel} from "@/lib/web-funnel-client";
 import {rememberStorePlacement} from "@/lib/store-links";
 import {SPECIES_ASK_FUNNEL_EVENTS, SPECIES_ASK_SIGNED_IN_LIMIT} from "@/lib/species-ask";
@@ -1048,6 +1049,7 @@ function AskConversation({
     // session's clock starts with the first one.
     const aiGate = useAiChatGate();
     const aiSession = useAiLongSession();
+    const mayBeInUsa = useMayBeInUsa();
     const touchAiSession = aiSession.touch;
     // Opened from another of their animals' referral: the first message they
     // send here says so (`origin: "referral"`, talk front door SPEC 6.3), once.
@@ -3849,8 +3851,8 @@ function AskConversation({
                                         }}
                                     />
                                 ) : null}
-                                {/* Past three hours of talking: again, and for a teen with a break suggested. */}
-                                {aiSession.due ? (
+                                {/* Past three hours of talking: in the USA, and for a teen everywhere, with a break suggested. */}
+                                {aiSession.due && (mayBeInUsa || aiGate.band === "teen") ? (
                                     <AiNotice text={aiGate.band === "teen" ? labels.aiNoticeBreak : labels.aiNoticeLong} className="pt-4" />
                                 ) : null}
                             </div>
@@ -5098,9 +5100,15 @@ type AskRowActions = {
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
 
-/** Our own line above the answer it came with: the replies are AI-generated (`ai-line.ts`). Not part of the answer, small and grey. */
+/**
+ * Our own line that came with an answer (`ai-line.ts`), never part of the answer. That the replies are AI-generated goes by itself
+ * (`AiNoticePassing`); what a long talk is told stays above the answer, small and grey.
+ */
 function AiLine({message, className}: {message: AskMessage; className?: string}) {
-    return message.aiLine ? <AiNotice text={<AskInline text={message.aiLine} />} className={className} /> : null;
+    if (!message.aiLine) return null;
+    return isAiReminder(message.aiLine)
+        ? <AiNotice text={<AskInline text={message.aiLine} />} className={className} />
+        : <AiNoticePassing text={withoutLink(message.aiLine)} due />;
 }
 
 const IDLE_PHASE: AskSpeechPhase = {kind: "idle"};

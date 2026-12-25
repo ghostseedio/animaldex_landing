@@ -2,7 +2,6 @@ import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import SpeciesAskAnimalDex from "@/app/[locale]/(composited)/animals/[slug]/species-ask-animaldex";
 import TalkLandingSwitch from "@/app/[locale]/talk/[slug]/talk-landing-switch";
-import {AiNotice} from "@/components/ai-gate/ai-notices";
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import StoreLink from "@/components/store/store-link";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
@@ -197,8 +196,10 @@ export default async function TalkLanding({page, locale}: {page: TalkLandingPage
                 </section>
 
                 <footer className="flex flex-col gap-2">
-                    <AiNotice text={askT("aiNotice")} linkLabel={askT("aiSafetyLink")} />
-                    <p className="text-center text-[11px] leading-4 text-ink-400">{askT("disclaimer")}</p>
+                    <p className="text-center text-[11px] leading-4 text-ink-400">
+                        {askT("disclaimer")}{" "}
+                        <Link href="/legal/ai-and-safety" className="underline underline-offset-2 hover:text-white">{askT("aiSafetyLink")}</Link>
+                    </p>
                 </footer>
             </article>
         </TalkLandingSwitch>

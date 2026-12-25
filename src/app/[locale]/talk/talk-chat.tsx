@@ -27,7 +27,7 @@ import AskConversation, {type AskConversationPage, type AskDrawerLabels} from "@
 import {AskSubjectBridge} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {AskAnimalFace, AskAnimalHero, AskTypingBubble} from "@/components/ask-animaldex/ask-messenger";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
-import {AiNotice, AiTag} from "@/components/ai-gate/ai-notices";
+import {AiNoticePassing, AiTag} from "@/components/ai-gate/ai-notices";
 import {useCompanionCards} from "@/components/companions/use-companions";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
@@ -187,7 +187,7 @@ function TalkChatShell({name, power, slug, onMenu, words, labels, showsCapabilit
                             />
                         ) : null}
                         <div aria-hidden="true" className="min-h-7 flex-1" />
-                        <AiNotice text={labels.aiNotice} linkLabel={labels.aiSafetyLink} className="pb-3" />
+                        <AiNoticePassing text={labels.aiNotice} />
                         <AskTypingBubble avatarUrl={face} label={labels.typing} />
                     </div>
                 </div>

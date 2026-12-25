@@ -34,7 +34,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useAskGroupDirector} from "@/components/ask-animaldex/use-group-director";
 import {usePrefersReducedMotion} from "@/components/ask-animaldex/use-reply-pacer";
-import {AiNotice} from "@/components/ai-gate/ai-notices";
+import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
 import {aiNoticeFor, splitAiLine} from "@/lib/ask-animaldex/ai-line";
 import {parseAskGroupFrame} from "@/lib/ask-animaldex/group-thread";
 import type {CompanionWords} from "@/lib/companion-bond";
@@ -455,7 +455,7 @@ export default function DebateThread({
                     <DebateQuietSection debate={debate} words={words} locale={locale} />
                 </AskSpecialBubble>
             ) : null}
-            {shown.length > 0 || talking ? <AiNotice text={aiNoticeFor(locale)} className={opening ? "pt-3.5" : "pb-2"} /> : null}
+            {shown.length > 0 || talking ? <AiNoticePassing text={aiNoticeFor(locale)} /> : null}
             {shown.map((turn, index) => (
                 <div key={`${turn.seat}-${turn.phase}-${index}`} className={index === 0 && !opening ? "" : "pt-3.5"}>
                     <DebateTurnMessage
