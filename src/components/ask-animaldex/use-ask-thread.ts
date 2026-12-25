@@ -671,11 +671,11 @@ export function useAskThread(params: {
                 around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                 arkCard: callbacks.current.ownerChat,
+                // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
+                talk: callbacks.current.ownerChat && !subject.ark,
                 nextChip: callbacks.current.nextChip,
                 // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
-                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark,
-                // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
-                talk: callbacks.current.ownerChat && !subject.ark
+                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark
             }),
             // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
             ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(Boolean(options.onCallEvent)) : {}),
@@ -859,7 +859,7 @@ export function useAskThread(params: {
                     emergency = whole.turn_kind === "crisis";
                     const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
                     answer = whole.answer;
-                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond, whole.lesson_done), undefined, takeFollowUp(whole.follow_up), undefined, null,
+                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                         decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
                     if (typeof whole.remaining === "number") {
                         const paying = isPaying();

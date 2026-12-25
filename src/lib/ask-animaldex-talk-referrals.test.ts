@@ -87,7 +87,8 @@ test("the owner's own chat says that it draws the new Talk, typed and on a call;
 
 test("a told story moves the dots: the reply keeps that a part was done, and the status and the ideas are read again", () => {
     const thread = readFileSync("src/components/ask-animaldex/use-ask-thread.ts", "utf8");
-    assert.equal(thread.match(/\.lesson_done\)/g)?.length, 3, "streamed, in one piece, and a hello");
+    // (Never in an answer in one piece: that prompt has no hidden lines, so nothing is counted there.)
+    assert.equal(thread.match(/event\.lesson_done\)/g)?.length, 2, "an answer as it streams, and a hello");
     const conversation = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
     assert.match(conversation, /partDone: Boolean\(last\.companionEvent\?\.stepDone \|\| last\.companionEvent\?\.lessonTold\)/);
     // The new list is drawn in place of the one animal of before.
