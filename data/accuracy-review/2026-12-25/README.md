@@ -1,0 +1,15 @@
+# Corrections of the accuracy review, 25 December 2026
+
+The data the review writes into the database, and the statements that write it.
+
+| File | What it corrects | One row |
+| --- | --- | --- |
+| `texts.json` | 2,672 stored texts of 1,027 animals | dex number, where the text stands, md5 of the reviewed text, the changed stretches (start, length, new words) |
+| `routines.json` | 296 daily routines | dex number, md5 of the reviewed line, new line, effort levels |
+| `examples.json` | the examples from other fields for 176 animals with two modes | dex number, for each mode the 18 examples |
+| `scores.json` | the scores of 263 newer animals, set next to their relatives | dex number, reviewed scores, new scores, reasons, changed scores |
+
+`apply-*.sql` fetches its file from this repository (`net.http_get`), takes it only with the right md5, compares every
+stored value with the one that was reviewed, saves the old value in `species_fix_backup_20261225` and then writes. Fill in
+`%ID%` (the id `net.http_get` returned), `%SKIP%` (`'{}'::text[]`, or rows to leave out) and `%REHEARSE%` (`true` changes
+nothing and reports what would happen).
