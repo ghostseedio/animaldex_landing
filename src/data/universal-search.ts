@@ -175,12 +175,6 @@ export type UniversalSearchSuggestion = {
     subtitle: string;
 };
 
-export type TrendingSearch = {
-    query: string;
-    searchCount: number;
-    isPopular: boolean;
-};
-
 const SEARCH_FUNCTION = "catalog-universal-search";
 export const SEARCH_QUERY_MAX_LENGTH = 200;
 
@@ -289,48 +283,6 @@ export async function fetchSearchSuggestions(
     });
 }
 
-/**
- * Trending mirrors the app's `get_trending_catalog_searches`. The RPC is absent
- * on some environments, so a miss degrades to no trending rail rather than an error.
- */
-export async function fetchTrendingSearches(limit = 8): Promise<TrendingSearch[]> {
-    const config = getConfig();
-    if (!config) return [];
-
-    try {
-        const response = await fetch(`${config.supabaseUrl}/rest/v1/rpc/get_trending_catalog_searches`, {
-            method: "POST",
-            headers: {
-                ...getSupabaseHeaders(config.serviceKey),
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({p_limit: Math.max(1, Math.min(20, limit)), p_days: 30}),
-            next: {revalidate: 600}
-        });
-
-        if (!response.ok) return [];
-        const rows = (await response.json()) as Array<{query?: string; search_count?: number}>;
-        if (!Array.isArray(rows)) return [];
-
-        const cleaned = rows
-            .map((row) => ({
-                query: String(row.query ?? "").trim(),
-                searchCount: Math.max(0, Number(row.search_count) || 0)
-            }))
-            .filter((row) => row.query.length > 0);
-
-        const maxCount = cleaned.reduce((max, row) => Math.max(max, row.searchCount), 0);
-
-        // Same "popular" threshold the app applies.
-        return cleaned.map((row) => ({
-            ...row,
-            isPopular: maxCount >= 3 && row.searchCount >= Math.max(3, Math.floor(maxCount * 0.65))
-        }));
-    } catch {
-        return [];
-    }
-}
-
 /** An animal many different people have talked to (Speak to [Animal]). */
 export type MostTalkedToAnimal = {
     name: string;
@@ -341,8 +293,8 @@ export type MostTalkedToAnimal = {
 
 /**
  * The animals the most people have talked to (`species_most_talked_to_v1`,
- * AnimalDex 47548e8f), for the Most talked-to section beside Trending, as the
- * apps' search shows it. Only animals enough different people have talked to
+ * AnimalDex 47548e8f), for the Most talked-to section, as the apps' search shows
+ * it. Only animals enough different people have talked to
  * that no one person's chats can be picked out; empty before the migration.
  */
 export async function fetchMostTalkedTo(limit = 6): Promise<MostTalkedToAnimal[]> {
@@ -371,26 +323,5 @@ export async function fetchMostTalkedTo(limit = 6): Promise<MostTalkedToAnimal[]
         });
     } catch {
         return [];
-    }
-}
-
-/** Feeds the trending rail. Best-effort: never blocks or fails a search. */
-export async function recordCatalogSearch(query: string) {
-    const config = getConfig();
-    const normalized = normalizeSearchQuery(query);
-    if (!config || normalized.length < 2) return;
-
-    try {
-        await fetch(`${config.supabaseUrl}/rest/v1/rpc/record_catalog_search`, {
-            method: "POST",
-            headers: {
-                ...getSupabaseHeaders(config.serviceKey),
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({p_query: normalized}),
-            cache: "no-store"
-        });
-    } catch {
-        // Analytics only.
     }
 }

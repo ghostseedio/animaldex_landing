@@ -18,8 +18,9 @@ export type UniversalSearchFieldCopy = {
     recentTitle: string;
     clearAll: string;
     seeMore: string;
-    trendingTitle: string;
-    popularBadge: string;
+    /** Only with `trending`. */
+    trendingTitle?: string;
+    popularBadge?: string;
     /** "Most talked-to" (Speak to [Animal]), and "{count} people" beside each. */
     mostTalkedToTitle: string;
     peopleBadge: string;
@@ -33,7 +34,8 @@ type UniversalSearchFieldProps = {
     locale: string;
     initialQuery?: string;
     catalogEntries: SuggestionCatalogEntry[];
-    trending: Array<{query: string; isPopular: boolean}>;
+    /** The animals page's own fixed list; the search page has none. */
+    trending?: Array<{query: string; isPopular: boolean}>;
     /** The animals the most people have talked to; a click searches for one. */
     mostTalkedTo?: Array<{name: string; people: number}>;
     copy: UniversalSearchFieldCopy;
@@ -92,7 +94,7 @@ export default function UniversalSearchField({
     locale,
     initialQuery = "",
     catalogEntries,
-    trending,
+    trending = [],
     mostTalkedTo = [],
     copy,
     autoFocus = false,
