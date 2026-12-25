@@ -268,7 +268,7 @@ export const instagramWildlifeArchivePosts2: BlogPost[] = [
             {
                 title: "Six tools compared",
                 paragraphs: [
-                    "This is a fair reading of what each tool is designed for. None of the limitations are criticisms; they are the lane the tool chose."
+                    "We make AnimalDex, one of the six, so this is our own reading of what each tool is designed for. None of the limitations are criticisms; they are the lane the tool chose."
                 ],
                 table: {
                     columns: ["Tool", "Best at", "Weak at", "Sensitive locations"],
@@ -326,7 +326,7 @@ export const instagramWildlifeArchivePosts2: BlogPost[] = [
             }
         ],
         faq: [
-            {question: "What is the best app for tracking herping finds?", answer: "There is no single best app, because the job has several parts. iNaturalist is best for community identification and research-grade records, HerpMapper for sharing herp records privately with researchers, a notebook for conditions at the moment of the find, and AnimalDex for a species collection built from live captures and reviewed Instagram imports. Most herpers use two or three."},
+            {question: "What is the best app for tracking herping finds?", answer: "There is no single best app, because the job has several parts. iNaturalist is best for community identification and research-grade records, HerpMapper for sharing herp records privately with researchers, a notebook for conditions at the moment of the find, and AnimalDex, which we make, for a species collection built from live captures and reviewed Instagram imports. Most herpers use two or three."},
             {question: "Is iNaturalist safe for rare snakes and salamanders?", answer: "Mostly, if you use its tools. iNaturalist automatically obscures coordinates for taxa flagged as threatened or heavily collected, and you can obscure or make private the location of any observation yourself. For very sensitive sites, HerpMapper keeps records off public display entirely."},
             {question: "How do I keep a herping journal in a spreadsheet?", answer: "One row per encounter and one column per field: date, time, locality, species or group, alive or DOR, behaviour, microhabitat, air temperature, weather, photo reference and notes. Keep identity and place in separate columns from the trip name so you can sort by animal. Transcribe from a field notebook within a day."},
             {question: "Does AnimalDex replace iNaturalist?", answer: "No. AnimalDex is a collection tool: live captures in the app, a species Dex, setting and confirmed locations, plus Instagram import after review. iNaturalist is a community-science platform with expert identification and research-grade data. They do different jobs and work well together."},
@@ -835,7 +835,7 @@ export const instagramWildlifeArchivePosts2: BlogPost[] = [
             {question: "Do zoo animals count on a life list?", answer: "Not under birding rules, which exclude captive and restrained animals, and not on a herper's field list. A general wildlife collection can keep them as long as each entry records its setting. AnimalDex stores wild, zoo, farm or domestic on every capture so the two kinds of record never merge."},
             {question: "Does a bird I only heard count?", answer: "Under ABA rules, yes: a bird identified by sound alone is countable. Many birders still keep a note of which entries were heard-only. In AnimalDex a heard-only bird is an encounter you can note, but a capture needs a photograph taken in the app."},
             {question: "How do I start tracking animals I saw years ago?", answer: "List what you remember first, then check where the photos live. Eligible wildlife posts on a compatible Instagram professional account can be reviewed into AnimalDex: confirm species or group, the historical place and the setting, and the original media becomes a capture. New sightings are live captures from then on."},
-            {question: "Is there an app to track animals I have seen?", answer: "Yes. eBird tracks birds, iNaturalist tracks any organism as community-science observations, and AnimalDex keeps a species collection built from live in-app captures and reviewed Instagram imports, with setting and confirmed location on each entry. Many people use one platform for records and one for the collection."}
+            {question: "Is there an app to track animals I have seen?", answer: "Yes. eBird tracks birds, iNaturalist tracks any organism as community-science observations, and AnimalDex, which we make, keeps a species collection built from live in-app captures and reviewed Instagram imports, with setting and confirmed location on each entry. Many people use one platform for records and one for the collection."}
         ],
         sources: [
             {label: "American Birding Association: Recording Rules and Interpretations", href: "https://www.aba.org/aba-recording-rules-and-interpretations/"},

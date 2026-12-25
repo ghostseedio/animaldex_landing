@@ -89,7 +89,8 @@ export async function startWildProfileSession(supabase: SupabaseClient, userId: 
 }
 
 export async function fetchNextWildProfileQuestion(sessionId: string): Promise<WildProfileNextResponse> {
-    const invoked = await invokeAuthenticatedSupabaseFunctionResponse("identity-interview-next", {session_id: sessionId});
+    // `surface`: an emergency reply given here is counted as the website's (the safety page's yearly number).
+    const invoked = await invokeAuthenticatedSupabaseFunctionResponse("identity-interview-next", {session_id: sessionId, surface: "web"});
     if (!invoked.ok) {
         throw new WildProfileInterviewError(
             functionErrorMessage(invoked.payload, "We couldn't prepare your next Wild Profile question. Please try again."),

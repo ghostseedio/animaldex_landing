@@ -12,7 +12,7 @@
 import {useEffect, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {ArkFocusSections, useArkChatListening, useFocusLife, type ArkFocusSubject} from "@/components/ark/ark-focus-sections";
 import {useArkActivityNow} from "@/components/ark/ark-right-now";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
@@ -26,7 +26,7 @@ const HEIGHT: Record<Exclude<ArkFocusDetent, "hidden">, string> = {peek: "", hal
 function Avatar({subject, size}: {subject: ArkFocusSubject; size: number}) {
     return (
         <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#f6f1e7]" style={{width: size, height: size}}>
-            <ArkSpeciesIcon src={arkIconUrl(subject.modelSlug ?? arkAroundArtSlug(subject.kind))} size={size} className="h-[82%] w-[82%] object-contain" />
+            <ArkSpeciesIcon src={arkNamedIconUrl(subject.modelSlug ?? arkAroundArtSlug(subject.kind))} size={size} className="h-[82%] w-[82%] object-contain" />
         </span>
     );
 }

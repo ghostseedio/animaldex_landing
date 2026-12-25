@@ -458,6 +458,7 @@ export default async function AnswerPage({slug, locale, cmsSource = false}: Answ
                     ) : null}
 
                     <SectionShell id="difference" eyebrow="Positioning" title={t("differentTitle")}>
+                        <p className="mb-5 text-base leading-7 text-ink-200">{t("ourView")}</p>
                         <div className="overflow-hidden rounded-lg border border-line-300">
                             <div className="grid bg-surface-900/80 md:grid-cols-2">
                                 <div className="border-b border-line-300 p-5 md:border-b-0 md:border-r">

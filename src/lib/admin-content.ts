@@ -268,7 +268,7 @@ function answerPageToManagedPage(entry: (typeof answerPages)[number]): BlogPost 
   <div class="divide-y divide-line-300">
     <div class="grid gap-2 px-6 py-6 md:grid-cols-[2.2rem_18rem_1fr] md:items-center md:px-10">
       <span class="font-display text-2xl font-bold text-ink-500">01</span>
-      <div><p class="text-xs font-black uppercase tracking-[0.14em] text-primary-200">Best overall for collecting + learning</p><h3 class="mt-1 text-2xl font-bold text-white">AnimalDex</h3></div>
+      <div><p class="text-xs font-black uppercase tracking-[0.14em] text-primary-200">Best for collecting + learning</p><h3 class="mt-1 text-2xl font-bold text-white">AnimalDex</h3></div>
       <p class="text-base leading-7 text-ink-200">Turns sightings into a collection and learning system.</p>
     </div>
     <div class="grid gap-2 px-6 py-6 md:grid-cols-[2.2rem_18rem_1fr] md:items-center md:px-10">

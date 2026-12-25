@@ -30,8 +30,11 @@ test("Ask AnimalDex is one assistant mounted once, not a copy per surface", () =
     // One provider and one launcher, in the layout every locale route shares.
     assert.match(rootLayout, /AskAnimalDexProvider/);
     assert.match(rootLayout, /AskAnimalDexSurface/);
-    // Its words are read once, in the reader's language, for the drawer and the Talk page alike.
-    assert.match(rootLayout, /getAskDrawerLabels\(locale\)/);
+    // Its words are read in one place, in the reader's language, for the drawer and the Talk page alike; a page
+    // carries only the pill's.
+    assert.match(rootLayout, /getAskLauncherWords\(locale\)/);
+    assert.doesNotMatch(rootLayout, /getAskDrawerLabels/);
+    assert.match(readRepo("src/app/api/ask/words/route.ts"), /getAskDrawerLabels\(locale\)/);
     assert.match(readRepo("src/loaders/ask-labels.ts"), /getScopedTranslator\(locale, "askAnimalDex"\)/);
 
     // The panel is loaded on demand. This sits on every SEO page, so shipping

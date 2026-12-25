@@ -175,6 +175,7 @@ describe("the emergency reply", () => {
         assert.doesNotMatch(answer(links, {call: true}), /\]\(/);
         // Nobody knows where they are: the American line comes too, and says so.
         assert.match(answer(links, {requestCountry: "XX"}), /\(USA\): call \[988\]/);
+        assert.match(answer(links, {requestCountry: "XX", call: true}), /\(USA\): call or text 988/);
         assert.doesNotMatch(answer(links, {requestCountry: "GB"}), /988/);
     });
 

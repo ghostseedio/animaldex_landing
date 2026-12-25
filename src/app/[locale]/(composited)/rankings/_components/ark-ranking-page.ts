@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {getRankingHeadline, getRankingPage} from "@/data/rankings";
 import {arkRankingImage, ARK_RANKING_PUBLISHED, ARK_RANKING_RELATED, ARK_RANKING_SLUGS, arkRankingPath, type ArkRankingSlug} from "@/data/ark-ranking-pages";
-import {getSpeciesArtworkSlugs} from "@/data/species-artwork-index";
+import {getOwnSpeciesArtworkResolver} from "@/data/species-artwork-index";
 import {getSpeciesArtworkUrl} from "@/data/species-artwork";
 import {localeConfig} from "@/i18n";
 import {arkDirection} from "@/lib/ark-languages";
@@ -63,14 +63,13 @@ export function arkRankingMetadata({locale, lang, slug, title, description, keyw
 
 /**
  * A species' icon as the Ark draws it: its own art in the `animals` bucket (the bucket's listing, cached), the generic
- * figure for a species with no art or no model (`placeholder--…`). With the listing unavailable every icon is asked for.
+ * figure for a species with no art or no model (`placeholder--…`). With the listing unavailable the committed list answers.
  */
 export async function arkIconResolver(): Promise<(slug: string) => string> {
-    const artwork = await getSpeciesArtworkSlugs().catch(() => null);
+    const drawingOf = await getOwnSpeciesArtworkResolver();
     return (slug) => {
         if (isArkPlaceholderSlug(slug)) return ARK_PLACEHOLDER_ICON;
-        if (!artwork) return getSpeciesArtworkUrl(slug);
-        const file = artwork.get(slug);
+        const file = drawingOf(slug);
         return file ? getSpeciesArtworkUrl(slug, file) : ARK_PLACEHOLDER_ICON;
     };
 }

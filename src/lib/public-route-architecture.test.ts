@@ -144,7 +144,11 @@ test("known disaster paths stay bounded and cacheable", () => {
     assert.match(animals, /export const revalidate = false/);
     assert.match(animals, /export const dynamicParams = false/);
     assert.doesNotMatch(animalsIndex, /getAppCaptures/);
-    assert.doesNotMatch(animalsIndex, /getUnifiedSpeciesEntries/);
+    // Its list is the catalog's own first page, through the one kept answer (data/species-directory-list.ts): the
+    // page reads nothing of the catalog itself, and nothing on a visitor's request.
+    assert.doesNotMatch(animalsIndex, /getUnifiedSpeciesEntries|readSpeciesDirectoryList/);
+    assert.match(animalsIndex, /getFirstSpeciesDirectoryList\(\)/);
+    assert.match(readFileSync(join(root, "data/species-directory-list.ts"), "utf8"), /return cachedPublicRead\(\s*FIRST_LIST_KEY,/);
     assert.doesNotMatch(animalsIndex, /fetchTrendingSearches|buildSpeciesDirectoryImageState|createSignedStorageUrl|cache:\s*["']no-store["']/);
     assert.doesNotMatch(animalsIndex, /searchParams/);
     assert.match(animalsIndex, /export const revalidate = 86400/);

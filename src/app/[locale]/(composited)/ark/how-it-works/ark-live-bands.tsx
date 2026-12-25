@@ -8,7 +8,7 @@ import SectionHead from "@/app/[locale]/(composited)/(home)/_components/home-sec
 import {readArkFoodChainAboard, readArkFoodChainFeatured} from "@/data/ark-food-chain";
 import {readHomeRhythmPick} from "@/data/ark-home-rhythm";
 import {homeFoodChainCandidates, homeFoodChains} from "@/lib/home-food-chains";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {getOwnSpeciesArtworkResolver} from "@/data/species-artwork-index";
 import {tideAt, weatherAt} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
 import {getLocalePath} from "@/lib/site";
@@ -63,12 +63,11 @@ export default async function ArkLiveBands({locale}: {locale: string}) {
     const t = await getScopedTranslator(locale, "landing");
     const dayFrames = DAY_FRAMES.map((frame) => dayFrame(frame, t, locale));
     // Who eats whom, as a picture: three short chains of icons from the stored food links between the animals aboard.
-    // (Only animals whose icon art exists: a generic figure in a picture of three reads as broken. One HEAD each, a day.)
+    // (Only animals whose icon art exists, by the drawings' own listing: a generic figure in a picture of three reads as broken.)
     const foodRead = await readArkFoodChainAboard(3600).catch(() => null);
     const foodEntries = foodRead ? await readArkFoodChainFeatured(foodRead, 12).catch(() => []) : [];
-    const drawn = new Set((await Promise.all(homeFoodChainCandidates(foodEntries).map((slug) =>
-        fetch(arkIconUrl(slug), {method: "HEAD", next: {revalidate: 86_400}}).then((response) => (response.ok ? slug : null)).catch(() => null)
-    ))).filter((slug): slug is string => slug !== null));
+    const drawingOf = await getOwnSpeciesArtworkResolver();
+    const drawn = new Set(homeFoodChainCandidates(foodEntries).filter((slug) => drawingOf(slug) === `${slug}.webp`));
     const foodChains = homeFoodChains(foodEntries, 3, (species) => drawn.has(species.slug));
     // The rhythm section's animal: a named founder's animal aboard, by the day; none, no section.
     const rhythmPick = await readHomeRhythmPick().catch(() => null);

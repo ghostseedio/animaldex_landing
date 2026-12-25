@@ -23,7 +23,7 @@ import {useEffect, useRef, useState, type CSSProperties} from "react";
 import ClipCaptions from "@/components/ark-moments/clip-captions-lazy";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
-import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 import {arkMomentAgo, arkMomentCaption, arkMomentHref, arkMomentPowerLine, type ArkMoment, type ArkMomentCaption, type ArkMomentWords} from "@/lib/ark-moments";
 
@@ -165,8 +165,8 @@ export default function ArkMomentPost({
     const [watched, setWatched] = useState(false);
     /** The top row's place for the captions' "CC" button. */
     const [captionSlot, setCaptionSlot] = useState<HTMLElement | null>(null);
-    /** The icon: the exact `animals/<slug>.webp` first (as chat avatars), then the artwork resolver's relatives, then the Ark mark. */
-    const [iconStage, setIconStage] = useState<"exact" | "resolved" | "none">("exact");
+    /** The icon (the species' own drawing, or the generic figure) could not be shown at all: the Ark mark. */
+    const [iconFailed, setIconFailed] = useState(false);
     const caption = arkMomentCaption(moment, words, locale);
     const ago = arkMomentAgo(moment.happenedAt, locale);
     const extinct = moment.kind === "extinction";
@@ -236,16 +236,14 @@ export default function ArkMomentPost({
                 />
             ) : (
                 <div className="absolute inset-0 flex items-center justify-center pb-[12%]" style={zoneTint(moment)}>
-                    {slug && iconStage !== "none" ? (
+                    {slug && !iconFailed ? (
                         // The species' hand-made icon, not a photo.
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                            src={iconStage === "exact" ? getSpeciesArtworkUrl(slug) : `/api/species-artwork/${encodeURIComponent(slug)}?size=640`}
+                            src={arkNamedIconUrl(slug)}
                             alt={moment.speciesName ?? ""}
                             className={`aspect-square w-[45%] max-w-[18rem] object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] ${extinct ? "opacity-70" : ""}`}
-                            onError={() => setIconStage((stage) => (stage === "exact" ? "resolved" : "none"))}
-                            // The resolver answers its "no image" placeholder when nothing matches: the Ark mark instead.
-                            onLoad={(event) => { if (event.currentTarget.currentSrc.includes("species-no-image")) setIconStage("none"); }}
+                            onError={() => setIconFailed(true)}
                             data-testid="ark-moment-icon"
                         />
                     ) : (

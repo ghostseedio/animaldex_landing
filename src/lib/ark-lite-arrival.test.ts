@@ -1,9 +1,10 @@
 import {readFileSync} from "node:fs";
-import {LITE_STAGE_CALM, LITE_STAGE_WAIT, liteStageHeight} from "@/ark-scene/lite/arrival-stage";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {LITE_STAGE_CALM, LITE_STAGE_WAIT, liteStageHeight, underWater} from "@/ark-scene/lite/arrival-stage";
 import {ARRIVAL_LIE_SECONDS, arrivalLiePhase} from "@/ark-scene/arrival-wait";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {LITE_ARRIVAL_MOST, liteArrival, stageRows, type LiteArrivalIn, type StageClips} from "@/ark-scene/lite/arrival-plan";
+import {LITE_ARRIVAL_MOST, liteArrival, liteStanding, stageRows, type LiteArrivalIn, type StageClips} from "@/ark-scene/lite/arrival-plan";
 
 /** Lane ARRIVAL-SCENE, Ark Lite: how one animal comes in on the small stage. */
 
@@ -83,6 +84,34 @@ test("in the water: at its cruise, slowing to hold its place; a rig is not neede
     assert.equal(plan.way, "water");
     assert.ok(plan.stopAt > 1.8 && plan.stopAt < LITE_ARRIVAL_MOST + 1.1);
     assert.ok(Math.abs(plan.pose(plan.stopAt + 3).up) < 0.03);
+});
+
+test("a duck, a goose or a swan stands on the ground, never under the water it floats on", () => {
+    for (const slug of ["mallard", "muscovy-duck", "greylag-goose", "mute-swan", "canada-goose", "egyptian-goose", "domestic-goose", "mandarin-duck", "eurasian-coot"]) {
+        assert.equal(underWater(behaviourProfile(slug)), false, slug);
+    }
+    for (const slug of ["goldfish", "guppy", "green-sea-turtle", "common-octopus", "humboldt-penguin"]) assert.equal(underWater(behaviourProfile(slug)), true, slug);
+});
+
+test("a snail or a slug has no rig and needs none: already there, gliding the last stretch at its own pace, then still", () => {
+    for (const slug of ["grovesnail", "giant-african-land-snail", "leopard-slug"]) {
+        const {creep} = behaviourProfile(slug);
+        assert.ok(creep, slug);
+        const snail = {...base, clips: null, creep, metres: 0.05};
+        const plan = liteArrival(snail)!;
+        assert.equal(plan.way, "ground");
+        assert.ok(plan.pose(0).left > 0 && plan.pose(0).left < 0.2, "in the picture from the start");
+        let last = plan.pose(0);
+        for (let t = step; t < plan.stopAt + 1; t += step) {
+            const at = plan.pose(t);
+            assert.ok(at.left <= last.left && last.left - at.left <= (creep / 0.05) * step + 1e-9 && at.up === 0 && !at.plays.length);
+            last = at;
+        }
+        assert.equal(last.left, 0);
+        assert.deepEqual(liteStanding(snail).pose(3).plays, []);
+    }
+    const stage = readFileSync("src/ark-scene/lite/arrival-stage.ts", "utf8");
+    assert.match(stage, /let moves = water \|\| creeps;/, "no rig is waited for");
 });
 
 test("no movement of its own to show: no stage", () => {

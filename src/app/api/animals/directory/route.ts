@@ -1,11 +1,9 @@
 import {NextResponse} from "next/server";
-import {getUnifiedSpeciesEntries} from "@/data/database-species-pages";
-import {buildSpeciesDirectoryImageState} from "@/data/species-images";
+import {readSpeciesDirectoryList} from "@/data/species-directory-list";
 import {isNativeRangeRegionKey} from "@/data/native-range";
 import {getLocationPage} from "@/data/locations";
 import {
     getDefaultSpeciesDirectorySortOrder,
-    getSpeciesDirectoryPage,
     isSpeciesDirectoryPageSize,
     SPECIES_DIRECTORY_PAGE_SIZE,
     isSpeciesDirectorySort,
@@ -15,16 +13,12 @@ import {
 } from "@/data/species";
 import {getAppCaptures} from "@/data/authenticated-app";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
-import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
 import {buildCollectionDiscoveryIndex, isCatalogEntryDiscovered, latestCaptureForCatalogEntry} from "@/lib/collection-discovery";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep, serverTimingHeader} from "@/lib/dev-request-timing";
 
 export const runtime = "nodejs";
 export const revalidate = 86400;
-
-/** Thumbnail size the species grid requests for its tiles. */
-const DIRECTORY_ARTWORK_THUMBNAIL_SIZE = 240;
 
 function getSingleParam(value: string | null) {
     return value?.trim() || "";
@@ -60,30 +54,21 @@ export async function GET(request: Request) {
         : SPECIES_DIRECTORY_PAGE_SIZE;
 
     const timer = createDevRequestTimer("animals.directory", {sort, page, tier, letter, status});
-    const catalogEntries = await timeDevStep(timer, "catalog", () => getUnifiedSpeciesEntries());
-    const directoryPage = await timeDevStep(timer, "filter-sort-page", () => getSpeciesDirectoryPage({
-        query,
-        letter,
-        region,
-        location,
-        status,
-        sort,
-        order,
-        tier,
-        page: Number.isFinite(page) ? page : 1,
-        pageSize: perPage,
-        entries: catalogEntries
-    }));
-    const [captures, directoryImageState, artworkUrls] = await Promise.all([
-        timeDevStep(timer, "captures", () => (signedIn ? getAppCaptures() : Promise.resolve([]))),
-        timeDevStep(timer, "image-state", () => buildSpeciesDirectoryImageState(directoryPage.entries)),
-        // Final storage URL per tile (same size the grid renders), so the client
-        // can skip the /api/species-artwork 307 hop. Best effort: a tile without
-        // one keeps using the route.
-        timeDevStep(timer, "artwork", () => getSpeciesArtworkDirectUrls(
-            directoryPage.entries.map((entry) => entry.slug),
-            DIRECTORY_ARTWORK_THUMBNAIL_SIZE
-        ).catch(() => new Map<string, string>()))
+    const [{directoryPage, imageState: directoryImageState, artworkUrls}, captures] = await Promise.all([
+        // The /animals page builds its first list with this same function.
+        readSpeciesDirectoryList({
+            query,
+            letter,
+            region,
+            location,
+            status,
+            sort,
+            order,
+            tier,
+            page: Number.isFinite(page) ? page : 1,
+            pageSize: perPage
+        }, (name, run) => timeDevStep(timer, name, run)),
+        timeDevStep(timer, "captures", () => (signedIn ? getAppCaptures() : Promise.resolve([])))
     ]);
     const entries = directoryPage.entries.map((entry) => {
         const artworkUrl = artworkUrls.get(entry.slug);

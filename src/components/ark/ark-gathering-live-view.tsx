@@ -9,7 +9,7 @@
 
 import {useEffect, useMemo, useRef, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {arkTalkNow} from "@/components/ark/ark-talk-store";
 import {liveVoiceLeave, liveVoiceTick, readLiveTimeline, TIMELINE_MS} from "@/components/ark/ark-live-gatherings";
 import {arkDialogueArtSlug} from "@/lib/ark-dialogue";
@@ -21,7 +21,7 @@ function Face({one}: {one: ArkLiveMember | undefined}) {
     const slug = one?.modelSlug ?? arkDialogueArtSlug(one?.species ?? "");
     return (
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6f1e7]">
-            <ArkSpeciesIcon src={arkIconUrl(slug)} size={40} className="h-[82%] w-[82%] object-contain" />
+            <ArkSpeciesIcon src={arkNamedIconUrl(slug)} size={40} className="h-[82%] w-[82%] object-contain" />
         </span>
     );
 }

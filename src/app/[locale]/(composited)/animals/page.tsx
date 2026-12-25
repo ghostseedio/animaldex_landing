@@ -19,13 +19,8 @@ import {fetchMostTalkedTo} from "@/data/universal-search";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
-
-/** Thumbnail size the species grid renders; mirrors the directory API. */
-const DIRECTORY_ARTWORK_THUMBNAIL_SIZE = 240;
+import {DIRECTORY_ARTWORK_THUMBNAIL_SIZE, getFirstSpeciesDirectoryList, toFirstSpeciesDirectoryList} from "@/data/species-directory-list";
 import {withOgCard} from "@/lib/og/og-image";
-
-/** Kept in sync with buildDirectoryRequestUrl in ./species-directory. */
-const DIRECTORY_API_PATH = "/api/animals/directory";
 
 function toSearchSuggestion(entry: SpeciesEntry): AnimalsSearchSuggestion {
     const identityKind = entry.databaseSource?.identityKind ?? null;
@@ -54,16 +49,8 @@ type CatalogQuickLink = {
     icon: "bird" | "paw" | "bolt" | "gem" | "snail" | "mountain" | "alert" | "lizard";
 };
 
-const hubTrendingSearches = [
-    {query: "tiger", isPopular: true},
-    {query: "lion", isPopular: true},
-    {query: "wolf", isPopular: true},
-    {query: "owl", isPopular: true},
-    {query: "bird", isPopular: false},
-    {query: "shark", isPopular: false},
-    {query: "reptile", isPopular: false},
-    {query: "endangered", isPopular: false}
-];
+/** Written by hand: a few searches to try, not what people search most. */
+const hubSearchesToTry = ["tiger", "lion", "wolf", "owl", "bird", "shark", "reptile", "endangered"];
 
 const catalogQuickLinks: CatalogQuickLink[] = [
     {label: "Birds", href: "/animals?q=bird", kind: "query", icon: "bird"},
@@ -272,36 +259,26 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
     const order = getDefaultSpeciesDirectorySortOrder(sort);
     const tier = "all" as const;
     const ts = await getScopedTranslator(locale, "animalSearch");
-    // Beside the hub's trending searches, as in the apps' search (AnimalDex 47548e8f).
-    const mostTalkedTo = await fetchMostTalkedTo(6).catch(() => []);
-    const directoryPage = getSpeciesDirectoryPage({
-        query,
-        letter,
-        region,
-        location,
-        status,
-        sort,
-        order,
-        tier,
-        page: 1,
-        entries: speciesEntries
-    });
-    // The database catalog and per-user capture state are deliberately kept off this
-    // page so it stays statically generated; SpeciesDirectory fetches them on mount.
-    const capturedSpecies = Object.fromEntries(directoryPage.entries.map((entry) => [entry.slug, false]));
-    // Final storage URLs for the first grid and the featured tiles, so the browser
-    // skips one /api/species-artwork redirect per image (this page is static, so
-    // the build resolves against the committed artwork snapshot). Anything the
-    // snapshot cannot resolve keeps the route.
+    const [mostTalkedTo, storedList] = await Promise.all([
+        // Beside the hub's trending searches, as in the apps' search (AnimalDex 47548e8f).
+        fetchMostTalkedTo(6).catch(() => []),
+        // Read when the page is stored, never per visitor.
+        getFirstSpeciesDirectoryList()
+    ]);
+    // Final storage URLs for the featured tiles (and the local list, if it has to stand in), so the browser skips one
+    // /api/species-artwork redirect per image. Anything the index cannot resolve keeps the route.
+    const localPage = storedList ? null : getSpeciesDirectoryPage({sort, page: 1, entries: speciesEntries});
     const artworkUrls = await getSpeciesArtworkDirectUrls(
-        [...directoryPage.entries.map((entry) => entry.slug), ...featuredAnimals.map((animal) => animal.slug)],
+        [...(localPage?.entries ?? []).map((entry) => entry.slug), ...featuredAnimals.map((animal) => animal.slug)],
         DIRECTORY_ARTWORK_THUMBNAIL_SIZE
     ).catch(() => new Map<string, string>());
-    const speciesImages = Object.fromEntries(directoryPage.entries.map((entry) => [
-        entry.slug,
-        artworkUrls.get(entry.slug) ?? getSpeciesImageRoute(entry.slug)
-    ]));
-    const publicCaptureSpecies = Object.fromEntries(directoryPage.entries.map((entry) => [entry.slug, false]));
+    const list = storedList ?? toFirstSpeciesDirectoryList({
+        directoryPage: localPage!,
+        imageState: new Map(),
+        artworkUrls
+    });
+    // What a visitor has caught is not in the stored page: every lock starts closed.
+    const capturedSpecies = Object.fromEntries(list.entries.map((entry) => [entry.slug, false]));
     // The directory is a client component; hand it the few strings it needs from the
     // location pages rather than letting it import them.
     const locationNames = Object.fromEntries(locationPages.map((page) => [page.slug, page.name]));
@@ -313,9 +290,9 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
         description: t("description"),
         url: pageUrl,
         inLanguage: locale,
-        hasPart: directoryPage.entries.map((entry) => ({
+        hasPart: list.entries.map((entry) => ({
             "@type": "Article",
-            headline: entry.heroTitle,
+            headline: list.headlines[entry.slug],
             about: entry.name,
             url: getAbsoluteUrl(locale, `/animals/${entry.slug}`)
         }))
@@ -323,16 +300,6 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
 
     return (
         <section className="mx-auto flex w-full max-w-[88rem] flex-col gap-10 px-4 py-6 md:gap-14 md:px-8 md:py-8">
-            {/* This page is statically rendered from the local catalog, so SpeciesDirectory
-             *  always replaces the server-rendered grid with the database catalog on mount.
-             *  Preloading that first page lets the browser start the request while it is
-             *  still parsing this document, instead of after hydration. The href has to stay
-             *  byte-identical to buildDirectoryRequestUrl(defaults, 1). A fetch preload
-             *  must carry crossorigin="anonymous": fetch() runs in CORS mode, and a
-             *  preload without it is a no-cors request the fetch can't reuse, so the
-             *  page was fetched twice with a console warning (WEB-34). */}
-            <link rel="preload" as="fetch" href={`${DIRECTORY_API_PATH}?page=1`} crossOrigin="anonymous" />
-
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
             {/* SEO copy stays in the document; UI leads with search. */}
@@ -354,7 +321,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                             name: entry.name,
                             animalDexNumber: getAnimalDexNumberFromEntry(entry)
                         }))}
-                    trending={hubTrendingSearches}
+                    trySearching={hubSearchesToTry}
                     mostTalkedTo={mostTalkedTo}
                     copy={{
                         placeholder: ts("placeholder"),
@@ -365,8 +332,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                         recentTitle: ts("recentTitle"),
                         clearAll: ts("clearAll"),
                         seeMore: ts("seeMore"),
-                        trendingTitle: ts("trendingTitle"),
-                        popularBadge: ts("popularBadge"),
+                        trySearchingTitle: ts("trySearchingTitle"),
                         mostTalkedToTitle: ts("mostTalkedToTitle"),
                         peopleBadge: ts("peopleBadge"),
                         suggestionsTitle: ts("suggestionsTitle"),
@@ -403,24 +369,22 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
                 <Suspense fallback={<SpeciesDirectorySkeleton />}>
                 <SpeciesDirectory
                     locale={locale}
-                    speciesEntries={directoryPage.entries.map((entry) => {
-                        const artworkUrl = artworkUrls.get(entry.slug);
-                        return artworkUrl ? {...entry, artworkUrl} : entry;
-                    })}
+                    holdsFirstList={storedList !== null}
+                    speciesEntries={list.entries}
                     capturedSpecies={capturedSpecies}
-                    speciesImages={speciesImages}
-                    publicCaptureSpecies={publicCaptureSpecies}
-                    currentPage={directoryPage.currentPage}
-                    totalPages={directoryPage.totalPages}
-                    total={directoryPage.total}
-                    currentQuery={directoryPage.query}
-                    currentLetter={directoryPage.letter}
-                    currentRegion={directoryPage.region}
-                    currentLocation={directoryPage.location}
-                    currentStatus={directoryPage.status}
-                    currentSort={directoryPage.sort}
-                    currentOrder={directoryPage.order}
-                    currentTier={directoryPage.tier}
+                    speciesImages={list.speciesImages}
+                    publicCaptureSpecies={list.publicCaptureSpecies}
+                    currentPage={list.currentPage}
+                    totalPages={list.totalPages}
+                    total={list.total}
+                    currentQuery={query}
+                    currentLetter={letter}
+                    currentRegion={region}
+                    currentLocation={location}
+                    currentStatus={status}
+                    currentSort={sort}
+                    currentOrder={order}
+                    currentTier={tier}
                     locationNames={locationNames}
                     copy={{
                         readSpecies: t("readSpecies"),

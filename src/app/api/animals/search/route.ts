@@ -1,7 +1,6 @@
 import {NextResponse} from "next/server";
 import {
     normalizeSearchQuery,
-    recordCatalogSearch,
     runUniversalSearch
 } from "@/data/universal-search";
 import {checkRateLimit, getRequestIdentifier} from "@/lib/rate-limit";
@@ -46,9 +45,6 @@ export async function POST(request: Request) {
     if (!response) {
         return NextResponse.json({error: "search_failed"}, {status: 502});
     }
-
-    // Feeds the trending rail; never blocks the response.
-    void recordCatalogSearch(query);
 
     return NextResponse.json(response, {headers: {"Cache-Control": "no-store"}});
 }

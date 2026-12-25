@@ -9,7 +9,7 @@
  */
 
 import {useCallback, useEffect, useMemo, useRef} from "react";
-import {arkIconUrl} from "@/ark-scene/placeholder-icon";
+import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 import type {ArkActivityWords} from "@/lib/ark-animal-status";
 import ArkTalkNearby from "@/components/ark/ark-talk-nearby";
@@ -99,7 +99,7 @@ export default function ArkSpeechHost({scene, words, talk, activity, asleepWords
             if (!handle?.setRefocus) return false;
             // (Its name and icon go with it: the scene may not have the animal yet, the other island's before the town has joined,
             // and the chip is still about it, never about another animal. The chat opening flies the camera to it unless it is in sight.)
-            handle.setRefocus({id: chatAnimal, label: backLabel, name: chatName, icon: chatSlug ? arkIconUrl(chatSlug) : null});
+            handle.setRefocus({id: chatAnimal, label: backLabel, name: chatName, icon: chatSlug ? arkNamedIconUrl(chatSlug) : null});
             handle.holdWatch?.(chatOpen);
             return true;
         };
