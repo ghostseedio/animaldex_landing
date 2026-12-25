@@ -80,8 +80,9 @@ import {NextResponse} from "next/server";
  * (docs/chat-sync/SPEC.md, section 2; AnimalDex df8d2dc0) is kept in their
  * chat history, so their other devices show the thread: the message and the
  * reply as shown, through `record_animal_chat_messages_v1` with
- * `p_surface: "web"` (a hello is its reply alone). Never a call or a Trial
- * thread, never a signed-out reader, never a failed turn; before the
+ * `p_surface: "web"` (a hello is its reply alone), a voice call's turns too
+ * (their words, never the sound). Never a Trial thread, never a signed-out
+ * reader, never a failed turn; before the
  * migration nothing is written. A message sent from the Talk front door, or
  * the first one in a chat opened from a referral, says so (`origin:
  * "front_door" | "referral"`, docs/talk-front-door/SPEC.md, section 6.3): it
@@ -545,7 +546,6 @@ export async function POST(request: Request) {
                 userId: viewer.userId,
                 captureId: subject.captureId,
                 speciesProfileId: null,
-                call: false,
                 aboutTrial: Boolean(subject.trialContext),
                 greeting: false,
                 requestId: resolveAskRequestId(body.requestId) ?? null,
@@ -1442,7 +1442,6 @@ export async function POST(request: Request) {
             userId: viewer.userId,
             captureId: subject.captureId,
             speciesProfileId: speciesId,
-            call: isCall,
             aboutTrial,
             greeting: isGreeting,
             requestId,

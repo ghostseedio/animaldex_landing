@@ -238,7 +238,6 @@ test("the website stores a turn as the server does: the message by its request i
         userId: "11111111-2222-4333-8444-555555555555",
         captureId: null,
         speciesProfileId: "59F1A1A9-CF08-4418-9BAF-B20DDD00CEB3",
-        call: false,
         aboutTrial: false,
         greeting: false,
         requestId: REQUEST,
@@ -255,9 +254,8 @@ test("the website stores a turn as the server does: the message by its request i
     ]);
     const hello = await buildChatTranscript({...base, greeting: true, requestId: null, question: ""});
     assert.deepEqual(hello?.p_messages, [{role: "assistant", body: "Take it.", is_greeting: true}]);
-    // Never a signed-out reader, a call, a Trial thread or an unanswered turn.
+    // Never a signed-out reader, a Trial thread or an unanswered turn. (A voice call's turn is a turn like any other.)
     assert.equal(chatTranscriptSkip({...base, userId: null}), "signed_out");
-    assert.equal(chatTranscriptSkip({...base, call: true}), "call");
     assert.equal(chatTranscriptSkip({...base, aboutTrial: true}), "trial");
     assert.equal(chatTranscriptSkip({...base, answer: " "}), "unanswered");
     assert.equal(chatTranscriptSkip({...base, speciesProfileId: null}), "no_thread");
