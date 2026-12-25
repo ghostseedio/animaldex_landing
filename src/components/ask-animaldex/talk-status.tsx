@@ -40,17 +40,18 @@ export default function TalkStatus({status, words, locale, lessonLine, onArk}: {
                     <span key={index} className={`h-2 w-2 rounded-full border border-[#FF9F0A] ${done || lesson.mastered ? "bg-[#FF9F0A]" : "opacity-60"}`} data-done={done || lesson.mastered ? "1" : "0"} />
                 ))}
             </span>
-            <span>{lesson.mastered ? words.mastered : fillWords(words.partsDone, {done: number(lesson.done), total: number(lesson.of)})}</span>
+            {/* Its own direction: "1 of 5" stays in order in a right-to-left chat while its words are still English. */}
+            <bdi>{lesson.mastered ? words.mastered : fillWords(words.partsDone, {done: number(lesson.done), total: number(lesson.of)})}</bdi>
         </span>
     ) : null;
     return (
-        <div className="flex flex-col items-start px-4" data-testid="talk-status">
+        <div className="flex flex-col items-start" data-testid="talk-status">
             {line ? (lessonLine ? lessonLine(line, LINE) : <p className={LINE}>{line}</p>) : null}
             {ark ? (
                 <button type="button" onClick={onArk} className={LINE} data-testid="talk-status-ark" data-state={ark.state}>
                     <span className="flex max-w-full items-center gap-1.5 text-white">
                         <NextChipIcon type="ark" />
-                        <span className="min-w-0 break-words">{words[ARK_WORD[ark.state]]}</span>
+                        <bdi className="min-w-0 break-words">{words[ARK_WORD[ark.state]]}</bdi>
                     </span>{" "}
                     {ark.text ? <span className="block max-w-full break-words ps-[17px] font-normal text-ink-300">{ark.text}</span> : null}
                 </button>

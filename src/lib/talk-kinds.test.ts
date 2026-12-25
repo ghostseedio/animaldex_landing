@@ -229,6 +229,7 @@ test("the status opens what exists: the lesson's information and the Ark; it is 
 test("the status in Arabic: its own digits, nothing pinned to a side, the quiet line under the words", async () => {
     const html = await drawStatus({...ANSWER, ark: {state: "strong", text: "قوي"}}, {...TALK_KINDS_WORDS_EN, partsDone: "{done} من {total}"}, "ar-EG");
     assert.match(plainText(html), /١ من ٥/);
+    assert.match(html, /<bdi>١ من ٥<\/bdi>/, "in order while its words are still English");
     assert.doesNotMatch(html, /\b(?:text-left|text-right|m[lr]-\d|p[lr]-)/);
 });
 

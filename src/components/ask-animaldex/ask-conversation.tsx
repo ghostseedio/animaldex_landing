@@ -3515,7 +3515,7 @@ function AskConversation({
             items={talkRow(talk.read?.ideas ?? [], talkNext, talkOffered)}
             held={talkMode === "held"}
             words={words.ark.talk}
-            className={messages.length === 0 ? "mt-3 justify-center px-4" : "px-4 pt-1.5"}
+            className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}
             onIdea={(idea) => {
                 trackEvent("talk_idea_tapped", {idea: idea.id, kind: idea.kind, surface: "web"});
                 // Its act goes with its words as `order_act`; without one they are a plain message.
