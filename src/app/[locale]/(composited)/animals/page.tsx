@@ -264,7 +264,7 @@ export default async function AnimalsIndexPage({params}: AnimalsIndexPageProps) 
     const order = getDefaultSpeciesDirectorySortOrder(sort);
     const tier = "all" as const;
     const ts = await getScopedTranslator(locale, "animalSearch");
-    // Beside the hub's searches to try, as in the apps' search (AnimalDex 47548e8f).
+    // Beside the hub's trending searches, as in the apps' search (AnimalDex 47548e8f).
     const mostTalkedTo = await fetchMostTalkedTo(6).catch(() => []);
     const directoryPage = getSpeciesDirectoryPage({
         query,
