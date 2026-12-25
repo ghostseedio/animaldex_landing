@@ -29499,24 +29499,6 @@
       "source": "catalog"
     },
     {
-      "slug": "venus-flytrap",
-      "displayName": "Venus Flytrap",
-      "normalizedIdentityKey": "dionaea_muscipula",
-      "principleName": "Snap Trap",
-      "principleExpression": "Act swiftly when opportunity strikes.",
-      "coreLesson": "The Venus Flytrap captures prey by snapping shut its modified leaves when trigger hairs are touched twice, demonstrating the importance of timing and precision.",
-      "biologicalBasis": "The Venus Flytrap relies on a rapid response mechanism to capture insects, using specialized trigger hairs to detect prey movement.",
-      "shortMotto": "Wait for the second touch.",
-      "bestUseCases": [
-        "Seizing Opportunity",
-        "Right Timing",
-        "Precision"
-      ],
-      "applicationExample": "During a business meeting, Alex listens intently and jumps in with a well-timed proposal when the discussion shifts to new projects.",
-      "imageFile": null,
-      "source": "catalog"
-    },
-    {
       "slug": "vernal-pool-fairy-shrimp",
       "displayName": "Vernal Pool Fairy Shrimp",
       "normalizedIdentityKey": "fairy_shrimp",

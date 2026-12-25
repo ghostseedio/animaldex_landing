@@ -1,5 +1,5 @@
 {
-  "note": "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species.",
+  "note": "Species slugs that were published and then renamed or merged. next.config.js 308s each one to its current page. Maintained by scripts/refreshRenamedSpeciesSlugs.mts, and by scripts/refreshPublishedSeoSlugs.mjs for merged species. `removed`: entries taken out of the dex; their old pages lead to the directory.",
   "redirects": {
     "accipiter-cooperii": "coopers-hawk",
     "actitis-hypoleucos": "common-sandpiper",
@@ -38,7 +38,6 @@
     "dendrocygna-autumnalis": "black-bellied-whistling-duck",
     "dicaeum-erythrorhynchos": "pale-billed-flowerpecker",
     "dinopium-javanense": "common-flameback",
-    "dionaea-muscipula": "venus-flytrap",
     "doleschallia-bisaltide": "autumn-leaf",
     "dysdercus-cingulatus": "red-cotton-stainer-bug",
     "egretta-caerulea": "little-blue-heron",
@@ -110,5 +109,9 @@
     "varanus-exanthematicus": "savannah-monitor",
     "zenaida-auriculata": "eared-dove",
     "zosterops-palpebrosus": "oriental-white-eye"
-  }
+  },
+  "removed": [
+    "dionaea-muscipula",
+    "venus-flytrap"
+  ]
 }

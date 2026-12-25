@@ -29,9 +29,10 @@ test("published EN animal and lesson static params cover the slug index", () => 
 
     assert.ok(publishedSeoSlugs.animals.length >= 2300);
     assert.ok(publishedSeoSlugs.lessons.length >= 2400);
-    // Pinned to the last operator refresh (2026-12-24, less three merged entries); bump when re-running refresh:published-seo.
-    assert.equal(animalSnapshot.entries.length, 1713);
-    assert.equal(lessonSnapshot.entries.length, 1747);
+    // Pinned to the last operator refresh (2026-12-24, less three merged entries and the Venus Flytrap); bump when
+    // re-running refresh:published-seo.
+    assert.equal(animalSnapshot.entries.length, 1712);
+    assert.equal(lessonSnapshot.entries.length, 1746);
     assert.deepEqual(
         animalSnapshot.entries.map((entry) => entry.slug),
         [...animalSnapshot.entries.map((entry) => entry.slug)].sort((a, b) => a.localeCompare(b))
@@ -75,7 +76,7 @@ test("renamed species slugs redirect from an unserved URL to a served page", () 
     const redirects = Object.entries(renamedSpeciesSlugs.redirects);
     const config = readFileSync(join(root, "..", "next.config.js"), "utf8");
 
-    assert.ok(redirects.length >= 109);
+    assert.ok(redirects.length >= 108);
     assert.equal(renamedSpeciesSlugs.redirects["lutra-lutra"], "european-otter");
     assert.equal(renamedSpeciesSlugs.redirects["ardea-cinerea"], "grey-heron");
     assert.equal(renamedSpeciesSlugs.redirects["phyllopteryx-eques"], "leafy-seadragon");
@@ -85,6 +86,10 @@ test("renamed species slugs redirect from an unserved URL to a served page", () 
     }
     assert.match(config, /require\("\.\/src\/data\/renamed-species-slugs\.json"\)/);
     assert.match(config, /Object\.entries\(renamedSpeciesSlugs\.redirects/);
+    // The Venus Flytrap, a plant, left the dex on 2026-12-25: its pages lead to the directory.
+    assert.deepEqual(renamedSpeciesSlugs.removed, ["dionaea-muscipula", "venus-flytrap"]);
+    assert.ok(renamedSpeciesSlugs.removed.every((slug) => !isPublishedAnimalSlug(slug) && !isPublishedLessonSlug(slug)));
+    assert.match(config, /renamedSpeciesSlugs\.removed/);
     assert.match(read("../package.json"), /"refresh:published-seo": "[^"]*refreshRenamedSpeciesSlugs\.mts"/);
 });
 
