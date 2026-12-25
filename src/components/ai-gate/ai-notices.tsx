@@ -9,7 +9,6 @@
  */
 
 import {useCallback, useEffect, useState, type ReactNode} from "react";
-import {createPortal} from "react-dom";
 import Link from "@/app/[locale]/_components/link";
 import {AI_SAFETY_HREF} from "@/components/ai-gate/ai-chat-gate";
 import {AI_SESSION_KEY, longSessionNoticeDue, parseAiSession, touchAiSession} from "@/lib/ai-chat-gate";
@@ -48,41 +47,46 @@ export function useMayBeInUsa(): boolean {
     return may;
 }
 
+/** For a browser without session storage. */
+let shownHere: string | null = null;
+
+/**
+ * Puts the words under the top bar for a few seconds. By hand and not as a part of whoever asks for it: a chat that opens is drawn
+ * two or three times over (the placeholder, the thread, the drawer), and the message must stay long enough to be read all the same.
+ */
+function passAiNotice(text: string) {
+    const now = Date.now();
+    let shownAt = shownHere;
+    try {
+        shownAt = window.sessionStorage.getItem(AI_NOTICE_SHOWN_KEY) ?? shownHere;
+        window.sessionStorage.setItem(AI_NOTICE_SHOWN_KEY, aiNoticeDue(shownAt, now) ? String(now) : String(shownAt));
+    } catch {
+        // (It remembers for this page.)
+    }
+    if (!aiNoticeDue(shownAt, now)) return;
+    shownHere = String(now);
+    const line = document.createElement("p");
+    line.setAttribute("role", "status");
+    line.dataset.testid = "ai-notice";
+    line.className = "pointer-events-none fixed inset-x-0 z-[130] mx-auto w-fit max-w-[min(92vw,420px)] rounded-[8px] bg-[#151515]/95 px-3 py-2 text-center text-[12px] leading-4 text-white/80 empty:hidden";
+    line.style.top = "calc(env(safe-area-inset-top) + 68px)";
+    document.body.append(line);
+    // (A screen reader reads what comes into a line that is there, not what came with it.)
+    window.setTimeout(() => line.textContent = text, 50);
+    window.setTimeout(() => line.remove(), AI_NOTICE_STAYS_MS);
+}
+
 /**
  * "Replies are AI-generated. You're not talking to a person." where a chat
  * begins. It takes no room in the page: outside the USA it never shows, there
  * it stands for a few seconds under the top bar, once in half an hour. `due`:
  * the server sent it, and has already looked at where the reader is.
  */
-export function AiNoticePassing({text, due = false}: {text: ReactNode; due?: boolean}) {
-    const [shows, setShows] = useState(false);
+export function AiNoticePassing({text, due = false}: {text: string; due?: boolean}) {
     useEffect(() => {
-        if (!due && !readerMayBeInUsa()) return;
-        try {
-            if (!aiNoticeDue(window.sessionStorage.getItem(AI_NOTICE_SHOWN_KEY), Date.now())) return;
-            window.sessionStorage.setItem(AI_NOTICE_SHOWN_KEY, String(Date.now()));
-        } catch {
-            // Without session storage it can't remember: it shows.
-        }
-        setShows(true);
-    }, [due]);
-    useEffect(() => {
-        if (!shows) return;
-        const timer = window.setTimeout(() => setShows(false), AI_NOTICE_STAYS_MS);
-        return () => window.clearTimeout(timer);
-    }, [shows]);
-    if (!shows) return null;
-    return createPortal(
-        <p
-            role="status"
-            className="pointer-events-none fixed inset-x-0 z-[130] mx-auto w-fit max-w-[min(92vw,420px)] rounded-[8px] bg-[#151515]/95 px-3 py-2 text-center text-[12px] leading-4 text-white/80"
-            style={{top: "calc(env(safe-area-inset-top) + 68px)"}}
-            data-testid="ai-notice"
-        >
-            {text}
-        </p>,
-        document.body
-    );
+        if (due || readerMayBeInUsa()) passAiNotice(text);
+    }, [due, text]);
+    return null;
 }
 
 /** The same words where they stay: behind a chat's "i", and what a long talk is told. */
