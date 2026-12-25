@@ -480,7 +480,7 @@
     "bay-duiker": {
       "name": "Forest Secrecy",
       "expression": "Rust-Coat Shadow Movement",
-      "lesson": "Quiet lives survive by becoming part of the forest floor.",
+      "lesson": "Have one place where the day cannot follow you, and know the quick way in.",
       "motto": "Slip through rust shadow."
     },
     "bearded-dragon": {
@@ -1146,7 +1146,7 @@
     "cockroach": {
       "name": "Resilient Survival",
       "expression": "Adapt to changing environments with resilience and resourcefulness.",
-      "lesson": "Cockroaches thrive by adapting to diverse and challenging environments, using their resourcefulness to find food and shelter in unexpected places.",
+      "lesson": "You can begin again almost anywhere when you use what is already there.",
       "motto": "Feel the wind, run."
     },
     "coconut-crab": {
@@ -1392,7 +1392,7 @@
     "dibatag": {
       "name": "High Browsing",
       "expression": "Long-Neck Desert Feeding",
-      "lesson": "A special place rewards the body shaped for its scarce food.",
+      "lesson": "Stretch a little past the point where everyone stops. Good leaves are often left there.",
       "motto": "Reach the dry leaf."
     },
     "dik-dik": {
@@ -1524,7 +1524,7 @@
     "eastern-red-backed-salamander": {
       "name": "Skin Breathing",
       "expression": "Lungless Leaf-Litter Life",
-      "lesson": "A special body thrives by exchanging with the world directly.",
+      "lesson": "Guard the one thing you cannot do without, and let the day fit around it.",
       "motto": "Breathe through earth."
     },
     "egyptian-cobra": {
@@ -1740,7 +1740,7 @@
     "fossa": {
       "name": "Canopy Pursuit",
       "expression": "Lemur-Chasing Agility",
-      "lesson": "The chase belongs to the body that can follow the prey through every branch.",
+      "lesson": "If your goal always slips away at the same spot, learn to follow it there.",
       "motto": "Follow through branches."
     },
     "four-horned-antelope": {
@@ -3390,7 +3390,7 @@
     "northern-hairy-nosed-wombat": {
       "name": "Enduring Burrow",
       "expression": "Night-Grazing Wombat Shelter",
-      "lesson": "A species endures when its home is solid enough to hold the night.",
+      "lesson": "Need a little less and make your home a little steadier. Each one makes the other easier.",
       "motto": "Hold the burrow."
     },
     "northern-hawk-owl": {
@@ -3432,7 +3432,7 @@
     "nyala": {
       "name": "Gentle Strength Strategy",
       "expression": "Slow Crest Display",
-      "lesson": "Nyala bulls usually settle rivalries with a slow, crest-raised display, showing calm visible strength can avoid a fight.",
+      "lesson": "Show clearly where you stand, and leave the other person room to stand somewhere else.",
       "motto": "Quiet power prevails."
     },
     "oarfish": {
@@ -4212,7 +4212,7 @@
     "royal-antelope": {
       "name": "Miniature Alertness",
       "expression": "Tiny Understory Escape",
-      "lesson": "Small bodies survive by noticing danger before the forest closes in.",
+      "lesson": "When there is no room for the big version, make one small enough to slip in.",
       "motto": "Vanish small."
     },
     "ruby-throated-hummingbird": {
@@ -4248,7 +4248,7 @@
     "rusty-spotted-cat": {
       "name": "Rusty Tiny Ferocity",
       "expression": "Miniature Feline Stalking",
-      "lesson": "Smallness loses its limits when focus becomes predatory.",
+      "lesson": "Five fierce minutes now do more than the big session you keep putting off.",
       "motto": "Hunt like ember."
     },
     "sable-antelope": {
@@ -4464,7 +4464,7 @@
     "silvery-lutung": {
       "name": "Dietary Fit",
       "expression": "Leaf-Belly Canopy Living",
-      "lesson": "A narrow diet becomes strength when the body is built for it.",
+      "lesson": "Let something new stand out for a while. People can only help with what they notice.",
       "motto": "Fit the leaf."
     },
     "sitatunga": {
@@ -4770,7 +4770,7 @@
     "sumatran-tiger": {
       "name": "Dense Stealth",
       "expression": "Compact Jungle Stripe Ambush",
-      "lesson": "Power becomes sharper when it fits the thickness of its world.",
+      "lesson": "When you cannot see far ahead, get closer before you make the big plan.",
       "motto": "Fit the jungle."
     },
     "sun-bear": {
@@ -4878,7 +4878,7 @@
     "takhi": {
       "name": "Wild Return",
       "expression": "Steppe Herd Restoration",
-      "lesson": "A lost lineage can return when enough ground is protected for it to run again.",
+      "lesson": "Keep the same people around you, and a new place feels like home sooner.",
       "motto": "Return to the steppe."
     },
     "takin": {
@@ -4890,7 +4890,7 @@
     "tapanuli-orangutan": {
       "name": "Highland Nestcraft",
       "expression": "Mountain Canopy Bed Building",
-      "lesson": "Thoughtful work becomes strength when it can make a home above the ground.",
+      "lesson": "Ask now and then whether you chose this place or just got used to it.",
       "motto": "Build above the mountain."
     },
     "tarantula-hawk-wasp": {
@@ -5340,7 +5340,7 @@
     "whooping-crane": {
       "name": "Return Call",
       "expression": "Bugling Wetland Recovery",
-      "lesson": "A clear voice can help a species find its way back.",
+      "lesson": "Help quietly, and let the other person find the way back on their own.",
       "motto": "Bugle the return."
     },
     "wild-yak": {
@@ -5478,7 +5478,7 @@
     "zebra-duiker": {
       "name": "Bold Concealment",
       "expression": "Striped Understory Disguise",
-      "lesson": "A strong pattern can hide a shy body by breaking it into the forest.",
+      "lesson": "Be firm at the one point that matters, and gentle everywhere else.",
       "motto": "Hide in stripes."
     },
     "zebra-finch": {

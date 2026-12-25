@@ -366,7 +366,7 @@
   "american-toad": {
    "id": "8279af6f-94bc-4100-b7b1-8303987541fe",
    "name": "American Toad",
-   "principle": "Warty"
+   "principle": "Short-pool Rush"
   },
   "american-white-pelican": {
    "id": "35b5f75a-6e87-4881-80a3-ad9f8bb097d8",
@@ -1151,7 +1151,7 @@
   "black-and-yellow-mud-dauber": {
    "id": "9c82630b-1de8-4952-964f-1466594587f2",
    "name": "Black and Yellow Mud Dauber",
-   "principle": "Architect"
+   "principle": "Sealed Pantry"
   },
   "black-ant": {
    "id": "a1b2c3d4-e5f6-4789-a012-3456789abcde",
@@ -1816,7 +1816,7 @@
   "brown-anole": {
    "id": "5d227bfc-0030-4542-a425-8b9a9666f183",
    "name": "Brown Anole",
-   "principle": "Quick"
+   "principle": "Dewlap Flash"
   },
   "brown-bear": {
    "id": "cbdf4dc0-2503-4342-b159-adc5a7cc02c6",
@@ -2671,7 +2671,7 @@
   "common-eastern-firefly": {
    "id": "5f66ce2b-840c-4f56-8502-4338d5dfa8bd",
    "name": "Common Eastern Firefly",
-   "principle": "Nighttime"
+   "principle": "Timed Flash"
   },
   "common-eland": {
    "id": "21d19b94-2955-4eb0-ab61-fe20eaa0a67e",
@@ -3816,7 +3816,7 @@
   "eastern-phoebe": {
    "id": "a79da1d6-4909-49b1-86e0-8bcd859e5e95",
    "name": "Eastern Phoebe",
-   "principle": "Bridge"
+   "principle": "Home Perch"
   },
   "eastern-quoll": {
    "id": "58433f0a-0728-4c2e-b08b-c55489e2716a",
@@ -4451,7 +4451,7 @@
   "flamed-tigersnail": {
    "id": "266b572a-523b-4b0b-903b-0490442259e7",
    "name": "Flamed Tigersnail",
-   "principle": "Spiral"
+   "principle": "Seal and Wait"
   },
   "flamingo-tongue-snail": {
    "id": "df5e29ce-bbbd-42c1-91b2-9eb8ac31db9d",
@@ -5116,7 +5116,7 @@
   "golden-tortoise-beetle": {
    "id": "4de78f6e-c2cf-45d6-bf9f-c665b8d55704",
    "name": "Golden Tortoise Beetle",
-   "principle": "Shimmering"
+   "principle": "Gold Switch"
   },
   "goldenrod-crab-spider": {
    "id": "90acc70d-acb7-4234-a25d-9ac2cbdef9f7",
@@ -5476,7 +5476,7 @@
   "green-anole": {
    "id": "111c358a-ff5b-4983-8611-6ae951b71a4f",
    "name": "Green Anole",
-   "principle": "Color"
+   "principle": "True Color"
   },
   "green-basilisk": {
    "id": "3010e21a-3630-45c8-8406-6489e5ac81bd",
@@ -6006,7 +6006,7 @@
   "house-fly": {
    "id": "adfa18d0-3389-4138-a047-fe3cec529386",
    "name": "House Fly",
-   "principle": "Uninvited"
+   "principle": "Soften First"
   },
   "house-mouse": {
    "id": "4c6d24eb-9e67-4846-b27b-e5afda912f57",
@@ -6021,7 +6021,7 @@
   "house-wren": {
    "id": "8ebf65aa-5eff-494c-a5d4-24fa8e4e60eb",
    "name": "House Wren",
-   "principle": "Tiny"
+   "principle": "Choice of Nests"
   },
   "household-casebearer-moth": {
    "id": "fddb2acf-35b4-40e6-a11b-f4e2c4653c6f",
@@ -6246,7 +6246,7 @@
   "japanese-beetle": {
    "id": "6141dc2d-a1c7-455c-a269-13e4e3c706ea",
    "name": "Japanese Beetle",
-   "principle": "Garden"
+   "principle": "First-hole Repair"
   },
   "japanese-bush-warbler": {
    "id": "dee84c7e-0035-46ad-a7ea-766c11e9c060",
@@ -6706,7 +6706,7 @@
   "leopard-slug": {
    "id": "4c0ea010-22f4-4784-9263-11dd8165af9d",
    "name": "Leopard Slug",
-   "principle": "Graceful"
+   "principle": "Shared Thread"
   },
   "leopard-toby": {
    "id": "b0e1f4bc-26f3-4a62-a8b0-fe9b2cd6b30f",
@@ -9211,7 +9211,7 @@
   "red-imported-fire-ant": {
    "id": "e70ae3ba-dfc7-4f03-b677-1b5d1c3b1d0a",
    "name": "Red Imported Fire Ant",
-   "principle": "Fiery"
+   "principle": "One Queen or Many"
   },
   "red-junglefowl": {
    "id": "bd243150-1f20-4675-90ba-752c4bb74969",
@@ -9576,7 +9576,7 @@
   "rock-pigeon": {
    "id": "5a370930-2d55-46b3-a52e-30d52498b362",
    "name": "Domestic Pigeon",
-   "principle": "Urban"
+   "principle": "Many Ways Home"
   },
   "rock-ptarmigan": {
    "id": "2b8af98e-2116-40f5-af3c-a68fa48ccdc7",
@@ -12699,7 +12699,7 @@
    "receiverSlug": "domestic-dog",
    "donorSlug": "rock-pigeon",
    "receiverPrinciple": "Companion Readiness",
-   "donorPrinciple": "Urban",
+   "donorPrinciple": "Many Ways Home",
    "name": "Urban Awareness",
    "expression": "Companion Readiness learns to navigate and utilize urban environments for better support and resourcefulness.",
    "scenarioTags": [
