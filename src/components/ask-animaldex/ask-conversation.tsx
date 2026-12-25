@@ -4437,7 +4437,7 @@ function AskConversation({
                             <>
                                 {page?.dockClose ? <ArkTalkHideButton /> : null}
                                 {/* The status line is the way to the Ark; a chat whose answer has none (gone, or not said) keeps the button. */}
-                                {onPage && talk.phase !== "asking" && !talk.read?.ark && !(rootSwitcher && arkLife) ? page?.headerAccessory ?? null : null}
+                                {onPage && (talk.phase !== "asking" || talk.unread) && !talk.read?.ark && !(rootSwitcher && arkLife) ? page?.headerAccessory ?? null : null}
                             </>
                         )}
                         fresh={{label: labels.newConversation, onClick: () => setConfirmingClear(true), disabled: messages.length === 0, icon: <NewConversationIcon />}}

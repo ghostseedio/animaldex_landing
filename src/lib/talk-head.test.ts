@@ -45,7 +45,7 @@ test("nothing is lost: its card, reading aloud and the drawer's full page are in
     assert.match(chat, /voiceItems: AskMenuItem\[\] = \(rootSwitcher \|\| talkMenu\) && voicesOn \? /);
     assert.match(chat, /talkSettingsLead: AskMenuItem\[\] = talkMenu \? \[\.\.\.nameItems, \.\.\.voiceItems,/);
     assert.match(chat, /talkMenu && fullScreenHref \? \[\{label: labels\.fullScreen,/);
-    assert.match(head, /talk\.phase !== "asking" && !talk\.read\?\.ark && !\(rootSwitcher && arkLife\) \? page\?\.headerAccessory/);
+    assert.match(head, /\(talk\.phase !== "asking" \|\| talk\.unread\) && !talk\.read\?\.ark && !\(rootSwitcher && arkLife\) \? page\?\.headerAccessory/);
     assert.match(head, /page\?\.dockClose \? <ArkTalkHideButton \/>/);
 });
 

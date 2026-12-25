@@ -18,11 +18,13 @@ function browserStore(): TalkLetInStore | null {
     }
 }
 
-/** What an answer says about the person: let in, not let in, or nothing (no answer, or the server could not be reached). */
+/** What an answer says about the person: let in, not let in, or nothing (no answer, the server could not be reached, or it says itself that it
+ * could not read the new Talk this time). */
 export function talkAnswerSays(payload: unknown): "in" | "refused" | "nothing" {
-    const answer = payload && typeof payload === "object" && !Array.isArray(payload) ? payload as {ok?: unknown; talk?: unknown} : null;
+    const answer = payload && typeof payload === "object" && !Array.isArray(payload) ? payload as {ok?: unknown; talk?: unknown; talk_unread?: unknown} : null;
     if (!answer) return "nothing";
     if (answer.talk === true) return answer.ok === true ? "in" : "nothing";
+    if (answer.talk_unread === true) return "nothing";
     // The route says `talk: false` where the server answered without it; `ok: false` alone is a read that failed.
     return answer.ok === true || answer.talk === false ? "refused" : "nothing";
 }
