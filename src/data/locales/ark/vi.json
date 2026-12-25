@@ -1935,6 +1935,7 @@
                 "microphone": "Micro",
                 "muted": "Đã tắt thông báo",
                 "connecting": "Đang kết nối…",
+                "reconnecting": "Đang kết nối lại…",
                 "listening": "Đang nghe",
                 "tapToSend": "Chạm để gửi",
                 "thinking": "{animal} đang suy nghĩ",
@@ -2825,7 +2826,7 @@
                 "arkWeak": "Còn yếu trên Ark",
                 "arkGrowing": "Đang lớn mạnh trên Ark",
                 "arkStrong": "Mạnh trên Ark",
-                "arkOwn": "Tự lập trên Ark",
+                "arkOwn": "Tự lập",
                 "arkSafe": "An toàn",
                 "seeCard": "Xem thẻ của nó"
             },

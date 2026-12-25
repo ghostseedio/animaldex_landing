@@ -4052,7 +4052,7 @@
         "arkWeak": "Weak on the Ark",
         "arkGrowing": "Growing on the Ark",
         "arkStrong": "Strong on the Ark",
-        "arkOwn": "On its own on the Ark",
+        "arkOwn": "On its own",
         "arkSafe": "Safe",
         "seeCard": "See its card"
       },
@@ -7283,6 +7283,7 @@
         "microphone": "Microphone",
         "muted": "Muted",
         "connecting": "Connecting…",
+        "reconnecting": "Reconnecting…",
         "listening": "Listening",
         "tapToSend": "Tap to send",
         "thinking": "{animal} is thinking",

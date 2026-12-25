@@ -4054,7 +4054,7 @@
         "arkWeak": "Lemah di Ark",
         "arkGrowing": "Semakin kuat di Ark",
         "arkStrong": "Kuat di Ark",
-        "arkOwn": "Mandiri di Ark",
+        "arkOwn": "Mandiri",
         "arkSafe": "Aman",
         "seeCard": "Lihat kartunya"
       },
@@ -7285,6 +7285,7 @@
         "microphone": "Mikrofon",
         "muted": "Dibisukan",
         "connecting": "Menghubungkan…",
+        "reconnecting": "Menghubungkan ulang…",
         "listening": "Mendengarkan",
         "tapToSend": "Ketuk untuk mengirim",
         "thinking": "{animal} sedang berpikir",

@@ -1935,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Tystad",
                 "connecting": "Ansluter…",
+                "reconnecting": "Återansluter…",
                 "listening": "Lyssnar",
                 "tapToSend": "Tryck för att skicka",
                 "thinking": "{animal} tänker",
@@ -2822,11 +2823,11 @@
                 "itsLesson": "Dess lärdom",
                 "partsDone": "{done} av {total}",
                 "mastered": "Bemästrad",
-                "arkWeak": "Svag i Ark",
-                "arkGrowing": "Växer i Ark",
+                "arkWeak": "Ännu svag i Ark",
+                "arkGrowing": "Blir starkare i Ark",
                 "arkStrong": "Stark i Ark",
-                "arkOwn": "Klarar sig själv i Ark",
-                "arkSafe": "Säker",
+                "arkOwn": "Klarar sig själv",
+                "arkSafe": "Trygg",
                 "seeCard": "Se dess kort"
             },
             "post": {

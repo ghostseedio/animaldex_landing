@@ -1935,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Stummgeschaltet",
                 "connecting": "Verbinden…",
+                "reconnecting": "Verbindung wird wiederhergestellt…",
                 "listening": "Hört zu",
                 "tapToSend": "Tippen zum Senden",
                 "thinking": "{animal} denkt nach",
@@ -2822,11 +2823,11 @@
                 "itsLesson": "Seine Lektion",
                 "partsDone": "{done} von {total}",
                 "mastered": "Gemeistert",
-                "arkWeak": "Schwach in der Ark",
+                "arkWeak": "Noch schwach in der Ark",
                 "arkGrowing": "Wird stärker in der Ark",
                 "arkStrong": "Stark in der Ark",
-                "arkOwn": "Selbstständig in der Ark",
-                "arkSafe": "Sicher",
+                "arkOwn": "Selbstständig",
+                "arkSafe": "In Sicherheit",
                 "seeCard": "Seine Karte ansehen"
             },
             "post": {

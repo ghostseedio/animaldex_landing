@@ -1935,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Lyd slået fra",
                 "connecting": "Forbinder…",
+                "reconnecting": "Opretter forbindelse igen…",
                 "listening": "Lytter",
                 "tapToSend": "Tryk for at sende",
                 "thinking": "{animal} tænker",
@@ -2822,11 +2823,11 @@
                 "itsLesson": "Dens lektion",
                 "partsDone": "{done} af {total}",
                 "mastered": "Mestret",
-                "arkWeak": "Svag i Ark",
-                "arkGrowing": "Vokser i Ark",
+                "arkWeak": "Endnu svag i Ark",
+                "arkGrowing": "Bliver stærkere i Ark",
                 "arkStrong": "Stærk i Ark",
-                "arkOwn": "Klarer sig selv i Ark",
-                "arkSafe": "Sikker",
+                "arkOwn": "Klarer sig selv",
+                "arkSafe": "Tryg",
                 "seeCard": "Se dens kort"
             },
             "post": {

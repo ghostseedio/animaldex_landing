@@ -52,7 +52,7 @@ export const TALK_KINDS_WORDS_EN = {
     arkWeak: "Weak on the Ark",
     arkGrowing: "Growing on the Ark",
     arkStrong: "Strong on the Ark",
-    arkOwn: "On its own on the Ark",
+    arkOwn: "On its own",
     arkSafe: "Safe",
     /** The chat's menu, first row. */
     seeCard: "See its card"
