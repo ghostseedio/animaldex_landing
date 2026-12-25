@@ -19,7 +19,8 @@ Object.assign(process.env, {SUPABASE_URL: "https://database.invalid", SUPABASE_A
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 /** Who is looking (null: somebody without an account), and how often their session was looked at. */
 let viewer: string | null = null, sessionsRead = 0;
-shim("next/headers", {cookies: () => (sessionsRead++, {getAll: () => viewer ? [{name: "sb-database-auth-token", value: "session"}] : [], get() {}, set() {}}), headers: () => new Headers()});
+const session = () => `base64-${Buffer.from(JSON.stringify({access_token: `token of ${viewer}`, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 9_999_999_999, user: {id: viewer}})).toString("base64url")}`;
+shim("next/headers", {cookies: () => (sessionsRead++, {getAll: () => viewer ? [{name: "sb-database-auth-token", value: session()}] : [], get() {}, set() {}}), headers: () => new Headers()});
 shim("@/lib/viewer", {getViewerUserId: async () => viewer, hasAuthCookie: () => Boolean(viewer)});
 
 // (Between two tries nobody waits here.)
@@ -30,10 +31,10 @@ const HOUR = 3_600_000;
 let now = Date.UTC(2026, 11, 25, 12);
 Date.now = () => now;
 const iso = (ms: number) => new Date(ms).toISOString();
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const uuid = (n: number) => `abcdef00-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 type Row = Record<string, unknown>;
-type Call = {name: string; query: URLSearchParams; args: Row; key: string | null; init: RequestInit & {next?: {revalidate?: number}}};
+type Call = {name: string; query: URLSearchParams; args: Row; key: string | null; as: string | null; init: RequestInit & {next?: {revalidate?: number}}};
 const db = {
     /** The rows of each table and view. */
     rows: {} as Record<string, Row[]>,
@@ -67,10 +68,13 @@ function answer({name, query}: Call): Response {
         const [, how, wanted] = /^([a-z]+)\.(.*)$/s.exec(rule) ?? assert.fail(`not a filter: ${column}=${rule}`);
         if (how === "gte" || how === "not") continue;
         const values = how === "in" ? wanted.slice(1, -1).split(",").map((value) => value.replace(/"/g, "")) : [wanted];
-        if (IDS[name]?.includes(column) && values.some((value) => !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value))) {
+        const isId = IDS[name]?.includes(column);
+        if (isId && values.some((value) => !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value))) {
             return json({code: "22P02", message: `invalid input syntax for type uuid: "${wanted}"`}, 400);
         }
-        rows = rows.filter((row) => values.some((value) => String(row[column]).toLowerCase() === value.toLowerCase()));
+        // (Capitals make no difference in an id. In a text they do.)
+        const plain = (value: unknown) => isId ? String(value).toLowerCase() : String(value);
+        rows = rows.filter((row) => values.some((value) => plain(row[column]) === plain(value)));
     }
     const order = /^([a-z_]+)\.desc/.exec(query.get("order") ?? "")?.[1];
     if (order) rows.sort((a, b) => String(b[order] ?? "").localeCompare(String(a[order] ?? ""), "en", {numeric: true}));
@@ -80,10 +84,11 @@ function answer({name, query}: Call): Response {
 
 globalThis.fetch = (async (input: string | URL | Request, init: Call["init"] = {}) => {
     const url = new URL(String(input instanceof Request ? input.url : input));
-    const call: Call = {name: url.pathname.split("/").pop() ?? "", query: url.searchParams, args: init.body ? JSON.parse(String(init.body)) as Row : {}, key: new Headers(init.headers).get("apikey"), init};
+    const call: Call = {name: url.pathname.split("/").pop() ?? "", query: url.searchParams, args: init.body ? JSON.parse(String(init.body)) as Row : {}, key: new Headers(init.headers).get("apikey"), as: new Headers(init.headers).get("authorization"), init};
     calls.push(call);
     const other = await instead(call);
     if (other) return other;
+    if (call.name === "user") return viewer && call.as?.endsWith(viewer) ? json({id: viewer, aud: "authenticated", role: "authenticated"}) : json({message: "no session"}, 401);
     if (!url.pathname.includes("/rpc/")) return answer(call);
     const run = db.functions[call.name];
     return run ? json(only(run(call.args) as Row[], call.query.get("select"))) : json({code: "PGRST202", message: `Could not find the function public.${call.name} in the schema cache`}, 404);
@@ -110,7 +115,7 @@ const photo = (n: number, extra: Row = {}): Row => ({id: uuid(5000 + n), storage
 /** A post as the feed's view gives it, `hours` old. */
 const capture = (n: number, hours: number, extra: Row = {}): Row => ({
     ...ANA, capture_id: uuid(n), feed_activity_at: iso(now - hours * HOUR), capture_created_at: iso(now - hours * HOUR), animal_name: "Red Fox", scientific_name: "Vulpes vulpes",
-    normalized_identity_key: "red_fox", species_profile_id: uuid(7000), confidence: 0.97, raw_json: {model: {capture_validity: "valid_live_capture"}}, zoo_or_wild: "Wild", score: n, capture_grade: 8, battle_tier: "A",
+    normalized_identity_key: "red_fox", species_profile_id: uuid(7000), confidence: 0.97, raw_json: {model: {capture_validity: "valid_live_capture"}}, zoo_or_wild: "Wild", score: n, capture_grade: 8, battle_tier: "S",
     game_stats: {dominance: 40, speed: 70, size: 30, intelligence: 60, rarity: 20}, speed_boost: 2, comparison_speed_boost: 1, speed_endorsements: 3, ark_stat_gains: {speed: 4}, total_progression_xp: 500,
     learned_sub_principles: [{receiver_principle_name: "Patience", scenario_tags: ["Wait"]}], media_assets: [photo(0)], ...extra
 });
@@ -119,7 +124,7 @@ const said = (item: DiscoverTimelineItem | null | undefined) => {
     assert.ok(item?.kind === "capture");
     return [item.animalName, item.captureGrade, item.battleTier, item.effectiveGameStats.speed, item.arkStatGains?.speed ?? 0, item.bestForTags.join(), item.contextLabel, item.isChallengeAnalysisEligible, item.collector.name, item.imageSrc.includes("ana%2F0.jpg")];
 };
-const EVERYTHING = ["Red Fox", 8, "A", 80, 4, "Wait", "Wild", true, "Ana", true];
+const EVERYTHING = ["Red Fox", 8, "S", 80, 4, "Wait", "Wild", true, "Ana", true];
 const alignment = (n: number, hours: number, extra: Row = {}): Row => ({...ANA, proof_id: uuid(n), completed_at: iso(now - hours * HOUR), rewarded_capture_id: uuid(1), rewarded_animal_name: "Red Fox", normalized_identity_key: "red_fox", timeline_summary: "Patience", ...extra});
 const fusion = (n: number, hours: number, extra: Row = {}): Row => ({...ANA, fusion_id: uuid(n), created_at: iso(now - hours * HOUR), receiver_capture_id: uuid(1), receiver_animal_name: "Red Fox", donor_animal_name: "Gray Wolf", learned_sub_principle_name: "Patience", ...extra});
 const trade = (n: number, hours: number): Row => ({
@@ -189,6 +194,8 @@ test("a shared post is gone only when the database says so: one that cannot be r
         assert.deepEqual(all(await Promise.all(addresses.map(visit))), ["error"], how);
         for (const address of addresses) await assert.rejects(discover.getDiscoverPostById(address), (error: Error) => error.message.length < 400, "the log gets it at every try");
     }
+    // (Nor is it a reason to ask for less: a poorer card would be kept as long as a whole one.)
+    assert.ok(asked("discover_feed_v1").every(({query}) => query.get("select")?.includes("ark_stat_gains")));
     instead = () => undefined;
     assert.deepEqual(all(await Promise.all(addresses.map(visit))), ["up"], "and what failed is not remembered");
     now += HOUR;
@@ -235,16 +242,17 @@ test("the database is not waited for without end", async () => {
 });
 
 test("what cannot be the id of a post is gone, and not asked for", async () => {
-    for (const address of ["capture-foo", `capture-${uuid(1)}0`, "challenge-1", "trade-%00", `alignment-${uuid(2)},x`]) assert.equal(await visit(address), "gone", address);
-    assert.deepEqual(calls.map((call) => call.name), []);
+    for (const address of ["foo", "capture-foo", `capture-${uuid(1)}0`, "challenge-1", "trade-%00", `alignment-${uuid(2)},x`]) assert.equal(await visit(address), "gone", address);
+    assert.deepEqual([await discover.getDiscoverPostById("foo"), await discover.getDiscoverCaptureById(""), calls.length], [null, null, 0]);
     everyKind();
-    assert.equal((await discover.getDiscoverPostById(`capture-${uuid(11).toUpperCase()}`))?.id, addresses[0], "an id in capitals is the same id");
+    assert.deepEqual([(await discover.getDiscoverPostById(`capture-${uuid(11).toUpperCase()}`))?.id, (await discover.getDiscoverCaptureById(uuid(11).toUpperCase()))?.id], [addresses[0], addresses[0]], "an id in capitals is the same id");
 });
 
 test("a database that does not know the newest columns yet still shows the post", async () => {
     everyKind();
     db.unknown = new Set(["ark_stat_gains", "battle_tier"]);
     assert.equal(await visit(addresses[0]), "up");
+    assert.equal(asked("discover_feed_v1").length, 2, "what the database refuses is not asked again");
     assert.deepEqual(said(await discover.getDiscoverCaptureById(uuid(11))).slice(0, 2), ["Red Fox", 8]);
     db.unknown = new Set(["ark_stat_gains", "animal_name", "overall_draw", "receiver_animal_name"]);
     now += HOUR;
@@ -305,7 +313,7 @@ test("a post shows the photos that the feed lists, in the order of the phone, an
     ];
     db.rows.capture_images = [1, 2, 3].flatMap((n) => [0, 1, 2, 3, 4].map((k) => ({...photo(k), capture_id: uuid(n), storage_path: `original/${k}.jpg`})));
     const [many, one, none] = await Promise.all([1, 2, 3].map((n) => discover.getDiscoverCaptureById(uuid(n))));
-    assert.deepEqual(many?.mediaAssets.map((asset) => [asset.kind, /ana%2F(\d)/.exec(asset.url)?.[1]]), [["loop", "2"], ["photo", "1"]]);
+    assert.deepEqual(many?.mediaAssets.map((asset) => [/^\/api\/([a-z-]+)\/.*ana%2F(\d)/.exec(asset.url)?.slice(1).join(), asset.kind, Boolean(asset.posterUrl)]), [["capture-media,2", "loop", true], ["capture-images,1", "photo", false]]);
     assert.deepEqual([many?.coverFirstMediaAssets?.[0].id, many?.activityBadge, many?.activityLine, many?.mediaCount], [uuid(5000), "Added media", "Ana added media to Red Fox", 3]);
     assert.ok(many?.imageSrc.includes("2-poster.jpg") && one?.imageSrc.includes("only.jpg") && one.mediaAssets.length === 1);
     assert.deepEqual(none?.mediaAssets.map((asset) => asset.id), [`${uuid(3)}:fallback`]);
@@ -325,7 +333,7 @@ test("a card shows the name that was guessed, however sure the guess; Uncertain 
 // MARK: The feed
 
 const feedOf = async (limit: number, cursor: DiscoverTimelineCursor | null = null) => discover.getDiscoverTimelineBundle(limit, cursor);
-const ids = (items: Array<{id: string}>) => items.map((item) => item.id.replace(/0{8}-0000-4000-8000-0*/, ""));
+const ids = (items: Array<{id: string}>) => items.map((item) => item.id.replace(/abcdef00-0000-4000-8000-0*/, ""));
 /** The feed's functions as the server has them: `rows` in its order, a page after the last item that the reader holds. */
 const pageOf = <T>(rows: T[], idOf: (row: T) => unknown, after: unknown, limit: unknown) => {
     const start = after ? rows.findIndex((row) => idOf(row) === after) + 1 : 0;
@@ -341,18 +349,19 @@ test("without an account the feed is newest first, with the other posts between,
         // The first says the same as post 1, a minute apart. The second is about post 2, but from long before.
         discover_alignment_timeline_v1: [alignment(101, 1, {rewarded_capture_id: uuid(1), completed_at: iso(now - HOUR + 60_000)}), alignment(102, 20.5, {rewarded_capture_id: uuid(2)})],
         discover_principle_fusion_timeline_v1: [fusion(103, 3, {receiver_capture_id: uuid(3)}), fusion(104, 30.5, {receiver_capture_id: uuid(4)})],
-        discover_trade_history_v1: [trade(105, 6.5)], discover_animal_trial_timeline_v1: [trial(106, 2.5)]
+        // (The Trial is of the same moment as post 6, where the first page ends: a post comes before a Trial.)
+        discover_trade_history_v1: [trade(105, 2.5)], discover_animal_trial_timeline_v1: [trial(106, 6)]
     };
     newestFeed();
-    const first = await feedOf(8);
-    assert.deepEqual(ids(first.timeline), ["alignment-101", "capture-2", "animal-trial-106", "fusion-103", "capture-4", "capture-5", "capture-6", "trade-105"]);
-    assert.deepEqual(first.nextCursor, {date: iso(now - 6.5 * HOUR), sortRank: 4, id: `trade-${uuid(105)}`, afterCaptureId: uuid(6)});
+    const first = await feedOf(7);
+    assert.deepEqual(ids(first.timeline), ["alignment-101", "capture-2", "trade-105", "fusion-103", "capture-4", "capture-5", "capture-6"]);
+    assert.deepEqual(first.nextCursor, {date: iso(now - 6 * HOUR), sortRank: 2, id: `capture-${uuid(6)}`, afterCaptureId: uuid(6)});
     assert.deepEqual(said(first.timeline[1]), EVERYTHING);
     // (The ranked lists are for members alone: the server refuses everybody else.)
     assert.deepEqual([calls.filter(({name}) => name.includes("_ranked_")).length, new Set(calls.map(({name}) => name).filter((name) => name.includes("_unseen_"))).size], [0, 4]);
     const seen = [...first.timeline];
     for (let cursor: DiscoverTimelineCursor | null = first.nextCursor; cursor;) {
-        const next: Awaited<ReturnType<typeof feedOf>> = await feedOf(8, cursor);
+        const next: Awaited<ReturnType<typeof feedOf>> = await feedOf(7, cursor);
         seen.push(...next.timeline);
         cursor = next.nextCursor;
     }
@@ -361,6 +370,9 @@ test("without an account the feed is newest first, with the other posts between,
     assert.deepEqual(ids(seen).filter((id) => id.startsWith("capture")), Array.from({length: 40}, (_, i) => `capture-${i + 1}`).filter((id) => id !== "capture-1" && id !== "capture-3"));
     assert.deepEqual(ids(seen).filter((id) => !id.startsWith("capture")).sort(), ["alignment-101", "alignment-102", "animal-trial-106", "fusion-103", "fusion-104", "trade-105"]);
     assert.equal(asked("discover_challenge_history_v2").length, 0, "an old battle has its link, and no place in the feed");
+    // A page as long as what is read at least; and a page's address from before the posts had a place of their own in it.
+    const long = await feedOf(30), {afterCaptureId, ...old} = long.nextCursor ?? assert.fail("a full page has a next one");
+    assert.deepEqual([long.timeline.length, afterCaptureId, ids((await feedOf(3, old)).timeline)], [30, uuid(27), ["capture-28", "capture-29", "capture-30"]]);
     assert.equal(asked("capture_images").length, 0);
 });
 
@@ -390,23 +402,43 @@ const rankedFeed = (items: Row[]) => {
 test("somebody signed in gets the server's order, moments and other posts between, and one session to the end", async () => {
     viewer = uuid(900);
     SESSION.asOf = "";
-    db.rows.discover_alignment_timeline_ranked_v1 = [alignment(101, 1, {rewarded_capture_id: uuid(77), novelty: 1}), alignment(102, 9, {rewarded_capture_id: uuid(78), novelty: 1})];
-    rankedFeed([5, 3, 9, 1, 8, 2, 7, 4].flatMap((n) => n === 9 ? [post(n), moment(201)] : [post(n)]).concat(moment(202)));
-    const first = await feedOf(7);
+    // (The first says the same as post 6, which is not shown for it.)
+    db.rows.discover_alignment_timeline_ranked_v1 = [alignment(101, 6, {rewarded_capture_id: uuid(6), novelty: 1}), alignment(102, 9, {rewarded_capture_id: uuid(78), novelty: 1})];
+    rankedFeed([post(5, {user_id: uuid(905), profile_indexed_species_count: null}), post(3), post(9), post(6), moment(201), ...[1, 8, 2, 7, 4].map((n) => post(n)), moment(202)]);
+    const first = await feedOf(8);
     assert.deepEqual(ids(first.timeline), ["capture-5", "capture-3", "capture-9", "capture-1", "capture-8", "capture-2", "alignment-101"]);
-    assert.ok(first.timeline.every((item) => item.kind !== "capture" || item.collector.indexedCount === 12));
+    assert.deepEqual(first.timeline.flatMap((item) => item.kind === "capture" ? [item.collector.indexedCount] : []), [null, 12, 12, 12, 12, 12]);
     assert.deepEqual(said(first.timeline[0]), EVERYTHING);
     assert.equal(asked("public_user_profile_stats_v1").length, 0, "the posters' counts came with the page");
     assert.equal(new Set(calls.map(({name}) => name).filter((name) => /_ranked_v1$/.test(name))).size, 4, "all four kinds of other posts, in this reader's own order");
     assert.deepEqual(first.arkMoments?.map((entry) => [entry.afterPostId, (entry.row as Row).moment_id]), [[`capture-${uuid(9)}`, uuid(201)]]);
     assert.deepEqual([first.arkMomentsFromFeed, first.nextCursor?.afterCaptureId, first.nextCursor?.asOf], [true, uuid(2), SESSION.asOf]);
     now += 60_000;
-    const last = await feedOf(7, first.nextCursor);
+    const last = await feedOf(8, first.nextCursor);
     // The list is at its end: the rest of it, then what is left of the other posts.
     assert.deepEqual([ids(last.timeline), last.nextCursor], [["capture-7", "capture-4", "alignment-101", "alignment-102"], null]);
     assert.deepEqual(last.arkMoments?.map((entry) => entry.afterPostId), [`capture-${uuid(4)}`]);
     assert.equal(asked("discover_feed_items_v2").filter((call) => call.args.p_as_of !== SESSION.asOf).length, 1, "a new session is tried once before the feed ends");
     assert.deepEqual([asked("discover_feed_shuffled_v1").length, asked("capture_images").length], [0, 0]);
+});
+
+test("when every post was seen, a new session deals them again and goes on by its own name. A first page that is short is the whole feed", async () => {
+    viewer = uuid(900);
+    const sessions: unknown[] = [];
+    db.functions.discover_feed_items_v2 = (args) => {
+        if (!sessions.includes(args.p_as_of)) sessions.push(args.p_as_of);
+        return pageOf([4, 3, 2, 1].map((n) => post(n)), (item) => item.item_id, args.p_after_item_id, args.p_limit);
+    };
+    const first = await feedOf(3);
+    now += 60_000;
+    const second = await feedOf(3, first.nextCursor);
+    now += 60_000;
+    const third = await feedOf(3, second.nextCursor);
+    assert.deepEqual([first, second, third].map(({timeline}) => ids(timeline)), [["capture-4", "capture-3", "capture-2"], ["capture-1", "capture-4", "capture-3", "capture-2"], ["capture-1", "capture-4", "capture-3", "capture-2"]]);
+    assert.deepEqual([first, second, third].map(({nextCursor}) => nextCursor?.asOf), sessions);
+    calls = [];
+    const whole = await feedOf(10);
+    assert.deepEqual([ids(whole.timeline), whole.nextCursor, asked("discover_feed_items_v2").length], [["capture-4", "capture-3", "capture-2", "capture-1"], null, 1]);
 });
 
 test("a server without the newest feed function is asked for the one before, and then for the newest posts", async () => {
@@ -431,10 +463,15 @@ test("a ranked feed that fails is empty at first and an error further down, neve
     await assert.rejects(feedOf(5, {date: iso(now), sortRank: 2, id: "capture-x", afterCaptureId: uuid(3), asOf: iso(now - HOUR)}), /discover_feed_items_v2/);
 });
 
-test("above the feed: the most endorsed posts, then the rarest", async () => {
-    db.rows.discover_feed_v1 = Array.from({length: 14}, (_, i) => capture(i + 1, i + 1, {endorsement_count: i < 3 ? i : 0, game_stats: {rarity: 100 - i}}));
-    const {featured} = await feedOf(14);
-    assert.deepEqual(featured.map((item) => `${item.kind} ${Number(item.captureId.slice(-3))}`), ["endorsed 3", "endorsed 2", ...[1, 4, 5, 6, 7, 8].map((n) => `rare ${n}`)]);
+test("above the feed: the six most endorsed posts, then the rarest, twelve in all and none twice", async () => {
+    const above = async (endorsements: Record<number, number>) => {
+        db.rows.discover_feed_v1 = Array.from({length: 14}, (_, i) => capture(i + 1, i + 1, {endorsement_count: endorsements[i + 1] ?? 0, game_stats: {rarity: 100 - i}}));
+        return (await feedOf(14)).featured.map((item) => `${item.kind} ${Number(item.captureId.slice(-3))}`);
+    };
+    const of = (kind: string, ...posts: number[]) => posts.map((n) => `${kind} ${n}`);
+    assert.deepEqual(await above({2: 1, 3: 2}), [...of("endorsed", 3, 2), ...of("rare", 1, 4, 5, 6, 7, 8)]);
+    assert.deepEqual(await above({8: 1, 9: 2, 10: 3, 11: 4, 12: 5, 13: 6, 14: 7}), [...of("endorsed", 14, 13, 12, 11, 10, 9), ...of("rare", 1, 2, 3, 4, 5, 6)]);
+    assert.deepEqual(await above({}), of("rare", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
 });
 
 // MARK: Around a post
@@ -451,7 +488,8 @@ test("the ranking strip under a post: its animal's posts by score, the post itse
     const third = await strip(5, {normalizedIdentityKey: "Red_Fox"});
     assert.deepEqual([ids(third.items), third.nextOffset], [["capture-7", "capture-6", "capture-5", "capture-4", "capture-3"], 10], "further down it stays where its score puts it");
     assert.deepEqual(ids((await discover.getDiscoverRankingSiblings({captureId: uuid(3), speciesProfileId: uuid(7000)})).items).slice(0, 2), ["capture-3", "capture-12"], "on the first page it is first");
-    assert.deepEqual(await strip(10, {speciesProfileId: uuid(7000)}).then(({hasMore, nextOffset, items}) => [hasMore, nextOffset, items.length]), [false, null, 2]);
+    db.rows.discover_feed_v1.push(capture(1, 1));
+    assert.deepEqual(await strip(10, {speciesProfileId: uuid(7000)}).then(({hasMore, nextOffset, items}) => [hasMore, nextOffset, ids(items)]), [false, null, ["capture-2", "capture-1"]], "none twice");
     calls = [];
     const none = {items: [], hasMore: false, nextOffset: null};
     assert.deepEqual([await strip(0, {}), calls.length], [none, 0], "without an animal there is nobody to rank with");
@@ -466,6 +504,9 @@ test("a Trial's other attempts: newest first, a page at a time, of one kind if a
     assert.deepEqual(await discover.getDiscoverAnimalTrialEvidenceReference(uuid(1).toUpperCase()), {bucket: "journal-proofs", path: "ana/still.jpg"});
     calls = [];
     assert.deepEqual([await discover.getDiscoverAnimalTrialCohort(["not-an-id"], 5), await discover.getDiscoverAnimalTrialEvidenceReference("1"), calls.length], [[], null, 0]);
+    now += HOUR;
+    instead = ({name}) => name === "species_catalog_v1" || name === "species_profiles" ? timedOut() : undefined;
+    assert.deepEqual((await discover.getDiscoverAnimalTrialCohort([uuid(7000)], 1)).map((attempt) => attempt.href), ["/animals"], "without the catalogue each leads to the directory");
     instead = ({name}) => name.startsWith("discover_") ? timedOut() : undefined;
     assert.deepEqual([await attempts(10), await discover.getDiscoverAnimalTrialEvidenceReference(uuid(1))], [[], null]);
 });
@@ -475,9 +516,15 @@ test("the owner's own card: every photo with what it takes to manage it, the cov
     db.rows.capture_images = [photo(2, {capture_id: uuid(1)}), photo(0, {capture_id: uuid(1), observation_id: uuid(8)}), photo(1, {capture_id: uuid(2)}), photo(3, {capture_id: uuid(1), storage_path: ""})];
     const media = await discover.getOwnedCaptureMediaAssets(uuid(1));
     assert.deepEqual(media.map((asset) => [asset.mediaRowId, asset.hasIndependentAnalysis, asset.createdAt]), [[uuid(5000), true, iso(now)], [uuid(5002), false, iso(now - 2 * HOUR)]]);
-    db.rows.profile_pets = [{user_id: uuid(900), capture_id: uuid(1)}];
-    instead = ({name}) => name === "user" ? json({id: uuid(900), aud: "authenticated", role: "authenticated"}) : undefined;
+    assert.ok(asked("capture_images").every(({as}) => as === `Bearer token of ${viewer}`));
     assert.deepEqual([await discover.getOwnedCaptureMediaAssets(" "), await discover.getOwnedCaptureMediaAssets(uuid(9))], [[], []]);
+    db.rows.profile_pets = [{user_id: uuid(900), capture_id: uuid(1)}, {user_id: uuid(901), capture_id: uuid(2)}];
+    assert.deepEqual(await Promise.all([1, 2, 3].map((n) => discover.getOwnedCapturePetState(uuid(n)))), [true, false, false], "somebody else's pet is not mine");
+    viewer = null;
+    assert.equal(await discover.getOwnedCapturePetState(uuid(1)), false);
+    viewer = uuid(900);
+    instead = ({name}) => name === "profile_pets" ? timedOut() : undefined;
+    assert.equal(await discover.getOwnedCapturePetState(uuid(1)), false);
     instead = ({name}) => name === "capture_images" ? timedOut() : undefined;
-    assert.deepEqual([await discover.getOwnedCaptureMediaAssets(uuid(1)), await discover.getOwnedCapturePetState(uuid(1))], [[], false]);
+    assert.deepEqual(await discover.getOwnedCaptureMediaAssets(uuid(1)), []);
 });
