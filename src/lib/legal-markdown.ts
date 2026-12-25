@@ -32,10 +32,15 @@ export function legalMarkdownForPage(markdown: string): string {
         .join("\n");
 }
 
+/** Other names a section is linked by: the phones' "Community Guidelines" (WelcomeView.swift, LegalLinksView.kt). */
+const SECTION_ALIASES: Record<string, string> = {"user-content": "community"};
+
 /**
  * Gives each rendered h2 an id from its words ("User Content" → `user-content`), so a link can land on a section:
  * the sign-in screen's Community Guidelines link is /legal/terms#user-content (R14). Headings that already carry
  * attributes are left alone; the words are unchanged.
+ *
+ * Both phone apps say /legal/terms#community for the same place, so that section also answers to that name.
  */
 export function withHeadingIds(html: string): string {
     const used = new Set<string>();
@@ -46,6 +51,7 @@ export function withHeadingIds(html: string): string {
         let id = base;
         for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
         used.add(id);
-        return `<h2 id="${id}">${inner}</h2>`;
+        const alias = SECTION_ALIASES[id];
+        return `<h2 id="${id}">${alias ? `<span id="${alias}" class="scroll-mt-24"></span>` : ""}${inner}</h2>`;
     });
 }
