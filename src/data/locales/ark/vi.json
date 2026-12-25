@@ -1877,6 +1877,7 @@
             "closeBar": "Đóng",
             "move": "Di chuyển",
             "call": {
+                "aiNotice": "Câu trả lời do AI tạo ra. Bạn đang nói chuyện với AI, không phải người thật.",
                 "talkTo": "Trò chuyện với {animal}",
                 "endCall": "Kết thúc cuộc gọi",
                 "live": "Đang gọi · {clock}",

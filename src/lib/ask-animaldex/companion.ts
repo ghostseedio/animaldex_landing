@@ -16,6 +16,7 @@
  */
 
 import {TEEN_MEMORY_RULE, teenMemoryAllowed} from "@/lib/ask-animaldex/age-band";
+import {mentionsPrivateNote, PRIVATE_NOTES_RULE, withoutPrivateSentences} from "@/lib/ask-animaldex/private-matters";
 import type {AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
 import type {AskSpeciesGrounding} from "@/lib/ask-animaldex/grounding";
 
@@ -532,7 +533,7 @@ function memoryKind(raw: unknown): AskMemoryKind {
 
 function allowedFactFor(raw: unknown, teen = false): string | null {
     const fact = clean(raw, 160);
-    if (!fact || fact.length < 6 || EXCLUDED_MEMORY_FACT.test(fact)) return null;
+    if (!fact || fact.length < 6 || EXCLUDED_MEMORY_FACT.test(fact) || mentionsPrivateNote(fact)) return null;
     // Teen mode (`age-band.ts`): nothing sensitive is kept for a 13 to 17 year old.
     if (teen && !teenMemoryAllowed(fact)) return null;
     return fact;
@@ -541,10 +542,15 @@ function allowedFactFor(raw: unknown, teen = false): string | null {
 export function parseAskMemoryDelta(
     raw: unknown,
     knownIds: Set<string>,
-    options: {teen?: boolean; stepIds?: ReadonlySet<string>} = {}
+    /**
+     * said: the person's message. When it touches their love life, health or money, nothing from this exchange is kept: a fact, a
+     * check-back or a note may be about the same thing without naming it. Forgetting still works.
+     */
+    options: {teen?: boolean; stepIds?: ReadonlySet<string>; said?: string} = {}
 ): AskMemoryDelta {
+    const nothingKept = mentionsPrivateNote(options.said);
     const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-    const allowedFact = (value: unknown) => allowedFactFor(value, options.teen === true);
+    const allowedFact = (value: unknown) => nothingKept ? null : allowedFactFor(value, options.teen === true);
     const add = (Array.isArray(row.add) ? row.add : [])
         .map((item) => {
             const record = item && typeof item === "object" ? item as Record<string, unknown> : {};
@@ -569,14 +575,15 @@ export function parseAskMemoryDelta(
     const followRaw = row.follow_up && typeof row.follow_up === "object" ? row.follow_up as Record<string, unknown> : null;
     const followTopic = clean(followRaw?.topic, 200);
     const days = Number(followRaw?.revisit_after_days);
-    const follow_up = followTopic && !EXCLUDED_MEMORY_FACT.test(followTopic) && (options.teen !== true || teenMemoryAllowed(followTopic))
+    const follow_up = followTopic && !nothingKept && !mentionsPrivateNote(followTopic) && !EXCLUDED_MEMORY_FACT.test(followTopic) && (options.teen !== true || teenMemoryAllowed(followTopic))
         ? {topic: followTopic, revisit_after_days: Number.isFinite(days) ? Math.max(1, Math.min(60, Math.round(days))) : 7}
         : null;
+    const journey = clean(row.journey, 420);
     return {
         add,
         update,
         retire,
-        journey: clean(row.journey, 420),
+        journey: nothingKept || mentionsPrivateNote(journey) ? null : journey,
         follow_up,
         step_outcomes: parseStepOutcomes(row.step_outcomes, options.stepIds ?? new Set(), {teen: options.teen}),
         focus_sensitive: row.focus_sensitive === true
@@ -650,6 +657,7 @@ export function buildAskMemoryDeltaPrompts(params: {
             "  no longer true. Never touch facts marked pinned. Prefer updating over adding a near-copy.",
             "- Never keep: one-off questions about the animal, anything the person did not say about themselves, health or",
             "  mental-health conditions, sexuality, religion, politics, exact addresses, financial figures, passwords.",
+            `- ${PRIVATE_NOTES_RULE}`,
             "- journey: one to three sentences, third person, that THIS animal could say to a visitor about how it has helped",
             "  the person so far; visitor-safe, nothing private, no other people's names, no places. Never a specific problem",
             "  from their life, a step or how it went, or any score or stat: only what they have practised with this animal's",
@@ -684,7 +692,7 @@ export function buildAskMemoryDeltaPrompts(params: {
                 : []),
             ...(sensitiveCheck ? [`current_problem:\n${sensitiveCheck.problem.trim() || "(none yet)"}`] : []),
             `person_said:\n${params.userMessage}`,
-            `animal_answered:\n${params.answer.slice(0, 2000)}`
+            `animal_answered:\n${withoutPrivateSentences(params.answer).slice(0, 2000)}`
         ].join("\n\n")
     };
 }

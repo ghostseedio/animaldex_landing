@@ -21,6 +21,7 @@
  */
 import { temperamentOf } from "@/ark-scene/will/hash";
 import { teenMemoryAllowed } from "@/lib/ask-animaldex/age-band";
+import { mentionsPrivateNote } from "@/lib/ask-animaldex/private-matters";
 import type { AskCompanionVoice as CompanionVoice } from "@/lib/ask-animaldex/companion";
 import type { ArkSelfFacts } from "@/lib/ask-animaldex/ark-chat-self";
 
@@ -61,7 +62,7 @@ export function parseChatMind(raw: unknown): ChatMind | null {
     if (value > 0) leans[lean] = Math.round(value * 100) / 100;
   }
   const topics = (Array.isArray(p?.topics) ? p!.topics as unknown[] : [])
-    .map((topic) => clean(topic, 60)).filter((topic): topic is string => Boolean(topic)).slice(0, 6);
+    .map((topic) => clean(topic, 60)).filter((topic): topic is string => Boolean(topic) && !mentionsPrivateNote(topic)).slice(0, 6);
   const labels: Record<string, number> = {};
   for (const [key, value] of Object.entries(obj(row.labels) ?? {})) {
     if (/^[a-z_]{2,30}$/.test(key) && num(value) > 0) labels[key] = num(value);
@@ -72,7 +73,7 @@ export function parseChatMind(raw: unknown): ChatMind | null {
     if (/^[a-z_]{2,20}$/.test(key)) offers[key] = { shown: num(obj(value)?.shown), tapped: num(obj(value)?.tapped) };
   }
   return {
-    profile: p ? { leans, topics, openProblem: clean(p.open_problem, 160), turns: num(p.turns) } : null,
+    profile: p ? { leans, topics, openProblem: mentionsPrivateNote(clean(p.open_problem, 160)) ? null : clean(p.open_problem, 160), turns: num(p.turns) } : null,
     labels,
     shape: { n: num(shape?.n), avgChars: num(shape?.avg_chars), askShare: num(shape?.ask_share) },
     offers,
@@ -286,11 +287,13 @@ export function withPersonStyleRequest(
 /// words. Null when it says nothing.
 export function parsePersonStyle(
   raw: unknown,
-  options: { teen?: boolean; excluded?: RegExp } = {},
+  /// said: their message. When it touches love life, health or money, no topic or problem is kept from it.
+  options: { teen?: boolean; excluded?: RegExp; said?: string } = {},
 ): PersonStyle | null {
   const row = obj(raw);
   if (!row) return null;
-  const allowed = (text: string) => !(options.excluded?.test(text)) && (!options.teen || teenMemoryAllowed(text));
+  const nothingKept = mentionsPrivateNote(options.said);
+  const allowed = (text: string) => !nothingKept && !mentionsPrivateNote(text) && !(options.excluded?.test(text)) && (!options.teen || teenMemoryAllowed(text));
   const leanRaw = typeof row.lean === "string" ? row.lean.trim().toLowerCase() : "";
   const lean = (PERSON_LEANS as readonly string[]).includes(leanRaw) ? leanRaw as PersonLean : null;
   const topics = (Array.isArray(row.topics) ? row.topics : [])

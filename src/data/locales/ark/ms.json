@@ -1877,6 +1877,7 @@
             "closeBar": "Tutup",
             "move": "Alih",
             "call": {
+                "aiNotice": "Balasan dihasilkan oleh AI. Anda tidak bercakap dengan manusia.",
                 "talkTo": "Bercakap dengan {animal}",
                 "endCall": "Tamatkan panggilan",
                 "live": "Langsung · {clock}",

@@ -1877,6 +1877,7 @@
             "closeBar": "Funga",
             "move": "Hamisha",
             "call": {
+                "aiNotice": "Majibu yanatengenezwa na AI. Huzungumzi na binadamu.",
                 "talkTo": "Ongea na {animal}",
                 "endCall": "Kata simu",
                 "live": "Moja kwa moja · {clock}",

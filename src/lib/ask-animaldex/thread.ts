@@ -50,6 +50,8 @@ export type AskMessage = {
     isGreeting?: boolean;
     /** Our own line above this reply, that the replies are AI-generated (`ai-line.ts`): drawn small and grey, never part of its words. */
     aiLine?: string;
+    /** The fixed reply to an emergency: shown whole, never typed out word by word. */
+    atOnce?: boolean;
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.

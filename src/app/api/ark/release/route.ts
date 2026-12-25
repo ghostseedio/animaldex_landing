@@ -1,9 +1,10 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {ARK_RELEASE_KEY, ARK_RELEASE_UNAVAILABLE, arkReleaseProblem, decodeArkReleaseQuote, decodeArkReleaseResult, decodeArkReleased} from "@/lib/ark-release";
+import {readArkShared} from "@/lib/ark-shared-answer";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
-import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,11 +30,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: Request) {
     const animal = new URL(request.url).searchParams.get("animal");
     if (animal === null) {
-        const supabase = createSupabasePublicClient();
-        if (!supabase) return NextResponse.json({released: null}, {headers: {"Cache-Control": "no-store"}});
-        const {data, error} = await supabase.rpc("voyage_releases_public_v1", {p_voyage: "first"});
+        const read = await readArkShared("voyage_releases_public_v1", {args: () => ({p_voyage: "first"}), freshS: 30, staleS: 60});
+        if (!read) return NextResponse.json({released: null}, {headers: {"Cache-Control": "no-store"}});
+        const {data, error} = read;
         if (error) {
-            if (!isMissingArkFunction(error)) console.warn("[ark] voyage_releases_public_v1 failed", error.message.slice(0, 200));
             return NextResponse.json({released: null}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=300" : "no-store"}});
         }
         const released = decodeArkReleased(data);

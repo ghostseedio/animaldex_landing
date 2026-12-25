@@ -1877,6 +1877,7 @@
             "closeBar": "Zatvori",
             "move": "Premjesti",
             "call": {
+                "aiNotice": "Odgovore stvara AI. Ne razgovaraš s čovjekom.",
                 "talkTo": "Razgovaraj: {animal}",
                 "endCall": "Završi poziv",
                 "live": "Uživo · {clock}",

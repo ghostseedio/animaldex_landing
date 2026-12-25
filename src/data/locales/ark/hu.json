@@ -1877,6 +1877,7 @@
             "closeBar": "Bezárás",
             "move": "Áthelyezés",
             "call": {
+                "aiNotice": "A válaszokat mesterséges intelligencia írja. Nem emberrel beszélsz.",
                 "talkTo": "Beszélj vele: {animal}",
                 "endCall": "Hívás befejezése",
                 "live": "Élő · {clock}",

@@ -14,6 +14,7 @@
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
 import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-cards";
+import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
@@ -248,6 +249,10 @@ export default function VoiceCallScreen({
         : state.phase === "listening" && !state.isMuted
             ? LIME
             : "rgba(255, 255, 255, 0.7)";
+    // A long talk's reminder came with the last answer (`done.ai_line`): it stands where the line about AI does, until the next answer.
+    const reminder = typeof state.finished?.done?.ai_line === "string" ? state.finished.done.ai_line : null;
+    // An emergency: the whole reply with its numbers to tap, also with the captions off. The animal steps aside and their own words go, to make room.
+    const help = state.finished?.done?.turn_kind === "crisis" && typeof state.finished.done.chat_answer === "string" ? state.finished.done.chat_answer : null;
     const microphoneLabel = state.phase === "speaking" ? copy.interrupt : state.phase === "listening" ? copy.sendNow : copy.microphone;
 
     return (
@@ -269,7 +274,7 @@ export default function VoiceCallScreen({
                     <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-2">
                         <div className="flex max-w-full items-center justify-center gap-1.5">
                             <p className="min-w-0 truncate text-[19px] font-semibold leading-tight text-white">{animalName}</p>
-                            {/* The "AI" tag became a small "i" (owner, 2026-12-19, as the chat's hero): the AI notice is in the sheet it opens. */}
+                            {/* The small "i" by the name, as in the chat's hero; the line about AI stands under the row, always in sight. */}
                             {info}
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -284,12 +289,15 @@ export default function VoiceCallScreen({
                         <CaptionsIcon size={18} filled={showsCaptions} />
                     </RoundButton>
                 </div>
+                <p className="mx-auto max-w-md px-5 pt-1.5 text-center text-[11px] leading-4 text-white/70" role={reminder ? "status" : undefined} data-testid="ai-notice">
+                    {reminder ?? copy.aiNotice}
+                </p>
 
                 {/* The animal. The floor and its shadow fade out instead of ending at an edge.
                     (FABLE-UX-PERF: 42% of the screen while there is room, and the one part that gives way: with captions on
                     and a Warmup card up, a fixed 42% pushed the microphone and End off a 700 px screen, which cannot scroll.) */}
                 <div
-                    className="relative min-h-[96px]"
+                    className={help ? "hidden" : "relative min-h-[96px]"}
                     style={{
                         flex: "0 1 42%",
                         WebkitMaskImage: "linear-gradient(to bottom, black 80%, transparent 100%)",
@@ -307,20 +315,24 @@ export default function VoiceCallScreen({
 
                 {/* What was said, as a band across the screen: their words, then the animal's. */}
                 <div
-                    className={`border-y border-white/10 bg-black/[0.28] transition-opacity duration-200 ${showsCaptions ? "opacity-100" : "pointer-events-none h-0 overflow-hidden border-transparent opacity-0"}`}
+                    className={`border-y border-white/10 bg-black/[0.28] transition-opacity duration-200 ${help ? "mt-2 flex min-h-0 flex-col" : showsCaptions ? "opacity-100" : "pointer-events-none h-0 overflow-hidden border-transparent opacity-0"}`}
                     data-testid="animal-voice-call-transcript"
                 >
-                    <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5 px-5 py-4">
-                        {state.heard ? (
+                    <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-col gap-2.5 px-5 py-4">
+                        {state.heard && !help ? (
                             <div className="flex flex-col gap-[3px]">
                                 <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-white/45">{copy.you}</p>
                                 {/* Everything they say, in full, as live captions (owner, 2026-11-01). */}
                                 <LiveCaption text={state.heard} className="max-h-[84px] text-[15px] leading-snug text-white/[0.72]" testId="animal-voice-call-heard" />
                             </div>
                         ) : null}
-                        <div className="flex flex-col gap-[3px]">
+                        <div className="flex min-h-0 flex-col gap-[3px]">
                             <p className="text-[11px] font-bold uppercase tracking-[0.07em]" style={{color: LIME}}>{animalName}</p>
-                            {state.spokenWords.length === 0 ? (
+                            {help ? (
+                                <div className="min-h-0 overflow-y-auto overscroll-contain" data-testid="animal-voice-call-help">
+                                    <AssistantMarkdown text={help} compact />
+                                </div>
+                            ) : state.spokenWords.length === 0 ? (
                                 <LiveCaption text={state.said || t(copy.sayHello)} className="max-h-[100px] text-[17px] font-medium leading-snug text-white" />
                             ) : (
                                 <SpokenText words={state.spokenWords} heard={() => controller?.voice.heardSeconds() ?? null} />

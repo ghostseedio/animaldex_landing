@@ -42,8 +42,8 @@ test("one plain sentence in the site's language, and the page offers nothing und
     for (const language of ["English", "Indonesian"]) assert.ok(!/[\n*_`[\]<>#]/.test(closedReply(language)));
     assert.equal(CLOSED_FIELDS.turn_kind, "crisis");
     const hook = readFileSync("src/components/ask-animaldex/use-ask-thread.ts", "utf8");
-    assert.ok(hook.includes('const offers = event.turn_kind === "crisis" ? [] : offersFor('));
-    assert.ok(hook.includes('const offers = whole.turn_kind === "crisis" ? [] : offersFor('));
+    for (const frame of ["event", "whole"]) assert.ok(hook.includes(`emergency = ${frame}.turn_kind === "crisis";`), frame);
+    assert.equal(hook.split("const offers = emergency ? [] : offersFor(").length, 3);
 });
 
 test("the animal never hears that it said it: the sentence and the message under it are left out of the conversation", () => {
@@ -65,14 +65,14 @@ test("the chat route: an emergency first, then the sentence, before the limit an
         assert.equal(route.split(words).length, 2, words);
         return route.indexOf(words);
     };
-    const block = route.slice(at("if (await closedPending) {"), at("const teen = ageBand === \"teen\";"));
+    const block = route.slice(at("if (await closedPending) {"), at("if (crisisRead) return await crisisResponse(await crisisFor());"));
     assert.ok(at("return askJson(ageRestrictedBody(askLanguageName(body.locale)), 403);") < at("if (await closedPending) {"));
     assert.ok(at("if (await closedPending) {") < at("if (rate && !rate.allowed) {"));
     assert.ok(at("if (rate && !rate.allowed) {") < at("if (sleepBlock) {"));
     const order = ["return await crisisResponse(crisis);", "await refund();", "return fixedResponse(closedReply("].map((words) => block.indexOf(words));
     assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
     // On a call the message is read for an emergency too, which an open call leaves to its prompt.
-    assert.ok(block.includes("body.call === true ? checkCrisis() : crisisPending"));
+    assert.ok(block.includes("body.call === true && !safety.on.has(\"safety_crisis_everywhere\") ? askForCrisis(safety) : crisisPending"));
 });
 
 test("a gathering, a visit and a debate say the reader's clock to the server that answers them", () => {

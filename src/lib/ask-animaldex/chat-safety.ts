@@ -93,6 +93,17 @@ export function pageSafetyTurn(rules: SafetyTurn, chat: {
     };
 }
 
+/** The rules, or none when they take longer than this: what must start with the message does not wait for them. */
+export function safetySoon(safety: Promise<SafetyTurn>, withinMs = 600): Promise<SafetyTurn> {
+    return new Promise((resolve) => {
+        const late = setTimeout(() => resolve(SAFETY_OFF), withinMs);
+        safety.catch(() => SAFETY_OFF).then((rules) => {
+            clearTimeout(late);
+            resolve(rules);
+        });
+    });
+}
+
 const SAFETY_PAGE_URL = "https://animaldex.app/legal/ai-and-safety";
 
 export type AiLine = {kind: "notice" | "reminder"; text: string};
@@ -113,6 +124,8 @@ export type AiLinePlan = {
     lead: {text: string; onSent: () => void} | null;
     /** In one piece: the answer with the line above it. */
     above: (answer: string) => string;
+    /** A call has no thread to write in: the reminder's words, when it is due, for the call's own screen (`done.ai_line`). */
+    onCall: string | null;
     /** Once for every answer that was given: they are still talking. */
     answered: () => void;
 };
@@ -125,7 +138,9 @@ export function planAiLine(params: {
     languageName: string | null | undefined;
 }): AiLinePlan {
     const {admin, userId, chat, safety} = params;
-    const line = chat === null ? null : aiLineFor(safety, params.languageName);
+    const due = aiLineFor(safety, params.languageName);
+    const line = chat === null ? null : due;
+    const onCall = chat === null && due?.kind === "reminder" ? due.text.replace(/^> /, "").replace(/ \[[^\]]*\]\([^)]*\)$/, "") : null;
     // Once per answer, and nothing is written for a guest or while both switches are off.
     const note = async (kind: AiLine["kind"] | null) => {
         if (!admin || !userId || !(safety.on.has("safety_chat_notice") || safety.on.has("safety_chat_reminder"))) return;
@@ -149,9 +164,10 @@ export function planAiLine(params: {
             say();
             return `${line.text}\n\n${answer}`;
         },
+        onCall,
         // (With a line above the answer, saying it has kept the clock.)
         answered: () => {
-            if (!line) void note(null);
+            if (!line) void note(onCall ? "reminder" : null);
         }
     };
 }

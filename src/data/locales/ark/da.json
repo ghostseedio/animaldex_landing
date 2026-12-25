@@ -1877,6 +1877,7 @@
             "closeBar": "Luk",
             "move": "Flyt",
             "call": {
+                "aiNotice": "Svarene er lavet af AI. Du taler ikke med et menneske.",
                 "talkTo": "Tal med {animal}",
                 "endCall": "Afslut opkald",
                 "live": "Live · {clock}",

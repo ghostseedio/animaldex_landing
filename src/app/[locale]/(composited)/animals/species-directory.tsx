@@ -217,8 +217,6 @@ function PageChevron({
 }
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-/** Widest grid is 8 columns, so roughly three rows are visible on load. */
-const ABOVE_FOLD_TILES = 24;
 const rarityOrder: SpeciesRarityStatusKey[] = ["relatively-common", "uncommon", "rare", "very-rare"];
 
 function ActiveFilterChip({
@@ -436,7 +434,6 @@ function CatalogGlyphThumbnail({
     captured,
     imageSrc,
     hasPublicCapture,
-    priority,
     statKey
 }: {
     entry: DirectoryEntry;
@@ -444,7 +441,6 @@ function CatalogGlyphThumbnail({
     captured: boolean;
     imageSrc: string;
     hasPublicCapture: boolean;
-    priority: boolean;
     statKey: SortStatKey | null;
 }) {
     const imageAlt = getSpeciesImageAltText(entry, "thumbnail");
@@ -495,8 +491,9 @@ function CatalogGlyphThumbnail({
                 <img
                     src={displaySrc}
                     alt={imageAlt}
-                    loading={priority ? "eager" : "lazy"}
-                    fetchPriority={priority ? "high" : "auto"}
+                    // Lazy on every tile: an eager one is fetched ahead of the stylesheet, and 24 of them held back
+                    // the page's text. The tiles on the first screen start as soon as the page is laid out.
+                    loading="lazy"
                     decoding="async"
                     ref={(node) => {
                         // A cached image can finish before React attaches onLoad.
@@ -1192,7 +1189,7 @@ export default function SpeciesDirectory({
                     // wide and almost every species name truncates to two words.
                     className="grid grid-cols-3 gap-0 overflow-hidden bg-black light:bg-transparent sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
                 >
-                    {entries.map((entry, index) => (
+                    {entries.map((entry) => (
                         <Link
                             key={entry.slug}
                             href={`/animals/${entry.slug}`}
@@ -1205,8 +1202,6 @@ export default function SpeciesDirectory({
                                 captured={capturedState[entry.slug] ?? false}
                                 imageSrc={speciesImageState[entry.slug]}
                                 hasPublicCapture={publicCaptureState[entry.slug] ?? false}
-                                // Eight columns on desktop means ~24 tiles sit above the fold, not 12.
-                                priority={index < ABOVE_FOLD_TILES}
                                 statKey={thumbnailStatKey}
                             />
                         </Link>

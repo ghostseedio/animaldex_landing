@@ -56,7 +56,10 @@ test("the route asks the gate beside the first reads, gives the message back, an
     assert.equal(route.includes("service && viewer.userId && subject.captureId && arkSleepGateOn() &&"), true);
     const gate = route.indexOf("const sleepBlock = await sleepBlockPending.catch(() => null);");
     assert.equal(gate > 0, true);
-    assert.equal(route.slice(gate, gate + 260).includes("await refund();") && route.slice(gate, gate + 260).includes("return askJson(arkAsleepBody(sleepBlock), 409);"), true);
+    const block = route.slice(gate, gate + 460);
+    assert.equal(block.includes("await refund();") && block.includes("return askJson(arkAsleepBody(sleepBlock), 409);"), true);
+    // An emergency gets its reply first, whoever sleeps.
+    assert.equal(block.indexOf("return await crisisResponse(crisis);") > 0 && block.indexOf("return await crisisResponse(crisis);") < block.indexOf("await refund();"), true);
     // After the under-13 refusal and the day's limit, before the turn's own work.
     assert.equal(gate > route.indexOf('if (ageBand === "under_13") {') && gate > route.indexOf('error: "limit_reached"'), true);
     assert.equal(gate < route.indexOf("const ownsCapture = Boolean(card"), true);

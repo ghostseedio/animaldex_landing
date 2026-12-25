@@ -368,7 +368,7 @@ test("the route sends the server the animal and the retry key, never a price or 
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
     assert.ok(code.includes('rpc("release_to_wild_v1", {p_animal_id: animalId, p_client_key: clientKey})'));
     assert.ok(code.includes('rpc("release_quote_v1", {p_animal_id: animal})'));
-    assert.ok(code.includes('rpc("voyage_releases_public_v1", {p_voyage: "first"})'));
+    assert.ok(code.includes('readArkShared("voyage_releases_public_v1", {args: () => ({p_voyage: "first"})'));
     // What it reads of a request's body: those two fields only.
     assert.deepEqual(Array.from(code.matchAll(/body\.(\w+)/g), (m) => m[1]).filter((v, i, a) => a.indexOf(v) === i).sort(), ["animalId", "clientKey"]);
     for (const banned of ["credits:", "price", "p_user", "p_credits", "createSupabaseServiceClient", "voyage_release_one", "credit_balance"]) assert.ok(!code.includes(banned), `the route names ${banned}`);

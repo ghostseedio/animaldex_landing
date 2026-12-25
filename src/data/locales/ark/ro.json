@@ -1877,6 +1877,7 @@
             "closeBar": "Închide",
             "move": "Mută",
             "call": {
+                "aiNotice": "Răspunsurile sunt generate de IA. Nu vorbești cu o persoană.",
                 "talkTo": "Vorbește cu {animal}",
                 "endCall": "Încheie apelul",
                 "live": "În direct · {clock}",

@@ -21,6 +21,9 @@ export const AI_LINE_WORDS = {
     }
 } as const;
 
+/** The notice in the page's language, where it stands at the head from the start: a debate, the Wild Profile interview. */
+export const aiNoticeFor = (locale?: string | null): string => (locale?.toLowerCase().startsWith("id") ? AI_LINE_WORDS.Indonesian : AI_LINE_WORDS.English).notice;
+
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
 const isAiLine = (line: string) => line.trimStart().startsWith(">") && Object.values(AI_LINE_WORDS).some(({notice}) => collapse(line).includes(notice));
 

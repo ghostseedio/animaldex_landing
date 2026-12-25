@@ -1877,6 +1877,7 @@
             "closeBar": "Lukk",
             "move": "Flytt",
             "call": {
+                "aiNotice": "Svarene lages av KI. Du snakker ikke med et menneske.",
                 "talkTo": "Snakk med {animal}",
                 "endCall": "Avslutt samtalen",
                 "live": "Direkte · {clock}",

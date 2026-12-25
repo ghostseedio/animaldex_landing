@@ -1877,6 +1877,7 @@
             "closeBar": "닫기",
             "move": "이동",
             "call": {
+                "aiNotice": "답장은 AI가 생성해요. 사람과 대화하는 게 아니에요.",
                 "talkTo": "{animal}에게 말 걸기",
                 "endCall": "통화 종료",
                 "live": "통화 중 · {clock}",

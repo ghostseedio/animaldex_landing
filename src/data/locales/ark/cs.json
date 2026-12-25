@@ -1877,6 +1877,7 @@
             "closeBar": "Zavřít",
             "move": "Přesunout",
             "call": {
+                "aiNotice": "Odpovědi vytváří AI. Nemluvíš s člověkem.",
                 "talkTo": "Mluvit: {animal}",
                 "endCall": "Ukončit hovor",
                 "live": "Živě · {clock}",

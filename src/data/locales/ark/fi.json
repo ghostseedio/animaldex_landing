@@ -1877,6 +1877,7 @@
             "closeBar": "Sulje",
             "move": "Siirrä",
             "call": {
+                "aiNotice": "Vastaukset on tuottanut tekoäly. Et puhu ihmisen kanssa.",
                 "talkTo": "Puhu: {animal}",
                 "endCall": "Lopeta puhelu",
                 "live": "Käynnissä · {clock}",

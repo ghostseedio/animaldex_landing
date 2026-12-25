@@ -6,7 +6,11 @@
  * call has its own button, "Call {animal}".
  */
 
+import {AI_LINE_WORDS} from "@/lib/ask-animaldex/ai-line";
+
 export type CallCopy = {
+    /** Always on the call's screen, in small grey text: the replies are AI-generated. */
+    aiNotice: string;
     talkTo: string;
     endCall: string;
     live: string;
@@ -49,6 +53,7 @@ export type CallCopy = {
 };
 
 const EN: CallCopy = {
+    aiNotice: AI_LINE_WORDS.English.notice,
     talkTo: "Talk to {animal}",
     endCall: "End call",
     live: "Live · {clock}",
@@ -86,6 +91,7 @@ const EN: CallCopy = {
 };
 
 const ID: CallCopy = {
+    aiNotice: AI_LINE_WORDS.Indonesian.notice,
     talkTo: "Bicara dengan {animal}",
     endCall: "Akhiri panggilan",
     live: "Langsung · {clock}",
