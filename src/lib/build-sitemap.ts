@@ -10,7 +10,7 @@ import {getAbsoluteUrl} from "@/lib/site";
 import {serializeSitemapXml, uniqueSitemapEntries} from "@/lib/sitemap-xml";
 import {useCases} from "@/data/use-cases";
 import {collectorPages} from "@/data/collector-pages";
-import {getManagedBlogPosts, getManagedPages} from "@/lib/admin-content";
+import {readBlogAddresses, readPublishedAddresses, type PublishedAddress} from "@/lib/admin-content";
 import {answerPages} from "@/data/answer-pages";
 import {challengeEntries} from "@/data/challenges";
 import comparisonSnapshot from "@/data/published-seo-comparison-pages.json";
@@ -23,14 +23,15 @@ import {isPlaceCollectionIndexable} from "@/data/location-places";
 import {POKEMON_ANIMAL_CANONICAL_BASE_PATH, pokemonAnimalEntries, pokemonAnimalGenerations} from "@/data/pokemon-animal-counterparts";
 import {publishedAnimalFusions} from "@/data/animal-fusions";
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, animalHybridEntries} from "@/data/animal-hybrids";
-import {getBehaviorLessonIndex, getLocalPrincipleSlugs, getPrincipleHubIndex} from "@/data/species-behavior-lessons";
-import {listPublishedContentVideos} from "@/lib/content-video/store";
+import {getLocalPrincipleSlugs, getPrincipleHubIndex, readBehaviorLessonIndex} from "@/data/species-behavior-lessons";
+import {readPublishedVideoPages} from "@/lib/content-video/store";
 import {videoWatchPath} from "@/lib/video-sitemap";
 import publishedSeoSlugs from "@/data/published-seo-slugs.json";
 import {getPublishedSpeciesForContent, speciesContentModifiedAt} from "@/lib/static-species-overlay";
 import {isSpeciesPageIndexable} from "@/lib/species-indexability";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
-import type {ListedSection} from "@/lib/sitemap-sections";
+import {ADMIN_SECTIONS, type SitemapSection} from "@/lib/sitemap-sections";
+import {getSupabaseServiceKey} from "@/lib/supabase-http";
 import {getDiscoverCapturePostsForSitemap} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
 import {legendaryEarthBeastEntries, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH} from "@/data/legendary-earth-beasts";
@@ -95,48 +96,56 @@ function getSitemapChallengeEntries() {
     return Array.from(bySlug.values());
 }
 
-/** Every URL of the sitemap. `unread`: in a build, the sections that are short of a list the database would not give, and are not to be published. */
-export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: ListedSection[]};
-
-export async function buildSitemapEntries(): Promise<SitemapUrls> {
-    const unread: ListedSection[] = [];
-    // A list from the database. When it cannot be read, no file is made without it: on a server this fails, and Next goes on serving every
-    // file it has (while the database is down, that mostly spares the lists whose readers hide a failure too, as the videos' does). A build
-    // has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which section is short.
-    const listed = <T>(section: ListedSection, list: Promise<T[]>) => list.catch((error): T[] => {
-        console.error(`The list for the sitemap's ${section} could not be read.`, error);
-        if (!isSeoSsgRemoteForbidden()) throw error;
-        unread.push(section);
-        return [];
-    });
-    const [
-        managedBlogPosts,
-        managedPages,
-        behaviorLessons,
-        principleHubs,
-        discoverPosts,
-        mergedChallengeEntries,
-        guideListings
-    ] = await Promise.all([
-        getManagedBlogPosts(),
-        getManagedPages(),
-        getBehaviorLessonIndex(),
-        getPrincipleHubIndex(),
-        listed("captures", getDiscoverCapturePostsForSitemap(400)),
-        getSitemapChallengeEntries(),
-        // Empty until virtual guides go public; the RPC then lists only public guides.
-        listed("locations", getAllPublicWildlifeGuides())
-    ]);
-    // Species pages: exactly the slugs the route serves (its static params, the
-    // Oct snapshot), and only those whose page is indexable. The live catalog
-    // listed newer species the route 404s and thin ones it noindexes.
-    const indexableSpeciesSlugs = Array.from(new Set(publishedSeoSlugs.animals)).filter((slug) => {
+let indexableSpecies: string[] | undefined;
+/**
+ * Species pages: exactly the slugs the route serves (its static params, the
+ * Oct snapshot), and only those whose page is indexable. The live catalog
+ * listed newer species the route 404s and thin ones it noindexes.
+ * (Of the release's own data, so worked out once: it is most of the work.)
+ */
+function indexableSpeciesSlugs() {
+    return indexableSpecies ??= Array.from(new Set(publishedSeoSlugs.animals)).filter((slug) => {
         const entry = getPublishedSpeciesForContent(slug);
         return entry !== null && entry.slug === slug && isSpeciesPageIndexable(entry, slug);
     });
+}
+
+/** Posts and pages the admin writes, at the address `path` gives each. */
+function publishedEntries(locale: string, published: PublishedAddress[], path: (slug: string) => string): MetadataRoute.Sitemap {
+    return published.map(({slug, changed}) => ({url: getAbsoluteUrl(locale, path(slug)), ...(changed ? {lastModified: new Date(changed)} : {})}));
+}
+
+/** The sitemap's URLs. `unread`: the sections whose list was not read. They are short, and not to be published. */
+export type SitemapUrls = {entries: MetadataRoute.Sitemap; unread: SitemapSection[]};
+
+/** The URLs of `only` one section; or of all of them for the index, which a build makes and so does without what the admin writes. */
+export async function buildSitemapEntries(only?: SitemapSection): Promise<SitemapUrls> {
+    const unread: SitemapSection[] = only ? [] : [...ADMIN_SECTIONS];
+    // A section's list from the database. No file is made without it: on a server this fails, and the file there is goes on being served.
+    // A build has nothing to keep, and a database that is down is not to stop a release: it goes on, and says which are short.
+    const listed = async <T>(section: SitemapSection, read: () => Promise<T[]>): Promise<T[]> => {
+        if (only ? only !== section : unread.includes(section)) return [];
+        return read().catch((error: unknown): T[] => {
+            if (!isSeoSsgRemoteForbidden()) throw error;
+            console.warn(`[sitemap] ${section} is left to the server:`, error instanceof Error ? error.message : error);
+            unread.push(section);
+            return [];
+        });
+    };
+    const [blogPosts, managedPages, watchPages, behaviorLessons, discoverPosts, guideListings] = await Promise.all([
+        listed("blog", readBlogAddresses),
+        // (The home page and the like wait for nobody: a build makes this section without the admin's pages, and the server adds them within the hour.)
+        listed("pages", async () => isSeoSsgRemoteForbidden() || !getSupabaseServiceKey() ? [] : readPublishedAddresses("page", "public")),
+        // Each page video's watch page (/videos/<type>/<slug>) and the /videos hub; English only.
+        listed("videos", readPublishedVideoPages),
+        listed("powers", readBehaviorLessonIndex),
+        listed("captures", () => getDiscoverCapturePostsForSitemap(400)),
+        // Empty until virtual guides go public; the RPC then lists only public guides.
+        listed("locations", getAllPublicWildlifeGuides)
+    ]);
+    const principleHubs = behaviorLessons.length ? await getPrincipleHubIndex() : [];
+    const mergedChallengeEntries = getSitemapChallengeEntries();
     const servedLessonSlugs = new Set(publishedSeoSlugs.lessons);
-    // Each page video's watch page (/videos/<type>/<slug>) and the /videos hub; English only.
-    const watchPages = (await listPublishedContentVideos().catch(() => [])).filter((video) => video.posterUrl);
 
     const localizedEntries = localeConfig.locales.flatMap((locale) => {
         // Keep /id in the sitemap as a real Indonesian homepage. Do not request
@@ -231,7 +240,7 @@ export async function buildSitemapEntries(): Promise<SitemapUrls> {
         }));
 
         // The page's own dateModified, not the catalogue row's updated_at, which maintenance moves.
-        const speciesPages = indexableSpeciesSlugs.map((slug) => ({
+        const speciesPages = indexableSpeciesSlugs().map((slug) => ({
             url: getAbsoluteUrl(locale, `/animals/${slug}`),
             lastModified: new Date(speciesContentModifiedAt(getPublishedSpeciesForContent(slug)!))
         }));
@@ -240,14 +249,8 @@ export async function buildSitemapEntries(): Promise<SitemapUrls> {
             url: getAbsoluteUrl(locale, `/${entry.slug}`)
         }));
 
-        const blogEntries = managedBlogPosts.map((post) => ({
-            url: getAbsoluteUrl(locale, `/blog/${post.slug}`),
-            lastModified: new Date(post.updatedAt || post.publishedAt)
-        }));
-        const managedPageEntries = managedPages.map((page) => ({
-            url: getAbsoluteUrl(locale, `/${page.slug}`),
-            lastModified: new Date(page.updatedAt || page.publishedAt)
-        }));
+        const blogEntries = publishedEntries(locale, blogPosts, (slug) => `/blog/${slug}`);
+        const managedPageEntries = publishedEntries(locale, managedPages, (slug) => `/${slug}`);
 
         const answerPageEntries = answerPages.filter((entry) => !isPermanentlyRedirected(`/${entry.slug}`)).map((entry) => ({
             url: getAbsoluteUrl(locale, `/${entry.slug}`),

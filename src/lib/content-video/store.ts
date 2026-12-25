@@ -1,5 +1,5 @@
-import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
-import type {SourceType, TimelineEntry, VideoPlan, VideoSourceType} from "@/lib/content-video/plan";
+import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
+import {isVideoSourceType, type SourceType, type TimelineEntry, type VideoPlan, type VideoSourceType} from "@/lib/content-video/plan";
 import type {HookRecord, RecentHook} from "@/lib/content-video/hook";
 
 // Service-role access to admin_content_videos and the content-videos bucket
@@ -267,6 +267,16 @@ export async function listPublishedContentVideos(): Promise<PublishedContentVide
     } catch {
         return [];
     }
+}
+
+/** Every video's own page, for the sitemap: its address and day, without the plans (1 MB). Throws when they cannot be read. */
+export async function readPublishedVideoPages(): Promise<Array<{type: VideoSourceType; slug: string; publishedAt: string}>> {
+    const response = await rest(
+        "admin_content_videos?archived_at=is.null&published_at=not.is.null&video_path=neq.&poster_path=neq.&select=type:source_type,slug:source_slug,publishedAt:published_at&order=published_at.desc&limit=5000",
+        {signal: AbortSignal.timeout(READ_TIMEOUT_MS)}
+    );
+    const pages = await (await expectOk(response, "Loading the video pages")).json() as Array<{type: VideoSourceType; slug: string; publishedAt: string}>;
+    return pages.filter((page) => isVideoSourceType(page.type));
 }
 
 /** One published video with its source page and timeline: what a /videos watch page shows. */

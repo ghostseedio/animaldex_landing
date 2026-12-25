@@ -56,6 +56,9 @@ const db = {
     sightings: {} as Record<string, {sightingCount: number; places: unknown[]; monthCounts: number[]}>,
     log: [] as LogRow[],
     feed: [] as Array<{capture_id: string; feed_activity_at: string; media_assets?: unknown}>,
+    /** What the admin writes: blog posts and pages, and the videos. Only the server's own key reads these. */
+    written: [] as Args[],
+    videos: [] as Args[],
     /** The catalog's lessons (the site has some of its own). */
     lessons: [] as Args[],
     /** Card purchases by the buyer page's key, and what each payment page was made for. */
@@ -162,6 +165,10 @@ function answer(call: Call): Response {
             return json([...db.feed].sort((a, b) => oldestFirst * a.feed_activity_at.localeCompare(b.feed_activity_at)).filter((row) => !from || row.feed_activity_at >= from).slice(0, Number(query.get("limit") ?? 1000))
                 .map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => columns.includes(column)))));
         }
+        case "admin_content_entries":
+        case "admin_content_videos":
+            if (call.key !== "service-key") return json({code: "42501", message: `permission denied for table ${name}`}, 401);
+            return json(select(name === "admin_content_entries" ? db.written : db.videos, query));
         case "species_catalog_v1":
             return json(select(db.lessons, query));
         case "purchase_wildlife_guide_with_credits": {
@@ -249,7 +256,7 @@ beforeEach(() => {
     onCall = () => undefined;
     viewer = "ana";
     signedIn = false;
-    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}, lessons: []});
+    Object.assign(db, {guides: [], aliases: {}, kinds: {}, sightings: {}, log: [], feed: [], purchases: {}, payments: [], paddle: {}, bought: {}, written: [], videos: [], lessons: []});
     db.down.clear();
     db.absent = new Set(["voyage_population_events_v1", "get_public_species_sightings_all"]);
 });
@@ -933,67 +940,208 @@ test("the sitemap's posts are the newest there are, however quiet the month, and
 /** One file of the sitemap as the site answers for it; null where making it fails, and Next goes on with the one it has. */
 async function sitemapFile(name: string): Promise<{status: number; xml: string; urls: string[]} | null> {
     type Route = {GET(request: Request, at: {params: {file: string}}): Promise<Response>};
-    const own = new Map([["index", "@/app/sitemap.xml/route"], ["captures", "@/app/sitemaps/captures.xml/route"], ["locations", "@/app/sitemaps/locations.xml/route"]]);
-    const {GET} = require(own.get(name) ?? "@/app/sitemaps/[file]/route") as Route;
-    const response = await GET(new Request("https://x.test/sitemap"), {params: {file: `${name}.xml`}}).catch(() => null);
+    let route: Route;
+    try {
+        route = require(name === "index" ? "@/app/sitemap.xml/route" : `@/app/sitemaps/${name}.xml/route`) as Route;
+    } catch {
+        route = require("@/app/sitemaps/[file]/route") as Route;
+    }
+    const response = await route.GET(new Request("https://x.test/sitemap"), {params: {file: `${name}.xml`}}).catch(() => null);
     const xml = await response?.text() ?? "";
     return response && {status: response.status, xml, urls: Array.from(xml.matchAll(/<loc>([^<]+)</g), (match) => match[1])};
 }
 const {SITEMAP_SECTIONS} = require("@/lib/sitemap-sections") as typeof import("@/lib/sitemap-sections");
 const sectionsNamed = async () => (await sitemapFile("index"))?.urls.map((url) => url.replace(/.*\/|\.xml/g, ""));
+/** The day the sitemap gives for an address: "" where it gives none, null where it does not list it. */
+const dayOf = (file: {xml: string} | null, path: string) => new RegExp(`<loc>[^<]*${path}</loc>(?:<lastmod>([^<T]+))?`).exec(file?.xml ?? "")?.slice(1).map((day) => day ?? "")[0] ?? null;
+
+/** A post or page as the admin saves it. */
+const written = (slug: string, extra: Args = {}, payload: Args = {}): Args => ({
+    id: uuid(700), content_type: "blog", slug, is_published: true, created_at: iso(now - DAY), updated_at: iso(now - DAY), ...extra,
+    payload: {slug, title: `About ${slug}`, description: "A few words.", publishedAt: "2026-12-01", updatedAt: "2026-12-20", featuredImage: {src: "/a.webp", alt: "a"}, sections: [{heading: "One", paragraphs: ["The whole text."]}], ...payload}
+});
+const video = (type: string, slug: string, extra: Args = {}): Args => ({
+    id: uuid(701), source_type: type, source_slug: slug, source_title: slug, video_path: "a.mp4", poster_path: "a.jpg", plan: {title: "The whole plan."}, published_at: "2026-12-19T10:00:00+00:00", archived_at: null, ...extra
+});
+const {lessons: LESSON_PAGES} = require("@/data/published-seo-slugs.json") as {lessons: string[]};
+const lesson = (slug: string): Args => ({landing_page_slug: slug, display_name: slug, normalized_identity_key: slug.replace(/-/g, "_"), principle_name: "Patience", core_lesson: "Wait."});
+/** A server that has just started: it has made no sitemap yet, and read no lessons, which it keeps for good. */
+const restart = () => {
+    for (const id of Object.keys(require.cache)) if (/sitemap|species-behavior-lessons/.test(id)) delete require.cache[id];
+};
+/** A database with something for every section, each list with one row the others do not have. */
+const everything = () => {
+    restart();
+    Object.assign(db, {
+        feed: posts(450, now - HOUR), guides: [guide(1, ["wolf"], now - DAY)], lessons: LESSON_PAGES.map(lesson),
+        written: [written("how-wolves-howl"), written("our-story", {content_type: "page"})], videos: [video("ranking", "biggest-animals")]
+    });
+};
+/** The list each section needs, and an address of it that only the list has. The others need none. */
+const LISTED: Record<string, {list: string; path: string}> = {
+    pages: {list: "admin_content_entries", path: "/our-story"}, blog: {list: "admin_content_entries", path: "/blog/how-wolves-howl"}, videos: {list: "admin_content_videos", path: "/videos/ranking/biggest-animals"},
+    powers: {list: "species_catalog_v1", path: "/animal-powers/abyssinian-cat"}, captures: {list: "discover_feed_v1", path: "/p/capture-c399"}, locations: {list: "get_public_wildlife_guides", path: "/guides/[^<]*"}
+};
+/** The sections that are not made without it. (The site's own pages are: a build makes them without the admin's.) */
+const LEFT_OUT = Object.keys(LISTED).filter((section) => section !== "pages");
+
+test("the sitemap lists what the admin has published: every post and page that shows, and every video's own page", async () => {
+    const {getIndexedBlogPosts} = require("@/data/blog") as typeof import("@/data/blog");
+    const {getManagedBlogPosts, getManagedPages} = require("@/lib/admin-content") as typeof import("@/lib/admin-content");
+    const {listPublishedContentVideos} = require("@/lib/content-video/store") as typeof import("@/lib/content-video/store");
+    const ours = getIndexedBlogPosts()[3];
+    db.written = [
+        written("how-wolves-howl"), written("never-updated", {}, {updatedAt: undefined}), written("no-day", {}, {updatedAt: "soon", publishedAt: "2026-12-01"}), written(ours.slug),
+        written("a-draft", {is_published: false}), written("no-picture", {}, {featuredImage: {src: ""}}), written("no-text", {}, {sections: undefined}), written("null-text", {}, {sections: null}), written("no-title", {}, {title: null}),
+        written("our-story", {content_type: "page"}), written("a-page-in-the-making", {content_type: "page", is_published: false})
+    ];
+    db.videos = [
+        video("ranking", "biggest-animals"), video("blog", "wolf-symbolism"),
+        video("carousel", "no-such-kind"), video("scan", "withdrawn", {archived_at: iso(now)}), video("scan", "not-out-yet", {published_at: null}), video("scan", "no-file", {video_path: null}), video("scan", "no-poster", {poster_path: null})
+    ];
+    const blog = await sitemapFile("blog"), pages = await sitemapFile("pages"), videos = await sitemapFile("videos");
+    assert.deepEqual(["how-wolves-howl", "never-updated", "no-day", ours.slug].map((slug) => dayOf(blog, `/blog/${slug}`)), ["2026-12-20", "2026-12-01", "", "2026-12-20"]);
+    assert.deepEqual(["/our-story", "/a-page-in-the-making", "/animals"].map((path) => dayOf(pages, path)), ["2026-12-20", null, ""]);
+    assert.deepEqual(["/videos", "/videos/ranking/biggest-animals", "/videos/blog/wolf-symbolism"].map((path) => dayOf(videos, path)), ["", "2026-12-19", "2026-12-19"]);
+    // The same as the site's own readers find, which fetch the whole texts and plans.
+    const ends = (paths: string[]) => paths.sort();
+    assert.deepEqual(ends(blog!.urls.map((url) => url.split("/blog/")[1])), ends((await getManagedBlogPosts()).map((post) => post.slug)));
+    assert.deepEqual(ends(videos!.urls.flatMap((url) => url.split("/videos/")[1] ?? [])), ends((await listPublishedContentVideos()).filter((row) => row.posterUrl && row.slug !== "no-such-kind").map((row) => `${row.type}/${row.slug}`)));
+    assert.deepEqual((await getManagedPages()).map((page) => page.slug), ["our-story"]);
+});
+
+test("the sitemap asks for addresses and days, never for the texts and plans", async () => {
+    everything();
+    const answers: string[] = [];
+    onCall = (call) => {
+        const response = answer(call);
+        void response.clone().text().then((text) => answers.push(text));
+        return response;
+    };
+    for (const section of ["blog", "pages", "videos"]) await sitemapFile(section);
+    await settle();
+    assert.equal(answers.length, 3);
+    assert.doesNotMatch(answers.join(), /The whole (text|plan)/);
+    assert.equal(limits.length, 3, "and none is waited for without end");
+});
+
+test("a release's build has no key for what the admin writes: it leaves the blog and the videos to the server, which has them from the first request on", async () => {
+    everything();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    await inBuild(async () => {
+        for (const section of SITEMAP_SECTIONS) assert.equal((await sitemapFile(section))?.status, ["blog", "videos"].includes(section) ? 503 : 200, section);
+        assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
+        // The build knows the site's own posts and their days, but not the newest: the index makes no day up for them.
+        const index = await sitemapFile("index");
+        assert.deepEqual(["blog", "videos", "pages", "species", "captures"].map((section) => Boolean(dayOf(index, `/sitemaps/${section}.xml`))), [false, false, true, true, true]);
+        // The home page and the like wait for nobody. (The admin's own pages come with the next making of the file, on the server.)
+        assert.equal(dayOf(await sitemapFile("pages"), "/our-story"), null);
+    }).finally(() => { process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key"; });
+    now += 2 * HOUR;
+    for (const section of ["blog", "videos", "pages"]) assert.notEqual(dayOf(await sitemapFile(section), LISTED[section].path), null, section);
+});
+
+test("a section needs its own list and no other: it is the same made alone as with the rest, and asks for nothing more", async () => {
+    everything();
+    const {buildSitemapEntries} = require("@/lib/build-sitemap") as typeof import("@/lib/build-sitemap");
+    const {partitionSitemap} = require("@/lib/sitemap-sections") as typeof import("@/lib/sitemap-sections");
+    // (The index is made of all, but for what the admin writes, which its build cannot read.)
+    const {entries, unread} = await buildSitemapEntries(), whole = partitionSitemap(entries);
+    assert.deepEqual(unread, ["blog", "videos"]);
+    assert.equal(asked("admin_content_videos").length, 0);
+    for (const section of SITEMAP_SECTIONS) {
+        restart();
+        clearPublicReads();
+        calls = [];
+        const alone = await sitemapFile(section);
+        if (!unread.includes(section)) assert.deepEqual(alone?.urls, whole[section].map((entry) => entry.url), section);
+        // (With the lessons come their examples, from two more tables.)
+        const asks = [...new Set(calls.map((call) => call.name))].filter((name) => section !== "powers" || name === "species_catalog_v1");
+        assert.deepEqual(asks, LISTED[section] ? [LISTED[section].list] : [], section);
+        if (LISTED[section]) assert.notEqual(dayOf(alone, LISTED[section].path), null, `${section} has its list`);
+    }
+});
 
 test("every section of the sitemap has one route: its own if it needs a list, so that a build without the list leaves out no other", () => {
     const {generateStaticParams} = require("@/app/sitemaps/[file]/route") as typeof import("@/app/sitemaps/[file]/route");
     const shared = generateStaticParams().map(({file}) => file.replace(".xml", ""));
-    assert.deepEqual([...shared, "captures", "locations"].sort(), [...SITEMAP_SECTIONS].sort());
+    assert.deepEqual([...shared, ...LEFT_OUT].sort(), [...SITEMAP_SECTIONS].sort());
+    // (What the admin writes is not even tried in a build: Next asks a dynamic route only on the server.)
+    for (const section of LEFT_OUT) assert.equal((require(`@/app/sitemaps/${section}.xml/route`) as {dynamic?: string}).dynamic, ["blog", "videos"].includes(section) ? "force-dynamic" : undefined, section);
 });
 
-test("the eleven files of the sitemap are made from one reading, kept for an hour", async () => {
-    db.feed = posts(450, now - HOUR);
-    db.guides = [guide(1, ["wolf"], now - DAY)];
+test("a file of the sitemap is made once an hour, however often it is asked for", async () => {
+    everything();
     assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
-    await Promise.all(SITEMAP_SECTIONS.map(sitemapFile));
+    calls = [];
+    await Promise.all(SITEMAP_SECTIONS.flatMap((section) => [section, section]).map(sitemapFile));
     now += 50 * MINUTE;
     assert.equal((await sitemapFile("captures"))?.urls.filter((url) => url.includes("/p/capture-")).length, 400);
-    assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
-    assert.equal(asked("discover_feed_v1").length, 1);
+    assert.deepEqual([asked("discover_feed_v1").length, asked("admin_content_videos").length, asked("admin_content_entries").length], [1, 1, 2]);
     now += 20 * MINUTE;
     await sitemapFile("species");
+    assert.equal(asked("discover_feed_v1").length, 1);
+    await sitemapFile("captures");
     assert.equal(asked("discover_feed_v1").length, 2);
 });
 
-test("a sitemap short of a list is never published: a build leaves that section out, and a server keeps every file it has", async () => {
-    db.feed = posts(450, now - HOUR);
-    db.guides = [guide(1, ["wolf"], now - DAY)];
-    const outages = {captures: ["discover_feed_v1"], locations: ["get_public_wildlife_guides"], "captures, locations": ["discover_feed_v1", "get_public_wildlife_guides"]};
-    for (const [short, reads] of Object.entries(outages)) {
-        for (const read of reads) db.down.add(read);
-        now += 2 * HOUR;
+test("a section short of its list is never published: a build leaves it to the server, a server keeps the file it has, and the others are made", async () => {
+    everything();
+    const lists = [...new Set(Object.values(LISTED).map(({list}) => list))];
+    for (const unreadable of [lists, ...lists.map((list) => [list])]) {
+        // (All of them, with everything unreadable; else those that need the list, and one that does not.)
+        const without = Object.keys(LISTED).filter((section) => unreadable.includes(LISTED[section].list)), looked = unreadable === lists ? SITEMAP_SECTIONS : [...without, "species"];
+        for (const list of unreadable) db.down.add(list);
+        restart();
         clearPublicReads();
-        warnings.length = 0;
-        // Next keeps no error answer of a build, so the server makes that section when it is asked for. A release is not stopped: the
-        // others are made, and the index, which names them all and makes up no date for the one it could not read.
         await inBuild(async () => {
-            for (const section of SITEMAP_SECTIONS) assert.equal((await sitemapFile(section))?.status, short.includes(section) ? 503 : 200, `${section}, without ${short}`);
+            for (const section of looked) assert.equal((await sitemapFile(section))?.status, section !== "pages" && without.includes(section) ? 503 : 200, `${section}, without ${unreadable}`);
+            // The index names them all, and makes up no day for one it could not read. (The powers never have one.)
             assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
-            assert.equal((await sitemapFile("index"))?.xml.includes("captures.xml</loc></sitemap>"), short.includes("captures"));
+            const index = await sitemapFile("index");
+            for (const section of LEFT_OUT) assert.equal(dayOf(index, `/sitemaps/${section}.xml`) === "", ["powers", "blog", "videos"].includes(section) || without.includes(section), section);
         });
-        for (const section of short.split(", ")) assert.ok(warnings.some((line) => line.includes(section)), "and the log says which");
-        // On a server nothing is made while a list cannot be read: other lists may be missing too, whose readers do not say so.
-        now += 2 * HOUR;
-        for (const file of ["index", ...SITEMAP_SECTIONS]) assert.equal(await sitemapFile(file), null, `${file}, without ${short}`);
-        // The database answers again, and so does the sitemap: it does not wait the hour that a whole one is kept.
+        for (const section of without) assert.ok(section === "pages" || warnings.some((line) => line.includes(section)), `the log says ${section}`);
+        restart();
+        clearPublicReads();
+        for (const section of looked) assert.equal((await sitemapFile(section))?.status, without.includes(section) ? undefined : 200, `${section}, without ${unreadable}, on a server`);
+        assert.equal(await sitemapFile("index") === null, unreadable.some((list) => list !== "admin_content_videos"), "nor is a good index replaced by one that knows less");
+        // The database answers again, and so does the sitemap: it does not wait the hour that a whole file is kept.
         db.down.clear();
         now += MINUTE;
-        assert.equal((await sitemapFile("captures"))?.urls.length, 400);
-        assert.equal((await sitemapFile("locations"))?.urls.filter((url) => url.includes("/guides/")).length, 1);
+        for (const section of without) assert.notEqual(dayOf(await sitemapFile(section), LISTED[section].path), null, section);
+        assert.deepEqual(await sectionsNamed(), [...SITEMAP_SECTIONS]);
     }
 });
 
-const {lessons: LESSON_PAGES} = require("@/data/published-seo-slugs.json") as {lessons: string[]};
-const lesson = (slug: string): Args => ({landing_page_slug: slug, display_name: slug, normalized_identity_key: slug.replace(/-/g, "_"), principle_name: "Patience", core_lesson: "Wait."});
+test("a list that cannot be read any more: its section goes on with the last one for up to a day, and asks again every minute", async () => {
+    everything();
+    const whole = async (section: string) => dayOf(await sitemapFile(section), LISTED[section].path) !== null;
+    for (const section of LEFT_OUT) assert.ok(await whole(section), section);
+    const {list} = LISTED.blog, start = now;
+    db.down.add(list).add(LISTED.videos.list);
+    calls = [];
+    // Asked for every 20 seconds, three minutes long, once in every hour of the day.
+    for (let hour = 1; hour < 23; hour++) for (let i = 0; i < 9; i++) {
+        now = start + hour * HOUR + (hour + 1) * MINUTE + i * 20_000;
+        assert.ok(await whole("blog"), iso(now));
+    }
+    assert.equal(asked(list).length, 22 * 3);
+    assert.ok(warnings.some((line) => line.includes("blog goes on with its last list")));
+    // A new post is there as soon as the database is.
+    db.written.push(written("written-in-the-meantime"));
+    db.down.delete(list);
+    now += MINUTE;
+    assert.equal(dayOf(await sitemapFile("blog"), "/blog/written-in-the-meantime"), "2026-12-20");
+    // After a day it is an error, which a search engine tries again: not an old list for good.
+    now = start + 25 * HOUR;
+    assert.equal(await sitemapFile("videos"), null);
+    db.down.clear();
+    assert.ok(await whole("videos"));
+});
+
 test("the animal powers: a read that failed is not kept, and one that did not is", async () => {
-    db.lessons = LESSON_PAGES.map(lesson);
+    everything();
     const powers = fresh<typeof import("@/data/species-behavior-lessons")>("@/data/species-behavior-lessons");
     db.down.add("species_catalog_v1");
     const ownOnly = await powers.getBehaviorLessonIndex();

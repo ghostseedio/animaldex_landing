@@ -4,7 +4,7 @@ import type {BlogPost} from "@/data/blog/types";
 import {blogPosts, getIndexedBlogPosts} from "@/data/blog";
 import {normalizeBlogPost} from "@/data/blog/normalize";
 import {answerPages} from "@/data/answer-pages";
-import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl, READ_TIMEOUT_MS} from "@/lib/supabase-http";
 
 export const ADMIN_CONTENT_CACHE_TAG = "admin-content";
 export const ADMIN_CONTENT_REVALIDATE_SECONDS = 300;
@@ -206,6 +206,44 @@ export async function getManagedPages() {
     } catch {
         return [];
     }
+}
+
+/** What the sitemap lists of a post or page: its address, and the day it was last changed. */
+export type PublishedAddress = {slug: string; changed: string | null};
+
+/**
+ * The posts or pages the admin has published, without their texts (the blog's are 2.4 MB): the rows that `isBlogPost`
+ * lets a page show. Throws when they cannot be read. (`cacheMode`: in a route that Next does not keep, "public" would give
+ * the list of the visit before.)
+ */
+export async function readPublishedAddresses(type: "blog" | "page", cacheMode: RequestCacheMode): Promise<PublishedAddress[]> {
+    const query = new URLSearchParams({
+        content_type: `eq.${type}`,
+        is_published: "is.true",
+        "payload->>slug": "not.is.null",
+        "payload->>title": "not.is.null",
+        "payload->>description": "not.is.null",
+        // (A list, as text. Of a JSON null, Postgres says that it is not null.)
+        "payload->>sections": "like.[*",
+        "payload->featuredImage->>src": "neq.",
+        select: "slug,updatedAt:payload->>updatedAt,publishedAt:payload->>publishedAt",
+        order: "slug.asc"
+    });
+    const rows = await request<Array<{slug: string; updatedAt: string | null; publishedAt: string | null}>>(
+        `admin_content_entries?${query}`,
+        {cacheMode, contentType: type, signal: AbortSignal.timeout(READ_TIMEOUT_MS)}
+    );
+    return rows.map(({slug, updatedAt, publishedAt}) => {
+        const changed = updatedAt || publishedAt;
+        return {slug, changed: changed && Number.isFinite(Date.parse(changed)) ? changed : null};
+    });
+}
+
+/** The same for the whole blog: the compiled posts, with the admin's over or beside them (see `getManagedBlogPosts`). */
+export async function readBlogAddresses(): Promise<PublishedAddress[]> {
+    const compiled = getIndexedBlogPosts().map((post) => ({slug: post.slug, changed: post.updatedAt || post.publishedAt}));
+    const all = [...compiled, ...await readPublishedAddresses("blog", "no-store")];
+    return Array.from(new Map(all.map((post) => [post.slug, post])).values());
 }
 
 export function getCompiledBlogSummaries() {

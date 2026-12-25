@@ -36,6 +36,10 @@ const DYNAMIC_ALLOWLIST = [
     // Built per request with an in-process cache: a build-time copy (no database
     // at build) served Google an empty video sitemap after every deploy.
     "app/video-sitemap.xml/route.ts",
+    // The same, for the sections of the sitemap that the admin writes: a build has no key for them, and its
+    // copies missed 56 blog posts and 168 video pages for a day after every deploy (Dec 2026).
+    "app/sitemaps/blog.xml/route.ts",
+    "app/sitemaps/videos.xml/route.ts",
     // Species artwork relayed from the public bucket for Google Images (SEO pass 2): an image,
     // not a page; Cloudflare holds each file for 30 days (s-maxage), so the app is rarely asked.
     "app/img/species/[file]/route.ts",

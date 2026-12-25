@@ -89,7 +89,7 @@ export const readFailed = (read: SupabaseRead<unknown>): boolean => !read.ok && 
 export type ReadInit = {cache?: RequestCache; next?: {revalidate?: number | false; tags?: string[]}};
 
 /** Longer than the database's own limit for a visitor (3 s), so what we report is its answer, not our impatience. */
-const READ_TIMEOUT_MS = 8_000;
+export const READ_TIMEOUT_MS = 8_000;
 
 async function readPublic<T>(name: string, path: string, init: RequestInit & ReadInit): Promise<SupabaseRead<T>> {
     const url = getSupabaseUrl();

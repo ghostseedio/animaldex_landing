@@ -25,6 +25,8 @@ test("every URL lands in one section by its path", () => {
         ["https://animaldex.app/pokemon-animals/pikachu", "hybrids"],
         ["https://animaldex.app/p/capture-1", "captures"],
         ["https://animaldex.app/blog/owl-symbolism", "blog"],
+        ["https://animaldex.app/videos", "videos"],
+        ["https://animaldex.app/videos/blog/owl-symbolism", "videos"],
         ["https://animaldex.app/locations/texas", "locations"],
         ["https://animaldex.app/idaho-wildlife", "pages"]
     ];
@@ -48,9 +50,9 @@ test("the index lists each non-empty section once, with its newest lastmod", () 
     assert.doesNotMatch(xml, /sitemaps\/blog.xml/);
     assert.equal((xml.match(/<sitemap>/g) ?? []).length, 2);
     assert.ok(SITEMAP_SECTIONS.includes("captures"));
-    // One whose list could not be read is named too, without a date; one that is empty still is not.
-    const short = serializeSitemapIndexXml("https://animaldex.app", parts, ["captures"]);
-    assert.match(short, /<sitemap><loc>https:\/\/animaldex.app\/sitemaps\/captures.xml<\/loc><\/sitemap>/);
+    // One whose list could not be read is named too, without a date, whatever is known of it; one that is empty still is not named.
+    const short = serializeSitemapIndexXml("https://animaldex.app", parts, ["captures", "species"]);
+    for (const section of ["captures", "species"]) assert.match(short, new RegExp(`<sitemap><loc>https://animaldex.app/sitemaps/${section}.xml</loc></sitemap>`));
     assert.equal((short.match(/<sitemap>/g) ?? []).length, 3);
 });
 
