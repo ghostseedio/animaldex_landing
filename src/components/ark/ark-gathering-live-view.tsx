@@ -11,6 +11,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
+import ToLatestButton, {useThreadToLatest} from "@/components/ask-animaldex/to-latest-button";
 import {arkTalkNow} from "@/components/ark/ark-talk-store";
 import {liveVoiceLeave, liveVoiceTick, readLiveTimeline, TIMELINE_MS} from "@/components/ark/ark-live-gatherings";
 import {arkDialogueArtSlug} from "@/lib/ark-dialogue";
@@ -34,6 +35,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
     const [replayFrom, setReplayFrom] = useState<number | null>(null);
     const who = useRef(Symbol("ark-gathering-drawer"));
     const list = useRef<HTMLOListElement | null>(null);
+    const scroller = useRef<HTMLDivElement | null>(null);
 
     // The server's timeline, until it has ended.
     const over = g.status === "failed" || (g.status === "done" && g.circleTo !== null && now + g.skew > g.circleTo);
@@ -76,9 +78,11 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
 
     const at = arkLiveLineAt(shown, now);
     const said = replayFrom === null && over ? g.lines.length : arkLiveSaid(shown, now);
+    // The talk goes along with its newest line until the reader scrolls back up.
+    const {shows: showsLatest, measure, toLatest, follows} = useThreadToLatest(scroller, said);
     useEffect(() => {
-        list.current?.querySelector(`[data-line="${Math.max(0, said - 1)}"]`)?.scrollIntoView({block: "nearest", behavior: "smooth"});
-    }, [said]);
+        if (follows()) list.current?.querySelector(`[data-line="${Math.max(0, said - 1)}"]`)?.scrollIntoView({block: "nearest", behavior: "smooth"});
+    }, [said, follows]);
 
     const eta = arkLiveEtaMinutes(g, now);
     const status = g.status === "failed"
@@ -105,7 +109,7 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
 
     return (
         <div className="flex min-h-0 flex-1 flex-col" data-ark-gathering-live={g.status}>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={scroller} onScroll={measure} className="min-h-0 flex-1 overflow-y-auto">
                 {/* The order card: where it stands, the track, who comes. */}
                 <section className="border-b border-white/10 px-4 py-3" aria-live="polite">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-primary-300">{words.liveLabel}</p>
@@ -160,6 +164,9 @@ export default function ArkGatheringLiveView({initial, words, name, locale, onAg
                         );
                     })}
                 </ol>
+            </div>
+            <div className="relative">
+                {showsLatest && said > 0 ? <ToLatestButton label={words.latestMessages} onClick={toLatest} className="bottom-2 right-4 rtl:left-4 rtl:right-auto" /> : null}
             </div>
             <footer className="space-y-2 border-t border-white/10 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
                 <div className="flex gap-2">

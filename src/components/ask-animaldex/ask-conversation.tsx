@@ -264,6 +264,8 @@ import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
+import ToLatestButton from "@/components/ask-animaldex/to-latest-button";
+import {scrollThreadToLatest, threadPlace} from "@/lib/chat-to-latest";
 import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
@@ -1665,19 +1667,20 @@ function AskConversation({
     /**
      * The messenger rests on the composer, as a message thread does: it
      * follows the animal's words to the bottom while the reader is there, and
-     * leaves them alone once they scroll back ("Latest messages" brings them
+     * leaves them alone once they scroll back (the round arrow brings them
      * down again). A message the reader sends always goes to the bottom.
      */
     const sticksToBottom = useRef(true);
     const showingMemoryRef = useRef(false);
     showingMemoryRef.current = showingMemory || showingBond || showingSoundCredits;
     const [showsLatest, setShowsLatest] = useState(false);
+    const showsLatestRef = useRef(false);
+    const threadTopRef = useRef(0);
     const scrollToLatest = useCallback((behavior: ScrollBehavior = "auto") => {
         const scroller = scrollRef.current;
         if (!scroller) return;
         sticksToBottom.current = true;
-        setShowsLatest(false);
-        scroller.scrollTo({top: scroller.scrollHeight, behavior});
+        scrollThreadToLatest(scroller, behavior);
     }, []);
     /** Something opened in the thread (the public chat's Trials): it is shown, and the thread stops following the newest message. */
     const followHeldUntilRef = useRef(0);
@@ -1691,9 +1694,11 @@ function AskConversation({
         const scroller = scrollRef.current;
         if (!scroller) return;
         if (!messenger) return;
-        const distance = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-        sticksToBottom.current = distance < 72;
-        setShowsLatest(distance > 160);
+        const place = threadPlace({follows: sticksToBottom.current, shows: showsLatestRef.current, top: threadTopRef.current}, scroller);
+        sticksToBottom.current = place.follows;
+        threadTopRef.current = place.top;
+        showsLatestRef.current = place.shows;
+        setShowsLatest(place.shows);
     }, [messenger]);
     // Pinned when what the thread shows changes, not on every draw: reading scrollHeight lays out
     // the whole thread, and a keystroke in the composer drew this again (perf pass, 2026-11-06).
@@ -1721,6 +1726,8 @@ function AskConversation({
                 sticksToBottom.current = true;
             }
             lastHeight = scroller.scrollHeight;
+            // Longer or shorter without a scroll: the arrow comes and goes with it.
+            if (!showingMemoryRef.current) onThreadScroll();
         };
         // The thread's own box: a composer growing a line shortens it, and the newest words stay in view.
         let lastClient = scroller.clientHeight;
@@ -1752,7 +1759,7 @@ function AskConversation({
             resize?.disconnect();
             mutations?.disconnect();
         };
-    }, [messenger, onPage]);
+    }, [messenger, onPage, onThreadScroll]);
 
     /**
      * Dictation (DECISIONS section 9): the mic beside Send puts what they say
@@ -4664,14 +4671,8 @@ function AskConversation({
                 <div className={`relative shrink-0 border-t border-white/10 ${onPage ? "pb-4 pt-3" : "px-4 pb-4 pt-3"}`}>
                     <div className={onPage ? `${column} relative px-4` : "contents"}>
                     {messenger && showsLatest && !showingMemory && !showingBond ? (
-                        <button
-                            type="button"
-                            onClick={() => scrollToLatest("smooth")}
-                            className="absolute -top-11 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/12 bg-canvas-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-canvas-850"
-                        >
-                            {labels.latestMessages}
-                            <ArrowDownIcon />
-                        </button>
+                        // 8 px above the message field: in the drawer the field stands 12 px below this box's edge.
+                        <ToLatestButton label={labels.latestMessages} onClick={() => scrollToLatest("smooth")} className={`right-4 rtl:left-4 rtl:right-auto ${onPage ? "bottom-[calc(100%+8px)]" : "bottom-[calc(100%-4px)]"}`} />
                     ) : null}
                     {/* No chips above the bar (the owner, 2026-11-06): a step, a debate or a Trial keeps its own card in the thread. */}
                     {deadChat && lifeCaptureId && !showingMemory && !showingBond ? (
@@ -6407,7 +6408,6 @@ const CloseIcon = () => icon(<path d="M5.5 5.5l9 9m0-9l-9 9" />);
 const PencilIcon = () => icon(<path d="M4 16h3.5l8-8a2.1 2.1 0 0 0-3-3l-8 8V16Z" />);
 const MemoryIcon = () => icon(<path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v1.2A3.3 3.3 0 0 0 7 14.6V17h6v-2.4a3.3 3.3 0 0 0 1.5-5.9V7.5A4.5 4.5 0 0 0 10 3Zm-2 14h4" />);
 const ArrowUpIcon = () => icon(<path d="M10 16V5m0 0-4.5 4.5M10 5l4.5 4.5" />, 2.4);
-const ArrowDownIcon = () => icon(<path d="M10 4v11m0 0-4.5-4.5M10 15l4.5-4.5" />, 2.4);
 const StopIcon = () => (
     <svg viewBox="0 0 20 20" className="h-3 w-3" fill="currentColor" aria-hidden="true">
         <rect x="5.5" y="5.5" width="9" height="9" rx="1.6" />

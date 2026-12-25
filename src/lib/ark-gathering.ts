@@ -313,13 +313,14 @@ export const ARK_GATHERING_WORD_KEYS = [
     "liveIntro", "liveStart", "liveStartOne", "liveStartFree", "liveCost", "liveLabel", "onTheirWay", "almostThere", "waitingWords", "talkingNow", "ended", "calledOff", "coming", "arrived", "hadToLeave", "wontCome", "watch", "soundOn", "soundOff", "replay", "paid", "paidOne", "needCredits", "nobodyAgreed", "hostAsleep", "hostCannot", "wakeMin", "wakeHours", "decline_asleep", "decline_asleep_plain", "decline_dormant", "decline_unwell", "decline_kept", "decline_steered", "decline_busy", "decline_too_far", "decline_across_water", "decline_on_land", "decline_hunter_in_circle", "decline_would_hunt", "decline_feared", "decline_rival", "decline_hungry", "decline_danger_near", "decline_not_now"
 ] as const;
 
-export type ArkGatheringWords = Record<(typeof ARK_GATHERING_WORD_KEYS)[number], string>;
+/** `latestMessages` is the chat's own word (`askAnimalDex.latestMessages`), handed along with them. */
+export type ArkGatheringWords = Record<(typeof ARK_GATHERING_WORD_KEYS)[number], string> & {latestMessages: string};
 
 /** A locale file's `arkGathering`, English key by key where it lacks one. */
 export function arkGatheringWords(own: unknown, english: unknown): ArkGatheringWords {
     const mine = record(own) ?? {};
     const fallback = record(english) ?? {};
-    return Object.fromEntries(ARK_GATHERING_WORD_KEYS.map((key) => [key, text(mine[key]) ?? text(fallback[key]) ?? ""])) as ArkGatheringWords;
+    return Object.fromEntries([...ARK_GATHERING_WORD_KEYS, "latestMessages"].map((key) => [key, text(mine[key]) ?? text(fallback[key]) ?? ""])) as ArkGatheringWords;
 }
 
 /** Why nobody can come, in the reader's words. */
