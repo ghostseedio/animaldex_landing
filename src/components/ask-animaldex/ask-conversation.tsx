@@ -5419,7 +5419,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     className="min-w-0 rounded-bubble border px-3.5 py-2.5"
                     style={{borderColor: ASK_BUBBLE_INCOMING}}
                 >
-                    <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p>
+                    {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                         {limit?.link ? (
                             <Link href={limit.link.href} className="text-xs font-semibold text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100">
@@ -5428,6 +5428,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         ) : null}
                         <button
                             type="button"
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={onRetry}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                         >
@@ -5770,7 +5771,7 @@ const MessageBlock = memo(function MessageBlock({
         const limit = message.limitNotice ? limitFailure(message.limitNotice, labels, signInHref) : null;
         return (
             <div className="border border-white/10 bg-white/[0.035] p-3.5">
-                <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p>
+                {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     {limit?.link ? (
                         <Link
@@ -5782,6 +5783,7 @@ const MessageBlock = memo(function MessageBlock({
                     ) : null}
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                     >
@@ -6114,6 +6116,7 @@ function AskMemoryPanel({
                     <p className="text-sm text-ink-300">{labels.memoryFailed}</p>
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 hover:text-primary-100"
                     >

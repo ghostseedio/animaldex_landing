@@ -98,6 +98,10 @@ export type AskMessage = {
      * Decoded when drawn (`ark-cards/decode.ts`); one this build cannot read is dropped there, never the thread.
      */
     arkCards?: unknown[];
+    /** The person said it on a voice call: a retry sends it as the call's turn again. */
+    call?: boolean;
+    /** Said on a call in halves (they went on after a pause): the ids of the halves this message holds, never read back from their history. */
+    joins?: string[];
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -157,7 +161,9 @@ export type AskWarmupItem = {
 /** Why a reply failed, when it was not the day's limit. */
 export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic"
     // VOICE-CONTROL (2026-12-22): its Ark animal is asleep (the server's 409 `animal_asleep`): the reply's text is the Ark's own word for it.
-    | "asleep";
+    | "asleep"
+    // TALK-WEB-CALLS: the call was closed before the animal spoke: nothing went wrong, so only "Try again" is drawn.
+    | "unanswered";
 
 /** The three answers to a check-in: done, not now, or stop asking. */
 export type AskFollowUpResolution = "done" | "not_now" | "stopped";
@@ -233,7 +239,9 @@ export function createAskMessage(
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
-        ...warmupField(overrides.warmup)
+        ...warmupField(overrides.warmup),
+        ...callFields(overrides),
+        ...(overrides.failureKind ? {failureKind: overrides.failureKind} : {})
     };
 }
 
@@ -292,6 +300,12 @@ function warmupField(raw: unknown): {warmup?: AskWarmupItem} {
             ...(typeof row.rewardXP === "number" && Number.isFinite(row.rewardXP) && row.rewardXP >= 0 ? {rewardXP: Math.floor(row.rewardXP)} : {})
         }
     };
+}
+
+/** What a message said on a call keeps, as stored. */
+function callFields(row: {call?: unknown; joins?: unknown}): Pick<AskMessage, "call" | "joins"> {
+    const joins = Array.isArray(row.joins) ? row.joins.filter((id): id is string => typeof id === "string" && id.length > 0).slice(-20) : [];
+    return {...(row.call === true ? {call: true} : {}), ...(joins.length > 0 ? {joins} : {})};
 }
 
 /** The thumbnail and its kind travel together, on a report only. */
@@ -376,7 +390,8 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),
-        ...warmupField(row.warmup)
+        ...warmupField(row.warmup),
+        ...callFields(row)
     };
 }
 

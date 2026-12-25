@@ -26,6 +26,8 @@ export type CallCopy = {
     microphone: string;
     muted: string;
     connecting: string;
+    /** The connection dropped and the call is bringing it back. */
+    reconnecting: string;
     listening: string;
     tapToSend: string;
     thinking: string;
@@ -69,6 +71,7 @@ const EN: CallCopy = {
     microphone: "Microphone",
     muted: "Muted",
     connecting: "Connecting…",
+    reconnecting: "Reconnecting…",
     listening: "Listening",
     tapToSend: "Tap to send",
     thinking: "{animal} is thinking",
@@ -107,6 +110,7 @@ const ID: CallCopy = {
     microphone: "Mikrofon",
     muted: "Dibisukan",
     connecting: "Menghubungkan…",
+    reconnecting: "Menghubungkan ulang…",
     listening: "Mendengarkan",
     tapToSend: "Ketuk untuk mengirim",
     thinking: "{animal} sedang berpikir",
@@ -145,6 +149,8 @@ export function callCopyWith(locale: string, own: Partial<CallCopy> | null | und
         const value = own[key];
         if (typeof value === "string" && value.trim()) out[key] = value;
     }
+    // Not in that language yet: its own "Connecting…" rather than an English word.
+    if (!own.reconnecting?.trim() && own.connecting?.trim()) out.reconnecting = own.connecting;
     return out;
 }
 

@@ -307,6 +307,32 @@ export const awareHearBody = (captureId: string, said: string, choices: readonly
     question: question.slice(0, 400)
 });
 
+/** A line the page took itself (a question answered aloud), kept with the chat: its id stays the same when it is sent again. */
+export type AwareKeepLine = {id: string; who: "animal" | "person"; text: string; at?: string};
+/** At most this many lines in one request. */
+export const AWARE_KEEP_MAX = 8;
+
+export const awareKeepBody = (captureId: string, lines: readonly AwareKeepLine[]) => ({
+    action: "keep",
+    capture_id: captureId,
+    keeps_call: true,
+    surface: "web",
+    lines: keepLines(lines)
+});
+
+/** The lines that may be kept: a uuid, who, words; each id once, at most eight. */
+function keepLines(raw: unknown): AwareKeepLine[] {
+    const seen = new Set<string>();
+    return (Array.isArray(raw) ? raw : []).flatMap((item): AwareKeepLine[] => {
+        const line = item && typeof item === "object" ? item as Record<string, unknown> : {};
+        const id = typeof line.id === "string" ? line.id.trim().toLowerCase() : "";
+        const words = typeof line.text === "string" ? line.text.trim().slice(0, 2000) : "";
+        if (!UUID.test(id) || seen.has(id) || (line.who !== "animal" && line.who !== "person") || !words) return [];
+        seen.add(id);
+        return [{id, who: line.who, text: words, ...(typeof line.at === "string" && Number.isFinite(Date.parse(line.at)) ? {at: line.at} : {})}];
+    }).slice(0, AWARE_KEEP_MAX);
+}
+
 /** `insist`'s answer: the animal's line ("Okay… if you say so."), or null. */
 export function decodeAwareInsist(payload: unknown): string | null {
     if (!payload || typeof payload !== "object") return null;
@@ -390,7 +416,7 @@ export function awareDoingWord(activity: string | null | undefined): string | un
 
 // ---------------------------------------------------------------------------------------------------------------- the route's body
 
-const ACTIONS = new Set(["look", "skip", "insist", "hear"]);
+const ACTIONS = new Set(["look", "skip", "insist", "hear", "keep"]);
 const MODES = new Set(["viewing", "guiding", "voice", "chatting"]);
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
 
@@ -417,6 +443,10 @@ export function awareUpstreamBody(body: Record<string, unknown>): Record<string,
     }
     if (action === "skip") return {action, capture_id: capture, topic: text(body.topic, 80)};
     if (action === "insist") return {action, capture_id: capture, about: text(body.about, 40)};
+    if (action === "keep") {
+        const lines = keepLines(body.lines);
+        return lines.length > 0 ? {action, capture_id: capture, keeps_call: true, surface: text(body.surface, 20) || "web", lines} : null;
+    }
     const choices = Array.isArray(body.choices) ? body.choices.map((choice) => text(choice, 200)).filter(Boolean).slice(0, 6) : [];
     if (choices.length < 2) return null;
     return {action, capture_id: capture, said: text(body.said, 300), choices, question: text(body.question, 400)};

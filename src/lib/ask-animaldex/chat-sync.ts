@@ -103,8 +103,11 @@ function insertByTime(thread: AskMessage[], message: AskMessage): AskMessage[] {
  * lacks nothing (so nothing is written).
  */
 export function mergeServerThread(local: readonly AskMessage[], rows: readonly ServerChatRow[]): AskMessage[] | null {
-    if (rows.length === 0) return null;
-    const ordered = [...rows].sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
+    // What was said in halves on a call stands here as one message: its first half, and what answered that, is not read back.
+    const joined = new Set(local.flatMap((message) => message.joins ?? []).map((id) => id.toLowerCase()));
+    const wanted = joined.size === 0 ? rows : rows.filter((row) => !joined.has(row.client_message_id ?? "") && !joined.has(row.reply_to ?? ""));
+    if (wanted.length === 0) return null;
+    const ordered = [...wanted].sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
     const settled = local.filter(isSettled);
     if (settled.length === 0) {
         // Adopts the whole thread; a turn in flight (the hello on its way, say) stays at the end.
@@ -120,6 +123,9 @@ export function mergeServerThread(local: readonly AskMessage[], rows: readonly S
             changed = true;
             continue;
         }
+        // A line the page keeps itself (a question the animal asked aloud): it is here under its own id, or as the Warmup's question.
+        if (!row.reply_to && row.client_message_id && hasId(row.client_message_id)) continue;
+        if (!row.reply_to && !row.is_greeting && thread.some((message) => message.warmup?.prompt === row.body.trim())) continue;
         if (row.reply_to) {
             const asked = thread.findIndex((message) => message.role === "user" && message.id.toLowerCase() === row.reply_to);
             if (asked >= 0) {
