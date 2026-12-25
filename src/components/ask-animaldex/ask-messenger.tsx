@@ -731,7 +731,8 @@ export function AskMenu({
 }: {
     label: string;
     items: AskMenuItem[];
-    align?: "left" | "right";
+    /** `end`: at the line's end, on the left in a right-to-left page. */
+    align?: "left" | "right" | "end";
     buttonClassName?: string;
     children: ReactNode;
 }) {
@@ -785,7 +786,7 @@ export function AskMenu({
             {open ? (
                 <div
                     role="menu"
-                    className={`absolute z-10 min-w-[15rem] border border-white/12 bg-canvas-900 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)] ${align === "right" ? "right-0" : "left-0"} ${upwards ? "bottom-full mb-1" : "top-full mt-1"}`}
+                    className={`absolute z-10 min-w-[15rem] border border-white/12 bg-canvas-900 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)] ${align === "right" ? "right-0" : align === "end" ? "right-0 max-w-[calc(100vw-1rem)] rtl:left-0 rtl:right-auto" : "left-0"} ${upwards ? "bottom-full mb-1" : "top-full mt-1"}`}
                 >
                     {submenu ? (
                         // The way back to the top of the menu.

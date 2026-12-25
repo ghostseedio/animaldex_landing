@@ -94,7 +94,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, brokenHeart = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -132,6 +132,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     autoOpen?: boolean;
     /** Told once the tag has taken its `autoOpen`, so the caller does not ask again if the tag is drawn anew. */
     onAutoOpened?: () => void;
+    /** The new Talk's head: a gone animal's sign is the broken heart, as on the phones. */
+    brokenHeart?: boolean;
 }) {
     const tag = arkLifeTag(life, words, locale, now, released);
     const shown = compact && tile ? tile : null;
@@ -149,7 +151,12 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     // A warning tile is the recovering tag's amber.
     const tone = shown?.warns ? "recovering" : tag.tone;
     const warn = pill && Boolean(shown?.warns);
-    const glyph = (
+    const glyph = brokenHeart ? (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-testid="ark-life-broken-heart">
+            <path d="M12 20.5 4.4 12.9a4.9 4.9 0 0 1 6.9-6.9l.7.7.7-.7a4.9 4.9 0 0 1 6.9 6.9Z" />
+            <path d="m12 6.7-2 3.4 3.6 2.2-2 3.6" />
+        </svg>
+    ) : (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 14h18l-2.5 5h-13Z" />
             <path d="M7 14v-4h10v4M12 10V5m0 0 4 2.5" />
