@@ -214,13 +214,15 @@ export type PublishedContentVideo = {
 };
 
 export const CONTENT_VIDEO_CACHE_TAG = "content-videos";
+/** The video of one page. (Its own tag: with the lists', publishing any video would throw out every article that Next keeps.) */
+export const contentVideoCacheTag = (slug: string) => `${CONTENT_VIDEO_CACHE_TAG}:${slug}`;
 
 export async function getPublishedContentVideo(slug: string, type: VideoSourceType = "blog"): Promise<PublishedContentVideo | null> {
     if (!getSupabaseUrl() || !getSupabaseServiceKey()) return null;
     try {
         const response = await rest(
             `admin_content_videos?source_type=eq.${type}&source_slug=eq.${encodeURIComponent(slug)}&archived_at=is.null&published_at=not.is.null&video_path=not.is.null&select=video_path,poster_path,duration_seconds,plan,timeline,published_at&limit=1`,
-            {next: {revalidate: 300, tags: [CONTENT_VIDEO_CACHE_TAG]}}
+            {next: {revalidate: 300, tags: [contentVideoCacheTag(slug)]}}
         );
         if (!response.ok) return null;
         const [row] = await response.json() as Array<Pick<ContentVideoRow, "video_path" | "poster_path" | "duration_seconds" | "plan" | "timeline" | "published_at">>;

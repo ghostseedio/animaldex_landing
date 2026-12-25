@@ -61,11 +61,10 @@ function config() {
 
 type RequestCacheMode = "no-store" | "public";
 
-function publicContentNext(type?: "blog" | "page", slug?: string) {
-    const tags = [ADMIN_CONTENT_CACHE_TAG];
-    if (type) tags.push(`${ADMIN_CONTENT_CACHE_TAG}:${type}`);
-    if (type && slug) tags.push(`${ADMIN_CONTENT_CACHE_TAG}:${type}:${slug}`);
-    return {revalidate: ADMIN_CONTENT_REVALIDATE_SECONDS, tags};
+/** (A save throws out every page that Next keeps under its tags. So an article or page has its own alone: the others stay up.) */
+function publicContentNext(type = "", slug = "") {
+    const tag = [ADMIN_CONTENT_CACHE_TAG, type, slug].filter(Boolean).join(":");
+    return {revalidate: ADMIN_CONTENT_REVALIDATE_SECONDS, tags: [tag]};
 }
 
 async function request<T>(path: string, init?: RequestInit & {cacheMode?: RequestCacheMode; contentType?: "blog" | "page"; slug?: string}): Promise<T> {
@@ -87,7 +86,8 @@ async function request<T>(path: string, init?: RequestInit & {cacheMode?: Reques
     });
 
     if (!response.ok) {
-        throw new Error(`Content storage failed (${response.status}): ${await response.text()}`);
+        // (Not the whole page that a gateway may send: in an outage the log gets this at every try.)
+        throw new Error(`Content storage failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
     }
 
     return response.status === 204 ? null as T : await response.json() as T;
@@ -126,7 +126,6 @@ export async function saveContentEntry(type: "blog" | "page", slug: string, payl
 }
 
 function revalidateSavedContent(type: "blog" | "page", slug: string) {
-    revalidateTag(ADMIN_CONTENT_CACHE_TAG);
     revalidateTag(`${ADMIN_CONTENT_CACHE_TAG}:${type}`);
     revalidateTag(`${ADMIN_CONTENT_CACHE_TAG}:${type}:${slug}`);
     revalidatePath(`/${slug}`);
@@ -158,7 +157,7 @@ export async function getManagedBlogPost(slug: string) {
         const entry = await getContentEntry("blog", slug, "public");
         if (entry?.is_published && isBlogPost(entry.payload)) return normalizeBlogPost(entry.payload);
     } catch (error) {
-        // (A copy of the site without the key, such as the image build, has nothing of the admin's to miss.)
+        // (A server without the key, such as a local copy or the check of a new image, has nothing of the admin's to miss.)
         if (!compiled && config()) throw error;
         console.warn("[admin-content] Falling back to compiled blog post", {
             slug,
@@ -205,7 +204,7 @@ export async function getBlogCards(): Promise<BlogCard[]> {
         const rows = await readPublished<BlogCard>("blog", CARD_FIELDS.map((field) => `${field}:payload->${field}`), "public");
         // (One without a day has no place in a list by day, and the page could not write it.)
         return rows.filter((row) => Number.isFinite(Date.parse(row.publishedAt)))
-            .map((row) => normalizeBlogPost({...row, searchIntents: [row.searchIntents ?? []].flat(), updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
+            .map((row) => normalizeBlogPost({...row, updatedAt: row.updatedAt ?? undefined, speciesSlugs: [], sections: []}));
     };
     return lastCards = await blogWith(compiled, readSaved, () => lastCards ?? compiled);
 }
@@ -252,7 +251,8 @@ async function readPublished<T>(type: "blog" | "page", fields: string[], cacheMo
         order: "updated_at.desc"
     });
     // Not waited for without end: in the outage of 24 December some reads hung for two minutes, and whoever wants a list has
-    // another to go on with. (A single article or page has not. While it waits, the one that Next has kept stays up.)
+    // another to go on with. (A single article or page has no limit: the one that Next has kept stays up while its read
+    // hangs, and with a limit React would ask twice, for the page and for its title.)
     return request(`admin_content_entries?${query}`, {cacheMode, contentType: type, signal: AbortSignal.timeout(READ_TIMEOUT_MS)});
 }
 
