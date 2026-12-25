@@ -6,9 +6,12 @@
  * Paths, in order (iOS takes the first match):
  * - `/u/*`: public collector cards, and `/u/{handle}/ark` (Ark 3.3);
  * - `/p/*`: shared Discover posts;
- * - `/ark`, `/ark/*` (with `?focus=` passed through): the shared Ark (Ark 3.3,
- *   docs/ark-next.md Part 3), and its Indonesian twins under `/id/`, which
- *   the apps read as the same place.
+ * - `/ark` (with `?focus=` passed through) and `/ark/endangered`: the shared
+ *   Ark (Ark 3.3, docs/ark-next.md Part 3), and their Indonesian twins under
+ *   `/id/`, which the apps read as the same place. Nothing else under `/ark/`:
+ *   the app has no screen for a shared film (`/ark/replay/…`), a shared moment,
+ *   Ark TV or how it works, and opened without showing anything. Those links
+ *   stay in the browser, which has them.
  *
  * Android verifies the whole domain from `assetlinks.json` (lib/assetlinks);
  * which paths it opens is the app's own intent filter.
@@ -17,7 +20,7 @@
 /** The non-default locales the site prefixes (`src/i18n.ts`); English has no prefix. */
 export const PREFIXED_LOCALES = ["id"] as const;
 
-export const ARK_APP_LINK_PATHS = ["/ark", "/ark/*", "/u/*/ark"] as const;
+export const ARK_APP_LINK_PATHS = ["/ark", "/ark/endangered", "/u/*/ark"] as const;
 
 export function appleApplicationId(env: {applicationId?: string; teamId?: string; bundleId?: string}): string {
     const direct = env.applicationId?.trim();
