@@ -69,6 +69,8 @@ export type ArkChatTurn = {
     captureId: string | null;
     greeting: boolean;
     call: boolean;
+    /** CALL-FAST: keeps a call's two reads for its turn (`call-shelf.ts`). */
+    keep?: <T>(name: string, load: () => Promise<T>) => Promise<T>;
 };
 
 export type ArkChatReads = {
@@ -146,6 +148,17 @@ export function startArkChatReads(
     /** Orders: the gate, asked by the route in the owner's own card thread (null: not asked, so nothing about Orders happens). */
     ordersGate: Promise<boolean> | null = null
 ): ArkChatReads {
+    if (turn.call && turn.keep) {
+        // CALL-FAST (`call-shelf.ts`): the same two reads, perhaps made while they were still talking.
+        const both = turn.keep("ark_call", async () => {
+            const read = startArkChatReads(admin, {...turn, keep: undefined}, null);
+            return {self: await read.self, recent: await read.recent};
+        });
+        return {
+            meal: none(), step: none(), kin: none(), self: both.then((kept) => kept.self), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none(),
+            orders: Promise.resolve(false), ordersState: none(), recent: both.then((kept) => kept.recent)
+        };
+    }
     if (turn.call) {
         // FABLE-AWARENESS (the edge's callSelfThread): a voice call in a card's thread reads its Ark animal and what happened to it
         // lately, and nothing else of the chat's reads (no orders, intents, kin or meal). Before, a call read nothing, so on a

@@ -546,3 +546,104 @@ test("the new Talk knows which Trials stand on its card; without it, and for som
     settings = {suggest_steps: false};
     assert.ok(!(await asks()).includes("trial_cards"));
 });
+
+/** One request to the route with a signed-in token, and what it asked of the database (the sign-in check too). */
+async function called(body: Record<string, unknown>, token: string) {
+    const {POST} = await import("@/app/api/ask/stream/route");
+    const asks: string[] = [];
+    const under = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.hostname === "sb.test") asks.push(url.pathname.replace(/^\/(rest|auth)\/v1\//, ""));
+        return under(input, init);
+    }) as typeof fetch;
+    seen = [];
+    try {
+        const response = await POST(new Request("http://site.test/api/ask/stream", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", Authorization: `Bearer ${token}`},
+            body: JSON.stringify({
+                locale: "en", supported_visuals: ["voice_cards", "card", "step"], history: [], call: true,
+                subject: {scope: "species", slug: "gray-wolf", name: "Gray Wolf", path: "/talk/gray-wolf", captureId: CARD},
+                ...body
+            })
+        }));
+        const text = await response.text();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return {status: response.status, text, asks, seen: [...seen]};
+    } finally {
+        globalThis.fetch = under;
+    }
+}
+const signedToken = (name: string) => `h.${Buffer.from(JSON.stringify({sub: name, exp: Math.floor(Date.now() / 1000) + 3600})).toString("base64url")}.${name}`;
+const TURN = {question: "Where do you sleep at night", request_id: "f0000000-0000-4000-8000-0000000000f2"};
+const PREPARE = {action: "call_prepare"};
+
+test("call_prepare reads what the turn then does not: no model, no message taken, never the safety rules, age or sleep for keeps", async () => {
+    const {forgetCallShelves} = await import("@/lib/ask-animaldex/call-shelf");
+    reply = say("Under the pines.");
+    // Without it, to count against (the first turn also fills the process's own caches).
+    process.env.CALL_PREPARE = "off";
+    let off;
+    try {
+        await called(TURN, signedToken("off"));
+        off = await called(TURN, signedToken("off"));
+        assert.deepEqual(JSON.parse((await called(PREPARE, signedToken("off"))).text), {prepared: false});
+    } finally {
+        delete process.env.CALL_PREPARE;
+    }
+    forgetCallShelves();
+    const token = signedToken("on");
+    const prepare = await called(PREPARE, token);
+    assert.deepEqual(JSON.parse(prepare.text), {prepared: true, hum_on: true}, prepare.text.slice(0, 300));
+    assert.deepEqual(prepare.seen.filter((one) => one.kind !== "rpc"), [], "no model");
+    for (const name of prepare.asks) assert.doesNotMatch(name, /take_animal_chat|refund|record_|note_|set_|mark_|create_|request_|insert|safety/, name);
+    const turnAfter = await called(TURN, token);
+    assert.equal(turnAfter.status, 200);
+    assert.ok(turnAfter.text.includes("Under the pines."), turnAfter.text.slice(0, 300));
+    // Read by every turn, prepared or not.
+    for (const name of off.asks.filter((one) => /safety|new_york|take_animal_chat_turn|ark_talk|asleep|sleep/.test(one))) assert.ok(turnAfter.asks.includes(name), name);
+    const count = (list: string[]) => list.reduce<Record<string, number>>((all, one) => ({...all, [one]: (all[one] ?? 0) + 1}), {});
+    const before = count(off.asks);
+    const after = count([...prepare.asks, ...turnAfter.asks]);
+    const more = Object.fromEntries(Object.entries(after).map(([name, n]) => [name, n - (before[name] ?? 0)]).filter(([, n]) => (n as number) > 0));
+    console.info("reads off", off.asks.length, "prepare", prepare.asks.length, "turn", turnAfter.asks.length, "more", JSON.stringify(more), "turn only", JSON.stringify(turnAfter.asks));
+    // Only the age and the closed-chats question are asked once more, by `call_prepare` before it reads anything.
+    assert.ok(Object.values(more).reduce<number>((sum, n) => sum + (n as number), 0) <= 2, JSON.stringify(more));
+    // Answered: the next turn reads anew.
+    const next = await called(TURN, token);
+    assert.ok(next.asks.length > turnAfter.asks.length);
+    // Asked again at once: nothing is read.
+    await called(PREPARE, token);
+    assert.deepEqual((await called(PREPARE, token)).asks, []);
+});
+
+test("with Google's voice: call_prepare hands out the \"Hmm\", reads the voice for the turn, and CALL_HUM=off says no", async () => {
+    const {forgetCallShelves} = await import("@/lib/ask-animaldex/call-shelf");
+    forgetCallShelves();
+    reply = say("Under the pines.");
+    const under = globalThis.fetch;
+    const sound = Buffer.alloc(19_200);
+    for (let i = 0; i < 9_600; i += 1) sound.writeInt16LE(Math.round(12_000 * Math.sin(i / 8)), i * 2);
+    process.env.GOOGLE_TTS_API_KEY = "stub-voice";
+    // (The stream goes past `fetch`: off, so nothing leaves this Mac.)
+    process.env.CALL_VOICE_STREAM = "off";
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => String(input instanceof Request ? input.url : input).includes("texttospeech")
+        ? json({audioContent: sound.toString("base64")})
+        : under(input, init)) as typeof fetch;
+    try {
+        const token = signedToken("voice");
+        const prepare = JSON.parse((await called({...PREPARE, wants_hum: true}, token)).text) as {hum_on: boolean; hum?: {takes: string[]; sample_rate: number}};
+        assert.deepEqual([prepare.hum_on, prepare.hum?.takes.length, prepare.hum?.sample_rate], [true, 3, 24_000]);
+        const turnAfter = await called(TURN, token);
+        assert.ok(turnAfter.text.includes('"available":true') && turnAfter.text.includes('"audio":'), turnAfter.text.slice(0, 300));
+        assert.ok(!turnAfter.asks.includes("animal_chat_voices"), "the voice was read ahead");
+        process.env.CALL_HUM = "off";
+        assert.deepEqual(JSON.parse((await called({...PREPARE, wants_hum: true}, token)).text), {prepared: true, hum_on: false});
+    } finally {
+        globalThis.fetch = under;
+        delete process.env.GOOGLE_TTS_API_KEY;
+        delete process.env.CALL_VOICE_STREAM;
+        delete process.env.CALL_HUM;
+    }
+});

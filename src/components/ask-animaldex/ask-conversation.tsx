@@ -968,6 +968,7 @@ function AskConversation({
         greetingState,
         greet,
         send: rawSend,
+        prepareCall,
         stop,
         retry,
         regenerate,
@@ -5053,6 +5054,7 @@ function AskConversation({
                                         disabled={isSending}
                                         send={send}
                                         stop={stop}
+                                        prepare={prepareCall}
                                         onOpen={() => {
                                             speech.stop();
                                             sounds.stop();

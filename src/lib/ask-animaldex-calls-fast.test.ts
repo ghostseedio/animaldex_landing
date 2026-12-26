@@ -1,0 +1,434 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createServer, type Http2Server, type ServerHttp2Stream} from "node:http2";
+import type {AddressInfo} from "node:net";
+import test from "node:test";
+
+// Calls that answer sooner: the reads made while the person still talks, the voice taken as it is being made, and the animal's soft
+// "Hmm". The shelf, the stream and the hum are the apps' own tests, ported; the rest is the page's rules.
+import {CALL_SHELF_MS, callPrepareOn, CallShelf, callShelfKey, CallShelves, CallSignIns, callShelves, readFrom} from "@/lib/ask-animaldex/call-shelf";
+import {GrpcMessages, googleVoiceStreamBody, streamGoogleVoice, VoiceStreamHealth} from "@/lib/ask-animaldex/google-voice-stream";
+import {CallVoiceStream, type CallVoice, type CallVoiceStreaming} from "@/lib/ask-animaldex/call-voice-stream";
+import {callHum, callHumOn, forgetHums, humTake} from "@/lib/ask-animaldex/call-hum";
+import {CallPrepareRules, callWordCount, humPlays, humsToDrop, nextHumTake, withoutHum, type CallHumTakes} from "@/lib/ask-animaldex/call-prepare";
+import {VoiceCallController} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {callCopy} from "@/lib/ask-animaldex/call-copy";
+
+// MARK: - The kept reads
+
+const token = (exp: number | null) => `h.${Buffer.from(JSON.stringify({sub: "u", ...(exp === null ? {} : {exp})})).toString("base64url")}.s`;
+const key = (userId: string | null, captureId: string | null = "c") => callShelfKey({userId, captureId, slug: "wolf", language: "en"});
+
+test("a read started while they talked serves the turn, and the turn again when they went on; then it is read anew", async () => {
+    let now = 1_000;
+    let asked = 0;
+    const load = () => Promise.resolve({place: `read ${++asked}`});
+    const shelves = new CallShelves(() => now);
+    const early = new CallShelf(() => now);
+    void early.read("ark_call", load);
+    shelves.keep(key("u")!, early);
+    now += 3_000;
+    const turn = shelves.find(key("u"))!;
+    assert.deepEqual(await turn.read("ark_call", load), {place: "read 1"});
+    now += 1_000;
+    assert.deepEqual(await shelves.find(key("u"))!.read("ark_call", load), {place: "read 1"}, "they went on talking: nothing is read twice");
+    assert.deepEqual([asked, turn.found], [1, 2]);
+    shelves.drop(key("u"), turn);
+    assert.equal(shelves.find(key("u")), null, "answered: the next turn reads anew");
+});
+
+test("a turn cut short leaves the kept read as it was", async () => {
+    const shelf = new CallShelf();
+    const load = () => Promise.resolve({lines: ["one"]});
+    await shelf.read("loop", load);
+    (await shelf.read("loop", load)).lines.push("changed by the turn that was cut short");
+    assert.deepEqual((await shelf.read("loop", load)).lines, ["one"]);
+});
+
+test("too old, failed, another person, another animal: read in the turn as before", async () => {
+    let now = 0;
+    let asked = 0;
+    const shelf = new CallShelf(() => now);
+    await shelf.read("memory", () => Promise.reject(new Error("no answer"))).catch(() => undefined);
+    assert.equal(await shelf.read("memory", () => Promise.resolve(++asked)), 1, "a failed read is made again");
+    now += CALL_SHELF_MS;
+    assert.equal(await shelf.read("memory", () => Promise.resolve(++asked)), 2, "too old");
+    const shelves = new CallShelves(() => now);
+    shelves.keep(key("u")!, shelf);
+    assert.deepEqual([shelves.find(key("v")), shelves.find(key("u", "d")), shelves.find(null)], [null, null, null]);
+    assert.equal(key(null), null, "nobody signed in: nothing is kept");
+    now += CALL_SHELF_MS;
+    assert.equal(shelves.find(key("u")), null);
+    assert.equal(await readFrom(null, "x", () => Promise.resolve(5)), 5, "no shelf: just the read");
+});
+
+test("only the turn's own shelf is taken off; the switch turns it all off; bundles share it", () => {
+    const shelves = new CallShelves();
+    const first = new CallShelf();
+    const later = new CallShelf();
+    shelves.keep("k", later);
+    shelves.drop("k", first);
+    assert.equal(shelves.find("k"), later);
+    assert.deepEqual([callPrepareOn(undefined), callPrepareOn("on"), callPrepareOn(" OFF ")], [true, true, false]);
+    assert.equal((globalThis as {askCallShelves?: {shelves: unknown}}).askCallShelves?.shelves, callShelves);
+});
+
+test("a checked sign-in is taken again only for the same token, briefly, and never past the token's end", () => {
+    let now = 1_000_000;
+    const signIns = new CallSignIns(() => now);
+    const good = token(now / 1000 + 3600);
+    signIns.note(good, "u", true);
+    signIns.note(token(null), "n", false);
+    assert.deepEqual(signIns.find(good), {userId: "u", isPro: true});
+    assert.equal(signIns.find(`${good}x`), null);
+    assert.equal(signIns.find(token(null)), null);
+    now += CALL_SHELF_MS;
+    assert.equal(signIns.find(good), null);
+    const ending = token(now / 1000 + 5);
+    signIns.note(ending, "u", false);
+    now += 6_000;
+    assert.equal(signIns.find(ending), null);
+});
+
+test("never kept: the safety rules, the age, asleep, gone, today's messages, the emergency check", () => {
+    const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
+    const names = Array.from(route.matchAll(/reads\(\s*["`]([a-z_]+)/g), (found) => found[1]);
+    assert.deepEqual(Array.from(new Set(names)).sort(), [
+        "ark_snap", "ark_thread", "capture", "companion", "extras", "follow_up", "holds", "memory", "owner", "owner_context", "own_stories",
+        "packet", "settings", "talk", "visitor_notes", "voice", "voice_quiz", "wild_profile"
+    ].sort());
+    const never = ["loadSafetyTurn", "loadGuestSafety", "loadAgeBand", "chatsClosed", "readArkTalkBlock", "arkTurnRefused", "takeAskTurn", "takeAskGreeting", "askForCrisis", "askCrisis"];
+    for (const read of never) assert.doesNotMatch(route, new RegExp(`reads\\([^;\\n]*=>\\s*${read}\\(`), read);
+    // And `call_prepare` takes nothing and starts no write.
+    assert.match(route, /const ratePending = isGreeting \|\| preparing\n\s*\? null/);
+    assert.match(route, /if \(service && !preparing && viewer\.userId && subject\.captureId && arkSnapAutoRequest/);
+    const end = route.indexOf("if (preparing) {\n        if (!isCall || !shelf)");
+    assert.ok(end > 0);
+    for (const later of ["askCallTurn({", "await takeAskGreeting(", "resolveAskVisitorRelay({", "prestartAnswerSource("]) {
+        assert.ok(route.indexOf(later) > end, `${later} comes after call_prepare has ended`);
+    }
+    const gate = readFileSync("src/lib/ask-animaldex/call-prepare-server.ts", "utf8");
+    assert.match(gate, /ageBand === "under_13" \|\| closed \? no : null/);
+});
+
+// MARK: - The voice as a stream
+
+const ask = {text: "Hé.", voice: "en-US-Chirp3-HD-Kore", locale: "en-US", speed: 1, sampleRate: 24_000};
+
+/** A StreamingSynthesizeResponse in its frame. */
+function answer(sound: number[]): number[] {
+    const size = sound.length < 128 ? [sound.length] : [(sound.length & 127) | 128, sound.length >> 7];
+    const message = [0x0a, ...size, ...sound];
+    return [0, 0, 0, message.length >> 8, message.length & 255, ...message];
+}
+
+/** A stand-in for Google that speaks HTTP/2 without TLS. */
+async function google(respond: (stream: ServerHttp2Stream) => void): Promise<{origin: string; server: Http2Server; sessions: () => number; close: () => void}> {
+    const server = createServer();
+    let sessions = 0;
+    const open: Array<{destroy: () => void}> = [];
+    server.on("session", (session) => {
+        sessions += 1;
+        open.push(session);
+    });
+    server.on("stream", (stream) => {
+        stream.on("error", () => undefined);
+        stream.resume();
+        respond(stream);
+    });
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    return {
+        origin: `http://localhost:${(server.address() as AddressInfo).port}`,
+        server,
+        sessions: () => sessions,
+        close: () => {
+            open.forEach((session) => session.destroy());
+            server.close();
+        }
+    };
+}
+
+function served(pieces: number[][], status: string | null = "0") {
+    return (stream: ServerHttp2Stream) => {
+        stream.respond({":status": 200, "content-type": "application/grpc"}, {waitForTrailers: true});
+        stream.on("wantTrailers", () => stream.sendTrailers(status === null ? {} : {"grpc-status": status}));
+        for (const piece of pieces) stream.write(Uint8Array.from(piece));
+        stream.end();
+    };
+}
+
+const hear = async (origin: string, signal = AbortSignal.timeout(2_000)) => {
+    const heard: number[][] = [];
+    const given = await streamGoogleVoice(ask, {apiKey: "k", signal, origin, onSound: (pcm) => heard.push(Array.from(pcm))});
+    return {given, heard};
+};
+
+test("the request is the setting and then the words, in Google's own numbering", () => {
+    const [config, input] = new GrpcMessages().push(googleVoiceStreamBody(ask)).map((message) => Array.from(message));
+    assert.equal(config[0], 0x0a, "streaming_config");
+    assert.deepEqual([config[2], Buffer.from(config.slice(6, 11)).toString()], [0x0a, "en-US"]);
+    // audio settings: encoding 7 (PCM), 24000, the speed as a double
+    assert.deepEqual(config.slice(-17), [0x22, 15, 0x08, 7, 0x10, 0xc0, 0xbb, 0x01, 0x19, 0, 0, 0, 0, 0, 0, 0xf0, 0x3f]);
+    assert.deepEqual(input, [0x12, 6, 0x0a, 4, 0x48, 0xc3, 0xa9, 0x2e]);
+});
+
+test("sound is given on as it comes, in whole samples, on one session kept open", async () => {
+    const all = [...answer([1, 2, 3]), ...answer([4, 5, 6, 7, 8]), ...answer(Array.from({length: 300}, (_, i) => i % 250))];
+    let size = 1;
+    const server = await google((stream) => {
+        const pieces: number[][] = [];
+        for (let at = 0; at < all.length; at += size) pieces.push(all.slice(at, at + size));
+        served(pieces)(stream);
+    });
+    for (size of [1, 7, 64, 1_000]) {
+        const {given, heard} = await hear(server.origin);
+        assert.equal(given, 308);
+        assert.ok(heard.every((one) => one.length % 2 === 0));
+        assert.deepEqual(heard.flat().slice(0, 10), [1, 2, 3, 4, 5, 6, 7, 8, 0, 1]);
+    }
+    assert.equal(server.sessions(), 1);
+    server.close();
+});
+
+test("a refusal, an answer without sound and one that was cut are failures", async () => {
+    let respond = served([], "3");
+    const server = await google((stream) => respond(stream));
+    await assert.rejects(hear(server.origin), /_3$/);
+    respond = served([]);
+    await assert.rejects(hear(server.origin), /silent/);
+    respond = served([answer([1, 2]).concat([0, 0, 0, 0, 9, 1])]);
+    await assert.rejects(hear(server.origin), /cut/);
+    respond = served([answer([1, 2])], null);
+    await assert.rejects(hear(server.origin), /cut/);
+    respond = () => undefined;
+    await assert.rejects(hear(server.origin, AbortSignal.timeout(100)), /aborted/);
+    // Nothing ever came on that session: the next sentence gets its own.
+    respond = served([answer([1, 2])]);
+    assert.equal((await hear(server.origin)).given, 2);
+    assert.equal(server.sessions(), 2);
+    server.close();
+});
+
+test("two failures in a row rest it for ten minutes; the switch turns it off", () => {
+    let now = 0;
+    const health = new VoiceStreamHealth(() => now);
+    assert.deepEqual([health.usable(undefined), health.usable("off")], [true, false]);
+    health.failed();
+    health.worked();
+    health.failed();
+    assert.equal(health.usable(undefined), true);
+    health.failed();
+    assert.equal(health.usable(undefined), false);
+    now += 10 * 60_000;
+    assert.equal(health.usable(undefined), true);
+});
+
+const VOICE: CallVoice = {
+    voiceKey: "cool_cat", label: null, google: {name: "en-US-Chirp3-HD-Kore", locale: "en-US"}, elevenlabsVoiceId: "", model: "en-US-Chirp3-HD-Kore",
+    settings: {speed: 1, stability: 0.5, similarity_boost: 0.75, style: 0} as CallVoice["settings"], rate: 1, pace: "measured"
+};
+
+/** One sentence said with a stand-in stream; `whole` counts the times the piece was asked for the old way. */
+async function said(stream: CallVoiceStreaming["stream"], health = new VoiceStreamHealth()) {
+    let whole = 0;
+    let bytes = 0;
+    const fetchImpl = (async () => {
+        whole += 1;
+        return new Response(JSON.stringify({audioContent: Buffer.alloc(480).toString("base64")}));
+    }) as unknown as typeof fetch;
+    const voice = new CallVoiceStream(VOICE, "k", (event) => {
+        if (typeof event.audio === "string") bytes += Buffer.from(event.audio, "base64").length;
+    }, fetchImpl, {stream, health, firstSoundMs: 30});
+    voice.say("Hello there.");
+    await voice.finish();
+    return {whole, bytes};
+}
+
+test("streamed: its sound goes out; nothing heard in time, a refusal or a break before any sound: the piece is asked for whole", async () => {
+    assert.deepEqual(await said(async (_, options) => {
+        options.onSound(new Uint8Array(960));
+        return 960;
+    }), {whole: 0, bytes: 960});
+    assert.deepEqual(await said((_, options) => new Promise((_resolve, reject) => options.signal.addEventListener("abort", () => reject(new Error("late"))))), {whole: 1, bytes: 480});
+    assert.deepEqual(await said(async () => {
+        throw new Error("google_voice_stream_200_3");
+    }), {whole: 1, bytes: 480});
+});
+
+test("cut off halfway is not said twice; after two failures in a row it is left alone; CALL_VOICE_STREAM=off", async () => {
+    let tried = 0;
+    const cut: CallVoiceStreaming["stream"] = async (_, options) => {
+        tried += 1;
+        options.onSound(new Uint8Array(960));
+        throw new Error("google_voice_stream_cut");
+    };
+    const health = new VoiceStreamHealth();
+    assert.deepEqual(await said(cut, health), {whole: 0, bytes: 960});
+    assert.deepEqual(await said(cut, health), {whole: 0, bytes: 960});
+    assert.deepEqual(await said(cut, health), {whole: 1, bytes: 480});
+    assert.equal(tried, 2);
+    process.env.CALL_VOICE_STREAM = "off";
+    try {
+        assert.deepEqual(await said(cut, new VoiceStreamHealth()), {whole: 1, bytes: 480});
+    } finally {
+        delete process.env.CALL_VOICE_STREAM;
+    }
+});
+
+// MARK: - The "Hmm"
+
+/** 16-bit mono: silence, `seconds` of a tone at `level`, silence. */
+function tone(seconds: number, level = 12_000): Uint8Array {
+    const lead = 2_400;
+    const count = Math.round(seconds * 24_000);
+    const out = Buffer.alloc((lead * 2 + count) * 2);
+    for (let i = 0; i < count; i += 1) out.writeInt16LE(Math.round(level * Math.sin(i / 8)), (lead + i) * 2);
+    return new Uint8Array(out);
+}
+
+test("a take is cut to its sound, soft at both ends and never loud; what is no hum is left out", () => {
+    const take = Buffer.from(humTake(tone(0.4))!);
+    assert.ok(Math.abs(take.length / 2 / 24_000 - 0.4) < 0.01);
+    assert.equal(take.readInt16LE(0), 0);
+    let peak = 0;
+    for (let at = 0; at < take.length; at += 2) peak = Math.max(peak, Math.abs(take.readInt16LE(at)));
+    assert.ok(peak <= Math.round(0.32 * 32_767) && peak > 0.3 * 32_767);
+    assert.deepEqual([humTake(tone(0.1)), humTake(tone(1.4)), humTake(tone(0.4, 100))], [null, null, null]);
+});
+
+test("made once per voice, only a thinking sound, in the voice's English self; CALL_HUM=off", async () => {
+    forgetHums();
+    const bodies: Array<{input: {text: string}; voice: {name: string}}> = [];
+    const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({audioContent: Buffer.from(tone(0.4)).toString("base64")}));
+    }) as typeof fetch;
+    const hum = await callHum({voiceKey: "cool_cat", apiKey: "k", fetchImpl});
+    assert.equal(await callHum({voiceKey: "cool_cat", apiKey: "k", fetchImpl}), hum);
+    assert.deepEqual([hum?.voice, hum?.takes.length, bodies.length], ["Kore", 3, 3]);
+    assert.ok(bodies.every((body) => /^Hmm(\.|\.\.\.|,)$/.test(body.input.text) && body.voice.name === "en-US-Chirp3-HD-Kore"));
+    assert.equal(await callHum({voiceKey: "nobody", apiKey: "k", fetchImpl}), null);
+    assert.deepEqual([callHumOn(undefined), callHumOn("Off")], [true, false]);
+});
+
+test("when it plays: every rule", () => {
+    const yes = {words: "where do you sleep", tapped: false, muted: false, reconnecting: false, answerStarted: false, humOn: true, takes: 2};
+    assert.equal(humPlays(yes), true);
+    for (const no of [{words: "hi there"}, {tapped: true}, {muted: true}, {reconnecting: true}, {answerStarted: true}, {humOn: false}, {takes: 0}]) {
+        assert.equal(humPlays({...yes, ...no}), false, JSON.stringify(no));
+    }
+    assert.ok(callWordCount("あなたはどこで寝ますか") >= 3, "written without spaces");
+    let last = -1;
+    for (let i = 0; i < 40; i += 1) {
+        const next = nextHumTake(3, last);
+        assert.ok(next !== last && next >= 0 && next < 3);
+        last = next;
+    }
+    assert.equal(nextHumTake(1, 0), 0);
+    assert.equal(withoutHum("Hmm."), "");
+    assert.equal(withoutHum("hmm wait"), "wait");
+    const kept = Array.from({length: 62}, (_, i) => ({key: `a${i}`, at: i}));
+    assert.deepEqual(humsToDrop(kept.reverse()), ["a0", "a1"]);
+});
+
+test("once per turn, not while an answer is running, not again when they go on talking", () => {
+    const rules = new CallPrepareRules();
+    const first = {words: "so", muted: false, answering: false, wentOn: false};
+    assert.equal(rules.firstWord({...first, words: "  "}), false, "a noise");
+    assert.equal(rules.firstWord({...first, muted: true}), false);
+    assert.equal(rules.firstWord(first), true);
+    assert.equal(rules.firstWord({...first, words: "so I was"}), false, "never per partial word");
+    rules.turnSent();
+    assert.equal(rules.firstWord({...first, answering: true}), false);
+    assert.equal(rules.firstWord({...first, wentOn: true}), false);
+    assert.equal(rules.firstWord(first), true);
+});
+
+// MARK: - On the call
+
+/** Enough of Web Audio to see what is played. */
+function fakeAudio() {
+    const playing: string[] = [];
+    let made = 0;
+    const context = {
+        currentTime: 0, baseLatency: 0, destination: {},
+        resume: () => Promise.resolve(), suspend: () => Promise.resolve(),
+        createGain: () => ({connect: () => undefined, disconnect: () => undefined, gain: {value: 1}}),
+        createBuffer: (_: number, length: number) => ({length, copyToChannel: () => undefined}),
+        createBufferSource: () => {
+            const id = ++made;
+            return {
+                buffer: null as {length: number} | null, onended: null, connect: () => undefined, disconnect: () => undefined,
+                start() {
+                    playing.push(`start ${id} ${this.buffer?.length}`);
+                },
+                stop: () => playing.push(`stop ${id}`)
+            };
+        }
+    };
+    return {context: context as unknown as AudioContext, playing};
+}
+
+const HUM: CallHumTakes = {voice: "Kore", sample_rate: 24_000, takes: [Buffer.alloc(9_600).toString("base64")]};
+type Driven = {speakAnswer: (words: string, wentOn: boolean, tapped: boolean) => Promise<void>; openPrepare: () => Promise<void>; prepareTurn: (words: string) => void};
+
+async function call(options: {humOn?: boolean; kept?: CallHumTakes | null} = {}) {
+    const audio = fakeAudio();
+    const sent: boolean[] = [];
+    const kept: CallHumTakes[] = [];
+    let frame: (value: Record<string, unknown>) => void = () => undefined;
+    let done: (reply: string | null) => void = () => undefined;
+    const controller = new VoiceCallController({
+        context: audio.context, language: "en-US", hints: [], copy: callCopy("en"),
+        ask: (_said, onEvent) => {
+            frame = onEvent;
+            return new Promise((resolve) => done = resolve);
+        },
+        cancelAsk: () => undefined,
+        prepare: async (wantsHum) => {
+            sent.push(wantsHum);
+            return {prepared: true, hum_on: options.humOn ?? true, ...(wantsHum ? {hum: HUM} : {})};
+        },
+        hum: {load: async () => options.kept ?? null, keep: async (hum) => void kept.push(hum)}
+    });
+    const driven = controller as unknown as Driven;
+    await driven.openPrepare();
+    return {controller, driven, sent, kept, playing: audio.playing, frame: (value: Record<string, unknown>) => frame(value), done: (reply: string | null) => done(reply)};
+}
+
+test("a call asks for the takes it has not got, once, and keeps them; then once a turn", async () => {
+    const first = await call();
+    assert.deepEqual([first.sent, first.kept.length], [[true], 1]);
+    first.driven.prepareTurn("so");
+    first.driven.prepareTurn("so I");
+    assert.deepEqual(first.sent, [true, false]);
+    const again = await call({kept: HUM});
+    assert.deepEqual([again.sent, again.kept.length], [[false], 0]);
+});
+
+test("the \"Hmm\" plays as the turn is sent, moves nothing on, and stops when the answer's voice begins", async () => {
+    const run = await call({kept: HUM});
+    const turn = run.driven.speakAnswer("where do you sleep", false, false);
+    assert.deepEqual(run.playing, ["start 1 4800"]);
+    assert.deepEqual([run.controller.snapshot().phase, run.controller.snapshot().spokenWords], ["thinking", []]);
+    run.driven.prepareTurn("and");
+    assert.equal(run.sent.length, 1, "nothing is asked while the answer is running");
+    run.frame({call_voice: {available: true, rate: 1, sample_rate: 24_000}});
+    assert.deepEqual(run.playing, ["start 1 4800"], "the voice being ready does not cut it");
+    run.frame({audio: Buffer.alloc(9_600).toString("base64"), sample_rate: 24_000});
+    assert.equal(run.playing[1], "stop 1");
+    run.done(null);
+    await turn;
+});
+
+test("no \"Hmm\" for a tap, or once the server says no; hanging up stops it", async () => {
+    const tapped = await call({kept: HUM});
+    void tapped.driven.speakAnswer("make this my trial", false, true);
+    const off = await call({kept: HUM, humOn: false});
+    void off.driven.speakAnswer("where do you sleep", false, false);
+    assert.deepEqual([tapped.playing, off.playing], [[], []]);
+    const closed = await call({kept: HUM});
+    void closed.driven.speakAnswer("where do you sleep", false, false);
+    closed.controller.end();
+    assert.deepEqual(closed.playing, ["start 1 4800", "stop 1"]);
+});

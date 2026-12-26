@@ -27,7 +27,8 @@
  *     `speakWhole`; today's spoken replies used up ends the voice.
  */
 
-import {CALL_TALKING_OVER_WORDS, callEventFrom, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
+import {CALL_TALKING_OVER_WORDS, callEventFrom, decodePcm16, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
+import {CallPrepareRules, humPlays, nextHumTake, withoutHum, type CallHumTakes, type CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {CALL_HEARING_BACK_MS, CALL_RECONNECT_WAITS_MS, callRetryPause, isLostHearing} from "@/lib/ask-animaldex/call-retry";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-call/call-audio";
@@ -157,6 +158,14 @@ export class VoiceCallController {
     private tapped: string | null = null;
     /** The answer's text is all here (it stands in the thread whatever its voice does). */
     private replyDone = false;
+    /** CALL-FAST: once per turn, the server looks things up while they talk. */
+    private readonly prepareRules = new CallPrepareRules();
+    /** A turn is being answered: its text is still coming. */
+    private answering = false;
+    /** The animal's "Hmm": the takes, the server's word that it may play, and the one played last. */
+    private hum: CallHumTakes | null = null;
+    private humOn = false;
+    private lastTake = -1;
     /** The whole clip being fetched, when the voice did not stream. */
     private clipRequest: AbortController | null = null;
 
@@ -174,6 +183,10 @@ export class VoiceCallController {
         speak?: CallSpeak;
         /** The server's recognizer (a signed-in reader); without it only the browser's own hears. */
         transcribe?: CallTranscribe | null;
+        /** `call_prepare`; never waited for, and a failure is silence. */
+        prepare?: CallPrepare | null;
+        /** Where this animal's "Hmm" is kept in this browser. */
+        hum?: {load: () => Promise<CallHumTakes | null>; keep: (hum: CallHumTakes) => Promise<void>} | null;
         /**
          * Development only (iOS `ANIMALDEX_CALL_SCRIPT`): these are "said"
          * instead of listening, as a headless browser cannot speak; then the
@@ -228,6 +241,7 @@ export class VoiceCallController {
         this.closed = new AbortController();
         void this.params.context.resume().catch(() => undefined);
         this.set({startedAt: Date.now()});
+        void this.openPrepare();
         void this.run();
     }
 
@@ -242,6 +256,7 @@ export class VoiceCallController {
             hearing?.stop();
         }
         this.clipRequest?.abort();
+        this.voice.stopHum?.();
         this.voice.stop();
         // Hung up mid-answer: the reply stops (what it said stays in the chat) and so does its voice.
         // (Closed before it began to speak, or while they were going on after a pause: the question stays, with "Try again" in the chat.)
@@ -252,6 +267,46 @@ export class VoiceCallController {
         this.microphone.stop();
         // Nothing plays until the next call wakes it (in its own click).
         void this.params.context.suspend().catch(() => undefined);
+    }
+
+    /** The call opens: what is kept of the "Hmm" is read, and asked for when there is none. */
+    private async openPrepare() {
+        this.hum = await this.params.hum?.load().catch(() => null) ?? null;
+        if (!this.cancelled) await this.sendPrepare(!this.hum);
+    }
+
+    /** Their words as they are heard: at the first of a turn, the server is told. */
+    private prepareTurn(words: string) {
+        if (this.cancelled || !this.prepareRules.firstWord({words, muted: this.state.isMuted, answering: this.answering, wentOn: this.carriesOn})) return;
+        void this.sendPrepare(false);
+    }
+
+    /** Never waited for by a turn, never retried, no error shown; cancelled with the call. */
+    private async sendPrepare(wantsHum: boolean) {
+        try {
+            const answer = await this.params.prepare?.(wantsHum, this.closed.signal);
+            if (!answer?.prepared || this.cancelled) return;
+            this.humOn = answer.hum_on === true;
+            if (!this.humOn) this.voice.stopHum?.();
+            if (answer.hum?.takes.length) {
+                this.hum = answer.hum;
+                await this.params.hum?.keep(answer.hum);
+            }
+        } catch {
+            // Only slower without it.
+        }
+    }
+
+    /** Heard, and thinking: the animal's soft "Hmm" until its words come. No caption, not in the thread, still "thinking". */
+    private playHum(words: string, tapped: boolean) {
+        const takes = this.hum?.takes ?? [];
+        if (!this.hum || !humPlays({words, tapped, muted: this.state.isMuted, reconnecting: this.state.reconnecting, answerStarted: this.turnHeard, humOn: this.humOn, takes: takes.length})) return;
+        this.lastTake = nextHumTake(takes.length, this.lastTake);
+        try {
+            this.voice.playHum(decodePcm16(takes[this.lastTake]), this.hum.sample_rate);
+        } catch {
+            // No hum this time.
+        }
     }
 
     /** Nothing listens any more (the call cannot take another turn): a listen in progress gives up with nothing. */
@@ -372,7 +427,10 @@ export class VoiceCallController {
                     this.listening = hearing;
                     if (this.state.reconnecting) back = setTimeout(() => this.set({reconnecting: false}), CALL_HEARING_BACK_MS);
                     const start = before;
-                    utterance = await hearing.listen(this.params.language, (partial) => this.set({heard: start ? `${start} ${partial}` : partial, reconnecting: false}));
+                    utterance = await hearing.listen(this.params.language, (partial) => {
+                        this.set({heard: start ? `${start} ${partial}` : partial, reconnecting: false});
+                        this.prepareTurn(partial);
+                    });
                 }
                 if (before) utterance = utterance ? `${before} ${utterance}` : before;
                 before = "";
@@ -404,10 +462,11 @@ export class VoiceCallController {
             this.set({reconnecting: false});
             // VOICE-PARITY: a choice tapped on a card is this turn.
             const turnWords = this.tapped ?? utterance;
+            const tapped = this.tapped !== null;
             this.tapped = null;
             if (!turnWords || turnWords.length < 2) continue;
             this.lastUtterance = turnWords;
-            await this.answer(turnWords, wentOn);
+            await this.answer(turnWords, wentOn, tapped);
             if (this.state.phase === "voiceUsedUp" || this.state.phase === "failed") return;
         }
     }
@@ -436,8 +495,8 @@ export class VoiceCallController {
     }
 
     /** Sends what they said and speaks the animal's answer as it streams in, until it ends, is interrupted, or they talk over it. */
-    private async answer(utterance: string, wentOn = false) {
-        await this.speakAnswer(utterance, wentOn);
+    private async answer(utterance: string, wentOn = false, tapped = false) {
+        await this.speakAnswer(utterance, wentOn, tapped);
         // Answered without being talked over: where the server only heard them
         // over the animal, the browser's own recognizer takes their turn again,
         // unless they have already begun it.
@@ -449,7 +508,7 @@ export class VoiceCallController {
         }
     }
 
-    private async speakAnswer(utterance: string, wentOn: boolean) {
+    private async speakAnswer(utterance: string, wentOn: boolean, tapped: boolean) {
         this.animalWords = [];
         this.set({phase: "thinking", spokenWords: [], notice: null});
         this.turn = {firstSound: null, reply: 0};
@@ -460,6 +519,9 @@ export class VoiceCallController {
         this.replyDone = false;
         this.cutOff = false;
         this.turnDone = null;
+        this.prepareRules.turnSent();
+        this.answering = true;
+        this.playHum(utterance, tapped);
         const sent = performance.now();
         const asking = this.params.ask(utterance, (frame) => {
             if (this.cancelled) return;
@@ -487,6 +549,7 @@ export class VoiceCallController {
                     if (this.turnVoice?.available !== true) return;
                     if (!this.turnHeard) {
                         this.turnHeard = true;
+                        this.voice.stopHum?.();
                         this.turn = {...this.turn, firstSound: (performance.now() - sent) / 1000};
                         this.set({timings: this.turn, phase: "speaking"});
                     }
@@ -497,6 +560,7 @@ export class VoiceCallController {
             wentOn,
             onConnection: ({reconnecting, startsOver}) => {
                 if (this.cancelled || this.talkedOver) return;
+                if (reconnecting || startsOver) this.voice.stopHum?.();
                 if (startsOver) {
                     this.voice.stop();
                     this.turnVoice = null;
@@ -515,6 +579,7 @@ export class VoiceCallController {
             return null;
         });
         this.replyDone = true;
+        this.answering = false;
         if (this.cancelled) return;
         this.set({reconnecting: false});
         // They talked over it: its voice has stopped, and the next listen catches up. A reply that had begun to be heard stands in the
@@ -526,6 +591,7 @@ export class VoiceCallController {
         this.turn = {...this.turn, reply: (performance.now() - sent) / 1000};
         this.set({timings: this.turn});
         if (!reply) {
+            this.voice.stopHum?.();
             this.voice.stop();
             const failed = failure as CallTurnFailure | null;
             // VOICE-CONTROL: said on the call, in the chat's own words; the day's limit ends the listening (the loop sees "failed").
@@ -598,6 +664,7 @@ export class VoiceCallController {
             return;
         }
         if (clip.kind !== "audio") return;
+        this.voice.stopHum?.();
         this.animalWords = askReplyWordsOf(reply);
         this.turn = {...this.turn, firstSound: (performance.now() - sent) / 1000};
         this.set({timings: this.turn, phase: "speaking"});
@@ -620,6 +687,10 @@ export class VoiceCallController {
         this.heardEarly = "";
         const turn = hearing.listen(this.params.language, (partial) => {
             const phase = this.state.phase;
+            // Heard again after the answer: the next turn's first word.
+            if (phase === "listening") this.prepareTurn(partial);
+            // They went on talking: the "Hmm" stops at once.
+            else if (this.voice.isHumming && hearing.wordsOverAnimal(withoutHum(partial), this.animalWords) > 0) this.voice.stopHum?.();
             const answering = !this.talkedOver && (phase === "thinking" || phase === "speaking");
             const theirs = hearing.wordsOverAnimal(partial, this.animalWords);
             // Heard over the animal and maybe its own voice: neither shown nor stopping it.

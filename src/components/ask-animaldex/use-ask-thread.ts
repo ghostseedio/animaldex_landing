@@ -33,6 +33,7 @@ import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {decorateFollowUps} from "@/lib/ask-animaldex/wild-profile";
 import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/persona";
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
+import type {CallPrepare, CallPrepareReply} from "@/lib/ask-animaldex/call-prepare";
 import {CALL_STALL_MS, CALL_STALL_WHOLE_MS, callRetryPause, callRetryWait, type CallTrouble} from "@/lib/ask-animaldex/call-retry";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
@@ -496,6 +497,26 @@ export function useAskThread(params: {
         askSessionStore.replace(threadKey, next);
     }, [threadKey]);
 
+    /** What this page says it draws, on a turn and on a call's `call_prepare`. */
+    const turnVisuals = useCallback((isCall: boolean) => askTurnVisuals({
+        ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
+        richColumns: callbacks.current.richColumns,
+        call: isCall,
+        chatBlocks: callbacks.current.chatBlocks,
+        snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+        // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
+        // AROUND-ME: the radar block (the owner's own card chat).
+        showcase: callbacks.current.chatBlocks,
+        around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+        intent: callbacks.current.ownerChat,
+        arkCard: callbacks.current.ownerChat,
+        // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
+        talk: callbacks.current.ownerChat && !subject.ark,
+        nextChip: callbacks.current.nextChip,
+        // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
+        voiceCards: isCall && callbacks.current.ownerChat && !subject.ark
+    }), [subject.ark]);
+
     /**
      * `onCallEvent`: a voice call turn (`call: true`). Its voice frames go
      * there as they arrive, never into the thread, and the finished answer's
@@ -692,24 +713,7 @@ export function useAskThread(params: {
             ...(callbacks.current.ownerChat && !subject.ark && !isCall ? awareRequestFields() : {}),
             // GUIDE-MERGE: its person is guiding this card's own Ark animal right now (the Ark page's guide mode): the animal knows.
             ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
-            ...askTurnVisuals({
-                ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
-                richColumns: callbacks.current.richColumns,
-                call: isCall,
-                chatBlocks: callbacks.current.chatBlocks,
-                snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
-                // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
-                // AROUND-ME: the radar block (the owner's own card chat).
-                showcase: callbacks.current.chatBlocks,
-                around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
-                intent: callbacks.current.ownerChat,
-                arkCard: callbacks.current.ownerChat,
-                // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
-                talk: callbacks.current.ownerChat && !subject.ark,
-                nextChip: callbacks.current.nextChip,
-                // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
-                voiceCards: isCall && callbacks.current.ownerChat && !subject.ark
-            }),
+            ...turnVisuals(isCall),
             // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
             ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(isCall) : {}),
             subject: {
@@ -1035,7 +1039,7 @@ export function useAskThread(params: {
             }
         }
         return controller.signal.aborted ? null : answered;
-    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp]);
+    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp, turnVisuals]);
 
     /**
      * The animal speaks first: an empty species thread opens on its greeting,
@@ -1276,8 +1280,45 @@ export function useAskThread(params: {
 
     const paying = payingUntil !== null && payingUntil > Date.now();
 
+    /**
+     * CALL-FAST: a call opened, or heard the first word of a turn. The server looks up what that turn needs while they talk: no message is
+     * taken, nothing lands in the thread, and a failure is silence.
+     */
+    const prepareCall = useCallback<CallPrepare>(async (wantsHum, signal) => {
+        if (subject.ark || subject.scope !== "species") return null;
+        const response = await fetch("/api/ask/stream", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            signal,
+            body: JSON.stringify({
+                action: "call_prepare",
+                ...(wantsHum ? {wants_hum: true} : {}),
+                locale,
+                history: askConversationHistory(askSessionStore.messages(threadKey)),
+                utc_offset_minutes: readerUtcOffset(),
+                call: true,
+                ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
+                ...turnVisuals(true),
+                subject: {
+                    scope: subject.scope,
+                    slug: subject.slug,
+                    name: subject.name,
+                    captureId: subject.captureId,
+                    hasReaderPhoto: subject.hasReaderPhoto,
+                    title: subject.title,
+                    summary: subject.summary,
+                    path: subject.path,
+                    trialContext: subject.trialContext,
+                    trialKey: subject.trialKey
+                }
+            })
+        });
+        return response.ok ? await response.json() as CallPrepareReply : null;
+    }, [threadKey, subject, locale, turnVisuals]);
+
     return {
         messages,
+        prepareCall,
         hasConversation,
         isSending,
         quota: {...quota, paying},

@@ -33,7 +33,7 @@ export type AskViewer = {
 
 const SIGNED_OUT: AskViewer = {signedIn: false, isPro: false, userId: null, client: null};
 
-export async function resolveAskViewer(request: Request): Promise<AskViewer> {
+export async function resolveAskViewer(request: Request, known: {userId: string; isPro: boolean} | null = null): Promise<AskViewer> {
     const authHeader = request.headers.get("authorization");
     const jwt = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length).trim() : null;
     if (!hasAuthCookie() && !jwt) {
@@ -45,6 +45,8 @@ export async function resolveAskViewer(request: Request): Promise<AskViewer> {
     // already does.
     const supabase = jwt ? bearerClient(jwt) : createSupabaseServerClient();
     if (!supabase) return SIGNED_OUT;
+    // CALL-FAST (`call-shelf.ts`): this very token was checked moments ago, for this call.
+    if (known) return {signedIn: true, isPro: known.isPro, userId: known.userId, client: supabase};
 
     const {data: {user}} = jwt
         ? await supabase.auth.getUser(jwt)

@@ -26,6 +26,8 @@ import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
+import {keepCallHum, loadCallHum} from "@/components/ask-animaldex/voice-call/call-hum-store";
+import type {CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import {callClock, callSpokenIndex, type CallSpokenWord} from "@/lib/ask-animaldex/call-events";
@@ -82,6 +84,8 @@ export default function VoiceCallScreen({
     voiceOffer = null,
     chatLabels = null,
     cardWords = null,
+    prepare = null,
+    humKey = null,
     onClose
 }: {
     animalName: string;
@@ -118,6 +122,9 @@ export default function VoiceCallScreen({
     voiceOffer?: CallOffer | null;
     /** The chat's own words, so a failed turn is told in them at once. */
     chatLabels?: AskDrawerLabels | null;
+    /** `call_prepare`, and where this animal's "Hmm" is kept: its card or species, and the language. */
+    prepare?: CallPrepare | null;
+    humKey?: string | null;
     /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
     cardWords?: CompanionWords | null;
     onClose: () => void;
@@ -140,6 +147,11 @@ export default function VoiceCallScreen({
     cancelRef.current = cancelAsk;
     const speakRef = useRef(speak);
     speakRef.current = speak;
+    const prepareRef = useRef(prepare);
+    prepareRef.current = prepare;
+    // (A ref: the species arriving late must not start the call over.)
+    const humKeyRef = useRef(humKey);
+    humKeyRef.current = humKey;
 
     // One controller per opening (made in the effect, so a remount gets a fresh one).
     useEffect(() => {
@@ -165,6 +177,11 @@ export default function VoiceCallScreen({
             },
             cancelAsk: (stop) => cancelRef.current(stop),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
+            prepare: (wantsHum, signal) => prepareRef.current?.(wantsHum, signal) ?? Promise.resolve(null),
+            hum: {
+                load: () => (humKeyRef.current ? loadCallHum(humKeyRef.current) : Promise.resolve(null)),
+                keep: (hum) => (humKeyRef.current ? keepCallHum(humKeyRef.current, hum) : Promise.resolve())
+            },
             transcribe: serverHearing ? transcribeOnServer : null,
             script: developmentCallScript()
         });

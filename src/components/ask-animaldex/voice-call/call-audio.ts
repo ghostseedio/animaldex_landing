@@ -226,6 +226,47 @@ export class CallVoicePlayer {
 
     constructor(private readonly context: AudioContext) {}
 
+    /** The animal's "Hmm" playing, apart from its answer: beginning a stream or stopping it leaves this alone. */
+    private hum: AudioBufferSourceNode | null = null;
+
+    get isHumming(): boolean {
+        return this.hum !== null;
+    }
+
+    /** A take of the "Hmm" (16-bit mono PCM), as delivered, through the call's own audio. */
+    playHum(pcm: Int16Array, sampleRate: number) {
+        this.stopHum();
+        if (pcm.length === 0) return;
+        const buffer = this.context.createBuffer(1, pcm.length, sampleRate);
+        const samples = new Float32Array(pcm.length);
+        for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
+        buffer.copyToChannel(samples, 0);
+        const source = this.context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.context.destination);
+        source.onended = () => {
+            if (this.hum !== source) return;
+            this.hum = null;
+            source.disconnect();
+        };
+        this.hum = source;
+        void this.context.resume().catch(() => undefined);
+        source.start();
+    }
+
+    stopHum() {
+        const source = this.hum;
+        if (!source) return;
+        this.hum = null;
+        source.onended = null;
+        try {
+            source.stop();
+        } catch {
+            // Already over.
+        }
+        source.disconnect();
+    }
+
     /** A streamed answer is playing. */
     get isStreaming(): boolean {
         return this.output !== null;

@@ -29,6 +29,7 @@ import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
 import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
 import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
+import type {CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
@@ -52,6 +53,7 @@ export default function AskVoiceCallButton({
     disabled,
     send,
     stop,
+    prepare = null,
     onOpen,
     onCallChange,
     snapContext = null,
@@ -81,6 +83,8 @@ export default function AskVoiceCallButton({
     send: CallSend;
     /** Stops the reply in flight, keeping `keepText` of it; `unanswered`: its question stays, to be asked again. */
     stop: (keepText?: string, unanswered?: boolean) => void;
+    /** `call_prepare`: what the turn will need is looked up while they talk. */
+    prepare?: CallPrepare | null;
     /** The call is opening: the chat's own voice and sounds stop. */
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
@@ -139,9 +143,15 @@ export default function AskVoiceCallButton({
     }, [nameKey, serverHearing]);
 
     /** One turn of a call, and its stop: what they said goes in the thread like a typed message (`call-turns.ts`). */
-    const chatRef = useRef({threadKey, send, stop, asText, hear});
-    chatRef.current = {threadKey, send, stop, asText, hear};
+    const chatRef = useRef({threadKey, send, stop, asText, hear, prepare});
+    chatRef.current = {threadKey, send, stop, asText, hear, prepare};
     const [{ask, cancelAsk}] = useState(() => createCallTurns(() => chatRef.current));
+
+    // (A guided animal's words go the typed way: nothing to look up for a call's turn.)
+    const prepareTurn = useCallback<CallPrepare>(async (wantsHum, signal) => {
+        const {asText: typed, prepare: ask} = chatRef.current;
+        return typed?.() || !ask ? null : ask(wantsHum, signal);
+    }, []);
 
     /**
      * The whole reply as one clip, when its voice did not stream: the chat's
@@ -230,6 +240,8 @@ export default function AskVoiceCallButton({
                         ask={ask}
                         cancelAsk={cancelAsk}
                         speak={speak}
+                        prepare={prepareTurn}
+                        humKey={`${captureId ?? speciesProfileId ?? threadKey}|${locale}`}
                         serverHearing={serverHearing}
                         snapContext={snapContext}
                         closeLabel={closeLabel}

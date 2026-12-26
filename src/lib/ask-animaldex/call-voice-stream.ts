@@ -26,10 +26,18 @@ import {
     type SpeechSettings
 } from "@/lib/ask-animaldex/call-speech";
 import type {CallSpokenWord} from "@/lib/ask-animaldex/call-events";
-import {synthesiseGoogleSentence, type CallGoogleVoice} from "@/lib/ask-animaldex/call-voice-google";
+import {modelledWords, synthesiseGoogleSentence, type CallGoogleVoice} from "@/lib/ask-animaldex/call-voice-google";
+import {streamGoogleVoice, VoiceStreamHealth} from "@/lib/ask-animaldex/google-voice-stream";
 
 const CALL_OUTPUT_FORMAT = "pcm_24000";
 const ELEVENLABS_TIMEOUT_MS = 20_000;
+/** Nothing heard of a streamed sentence by now: it is asked for whole. */
+const FIRST_SOUND_MS = 1_500;
+
+/** Google's voice as it is spoken, and whether it is in working order in this process. */
+export type CallVoiceStreaming = {stream: typeof streamGoogleVoice; health: VoiceStreamHealth; firstSoundMs?: number};
+
+const streaming: CallVoiceStreaming = {stream: streamGoogleVoice, health: new VoiceStreamHealth()};
 
 export type CallVoice = {
     voiceKey: string;
@@ -73,7 +81,9 @@ export class CallVoiceStream {
         private readonly voice: CallVoice,
         private readonly apiKey: string,
         private readonly send: CallEventSink,
-        private readonly fetchImpl: typeof fetch = fetch
+        private readonly fetchImpl: typeof fetch = fetch,
+        // (A stand-in `fetch` stands in for Google: no stream beside it.)
+        private readonly streamed: CallVoiceStreaming | null = fetchImpl === fetch ? streaming : null
     ) {}
 
     /** True once some audio went out (the spoken reply was used). */
@@ -143,14 +153,57 @@ export class CallVoiceStream {
     }
 
     private sendAudio(chunk: Uint8Array): void {
+        // Stopped (they talked over it, or left): nothing more goes out.
+        if (this.aborted) return;
         this.send({audio: Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength).toString("base64"), sample_rate: CALL_SAMPLE_RATE});
         this.sentBytes += chunk.length;
         this.sentAny = true;
     }
 
+    /**
+     * The same sentence as it is being made, its first sound first. False when nothing of it went out: then it is asked for whole. Cut off
+     * halfway, what was heard stands and nothing is said twice.
+     */
+    private async streamedGoogle(text: string, google: CallGoogleVoice, utterance: Utterance, streamed: CallVoiceStreaming): Promise<boolean> {
+        const late = new AbortController();
+        const first = setTimeout(() => late.abort(), streamed.firstSoundMs ?? FIRST_SOUND_MS);
+        let given = 0;
+        try {
+            await streamed.stream({
+                text,
+                voice: google.name,
+                locale: google.locale,
+                speed: Math.min(2, Math.max(0.5, this.voice.settings.speed || 1)),
+                sampleRate: CALL_SAMPLE_RATE
+            }, {
+                apiKey: this.apiKey,
+                signal: eitherSignal(this.abort.signal, eitherSignal(late.signal, AbortSignal.timeout(ELEVENLABS_TIMEOUT_MS))),
+                onSound: (pcm) => {
+                    clearTimeout(first);
+                    given += pcm.length;
+                    utterance.chunks.push(pcm);
+                    utterance.wake?.();
+                }
+            });
+            streamed.health.worked();
+        } catch (error) {
+            if (this.aborted) return given > 0;
+            streamed.health.failed();
+            console.warn("[ask-animaldex] call voice (google stream)", error instanceof Error ? error.message : String(error), given > 0 ? "cut" : "nothing");
+            if (given === 0) return false;
+        } finally {
+            clearTimeout(first);
+        }
+        utterance.words = modelledWords(text, Math.round((given / (CALL_SAMPLE_RATE * 2)) * 1000));
+        return true;
+    }
+
     /** VOICE-CONTROL: one sentence from Google Chirp 3 HD, handed on in tenth-of-a-second pieces (the first half as long, so the voice starts sooner). */
     private async synthesiseGoogle(text: string, google: CallGoogleVoice, utterance: Utterance): Promise<void> {
         try {
+            const streamed = this.streamed;
+            if (streamed?.health.usable(process.env.CALL_VOICE_STREAM) && await this.streamedGoogle(text, google, utterance, streamed)) return;
+            if (this.aborted) return;
             const spoken = await synthesiseGoogleSentence({
                 text, voice: google, apiKey: this.apiKey, speakingRate: this.voice.settings.speed || 1, signal: this.abort.signal, fetchImpl: this.fetchImpl
             });
