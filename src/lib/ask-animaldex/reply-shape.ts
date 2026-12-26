@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/reply-shape.ts (app commit b38200213). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/reply-shape.ts (app commit 684ac6792). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 /// What a model hangs on its answer in a shape of its own, put back into ours.
 ///
@@ -9,7 +9,7 @@
 /// ownShape finds where such a tail begins (a script or json tag, an object that starts with follow-ups, a "Follow-ups:" heading), ends the
 /// answer there and writes the questions after our line. An answer in our shape comes back as it is. While an answer is still arriving, what
 /// may yet become such a tail is held back; what has gone out only ever grows. A block of the model's own making goes the same way
-/// (withoutStrangeBlocks).
+/// (withoutStrangeBlocks), and so do our own hidden lines when they stand before our line (ourLinesLast).
 
 const TAIL_START = new RegExp(
   [
@@ -99,8 +99,55 @@ function withoutStrangeBlocks(raw: string, marker: string, final: boolean): stri
   }
 }
 
+/// Our own hidden lines, by name (animal-focus.ts, animal-stories.ts, animal-next.ts, ark-bond-intent.ts, talk-chat.ts).
+const OUR_LINES = ["FOCUS", "TRIAL", "DONE", "REFER", "DEBATE_OFFER", "DEBATE", "STORY", "NEXT", "INTENT", "LESSON_TOLD"];
+const OUR_LINE = new RegExp(`^[-*_#>\\s]*(${OUR_LINES.join("|")})[*_ ]*:[*_ ]*`);
+/// A last line still arriving that may become one of them.
+function mayBecomeOurs(line: string): boolean {
+  const word = line.replace(/^[-*_#>\s]+/, "");
+  if (!word) return line.trim() !== "";
+  return OUR_LINES.some((name) => name.startsWith(word) || (word.startsWith(name) && /^[*_ ]*$/.test(word.slice(name.length))));
+}
+
+/**
+ * Our hidden lines, written before our follow-up line (or with no such line at all). Whoever asked for another Trial read "TRIAL: Write down
+ * the one thing ... | 2" under the answer, and that Trial was never set, since only what stands after our line is read (live, 26 December
+ * 2026; five answers of a thousand). They go to the end, behind our line; every other word stays. While an answer is still arriving, they
+ * and what may become one of them wait.
+ */
+function ourLinesLast(raw: string, marker: string, final: boolean): string {
+  const own = raw.indexOf(marker);
+  // Where the answer ends: before our line, or before one written almost right or still arriving.
+  const end = own < 0 ? raw.search(/(?:^|\n)[ \t]*§/) : raw[own - 1] === "\n" ? own - 1 : own;
+  const lines = (end < 0 ? raw : raw.slice(0, end)).split("\n");
+  const said: string[] = [], hidden: string[] = [];
+  let fenced = false, gap = false, waits = false;
+  lines.forEach((line, i) => {
+    const fence = /^[ \t]*```/.test(line);
+    if (fence) fenced = !fenced;
+    if (!fence && !fenced && OUR_LINE.test(line)) {
+      hidden.push(line.trim().replace(OUR_LINE, "$1: "));
+      gap = true;
+      return;
+    }
+    if (!final && end < 0 && !fenced && i === lines.length - 1 && mayBecomeOurs(line)) {
+      waits = true;
+      return;
+    }
+    // (The empty line before it is enough.)
+    if (gap && !line.trim() && !said[said.length - 1]?.trim()) return;
+    gap = false;
+    said.push(line);
+  });
+  if (hidden.length === 0) return waits ? said.join("\n") : raw;
+  const answer = said.join("\n") + (end < 0 ? "" : raw.slice(end));
+  if (!final) return answer;
+  return [answer.trimEnd(), ...(end < 0 ? [marker] : []), ...hidden].join("\n");
+}
+
 /// `marker`: our line. `final`: nothing more comes.
 export function ownShape(raw: string, marker: string, final = true): string {
+  raw = ourLinesLast(raw, marker, final);
   const tailAt = raw.search(TAIL_START);
   raw = tailAt < 0 ? withoutStrangeBlocks(raw, marker, final) : withoutStrangeBlocks(raw.slice(0, tailAt), marker, true) + raw.slice(tailAt);
   const at = raw.search(TAIL_START);
