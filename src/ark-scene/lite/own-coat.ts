@@ -10,7 +10,7 @@ import {coatDraw, COAT_SLUGS} from "@/ark-scene/pet-coat-colour";
 import type {ArkCoat} from "@/ark-scene/types";
 
 /** Each kind's skin: its fur's middle light (linear), and how much of the skin's own strokes a coat keeps (a tabby's bars less). */
-const SKINS: Readonly<Record<string, {light: number; strokes: number}>> = {"domestic-cat": {light: 0.346, strokes: 0.5}, "domestic-dog": {light: 0.458, strokes: 0.8}};
+const SKINS: Readonly<Record<string, {light: number; strokes: number}>> = {"domestic-cat": {light: 0.346, strokes: 0.5}, "domestic-dog": {light: 0.453, strokes: 0.8}};
 
 /**
  * Skins with the eyes painted in full colour: where the two lie on the skin's layout (u, v, radius), measured on this version of

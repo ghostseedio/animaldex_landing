@@ -9,7 +9,7 @@
  *   G: the white rank (white where G > 1 - white: belly, paws, chest and muzzle first, the back last),
  *   B: the patch field (the second colour where it is above a threshold the animal's seed moves),
  *   A: R with the tabby's stripes averaged out over the nearby body (a solid coat keeps the body's shading only). Fur is
- *      never under a seventh: near 0 is a mark, the skin's own colour stays there (a cat's painted eyes).
+ *      never under a seventh: near 0 is a mark, the skin's own colour stays there (the painted eyes, a dog's nose).
  * The map is drawn on the near model's layout (and its rig's, which shares it), for the model version it was made
  * from only; the far model, or another version, reads the light and shade from its own skin and the colours as an
  * average (base, second and white by their shares), which is all a far animal shows.
@@ -26,7 +26,7 @@ import type {ArkCoat} from "@/ark-scene/types";
  */
 export const COAT_MAPS: Readonly<Record<string, readonly {version: string; skinLum: number}[]>> = {
     "domestic-cat": [{version: "439b8b670634", skinLum: 0.346}, {version: "c13e332cb8b7", skinLum: 0.353}],
-    "domestic-dog": [{version: "2520092cec2c", skinLum: 0.458}]
+    "domestic-dog": [{version: "574fe1dbcc1d", skinLum: 0.453}, {version: "2520092cec2c", skinLum: 0.458}]
 };
 
 export type PetCoatUniforms = {arkCoatMap: {value: Texture | null}; arkCoatReady: {value: number}; arkCoatSkinLum: {value: number}};
@@ -197,7 +197,7 @@ if (vArkCoatA.w > -5.0) {
         // feathering's cards rank unevenly up there).
         if (arkWhite < 0.25) arkWhiteAt *= 1.0 - smoothstep(0.4, 0.55, vArkCoatHeight);
         c = mix(c, arkCoatShade(arkWhiteFur, mix(soft, l, 0.25)), arkWhiteAt);
-        // Its painted eyes stay the skin's own (the map's mark: A near 0; fur is never under a seventh).
+        // Its painted eyes and a dog's nose stay the skin's own (the map's mark: A near 0; fur is never under a seventh).
         c = mix(arkSkin, c, smoothstep(0.03, 0.14, m.a));
     } else
 #endif

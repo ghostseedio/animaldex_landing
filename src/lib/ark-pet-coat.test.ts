@@ -109,13 +109,15 @@ test("a coat map is drawn on the model version it was made for only: the newest 
     for (const [slug, made] of Object.entries(COAT_MAPS)) {
         for (const {version} of made) assert.ok(existsSync(new URL(`../../public/ark/assets/v1/coats/${slug}.${version}.png`, import.meta.url)), `${slug}.${version}`);
     }
-    const worn = (level: "near" | "far", version: string | null) => petCoatUniforms("domestic-cat", level, version, "/ark/assets/v1")!;
-    const [now, before] = COAT_MAPS["domestic-cat"];
-    assert.equal(worn("near", now.version).arkCoatSkinLum.value, now.skinLum);
-    assert.equal(worn("far", before.version).arkCoatSkinLum.value, before.skinLum);
-    assert.notEqual(worn("near", now.version), worn("near", before.version), "a map each");
-    assert.equal(worn("near", "0123456789ab"), worn("near", null), "another version: the plain form, no map");
-    assert.equal(petCoatUniforms("bengal-tiger", "near", now.version, "/ark/assets/v1"), null);
+    for (const slug of ["domestic-cat", "domestic-dog"]) {
+        const worn = (level: "near" | "far", version: string | null) => petCoatUniforms(slug, level, version, "/ark/assets/v1")!;
+        const [now, before] = COAT_MAPS[slug];
+        assert.equal(worn("near", now.version).arkCoatSkinLum.value, now.skinLum);
+        assert.equal(worn("far", before.version).arkCoatSkinLum.value, before.skinLum);
+        assert.notEqual(worn("near", now.version), worn("near", before.version), "a map each");
+        assert.equal(worn("near", "0123456789ab"), worn("near", null), "another version: the plain form, no map");
+    }
+    assert.equal(petCoatUniforms("bengal-tiger", "near", COAT_MAPS["domestic-cat"][0].version, "/ark/assets/v1"), null);
 });
 
 test("a pet in a coat of its own talks in its own figure: the talking model has only its kind's colours", () => {

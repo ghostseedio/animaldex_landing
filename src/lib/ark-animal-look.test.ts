@@ -235,10 +235,12 @@ test("a skeleton that rests in another stance takes the eyes where its own rest 
     near(rigRestShift(still, still, [0.03, 0.02, 0.45])!, [0, 0, 0]);
     assert.equal(rigRestShift(still, new BoxGeometry().deleteAttribute("uv"), [0, 0, 0.45]), null);
     const look = (slug: string): SpeciesLook => ({look: "fur", flags: 0, eyes: {left: [0.03, 0.02, 0.45], right: [-0.03, 0.02, 0.45], radius: 0.006}, shells: true, slug});
-    const cat = lookOnRig(look("domestic-cat"), still, rig)!;
-    near(cat.eyes!.left, [0.05, 0.02, 0.45]);
-    near(cat.eyes!.right, [-0.01, 0.02, 0.45]);
-    assert.equal(cat.eyes!.radius, 0.006);
+    for (const slug of ["domestic-cat", "domestic-dog"]) {
+        const pet = lookOnRig(look(slug), still, rig)!;
+        near(pet.eyes!.left, [0.05, 0.02, 0.45]);
+        near(pet.eyes!.right, [-0.01, 0.02, 0.45]);
+        assert.equal(pet.eyes!.radius, 0.006);
+    }
     const other = look("bengal-tiger");
     assert.equal(lookOnRig(other, still, rig), other, "every other kind as before");
 });

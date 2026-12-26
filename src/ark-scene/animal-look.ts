@@ -93,7 +93,7 @@ export function speciesLook(slug: string, plan: string | null | undefined, facin
  * what is measured on the still model (the eyes, the mouth) is carried over to the skeleton's own rest shape
  * (`rigRestShift`), or the eyes' gloss and lids, and the chewing jaw, sit beside them on a moving or lying animal.
  */
-export const RIG_REST: ReadonlySet<string> = new Set(["domestic-cat"]);
+export const RIG_REST: ReadonlySet<string> = new Set(["domestic-cat", "domestic-dog"]);
 
 /**
  * How far a spot of the skin near `point` (on the still model) is from there on the skeleton's rest shape: both are drawn
