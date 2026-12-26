@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
+import React, {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {AppRouterContext} from "next/dist/shared/lib/app-router-context.shared-runtime";
+import SurvivalPanel from "@/components/survival/survival-panel";
+import {ARK_BUNDLE_LANGUAGES} from "@/lib/ark-languages";
+import {fillPluralWords} from "@/lib/plural-words";
+import {ZOO_WAIT_WORDS_EN} from "@/lib/zoo-wait";
 import {decodeSurvivalCard, survivalBoarding, survivalDaysUntil, survivalStepsDone} from "@/lib/survival";
 import {arkLiteFeedOf, arkLiteFeedWho} from "@/lib/ark-lite-feed";
 import {survivalReplayEventId, survivalReplayHref} from "@/lib/survival-replay";
@@ -9,6 +17,8 @@ import {getSupportArticleBySlugs} from "@/lib/support-articles";
 import {proBenefitLines, proBenefitsWithUpkeepCharged} from "@/lib/credits-words";
 import {WEB_STORE_PRO_BENEFITS} from "@/lib/web-store-catalog";
 import {arkZooHome, decodeArkCapturePlace, withoutZooUpkeep} from "@/lib/ark-capture-place";
+
+(globalThis as {React?: typeof React}).React = React;
 
 const WILD = {
     place: "wild", asleep: false, wakes_at: null, boarding: {step: "aboard", typical_seconds: 120},
@@ -137,4 +147,22 @@ test("3.6: Pro's words once upkeep is charged, zoo upkeep gone with the economy,
     assert.equal(place!.upkeepCredits, null);
     assert.equal(place!.pro, false);
     assert.equal(arkZooHome(place), "none");
+});
+
+test("\"Release now\" always says what it costs, also nothing; without the server's number there is no button", () => {
+    const button = (actions: Record<string, unknown>) => {
+        const card = decodeSurvivalCard({...WILD, place: "zoo", actions})!;
+        const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {value: {} as never},
+            createElement(SurvivalPanel, {card, captureId: "c1", animalId: "a1", name: "Luna", slug: "gray-wolf", locale: "en", variant: "card", economy: false, onChanged: () => undefined})));
+        return /data-testid="survival-release"[^>]*>([^<]*)</.exec(html)?.[1] ?? null;
+    };
+    assert.deepEqual([12, 1, 0].map((release_credits) => button({release_now: true, release_credits})), ["Release now \u00b7 12 Credits", "Release now \u00b7 1 Credit", "Release now \u00b7 0 Credits"]);
+    for (const release_credits of [undefined, null, -3, 2.5, "7"]) assert.equal(button({release_now: true, release_credits}), null, String(release_credits));
+    assert.equal(button({release_now: false, release_credits: 12}), null);
+    // Every language names the nothing too.
+    for (const language of ["en", "id", ...ARK_BUNDLE_LANGUAGES]) {
+        const file = `${["en", "id"].includes(language) ? "" : "ark/"}${language}.json`;
+        const words = JSON.parse(readFileSync(`src/data/locales/${file}`, "utf8")).companions.ark.zooWait as typeof ZOO_WAIT_WORDS_EN;
+        for (const credits of [0, 12]) assert.ok(fillPluralWords(words.now, {credits}, language).includes(new Intl.NumberFormat(language).format(credits)), `${language} ${credits}`);
+    }
 });

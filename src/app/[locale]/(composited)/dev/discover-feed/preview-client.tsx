@@ -204,7 +204,7 @@ export default function DiscoverFeedPreview({
     const moments = useMemo(() => parseArkMoments(momentRows(withPower)), [withPower]);
     return (
         <div className="fixed inset-0 z-[100] overflow-auto bg-black">
-            <AppShell profile={{displayName: "Preview Collector", username: "preview", avatarUrl: null}} isAuthenticated unreadCount={0} unreadMessageCount={0} words={shellWords} companionWords={companionWords}>
+            <AppShell profile={{displayName: "Preview Collector", username: "preview", avatarUrl: null}} isAuthenticated unreadCount={3} unreadMessageCount={0} words={shellWords} companionWords={companionWords}>
                 <AppHomeWordsProvider words={homeWords}>
                     <DiscoverHome
                         locale={locale}

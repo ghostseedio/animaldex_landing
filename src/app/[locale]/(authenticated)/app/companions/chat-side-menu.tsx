@@ -4,8 +4,8 @@
  * The chat's side menu (the owner, 2026-12-18, after ChatGPT and the Claude app; the chat's options are the ⋯ popover at the
  * top right, beside New conversation, so the menu holds their animals' chats only). From the top:
  *
- *   Recents   their animals still here, newest first, ten of them and ten more with each "Show more": the animal's name alone and the Ark glyph (no words: its
- *             word is the glyph's label), the open one marked, an unread dot
+ *   Recents   their animals still here, newest first, ten of them and ten more with each "Show more": the newest message and how long
+ *             ago it was said (`recent-chat-row.tsx`), the open one marked
  *   Gone      the animals that are gone, a quiet header, ten of them in the same way; their chat stays openable
  *
  * The search icon in the header (or a pull down from the top of the list) opens the search as a view of its own, with the rest
@@ -17,7 +17,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from "react";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
-import {CompanionRow} from "@/app/[locale]/(authenticated)/app/companions/companion-row";
+import {RecentChatRow} from "@/app/[locale]/(authenticated)/app/companions/recent-chat-row";
 import type {CompanionsChatEntry} from "@/app/[locale]/(authenticated)/app/companions/companions-chat";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import {useArkReturnAway} from "@/components/ark/use-ark-cards";
@@ -40,7 +40,7 @@ const PULL_SEARCH_PX = 84;
 export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, words, locale, onPick, onClose}: {
     entries: CompanionsChatEntry[];
     currentId: string | null;
-    /** The card whose alive tag a row shows (the one they talk through). */
+    /** The card whose Ark life puts a row under Recents or "Gone" (the one they talk through). */
     lifeCaptureIdFor: (entry: CompanionsChatEntry) => string | null;
     words: CompanionWords;
     locale: string;
@@ -122,19 +122,14 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
 
     const awayTarget = (item: Parameters<typeof talkTargetFor>[2]) => talkTargetFor(entries, (entry) => [entry.row.captureId, lifeCaptureIdFor(entry)], item);
     const rowFor = (entry: CompanionsChatEntry): ReactNode => (
-        <CompanionRow
+        <RecentChatRow
             key={entry.row.speciesProfileId}
             row={entry.row}
-            line={entry.line}
-            time={entry.time}
+            said={entry.said}
             locale={locale}
             words={words}
-            href={null}
             onSelect={() => onPick(entry.row.speciesProfileId)}
             isCurrent={entry.row.speciesProfileId === currentId}
-            lifeCaptureId={lifeCaptureIdFor(entry)}
-            setting={entry.setting ?? null}
-            compact
         />
     );
     const heading = (text: string, testId: string) => (

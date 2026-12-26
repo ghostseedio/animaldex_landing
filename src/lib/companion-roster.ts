@@ -18,7 +18,7 @@
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import type {CompanionWords} from "@/lib/companion-bond";
 
-/** The newest message on the animal's thread in this browser, yours or its (null: none here). */
+/** The newest message on an animal's thread, yours or its (null: none). */
 export type RosterLocalLast = {text: string; at: number} | null;
 
 export type RosterNeed = "unread" | "step" | "referral";
@@ -71,13 +71,41 @@ export function sortCompanionRoster<T extends CompanionTabRow>(rows: readonly T[
     return keyed.map((entry) => entry.row);
 }
 
+/** The newest of what was said, wherever it was read. */
+function newestSaid(said: readonly RosterLocalLast[]): RosterLocalLast {
+    return said.reduce((newest, entry) => (entry?.text && (!newest || entry.at > newest.at) ? entry : newest), null);
+}
+
+/**
+ * The message a chat's row shows in the side menus (the owner, 2026-12-26): the animal's own while it is unread, else the newest of
+ * either side, from the server and from `said` (this browser's thread, the account's). Never a step or a lesson; null: none yet.
+ */
+export function rosterMessage(row: Pick<CompanionTabRow, "unreadCount" | "lastMessage">, said: readonly RosterLocalLast[]): RosterLocalLast {
+    return row.unreadCount > 0 && row.lastMessage?.text ? row.lastMessage : newestSaid([row.lastMessage, ...said]);
+}
+
+const AGO_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [["year", 525_600], ["month", 43_200], ["week", 10_080], ["day", 1440], ["hour", 60], ["minute", 1]];
+
+/** "3m ago", "2h ago", "3d ago", "2w ago" in the reader's language, at least a minute; null for a time nobody knows. */
+export function agoShort(at: number, now: number, locale: string): string | null {
+    if (!(at > 0)) return null;
+    const minutes = Math.max(1, Math.floor((now - at) / 60_000));
+    const [unit, size] = AGO_UNITS.find(([, each]) => minutes >= each)!;
+    const value = -Math.floor(minutes / size);
+    try {
+        return new Intl.RelativeTimeFormat(locale, {numeric: "always", style: /^en\b/i.test(locale) ? "narrow" : "short"}).format(value, unit);
+    } catch {
+        return new Intl.RelativeTimeFormat("en", {numeric: "always", style: "narrow"}).format(value, unit);
+    }
+}
+
 /** The row's one line, truncated by the view with an ellipsis. */
 export function rosterLine(row: CompanionTabRow, local: RosterLocalLast, words: CompanionWords): RosterLine {
     const need = rosterNeed(row);
     if (need === "unread" && row.lastMessage?.text) return {kind: "unread", text: row.lastMessage.text, neon: false};
     if (need === "step" && row.openStep) return {kind: "step", text: row.openStep, neon: true};
     if (need === "referral") return {kind: "referral", text: words.list.referralWaiting, neon: true};
-    const newest = [row.lastMessage, local].filter((entry): entry is {text: string; at: number} => Boolean(entry?.text)).sort((a, b) => b.at - a.at)[0] ?? null;
+    const newest = newestSaid([row.lastMessage, local]);
     if (newest) return {kind: "conversation", text: newest.text, neon: false};
     if (row.powerName) return {kind: "power", text: row.powerName, neon: false};
     return {kind: "hello", text: words.list.sayHello, neon: false};

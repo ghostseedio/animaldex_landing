@@ -106,7 +106,7 @@ export default function AnimalPostSheet({captureId, name, words, data, onSetting
 
     return (
         <div
-            className={`${placement === "panel" ? "absolute" : "fixed"} inset-0 z-[70] flex flex-col justify-end bg-canvas-950/70`}
+            className={`${placement === "panel" ? "absolute pb-[var(--chat-foot,0px)]" : "fixed"} inset-0 z-[70] flex flex-col justify-end bg-canvas-950/70`}
             onClick={busy ? undefined : onClose}
             data-testid="animal-post-sheet"
         >

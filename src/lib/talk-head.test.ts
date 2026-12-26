@@ -64,7 +64,7 @@ test("the tab's root never has a head of its own: its bar floats, the thread run
     assert.equal(bar.match(/<header\b/g)?.length, 1);
     assert.doesNotMatch(bar, /talk\.|talkMenu|TalkHead/, "the same bar for everybody");
     // The room for it is inside what scrolls, and so is the name with the lesson.
-    assert.match(chat, /ref=\{scrollRef\}[^>]*>\s+\{onPage \? <div className=\{`[^`]*\$\{rootBar \? "pt-\[4\.5rem\]" : ""\}`\}>\{threadContent\}/);
+    assert.match(chat, /ref=\{scrollRef\}[^>]*>\s+\{onPage \? \(\s+<div className=\{`[^`]*\$\{rootBar \? "pt-\[4\.5rem\]" : "pt-4"\}`\}>\s+\{threadContent\}/);
     assert.ok(chat.indexOf("<AskAnimalHero") > chat.indexOf("const threadContent ="));
     // The shorter menu is there too.
     assert.match(bar, /items=\{rootMenuItems\} align="right"/);

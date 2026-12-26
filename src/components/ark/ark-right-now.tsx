@@ -19,6 +19,7 @@
  */
 
 import {Suspense, lazy, useEffect, useState} from "react";
+import ArkChanceLoading from "@/components/ark/ark-chance-loading";
 import {NeedsRows} from "@/components/companions/bond-needs";
 import type {ArkAroundMentionRequest} from "@/components/ark/ark-around-panel";
 import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
@@ -134,7 +135,7 @@ function PinIcon() {
     );
 }
 
-export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale, captureId = null, centreName = "", centreArt = null, onAroundMention, onSurvivalTaken}: {
+export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale, captureId = null, centreName = "", centreArt = null, chance = false, onAroundMention, onSurvivalTaken}: {
     /** "Right now". */
     title: string;
     /** "The grassland · Wild": the habitat, then the place the card knows; null while neither is known. */
@@ -155,6 +156,8 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
     /** The animal's name and icon art, for the radar's centre. */
     centreName?: string;
     centreArt?: string | null;
+    /** It lives where it can be hunted: its chance of reaching old age has its title and a bar until the Ark's answer is in. */
+    chance?: boolean;
     /** A radar dot's "Make friends" / "Run away": the chat puts the @mention in its message bar. Absent: no buttons. */
     onAroundMention?: (request: ArkAroundMentionRequest) => void;
     /** SURVIVAL-ODDS: the chat took "Do a Trial" (the sheet that holds this steps aside, so the chat shows it was sent). */
@@ -171,8 +174,8 @@ export default function ArkRightNow({title, placeText, activity = null, card, st
     ) : null;
     const survival = captureId ? (
         <div className="mt-3" data-testid="ark-right-now-survival">
-            <Suspense fallback={null}>
-                <ArkSurvivalSectionLazy captureId={captureId} locale={locale} onTaken={onSurvivalTaken} />
+            <Suspense fallback={chance ? <ArkChanceLoading /> : null}>
+                <ArkSurvivalSectionLazy captureId={captureId} locale={locale} onTaken={onSurvivalTaken} waits={chance} />
             </Suspense>
         </div>
     ) : null;

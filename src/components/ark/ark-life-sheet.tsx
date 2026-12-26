@@ -446,6 +446,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                 words={rightNow.words}
                                 locale={locale}
                                 captureId={life.captureId}
+                                chance={place?.place === "wild"}
                                 centreName={who}
                                 centreArt={kind || who ? arkNamedIconUrl(arkAroundArtSlug(kind || who)) : null}
                                 onAroundMention={chatRows?.aroundMention}

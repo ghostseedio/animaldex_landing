@@ -657,7 +657,7 @@ export function AskReportSheet({
         "Something else": labels.other
     };
     return (
-        <div className="absolute inset-0 z-20 flex flex-col justify-end bg-canvas-950/70" onClick={onClose}>
+        <div className="absolute inset-0 z-20 flex flex-col justify-end bg-canvas-950/70 pb-[var(--chat-foot,0px)]" onClick={onClose}>
             <div
                 role="dialog"
                 aria-modal="true"

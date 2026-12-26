@@ -229,6 +229,10 @@ export const MATCH_WORDS_EN = {
     focusFamilyTitle: "Its family",
     // [area: card]
     levelGives: "What each level gives",
+    perkAloneTitle: "Looks after itself",
+    perkAloneDetail: "The higher its level, the less help it needs with danger. From level {level} it tells you about danger only when you ask.",
+    /** The chat's status, line three: "Earned  3.4 Credits". */
+    statusEarned: "Earned",
     perkArkTitle: "Better in the Ark",
     perkArkDetail: "Every level adds practice, one Trial's worth per 10 levels: it hunts, escapes and finds food a little better.",
     perkReachTitle: "Longer order range",

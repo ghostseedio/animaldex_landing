@@ -30,6 +30,7 @@
 
 import {useSyncExternalStore} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import ArkChanceLoading from "@/components/ark/ark-chance-loading";
 import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {type ArkOldAge, type ArkSurvival} from "@/lib/ark-around-me";
@@ -151,15 +152,16 @@ export function ArkOldAgeCard({old, words = MATCH_WORDS_EN, locale = "en"}: {old
 }
 
 /**
- * The card for one of the person's own cards, from the Ark's shared around-me read (asked once per 30 s however many views use it).
+ * The card for one of the person's own cards, from the Ark's shared around-me read (asked once per 30 s however many views use it), with
+ * its title and a bar until the answer is in (`waits`: only where a chance is said, never for a kept animal).
  * `onTaken`: the chat took the request, so a panel that covers the chat (a phone) or the drawer steps aside.
  */
-export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}: {captureId: string; locale: string; onTaken?: () => void; className?: string}) {
-    const {read} = useArkAround(arkAroundCard(captureId), locale);
+export function ArkSurvivalSection({captureId, locale, onTaken, className = "", waits = false}: {captureId: string; locale: string; onTaken?: () => void; className?: string; waits?: boolean}) {
+    const {read, loading} = useArkAround(arkAroundCard(captureId), locale);
     const listening = useChatListening();
     const words = useMatchWords();
     const survival = read?.survival ?? null;
-    if (!survival) return null;
+    if (!survival) return waits && loading ? <ArkChanceLoading /> : null;
     const onTrial = listening
         ? (ask: string) => {
             track(survival, "panel");

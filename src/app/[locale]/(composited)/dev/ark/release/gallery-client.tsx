@@ -5,14 +5,17 @@ import {ArkAnimalCard} from "@/app/[locale]/(composited)/ark/ark-animal-card";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkWords} from "@/lib/ark-words";
 import {arkDirection} from "@/lib/ark-languages";
+import {arkHeartsWords} from "@/lib/ark-hearts";
 
 /** Fixture ids (made up; the slugs are real species). */
 const LYNX = "22222222-2222-4222-8222-000000000001";
 const BOAR = "22222222-2222-4222-8222-000000000002";
 const FREE = "22222222-2222-4222-8222-000000000003";
+const CARD = "22222222-2222-4222-8222-000000000011";
 const ARK_DAY = 260;
+const REAL_DAY = 86_400_000;
 
-const LOOKS = ["offer", "rescue", "last", "short", "wait", "full", "refused", "skill", "off"] as const;
+const LOOKS = ["offer", "free", "zoo", "rescue", "last", "short", "wait", "full", "refused", "skill", "off"] as const;
 type Look = (typeof LOOKS)[number];
 
 function animal(id: string, name: string, slug: string, over: Partial<ArkAnimal>): ArkAnimal {
@@ -27,7 +30,7 @@ function animal(id: string, name: string, slug: string, over: Partial<ArkAnimal>
 function answers(look: Look) {
     const rescue = look === "rescue" || look === "last";
     const subject = rescue ? BOAR : LYNX;
-    const credits = rescue ? 50 : 25;
+    const credits = look === "free" ? 0 : rescue ? 50 : 25;
     const balance = look === "short" ? 12 : rescue ? 120 : 40;
     const refusal = look === "wait" ? "cooldown_day" : look === "full" ? "kind_full" : null;
     const quote = {
@@ -52,6 +55,11 @@ if (typeof window !== "undefined") {
     const original = window.fetch.bind(window);
     window.fetch = (input, init) => {
         const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.startsWith("/api/ark/zoo-wait")) {
+            const wait = {animal_id: LYNX, since: new Date(Date.now() - 18 * REAL_DAY).toISOString(), release_at: new Date(Date.now() + 12 * REAL_DAY).toISOString(), days: 30, days_left: 12, price: 9, balance: 40};
+            return Promise.resolve(new Response(JSON.stringify({wait: new URLSearchParams(window.location.search).get("look") === "zoo" ? wait : null})));
+        }
+        if (url.startsWith("/api/ark/words")) return original(input, init);
         if (!url.startsWith("/api/ark/release") || !current) {
             // (No server here: the food chain's facts are simply absent.)
             return url.startsWith("/api/ark/") ? Promise.resolve(new Response("{}", {status: 404})) : original(input, init);
@@ -116,6 +124,7 @@ export default function ArkReleaseGallery({words, talk, language}: {words: ArkWo
                 focusOnOpen={false}
                 share={{localePath: "/ark", text: selected.name}}
                 snapshot={snapshot}
+                lives={look === "zoo" ? {entry: {id: LYNX, captureId: CARD, hearts: 3, status: "present", returnsAt: null, cause: null, revives: 0, name: selected.name, modelSlug: selected.model_slug}, words: arkHeartsWords(null), cost: 5, onRestored: () => undefined} : null}
             />
         </div>
     );

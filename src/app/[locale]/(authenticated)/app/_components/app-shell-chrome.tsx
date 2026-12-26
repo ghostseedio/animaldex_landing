@@ -13,6 +13,7 @@ import {APP_NAV_WORDS_EN, type AppNavWords} from "@/lib/app-nav-words";
 
 export type AppShellChrome = {
     isAuthenticated: boolean;
+    /** Unread notifications (not the animals' messages, nor people's). */
     unreadCount: number;
     unreadMessageCount: number;
     /** The frame's words, and the error lines every screen shares (DECISIONS section 4). */
@@ -37,6 +38,9 @@ export type AppShellChrome = {
     /** The Companions' words (names, the roster's lines): what a list of their animals needs wherever it opens. */
     companionWords?: CompanionWords;
 };
+
+/** The notifications list was opened and the server marked it read: the bell's number drops at once. */
+export const NOTIFICATIONS_READ_EVENT = "animaldex:notifications-read";
 
 const noopChrome: AppShellChrome = {
     isAuthenticated: false,

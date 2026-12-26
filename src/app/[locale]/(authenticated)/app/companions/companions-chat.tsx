@@ -15,7 +15,7 @@
  * under them.
  */
 
-import {startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {type CSSProperties, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import {plusItemInput, takePhotoOpensCameraApp, type CaptureEntry} from "@/lib/capture-entry";
 import {setPendingCaptureFile} from "@/lib/capture-handoff";
@@ -26,8 +26,8 @@ import {chatCaptureIdFor} from "@/components/companions/use-companions";
 import {askDeclaredSubject} from "@/lib/ask-animaldex/subject";
 import type {TalkWords} from "@/lib/ask-animaldex/talk";
 import type {CompanionWords} from "@/lib/companion-bond";
-import type {CompanionCard, CompanionSetting} from "@/lib/companion-cards";
-import type {rosterLine} from "@/lib/companion-roster";
+import type {CompanionCard} from "@/lib/companion-cards";
+import type {rosterLine, RosterLocalLast} from "@/lib/companion-roster";
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import {pickCompanionToOpen, rememberCompanion, rememberedCompanion, type CompanionsOpeningMemory} from "@/lib/companions-opening";
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
@@ -37,7 +37,7 @@ import ChatSideMenu from "./chat-side-menu";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
 
-export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null; /** The Wild, Zoo, Pet or Farm chip in the side menu's Recents. */ setting?: CompanionSetting | null};
+export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null; /** The message its row in the side menu shows. */ said: RosterLocalLast};
 
 /** With more animals than fit a screen, a field to find one. */
 const SEARCH_FROM = 9;
@@ -45,7 +45,7 @@ const SEARCH_FROM = 9;
 /** Before the first paint in the browser; a plain effect on the server, where there is no paint. */
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Fills from where it sits to the foot of the viewport, above the shell's bottom chrome. */
+/** Fills from where it sits to the foot of the viewport: the thread runs behind the phone's floating tab bar. */
 function useFillToFoot(ref: React.RefObject<HTMLDivElement | null>): string | undefined {
     const [height, setHeight] = useState<string | undefined>(undefined);
     useIsomorphicLayoutEffect(() => {
@@ -53,9 +53,7 @@ function useFillToFoot(ref: React.RefObject<HTMLDivElement | null>): string | un
         if (!element) return;
         const measure = () => {
             const top = Math.max(0, Math.round(element.getBoundingClientRect().top + window.scrollY));
-            // It ends where the phone's floating tab bar starts (3.4 round 3, R15: the bar shows on arrival); with the
-            // keyboard up, or on a desktop, the bar is gone and the variable 0, so it runs to the foot.
-            setHeight(`calc(100dvh - ${top}px - var(--app-tabbar-h, 0px))`);
+            setHeight(`calc(100dvh - ${top}px)`);
         };
         measure();
         window.addEventListener("resize", measure);
@@ -252,8 +250,11 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     return (
         <div
             ref={frame}
-            style={{height}}
-            className="-mx-4 -my-7 flex min-h-[420px] overflow-hidden sm:-mx-7 lg:-mx-10 lg:-my-10"
+            // What the floating tab bar covers of it (3.4 round 3, R15: the bar shows on arrival): the message field stands above that.
+            // With the keyboard up, or on a desktop, the bar is gone and this is 0.
+            style={{height, "--chat-foot": "var(--app-tabbar-h, 0px)"} as CSSProperties}
+            // (The shell leaves room under a page for the tab bar: here the chat runs behind it, so the page itself never scrolls.)
+            className="-mx-4 -mt-7 mb-[calc(-3.25rem-var(--app-tabbar-h,0px))] flex min-h-[420px] overflow-hidden sm:-mx-7 lg:-mx-10 lg:-my-10"
             data-testid="companions-chat"
         >
             <main className="flex min-w-0 flex-1 flex-col">

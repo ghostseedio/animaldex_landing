@@ -8,7 +8,7 @@ import {usePathname, useRouter} from "next/navigation";
 import SideMenu from "@/app/[locale]/(authenticated)/app/_components/side-menu";
 import AppTabBar from "@/app/[locale]/(authenticated)/app/_components/app-tab-bar";
 import {COMPANION_WORDS_EN, type CompanionWords} from "@/lib/companion-bond";
-import {AppShellChromeContext, isDiscoverShellRoute} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {AppShellChromeContext, isDiscoverShellRoute, NOTIFICATIONS_READ_EVENT} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {isTextEntry, tabBarHiddenOn} from "@/lib/app-tab-bar";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conversations";
@@ -54,7 +54,7 @@ export default function AppShell({
     children,
     profile,
     isAuthenticated,
-    unreadCount,
+    unreadCount: loadedUnreadCount,
     unreadMessageCount,
     hydrateFromSession = false,
     words = APP_SHELL_WORDS_EN, companionWords}: AppShellProps) {
@@ -80,6 +80,14 @@ export default function AppShell({
     const accountHref = "/account";
     const resolvedProfile = sessionProfile ?? profile;
     const resolvedAuthenticated = isAuthenticated || sessionAuthenticated;
+    // The number this page was loaded with, until the list is opened.
+    const [unreadCount, setUnreadCount] = useState(loadedUnreadCount);
+    useEffect(() => setUnreadCount(loadedUnreadCount), [loadedUnreadCount]);
+    useEffect(() => {
+        const read = () => setUnreadCount(0);
+        window.addEventListener(NOTIFICATIONS_READ_EVENT, read);
+        return () => window.removeEventListener(NOTIFICATIONS_READ_EVENT, read);
+    }, []);
     // The animals' unread messages, on the Companions tab (iOS MainTabBar).
     const unreadAnimalMessages = useUnreadAnimalMessages(resolvedAuthenticated);
     // The Discover tab owns its top bar on phones (iOS DiscoverTopBar) and the
@@ -191,7 +199,6 @@ export default function AppShell({
                     companionWords={companionWords ?? COMPANION_WORDS_EN}
                     profile={menuProfile}
                     isAuthenticated={resolvedAuthenticated}
-                    unreadCount={resolvedAuthenticated ? unreadCount : 0}
                     unreadMessageCount={resolvedAuthenticated ? unreadMessageCount : 0}
                     accountHref={accountHref}
                     onSignOut={signOut}

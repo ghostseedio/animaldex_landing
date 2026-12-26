@@ -29,7 +29,8 @@ export type SurvivalCard = {
     stats: Array<{key: (typeof SURVIVAL_STATS)[number]; value: number}>;
     level: number | null;
     plan: string | null;
-    releaseNow: boolean;
+    /** What "Release now" costs (0: free); null: it cannot go now, or the server does not say what it costs. */
+    releaseCredits: number | null;
     releaseAt: string | null;
     /** Why a zoo animal cannot be released now (`soon`: it clears by itself), with or without a release date. */
     releaseBlocked: "soon" | "lives_with_people" | null;
@@ -107,7 +108,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         }) : [],
         level: num(raw.level),
         plan: text(obj(raw.plan)?.text),
-        releaseNow: actions.release_now === true,
+        releaseCredits: actions.release_now === true && Number.isInteger(actions.release_credits) ? num(actions.release_credits) : null,
         releaseAt: text(actions.release_at, 40),
         releaseBlocked: ((why) => (why === null ? null : why === "lives_with_people" ? why : "soon"))(text(actions.release_blocked, 40)),
         goWild: actions.go_wild === true,

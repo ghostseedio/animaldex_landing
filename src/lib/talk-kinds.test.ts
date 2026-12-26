@@ -305,7 +305,7 @@ const read = decodeTalkRead(ANSWER) as TalkRead;
 const drawStatus = async (raw: unknown, words = TALK_KINDS_WORDS_EN, locale = "en") => {
     const Status = (await import("@/components/ask-animaldex/talk-status")).default;
     const {lesson, ark} = decodeTalkRead(raw) as TalkRead;
-    return renderToStaticMarkup(createElement(Status, {status: {lesson, ark}, words, locale, lessonLine: null, onArk: () => undefined}));
+    return renderToStaticMarkup(createElement(Status, {status: {lesson, ark}, growth: {level: null, earned: null}, words: {...companionWords({}).ark, talk: words}, locale, lessonLine: null, onArk: () => undefined}));
 };
 const plainText = (html: string) => html.replace(/<\/(?:p|button)>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 

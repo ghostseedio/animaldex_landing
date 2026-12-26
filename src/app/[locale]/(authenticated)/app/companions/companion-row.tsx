@@ -10,12 +10,10 @@
  */
 
 import Link from "@/app/[locale]/_components/link";
-import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AskAnimalFace, AskWalkIcon} from "@/components/ask-animaldex/ask-messenger";
 import {talkRelativeTime} from "@/lib/ask-animaldex/talk";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {rosterNeed, type rosterLine} from "@/lib/companion-roster";
-import type {CompanionSetting} from "@/lib/companion-cards";
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import ArkLifeTag from "@/components/ark/ark-life-tag";
@@ -31,26 +29,11 @@ export function yesterdayWord(locale: string): string {
     }
 }
 
-/** Wild in neon, the others quiet (only wild is coloured: wild-vs-captive; iOS `settingChip`): 11 bold in a 20 tall capsule. */
-function SettingChip({setting, text}: {setting: CompanionSetting; text: string}) {
-    const wild = setting === "wild";
-    return (
-        <span
-            className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full px-[7px] text-[11px] font-bold leading-none ${wild ? "" : "bg-white/[0.08] text-white/65"}`}
-            style={wild ? {color: NEON, backgroundColor: "rgb(167 244 50 / 0.12)"} : undefined}
-            data-testid="companion-row-setting"
-            data-setting={setting}
-        >
-            {text}
-        </span>
-    );
-}
-
 /**
  * One row, 64 tall, 16 inset: the art, then the text column with the
  * hairline under it (the separator starts at the text, never under the art).
  */
-export function CompanionRow({row, href, line, time, locale, words, onSelect, isCurrent = false, compact = false, lifeCaptureId = null, setting = null}: {
+export function CompanionRow({row, href, line, time, locale, words, onSelect, isCurrent = false, compact = false, lifeCaptureId = null}: {
     row: CompanionTabRow;
     href: string | null;
     line: ReturnType<typeof rosterLine>;
@@ -61,21 +44,17 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
     onSelect?: () => void;
     /** The animal whose chat is open: chrome under it, a neon edge. */
     isCurrent?: boolean;
-    /** The side menu's row (the owner, 2026-12-18): the face small, the name alone, the Ark glyph, no line, no time. */
+    /** "Ask another animal"'s row: the face small, the name alone, the Ark glyph, no line, no time. (The side menus' own row: `recent-chat-row.tsx`.) */
     compact?: boolean;
     /**
-     * The compact row's alive tag (3.4 round 3, R3/R8: Talk's animal switcher and every list of their animals): the
+     * The compact row's alive tag (3.4 round 3, R3/R8): the
      * card whose life it shows (the one they talk through); none while the server has not answered or has no read.
      */
     lifeCaptureId?: string | null;
-    /** Where the card was captured (owner 2026-12-21, iOS `CompanionRowView.setting`): a small Wild, Zoo, Pet or Farm chip after the name in the side menu's Recents; null draws none. */
-    setting?: CompanionSetting | null;
 }) {
-    const lifeWords = useArkLifeWords();
     const unread = row.unreadCount > 0;
     if (compact && onSelect) {
-        // The side menu's and the search's row (owner 2026-12-18, as iOS): the animal's name alone, no last line, lesson or step
-        // under it; its Ark life is the glyph with no words (its word is the glyph's label); unread is the weight and the dot.
+        // The animal's name alone, no last line, lesson or step under it; its Ark life is the glyph with no words (its word is the glyph's label); unread is the weight and the dot.
         return (
             <button
                 type="button"
@@ -86,12 +65,10 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
             >
                 {isCurrent ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{backgroundColor: NEON}} /> : null}
                 <AskAnimalFace url={row.slug ? getSpeciesImageRoute(row.slug) : null} size={28} className={unread ? "ring-[1.5px] ring-primary-400/80" : ""} />
-                <span className={`min-w-0 truncate text-[16px] leading-5 text-white ${setting ? "" : "flex-1"} ${unread ? "font-bold" : "font-semibold"}`}>
+                <span className={`min-w-0 truncate text-[16px] leading-5 text-white flex-1 ${unread ? "font-bold" : "font-semibold"}`}>
                     {row.displayName}
                     {unread ? <span className="sr-only">{`, ${fillWords(words.tab.unread, {n: row.unreadCount})}`}</span> : null}
                 </span>
-                {setting ? <SettingChip setting={setting} text={{wild: lifeWords.tileWild, zoo: lifeWords.tileZoo, pet: lifeWords.tilePet, farm: lifeWords.tileFarm}[setting]} /> : null}
-                {setting ? <span aria-hidden="true" className="min-w-0 flex-1" /> : null}
                 {lifeCaptureId ? <ArkLifeTag captureId={lifeCaptureId} locale={locale} compact iconOnly interactive={false} showHearts={false} /> : null}
                 {unread ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: row.muted ? "rgb(255 255 255 / 0.35)" : NEON}} /> : null}
             </button>

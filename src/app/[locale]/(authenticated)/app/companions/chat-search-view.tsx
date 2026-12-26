@@ -58,7 +58,7 @@ export default function ChatSearchView({recents, all, words, rowFor, viewRef, on
 
     // The roster folded once, off the keystroke path.
     const index = useMemo(
-        () => chatSearchEntries(all, ({row, line}) => ({displayName: row.displayName, animal: row.animal, line: line.text})),
+        () => chatSearchEntries(all, ({row, line, said}) => ({displayName: row.displayName, animal: row.animal, line: [said?.text, line.text].filter(Boolean).join("\n")})),
         [all]
     );
     const shown = useMemo(() => (needle ? rankChatSearch(index, settled) : recents.slice(0, CHAT_LIST_LIMIT)), [needle, settled, index, recents]);
