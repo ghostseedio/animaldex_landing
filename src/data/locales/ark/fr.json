@@ -2889,7 +2889,8 @@
             "learnToGain": "Apprends-la pour gagner",
             "youGained": "Tu as gagné",
             "qualitiesFrom": "Grâce à : {1}",
-            "adviceFits": "Ton conseil correspond à sa leçon"
+            "adviceFits": "Ton conseil correspond à sa leçon",
+            "yourAnswers": "Tes réponses"
         }
     },
     "home": {

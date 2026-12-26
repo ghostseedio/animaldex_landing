@@ -12,6 +12,7 @@ import "server-only";
  * so two surfaces learning at once never overwrite each other's facts.
  */
 
+import {noteLessonAnswer, withLessonAsk, type LessonAsk} from "@/lib/ask-animaldex/lesson-answers";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {requestAskJSONObject} from "@/lib/ask-animaldex/providers";
 import {parseAskMemoryFacts, type AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
@@ -117,6 +118,8 @@ export async function rememberAskTurn(params: {
         exclude: string[];
         chatMessageRef: string | null;
     } | null;
+    /** "Your answers" (`lesson-answers.ts`): the same call also says whether this message answered the animal's question from its lesson. */
+    lessonAsk?: LessonAsk | null;
 }): Promise<void> {
     if (!params.userId || !params.answer.trim()) return;
     const message = params.userMessage.trim();
@@ -146,8 +149,10 @@ export async function rememberAskTurn(params: {
         });
         const toned = params.bondTone ? withBondToneRequest(memoryPrompts) : memoryPrompts;
         const prompts = params.personStyle ? withPersonStyleRequest(toned, {teen: params.personStyle.teen}) : toned;
-        const raw = await requestAskJSONObject({systemPrompt: prompts.system, userPrompt: prompts.user});
+        const asked = withLessonAsk(prompts, params.lessonAsk);
+        const raw = await requestAskJSONObject({systemPrompt: asked.system, userPrompt: asked.user});
         if (!raw) return;
+        noteLessonAnswer(params.lessonAsk, raw);
         const knownIds = new Set(params.existing.map((fact) => fact.id).filter((id): id is string => Boolean(id)));
         const delta = parseAskMemoryDelta(raw, knownIds, {
             teen: params.teen === true,

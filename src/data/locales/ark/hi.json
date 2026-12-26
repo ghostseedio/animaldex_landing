@@ -2889,7 +2889,8 @@
             "learnToGain": "इसे सीखकर पाएँ",
             "youGained": "आपको मिला",
             "qualitiesFrom": "{1} से",
-            "adviceFits": "आपकी सलाह इसके सबक से मेल खाती है"
+            "adviceFits": "आपकी सलाह इसके सबक से मेल खाती है",
+            "yourAnswers": "आपके जवाब"
         }
     },
     "home": {

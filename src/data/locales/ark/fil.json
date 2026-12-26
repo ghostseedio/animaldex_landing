@@ -2889,7 +2889,8 @@
             "learnToGain": "Pag-aralan ito para makuha",
             "youGained": "Nakuha mo",
             "qualitiesFrom": "Mula kay {1}",
-            "adviceFits": "Tugma ang payo mo sa aral nito"
+            "adviceFits": "Tugma ang payo mo sa aral nito",
+            "yourAnswers": "Ang mga sagot mo"
         }
     },
     "home": {

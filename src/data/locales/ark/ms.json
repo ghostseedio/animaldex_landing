@@ -2889,7 +2889,8 @@
             "learnToGain": "Pelajari untuk mendapat",
             "youGained": "Anda mendapat",
             "qualitiesFrom": "Daripada {1}",
-            "adviceFits": "Nasihat anda sesuai dengan pengajarannya"
+            "adviceFits": "Nasihat anda sesuai dengan pengajarannya",
+            "yourAnswers": "Jawapan anda"
         }
     },
     "home": {

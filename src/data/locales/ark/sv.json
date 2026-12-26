@@ -2889,7 +2889,8 @@
             "learnToGain": "Lär dig den och få",
             "youGained": "Du fick",
             "qualitiesFrom": "Från {1}",
-            "adviceFits": "Ditt råd passar dess lärdom"
+            "adviceFits": "Ditt råd passar dess lärdom",
+            "yourAnswers": "Dina svar"
         }
     },
     "home": {

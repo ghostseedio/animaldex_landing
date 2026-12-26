@@ -2889,7 +2889,8 @@
             "learnToGain": "Вивчи й отримай",
             "youGained": "Тепер у тебе є",
             "qualitiesFrom": "Від: {1}",
-            "adviceFits": "Твоя порада пасує до її уроку"
+            "adviceFits": "Твоя порада пасує до її уроку",
+            "yourAnswers": "Ваші відповіді"
         }
     },
     "home": {

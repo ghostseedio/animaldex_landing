@@ -2889,7 +2889,8 @@
             "learnToGain": "学ぶと身につく資質",
             "youGained": "身についた資質",
             "qualitiesFrom": "{1}から",
-            "adviceFits": "アドバイスが教訓に合っています"
+            "adviceFits": "アドバイスが教訓に合っています",
+            "yourAnswers": "あなたの回答"
         }
     },
     "home": {
