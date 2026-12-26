@@ -127,7 +127,10 @@ test("the card: live shows its line and its buttons; the window running out take
     assert.match(text(live), /Hide/);
     assert.match(text(live), /Run away/);
     assert.match(text(live), /You've got this/);
-    assert.match(live, /min-h-\[44px\][^>]*bg-\[#ff7a45\]/, "the guide link is there");
+    assert.match(live, /<a [^>]*href="\/ark\?focus=x&amp;guide=1"[^>]*min-h-\[44px\]|<a [^>]*min-h-\[44px\][^>]*href="\/ark\?focus=x&amp;guide=1"/, "the guide link is there");
+    // The recommended one, and only that one, is filled.
+    assert.equal(live.split("bg-primary-400 px-4").length - 1, 1);
+    assert.match(live, /<button[^>]*bg-primary-400 px-4[^>]*>Hide</);
     const justOpened = view(story("live"), START + 10_000);
     assert.match(text(justOpened), /Right now/);
     const ran = view(story("live"), UNTIL + 1_000);

@@ -24,6 +24,8 @@ const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-rep
 const PANEL: CSSProperties = {borderRadius: "var(--r-inline)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14};
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-400 ${FOCUS}`;
+/** The recommended one of a danger's two choices (the server puts it first). */
+const FILLED_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary-400 px-4 text-[13px] font-bold leading-4 text-canvas-950 ${FOCUS}`;
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;
 
 type LinkLike = React.ComponentType<{href: string; className?: string; children: React.ReactNode; "aria-label"?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void}>;
@@ -186,10 +188,11 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
         setReplayOpen(true);
     };
 
-    const run = (action: ArkCardAction): React.ReactNode => {
+    const run = (action: ArkCardAction, at: number): React.ReactNode => {
+        const best = card.variant === "warning" && at === 0;
         switch (action.type) {
             case "send_message":
-                return handlers.onSend && action.text ? <button key={action.label} type="button" className={ACCENT_BUTTON} onClick={() => guarded(() => handlers.onSend!(action.text!))}>{action.label}</button> : null;
+                return handlers.onSend && action.text ? <button key={action.label} type="button" className={best ? FILLED_BUTTON : ACCENT_BUTTON} onClick={() => guarded(() => handlers.onSend!(action.text!))}>{action.label}</button> : null;
             case "let_decide":
                 return handlers.onLetDecide ? <button key={action.label} type="button" className={QUIET_BUTTON} onClick={handlers.onLetDecide}>{action.label}</button> : null;
             case "open_circle":
@@ -208,7 +211,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
                     // PREDATOR-LIVE: for a quiet warning the same words in the ordinary outlined button (no orange fill).
                     const href = handlers.arkHref?.(action) ?? null;
                     const label = card.animal?.name ? arkGuideButtonFor(locale, card.animal.name) : action.label;
-                    const guideClass = quiet ? ACCENT_BUTTON : `inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#ff7a45] px-3.5 text-[13px] font-bold text-black ${FOCUS}`;
+                    const guideClass = quiet || !best ? ACCENT_BUTTON : `inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#ff7a45] px-3.5 text-[13px] font-bold text-black ${FOCUS}`;
                     return href ? <LinkTag key={action.label} href={href} onClick={guardedLinkClick} className={guideClass} data-quiet={quiet ? "" : undefined}>{label}<ArkIcon.chevron size={12} /></LinkTag> : null;
                 }
             // falls through
