@@ -121,13 +121,20 @@ export function readOrderPlan(raw: unknown): OrderPlan | null {
  * adds no key otherwise). `kept`: a house, farm or zoo animal's order is acted; `reportUnshown`: an order the room cannot
  * show is said so (`ark_live_order_unshown_v1`); `askedMs`: when it was asked (epoch ms), for the timing log.
  */
-export type OrderClaim = {kept?: true; reportUnshown?: true; askedMs?: number; origin?: string; container?: string; orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan; target?: OrderClaimTarget};
+export type OrderClaim = {kept?: true; reportUnshown?: true; askedMs?: number; origin?: string; container?: string; orderId: string; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null; decision: OrderDecision; layer: "engine" | "scene"; plan: OrderPlan; target?: OrderClaimTarget; hunter?: OrderClaimHunter};
 
 /**
  * (lane SERVER-MENTIONS; app migration 20270226130000) The animal a plan is aimed at, as the claim carries it while it is present on the
  * claim's island: its id and where its home is (slot, rank, zone, kind), for the room to find it. No user id.
  */
 export type OrderClaimTarget = {animalId: string; speciesProfileId: string | null; slot: number | null; slotRank: number | null; zone: string | null; slug: string | null};
+
+/**
+ * (Owner 2026-12-26, app migration 20270298993000) Who hunts it: an order given in an open danger (flee, run, hide, fight, climb, dive...)
+ * carries the hunter the engine's own peril names: what it is, where it comes from and how far that is, as the engine measured it.
+ * Absent: no danger, and the order is acted and filmed exactly as before. It never decides anything: only what is seen.
+ */
+export type OrderClaimHunter = OrderClaimTarget & {d: number | null; x: number | null; z: number | null};
 
 // MARK: The builtin acts (mirrors lane will's `vocab.ts` ACTS plan column; catalog ids are `stay`)
 
@@ -224,12 +231,14 @@ export type OrderStep =
           pace?: number;
           /** The spots it goes by, round what stands between (`order-way.ts`); absent: straight there. */
           via?: readonly Spot[];
+          /** A swimmer's burst, as long as it has one (`species.ts` swim): away from what hunts it. */
+          dash?: true;
       }
     /**
      * Up, round once and down again at `to` (`up` m over where it took off; `pace` its cruise, m/s; `dir` which way round).
      * `over`: straight there instead of round. `stays`: nowhere to land (over the water): it ends in the air, back where it was.
      */
-    | {do: "fly"; to: {x: number; z: number; r: number}; up: number; pace: number; dir: 1 | -1; most: number; beat: OrderStepBeat; over?: true; stays?: true}
+    | {do: "fly"; to: {x: number; z: number; r: number}; up: number; pace: number; dir: 1 | -1; most: number; beat: OrderStepBeat; over?: true; stays?: true; /** The way it takes off (yaw); absent: the way it faces. */ off?: number}
     /** Into the water from the shore at `by`, out to `off` and back (`under`: below the surface on its way out; `afloat`: it lives in it, `by` is in the water). */
     | {do: "swim"; by: {x: number; z: number}; off: {x: number; z: number}; under: boolean; most: number; beat: OrderStepBeat; afloat?: true}
     /** Up what it holds on to beside it (a trunk, its middle at `at`), `up` m high, a look from there, and down again. */
@@ -371,6 +380,8 @@ export type ScriptContext = GoalContext & {
      * Absent: the plan is acted exactly as before.
      */
     toward?: {x: number; z: number} | null;
+    /** (Owner 2026-12-26) Where its hunter is as the order begins (`order-hunter.ts` hunterStart). Absent: no danger, nothing changes. */
+    hunter?: Spot | null;
     /** Whether an act done where it stands can be seen on its rig (`order-seen.ts` showsAct). Absent: taken as yes. */
     shows?: (act: string) => boolean;
     /** False: it is kept where it can't use its wings (a room, a pen). */
@@ -678,9 +689,9 @@ const landing = (g: ScriptContext, by: Spot, near: number): Spot | null => ringS
 /**
  * These steps gone through once beforehand, unseen, by its own mover, as `wayTo` does for a walk: whether it gets to the end of
  * them. (A crown it can't come down through, a bank it can't get out of the water by: found out here, not in front of everybody.)
- * `under`: and was a while under water on the way, a dive that anybody could see.
+ * `under`: and was a while under water on the way, a dive that anybody could see. `within`: and in so many seconds.
  */
-function goesThrough(steps: readonly OrderStep[], g: ScriptContext, under = false): boolean {
+function goesThrough(steps: readonly OrderStep[], g: ScriptContext, under = false, within = REHEARSAL_S): boolean {
     const cell = g.terrain.cell(g.from.x, g.from.z);
     if (!cell) return false;
     const mode = g.from.mode ?? footing(g, cell) ?? "ground";
@@ -695,7 +706,7 @@ function goesThrough(steps: readonly OrderStep[], g: ScriptContext, under = fals
     // twigs the room takes back again and again is none.)
     const motion = newMotion({...start, pitch: 0, roll: 0, clip: "idle", speed: 0}, 0);
     let refused = false, times = 0, dived = 0;
-    for (let i = 1; i <= REHEARSAL_S / AUTO_DT && run.phase === "run"; i++) {
+    for (let i = 1; i <= within / AUTO_DT && run.phase === "run"; i++) {
         if (!look(g.terrain)) return false;
         const r = orderInput(run, motion.last, refused);
         run = r.run;
@@ -950,8 +961,161 @@ function routineSteps(plan: OrderPlan, g: ScriptContext, act: string, n: number)
 export function orderScript(plan: OrderPlan, from: ScriptContext): OrderStep[] | null {
     const terrain = remembered(from.terrain);
     const g = inWater(from) ? {...from, terrain, wet: true} : {...from, terrain};
+    if (g.hunter) {
+        const steps = dangerSteps(plan, g);
+        if (steps) return withWays(steps, g);
+        // (No way out it could find: what it does without one, looked for afresh, and never toward its hunter.)
+        const near = Math.hypot(g.hunter.x - g.from.x, g.hunter.z - g.from.z);
+        const calm = {...g, terrain: without(remembered(from.terrain), [g.hunter], near * 0.8)};
+        const others = scriptOf(plan, calm);
+        return others && withWays(others, calm);
+    }
     const steps = scriptOf(plan, g);
     return steps && withWays(steps, g);
+}
+
+// MARK: In a danger (owner 2026-12-26: "the 'run away' order actually shows the animal running away from it")
+
+/** It sees its hunter: its head snaps up this long (s), then it is off; and once away it turns to look back this long (s). */
+export const SEEN_S = 0.8;
+export const LOOKS_BACK_S = 2.2;
+/** A flight from a hunter: this long at its run (s), so far at most (m); a slow kind's no longer than `ESCAPE_SLOW_S`. */
+export const ESCAPE_S = 5;
+const ESCAPE_MOST_M = 55;
+const ESCAPE_LEAST_M = 10;
+const ESCAPE_SLOW_S = 9;
+/** ... on the wing (s, m). */
+const ESCAPE_FLY_S = 4.5;
+const ESCAPE_FLY_M = [8, 70] as const;
+/** In cover while its hunter goes by (s); and cover so far off at most (s). */
+export const HIDDEN_S = 7;
+const HIDES_WITHIN_S = 9;
+/** How far off "directly away" a flight may go (shares of a half turn), nearest first. */
+const AWAY_TURNS = [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.42, -0.42];
+const SEES_IT: OrderStep = {do: "hold", s: SEEN_S, reps: 1, beat: "alert"};
+/** One with wings lets it come nearer (s): gone in a moment, it is out of its reach at once. */
+const WATCHES_S = 1.5;
+const WATCHES_IT: OrderStep = {...SEES_IT, s: WATCHES_S};
+
+/** Where it stops and turns round to look the way it came. */
+const looksBack = (g: ScriptContext): OrderStep[] => [{do: "turn", by: orderSide(g.orderId) * 2.3, s: 0.9, beat: "alert"}, {do: "hold", s: LOOKS_BACK_S, reps: 1, beat: "alert"}];
+
+/** The way it faces as its order begins: where it is off to, or its hunter when it stands up to it; null: as it stood. */
+export function dangerYaw(steps: readonly OrderStep[], from: Spot, hunter: Spot): number | null {
+    if (steps.some((s) => s.beat === "threat")) return Math.atan2(hunter.x - from.x, hunter.z - from.z);
+    const off = steps.find((s) => s.do === "walk" || s.do === "fly");
+    const to = off?.do === "walk" ? off.via?.[0] ?? off.to : off?.do === "fly" ? off.to : null;
+    return to ? Math.atan2(to.x - from.x, to.z - from.z) : null;
+}
+
+/** What it does with its hunter there; null: as without one (up its tree, under water: the same way out). */
+function dangerSteps(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
+    const h = g.hunter!;
+    const kind: OrderPlanKind = plan.kind === "own_way" ? BUILTIN[plan.act]?.kind ?? "stay" : plan.kind;
+    const place = plan.place ?? BUILTIN[plan.act]?.place;
+    if (kind === "display") {
+        // (Facing it: a threat is made at somebody.)
+        const steps = scriptOf({...plan, kind}, {...g, yaw: Math.atan2(h.x - g.from.x, h.z - g.from.z)});
+        return steps && [SEES_IT, ...steps];
+    }
+    if (kind !== "goto") return null;
+    if (plan.act === "flee" || plan.act === "run" || plan.act === "fly") return flyAway(g, h) ?? runAway(g, h);
+    if (plan.act === "hide" || (plan.act === "go_to" && place === "cover")) {
+        // (Never into the bush its hunter comes out of, and at a run where it has one.)
+        const d = Math.hypot(h.x - g.from.x, h.z - g.from.z);
+        const gait = g.a.run > g.a.walk && !g.wet ? "run" : "walk";
+        const cover = placeWay("cover", {...g, terrain: without(g.terrain, [h], d * 0.7)}, gait);
+        // (Cover it is not in within seconds is none: it ducks where it is.)
+        const found = cover && secondsFrom(g, cover.way.m, gait) <= HIDES_WITHIN_S ? cover : null;
+        const hold: OrderStep = shownAct(g, "hide") ? {do: "hold", s: HIDDEN_S, reps: 1, beat: "acts", act: "hide"} : {do: "hold", s: HIDDEN_S, reps: 1, beat: "alert"};
+        if (!found) return [SEES_IT, hold];
+        if (Math.hypot(found.to.x - g.from.x, found.to.z - g.from.z) <= found.to.r) return [SEES_IT, hold];
+        const into = (c: {to: {x: number; z: number; r: number}; way: Way}): OrderStep[] | null => {
+            const steps: OrderStep[] = [SEES_IT, {do: "walk", to: c.to, gait, most: WALK_MOST_S, beat: gait, must: true, pace: paceFrom(g, gait), ...(c.way.via.length ? {via: c.way.via} : {})}, hold];
+            return goesThrough(steps, {...g, yaw: dangerYaw(steps, g.from, h) ?? g.yaw}) ? steps : null;
+        };
+        const behind = behindCover(g, h, found.to, gait);
+        return (behind && into(behind)) ?? into(found);
+    }
+    return null;
+}
+
+/** The far side of its cover, with something solid (a rock, a trunk) between it and its hunter. Null: nothing solid there, or no way to it. */
+function behindCover(g: ScriptContext, h: Spot, cover: Spot, gait: "walk" | "run"): {to: Spot & {r: number}; way: Way} | null {
+    if (g.wet) return null;
+    const away = Math.atan2(cover.x - h.x, cover.z - h.z);
+    for (const m of [0.8, 1.6, 2.6, 3.8]) {
+        for (const turn of [0, 0.5, -0.5, 1, -1]) {
+            const to = {x: cover.x + Math.sin(away + turn) * m, z: cover.z + Math.cos(away + turn) * m, r: 0.35};
+            if (!standable(g.a, g.facts, g.terrain.cell(to.x, to.z))) continue;
+            const back = Math.atan2(h.x - to.x, h.z - to.z);
+            if (clearLine(g, to, {x: to.x + Math.sin(back) * 3.5, z: to.z + Math.cos(back) * 3.5})) continue;
+            const way = wayTo(g, g.from, to);
+            if (way && secondsFrom(g, way.m, gait) <= HIDES_WITHIN_S) return {to, way};
+        }
+    }
+    return null;
+}
+
+/** Away from its hunter at a run (in the water at a swim), as far as it goes in a few seconds, then a look back. Null: no way out. */
+function runAway(g: ScriptContext, h: Spot): OrderStep[] | null {
+    const gait = !g.wet && g.a.run > g.a.walk ? "run" : "walk";
+    const dash = Boolean(g.wet && g.a.gills && g.a.swim > g.a.swimCruise);
+    const pace = dash ? (g.a.swim + g.a.swimCruise) / 2 : paceFrom(g, gait);
+    const span = Math.min(Math.max(pace * ESCAPE_S, Math.min(ESCAPE_LEAST_M, pace * ESCAPE_SLOW_S)), ESCAPE_MOST_M);
+    const away = Math.atan2(g.from.x - h.x, g.from.z - h.z);
+    const stand = (x: number, z: number) => (g.wet ? footing(g, g.terrain.cell(x, z)) !== null : standable(g.a, g.facts, g.terrain.cell(x, z)));
+    let tries = 0;
+    const steps = (to: {x: number; z: number; r: number}, way: Way): OrderStep[] | null => {
+        const s: OrderStep[] = [SEES_IT, {do: "walk", to, gait, most: Math.ceil((way.m / pace) * 2 + 5), beat: gait, pace: dash ? paceFrom(g, gait) : pace, ...(dash ? {dash: true as const} : {}), ...(way.via.length ? {via: way.via} : {})}, ...looksBack(g)];
+        return tries++ < ESCAPE_TRIES && goesThrough(s, {...g, yaw: dangerYaw(s, g.from, h)!}) ? s : null;
+    };
+    // (Straight out as far as it can; else round what stands there; else less far.)
+    for (const [shares, round] of [[[1, 0.8, 0.6], false], [[0.7], true], [[0.4], false], [[0.4], true], [[0.2], false]] as const) {
+        for (const share of shares) {
+            for (const turn of AWAY_TURNS) {
+                const b = away + turn * Math.PI;
+                const to = {x: g.from.x + Math.sin(b) * span * share, z: g.from.z + Math.cos(b) * span * share, r: Math.min(1.5, span * share * 0.2)};
+                if (!stand(to.x, to.z) || clearLine(g, g.from, to) === round) continue;
+                const way = wayTo(g, g.from, to);
+                const s = way && steps(to, way);
+                if (s) return s;
+            }
+        }
+    }
+    return null;
+}
+const ESCAPE_TRIES = 4;
+const ESCAPE_UP_M = 5;
+
+/** Up and away on its wings, down again far from its hunter, then a look back. Null: it doesn't fly, or not from here. */
+function flyAway(g: ScriptContext, h: Spot): OrderStep[] | null {
+    if (!flies(g)) return null;
+    const here = {x: g.from.x, z: g.from.z};
+    const away = Math.atan2(here.x - h.x, here.z - h.z);
+    const near = Math.hypot(here.x - h.x, here.z - h.z);
+    const d = Math.min(Math.max(g.a.flyCruise * ESCAPE_FLY_S, ESCAPE_FLY_M[0]), ESCAPE_FLY_M[1]);
+    const walked = takeOff(g);
+    // (From where it is, even up through a gap; else its few steps to open sky first, at its quickest.)
+    const offs = [...(lifts(g, here.x, here.z) || (walked && !walked.walk.length) ? [{at: here, walk: [] as OrderStep[]}] : []), ...(walked?.walk.length ? [walked] : [])];
+    let tries = 0;
+    for (const off of offs) {
+        for (const share of [1, 0.7, 0.45]) {
+            for (const turn of AWAY_TURNS) {
+                const b = away + turn * Math.PI;
+                const down = landing(g, {x: off.at.x + Math.sin(b) * d * share, z: off.at.z + Math.cos(b) * d * share}, FLY_BY_M);
+                if (!down || Math.hypot(down.x - h.x, down.z - h.z) < near + d * share * 0.4) continue;
+                const far = Math.hypot(down.x - off.at.x, down.z - off.at.z);
+                // (Low over the ground: away at once, down again soon, and in one picture with what hunts it.)
+                const fly: OrderStep = {do: "fly", to: {...down, r: 1.5}, up: Math.min(flightUp(g.a), ESCAPE_UP_M), pace: g.a.flyCruise, dir: spinDir(g.orderId), most: Math.ceil((far / g.a.flyCruise) * 1.5 + 15), beat: "walk", over: true, off: Math.atan2(down.x - off.at.x, down.z - off.at.z)};
+                const steps = [WATCHES_IT, ...off.walk, fly, ...looksBack(g)];
+                // (Held up under a crown, hovering, it gets nowhere: that is no way out.)
+                if (goesThrough(steps, {...g, yaw: dangerYaw(steps, g.from, h)!}, false, WATCHES_S + LOOKS_BACK_S + 1 + (off.walk.length ? 6 : 0) + (far / g.a.flyCruise) * 1.8 + 5)) return steps;
+                if (++tries >= ESCAPE_TRIES) return null;
+            }
+        }
+    }
+    return null;
 }
 
 /** Each walk's way round what stands between (one that already has its way keeps it; none found: straight on, by its detours). */
@@ -1030,10 +1194,10 @@ function scriptOf(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
         }
         case "turn_back": {
             // (Lost nerve: out toward it, short of it at the first danger beat, a freeze, then back where it began.)
-            const goal = towardGoal(plan, g) ?? (plan.place ? placeGoal(plan.place, g) : null) ?? wanderGoal(g);
+            const goal = towardGoal(plan, g) ?? (g.hunter ? {...g.hunter, r: 1} : null) ?? (plan.place ? placeGoal(plan.place, g) : null) ?? wanderGoal(g);
             if (!goal) return [{do: "hold", s: LOST_NERVE_S, reps: 1, beat: "lost_nerve"}];
             const d = Math.hypot(goal.x - g.from.x, goal.z - g.from.z);
-            const k = Math.min(1, Math.min(NERVE_M, d * 0.5) / Math.max(d, 1e-6));
+            const k = Math.min(1, Math.min(NERVE_M, d * (g.hunter ? 0.3 : 0.5)) / Math.max(d, 1e-6));
             const out = {x: g.from.x + (goal.x - g.from.x) * k, z: g.from.z + (goal.z - g.from.z) * k, r: 1.2};
             return [{do: "walk", to: out, gait: "walk", most: 12, beat: "walk"}, {do: "hold", s: LOST_NERVE_S, reps: 1, beat: "lost_nerve"}, {do: "back", most: 20, beat: "walk_back"}];
         }
@@ -1148,6 +1312,8 @@ export type OrderRun = {
     did: number[];
     /** (lane ORDER-DISTANCE) Where the animal it is aimed at was when the order began (the room's `toward`), for the replay; absent otherwise. */
     toward?: {x: number; z: number};
+    /** (Owner 2026-12-26) Who hunts it and where that was when the order began (`order-hunter.ts`), for the film; absent: no danger. */
+    hunter?: {animal: string; slug: string; zone: string; d: number | null; x: number; z: number; shut?: true};
     /** A kept animal's order: a walk that does not arrive ends it, never counted as done. */
     strict?: true;
     /** Nothing of the order could be acted where it is: these are its beats of being at a loss, and it is told as not done. */
@@ -1257,6 +1423,7 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
             }
             input = r.input;
             if (step.do === "walk" && step.gait === "run") input = {...input, amount: Math.min(1, input.amount / 0.8), run: true};
+            if (step.do === "walk" && step.dash) input = {...input, amount: Math.min(1, input.amount / 0.8), sprint: true};
             if (step.do === "walk" && step.gait === "stalk") input = {...input, amount: Math.min(input.amount, 0.6), stalk: true};
             break;
         }
@@ -1311,7 +1478,7 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
                 return {input: flying ? {...NO_INPUT, land: true} : NO_INPUT, run: p};
             }
             if (!flying) {
-                input = {...toward(p.yaw0, 1), vertical: 1, takeoff: true};
+                input = {...toward(step.off ?? p.yaw0, 1), vertical: 1, takeoff: true};
                 break;
             }
             const air = (p.tick - p.landedAt) * AUTO_DT;
