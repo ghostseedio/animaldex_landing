@@ -10,6 +10,8 @@ const EN = {
     asleep: "Asleep",
     asleepUntil: "Asleep until {time}",
     hearts: "Hearts",
+    /** Beside a half heart, and in Help while the rule runs (`wound_half`). */
+    wound: "A serious wound costs half a heart.",
     credits: "Credits",
     today: "Today",
     total: "Total",
@@ -85,6 +87,7 @@ const ID: SurvivalWords = {
     asleep: "Tidur",
     asleepUntil: "Tidur sampai {time}",
     hearts: "Hati",
+    wound: "Luka parah mengurangi separuh hati.",
     credits: "Kredit",
     today: "Hari ini",
     total: "Total",

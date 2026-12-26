@@ -34,9 +34,39 @@ export function pricedButton(template: string, credits: number | null): string {
     return credits === null ? template.split(/\s*[·:：]\s*/)[0].trim() : fillWords(template, {credits});
 }
 
+/**
+ * A serious wound on the Ark costs half a heart until it heals: the server keeps the whole number and says beside it that one
+ * of them is a half (`hearts_half`; missing: whole hearts). What is drawn and said is this number: 3 with a half is 2.5.
+ */
+export function heldHearts(hearts: number, half: boolean | null | undefined): number {
+    return half && hearts > 0 ? hearts - 0.5 : hearts;
+}
+
+export type HeartFill = "full" | "half" | "empty";
+
+/** The heart at `index` of a row for `held` hearts (2.5: full, full, half, empty...). */
+export function heartFill(index: number, held: number): HeartFill {
+    return index + 1 <= held ? "full" : index < held ? "half" : "empty";
+}
+
+/** The left half of the site's heart (`M12 20s-7-4.4-7-10...`), filled inside its outline; turned round where the language runs from the right. */
+export const HALF_HEART_PATH = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6z";
+export const HALF_HEART_CLASS = "rtl:-scale-x-100";
+
+/** "2.5" as the page's language writes it; a whole number as it is. */
+function spokenHearts(hearts: number): string | number {
+    if (Number.isInteger(hearts)) return hearts;
+    const language = typeof document === "undefined" ? "" : document.documentElement.lang;
+    try {
+        return hearts.toLocaleString(language || "en");
+    } catch {
+        return hearts;
+    }
+}
+
 /** "2 of 5 hearts" for a screen reader, or "2 ♥" while the most is not known. */
 export function heartsAria(template: string, hearts: number, max: number | null): string {
-    return max === null ? `${hearts} ♥` : fillWords(template, {n: hearts, max: Math.max(max, hearts)});
+    return max === null ? `${spokenHearts(hearts)} ♥` : fillWords(template, {n: spokenHearts(hearts), max: Math.max(max, Math.ceil(hearts))});
 }
 
 /** The first sentence only: the one that names no price. */

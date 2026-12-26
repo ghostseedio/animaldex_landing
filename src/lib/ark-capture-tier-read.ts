@@ -4,9 +4,9 @@ import {decodeArkCaptureTier, type ArkCaptureTier} from "@/lib/ark-life";
 import {clampArkHearts} from "@/lib/ark-hearts";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 
-export type ArkCaptureFacts = {tier: ArkCaptureTier | null; hearts: number | null};
+export type ArkCaptureFacts = {tier: ArkCaptureTier | null; hearts: number | null; half: boolean};
 
-const NONE: ArkCaptureFacts = {tier: null, hearts: null};
+const NONE: ArkCaptureFacts = {tier: null, hearts: null, half: false};
 
 /**
  * What the tap card shows of the capture that brought an Ark animal aboard (owner 2026-11-21): its battle tier
@@ -21,6 +21,8 @@ const NONE: ArkCaptureFacts = {tier: null, hearts: null};
  *   deleted is no one's lives).
  * - Only an animal that arrived with a capture of its own has either (`voyage_arrival_sources`, source `capture`): one
  *   born on the Ark has no row there and answers neither (never its parent's).
+ * - `half`: one of those hearts is a half now, a serious wound being open (`voyage_wound_half_until`: the Ark day it comes
+ *   back, null for none). False on a server without it, or when it cannot be read: whole hearts.
  * - The capture id and owner stay on the server: the page gets a letter and a number. Null on any failure.
  */
 export async function readArkCaptureFacts(animalId: string): Promise<ArkCaptureFacts> {
@@ -34,17 +36,20 @@ export async function readArkCaptureFacts(animalId: string): Promise<ArkCaptureF
         ]);
         const captureId = typeof source.data?.capture_id === "string" ? source.data.capture_id : null;
         if (source.error || !captureId || animal.data?.origin === "born") return NONE;
-        const [capture, tier] = await Promise.all([
+        const [capture, tier, half] = await Promise.all([
             supabase.from("captures").select("id, user_id, challenge_health").eq("id", captureId).maybeSingle(),
-            supabase.rpc("capture_tier_for_capture", {p_capture_id: captureId})
+            supabase.rpc("capture_tier_for_capture", {p_capture_id: captureId}),
+            supabase.rpc("voyage_wound_half_until", {p_animal: animalId})
         ]);
         // A capture since deleted would read as power 0 ("E"): nothing for it instead.
         const card = capture.data as {id: string; user_id: string | null; challenge_health: number | null} | null;
         if (capture.error || !card) return NONE;
         const held = Boolean(card.user_id) && card.user_id === animal.data?.owner_user_id;
+        const hearts = enabled.error || enabled.data !== true || !held ? null : clampArkHearts(card.challenge_health ?? 3, 10);
         return {
             tier: tier.error ? null : decodeArkCaptureTier(tier.data),
-            hearts: enabled.error || enabled.data !== true || !held ? null : clampArkHearts(card.challenge_health ?? 3, 10)
+            hearts,
+            half: hearts !== null && !half.error && half.data !== null && half.data !== undefined
         };
     } catch {
         return NONE;

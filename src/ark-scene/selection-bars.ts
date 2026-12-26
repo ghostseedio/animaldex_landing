@@ -22,6 +22,7 @@
  */
 
 import {topCover} from "@/ark-scene/top-cover";
+import {HALF_HEART_CLASS, HALF_HEART_PATH, heartFill} from "@/lib/heart-numbers";
 import type {SdRhythmState} from "@/lib/ark-sd-rhythm";
 import {ARK_STATUS_BAR_KEYS, type ArkBarTone, type ArkStatusBarKey, type ArkStatusBars} from "@/lib/ark-animal-status";
 import {ARK_BAR_COLOUR, ARK_BAR_HINTS, ARK_BAR_MISSING, ARK_BAR_UNKNOWN, ARK_BAR_WORDS, arkBarIconSvg} from "@/ark-scene/bar-set";
@@ -76,10 +77,18 @@ const LINK_STYLE = {
 const ARK_BAR_HEARTS = 3;
 const HEART_PATH = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
 
-/** The hearts row's markup: `filled` of 3 filled, the rest outlined (♥♥♡). Pure. */
+/** The hearts row's markup: `filled` of 3 filled, the rest outlined (♥♥♡); 1.5 is one and a half. Pure. */
 export function arkBarHeartsMarkup(filled: number): string {
-    const n = Math.min(Math.max(Math.round(filled), 0), ARK_BAR_HEARTS);
-    return Array.from({length: ARK_BAR_HEARTS}, (_, i) => `<svg viewBox="0 0 24 24" width="${ICON_PX - 1}" height="${ICON_PX - 1}" fill="${i < n ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${HEART_PATH}"/></svg>`).join("");
+    const held = arkBarHearts(filled);
+    return Array.from({length: ARK_BAR_HEARTS}, (_, i) => {
+        const fill = heartFill(i, held);
+        return `<svg viewBox="0 0 24 24" width="${ICON_PX - 1}" height="${ICON_PX - 1}" fill="${fill === "full" ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" focusable="false"${fill === "half" ? ` class="${HALF_HEART_CLASS}"` : ""}><path d="${HEART_PATH}"/>${fill === "half" ? `<path d="${HALF_HEART_PATH}" fill="currentColor" stroke="none"/>` : ""}</svg>`;
+    }).join("");
+}
+
+/** 0 to 3 in halves. */
+function arkBarHearts(hearts: number): number {
+    return Math.min(Math.max(Math.round(hearts * 2) / 2, 0), ARK_BAR_HEARTS);
 }
 
 /**
@@ -439,7 +448,7 @@ export class ArkSelectionBars {
 
     /** Its hearts row (0..3 filled of 3), or none. Pure DOM; the markup is built once per count. */
     private setHearts(hearts: number | null) {
-        const n = typeof hearts === "number" && Number.isFinite(hearts) ? Math.min(Math.max(Math.round(hearts), 0), ARK_BAR_HEARTS) : null;
+        const n = typeof hearts === "number" && Number.isFinite(hearts) ? arkBarHearts(hearts) : null;
         if (n === this.heartsShown) return;
         this.heartsShown = n;
         this.size = null;
