@@ -16,6 +16,8 @@ export const FRAME_QUALITY = 0.8;
 export const FRAME_SHARE = 0.4;
 /** The scene has drawn this many frames at the moment before it is taken (its poses and the light at rest). */
 export const FRAME_SETTLE = 12;
+/** ... and this many where its animal is off on a run by then: it stands in its own height a little later. */
+export const FRAME_SETTLE_HUNT = 45;
 /** The film's own animal is waited for this long (none by then: no picture, never one without it), the others this long. */
 export const FRAME_WAIT_MS = {animal: 15_000, others: 2_000, hunter: 9_000} as const;
 
@@ -49,6 +51,8 @@ export type FilmFrameParts = {
     others: () => boolean;
     /** How long the others are waited for (ms; absent: `FRAME_WAIT_MS.others`): longer where one of them is the danger. */
     patience?: number;
+    /** How many frames it stands there before the picture (absent: `FRAME_SETTLE`). */
+    settle?: number;
     /** Frames the scene has drawn so far. */
     drawn: () => number;
     /** The picture (a JPEG data URL); null: nothing was drawn. */
@@ -102,7 +106,7 @@ export function filmFrame(o: FilmFrameParts) {
                     first = o.drawn();
                     return;
                 }
-                if (o.drawn() - first < FRAME_SETTLE) return;
+                if (o.drawn() - first < (o.settle ?? FRAME_SETTLE)) return;
             }
             const image = o.animal() ? o.take() : null;
             if (!image && !late) {

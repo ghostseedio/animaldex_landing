@@ -23,7 +23,7 @@
  */
 
 import {readOrderReplayAnswer, type OrderReplayAnswer, type ReplayRosterRow} from "@/ark-scene/replay-order/answer";
-import {type FilmFrame, filmFrame, FRAME_QUALITY, FRAME_WAIT_MS, frameSize, isBlank, turningMoment} from "@/ark-scene/replay-order/frame";
+import {type FilmFrame, filmFrame, FRAME_QUALITY, FRAME_SETTLE_HUNT, FRAME_WAIT_MS, frameSize, isBlank, turningMoment} from "@/ark-scene/replay-order/frame";
 import {type HuntAngle, huntAngles, huntAside, huntAzimuth, huntBack, huntDistance, huntEye, huntHidden, huntInside, type HuntPoint, huntPoints, huntPolar, huntView} from "@/ark-scene/replay-order/hunt-camera";
 import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
@@ -910,7 +910,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
             },
             animal: () => there(subject),
             others: () => plan.drawn.every(there),
-            ...(plan.hunter ? {patience: FRAME_WAIT_MS.hunter} : {}),
+            ...(plan.hunter ? {patience: FRAME_WAIT_MS.hunter, settle: FRAME_SETTLE_HUNT} : {}),
             drawn: drawnFrames,
             take: picture,
             tell,
@@ -1019,6 +1019,9 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
             last = t;
             const jumped = cut || !p || Math.abs(play - lastPlay) > 500;
             lastPlay = play;
+            // (A jump on the timeline, or the film's picture: both are where the file has them at once. Off on a run of 50 m, the scene would
+            // bring them there over seconds, metres under the ground or over it.)
+            if (jumped) for (const d of plan.drawn) handle.cutTo?.(d.id);
             const np = at(plan.subject, prey.height, play), nh = at(hunter, other.height, play);
             if (!np || !nh) return;
             const ease = (from: HuntPoint | null, to: HuntPoint, rate: number): HuntPoint => {
