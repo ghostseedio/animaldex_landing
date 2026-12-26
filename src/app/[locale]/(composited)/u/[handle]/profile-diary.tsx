@@ -10,16 +10,14 @@
  * else's Diary tab lists the debates they asked in public.
  */
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
 import {StepRecordEntry} from "@/components/companions/step-views";
 import {ArkDiaryHistory, ArkStateChip} from "@/components/ark/ark-views";
 import {
-    arkMoneyFormatter,
     setDiaryVisibility,
-    undoArkRevision,
-    useDisplayCurrency
+    undoArkRevision
 } from "@/components/ark/use-ark";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {trackEvent} from "@/lib/analytics";
@@ -276,12 +274,11 @@ function DiaryNextMove({entry, captureId, words}: {entry: ProblemDiaryEntry; cap
 const ACTION = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-full px-3.5 text-xs font-bold transition disabled:opacity-50";
 
 /** One problem's story, as a pushed screen: back, the animal's name, the problem, then what happened. */
-function DiaryEntryScreen({entry, words, companionWords, locale, money, onChange, onClose}: {
+function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClose}: {
     entry: ProblemDiaryEntry;
     words: ProblemDiaryWords;
     companionWords?: CompanionWords;
     locale: string;
-    money: (usd: number) => string;
     /** The entry as it now stands (a revision undone), as an updater. */
     onChange: (update: (entry: ProblemDiaryEntry) => ProblemDiaryEntry) => void;
     onClose: () => void;
@@ -367,8 +364,6 @@ function DiaryEntryScreen({entry, words, companionWords, locale, money, onChange
                             <ArkDiaryHistory
                                 changes={entry.ark.changes}
                                 words={allWords}
-                                money={money}
-                                locale={locale}
                                 onUndo={(change) => void undo(change)}
                                 undoingId={undoing}
                                 problem={undoProblem}
@@ -415,7 +410,7 @@ function rememberNotice() {
  * Diary. A "Public" (or "Private") label always shows; the first time there
  * is an entry, a plain notice says what public means, and a caption under
  * the switch always says what others see: your public debates either way,
- * your Ark bars only while public (owner, 2026-11-09: no public summaries;
+ * the diary itself only while public (owner, 2026-11-09: no public summaries;
  * iOS ff32eac8). Under 13 a diary is private, with no public option (`teen`; owner, 26 December 2026).
  */
 function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
@@ -476,7 +471,7 @@ function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
                     </button>
                 </div>
             ) : null}
-            {/* What others see, always said (iOS ff32eac8): your public debates either way; your Ark bars only while public. */}
+            {/* What others see, always said (iOS ff32eac8): the diary itself only while public. */}
             {!teen && !(noticeOpen && isPublic) ? (
                 <p className="text-[11px] leading-4 text-white/45" data-testid="diary-visibility-caption">{isPublic ? words.publicCaption : words.privateNotice}</p>
             ) : null}
@@ -486,20 +481,17 @@ function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
 }
 
 /** The own profile's Diary tab. */
-export function ProfileDiaryTab({words, companionWords, locale, displayCurrency}: {
+export function ProfileDiaryTab({words, companionWords, locale}: {
     words: ProblemDiaryWords;
     companionWords?: CompanionWords;
     locale: string;
     /** The page's display currency (Settings → Currency); the browser's own read otherwise. */
-    displayCurrency?: string;
 }) {
     const [entries, setEntries] = useState<ProblemDiaryEntry[]>([]);
     const [load, setLoad] = useState<Load>("loading");
     const [opened, setOpened] = useState<ProblemDiaryEntry | null>(null);
     const [ark, setArk] = useState<{on: boolean; visibility: ArkDiaryVisibility | null; teen: boolean}>({on: false, visibility: null, teen: false});
     const allWords = companionWords ?? COMPANION_WORDS_EN;
-    const currency = useDisplayCurrency(displayCurrency ?? null);
-    const money = useMemo(() => arkMoneyFormatter(currency, locale), [currency, locale]);
     const visibility = arkEffectiveVisibility(ark.visibility, ark.teen);
 
     const reload = useCallback(async () => {
@@ -592,7 +584,6 @@ export function ProfileDiaryTab({words, companionWords, locale, displayCurrency}
                     words={words}
                     companionWords={companionWords}
                     locale={locale}
-                    money={money}
                     onChange={changeEntry}
                     onClose={close}
                 />

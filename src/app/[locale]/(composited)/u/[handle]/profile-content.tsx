@@ -61,7 +61,7 @@ import ProfileOwnTopBar from "@/app/[locale]/(composited)/u/[handle]/profile-app
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {ProfileDiaryTab} from "@/app/[locale]/(composited)/u/[handle]/profile-diary";
 import {PROBLEM_DIARY_WORDS_EN, type ProblemDiaryWords} from "@/lib/problem-diary";
-import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/ark-views";
+import {ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/ark-views";
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
@@ -851,8 +851,6 @@ export default function ProfileContent({
                         info={info([infoWords.score])}
                     />
                 ) : null;
-            case "bars":
-                return arkStats ? <ArkBarsPanel key={section} stats={arkStats} words={arkWords} money={(usd) => formatDisplayMoney(usd, displayCurrency, locale)} locale={locale} info={info([infoWords.life])} /> : null;
             case "stepsPowers":
                 return (
                     <ArkStepsPowersTiles
@@ -1152,6 +1150,7 @@ export default function ProfileContent({
                         words={p34}
                         info={infoWords}
                         arkWords={arkWords}
+                        ownQualitiesTitle={(companionWords ?? COMPANION_WORDS_EN).debate.yourQualities}
                         pageWords={words}
                         counts={{
                             animals: profile.captureCount,
@@ -1232,7 +1231,7 @@ export default function ProfileContent({
 
             {activeTab === "diary" && viewer.isOwner ? (
                 <div className={bleed}>
-                    <ProfileDiaryTab words={diaryWords ?? PROBLEM_DIARY_WORDS_EN} companionWords={companionWords} locale={locale} displayCurrency={displayCurrency} />
+                    <ProfileDiaryTab words={diaryWords ?? PROBLEM_DIARY_WORDS_EN} companionWords={companionWords} locale={locale} />
                 </div>
             ) : null}
 

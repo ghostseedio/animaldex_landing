@@ -175,7 +175,7 @@ import {arkCardDeathAnchor} from "@/lib/ark-chat-death";
 import {useArkPanelControl} from "@/components/ark/ark-panel";
 import {arkStepOutcome} from "@/lib/ark-measure";
 import {trackArk} from "@/lib/ark-measure-client";
-import {arkMoneyFormatter, fetchArkChanges, fetchArkStats, useDisplayCurrency} from "@/components/ark/use-ark";
+import {fetchArkChanges} from "@/components/ark/use-ark";
 import {
     ARK_EVENTS,
     arkIsReveal,
@@ -188,7 +188,6 @@ import {
     arkRevisionShownParams,
     arkThreadChanges,
     type ArkChange,
-    type ArkStats
 } from "@/lib/ark";
 import {
     AskDebateOfferSection,
@@ -2277,6 +2276,8 @@ function AskConversation({
             domains: hints.domains.slice(0, 8),
             failureModes: hints.failureModes.slice(0, 4),
             behavior: hints.frequencyBehavior?.trim() || null,
+            speciesProfileId: companionSpeciesProfileId,
+            qualityWords: words.ark,
             fullHref: ownerChat && resolvedSubject.captureId
                 ? `/app/capture/${encodeURIComponent(resolvedSubject.captureId)}?tab=learn`
                 : resolvedSubject.slug ? `/animals/${encodeURIComponent(resolvedSubject.slug)}` : null
@@ -2371,14 +2372,12 @@ function AskConversation({
     }, [openStep, setReportPreview]);
     // MARK: Life Sim (docs/life-sim/CONTRACT.md): the reveal once a step is done, revisions under their messages
 
-    const displayCurrency = useDisplayCurrency();
-    const arkMoney = useMemo(() => arkMoneyFormatter(displayCurrency, locale), [displayCurrency, locale]);
     /**
      * The reader's own ledger (every animal's: a word to this one can revise
      * another's step), newest first, and their own bars (`ark_stats_v1`), so
      * a card shows all five (owner, 2026-11-10); null when they do not read.
      */
-    const [ark, setArk] = useState<{threadKey: string; changes: ArkChange[]; stats: ArkStats | null; loaded: boolean}>(() => ({threadKey, changes: [], stats: null, loaded: false}));
+    const [ark, setArk] = useState<{threadKey: string; changes: ArkChange[]; loaded: boolean}>(() => ({threadKey, changes: [], loaded: false}));
     /** Changes that arrived while this chat was open: they play in, the rest are already there. */
     const [arkFresh, setArkFresh] = useState<ReadonlySet<string>>(() => new Set());
     const arkRef = useRef(ark);
@@ -2389,7 +2388,7 @@ function AskConversation({
     const reloadArk = useCallback(async () => {
         if (!ownerChat) return;
         const key = threadKey;
-        const [changes, stats] = await Promise.all([fetchArkChanges({limit: 50}), fetchArkStats()]);
+        const changes = await fetchArkChanges({limit: 50});
         if (!changes) return;
         const current = arkRef.current;
         if (current.threadKey === key && current.loaded) {
@@ -2404,7 +2403,7 @@ function AskConversation({
                 }
             }
         }
-        setArk({threadKey: key, changes, stats: stats?.isSelf ? stats : null, loaded: true});
+        setArk({threadKey: key, changes, loaded: true});
     }, [ownerChat, threadKey, companionSpeciesProfileId]);
     // When the chat opens, then after each reply: the memory call that may
     // revise a step runs once the reply is out, so it is read again a little
@@ -3330,7 +3329,6 @@ function AskConversation({
         <ArkRevealMessages
             key={`ark-${reveal.id}`}
             reveal={reveal}
-            stats={ark.stats}
             // The animal's own Power heads it: "{Power} earned" when the reply that finished this step earned it.
             power={{
                 name: hints.principleName?.trim() || null,
@@ -3342,8 +3340,6 @@ function AskConversation({
             faceUrl={faceUrl}
             speakerName={speakerName}
             words={words}
-            money={arkMoney}
-            locale={locale}
         />
     );
     /** What the Ark adds after a message in the thread: the reveal of the step it finished, the revisions it caused. */
@@ -3359,11 +3355,8 @@ function AskConversation({
                     <ArkRevisionCard
                         key={`ark-${revision.id}`}
                         revision={revision}
-                        stats={ark.stats}
                         animate={arkFresh.has(revision.id) && !reducedMotion}
                         words={words}
-                        money={arkMoney}
-                        locale={locale}
                     />
                 ))}
             </>

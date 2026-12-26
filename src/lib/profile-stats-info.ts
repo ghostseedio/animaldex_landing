@@ -20,8 +20,7 @@
  * - qualities: `profile_public_best_for_tag_scores` (`rebuild_user_quality_scores`: earned Powers' quality
  *   contributions on public cards, top 25 read).
  * - settings: the same contributions' wild/zoo/domestic/farm deltas (the analysis' setting tag).
- * - life: `ark_life_for` / docs/life-sim/CONTRACT.md (bars start at 20, a step moves them by its Power's family,
- *   Money from the collection value, Experience from losses).
+
  * - week: `get_profile_stats_overview` (UTC) for steps and Powers; the Ark Score's `ark_points_week_v1` (7 days).
  * - traits: `user_profile_stats_v1` averages: one `individual_animal` contribution per animal, its best observation.
  * Young raised is not counted anywhere a profile can read (no per-owner births read), so the Ark block leaves it out.
@@ -50,7 +49,6 @@ export type ProfileStatsInfoWords = {
     steps: string;
     qualities: string;
     settings: string;
-    life: string;
     week: string;
     traits: string;
     insights: string;
@@ -77,9 +75,8 @@ export const PROFILE_STATS_INFO_EN: ProfileStatsInfoWords = {
     ark: "What became of the animals the cards brought aboard: alive now (eggs too), recovering, or gone. Revived: cards whose animal came back, with a heart or a new photo.",
     score: "Points from Trials with animals that worked, more when the Ark needs that kind. Then each day: +1 for each kind helped that is at a healthy number in the wild, −1 when one brought is over its number, +30 for a rescue that holds 3 days.",
     steps: "Trials done: Trials finished with an animal, and how each went (debate answers don't count). Lessons learned: animal lessons learned by finishing a Trial.",
-    qualities: "Each lesson learned carries its animal's qualities; more sightings of that animal add to them. Public cards only; the top 25 show.",
+    qualities: "Every animal has a lesson, and every lesson builds three qualities. Finish a Trial with an animal and its qualities are yours.",
     settings: "Counted captures by where the animal was: wild, a zoo, at home as a pet, or a farm, as the photo's analysis judged it.",
-    life: "Each Trial with an animal moves these bars by its lesson's kind: one that works raises them, one that doesn't costs a little and adds Experience. Money starts from the collection's value.",
     week: "Trials and lessons in the week shown (UTC), against the week before. Ark Score: points earned in the last 7 days.",
     traits: "The average Dominance, Speed, Size, Intelligence and Rarity across the animals, each animal once, at its best photo's numbers.",
     insights: "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only.",

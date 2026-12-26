@@ -1,5 +1,6 @@
 "use client";
 
+import LessonQualities, {type LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {useMemo, useState, useSyncExternalStore} from "react";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import type {AnimalPower} from "@/lib/animal-powers";
@@ -100,7 +101,8 @@ export default function AnimalPowerBand({
     profile,
     power,
     speciesProfileId,
-    words = CAPTURE_WORDS_EN.card
+    words = CAPTURE_WORDS_EN.card,
+    qualityWords = null
 }: {
     profile: EnhancedAnimalPowerProfile;
     /**
@@ -111,6 +113,8 @@ export default function AnimalPowerBand({
     /** The species, for the Power's icon before `power` has loaded. */
     speciesProfileId?: string | null;
     words?: CaptureWords["card"];
+    /** The card's lesson says what it gives you; null (a species page): no line. */
+    qualityWords?: LessonQualityWords | null;
 }) {
     const [openRow, setOpenRow] = useState<RowId | null>(null);
     const isLearnMoreOpen = useLearnMoreExpanded();
@@ -184,6 +188,7 @@ export default function AnimalPowerBand({
                 {expression ? <p className="text-base font-semibold text-white/90">{expression}</p> : null}
                 {lesson ? <p className="text-sm leading-6 text-white/70">{lesson}</p> : null}
                 {motto ? <p className="text-sm italic text-white/55">“{motto}”</p> : null}
+                {qualityWords ? <LessonQualities speciesProfileId={power?.speciesProfileId ?? speciesProfileId} words={qualityWords} className="pt-2" /> : null}
             </div>
 
             {/* The name, motto and lesson are the Power at a glance; the rows

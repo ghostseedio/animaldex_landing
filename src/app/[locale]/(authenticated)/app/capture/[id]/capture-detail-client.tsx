@@ -827,6 +827,7 @@ export default function CaptureDetailClient({
                                     power={animalPower.power}
                                     speciesProfileId={speciesProfileId}
                                     words={cardWords}
+                                    qualityWords={capture.humanContext ? null : words.ark}
                                 />
                             </div>
                         ) : null}
