@@ -8,7 +8,8 @@
  *   R: the skin's light and shade with its hue taken out (x2: the fur's middle is 1),
  *   G: the white rank (white where G > 1 - white: belly, paws, chest and muzzle first, the back last),
  *   B: the patch field (the second colour where it is above a threshold the animal's seed moves),
- *   A: R with the tabby's stripes averaged out over the nearby body (a solid coat keeps the body's shading only).
+ *   A: R with the tabby's stripes averaged out over the nearby body (a solid coat keeps the body's shading only). Fur is
+ *      never under a seventh: near 0 is a mark, the skin's own colour stays there (a cat's painted eyes).
  * The map is drawn on the near model's layout (and its rig's, which shares it), for the model version it was made
  * from only; the far model, or another version, reads the light and shade from its own skin and the colours as an
  * average (base, second and white by their shares), which is all a far animal shows.
@@ -19,10 +20,13 @@ import {ARK_VARY_ATTRIBUTE} from "@/ark-scene/ark-variation";
 import {COAT_SLUGS, coatDraw, coatVary} from "@/ark-scene/pet-coat-colour";
 import type {ArkCoat} from "@/ark-scene/types";
 
-/** The coat maps: the kind's near model version each was made from, and its skin's middle light (linear) for the far form. */
-export const COAT_MAPS: Readonly<Record<string, {version: string; skinLum: number}>> = {
-    "domestic-cat": {version: "c13e332cb8b7", skinLum: 0.353},
-    "domestic-dog": {version: "2520092cec2c", skinLum: 0.458}
+/**
+ * The coat maps: the kind's near model version each was made from, and its skin's middle light (linear) for the far form.
+ * Newest first; the one before stays, so the page and the model can change in either order (and go back).
+ */
+export const COAT_MAPS: Readonly<Record<string, readonly {version: string; skinLum: number}[]>> = {
+    "domestic-cat": [{version: "439b8b670634", skinLum: 0.346}, {version: "c13e332cb8b7", skinLum: 0.353}],
+    "domestic-dog": [{version: "2520092cec2c", skinLum: 0.458}]
 };
 
 export type PetCoatUniforms = {arkCoatMap: {value: Texture | null}; arkCoatReady: {value: number}; arkCoatSkinLum: {value: number}};
@@ -39,16 +43,17 @@ const maps = new Map<string, PetCoatUniforms>();
  */
 export function petCoatUniforms(slug: string, level: "near" | "far", version: string | null, base: string): PetCoatUniforms | null {
     if (!COAT_SLUGS.has(slug)) return null;
-    const spec = COAT_MAPS[slug];
-    const withMap = level === "near" && spec && version === spec.version;
-    const key = `${slug}:${withMap ? "map" : "plain"}`;
+    const made = COAT_MAPS[slug]?.find((map) => map.version === version);
+    const spec = made ?? COAT_MAPS[slug]?.[0];
+    const withMap = level === "near" && made;
+    const key = `${slug}:${made?.version ?? ""}:${withMap ? "map" : "plain"}`;
     let uniforms = maps.get(key);
     if (!uniforms) {
         uniforms = {arkCoatMap: {value: null}, arkCoatReady: {value: 0}, arkCoatSkinLum: {value: spec?.skinLum ?? 0.4}};
         maps.set(key, uniforms);
         if (withMap) {
-            const made = uniforms;
-            new TextureLoader().setCrossOrigin("anonymous").loadAsync(`${base}/coats/${slug}.${spec.version}.png`).then(
+            const drawn = uniforms;
+            new TextureLoader().setCrossOrigin("anonymous").loadAsync(`${base}/coats/${slug}.${made.version}.png`).then(
                 (texture) => {
                     // Data, not colour: read as stored.
                     texture.colorSpace = NoColorSpace;
@@ -58,8 +63,8 @@ export function petCoatUniforms(slug: string, level: "near" | "far", version: st
                     texture.minFilter = LinearFilter;
                     texture.magFilter = LinearFilter;
                     texture.needsUpdate = true;
-                    made.arkCoatMap.value = texture;
-                    made.arkCoatReady.value = 1;
+                    drawn.arkCoatMap.value = texture;
+                    drawn.arkCoatReady.value = 1;
                 },
                 () => undefined // (No map: the plain form, as on the far level.)
             );
@@ -154,6 +159,8 @@ const FRAGMENT = `
 // A black or near-black coat's sheen (the owner, 2026-12-04: a black dog was a flat blob): its fur a little glossier
 // (ROUGHNESS, below), so the sky and the sun trace its form, as a black coat shines in a photograph.
 float arkCoatSheen = 0.0;
+// Its shut eyes' lids: its own coat's colour (a: on), not its kind's skin (animal-look-shader.ts).
+vec4 arkCoatLid = vec4(0.0);
 if (vArkCoatA.w > -5.0) {
     vec3 arkSkin = diffuseColor.rgb;
     bool arkKeep = vArkCoatA.w < 0.0;
@@ -190,6 +197,8 @@ if (vArkCoatA.w > -5.0) {
         // feathering's cards rank unevenly up there).
         if (arkWhite < 0.25) arkWhiteAt *= 1.0 - smoothstep(0.4, 0.55, vArkCoatHeight);
         c = mix(c, arkCoatShade(arkWhiteFur, mix(soft, l, 0.25)), arkWhiteAt);
+        // Its painted eyes stay the skin's own (the map's mark: A near 0; fur is never under a seventh).
+        c = mix(arkSkin, c, smoothstep(0.03, 0.14, m.a));
     } else
 #endif
     {
@@ -199,7 +208,10 @@ if (vArkCoatA.w > -5.0) {
         c = mix(mean, arkWhiteFur * (0.5 + 0.5 * min(l, 1.4)), arkWhite);
     }
     diffuseColor.rgb = max(c, vec3(0.0));
-    if (!arkKeep) arkCoatSheen = 1.0 - smoothstep(0.03, 0.09, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+    if (!arkKeep) {
+        arkCoatSheen = 1.0 - smoothstep(0.03, 0.09, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+        arkCoatLid = vec4(arkCoatShade(arkBase, 0.9), 1.0);
+    }
 }
 #endif`;
 

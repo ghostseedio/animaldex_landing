@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import {existsSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {BLACK_FLOOR, arkCoatOf, coatDraw, coatUnvary, coatVary, drawnColour, hexToLab, isGinger, labToRgb} from "@/ark-scene/pet-coat-colour";
+import {COAT_MAPS, petCoatUniforms} from "@/ark-scene/pet-coat";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
 
@@ -101,6 +103,29 @@ test("the snapshot carries a coat only when the server sent a good one", () => {
     const second = snapshot.animals.find((a) => a.id === raw.animals[1].id)!;
     assert.deepEqual(first.coat, {base: "#4c453e", second: null, white: 0.16});
     assert.equal("coat" in second, false);
+});
+
+test("a coat map is drawn on the model version it was made for only: the newest or the one before it", () => {
+    for (const [slug, made] of Object.entries(COAT_MAPS)) {
+        for (const {version} of made) assert.ok(existsSync(new URL(`../../public/ark/assets/v1/coats/${slug}.${version}.png`, import.meta.url)), `${slug}.${version}`);
+    }
+    const worn = (level: "near" | "far", version: string | null) => petCoatUniforms("domestic-cat", level, version, "/ark/assets/v1")!;
+    const [now, before] = COAT_MAPS["domestic-cat"];
+    assert.equal(worn("near", now.version).arkCoatSkinLum.value, now.skinLum);
+    assert.equal(worn("far", before.version).arkCoatSkinLum.value, before.skinLum);
+    assert.notEqual(worn("near", now.version), worn("near", before.version), "a map each");
+    assert.equal(worn("near", "0123456789ab"), worn("near", null), "another version: the plain form, no map");
+    assert.equal(petCoatUniforms("bengal-tiger", "near", now.version, "/ark/assets/v1"), null);
+});
+
+test("both renderers leave the painted eyes their own colour, and shut them with lids of the coat's", () => {
+    const read = (file: string) => readFileSync(new URL(`../ark-scene/${file}`, import.meta.url), "utf8");
+    const webgl = read("pet-coat.ts"), webgpu = read("gpu/webgpu/ports/look/animal-look.ts");
+    assert.match(webgl, /c = mix\(arkSkin, c, smoothstep\(0\.03, 0\.14, m\.a\)\);/);
+    assert.match(webgpu, /c\.assign\(mix\(skin, c, smoothstep\(0\.03, 0\.14, map\.a\)\)\);/);
+    assert.match(webgl, /arkCoatLid = vec4\(arkCoatShade\(arkBase, 0\.9\), 1\.0\);/);
+    assert.match(webgpu, /lid\.assign\(vec4\(coatShade\(base, float\(0\.9\)\), 1\)\);/);
+    assert.match(read("animal-look-shader.ts"), /#ifdef ARK_PET_COAT[^#]*arkLid = arkCoatLid\.rgb;\n#endif/);
 });
 
 function rgbHex([r, g, b]: [number, number, number]) {

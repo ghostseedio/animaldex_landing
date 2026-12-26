@@ -95,7 +95,7 @@ import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shad
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits, lookAngles, stepHead, type HeadState} from "@/ark-scene/head-look";
 import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
-import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
+import {AnimalLook, attachLook, groundContact, lookOnRig, RIG_REST, rigRestShift, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
 import {BLOCKS} from "@/ark-scene/behaviour-blocks";
@@ -828,6 +828,11 @@ function setJaw(material: Material | Material[], slug: string, fallback: string,
     }
     const eyes = (speciesLook(slug, null, facing) ?? speciesLook(fallback, null, facing))?.eyes;
     const jaw = jawUniform(mouth, eyes && eyes.left[0] < 1e3 ? eyes.left : null, rasp);
+    // (A skeleton that rests in another stance: the jaw where its own rest shape has the mouth, `animal-look.ts` RIG_REST.)
+    const rest = m.userData.arkRigRest as {still: BufferGeometry; rig: BufferGeometry} | undefined;
+    const [dx, dy, dz] = (rest && rigRestShift(rest.still, rest.rig, mouth.centre)) ?? [0, 0, 0];
+    jaw.a = [jaw.a[0] + dy, jaw.a[1] + dz, jaw.a[2] + dy, jaw.a[3] + dz];
+    jaw.b[0] += dx;
     (u.arkJaw.value as Vector4).set(...jaw.a);
     jawX.set(...jaw.b);
     return true;
@@ -9738,7 +9743,7 @@ const walkOf = (slug: string): number => {
                 // BIG-CATS: a rig bound in a neutral stand blends in from the near model's own stance, a row of its own.
                 restRow: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? null) : null,
                 level: "near",
-                look: speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry),
+                look: lookOnRig(speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry), model.near?.geometry, rig.geometry),
                 bodyMotion: l2BodyUniforms(kindOfModel(model.slug), model.behaviour),
                 tailHabit: tailHabitOf(kindOfModel(model.slug)), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
@@ -9748,6 +9753,7 @@ const walkOf = (slug: string): number => {
                 feather: featherUniform(model.slug)
             });
             look.track(kindOfModel(model.slug), material);
+            if (model.near && RIG_REST.has(kindOfModel(model.slug))) material.userData.arkRigRest = {still: model.near.geometry, rig: rig.geometry};
             meshes.rigMaterial = material;
         }
         if (mesh) {

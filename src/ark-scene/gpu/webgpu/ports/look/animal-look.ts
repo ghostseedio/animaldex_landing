@@ -54,6 +54,8 @@ export type AnimalLookOptions = {
     tier: 0 | 1 | 2;
     /** ARK_PET_COAT: the rim all the coat's own colour. */
     petCoat?: boolean;
+    /** ARK_PET_COAT: the shut lids' colour (rgb) and on (a), a vec4 property `lookPetCoat` writes. */
+    coatLid?: N | null;
     /** The skin's map (USE_MAP), for the shut lids' blurred skin. */
     map?: Texture | null;
 };
@@ -327,7 +329,9 @@ export const lookAnimalAlbedo = (i: AnimalLookInputs, k: LookUniforms, a: Amount
         const seam = float(1).sub(smoothstep(0.25, 0.55, abs(lidD.y)));
         // (The drawn material's own map, `rig/drawn.ts`: a shared build draws every species of its key.)
         const skinMap = options.map ? texture(options.map, uv()).onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => ((drawnAnimal(frame) as {map?: Texture | null} | null)?.map ?? undefined)) as never) : null;
-        const skin = skinMap ? (skinMap as unknown as {level: (n: number) => N}).level(5).rgb.mul(0.92) : c;
+        const kind = skinMap ? (skinMap as unknown as {level: (n: number) => N}).level(5).rgb.mul(0.92) : c;
+        // (A pet in its own coat: lids of that coat.)
+        const skin = options.coatLid ? mix(kind, options.coatLid.rgb, options.coatLid.a) : kind;
         If(lidAmount.greaterThan(0.001), () => {
             c.assign(mix(c, skin.mul(float(1).sub(seam.mul(0.55))), lidAmount));
         });
@@ -489,9 +493,10 @@ function coatStripes(c: N): N {
  * The pet coat (`pet-coat.ts` VERTEX + FRAGMENT, ARK_PET_COAT) as an albedo hook: an instance whose arkVary.z < 0 wears
  * its own coat (base, second and white unpacked from arkVary), drawn from the kind's coat map on the near model or as
  * an average on the far one. The variation skips such an instance (z not above 0), so this, after it, matches the GLSL
- * before it. `sheen` (a float property) takes a black coat's gloss for `lookPetCoatRoughness`.
+ * before it. `sheen` (a float property) takes a black coat's gloss for `lookPetCoatRoughness`; `lid` (a vec4 property)
+ * its shut lids' colour for `lookAnimalAlbedo`.
  */
-export function lookPetCoat(coat: {arkCoatMap: {value: Texture | null}; arkCoatReady: {value: number}; arkCoatSkinLum: {value: number}}, shape: {vary: N; at: N; minY: number; maxY: number}, withMap: boolean, sheen: N): (c: N) => N {
+export function lookPetCoat(coat: {arkCoatMap: {value: Texture | null}; arkCoatReady: {value: number}; arkCoatSkinLum: {value: number}}, shape: {vary: N; at: N; minY: number; maxY: number}, withMap: boolean, sheen: N, lid: N): (c: N) => N {
     const map = withMap ? lateMap(coat.arkCoatMap) : null;
     const ready = live(coat as unknown as Uniforms, "arkCoatReady", "float");
     const skinLum = live(coat as unknown as Uniforms, "arkCoatSkinLum", "float");
@@ -500,6 +505,7 @@ export function lookPetCoat(coat: {arkCoatMap: {value: Texture | null}; arkCoatR
         const {vary, at} = shape;
         const out = vec3(skin).toVar();
         sheen.assign(0);
+        lid.assign(vec4(0));
         If(vary.z.lessThan(0), () => {
             const height = clamp(at.y.sub(bottom).div(span), 0, 1);
             const frac = vary.x.sub(floor(vary.x.add(0.5)));
@@ -537,11 +543,14 @@ export function lookPetCoat(coat: {arkCoatMap: {value: Texture | null}; arkCoatR
                         whiteAt.mulAssign(float(1).sub(smoothstep(0.4, 0.55, height)));
                     });
                     c.assign(mix(c, coatShade(whiteFur, mix(soft, l, 0.25)), whiteAt));
+                    // Its painted eyes stay the skin's own (the map's mark: A near 0).
+                    c.assign(mix(skin, c, smoothstep(0.03, 0.14, map.a)));
                 }).Else(far);
             } else far();
             out.assign(max(c, vec3(0)));
             If(keep.not(), () => {
                 sheen.assign(float(1).sub(smoothstep(0.03, 0.09, dot(c, COAT_LUMA))));
+                lid.assign(vec4(coatShade(base, float(0.9)), 1));
             });
         });
         return out;
