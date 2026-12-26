@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex 'ਤੇ {name}",
                 "powerLine": "{power}: {line}",
                 "back": "ਵਾਪਸ",
-                "privateNote": "ਇਹ ਵੀਡੀਓ ਸਿਰਫ਼ ਤੁਸੀਂ ਹੀ ਵੇਖ ਸਕਦੇ ਹੋ।"
+                "privateNote": "ਇਹ ਵੀਡੀਓ ਸਿਰਫ਼ ਤੁਸੀਂ ਹੀ ਵੇਖ ਸਕਦੇ ਹੋ।",
+                "notAnalyzed": "ਵਿਸ਼ਲੇਸ਼ਣ ਨਹੀਂ ਹੋਇਆ"
             },
             "nearby": {
                 "thisWeek": "ਇਸ ਹਫ਼ਤੇ ਤੁਹਾਡੇ ਨੇੜੇ {species} ਦੇਖਿਆ ਗਿਆ — ਇੱਕ ਫੜੋਗੇ?",

@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex'te {name}",
                 "powerLine": "{power}: {line}",
                 "back": "Geri",
-                "privateNote": "Bu videoyu yalnızca sen görebilirsin."
+                "privateNote": "Bu videoyu yalnızca sen görebilirsin.",
+                "notAnalyzed": "Analiz edilmedi"
             },
             "nearby": {
                 "thisWeek": "Bu hafta yakınında bir {species} görüldü — birini yakalamak ister misin?",

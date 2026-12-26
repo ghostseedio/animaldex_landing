@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} v AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Zpět",
-                "privateNote": "Toto video vidíš jen ty."
+                "privateNote": "Toto video vidíš jen ty.",
+                "notAnalyzed": "Neanalyzováno"
             },
             "nearby": {
                 "thisWeek": "Tento týden byl poblíž tebe spatřen druh {species} – chceš jedno chytit?",

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} trên AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Quay lại",
-                "privateNote": "Chỉ mình bạn xem được video này."
+                "privateNote": "Chỉ mình bạn xem được video này.",
+                "notAnalyzed": "Chưa phân tích"
             },
             "nearby": {
                 "thisWeek": "Tuần này có người thấy một con {species} gần bạn — bắt một con nhé?",

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} على AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "رجوع",
-                "privateNote": "أنت وحدك من يرى هذا الفيديو."
+                "privateNote": "أنت وحدك من يرى هذا الفيديو.",
+                "notAnalyzed": "لم يتم تحليلها"
             },
             "nearby": {
                 "thisWeek": "رُصد حيوان من نوع {species} بالقرب منك هذا الأسبوع — هل تلتقط واحدًا؟",

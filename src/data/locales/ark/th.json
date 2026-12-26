@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} ใน AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "กลับ",
-                "privateNote": "มีเพียงคุณที่ดูวิดีโอนี้ได้"
+                "privateNote": "มีเพียงคุณที่ดูวิดีโอนี้ได้",
+                "notAnalyzed": "ยังไม่ได้วิเคราะห์"
             },
             "nearby": {
                 "thisWeek": "พบ {species} ใกล้คุณในสัปดาห์นี้ อยากจับสักตัวไหม?",

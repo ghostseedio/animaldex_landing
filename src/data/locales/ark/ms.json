@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} di AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Kembali",
-                "privateNote": "Hanya anda yang boleh melihat video ini."
+                "privateNote": "Hanya anda yang boleh melihat video ini.",
+                "notAnalyzed": "Tidak dianalisis"
             },
             "nearby": {
                 "thisWeek": "Seekor {species} dilihat berhampiran anda minggu ini — tangkap satu?",

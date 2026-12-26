@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} kwenye AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Rudi",
-                "privateNote": "Ni wewe tu unayeweza kuona video hii."
+                "privateNote": "Ni wewe tu unayeweza kuona video hii.",
+                "notAnalyzed": "Haijachanganuliwa"
             },
             "nearby": {
                 "thisWeek": "Mnyama aina ya {species} ameonekana karibu nawe wiki hii — unataka kumkamata?",

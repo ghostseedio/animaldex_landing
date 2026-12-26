@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex 上的{name}",
                 "powerLine": "{power}: {line}",
                 "back": "返回",
-                "privateNote": "只有你能看到這支影片。"
+                "privateNote": "只有你能看到這支影片。",
+                "notAnalyzed": "未經分析"
             },
             "nearby": {
                 "thisWeek": "本週有人在你附近發現了{species}，去抓一隻吧？",

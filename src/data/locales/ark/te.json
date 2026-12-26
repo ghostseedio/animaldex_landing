@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex లో {name}",
                 "powerLine": "{power}: {line}",
                 "back": "వెనుకకు",
-                "privateNote": "ఈ వీడియోను మీరు మాత్రమే చూడగలరు."
+                "privateNote": "ఈ వీడియోను మీరు మాత్రమే చూడగలరు.",
+                "notAnalyzed": "విశ్లేషించలేదు"
             },
             "nearby": {
                 "thisWeek": "ఈ వారం మీ దగ్గర {species} కనిపించింది — ఒకటి పట్టుకుంటారా?",

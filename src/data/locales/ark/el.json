@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} στο AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Πίσω",
-                "privateNote": "Μόνο εσύ μπορείς να δεις αυτό το βίντεο."
+                "privateNote": "Μόνο εσύ μπορείς να δεις αυτό το βίντεο.",
+                "notAnalyzed": "Δεν αναλύθηκε"
             },
             "nearby": {
                 "thisWeek": "Εντοπίστηκε κοντά σου αυτή την εβδομάδα το είδος {species} — θες να πιάσεις ένα;",

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} ב-AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "חזרה",
-                "privateNote": "רק אתה יכול לראות את הסרטון הזה."
+                "privateNote": "רק אתה יכול לראות את הסרטון הזה.",
+                "notAnalyzed": "לא נותח"
             },
             "nearby": {
                 "thisWeek": "השבוע נצפה פרט מסוג {species} לא רחוק ממך — לתפוס אחד?",
