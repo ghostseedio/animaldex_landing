@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} på AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Tilbage",
-                "privateNote": "Kun du kan se denne video."
+                "privateNote": "Kun du kan se denne video.",
+                "notAnalyzed": "Ikke analyseret"
             },
             "nearby": {
                 "thisWeek": "Arten {species} blev set i nærheden af dig i denne uge – vil du fange et eksemplar?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Lær den og få",
             "youGained": "Du fik",
             "qualitiesFrom": "Fra {1}",
-            "adviceFits": "Dit råd passer til dens lektion"
+            "adviceFits": "Dit råd passer til dens lektion",
+            "yourAnswers": "Dine svar"
         }
     },
     "home": {

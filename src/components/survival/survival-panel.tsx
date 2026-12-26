@@ -9,6 +9,8 @@
 
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
+import {HeartIcon} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
+import {heartFill, heartsAria, heldHearts} from "@/lib/heart-numbers";
 import {arkReleaseKey, arkReleaseQuoteFromApi} from "@/lib/ark-release";
 import {fillPluralWords} from "@/lib/plural-words";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
@@ -66,14 +68,11 @@ function Art({slug, size, grey = false}: {slug: string | null; size: string; gre
     return <img src={arkNamedIconUrl(slug)} alt="" className={`${size} shrink-0 rounded-full bg-white/[0.06] object-contain p-1.5 ring-1 ring-white/15 ${grey ? "opacity-70 grayscale" : ""}`} />;
 }
 
-export function SurvivalHearts({hearts, max, label}: {hearts: number; max: number; label: string}) {
+export function SurvivalHearts({hearts, half = false, max, label}: {hearts: number; /** One of them is a half now. */ half?: boolean; max: number; label: string}) {
+    const held = heldHearts(hearts, half);
     return (
-        <span role="img" aria-label={`${label}: ${hearts}/${max}`} data-testid="survival-hearts" className="inline-flex items-center gap-0.5 text-[#ff8f8f]">
-            {Array.from({length: max}, (_, index) => (
-                <svg key={index} viewBox="0 0 24 24" className="h-4 w-4" fill={index < hearts ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-                </svg>
-            ))}
+        <span role="img" aria-label={`${label}: ${heartsAria("{n}/{max}", held, max)}`} data-testid="survival-hearts" className="inline-flex items-center gap-0.5 text-[#ff8f8f]">
+            {Array.from({length: max}, (_, index) => <HeartIcon key={index} fill={heartFill(index, held)} className="h-4 w-4" />)}
         </span>
     );
 }
@@ -232,7 +231,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {compact ? null : <h2 className="truncate font-display text-2xl font-extrabold leading-tight">{name}</h2>}
                     <div className={`flex gap-x-3 gap-y-1 ${compact ? "flex-wrap items-center" : "mt-0.5 flex-col items-start"}`}>
                         <span className="text-sm font-bold text-white/70" data-testid="survival-place">{words.place[card.place]}</span>
-                        {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} max={survival.heartsMax} label={words.hearts} /> : null}
+                        {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} half={survival.heartsHalf} max={survival.heartsMax} label={words.hearts} /> : null}
+                        {survival?.heartsHalf && (survival.hearts ?? 0) > 0 ? <span className="text-sm text-white/60" data-testid="survival-wound">{words.wound}</span> : null}
                         {asleep ? <span className="text-sm text-white/60">{asleep}</span> : null}
                     </div>
                 </div>

@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex 上的{name}",
                 "powerLine": "{power}: {line}",
                 "back": "返回",
-                "privateNote": "只有你能看到这个视频。"
+                "privateNote": "只有你能看到这个视频。",
+                "notAnalyzed": "未经分析"
             },
             "nearby": {
                 "thisWeek": "本周有人在你附近发现了{species}，去抓一只吧？",
@@ -2891,7 +2892,8 @@
             "learnToGain": "学会即可获得",
             "youGained": "你已获得",
             "qualitiesFrom": "来自{1}",
-            "adviceFits": "你的建议符合它的启示"
+            "adviceFits": "你的建议符合它的启示",
+            "yourAnswers": "你的回答"
         }
     },
     "home": {

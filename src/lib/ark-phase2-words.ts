@@ -77,6 +77,8 @@ export type ArkVideoPageWords = {
     powerLine: string;
     back: string;
     privateNote: string;
+    /** On a film somebody added to their card. */
+    notAnalyzed: string;
 };
 export const ARK_VIDEOPAGE_WORDS_EN: ArkVideoPageWords = {
     seeInArk: "See it in the Ark",
@@ -85,7 +87,8 @@ export const ARK_VIDEOPAGE_WORDS_EN: ArkVideoPageWords = {
     cardTitle: "{name} on AnimalDex",
     powerLine: "{power}: {line}",
     back: "Back",
-    privateNote: "Only you can see this video."
+    privateNote: "Only you can see this video.",
+    notAnalyzed: "Not analyzed"
 };
 
 export type ArkNearbyWords = {

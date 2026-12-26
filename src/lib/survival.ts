@@ -23,7 +23,7 @@ export type SurvivalCard = {
     /** `perDay` 0: it earns nothing now, so no numbers are shown, only why. */
     earned: {today: number; total: number; perDay: number; reason: (typeof SURVIVAL_REASONS)[number] | null} | null;
     upkeep: {credits: number; periodDays: number; dueAt: string | null} | null;
-    survival: {level: (typeof SURVIVAL_LEVELS)[number] | null; daysLived: number | null; daysLeft: number | null; hearts: number | null; heartsMax: number} | null;
+    survival: {level: (typeof SURVIVAL_LEVELS)[number] | null; daysLived: number | null; daysLeft: number | null; hearts: number | null; heartsMax: number; /** One of `hearts` is a half now (`hearts_half`; absent: whole hearts). */ heartsHalf?: boolean} | null;
     danger: {name: string; near: boolean} | null;
     improve: Array<(typeof SURVIVAL_HELPS)[number]>;
     stats: Array<{key: (typeof SURVIVAL_STATS)[number]; value: number}>;
@@ -99,7 +99,7 @@ export function decodeSurvivalCard(input: unknown): SurvivalCard | null {
         boarding: step ? {step, typicalSeconds: num(boarding!.typical_seconds) ?? 120} : null,
         earned: earned ? {today: num(earned.today) ?? 0, total: num(earned.total) ?? 0, perDay: num(earned.per_day) ?? 0, reason: one(SURVIVAL_REASONS, earned.reason_none)} : null,
         upkeep: upkeep && num(upkeep.credits) ? {credits: num(upkeep.credits)!, periodDays: num(upkeep.period_days) ?? 30, dueAt: text(upkeep.due_at, 40)} : null,
-        survival: survival ? {level: one(SURVIVAL_LEVELS, survival.level), daysLived: num(survival.days_lived), daysLeft: num(survival.days_left_about), hearts: num(survival.hearts), heartsMax: Math.min(num(survival.hearts_max) ?? 3, 10)} : null,
+        survival: survival ? {level: one(SURVIVAL_LEVELS, survival.level), daysLived: num(survival.days_lived), daysLeft: num(survival.days_left_about), hearts: num(survival.hearts), heartsMax: Math.min(num(survival.hearts_max) ?? 3, 10), ...(survival.hearts_half === true ? {heartsHalf: true} : {})} : null,
         danger: dangerName ? {name: dangerName, near: danger!.distance === "near"} : null,
         improve: (Array.isArray(raw.improve) ? raw.improve : []).flatMap((row) => one(SURVIVAL_HELPS, obj(row)?.key) ?? []).slice(0, 3),
         stats: stats ? SURVIVAL_STATS.flatMap((key) => {

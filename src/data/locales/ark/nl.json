@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} op AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Terug",
-                "privateNote": "Alleen jij kunt deze video zien."
+                "privateNote": "Alleen jij kunt deze video zien.",
+                "notAnalyzed": "Niet geanalyseerd"
             },
             "nearby": {
                 "thisWeek": "Deze week is er bij jou in de buurt een {species} gespot — vang er een?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Leer hem en krijg",
             "youGained": "Je kreeg",
             "qualitiesFrom": "Van {1}",
-            "adviceFits": "Je advies past bij zijn les"
+            "adviceFits": "Je advies past bij zijn les",
+            "yourAnswers": "Jouw antwoorden"
         }
     },
     "home": {

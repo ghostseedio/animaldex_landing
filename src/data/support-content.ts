@@ -1,4 +1,6 @@
 import {survival36Words} from "@/lib/survival-36-words";
+import type {SurvivalPublicFlow} from "@/lib/survival-public-config";
+import {survivalWords} from "@/lib/survival-words";
 import {TRY_TALKING_HREF} from "@/lib/try-talking";
 
 export type SupportFAQ = {
@@ -512,8 +514,9 @@ export const SUPPORT_ID_ARTICLES = ID_ARTICLES;
  * With `survival_flow` on for everyone: the old heart and debate rules leave Help (PLAN-3.6 item 3), Credits say what
  * they pay for now, and "How does surviving work?" leads Getting started.
  */
-function survivalContent(content: SupportContent, locale: string): SupportContent {
+function survivalContent(content: SupportContent, locale: string, halfHearts: boolean): SupportContent {
     const words = survival36Words(locale);
+    const how = halfHearts ? `${words.how} ${survivalWords(locale).wound}` : words.how;
     // Drop the debate clauses first, then any whole sentence that still speaks of debates.
     const clean = (text: string) => text
         .replace(/public debate wins, |menang debat publik, /g, "")
@@ -529,13 +532,13 @@ function survivalContent(content: SupportContent, locale: string): SupportConten
         sections: content.sections.map((section) => {
             const items = section.items.map((item) => ({...item, answer: item.question === "What are AnimalDex Credits?" ? words.credits : clean(item.answer)}));
             return section.id === "getting-started"
-                ? {...section, items: [{question: words.howTitle, slug: "how-does-surviving-work", answer: words.how, searchAliases: ["survive", "surviving", "survival", "ark", "heart", "die", "earn"]}, ...items]}
+                ? {...section, items: [{question: words.howTitle, slug: "how-does-surviving-work", answer: how, searchAliases: ["survive", "surviving", "survival", "ark", "heart", "die", "earn"]}, ...items]}
                 : {...section, items};
         })
     };
 }
 
-export function getSupportContent(locale: string, survives = false) {
+export function getSupportContent(locale: string, survives: SurvivalPublicFlow = false) {
     const content = locale === "id" ? id : en;
-    return survives ? survivalContent(content, locale) : content;
+    return survives ? survivalContent(content, locale, survives === "half-hearts") : content;
 }

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} en AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Atrás",
-                "privateNote": "Solo tú puedes ver este video."
+                "privateNote": "Solo tú puedes ver este video.",
+                "notAnalyzed": "Sin analizar"
             },
             "nearby": {
                 "thisWeek": "Esta semana se vio un ejemplar de {species} cerca de ti: ¿capturas uno?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Apréndela y ganas",
             "youGained": "Has ganado",
             "qualitiesFrom": "De {1}",
-            "adviceFits": "Tu consejo encaja con su lección"
+            "adviceFits": "Tu consejo encaja con su lección",
+            "yourAnswers": "Tus respuestas"
         }
     },
     "home": {

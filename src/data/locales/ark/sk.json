@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} v AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Späť",
-                "privateNote": "Toto video vidíte len vy."
+                "privateNote": "Toto video vidíte len vy.",
+                "notAnalyzed": "Neanalyzované"
             },
             "nearby": {
                 "thisWeek": "Tento týždeň bol vo vašej blízkosti spozorovaný druh {species} – chcete jedno chytiť?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Nauč sa ju a získaš",
             "youGained": "Získavaš",
             "qualitiesFrom": "Od: {1}",
-            "adviceFits": "Tvoja rada sedí s jeho lekciou"
+            "adviceFits": "Tvoja rada sedí s jeho lekciou",
+            "yourAnswers": "Tvoje odpovede"
         }
     },
     "home": {

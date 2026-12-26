@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {readArkHeartsRules} from "@/data/ark-hearts-rules";
 import {heartNumber} from "@/lib/heart-numbers";
+import {readHalfHearts} from "@/lib/half-hearts-read";
 import {ARK_HEART_COST, ARK_HEARTS_MAX, arkDayToTime, clampArkHearts, type ArkAnimalHearts} from "@/lib/ark-hearts";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
@@ -41,6 +42,11 @@ export async function GET() {
         let rules = hearts ? await readArkHeartsRules(30) : null;
         // Under survival a saved heart brings an animal back; it does not save it from an attack.
         if (rules?.escape && config?.economy === true) rules = {...rules, escape: false};
+        if (hearts) {
+            const living = Object.values(hearts.animals).filter((entry) => entry.status === "present");
+            const halves = await readHalfHearts(supabase, living.map((entry) => entry.captureId));
+            for (const entry of living) if (halves.has(entry.captureId.toLowerCase())) entry.half = true;
+        }
         return NextResponse.json({hearts: hearts ? {...hearts, heartsMax} : null, rules}, {headers: HEADERS});
     } catch (error) {
         console.warn("[ark] hearts read failed", error instanceof Error ? error.message.slice(0, 200) : error);
@@ -51,7 +57,7 @@ export async function GET() {
 type Service = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;
 type AnimalRow = {id: string; voyage_id: string; species_profile_id: string; status: string; recover_until_ark_day: number | null; recover_cause: string | null; revives: number | null};
 
-async function readOwnerHearts(service: Service, userId: string, max: number) {
+async function readOwnerHearts(service: Service, userId: string, max: number): Promise<{healCost: number; animals: Record<string, ArkAnimalHearts>} | null> {
     const enabled = await service.rpc("ark_hearts_enabled");
     if (enabled.error || enabled.data !== true) return null;
     const animalsRead = await service

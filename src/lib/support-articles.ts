@@ -1,3 +1,4 @@
+import type {SurvivalPublicFlow} from "@/lib/survival-public-config";
 import {getSupportContent, type SupportFAQ, type SupportSection} from "@/data/support-content";
 
 export type SupportArticleStatus = "draft" | "published" | "archived";
@@ -102,7 +103,7 @@ function compileArticle(section: SupportSection, faq: SupportFAQ, sortOrder: num
     };
 }
 
-export function listSupportArticles(locale = "en", survives = false): SupportArticle[] {
+export function listSupportArticles(locale = "en", survives: SurvivalPublicFlow = false): SupportArticle[] {
     const cacheable = locale === "en" && !survives;
     if (cacheable && cachedArticles) return cachedArticles;
 
@@ -120,7 +121,7 @@ export function getSupportArticlePath(article: Pick<SupportArticle, "categorySlu
     return `/support/${article.categorySlug}/${article.slug}`;
 }
 
-export function getSupportArticleBySlugs(categorySlug: string, articleSlug: string, locale = "en", survives = false) {
+export function getSupportArticleBySlugs(categorySlug: string, articleSlug: string, locale = "en", survives: SurvivalPublicFlow = false) {
     return listSupportArticles(locale, survives).find(
         (article) => article.categorySlug === categorySlug && article.slug === articleSlug && article.status === "published"
     ) ?? null;
@@ -130,7 +131,7 @@ export function getSupportArticleById(articleId: string, locale = "en") {
     return listSupportArticles(locale).find((article) => article.id === articleId && article.status === "published") ?? null;
 }
 
-export function getRelatedSupportArticles(article: SupportArticle, limit = 3, locale = "en", survives = false) {
+export function getRelatedSupportArticles(article: SupportArticle, limit = 3, locale = "en", survives: SurvivalPublicFlow = false) {
     return listSupportArticles(locale, survives)
         .filter((candidate) => candidate.id !== article.id && candidate.categorySlug === article.categorySlug)
         .slice(0, limit);
@@ -178,7 +179,7 @@ function scoreArticle(article: SupportArticle, tokens: string[]) {
     return score;
 }
 
-export function searchSupportArticles(query: string, limit = 8, locale = "en", survives = false): SupportArticleSearchHit[] {
+export function searchSupportArticles(query: string, limit = 8, locale = "en", survives: SurvivalPublicFlow = false): SupportArticleSearchHit[] {
     const trimmed = query.trim();
     if (!trimmed) return [];
 

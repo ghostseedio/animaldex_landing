@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDexの{name}",
                 "powerLine": "{power}: {line}",
                 "back": "戻る",
-                "privateNote": "この動画はあなただけが見られます。"
+                "privateNote": "この動画はあなただけが見られます。",
+                "notAnalyzed": "未解析"
             },
             "nearby": {
                 "thisWeek": "今週、近くで{species}が見つかりました。つかまえてみませんか？",
@@ -2891,7 +2892,8 @@
             "learnToGain": "学ぶと身につく資質",
             "youGained": "身についた資質",
             "qualitiesFrom": "{1}から",
-            "adviceFits": "アドバイスが教訓に合っています"
+            "adviceFits": "アドバイスが教訓に合っています",
+            "yourAnswers": "あなたの回答"
         }
     },
     "home": {

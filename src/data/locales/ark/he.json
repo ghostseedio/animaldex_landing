@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} ב-AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "חזרה",
-                "privateNote": "רק אתה יכול לראות את הסרטון הזה."
+                "privateNote": "רק אתה יכול לראות את הסרטון הזה.",
+                "notAnalyzed": "לא נותח"
             },
             "nearby": {
                 "thisWeek": "השבוע נצפה פרט מסוג {species} לא רחוק ממך — לתפוס אחד?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "כדאי ללמוד ולקבל",
             "youGained": "קיבלת",
             "qualitiesFrom": "מאת: {1}",
-            "adviceFits": "העצה שלך מתאימה ללקח שלו"
+            "adviceFits": "העצה שלך מתאימה ללקח שלו",
+            "yourAnswers": "התשובות שלך"
         }
     },
     "home": {
