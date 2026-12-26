@@ -9,7 +9,7 @@ import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
 import {createAskMessage, loadAskThreads, saveAskThreads} from "@/lib/ask-animaldex/thread";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
+import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, isTalkReport, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
 
 // TALK-WEB (2026-12-25): the chat with one's own animal shows its two kinds, the lesson and the Ark.
 
@@ -119,7 +119,7 @@ test("no ideas under an answer to something that hurts, in this visit and shortl
     // The chat was open when it came, however long ago; opened again within half an hour; later.
     for (const [openedAt, quiet] of [[minutes(-300), true], [minutes(29), true], [minutes(30), false]] as const) assert.equal(talkQuiet(last, openedAt), quiet, String(openedAt - answered));
     for (const other of [null, {createdAt: last.createdAt}, {...last, quiet: false}]) assert.equal(talkQuiet(other, minutes(0)), false);
-    assert.ok(conversation.includes("items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talk.read?.ideas ?? [], talkNext, talkOffered)}"));
+    assert.ok(conversation.includes("items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talkOfferable(talk.read?.ideas ?? [], openStep !== null), talkNext, talkOffered)}"));
     assert.deepEqual(texts(talkRow([], {type: "trial", label: "Try it"})), ["next:Try it"]);
     // Kept with the thread, so it still holds when the page is loaded again.
     const stored = new Map<string, string>();
@@ -344,4 +344,16 @@ test("the server's other answers: asleep, dead, at home, mastered, no lesson, an
     const place = decodeTalkRead({...ANSWER, ideas: [{id: "go.shade", kind: "ark", text: "Go to the shade", act: "go_to:shade"}]})?.ideas[0];
     assert.equal(place?.act, "go_to:shade");
     assert.equal(orderActFromRequest(place?.act), "go_to:shade");
+});
+
+test("\"I did it\" opens the report on the open Trial and never goes out as words; without a Trial it is not there", () => {
+    const story = {id: "lesson.story", kind: "lesson" as const, text: "Tell me your story"};
+    const done = {id: "lesson.did_it", kind: "lesson" as const, text: "I did it"};
+    const hide = {id: "act.hide", kind: "ark" as const, text: "Hide from the hawk", act: "act.hide"};
+    assert.deepEqual(talkOfferable([story, done, hide], true), [story, done, hide]);
+    assert.deepEqual(talkOfferable([story, done, hide], false), [story, hide]);
+    assert.deepEqual([story, done, hide].map(isTalkReport), [false, true, false]);
+    // In the chat: the report comes before anything is said, and the row knows whether a Trial is open.
+    assert.match(conversation, /onIdea=\{\(idea\) => \{[^}]*\}\);\s*if \(isTalkReport\(idea\)\) \{\s*startReport\(\);\s*return;\s*\}[\s\S]{0,260}submit\(idea\.text, "chip"\)/);
+    assert.match(conversation, /talkOfferable\(talk\.read\?\.ideas \?\? \[\], openStep !== null\)/);
 });

@@ -278,7 +278,7 @@ import TalkStatus from "@/components/ask-animaldex/talk-status";
 import TalkHead from "@/components/ask-animaldex/talk-head";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
 import {forgetTalkLetIn} from "@/lib/talk-let-in";
-import {historyReadDue, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
+import {historyReadDue, isTalkReport, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat, type WarmupNext} from "@/components/ask-animaldex/use-aware-chat";
@@ -3571,12 +3571,16 @@ function AskConversation({
     ];
     const talkIdeas = talkMode === "none" ? null : (
         <TalkIdeas
-            items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talk.read?.ideas ?? [], talkNext, talkOffered)}
+            items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talkOfferable(talk.read?.ideas ?? [], openStep !== null), talkNext, talkOffered)}
             held={talkMode === "held"}
             words={words.ark.talk}
             className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}
             onIdea={(idea) => {
                 trackEvent("talk_idea_tapped", {idea: idea.id, kind: idea.kind, surface: "web"});
+                if (isTalkReport(idea)) {
+                    startReport();
+                    return;
+                }
                 // Its act goes with its words as `order_act`; without one they are a plain message.
                 noteAwareOrder(idea.act ?? null);
                 submit(idea.text, "chip");
