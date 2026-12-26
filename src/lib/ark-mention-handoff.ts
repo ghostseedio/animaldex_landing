@@ -5,12 +5,15 @@
  */
 
 import type {ArkMentionOpening} from "@/lib/ark-mention";
+import {talkChatPath} from "@/lib/ask-animaldex/talk";
 
 export type PendingMention = {
     /** The animal whose chat should take it. */
     speciesProfileId: string;
     /** Its own card, when known: the asker of `mention-suggestions`. */
     captureId: string | null;
+    /** Only the chat of that very card takes it, wherever it opens (the Talk page, the card's drawer); else the Talk tab's, by its kind. */
+    exactCard?: boolean;
     opening: ArkMentionOpening;
     at: number;
 };
@@ -24,14 +27,23 @@ export function setPendingMention(next: Omit<PendingMention, "at">, now = Date.n
     pending = {...next, at: now};
 }
 
-/** Takes it, once, for the animal's chat (matched by species id, lower case); anything else, or a stale one, is left alone or dropped. */
-export function takePendingMention(speciesProfileId: string | null | undefined, now = Date.now()): PendingMention | null {
+/** Where one exact card's chat opens: its Talk page, else the card itself with the chat. */
+export function exactCardChatPath(captureId: string, slug: string | null | undefined): string {
+    return slug ? talkChatPath({slug, captureId}) : `/app/capture/${encodeURIComponent(captureId)}?talk=1`;
+}
+
+/**
+ * Takes it, once, for the chat on screen: one for an exact card by that card, any other in the Talk tab (`inTab`) by the animal's species
+ * id (lower case). Anything else is left alone; a stale one is dropped.
+ */
+export function takePendingMention({speciesProfileId, captureId, inTab}: {speciesProfileId: string | null | undefined; captureId: string | null | undefined; inTab: boolean}, now = Date.now()): PendingMention | null {
     if (!pending) return null;
     if (now - pending.at > MENTION_HANDOFF_MS) {
         pending = null;
         return null;
     }
-    if (!speciesProfileId || pending.speciesProfileId.toLowerCase() !== speciesProfileId.toLowerCase()) return null;
+    const same = (a: string | null | undefined, b: string | null | undefined) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+    if (pending.exactCard ? !same(pending.captureId, captureId) : !inTab || !same(pending.speciesProfileId, speciesProfileId)) return null;
     const taken = pending;
     pending = null;
     return taken;

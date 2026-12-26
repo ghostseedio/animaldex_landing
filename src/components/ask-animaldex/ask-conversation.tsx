@@ -85,7 +85,7 @@ import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-ba
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
 import PastConversationsSheet, {usePastConversations} from "@/components/ask-animaldex/past-conversations";
-import {addMentionIdea, mentionToken, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
+import {addMentionIdea, mentionOpeningText, mentionToken, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
 import {aroundAskWords, type ArkAroundMentionRequest} from "@/lib/ark-around-me";
 import {takePendingMention} from "@/lib/ark-mention-handoff";
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
@@ -4206,14 +4206,15 @@ function AskConversation({
 
     const mentionActorCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
     useEffect(() => {
-        if (!rootSwitcher || !ownerChat || !companionSpeciesProfileId) return;
-        const taken = takePendingMention(companionSpeciesProfileId);
+        if (!ownerChat || !companionSpeciesProfileId) return;
+        const taken = takePendingMention({speciesProfileId: companionSpeciesProfileId, captureId: mentionActorCaptureId, inTab: Boolean(rootSwitcher)});
         if (!taken) return;
-        const {mention, hints} = taken.opening;
+        const {mention, hints, lead} = taken.opening;
+        aroundOrderRef.current = lead ? {words: lead.words, act: lead.orderAct} : null;
         setMentions([mention]);
         setMentionHints(hints);
         setMentionNote(null);
-        setComposer(`${mention.token} `);
+        setComposer(mentionOpeningText(taken.opening));
         requestAnimationFrame(() => composerRef.current?.focus());
         // What the two kinds can do about each other (their own species data, in the person's language), or why they cannot meet now.
         const actor = mentionActorCaptureId ?? taken.captureId;
@@ -4236,7 +4237,7 @@ function AskConversation({
         };
         // The hand-off is taken once, when this animal's chat is on screen (or the tab switches to it).
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rootSwitcher, ownerChat, companionSpeciesProfileId, mentionTick]);
+    }, [rootSwitcher, ownerChat, companionSpeciesProfileId, mentionActorCaptureId, mentionTick]);
     const pastThreadKey = ownerChat && context?.signedIn ? historyKey : null;
     const past = usePastConversations(pastThreadKey, pastReload, words.ark.match);
     /**

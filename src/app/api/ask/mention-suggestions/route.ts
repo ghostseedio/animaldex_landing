@@ -6,12 +6,14 @@ import {NextResponse} from "next/server";
  * @Duck"), from their own species data in the person's language, or why they cannot meet now. Passed to the apps' edge function as
  * the reader, so the web and the apps give the same ideas. Nothing is written and no model is asked. Before the function is deployed
  * (404), off, or on any failure the body is `{ok:false}` and the chat keeps its three plain orders.
+ *
+ * With `roster: true` and only the target, it answers which of the reader's own animals could go to it, for the list "Battle" opens.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
-import {decodeMentionSuggestions} from "@/lib/ark-mention";
+import {attackRosterWire, decodeAttackRoster, decodeMentionSuggestions} from "@/lib/ark-mention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +36,8 @@ export async function POST(request: Request) {
     const actor = typeof body?.actor_capture_id === "string" ? body.actor_capture_id.trim().toLowerCase() : "";
     const target = typeof body?.target_capture_id === "string" ? body.target_capture_id.trim().toLowerCase() : "";
     const token = typeof body?.token === "string" ? body.token.trim() : "";
-    if (!UUID.test(actor) || !UUID.test(target) || !TOKEN.test(token)) return json({ok: false, error: "invalid_request"}, 400);
+    const roster = body?.roster === true;
+    if (!UUID.test(target) || (!roster && (!UUID.test(actor) || !TOKEN.test(token)))) return json({ok: false, error: "invalid_request"}, 400);
 
     const supabase = createSupabaseServerClient();
     const url = getSupabaseUrl();
@@ -48,12 +51,17 @@ export async function POST(request: Request) {
         const upstream = await fetch(`${url}/functions/v1/mention-suggestions`, {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
-            body: JSON.stringify({actor_capture_id: actor, target_capture_id: target, token}),
+            body: JSON.stringify(roster ? {target_capture_id: target, roster: true} : {actor_capture_id: actor, target_capture_id: target, token}),
             cache: "no-store",
             signal: request.signal
         });
         if (!upstream.ok) return json({ok: false}, 200);
-        const read = decodeMentionSuggestions(await upstream.json().catch(() => null));
+        const answer: unknown = await upstream.json().catch(() => null);
+        if (roster) {
+            const list = decodeAttackRoster(answer);
+            return json(list ? attackRosterWire(list) : {ok: false}, 200);
+        }
+        const read = decodeMentionSuggestions(answer);
         return json(read ? {ok: true, hints: read.hints, note: read.note} : {ok: false}, 200);
     } catch {
         return json({ok: false}, 200);

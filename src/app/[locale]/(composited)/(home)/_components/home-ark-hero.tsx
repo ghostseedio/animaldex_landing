@@ -301,9 +301,9 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, pi
                     <div className="px-2.5 py-2 text-[#13221a] md:px-3 md:py-2.5">
                         <p className="font-display text-sm font-bold leading-none md:text-lg">{card.name}</p>
                         <p className="mt-1 text-[11px] italic leading-tight text-[#13221a]/75 md:text-[13px]">{card.latin}</p>
-                        <p className="relative mt-1.5 border-t border-[#13221a]/15 pt-1 text-[9px] font-semibold uppercase leading-snug tracking-[0.1em] text-[#13221a]/70 md:mt-2 md:pt-1.5 md:text-[11px] md:tracking-[0.12em]">
-                            <span className={`block transition-opacity duration-500 ${step === "ark" ? "opacity-0" : "opacity-100"}`}>{card.catchLine}</span>
-                            <span className={`absolute inset-x-0 bottom-0 transition-opacity duration-500 ${step === "ark" ? "opacity-100" : "opacity-0"}`}>{card.aboardLine}</span>
+                        <p className="mt-1.5 grid border-t border-[#13221a]/15 pt-1 text-[9px] font-semibold uppercase leading-snug tracking-[0.1em] text-[#13221a]/70 md:mt-2 md:pt-1.5 md:text-[11px] md:tracking-[0.12em]">
+                            <span className={`col-start-1 row-start-1 transition-opacity duration-500 ${step === "ark" ? "opacity-0" : "opacity-100"}`}>{card.catchLine}</span>
+                            <span className={`col-start-1 row-start-1 transition-opacity duration-500 ${step === "ark" ? "opacity-100" : "opacity-0"}`}>{card.aboardLine}</span>
                         </p>
                     </div>
                 </div>
