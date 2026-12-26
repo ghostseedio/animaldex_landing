@@ -293,6 +293,7 @@
                 "mimicry": "mimétisme"
             },
             "endedUnknown": "Mort, cause inconnue",
+            "endedWounds": "Mort de ses blessures",
             "practise": {
                 "line": "Pratique la leçon de {animal} pour en faire un chasseur plus affûté et le rendre plus difficile à attraper quand tu ne le contrôles pas",
                 "hunter": "Pratique la leçon de {animal} pour en faire un chasseur plus affûté quand tu ne le contrôles pas",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 éclosion",
             "hatchedCountOther": "{count} éclosions",
             "deathUnknown": "{animal} est mort. La cause est inconnue",
+            "deathWounds": "{animal} est mort de ses blessures",
             "deathsUnknownOne": "1 mort, cause inconnue",
+            "deathsWoundsOne": "1 mort par blessures",
             "deathsUnknownOther": "{count} morts, cause inconnue",
+            "deathsWoundsOther": "{count} morts par blessures",
             "extinctionLone": "{animal} est mort, le dernier de son espèce à bord. Il n'y en avait jamais eu d'autre ici.",
             "lastGoneLone": "le dernier de l'espèce {animal} à bord, le seul qui y ait jamais été"
         },
@@ -495,6 +499,7 @@
             "rescued": "On a trouvé {aAnimal} mourant de faim et la ville en prend soin",
             "lostHome": "{aAnimal} a perdu son habitat : sa forêt a été abattue",
             "deathUnknownOther": "{animals} : {count} sont morts, cause inconnue",
+            "deathWoundsOther": "{animals} : {count} sont morts de leurs blessures",
             "closeCall": "{aAnimal} a failli mourir. La cause est inconnue. Tout s'est bien terminé",
             "bloodMeal": "{aAnimal} a piqué {aOther}",
             "courtingAgain": "{aAnimal} refait sa parade à son partenaire",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Une attaque n'est pas toujours la fin : un animal qui a encore un cœur s'en sort blessé et revient, et un animal qui meurt de faim est pris en charge et revient, donc seuls ceux qui ne sont pas revenus comptent comme perdus pour de bon. La vieillesse est définitive.",
                 "recoverNoteEscapeOld": "Une attaque n'est pas toujours la fin : un animal qui a encore un cœur s'en sort blessé et revient, et un animal qui meurt de faim est pris en charge et revient. Celui qui meurt de vieillesse avec un cœur restant revient en jeune adulte, donc seuls ceux qui ne sont pas revenus comptent comme perdus pour de bon.",
                 "causeUnknown": "Cause inconnue",
+                "causeWounds": "Blessures",
                 "faqA2Unknown": "Ces {days} derniers jours, le registre montre {old} morts de vieillesse, {unknown} d'une cause que l'Ark ignore, {starved} de faim et {eaten} dévorés. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "De retour après s'être caché",
             "diedOld": "Mort de vieillesse",
             "diedUnknown": "Mort, cause inconnue",
+            "diedWounds": "Mort de ses blessures",
             "closeCall": "A frôlé la mort, mais s'en est sorti",
             "diedOldPeaceful": "Mort paisiblement de vieillesse",
             "eatenBy": "Mangé par {predator}",

@@ -293,6 +293,7 @@
                 "mimicry": "擬態（なりすまし）"
             },
             "endedUnknown": "原因不明で死亡",
+            "endedWounds": "傷のために死んだ",
             "practise": {
                 "line": "{animal}の教訓を実践すると、操作していないときに、より鋭いハンターになり、捕まりにくくなります",
                 "hunter": "{animal}の教訓を実践すると、操作していないときに、より鋭いハンターになります",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "ふ化1匹",
             "hatchedCountOther": "ふ化{count}匹",
             "deathUnknown": "{animal}が死にました。原因は不明です",
+            "deathWounds": "{animal}が傷のために死にました",
             "deathsUnknownOne": "原因不明の死1件",
+            "deathsWoundsOne": "傷による死1件",
             "deathsUnknownOther": "原因不明の死{count}件",
+            "deathsWoundsOther": "傷による死{count}件",
             "extinctionLone": "{animal}が死にました。船内でその種で最後の一頭で、ここにいた唯一の個体でした。",
             "lastGoneLone": "船内で最後の{animal}、ここにいた唯一の個体"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}が飢えているところを見つかり、保護されました",
             "lostHome": "{aAnimal}がすみかを失いました: 森が切り倒されました",
             "deathUnknownOther": "{animals}が{count}匹死にました。原因は不明です",
+            "deathWoundsOther": "{animals}が{count}匹傷のために死にました",
             "closeCall": "{aAnimal}は死にかけました。原因は不明です。なんとか持ちこたえました",
             "bloodMeal": "{aAnimal}が{aOther}を刺しました",
             "courtingAgain": "{aAnimal}が再びつがいの相手に求愛しています",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "襲撃は必ずしも終わりではありません。ハートが残っている動物は傷を負いながら逃げのびて戻ってきます。飢えた動物は保護されて戻ってきます。そのため、戻らなかった動物だけを完全に失われたものと数えます。寿命は覆りません。",
                 "recoverNoteEscapeOld": "襲撃は必ずしも終わりではありません。ハートが残っている動物は傷を負いながら逃げのびて戻ってきます。飢えた動物は保護されて戻ってきます。ハートが残ったまま寿命で死んだ動物は、若い成体として戻ってきます。そのため、戻らなかった動物だけを完全に失われたものと数えます。",
                 "causeUnknown": "原因不明",
+                "causeWounds": "傷",
                 "faqA2Unknown": "直近{days}日間の記録では、寿命による死亡が{old}件、Arkが原因を把握していないものが{unknown}件、飢えが{starved}件、捕食が{eaten}件です。{hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "身を潜めたあと戻ってきた",
             "diedOld": "老衰で死んだ",
             "diedUnknown": "死んだ。原因は不明",
+            "diedWounds": "傷のために死んだ",
             "closeCall": "死にかけたが、持ち直した",
             "diedOldPeaceful": "老衰で安らかに亡くなった",
             "eatenBy": "{predator}に食べられた",

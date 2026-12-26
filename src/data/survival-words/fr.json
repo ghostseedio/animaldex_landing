@@ -131,6 +131,7 @@
     "farmPlace": "Ferme : en sécurité. Il gagne les jours où tu fais une épreuve.",
     "cantMove": "Il ne peut pas bouger pour l'instant",
     "causeUnknown": "La cause n'est pas connue.",
+    "causeWounds": "Mort de ses blessures",
     "goneUnknown": "Disparu · cause inconnue",
     "letGoTitle": "Libérer {name} ?",
     "letGoBody": "{name} peut mourir là-bas.",

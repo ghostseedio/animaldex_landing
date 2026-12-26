@@ -228,6 +228,8 @@ export const ARK_LIFE_SO_FAR_ENGLISH = {
     diedOld: "Died of old age",
     /** AGE-RISK (docs/ark/age-risk.md): the Ark does not know what ended it (`way: "unknown"`), and a close call that was survived (`close_call`). */
     diedUnknown: "Died, cause not known",
+    /** Half hearts: `way: "wounds"`. */
+    diedWounds: "Died of its wounds",
     closeCall: "Came close to dying, and pulled through",
     diedOldPeaceful: "Died peacefully of old age",
     eatenBy: "Eaten by {predator}",
@@ -347,6 +349,7 @@ export function arkMomentText(moment: ArkMoment, options: {self?: string | null;
             return w.closeCall;
         case "died":
             if (moment.way === "unknown") return w.diedUnknown;
+            if (moment.way === "wounds") return w.diedWounds;
             if (moment.way === "death_old" || moment.way === "died_old") return options.human ? w.diedOldPeaceful : w.diedOld;
             if (moment.way === "eaten") return moment.predator ? fill(w.eatenBy, {predator: arkWithArticle(moment.predator)}) : w.eaten;
             if (moment.way === "starved") return w.starved;

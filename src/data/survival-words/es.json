@@ -131,6 +131,7 @@
     "farmPlace": "Granja: a salvo. Gana los días que haces una prueba.",
     "cantMove": "Ahora no puede moverse",
     "causeUnknown": "No se sabe la causa.",
+    "causeWounds": "Murió a causa de sus heridas",
     "goneUnknown": "Ya no está · causa desconocida",
     "letGoTitle": "¿Liberar a {name}?",
     "letGoBody": "{name} puede morir allí.",

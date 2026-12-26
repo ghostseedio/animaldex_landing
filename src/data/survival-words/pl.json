@@ -131,6 +131,7 @@
     "farmPlace": "Farma: bezpieczne. Zarabia w dni, w które robisz próbę.",
     "cantMove": "Teraz nie można go przenieść",
     "causeUnknown": "Przyczyna nie jest znana.",
+    "causeWounds": "Rany były zbyt ciężkie",
     "goneUnknown": "Już go nie ma · przyczyna nieznana",
     "letGoTitle": "Wypuścić {name} na wolność?",
     "letGoBody": "{name} może tam zginąć.",

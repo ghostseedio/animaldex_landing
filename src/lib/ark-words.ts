@@ -136,6 +136,8 @@ export type ArkLifeWords = {
     endedOldPeaceful?: string;
     /** AGE-RISK (docs/ark/age-risk.md): the Ark does not know what ended it (`died.unknown`): "Died, cause not known". */
     endedUnknown?: string;
+    /** Half hearts: "Died of its wounds" (`died.wounds`). */
+    endedWounds?: string;
     /** Life v2: a predator dead of long hunger. */
     starved: string;
     /** A mosquito swatted by the host it came to bite (`died.kind` swatted): "Swatted". Optional: an older bundle lacks it and English is said. */
@@ -205,6 +207,10 @@ export type ArkReplayWords = {
     deathUnknown?: string;
     deathsUnknownOne?: string;
     deathsUnknownOther?: string;
+    /** Half hearts: a death by wounds, and its counts ("1 death from wounds"). */
+    deathWounds?: string;
+    deathsWoundsOne?: string;
+    deathsWoundsOther?: string;
     starved: string;
     /** A mosquito swatted by the host it came to bite: "The {animal} was swatted", and the replay summary's count. Optional: an older bundle lacks them and English is said. */
     swatted?: string;

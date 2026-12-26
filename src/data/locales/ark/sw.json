@@ -293,6 +293,7 @@
                 "mimicry": "kuiga"
             },
             "endedUnknown": "Alikufa, sababu haijulikani",
+            "endedWounds": "Alikufa kwa majeraha yake",
             "practise": {
                 "line": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi na iwe vigumu zaidi kumkamata usipomwongoza",
                 "hunter": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi usipomwongoza",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "aliyeanguliwa 1",
             "hatchedCountOther": "walioanguliwa {count}",
             "deathUnknown": "{animal} alikufa. Sababu haijulikani",
+            "deathWounds": "{animal} alikufa kwa majeraha yake",
             "deathsUnknownOne": "kifo 1, sababu haijulikani",
+            "deathsWoundsOne": "kifo 1 cha majeraha",
             "deathsUnknownOther": "vifo {count}, sababu haijulikani",
+            "deathsWoundsOther": "vifo {count} vya majeraha",
             "extinctionLone": "{animal} amekufa, wa mwisho wa aina yake ndani. Alikuwa pekee aliyewahi kuwa hapa.",
             "lastGoneLone": "{animal} wa mwisho ndani, pekee aliyewahi kuwa hapa"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} alipatikana akiwa na njaa kali, akapelekwa kutunzwa",
             "lostHome": "{aAnimal} alipoteza makazi yake: miti ya msitu wake ilikatwa",
             "deathUnknownOther": "{animals} {count} walikufa, sababu haijulikani",
+            "deathWoundsOther": "{animals} {count} walikufa kwa majeraha yao",
             "closeCall": "{aAnimal} alikaribia kufa. Sababu haijulikani. Hata hivyo, alinusurika",
             "bloodMeal": "{aAnimal} amemuuma {aOther}",
             "courtingAgain": "{aAnimal} anamchumbia tena mwenzi wake",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Shambulio si mwisho kila wakati: mnyama mwenye moyo uliobaki hutoroka akiwa amejeruhiwa na kurudi, na mnyama mwenye njaa kali huchukuliwa kutunzwa na kurudi, kwa hiyo ni wale ambao hawakurudi tu wanaohesabiwa kuwa wamepotea moja kwa moja. Uzee ni mwisho.",
                 "recoverNoteEscapeOld": "Shambulio si mwisho kila wakati: mnyama mwenye moyo uliobaki hutoroka akiwa amejeruhiwa na kurudi, na mnyama mwenye njaa kali huchukuliwa kutunzwa na kurudi. Anayekufa kwa uzee akiwa na moyo uliobaki hurudi akiwa mtu mzima kijana, kwa hiyo ni wale ambao hawakurudi tu wanaohesabiwa kuwa wamepotea moja kwa moja.",
                 "causeUnknown": "Sababu haijulikani",
+                "causeWounds": "Majeraha",
                 "faqA2Unknown": "Katika siku {days} zilizopita rekodi inaonyesha vifo {old} vya uzee, {unknown} vya sababu ambayo Ark haijui, {starved} vya njaa na {eaten} vya kuliwa. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Alirudi baada ya kujificha",
             "diedOld": "Alikufa kwa uzee",
             "diedUnknown": "Alikufa, sababu haijulikani",
+            "diedWounds": "Alikufa kwa majeraha yake",
             "closeCall": "Alikaribia kufa, lakini akapona",
             "diedOldPeaceful": "Alifariki kwa amani kwa uzee",
             "eatenBy": "Aliliwa na {predator}",

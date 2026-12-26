@@ -131,6 +131,7 @@
     "farmPlace": "Fazenda: seguro. Ganha nos dias em que você faz uma prova.",
     "cantMove": "Ele não pode se mudar agora",
     "causeUnknown": "A causa não é conhecida.",
+    "causeWounds": "Morreu por causa dos ferimentos",
     "goneUnknown": "Partiu · causa desconhecida",
     "letGoTitle": "Soltar {name} na natureza?",
     "letGoBody": "{name} pode morrer lá.",

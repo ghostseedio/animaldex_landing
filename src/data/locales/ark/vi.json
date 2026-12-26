@@ -293,6 +293,7 @@
                 "mimicry": "bắt chước"
             },
             "endedUnknown": "Chết, không rõ nguyên nhân",
+            "endedWounds": "Đã chết vì vết thương",
             "practise": {
                 "line": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn và khó bị bắt hơn khi bạn không điều khiển nó",
                 "hunter": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn khi bạn không điều khiển nó",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 con nở",
             "hatchedCountOther": "{count} con nở",
             "deathUnknown": "Con {animal} đã chết. Chưa rõ nguyên nhân",
+            "deathWounds": "Con {animal} đã chết vì vết thương",
             "deathsUnknownOne": "1 con chết, chưa rõ nguyên nhân",
+            "deathsWoundsOne": "1 con chết vì vết thương",
             "deathsUnknownOther": "{count} con chết, chưa rõ nguyên nhân",
+            "deathsWoundsOther": "{count} con chết vì vết thương",
             "extinctionLone": "Con {animal} đã chết, cá thể cuối cùng của loài trên tàu. Nó là con duy nhất từng ở đây.",
             "lastGoneLone": "con {animal} cuối cùng trên tàu, con duy nhất từng ở đây"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} được tìm thấy trong tình trạng đói lả và được đưa đi chăm sóc",
             "lostHome": "{aAnimal} mất nơi ở: khu rừng của nó bị chặt phá",
             "deathUnknownOther": "{count} con {animals} đã chết, chưa rõ nguyên nhân",
+            "deathWoundsOther": "{count} con {animals} đã chết vì vết thương",
             "closeCall": "{aAnimal} suýt chết. Chưa rõ nguyên nhân. Nó đã qua khỏi",
             "bloodMeal": "{aAnimal} đã đốt {aOther}",
             "courtingAgain": "{aAnimal} lại đang tán tỉnh bạn đời",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Bị tấn công không phải lúc nào cũng là kết thúc: con vật còn trái tim sẽ thoát đi trong tình trạng bị thương rồi trở lại, còn con đang đói lả sẽ được đưa đi chăm sóc rồi trở lại, nên chỉ những con không trở lại mới tính là mất vĩnh viễn. Tuổi già là dấu chấm hết.",
                 "recoverNoteEscapeOld": "Bị tấn công không phải lúc nào cũng là kết thúc: con vật còn trái tim sẽ thoát đi trong tình trạng bị thương rồi trở lại, còn con đang đói lả sẽ được đưa đi chăm sóc rồi trở lại. Con chết vì tuổi già khi còn trái tim sẽ trở lại thành con trưởng thành trẻ, nên chỉ những con không trở lại mới tính là mất vĩnh viễn.",
                 "causeUnknown": "Không rõ nguyên nhân",
+                "causeWounds": "Vết thương",
                 "faqA2Unknown": "Trong {days} ngày qua, ghi chép cho thấy {old} ca chết vì tuổi già, {unknown} vì nguyên nhân Ark không biết, {starved} vì đói và {eaten} bị ăn thịt. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Quay lại sau khi ẩn náu",
             "diedOld": "Chết vì già",
             "diedUnknown": "Chết, không rõ nguyên nhân",
+            "diedWounds": "Đã chết vì vết thương",
             "closeCall": "Suýt chết nhưng đã qua khỏi",
             "diedOldPeaceful": "Qua đời thanh thản vì tuổi già",
             "eatenBy": "Bị {predator} ăn thịt",

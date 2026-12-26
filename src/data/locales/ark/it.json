@@ -293,6 +293,7 @@
                 "mimicry": "imitazione"
             },
             "endedUnknown": "Morto, causa sconosciuta",
+            "endedWounds": "È morto per le ferite",
             "practise": {
                 "line": "Pratica la lezione di {animal} per renderlo un cacciatore più abile e più difficile da catturare quando non lo controlli tu",
                 "hunter": "Pratica la lezione di {animal} per renderlo un cacciatore più abile quando non lo controlli tu",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 schiusa",
             "hatchedCountOther": "{count} schiuse",
             "deathUnknown": "{animal} è morto. La causa è sconosciuta",
+            "deathWounds": "{animal} è morto per le ferite",
             "deathsUnknownOne": "1 morte, causa sconosciuta",
+            "deathsWoundsOne": "1 morte per ferite",
             "deathsUnknownOther": "{count} morti, causa sconosciuta",
+            "deathsWoundsOther": "{count} morti per ferite",
             "extinctionLone": "L'esemplare di {animal} è morto, l'ultimo della sua specie a bordo. Era l'unico che fosse mai stato qui.",
             "lastGoneLone": "l'ultimo esemplare di {animal} a bordo, l'unico che fosse mai stato qui"
         },
@@ -495,6 +499,7 @@
             "rescued": "Hanno trovato {aAnimal} che soffriva la fame e se ne sono presi cura",
             "lostHome": "{aAnimal} ha perso la sua casa: la sua foresta è stata abbattuta",
             "deathUnknownOther": "{animals}: {count} morti, causa sconosciuta",
+            "deathWoundsOther": "{animals}: {count} morti per le ferite",
             "closeCall": "{aAnimal} ha rischiato di morire. La causa è sconosciuta. Se l'è cavata",
             "bloodMeal": "{aAnimal} ha punto {aOther}",
             "courtingAgain": "{aAnimal} sta di nuovo corteggiando il suo partner",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Un attacco non è sempre la fine: un animale con un cuore rimasto sfugge ferito e torna, e uno che soffre la fame viene preso in cura e torna, quindi contano come persi per sempre solo quelli che non sono tornati. La vecchiaia è definitiva.",
                 "recoverNoteEscapeOld": "Un attacco non è sempre la fine: un animale con un cuore rimasto sfugge ferito e torna, e uno che soffre la fame viene preso in cura e torna. Chi muore di vecchiaia con un cuore rimasto torna da giovane adulto, quindi contano come persi per sempre solo quelli che non sono tornati.",
                 "causeUnknown": "Causa sconosciuta",
+                "causeWounds": "Ferite",
                 "faqA2Unknown": "Negli ultimi {days} giorni il registro mostra {old} morti per vecchiaia, {unknown} per una causa che l'Ark non conosce, {starved} per fame e {eaten} divorati. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Tornato dopo essersi nascosto",
             "diedOld": "Morto di vecchiaia",
             "diedUnknown": "Morto, causa sconosciuta",
+            "diedWounds": "È morto per le ferite",
             "closeCall": "Ha rischiato di morire, ma ce l'ha fatta",
             "diedOldPeaceful": "Morto serenamente di vecchiaia",
             "eatenBy": "Mangiato da {predator}",

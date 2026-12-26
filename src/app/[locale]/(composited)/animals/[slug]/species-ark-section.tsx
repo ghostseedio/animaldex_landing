@@ -96,6 +96,7 @@ export async function loadSpeciesArk({slug, speciesProfileId}: {slug: string; sp
             eaten: word(inTheArk, "trendEaten"),
             diedOld: word(inTheArk, "trendDiedOld"),
             diedUnknown: word(inTheArk, "trendDiedUnknown") || undefined,
+            diedWounds: word(inTheArk, "trendDiedWounds") || undefined,
             starved: word(inTheArk, "trendStarved"),
             swatted: word(inTheArk, "trendSwatted") || undefined,
             separator: word(inTheArk, "trendSeparator") || ", "

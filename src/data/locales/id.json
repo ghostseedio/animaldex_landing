@@ -5657,6 +5657,7 @@
         "mimicry": "mimikri"
       },
       "endedUnknown": "Mati, penyebab tidak diketahui",
+      "endedWounds": "Mati karena luka-lukanya",
       "practise": {
         "line": "Latih pelajaran {animal} agar menjadi pemburu yang lebih tajam dan lebih sulit ditangkap saat kamu tidak mengendalikannya",
         "hunter": "Latih pelajaran {animal} agar menjadi pemburu yang lebih tajam saat kamu tidak mengendalikannya",
@@ -5725,8 +5726,11 @@
       "hatchedCountOne": "1 menetas",
       "hatchedCountOther": "{count} menetas",
       "deathUnknown": "{animal} mati. Penyebabnya tidak diketahui",
+      "deathWounds": "{animal} mati karena luka-lukanya",
       "deathsUnknownOne": "1 mati, penyebab tidak diketahui",
+      "deathsWoundsOne": "1 mati karena luka",
       "deathsUnknownOther": "{count} mati, penyebab tidak diketahui",
+      "deathsWoundsOther": "{count} mati karena luka",
       "extinctionLone": "{animal} telah mati, yang terakhir dari jenisnya di Ark. Ia satu-satunya yang pernah ada di sini.",
       "lastGoneLone": "{animal} terakhir di Ark, satu-satunya yang pernah ada di sini"
     },
@@ -5914,6 +5918,7 @@
       "rescued": "{aAnimal} ditemukan kelaparan dan dibawa ke perawatan",
       "lostHome": "{aAnimal} kehilangan rumahnya: hutannya ditebang",
       "deathUnknownOther": "{count} {animals} mati, penyebab tidak diketahui",
+      "deathWoundsOther": "{count} {animals} mati karena luka-lukanya",
       "closeCall": "{aAnimal} nyaris mati. Penyebabnya tidak diketahui. Ia selamat",
       "steered": {
         "whoNamed": "{animal} milik {name}",
@@ -6571,6 +6576,7 @@
         "recoverNoteEscape": "Serangan tidak selalu akhir: hewan yang masih punya hati lolos dalam keadaan terluka dan kembali, dan hewan yang kelaparan dibawa ke perawatan lalu kembali, jadi hanya hewan yang tidak kembali yang dihitung hilang selamanya. Usia tua adalah akhir.",
         "recoverNoteEscapeOld": "Serangan tidak selalu akhir: hewan yang masih punya hati lolos dalam keadaan terluka dan kembali, dan hewan yang kelaparan dibawa ke perawatan lalu kembali. Hewan yang mati karena usia tua saat masih punya hati kembali sebagai hewan dewasa muda, jadi hanya hewan yang tidak kembali yang dihitung hilang selamanya.",
         "causeUnknown": "Penyebab tidak diketahui",
+        "causeWounds": "Luka",
         "faqA2Unknown": "Dalam {days} hari terakhir catatan menunjukkan {old} kematian karena usia tua, {unknown} karena sebab yang tidak diketahui Ark, {starved} karena kelaparan, dan {eaten} dimangsa. {hunting}"
       },
       "breeders": {
@@ -6848,6 +6854,7 @@
       "revivedEscape": "Kembali setelah bersembunyi",
       "diedOld": "Mati karena usia tua",
       "diedUnknown": "Mati, penyebab tidak diketahui",
+      "diedWounds": "Mati karena luka-lukanya",
       "closeCall": "Nyaris mati, tetapi selamat",
       "diedOldPeaceful": "Meninggal dengan tenang karena usia tua",
       "eatenBy": "Dimakan {predator}",
@@ -7883,6 +7890,7 @@
       "trendEaten": "{count} dimangsa",
       "trendDiedOld": "{count} mati karena usia",
       "trendDiedUnknown": "{count} mati, penyebab tidak diketahui",
+      "trendDiedWounds": "{count} mati karena luka-lukanya",
       "trendStarved": "{count} mati kelaparan",
       "trendSwatted": "{count} ditepuk mati",
       "trendSeparator": ", ",

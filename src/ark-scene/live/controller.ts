@@ -151,6 +151,7 @@ const REPLAY_ENGLISH: ArkLiveText["replay"] = {
     meal: "The {predator} ate {aPrey}",
     death: "The {animal} died of old age",
     deathUnknown: "The {animal} died. The cause is not known",
+    deathWounds: "The {animal} died of its wounds",
     starved: "The {animal} starved",
     extinction: "The last {animal} is gone",
     laidOne: "{aAnimal} laid an egg",

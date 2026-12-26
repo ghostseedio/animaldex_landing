@@ -131,6 +131,7 @@
     "farmPlace": "Çiftlik: güvende. Deneme yaptığın günlerde kazanır.",
     "cantMove": "Şu an taşınamaz",
     "causeUnknown": "Nedeni bilinmiyor.",
+    "causeWounds": "Yaraları yüzünden öldü",
     "goneUnknown": "Artık yok · nedeni bilinmiyor",
     "letGoTitle": "{name} doğaya salınsın mı?",
     "letGoBody": "{name} orada ölebilir.",

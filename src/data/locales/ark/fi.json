@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Kuoli, syy tuntematon",
+            "endedWounds": "Kuoli haavoihinsa",
             "practise": {
                 "line": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä ja vaikeammin pyydystettävä, kun et ohjaa sitä itse",
                 "hunter": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä, kun et ohjaa sitä itse",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 kuoriutui",
             "hatchedCountOther": "{count} kuoriutui",
             "deathUnknown": "{animal} kuoli. Syy ei ole tiedossa",
+            "deathWounds": "{animal} kuoli haavoihinsa",
             "deathsUnknownOne": "1 kuolemantapaus, syy ei tiedossa",
+            "deathsWoundsOne": "1 kuolema haavoihin",
             "deathsUnknownOther": "{count} kuolemantapausta, syy ei tiedossa",
+            "deathsWoundsOther": "{count} kuolemaa haavoihin",
             "extinctionLone": "{animal} on kuollut, lajinsa viimeinen kyydissä. Se oli ainoa, joka täällä on koskaan ollut.",
             "lastGoneLone": "viimeinen {animal} kyydissä, ainoa joka täällä on koskaan ollut"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} löydettiin nääntymäisillään ja otettiin hoitoon",
             "lostHome": "{aAnimal} menetti kotinsa: sen metsä kaadettiin",
             "deathUnknownOther": "{animals}: {count} kuoli, syy ei tiedossa",
+            "deathWoundsOther": "{animals}: {count} kuoli haavoihinsa",
             "closeCall": "{aAnimal} oli lähellä kuolemaa. Syy ei ole tiedossa. Selvisi kuitenkin",
             "bloodMeal": "{aAnimal} pisti: {aOther}",
             "courtingAgain": "{aAnimal} kosiskelee taas kumppaniaan",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Hyökkäys ei aina ole loppu: eläin, jolla on sydän jäljellä, pääsee pakoon loukkaantuneena ja palaa, ja nälkiintynyt eläin otetaan hoitoon ja palaa, joten vain palaamatta jääneet lasketaan lopullisesti menetetyiksi. Vanhuus on lopullista.",
                 "recoverNoteEscapeOld": "Hyökkäys ei aina ole loppu: eläin, jolla on sydän jäljellä, pääsee pakoon loukkaantuneena ja palaa, ja nälkiintynyt eläin otetaan hoitoon ja palaa. Vanhuuteen kuoleva eläin, jolla on sydän jäljellä, palaa nuorena aikuisena, joten vain palaamatta jääneet lasketaan lopullisesti menetetyiksi.",
                 "causeUnknown": "Syy tuntematon",
+                "causeWounds": "Haavat",
                 "faqA2Unknown": "Viimeisten {days} päivän aikana kirjaus näyttää {old} kuolemaa vanhuuteen, {unknown} syystä, jota Ark ei tunne, {starved} nälkään ja {eaten} syötyä. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Palasi piilopaikastaan",
             "diedOld": "Kuoli vanhuuteen",
             "diedUnknown": "Kuoli, syy tuntematon",
+            "diedWounds": "Kuoli haavoihinsa",
             "closeCall": "Oli vähällä kuolla, mutta selvisi",
             "diedOldPeaceful": "Kuoli rauhallisesti vanhuuteen",
             "eatenBy": "Laji {predator} söi sen",

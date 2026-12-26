@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Dog, orsak okänd",
+            "endedWounds": "Dog av sina sår",
             "practise": {
                 "line": "Öva på lärdomen hos {animal} så att den blir en vassare jägare och svårare att fånga när du inte styr den",
                 "hunter": "Öva på lärdomen hos {animal} så att den blir en vassare jägare när du inte styr den",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 kläckt",
             "hatchedCountOther": "{count} kläckta",
             "deathUnknown": "{animal} dog. Orsaken är okänd",
+            "deathWounds": "{animal} dog av sina sår",
             "deathsUnknownOne": "1 dödsfall, okänd orsak",
+            "deathsWoundsOne": "1 dödsfall av sår",
             "deathsUnknownOther": "{count} dödsfall, okänd orsak",
+            "deathsWoundsOther": "{count} dödsfall av sår",
             "extinctionLone": "{animal} har dött, den sista av sin art ombord. Den var den enda som någonsin varit här.",
             "lastGoneLone": "den sista {animal} ombord, den enda som någonsin varit här"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} hittades svältande och togs om hand",
             "lostHome": "{aAnimal} förlorade sitt hem: dess skog höggs ned",
             "deathUnknownOther": "{animals}: {count} dog, okänd orsak",
+            "deathWoundsOther": "{animals}: {count} dog av sina sår",
             "closeCall": "{aAnimal} var nära att dö. Orsaken är okänd. Det gick bra till slut",
             "bloodMeal": "{aAnimal} stack {aOther}",
             "courtingAgain": "{aAnimal} uppvaktar sin partner igen",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Ett angrepp är inte alltid slutet: ett djur med ett hjärta kvar kommer undan sårat och kommer tillbaka, och ett svältande tas om hand och kommer tillbaka, så bara djur som inte kom tillbaka räknas som förlorade för gott. Ålderdom är slutgiltig.",
                 "recoverNoteEscapeOld": "Ett angrepp är inte alltid slutet: ett djur med ett hjärta kvar kommer undan sårat och kommer tillbaka, och ett svältande tas om hand och kommer tillbaka. Ett som dör av ålderdom med ett hjärta kvar kommer tillbaka som ung vuxen, så bara djur som inte kom tillbaka räknas som förlorade för gott.",
                 "causeUnknown": "Okänd orsak",
+                "causeWounds": "Sår",
                 "faqA2Unknown": "De senaste {days} dagarna visar registret {old} dödsfall av ålderdom, {unknown} av en orsak som Ark inte känner till, {starved} av svält och {eaten} uppätna. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Tillbaka efter att ha legat lågt",
             "diedOld": "Dog av ålder",
             "diedUnknown": "Dog, orsak okänd",
+            "diedWounds": "Dog av sina sår",
             "closeCall": "Var nära att dö, men klarade sig",
             "diedOldPeaceful": "Dog fridfullt av ålder",
             "eatenBy": "Åts upp av {predator}",

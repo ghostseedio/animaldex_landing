@@ -293,6 +293,7 @@
                 "mimicry": "mimetism"
             },
             "endedUnknown": "A murit, cauză necunoscută",
+            "endedWounds": "A murit din cauza rănilor",
             "practise": {
                 "line": "{animal}: exersează-i lecția ca să devină un vânător mai iscusit și mai greu de prins atunci când nu îl controlezi tu",
                 "hunter": "{animal}: exersează-i lecția ca să devină un vânător mai iscusit atunci când nu îl controlezi tu",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 pui ieșit din ou",
             "hatchedCountOther": "pui ieșiți din ou: {count}",
             "deathUnknown": "{animal} a murit. Cauza nu se știe",
+            "deathWounds": "{animal} a murit din cauza rănilor",
             "deathsUnknownOne": "1 moarte, cauză necunoscută",
+            "deathsWoundsOne": "1 moarte din cauza rănilor",
             "deathsUnknownOther": "morți: {count}, cauză necunoscută",
+            "deathsWoundsOther": "morți din cauza rănilor: {count}",
             "extinctionLone": "Exemplarul de {animal} a murit, ultimul din specia lui aflat la bord. Era singurul care fusese vreodată aici.",
             "lastGoneLone": "ultimul exemplar de {animal} aflat la bord, singurul care a fost vreodată aici"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} a fost găsit murind de foame și luat în grijă",
             "lostHome": "{aAnimal} și-a pierdut casa: pădurea în care trăia a fost tăiată",
             "deathUnknownOther": "{animals}: {count} au murit, cauză necunoscută",
+            "deathWoundsOther": "{animals}: {count} au murit din cauza rănilor",
             "closeCall": "{aAnimal} a fost la un pas de moarte. Cauza nu se știe. A supraviețuit",
             "bloodMeal": "{aAnimal} a înțepat {aOther}",
             "courtingAgain": "{aAnimal} își curtează din nou partenerul",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Un atac nu e mereu sfârșitul: un animal cu o inimă rămasă scapă rănit și se întoarce, iar unul înfometat e luat în grijă și se întoarce, așa că doar cele care nu s-au întors se numără ca pierdute definitiv. Bătrânețea e definitivă.",
                 "recoverNoteEscapeOld": "Un atac nu e mereu sfârșitul: un animal cu o inimă rămasă scapă rănit și se întoarce, iar unul înfometat e luat în grijă și se întoarce. Unul care moare de bătrânețe cu o inimă rămasă se întoarce ca adult tânăr, așa că doar cele care nu s-au întors se numără ca pierdute definitiv.",
                 "causeUnknown": "Cauză necunoscută",
+                "causeWounds": "Răni",
                 "faqA2Unknown": "În ultimele {days} zile registrul arată {old} decese de bătrânețe, {unknown} dintr-o cauză pe care Ark nu o cunoaște, {starved} de foame și {eaten} mâncați. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "S-a întors după ce s-a ascuns",
             "diedOld": "A murit de bătrânețe",
             "diedUnknown": "A murit, cauză necunoscută",
+            "diedWounds": "A murit din cauza rănilor",
             "closeCall": "A fost pe punctul de a muri, dar a supraviețuit",
             "diedOldPeaceful": "S-a stins în pace, de bătrânețe",
             "eatenBy": "A devenit prada lui {predator}",

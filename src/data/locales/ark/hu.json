@@ -293,6 +293,7 @@
                 "mimicry": "mimikri"
             },
             "endedUnknown": "Elpusztult, az ok ismeretlen",
+            "endedWounds": "Belehalt a sebeibe",
             "practise": {
                 "line": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, és nehezebb legyen elkapni, amikor nem te irányítod",
                 "hunter": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, amikor nem te irányítod",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 kikelt",
             "hatchedCountOther": "{count} kikelt",
             "deathUnknown": "{animal} elpusztult. Az ok ismeretlen",
+            "deathWounds": "{animal} belehalt a sebeibe",
             "deathsUnknownOne": "1 elhullás, az ok ismeretlen",
+            "deathsWoundsOne": "1 elhullás sebek miatt",
             "deathsUnknownOther": "{count} elhullás, az ok ismeretlen",
+            "deathsWoundsOther": "{count} elhullás sebek miatt",
             "extinctionLone": "Meghalt egy {animal}, fajának utolsó példánya a fedélzeten. Ő volt az egyetlen, aki valaha itt volt.",
             "lastGoneLone": "az utolsó {animal} a fedélzeten, az egyetlen, aki valaha itt volt"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} éhezve került elő, és gondozásba vették",
             "lostHome": "{aAnimal} elvesztette az otthonát: kivágták az erdejét",
             "deathUnknownOther": "{animals}: {count} elpusztult, az ok ismeretlen",
+            "deathWoundsOther": "{animals}: {count} belehalt a sebeibe",
             "closeCall": "{aAnimal} közel járt a halálhoz. Az ok ismeretlen. Túlélte",
             "bloodMeal": "{aAnimal} megcsípte: {aOther}",
             "courtingAgain": "{aAnimal} újra udvarol a párjának",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "A támadás nem mindig a vég: a megmaradt szívű állat sebesülten elmenekül és visszatér, az éhező állatot pedig gondozásba veszik, és az is visszatér, ezért csak azok számítanak végleg elveszettnek, amelyek nem tértek vissza. Az öregség végleges.",
                 "recoverNoteEscapeOld": "A támadás nem mindig a vég: a megmaradt szívű állat sebesülten elmenekül és visszatér, az éhező állatot pedig gondozásba veszik, és az is visszatér. Az az állat, amelyik megmaradt szívvel hal meg öregségben, fiatal felnőttként tér vissza, ezért csak azok számítanak végleg elveszettnek, amelyek nem tértek vissza.",
                 "causeUnknown": "Ismeretlen ok",
+                "causeWounds": "Sebek",
                 "faqA2Unknown": "Az elmúlt {days} napban a nyilvántartás {old} öregségi, {unknown} az Ark számára ismeretlen okú, {starved} éhség okozta és {eaten} felfalt halálesetet mutat. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Visszatért, miután meghúzta magát",
             "diedOld": "Öregségben pusztult el",
             "diedUnknown": "Elpusztult, az ok ismeretlen",
+            "diedWounds": "Belehalt a sebeibe",
             "closeCall": "Majdnem elpusztult, de átvészelte",
             "diedOldPeaceful": "Békésen elhunyt idős korában",
             "eatenBy": "{predator} megette",

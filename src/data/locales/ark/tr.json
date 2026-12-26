@@ -293,6 +293,7 @@
                 "mimicry": "taklit"
             },
             "endedUnknown": "Öldü, neden bilinmiyor",
+            "endedWounds": "Yaraları yüzünden öldü",
             "practise": {
                 "line": "{animal} dersini çalış: sen yönlendirmediğinde daha keskin bir avcı olur ve yakalanması daha zor hâle gelir",
                 "hunter": "{animal} dersini çalış: sen yönlendirmediğinde daha keskin bir avcı olur",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 yumurtadan çıkış",
             "hatchedCountOther": "{count} yumurtadan çıkış",
             "deathUnknown": "{animal} öldü. Nedeni bilinmiyor",
+            "deathWounds": "{animal} yaraları yüzünden öldü",
             "deathsUnknownOne": "1 ölüm, nedeni bilinmiyor",
+            "deathsWoundsOne": "yaralar yüzünden 1 ölüm",
             "deathsUnknownOther": "{count} ölüm, nedeni bilinmiyor",
+            "deathsWoundsOther": "yaralar yüzünden {count} ölüm",
             "extinctionLone": "{animal} öldü, gemideki türünün son ferdiydi. Burada bulunmuş tek hayvandı.",
             "lastGoneLone": "gemideki son {animal}, burada bulunmuş tek hayvan"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} açlıktan ölmek üzereyken bulundu ve bakıma alındı",
             "lostHome": "{aAnimal} evini kaybetti: ormanı kesildi",
             "deathUnknownOther": "{count} {animals} öldü, nedeni bilinmiyor",
+            "deathWoundsOther": "{count} {animals} yaraları yüzünden öldü",
             "closeCall": "{aAnimal} ölümün eşiğine geldi. Nedeni bilinmiyor. Kurtuldu",
             "bloodMeal": "{aAnimal} ısırdı: {aOther}",
             "courtingAgain": "{aAnimal} eşine yeniden kur yapıyor",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Saldırı her zaman son değildir: kalbi kalan hayvan yaralı kaçıp kurtulur ve geri döner, açlıktan ölmek üzere olan da bakıma alınır ve geri döner, bu yüzden yalnızca geri dönmeyenler kalıcı olarak kayıp sayılır. Yaşlılık son demektir.",
                 "recoverNoteEscapeOld": "Saldırı her zaman son değildir: kalbi kalan hayvan yaralı kaçıp kurtulur ve geri döner, açlıktan ölmek üzere olan da bakıma alınır ve geri döner. Kalbi kalmışken yaşlılıktan ölen genç bir yetişkin olarak geri döner, bu yüzden yalnızca geri dönmeyenler kalıcı olarak kayıp sayılır.",
                 "causeUnknown": "Neden bilinmiyor",
+                "causeWounds": "Yaralar",
                 "faqA2Unknown": "Son {days} günde kayıtta {old} yaşlılıktan, {unknown} Ark'ın bilmediği bir nedenden, {starved} açlıktan ölüm ve {eaten} yenen var. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Saklandıktan sonra geri döndü",
             "diedOld": "Yaşlılıktan öldü",
             "diedUnknown": "Öldü, neden bilinmiyor",
+            "diedWounds": "Yaraları yüzünden öldü",
             "closeCall": "Neredeyse ölüyordu ama atlattı",
             "diedOldPeaceful": "Yaşlılıktan huzur içinde öldü",
             "eatenBy": "{predator} tarafından yendi",

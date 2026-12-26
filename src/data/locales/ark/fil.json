@@ -293,6 +293,7 @@
                 "mimicry": "panggagaya"
             },
             "endedUnknown": "Namatay, hindi alam ang sanhi",
+            "endedWounds": "Namatay sa mga sugat nito",
             "practise": {
                 "line": "Ipraktis ang aral ng {animal} para maging mas mahusay na mangangaso at mas mahirap mahuli kapag hindi mo ito kinokontrol",
                 "hunter": "Ipraktis ang aral ng {animal} para maging mas mahusay na mangangaso kapag hindi mo ito kinokontrol",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 napisa",
             "hatchedCountOther": "{count} napisa",
             "deathUnknown": "Namatay ang {animal}. Hindi alam ang sanhi",
+            "deathWounds": "Namatay sa mga sugat nito ang {animal}",
             "deathsUnknownOne": "1 namatay, hindi alam ang sanhi",
+            "deathsWoundsOne": "1 namatay sa mga sugat",
             "deathsUnknownOther": "{count} namatay, hindi alam ang sanhi",
+            "deathsWoundsOther": "{count} namatay sa mga sugat",
             "extinctionLone": "Namatay ang {animal}, ang huli sa kanyang uri na nakasakay. Ito ang nag-iisang naging narito.",
             "lastGoneLone": "ang huling {animal} na nakasakay, ang nag-iisang naging narito"
         },
@@ -495,6 +499,7 @@
             "rescued": "Natagpuan ang {aAnimal} na gutom na gutom at kinupkop para alagaan",
             "lostHome": "Nawalan ng tahanan ang {aAnimal}: pinutol ang kagubatan nito",
             "deathUnknownOther": "{count} {animals} ang namatay, hindi alam ang sanhi",
+            "deathWoundsOther": "{count} {animals} ang namatay sa mga sugat",
             "closeCall": "{aAnimal} ay muntik nang mamatay. Hindi alam ang sanhi. Nakaligtas ito",
             "bloodMeal": "Kinagat ng {aAnimal} ang {aOther}",
             "courtingAgain": "{aAnimal} ang muling nanliligaw sa kapareha nito",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Hindi laging wakas ang atake: ang hayop na may natitirang puso ay nakakatakas na sugatan at bumabalik, at ang hayop na nagugutom ay kinukupkop at bumabalik, kaya ang mga hindi bumalik lang ang binibilang na nawala nang tuluyan. Pinal ang katandaan.",
                 "recoverNoteEscapeOld": "Hindi laging wakas ang atake: ang hayop na may natitirang puso ay nakakatakas na sugatan at bumabalik, at ang hayop na nagugutom ay kinukupkop at bumabalik. Ang hayop na namamatay sa katandaan na may natitirang puso ay bumabalik bilang batang adulto, kaya ang mga hindi bumalik lang ang binibilang na nawala nang tuluyan.",
                 "causeUnknown": "Hindi alam ang sanhi",
+                "causeWounds": "Mga sugat",
                 "faqA2Unknown": "Sa nakaraang {days} araw, ipinapakita ng talaan ang {old} pagkamatay sa katandaan, {unknown} sa sanhing hindi alam ng Ark, {starved} sa gutom, at {eaten} na kinain. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Bumalik pagkatapos magtago",
             "diedOld": "Namatay sa katandaan",
             "diedUnknown": "Namatay, hindi alam ang sanhi",
+            "diedWounds": "Namatay sa mga sugat nito",
             "closeCall": "Muntik nang mamatay, pero nakaligtas",
             "diedOldPeaceful": "Mapayapang pumanaw dahil sa katandaan",
             "eatenBy": "Kinain ng {predator}",

@@ -293,6 +293,7 @@
                 "mimicry": "mimetismo"
             },
             "endedUnknown": "Morreu, causa desconhecida",
+            "endedWounds": "Morreu por causa dos ferimentos",
             "practise": {
                 "line": "{animal}: pratique a lição dele para torná-lo um caçador mais afiado e mais difícil de pegar quando você não o estiver controlando",
                 "hunter": "{animal}: pratique a lição dele para torná-lo um caçador mais afiado quando você não o estiver controlando",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 eclosão",
             "hatchedCountOther": "{count} eclosões",
             "deathUnknown": "{animal} morreu. A causa é desconhecida",
+            "deathWounds": "{animal} morreu por causa dos ferimentos",
             "deathsUnknownOne": "1 morte, causa desconhecida",
+            "deathsWoundsOne": "1 morte por ferimentos",
             "deathsUnknownOther": "{count} mortes, causa desconhecida",
+            "deathsWoundsOther": "{count} mortes por ferimentos",
             "extinctionLone": "O exemplar de {animal} morreu, o último de sua espécie a bordo. Era o único que já esteve aqui.",
             "lastGoneLone": "o último exemplar de {animal} a bordo, o único que já esteve aqui"
         },
@@ -495,6 +499,7 @@
             "rescued": "Encontraram {aAnimal} passando fome e levaram para receber cuidados",
             "lostHome": "{aAnimal} perdeu o lar: a floresta onde vivia foi derrubada",
             "deathUnknownOther": "{animals}: {count} morreram, causa desconhecida",
+            "deathWoundsOther": "{animals}: {count} morreram por causa dos ferimentos",
             "closeCall": "{aAnimal} quase morreu. A causa é desconhecida. Sobreviveu",
             "bloodMeal": "{aAnimal} picou {aOther}",
             "courtingAgain": "{aAnimal} está cortejando o parceiro de novo",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Um ataque nem sempre é o fim: um animal com coração restante escapa ferido e volta, e um que passa fome é acolhido e volta, então só contam como perdidos para sempre os que não voltaram. A velhice é definitiva.",
                 "recoverNoteEscapeOld": "Um ataque nem sempre é o fim: um animal com coração restante escapa ferido e volta, e um que passa fome é acolhido e volta. Um que morre de velhice com coração restante volta como jovem adulto, então só contam como perdidos para sempre os que não voltaram.",
                 "causeUnknown": "Causa desconhecida",
+                "causeWounds": "Ferimentos",
                 "faqA2Unknown": "Nos últimos {days} dias o registro mostra {old} mortes por velhice, {unknown} por uma causa que a Ark não conhece, {starved} por fome e {eaten} devorados. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "De volta depois de se esconder",
             "diedOld": "Morreu de velhice",
             "diedUnknown": "Morreu, causa desconhecida",
+            "diedWounds": "Morreu por causa dos ferimentos",
             "closeCall": "Quase morreu, mas se recuperou",
             "diedOldPeaceful": "Morreu em paz, de velhice",
             "eatenBy": "Virou refeição de {predator}",

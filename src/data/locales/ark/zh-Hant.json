@@ -293,6 +293,7 @@
                 "mimicry": "擬態"
             },
             "endedUnknown": "死亡，原因不明",
+            "endedWounds": "因傷死去",
             "practise": {
                 "line": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手，也更難被抓到",
                 "hunter": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 隻孵化",
             "hatchedCountOther": "{count} 隻孵化",
             "deathUnknown": "{animal}死了。原因不明",
+            "deathWounds": "{animal}因傷死去了",
             "deathsUnknownOne": "1 隻死亡，原因不明",
+            "deathsWoundsOne": "1 隻因傷死去",
             "deathsUnknownOther": "{count} 隻死亡，原因不明",
+            "deathsWoundsOther": "{count} 隻因傷死去",
             "extinctionLone": "{animal}去世了，是船上同類中的最後一個，也是這裡唯一出現過的一個。",
             "lastGoneLone": "船上最後一隻{animal}，也是這裡唯一出現過的一隻"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}被發現正在挨餓，已被接去照料",
             "lostHome": "{aAnimal}失去了家：牠的森林被砍伐了",
             "deathUnknownOther": "{count} 隻{animals}死了，原因不明",
+            "deathWoundsOther": "{count} 隻{animals}因傷死去了",
             "closeCall": "{aAnimal}差點死掉。原因不明。最後撐過來了",
             "bloodMeal": "{aAnimal}叮了{aOther}",
             "courtingAgain": "{aAnimal}又在向伴侶求偶",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "攻擊並不總是終點：還剩有心的動物會負傷逃走並回來，挨餓的動物會被接去照料並回來，所以只有沒有回來的才算永久失去。衰老無可挽回。",
                 "recoverNoteEscapeOld": "攻擊並不總是終點：還剩有心的動物會負傷逃走並回來，挨餓的動物會被接去照料並回來。還剩有心時死於衰老的動物會以年輕的成年個體回來，所以只有沒有回來的才算永久失去。",
                 "causeUnknown": "原因不明",
+                "causeWounds": "受傷",
                 "faqA2Unknown": "最近 {days} 天裡，紀錄顯示 {old} 例死於衰老，{unknown} 例死於 Ark 不清楚的原因，{starved} 例死於飢餓，{eaten} 例被吃掉。{hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "躲藏後重新回來",
             "diedOld": "老死",
             "diedUnknown": "死亡，原因不明",
+            "diedWounds": "因傷死去",
             "closeCall": "險些死去，但撐過來了",
             "diedOldPeaceful": "因年老安詳離世",
             "eatenBy": "被{predator}吃掉",
