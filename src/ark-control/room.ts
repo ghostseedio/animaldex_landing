@@ -347,6 +347,8 @@ export const AREA_EVERY_MS = 200;
 export const LIMIT_MARGIN_S = 2;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
 const CHECK_MINUTES = SESSION_LIMIT_S / 60;
+/** An order's: it is over in seconds. The engine lets a parent leave its eggs or young that long, and no longer (live-intents §3.3). */
+const ORDER_CHECK_MINUTES = 1;
 const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
 /** A Court offer to a controlled partner's player stands this long (rule book §9 `consentSeconds`). */
 export const CONSENT_MS = 30_000;
@@ -1347,7 +1349,7 @@ export class Room {
         };
         let check: SessionCheck | EngineRefusal;
         try {
-            check = await this.o.engine.sessionCheck({...this.envelope(c.userId, c.animalId), minutes: CHECK_MINUTES});
+            check = await this.o.engine.sessionCheck({...this.envelope(c.userId, c.animalId), minutes: order ? ORDER_CHECK_MINUTES : CHECK_MINUTES});
         } catch (error) {
             this.o.log?.(`autopilot session-check failed: ${(error as Error).message}`);
             return no("the engine did not answer", true);

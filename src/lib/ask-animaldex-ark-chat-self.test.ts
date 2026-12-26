@@ -3,16 +3,20 @@ import test from "node:test";
 import {
     arkHistoryForPrompt,
     arkHowAmI,
+    arkOnlyLines,
+    arkOnlyTurn,
     arkSelfMode,
     arkSelfPromptLines,
     type ArkSelfLineTurn,
     type ArkSelfTurn,
+    cutClosingQuestion,
     diedRecently,
     loadArkSelfEnabled,
     loadArkSelfFacts,
     ownMealEventIds,
     parseArkSelfFacts,
     resetArkSelfFlagCache,
+    withoutClosingQuestion,
 } from "@/lib/ask-animaldex/ark-chat-self";
 import { type ArkMeal, arkMealPromptLines } from "@/lib/ask-animaldex/ark-chat-mention";
 import { type ArkKinFacts, arkKinPromptLines } from "@/lib/ask-animaldex/ark-kin-activity";
@@ -326,4 +330,67 @@ test("best friend (friendship facts, voyage_chat_self_facts_v2 while ark_ties_fa
     // A malformed or empty friend is none.
     assertEquals(parseArkSelfFacts({...glider(), best_friend: {name: "  "}})!.bestFriend, undefined);
     assertEquals(parseArkSelfFacts({...glider(), best_friend: "x"})!.bestFriend, undefined);
+});
+
+// Asked about itself on the Ark (the owner, 26 December) -------------------------------------------------
+
+test("asked about itself on the Ark, or told to do something there: the Ark alone; whatever weighs for them: as before", () => {
+  const read = (over: Record<string, unknown> = {}) => ({ safety: false, sensitive: false, app: false, kind: "chat", ...over });
+  const turn = (over: Record<string, unknown> = {}) => ({ greeting: false, self: true, ordered: false, read: read(), ...over }) as Parameters<typeof arkOnlyTurn>[0];
+  assertEquals(arkOnlyTurn(turn({ read: read({ ark: true }) })), true); // "How are you doing on the Ark?"
+  assertEquals(arkOnlyTurn(turn({ read: read({ you: true }) })), true); // "Where are you right now?"
+  assertEquals(arkOnlyTurn(turn({ ordered: true })), true); // "Show me your spot"
+  assertEquals(arkOnlyTurn(turn({ ordered: true, read: null })), true); // a tapped order, no read
+  assertEquals(arkOnlyTurn(turn()), false); // "Tell me your story", "ok thanks"
+  assertEquals(arkOnlyTurn(turn({ read: null })), false);
+  assertEquals(arkOnlyTurn(turn({ greeting: true, read: read({ you: true }) })), false);
+  assertEquals(arkOnlyTurn(turn({ self: false, read: read({ you: true }) })), false);
+  for (const over of [{ safety: true }, { sensitive: true }, { app: true }, { kind: "problem" }, { kind: "decision" }, { kind: "idea" }, { kind: "crisis" }]) {
+    assertEquals(arkOnlyTurn(turn({ ordered: true, read: read({ ark: true, you: true, ...over }) })), false, JSON.stringify(over));
+  }
+});
+
+test("the Ark answer is given its place word for word, and only what the record holds", () => {
+  const facts = parseArkSelfFacts({ ...glider(), place: { island: "town", zone: "farm_garden", kept: true, area: "house" } })!;
+  const words = arkOnlyLines(facts, new Date("2026-12-26T06:00:00Z")).join("\n");
+  assert(words.includes("where you are: a home, the farm and garden, the town"), words);
+  assert(words.includes("no question: not about them"));
+  // An order may be answered with another offer: it is told only to leave their life out of it.
+  const ordered = arkOnlyLines(facts, new Date("2026-12-26T06:00:00Z"), true).join("\n");
+  assert(ordered.includes("no question about them, their day or their life") && !ordered.includes("no question: not"));
+  // And it answers the order, never with its place alone (a cat that was coming said "I am right here", live, 26 December).
+  assert(ordered.includes("just as ark_order has it") && !ordered.includes("All that is known") && !ordered.includes("the same place in every answer"), ordered);
+  assert(ordered.includes("the place you start from: where you are: a home"), ordered);
+  assert(!arkOnlyLines(null, new Date()).join("\n").includes("All that is known"));
+});
+
+const TAIL = "§§FOLLOW_UPS§§";
+test("a question at the end of an Ark answer does not go out; one inside it does, and nothing else changes", () => {
+  const cut = (raw: string) => cutClosingQuestion(raw, true, TAIL);
+  assertEquals(cut("I am at home in the town. Where is your attention right now?"), "I am at home in the town.");
+  assertEquals(cut("I am at home.\n\nWhere is your attention?\n§§FOLLOW_UPS§§\nWho lives near you?"), "I am at home.\n§§FOLLOW_UPS§§\nWho lives near you?");
+  assertEquals(cut("You know what? I slept all day."), "You know what? I slept all day.");
+  assertEquals(cut("أنا في البيت. ماذا عنك؟"), "أنا في البيت.");
+  assertEquals(cut("我在家里。你呢？"), "我在家里。");
+  assertEquals(cut("Two? Three?"), "Two? Three?"); // nothing but questions: as it is
+  assertEquals(cut("At home.\n§§FOLLOW_UPS§§\nAnd you?"), "At home.\n§§FOLLOW_UPS§§\nAnd you?"); // their own chips stay
+  assertEquals(cut("At home. And you?\n```animaldex-around\n{}\n```\n§§FOLLOW_UPS§§\nA"), "At home.\n```animaldex-around\n{}\n```\n§§FOLLOW_UPS§§\nA");
+});
+
+test("the same, streamed in pieces of every size: what went out only ever grows, and ends the same", async () => {
+  const raws = [
+    "I am at home in the town. You know what? I slept.\n\nWhat holds you steady today?\n§§FOLLOW_UPS§§\nWho lives near you?\nWhat did you eat?",
+    "I am awake! And you?",
+    "I am at home.",
+    "At home. And you?\n```animaldex-around\n{\"a\":1}\n```\n",
+  ];
+  for (const raw of raws) {
+    for (let size = 1; size <= 9; size++) {
+      let out = "";
+      await withoutClosingQuestion(async (emit) => {
+        for (let i = 0; i < raw.length; i += size) emit(raw.slice(i, i + size));
+      }, TAIL)((delta) => out += delta);
+      assertEquals(out, cutClosingQuestion(raw, true, TAIL), `${size}: ${raw}`);
+    }
+  }
 });

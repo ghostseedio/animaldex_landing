@@ -18,7 +18,7 @@ const route = readFileSync(join(root, "src/app/api/ask/stream/route.ts"), "utf8"
 
 test("small talk is known before the verdict would start", () => {
     const smallTalkAt = route.indexOf("const smallTalk = ");
-    const verdictAt = route.indexOf("const {kindVerdict, planRead} = startTurnReads({");
+    const verdictAt = route.indexOf("const {kindVerdict: firstRead, planRead} = startTurnReads({");
     assert.ok(smallTalkAt > 0 && verdictAt > 0);
     assert.ok(smallTalkAt < verdictAt, "smallTalk must be decided before kindVerdict starts");
 });

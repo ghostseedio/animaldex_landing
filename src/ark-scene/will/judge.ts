@@ -431,6 +431,7 @@ export function judgeOrder(
     // (a dormant one asked to rest or sleep is simply doing it: canDo lets those through)
     return finish("cannot", [cant], basePlan({ beat: "look_at_owner" }));
   }
+  if (order.never_moves) return finish("cannot", ["body_cant"], basePlan({ beat: "look_at_owner" }));
   if (order.outside_home) return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
   const catAct = profile.catalog.find((c) => c.id === act);
   if ((catAct?.youngOnly && state.stage !== "baby" && state.stage !== "young") || (act === "play" && !catAct && P === 0)) {

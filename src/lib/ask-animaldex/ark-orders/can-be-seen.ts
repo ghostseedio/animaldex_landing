@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 3c90606a6). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 22e2d9339). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Which orders can really be SEEN in this animal, where it lives. The live room tries every order; what this file says yes to was shown in 99
 // of 100 tries, so what suggests orders offers only that (kept-offers.ts mayOffer). Only what is OFFERED: asked for anything else, the
@@ -108,6 +108,12 @@ export function canBeSeen(animal: Seen, act: string): boolean {
   const at = kept ? (animal.home === "house" && does.includes("b") ? "boxed" : animal.home!) : animal.zone ?? "wild";
   const least = leastReach(needsWay[at], body) ?? (kept ? null : leastReach(needsWay.wild, body));
   return typeof least === "number" && (Number(pace) / 100) * ORDER_WALK_S >= least;
+}
+
+/// A kind whose body nobody ever sees go or turn (a mussel, a coral, a mole under the ground): every order of it would end unseen.
+export function neverMoves(slug: string | null | undefined): boolean {
+  const row = slug ? BODIES[slug] : undefined;
+  return row !== undefined && !row.split(":")[1];
 }
 
 /// The lake, a hill, something to climb or to swim in: no house and no farm has one its animal could get to.

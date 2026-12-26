@@ -275,6 +275,8 @@ export type ArkChatOrders = {
      * kind's own acts, or talk), and only when it gave no answer in time do the words stand in. Absent: a typed turn, exactly what it was.
      */
     callRead?: Promise<CallOrderRead | null> | null;
+    /** A typed message with no turn read (or none in time): the small question's own answer (`typed-order-read.ts`). */
+    typedRead?: Promise<CallOrderRead | null> | null;
     /** Friendship (`ark-orders/befriend.ts`): the chat offers the act `befriend` (the vocabulary then lists it). Absent or false: the words are read as they were. */
     befriend?: boolean;
     /**
@@ -410,8 +412,10 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             const fromChip = turn.orders.chipAct ? chipOrderOf(turn.orders.chipAct, vocabulary, turn.orders.message) : null;
             if (turn.orders.chipAct) orderNotes = {...orderNotes, order_chip: {id: turn.orders.chipAct, ok: Boolean(fromChip)}};
             const fromRead = !fromChip && turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
+            // (No turn read, or none in time: the small question's own answer, "that is talk" included.)
+            const typedAlone = !fromChip && !turn.read && turn.orders.typedRead ? await turn.orders.typedRead.catch(() => null) : null;
             // A read that answered decided; the words only stand in when no read was made.
-            const fromWords = !fromChip && !turn.read && !fromRead
+            const fromWords = !fromChip && !turn.read && !fromRead && !typedAlone
                 ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary, befriend: turn.orders.befriend === true})
                 : null;
             // VOICE-CONTROL: on a call the small read of the sentence decides unless the words are already plain (the edge does the same).
@@ -423,7 +427,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             if (callOrder && (turn.orders.callRead || callOrder.order)) {
                 orderNotes = {...orderNotes, call_order: {from: callOrder.from, order: callOrder.order?.act ?? null, words: fromWords?.order.act ?? null, read: callRead ? (callRead.order?.act ?? "talk") : null}};
             }
-            let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : fromWords?.order) ?? null;
+            let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : typedAlone?.order ?? fromWords?.order) ?? null;
             // @mention orders (`ark-orders/mentions.ts`; the edge does the same, in the same order): an order aimed at a mentioned animal is
             // aimed at THAT animal; one the asker cannot reach now (not aboard, gone, the other island, a fence) makes no order, and the
             // animal says so honestly. Only the card's own Ark animal's read counts.

@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit b1c5096a1). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 22e2d9339). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -26,7 +26,7 @@ import type {
   Zone,
 } from "@/ark-scene/will/types";
 import { type OrderVocabulary } from "@/lib/ask-animaldex/ark-orders/acts";
-import { outsideItsHome } from "@/lib/ask-animaldex/ark-orders/can-be-seen";
+import { neverMoves, outsideItsHome } from "@/lib/ask-animaldex/ark-orders/can-be-seen";
 import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
 import type { RawOrder } from "@/lib/ask-animaldex/ark-orders/parse";
 import { resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
@@ -298,6 +298,7 @@ export async function runOrderTurn(params: {
   const animal = animalStateOf(facts, profile.species.zone, params.awake, params.now);
   const orderOf = (asked: RawOrder): Order => {
     const built = buildOrder(asked, animal.zone);
+    if (neverMoves(profile.species.slug)) return { ...built, never_moves: true };
     const outside = outsideItsHome({ slug: profile.species.slug, home: facts.place.area }, built.place ? `${built.act}:${built.place}` : built.act);
     return outside ? { ...built, outside_home: true } : built;
   };

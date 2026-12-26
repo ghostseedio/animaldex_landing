@@ -54,6 +54,7 @@ import {
     bondSleepRows,
     parseBondSelfExtras,
 } from "@/lib/ask-animaldex/ark-bond";
+import { bondSentenceEnds } from "@/lib/ask-animaldex/ark-bond-guard";
 import { bondAwakeAt } from "@/lib/ask-animaldex/ark-bond-sleep";
 import { newcomerAwake } from "@/lib/ask-animaldex/ark-newcomer";
 
@@ -848,6 +849,110 @@ export async function loadArkSelfFacts(
         console.warn("ark self facts unavailable", error instanceof Error ? error.message : String(error));
         return null;
     }
+}
+
+/// The owner, 26 December: "i asked for an ark update so it shouldn't talk about its lesson or other, e.g. 'what are you holding onto today'".
+/// Asked about its spot, a sea star told it and then asked them what keeps THEM steady. Lines at the end of the guide were not enough (the
+/// real model, 26 December, three rounds): the card's "kind of question" is asked for in every reply, also in small talk, and scenery is
+/// what a voice is made of. So on such a turn the other asks are left out of the guide (route.ts), the place is given word for word, and a
+/// question at the end does not go out (withoutClosingQuestion).
+export function arkOnlyTurn(turn: {
+  greeting: boolean;
+  /// It speaks as the very animal on the Ark (its owner's own card chat, or a call in it).
+  self: boolean;
+  /// They told it to do something there (an order was read in this message).
+  ordered: boolean;
+  /// (The model's read of the message; null when there was none.)
+  read: { ark?: boolean; you?: boolean; safety?: boolean; sensitive?: boolean; app?: boolean; kind?: string | null } | null;
+}): boolean {
+  if (turn.greeting || !turn.self) return false;
+  const read = turn.read;
+  // Something of their own that weighs, or a question about the app: as before.
+  if (read?.safety === true || read?.sensitive === true || read?.app === true) return false;
+  if (read?.kind === "problem" || read?.kind === "decision" || read?.kind === "crisis" || read?.kind === "idea") return false;
+  return turn.ordered || read?.ark === true || read?.you === true;
+}
+
+/// Where it is, in the words of its record and no nearer: asked twice within a minute, a cat was "curled on a warm garden wall" and then
+/// "under a parked car's shade"; its record says only a home in the town.
+function placeWords(facts: ArkSelfFacts, now: Date): string {
+  const at = arkWhereAmI(facts, now) as { island?: string; place?: string; kept_in?: string; awake?: boolean; doing_now?: string };
+  const where = [at.kept_in, at.place, at.island].filter(Boolean).join(", ");
+  const state = at.doing_now === "out_hunting" ? "out looking for food" : at.awake === false ? "asleep at this hour" : at.awake === true ? "awake" : "";
+  return [where ? `where you are: ${where}` : "", state ? `how you are: ${state}` : ""].filter(Boolean).join("; ");
+}
+
+/// `ordered`: they told it to do something there. Asked to come over, a cat went, and answered "I am right here in the farm and garden, sitting
+/// quietly indoors" (live, 26 December): the place is not an answer to that, what it does about the order is.
+export function arkOnlyLines(facts: ArkSelfFacts | null, now: Date, ordered = false, pictures = false): readonly string[] {
+  const known = facts ? placeWords(facts, now) : "";
+  if (ordered) {
+    return [
+      "this_turn, above everything else — they told you to do something on the Ark. Answer that, and only that: what you will do about it, or that",
+      "you will not and why, just as ark_order has it, in one or two short sentences, and stop. Saying where you are or how you are is no answer.",
+      ...(known ? [`- (Only where the answer needs it, the place you start from: ${known}.)`] : []),
+      "- They can watch you there, so a thing you make up is seen to be false: no spot, thing, weather, food or company that is neither in your",
+      "  facts nor in what they asked for (no wall, roof, rug, gate, grass, shade). How you feel about it is yours.",
+      "- Nothing of your lesson, no advice, no Trial and no card for one, and no question about them, their day or their life.",
+    ];
+  }
+  return [
+    "this_turn, above everything else — this message is about you on the Ark, not about them. Answer it from what the Ark has written down",
+    "of you, in one to three short sentences, and stop.",
+    ...(known ? [`- All that is known of this moment is: ${known}. Say that in your own words, the same place in every answer.`] : []),
+    "- They can watch you there, so a thing you make up is seen to be false: no spot, thing, weather, food or company that is not in your",
+    "  facts (no wall, roof, rug, gate, grass, shade), nothing you are beside or on, also when you named one before in this conversation. How",
+    "  you feel about it is yours.",
+    // (The owner, 26 December: "Show me your spot" was answered with "You can always watch me on the Ark".)
+    ...(pictures
+      ? ["- Asked to see you, your spot or what you are doing: one short sentence, and the picture with it, exactly as ark_snap says. Never tell them to go and look instead."]
+      : []),
+    `- Asked ${pictures ? "in words " : ""}for more than the facts hold, say they can look at you on the Ark.`,
+    "- Nothing of your lesson, no advice, no Trial and no card for one, and no question: not about them, their day or their life.",
+  ];
+}
+
+/// The answer without a question at its end. A question waits until something is said after it; when the follow-ups, a drawing or the end
+/// comes first, it is left out. An answer that is nothing but a question goes out as it is. `raw` is the answer so far; what is returned only
+/// ever grows.
+export function cutClosingQuestion(raw: string, final: boolean, tail?: string | null): string {
+  const starts = [tail ? raw.indexOf(tail) : -1, raw.indexOf("```")].filter((at) => at >= 0);
+  const end = starts.length > 0 ? Math.min(...starts) : raw.length;
+  const body = raw.slice(0, end), rest = raw.slice(end);
+  const whole = final || rest.length > 0;
+  const ends = bondSentenceEnds(body).filter((at) => at < body.length);
+  const sentences = [0, ...ends].map((from, i) => body.slice(from, ends[i] ?? body.length));
+  if (!whole) sentences.pop();
+  let last = -1;
+  sentences.forEach((sentence, i) => {
+    if (sentence.trim() && !/[?？؟;\u037e]["'”’»)\]*_\s]*$/u.test(sentence)) last = i;
+  });
+  if (whole && (last < 0 || last === sentences.length - 1)) return raw;
+  const said = sentences.slice(0, last + 1).join("").trimEnd();
+  return rest ? `${said}\n${rest}` : said;
+}
+
+/// (The stream's filter for it; the shape of ark-snap.ts arkSnapFilteredSource.)
+export function withoutClosingQuestion(
+  source: (emit: (delta: string) => void) => Promise<void>,
+  tail: string,
+): (emit: (delta: string) => void) => Promise<void> {
+  return async (emit) => {
+    let raw = "", sent = "";
+    const push = (final: boolean) => {
+      const shown = cutClosingQuestion(raw, final, tail);
+      if (shown.length > sent.length && shown.startsWith(sent)) {
+        emit(shown.slice(sent.length));
+        sent = shown;
+      }
+    };
+    await source((delta) => {
+      if (!delta) return;
+      raw += delta;
+      push(false);
+    });
+    push(true);
+  };
 }
 
 let flagCache: { at: number; value: boolean } | null = null;

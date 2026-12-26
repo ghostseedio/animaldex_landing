@@ -26,6 +26,7 @@
  * `languageName` asks for the reader's locale, since the site is localized.
  */
 
+import {ownShape} from "@/lib/ask-animaldex/reply-shape";
 import {ASK_MEMORY_RULES} from "@/lib/ask-animaldex/memory-prompt";
 import {replyScriptNote} from "@/lib/ask-animaldex/reply-language";
 import {
@@ -1385,6 +1386,8 @@ const LOOSE_FOLLOW_UP_SENTINEL = /[§\s]*§+[ \t]*FOLLOW[ \t_-]*UPS?[ \t]*§*/i;
  * left at its very end taken off. A reply whose marker is exact, or that has none, is returned as it is.
  */
 export function normalizeFollowUpSentinel(raw: string): string {
+    // (Questions the model hung on in a shape of its own, and blocks it made up: `reply-shape.ts`.)
+    raw = ownShape(raw, ASK_FOLLOW_UP_SENTINEL);
     const loose = LOOSE_FOLLOW_UP_SENTINEL.exec(raw);
     if (!loose) return /§\s*$/.test(raw) ? raw.replace(/[\s§]+$/, "") : raw;
     // (The exact marker with nothing stray before it: the reply as it is.)
@@ -1442,6 +1445,7 @@ export const ASK_STREAM_HOLDBACK = ASK_FOLLOW_UP_SENTINEL.length - 1;
  * `splitStreamedReply`.
  */
 export function visibleAnswerSoFar(full: string): string {
+    full = ownShape(full, ASK_FOLLOW_UP_SENTINEL, false);
     // Nothing from the marker on is shown (or spoken) while the reply streams, whether it is exact, nearly right or still arriving
     // (a marker arriving a token at a time is never shown), nor trailing whitespace, which the finished answer trims.
     const start = followUpMarkerStart(full);

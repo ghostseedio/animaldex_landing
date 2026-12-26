@@ -7,6 +7,7 @@ import {parseAnimalPowerIcon} from "@/lib/animal-power-icon";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {useAnimalPowerIcon} from "@/components/animal-detail/animal-powers/use-animal-power-icon";
 import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
+import {entryHidden} from "@/lib/hidden-entry-points";
 
 /**
  * The Animal Power band on Learn, ported from iOS `AnimalPowerGuideSection`.
@@ -263,11 +264,11 @@ export default function AnimalPowerBand({
                 )}
             </div> : null}
 
-            {/* Earned: what earning opened. */}
+            {/* Earned: what earning opened, and what can be opened. */}
             {isEarned ? (
                 <div className="flex flex-col gap-2 pt-1">
                     <p className="text-[10px] font-black uppercase tracking-[0.12em]" style={{color: NEON}}>{words.unlocked}</p>
-                    {[words.debates, words.fusion].map((title) => (
+                    {(entryHidden("debates") ? [words.fusion] : [words.debates, words.fusion]).map((title) => (
                         <p key={title} aria-label={fillCaptureWords(words.unlockedItem, {title})} className="flex items-center gap-[7px] text-xs text-white/60">
                             <span aria-hidden="true" className="text-[10px] font-black" style={{color: NEON}}>✓</span>
                             {title}
