@@ -131,6 +131,12 @@ test("the card: live shows its line and its buttons; the window running out take
     // The recommended one, and only that one, is filled.
     assert.equal(live.split("bg-primary-400 px-4").length - 1, 1);
     assert.match(live, /<button[^>]*bg-primary-400 px-4[^>]*>Hide</);
+    // "You've got this" too, when it has the best chance and stands first.
+    const helped = story("live");
+    const support = helped.actions.filter((action) => action.type === "support");
+    const supportFirst = view({...helped, actions: [...support, ...helped.actions.filter((action) => action.type === "send_message").slice(0, 1)]}, START + minutes(60));
+    assert.equal(supportFirst.split("bg-primary-400 px-4").length - 1, 1);
+    assert.match(supportFirst, /<button[^>]*bg-primary-400 px-4[^>]*data-testid="ark-peril-support"/);
     const justOpened = view(story("live"), START + 10_000);
     assert.match(text(justOpened), /Right now/);
     const ran = view(story("live"), UNTIL + 1_000);

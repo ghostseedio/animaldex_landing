@@ -204,7 +204,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
             case "open_url":
                 return action.url ? <LinkTag key={action.label} href={action.url} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
             case "support":
-                return handlers.onSupport ? <button key={action.label} type="button" className={QUIET_BUTTON} data-testid="ark-peril-support" onClick={() => guarded(() => handlers.onSupport!(action))}><ArkIcon.heart size={12} />{action.label}</button> : null;
+                return handlers.onSupport ? <button key={action.label} type="button" className={best ? FILLED_BUTTON : QUIET_BUTTON} data-testid="ark-peril-support" onClick={() => guarded(() => handlers.onSupport!(action))}><ArkIcon.heart size={12} />{action.label}</button> : null;
             case "open_ark":
                 if (action.guide) {
                     // GUIDE-MERGE: the peril's guide is the one "Guide {name}" (its animal's name, in the reader's words), in the danger colour;
