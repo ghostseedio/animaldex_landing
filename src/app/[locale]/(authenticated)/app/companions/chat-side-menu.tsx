@@ -25,7 +25,7 @@ import {ArkReturnStackDialog, ArkWhileAwayRow} from "@/components/ark/ark-return
 import {talkTargetFor} from "@/lib/ark-cards/return-stack";
 import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {chatListShown, splitChatList} from "@/lib/chat-list-order";
+import {chatListShown, newestSaidFirst, splitChatList} from "@/lib/chat-list-order";
 import ChatSearchView from "@/app/[locale]/(authenticated)/app/companions/chat-search-view";
 import ShowMoreChats from "@/app/[locale]/(authenticated)/app/companions/show-more-chats";
 
@@ -109,7 +109,7 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
 
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map((entry) => lifeCaptureIdFor(entry)), [entries, lifeCaptureIdFor]));
     const lifeStatusOf = useCallback((entry: CompanionsChatEntry) => lifeStatus(lifeCaptureIdFor(entry)), [lifeStatus, lifeCaptureIdFor]);
-    const {alive, gone} = useMemo(() => splitChatList(entries, lifeStatusOf), [entries, lifeStatusOf]);
+    const {alive, gone} = useMemo(() => splitChatList(newestSaidFirst(entries), lifeStatusOf), [entries, lifeStatusOf]);
     // Taps on "Show more" under each list; the menu opens anew with ten.
     const [taps, setTaps] = useState({alive: 0, gone: 0});
     const aliveShown = chatListShown(alive, taps.alive);

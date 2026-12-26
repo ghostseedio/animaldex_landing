@@ -5,7 +5,7 @@ import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {ArkLifeTagView} from "@/components/ark/ark-life-tag";
 import {ARK_LIFE_WORDS_EN, decodeArkCaptureLife} from "@/lib/ark-capture-lives";
-import {CHAT_LIST_LIMIT, chatListMatches, chatListShown, chatSearchEntries, foldChatText, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatListMatches, chatListShown, chatSearchEntries, foldChatText, newestSaidFirst, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
 
 // Cards polish, web (2026-12-18): the chat's top bar with no fill, the ••• at the left and New conversation at the right, the one
 // side menu (options on top, their animals' chats under them, those that are gone last), the pill with the glyph and the hearts
@@ -47,6 +47,16 @@ test("the list: animals still here first, the gone ones last, each group in the 
     assert.deepEqual(alive.map((row) => row.name), ["Luna", "Fox", "Cheetah", "Owl", "Pip"], "an unknown life counts as here, never hidden below a header");
     assert.deepEqual(gone.map((row) => row.name), ["Mo", "Bee"]);
     assert.deepEqual(splitChatList([], () => "gone"), {alive: [], gone: []});
+});
+
+test("the list runs by the time its rows show, newest first; no message yet comes last (the owner's screenshot, 26 December)", () => {
+    const at = (minutesAgo: number) => ({text: "Hello", at: 1_800_000_000_000 - minutesAgo * 60_000});
+    const rows = [
+        {name: "Bulbul", said: at(600)}, {name: "Cockroach", said: at(1440)}, {name: "Sea Star", said: at(1)},
+        {name: "Triggerfish", said: null}, {name: "Cardinal", said: null}, {name: "Egret", said: at(180)}
+    ];
+    assert.deepEqual(newestSaidFirst(rows).map((row) => row.name), ["Sea Star", "Egret", "Bulbul", "Cockroach", "Triggerfish", "Cardinal"]);
+    assert.equal(rows[0].name, "Bulbul", "the roster itself is untouched");
 });
 
 test("the menu's search matches the name, the kind and the last line, accents and case ignored", () => {
@@ -158,7 +168,7 @@ test("the side menu lists their animals' chats only: Recents (ten), then Gone (t
     const alive = MENU.indexOf('data-testid="chat-menu-alive"');
     const gone = MENU.indexOf('data-testid="chat-menu-gone"');
     assert.ok(alive > 0 && gone > alive);
-    assert.match(MENU, /splitChatList\(entries, lifeStatusOf\)/);
+    assert.match(MENU, /splitChatList\(newestSaidFirst\(entries\), lifeStatusOf\)/);
     assert.match(MENU, /aliveShown\.rows\.map\(rowFor\)[\s\S]*aliveShown\.more \? <ShowMoreChats/);
     assert.match(MENU, /goneShown\.rows\.map\(rowFor\)[\s\S]*goneShown\.more \? <ShowMoreChats/);
     assert.match(MENU, /words\.ark\.lives\.goneShort/, "the Gone header is the Ark life's own, already translated word");
