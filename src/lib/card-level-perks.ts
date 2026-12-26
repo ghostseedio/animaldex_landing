@@ -1,6 +1,6 @@
 /**
  * What a card's level gives (lane LEVEL-PERKS, owner 2026-12-19: "real perks, like better success in the Ark, longer order range
- * and extra clips"; web twin of AnimalDex `CardLevelPerksViews.swift`). The level sheet's "What each level gives": the four perks
+ * and extra clips"; web twin of AnimalDex `CardLevelPerksViews.swift`). The level sheet's "What each level gives": the five perks
  * with this card's real numbers now and at their next step (the server's `card_level_perks_v1`), the card frames it has and the
  * next one, and the level-up moment when the level rises.
  *
@@ -11,6 +11,8 @@
 import {MAX_ANIMAL_LEVEL} from "@/lib/animal-level";
 
 export type CardLevelPerkValues = {
+    /** How many of its dangers it handles alone, %, by its level alone (its lessons come on top). Always the table's: the server does not send it. */
+    alonePct: number;
     /** Trials of practice it counts as in the Ark (whole Trials; one per 10 levels, counted continuously by the engine: LEVEL-PERKS-V2). */
     practiceTrials: number;
     /** Its order range, % farther (5 per 10 levels). */
@@ -19,19 +21,26 @@ export type CardLevelPerkValues = {
     photosPerDay: number;
 };
 
-export const CARD_LEVEL_PERKS = ["practice_trials", "reach_pct", "films_per_day", "photos_per_day"] as const;
+export const CARD_LEVEL_PERKS = ["alone_pct", "practice_trials", "reach_pct", "films_per_day", "photos_per_day"] as const;
 export type CardLevelPerk = (typeof CARD_LEVEL_PERKS)[number];
 
 const clampLevel = (level: number) => Math.min(MAX_ANIMAL_LEVEL, Math.max(1, Math.floor(Number.isFinite(level) ? level : 1)));
 
+/** From this level it reports danger only when it is asked (the server's `quiet_from_level`). */
+export const QUIET_FROM_LEVEL = 50;
+
+/** The engine's self-reliance (peril.ts `selfReliance`) of its level's practice, from level 2. */
+const alonePct = (level: number) => (level < 2 ? 0 : Math.round(100 * (1 - Math.exp(-level / 60))));
+
 /** A level's perks. Same numbers as the server's level-perks.ts and the apps' table. */
 export function cardLevelPerkValues(level: number): CardLevelPerkValues {
     const l = clampLevel(level);
-    return {practiceTrials: Math.floor(l / 10), reachPct: 5 * Math.floor(l / 10), filmsPerDay: 3 + Math.floor(l / 20), photosPerDay: 10 + 2 * Math.floor(l / 10)};
+    return {alonePct: alonePct(l), practiceTrials: Math.floor(l / 10), reachPct: 5 * Math.floor(l / 10), filmsPerDay: 3 + Math.floor(l / 20), photosPerDay: 10 + 2 * Math.floor(l / 10)};
 }
 
 export function perkValue(perk: CardLevelPerk, values: CardLevelPerkValues): number {
     switch (perk) {
+        case "alone_pct": return values.alonePct;
         case "practice_trials": return values.practiceTrials;
         case "reach_pct": return values.reachPct;
         case "films_per_day": return values.filmsPerDay;
@@ -39,9 +48,10 @@ export function perkValue(perk: CardLevelPerk, values: CardLevelPerkValues): num
     }
 }
 
-/** "+2", "+15%", "4". */
+/** "39%", "+2", "+15%", "4". */
 export function perkText(perk: CardLevelPerk, value: number): string {
     switch (perk) {
+        case "alone_pct": return `${value}%`;
         case "practice_trials": return `+${value}`;
         case "reach_pct": return `+${value}%`;
         default: return `${value}`;
@@ -49,12 +59,17 @@ export function perkText(perk: CardLevelPerk, value: number): string {
 }
 
 /** The Ark perks need the engine's `level_perks`; the media ones the app flag `level_perks_media`. */
-export const perkIsArk = (perk: CardLevelPerk) => perk === "practice_trials" || perk === "reach_pct";
+export const perkIsArk = (perk: CardLevelPerk) => perk === "alone_pct" || perk === "practice_trials" || perk === "reach_pct";
 
 /** The first level above `level` where `perk` grows, and its value there; null at the top. */
 export function nextPerkStep(perk: CardLevelPerk, level: number): {level: number; value: number} | null {
     const from = clampLevel(level);
     if (from >= MAX_ANIMAL_LEVEL) return null;
+    // It grows a little with every level: the next full ten says more.
+    if (perk === "alone_pct") {
+        const l = Math.min(MAX_ANIMAL_LEVEL, (Math.floor(from / 10) + 1) * 10);
+        return {level: l, value: alonePct(l)};
+    }
     const now = perkValue(perk, cardLevelPerkValues(from));
     for (let l = from + 1; l <= MAX_ANIMAL_LEVEL; l += 1) {
         const value = perkValue(perk, cardLevelPerkValues(l));
@@ -103,7 +118,7 @@ export function decodeCardLevelPerks(raw: unknown): CardLevelPerksState | null {
     return {
         own: row.own === true,
         level,
-        perks: {practiceTrials: trials, reachPct: reach, filmsPerDay: films, photosPerDay: photos},
+        perks: {alonePct: alonePct(clampLevel(level)), practiceTrials: trials, reachPct: reach, filmsPerDay: films, photosPerDay: photos},
         next,
         arkOn: switches.ark === true,
         mediaOn: switches.media === true,
@@ -159,7 +174,8 @@ export function cardLevelUp(captureId: string, from: number, to: number): CardLe
         from,
         to,
         newFrames: CARD_FRAMES.filter((frame) => frame.unlockLevel > from && frame.unlockLevel <= to),
-        grown: CARD_LEVEL_PERKS.filter((perk) => perkValue(perk, b) > perkValue(perk, a)).map((perk) => ({perk, value: perkValue(perk, b)}))
+        // (What grows with every level is said once every ten, with the others.)
+        grown: CARD_LEVEL_PERKS.filter((perk) => perkValue(perk, b) > perkValue(perk, a) && (perk !== "alone_pct" || Math.floor(from / 10) !== Math.floor(to / 10))).map((perk) => ({perk, value: perkValue(perk, b)}))
     };
 }
 

@@ -4,7 +4,6 @@ import {
     ARK_EVENTS,
     arkChangeHasLoss,
     arkChangeRows,
-    arkCountAt,
     arkDiaryVisibilityChoices,
     arkEffectiveVisibility,
     arkEntryState,
@@ -17,7 +16,6 @@ import {
     arkRevealAnchorId,
     arkRevealDone,
     arkRevealHeading,
-    arkRevealLines,
     arkRevealShown,
     arkRevealShownParams,
     arkRevisionAnchorId,
@@ -27,7 +25,6 @@ import {
     arkSignedMoney,
     arkSignedNumber,
     arkThreadChanges,
-    arkVisibleStats,
     decodeArkAccept,
     decodeArkChange,
     decodeArkChanges,
@@ -162,7 +159,6 @@ test("ark_stats_v1 reads; the four life bars are null when the viewer may not se
     assert.deepEqual(stats.steps, {total: 4, worked: 2, partly: 1, didntWork: 1});
     assert.equal(stats.powersEarned, 3);
     assert.equal(stats.diaryVisibility, null);
-    assert.deepEqual(arkVisibleStats(stats), ["money", "relationships", "energy", "reputation", "experience"]);
 
     const other = decodeArkStats({
         ark_score: 99,
@@ -175,7 +171,6 @@ test("ark_stats_v1 reads; the four life bars are null when the viewer may not se
     assert.equal(other.bars.money, null);
     assert.equal(other.bars.energy, null);
     assert.equal(other.bars.experience, 7);
-    assert.deepEqual(arkVisibleStats(other), ["experience"]);
     // Even if a server sent the bars anyway, a hidden diary hides them.
     assert.equal(decodeArkStats({ark_score: 1, bars_visible: false, bars: {energy: 50, experience: 0}})!.bars.energy, null);
     assert.equal(decodeArkStats(null), null);
@@ -204,11 +199,6 @@ test("Money shows in the reader's currency, signed with a true minus, and counts
     assert.equal(arkSignedNumber(4), "+4");
     assert.equal(arkSignedNumber(-2), "−2");
     assert.equal(arkSignedNumber(0), "0");
-    assert.equal(arkCountAt(120000, 114000, 0), 120000);
-    assert.equal(arkCountAt(120000, 114000, 1), 114000);
-    assert.equal(arkCountAt(120000, 114000, 2), 114000);
-    const mid = arkCountAt(120000, 114000, 0.5);
-    assert.ok(mid < 120000 && mid > 114000);
     assert.equal(arkMoneyPercent({beforeCents: 120000, deltaCents: -6000}), -5);
     assert.equal(arkMoneyPercent({beforeCents: 0, deltaCents: 500}), 0);
     assert.equal(arkMoneyPercent(null), 0);
@@ -270,17 +260,17 @@ test("a reveal goes under the reply that set its step; the thread reads one reve
 
 test("the profile's Stats tab: collecting, then the Ark, then Powers and steps, then the rest (R13); Ark sections drop out on an old server", () => {
     assert.deepEqual(arkProfileSections({ark: true, isSelf: true, lives: true}), [
-        "collection", "arkLives", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "bars", "follows", "weekly", "bodyStats"
+        "collection", "arkLives", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "follows", "weekly", "bodyStats"
     ]);
     // No Ark counts read (S1 missing): no Ark block, never a guessed one.
     assert.deepEqual(arkProfileSections({ark: true, isSelf: true}), [
-        "collection", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "bars", "follows", "weekly", "bodyStats"
+        "collection", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "follows", "weekly", "bodyStats"
     ]);
     // The Diary tab hidden (R9): no row that opens it.
     assert.ok(!arkProfileSections({ark: true, isSelf: true, diary: false}).includes("problems"));
     // Someone else's counts are never read: no Ark block on their profile.
     assert.deepEqual(arkProfileSections({ark: true, isSelf: false, hasPublicDiary: false, hasFollows: true, lives: true}), [
-        "collection", "arkScore", "stepsPowers", "qualities", "collecting", "bars", "follows", "weekly", "bodyStats"
+        "collection", "arkScore", "stepsPowers", "qualities", "collecting", "follows", "weekly", "bodyStats"
     ]);
     assert.deepEqual(arkProfileSections({ark: false, isSelf: false, hasPublicDiary: true, hasFollows: false}), [
         "collection", "qualities", "problems", "collecting", "weekly", "bodyStats"
@@ -341,10 +331,10 @@ test("every Ark word ships in every locale the site has, and the reader's locale
     assert.deepEqual((en as unknown as {companions: {ark: unknown}}).companions.ark, JSON.parse(JSON.stringify(ARK_COPY)));
     const indonesian = companionWords((id as unknown as {companions: unknown}).companions);
     assert.equal(indonesian.ark.lesson, "Pelajaran");
-    assert.equal(indonesian.ark.stats.money, "Uang");
+    assert.notEqual(indonesian.ark.learnToGain, ARK_COPY.learnToGain);
     assert.equal(COMPANION_WORDS_EN.ark.score, "Ark Score");
     // The placeholders survive translation.
-    for (const key of ["lessonExperience", "revisedFrom", "skippedAnimalCap", "latest", "crewLine", "scoreShort", "outOf", "scoreWeek", "offerThrive", "offerLater", "resultOther", "resultLater", "resultPoints", "arrival", "arrivalAn"] as const) {
+    for (const key of ["qualitiesFrom", "revisedFrom", "skippedAnimalCap", "crewLine", "scoreShort", "outOf", "scoreWeek", "offerThrive", "offerLater", "resultOther", "resultLater", "resultPoints", "arrival", "arrivalAn"] as const) {
         const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
         assert.deepEqual(placeholders(indonesian.ark[key]), placeholders(ARK_COPY[key]), key);
     }
@@ -395,9 +385,9 @@ test("the Diary's public notice says what public means, and no Diary word mentio
         assert.doesNotMatch(all, /summar|ringkasan|hide|sembunyi|approve|setuj/);
     }
     // The apps' words exactly (iOS ff32eac8).
-    assert.equal(COMPANION_WORDS_EN.ark.diary.publicNotice, "Your diary is public. Other people see your public debates on your Diary tab, and your Ark bars. Make it private to keep your bars to yourself.");
-    assert.equal(COMPANION_WORDS_EN.ark.diary.publicCaption, "Others see your public debates and your Ark bars.");
-    assert.equal(COMPANION_WORDS_EN.ark.diary.privateNotice, "Others see your public debates, not your Ark bars.");
+    assert.equal(COMPANION_WORDS_EN.ark.diary.publicNotice, "Your diary is public. Other people can see it on your profile.");
+    assert.equal(COMPANION_WORDS_EN.ark.diary.publicCaption, "Other people can see your diary.");
+    assert.equal(COMPANION_WORDS_EN.ark.diary.privateNotice, "Other people see only your public debates.");
     assert.equal("summaryTitle" in COMPANION_WORDS_EN.ark.diary, false);
 });
 
@@ -427,34 +417,6 @@ test("a reveal is headed by the animal's Power: earned here, a later step, or a 
     assert.equal(arkRevealHeading(true, power, words), "Lesson");
     assert.equal(arkRevealHeading(false, {...power, name: null}, words), "Earned");
     assert.equal(arkRevealHeading(false, null, words), "Step done");
-});
-
-test("the chat card lists all five bars in order with the reader's stats: moved ones with their delta, the rest still (owner, 2026-11-10)", () => {
-    const lesson = decodeArkChange(lessonRow)!;
-    const stats = decodeArkStats({
-        ark_score: 143,
-        is_self: true,
-        bars_visible: true,
-        bars: {money: {bar: 60, balance_cents: 114000}, relationships: 26, energy: 28, reputation: 24, experience: 9},
-        steps: {total: 1, worked: 0, partly: 0, didnt_work: 1},
-        powers_earned: 0
-    })!;
-    const lines = arkRevealLines(lesson, stats);
-    assert.deepEqual(lines.map((line) => line.stat), ["money", "relationships", "energy", "reputation", "experience"]);
-    assert.deepEqual(lines.map((line) => line.kind), ["moved", "still", "moved", "moved", "moved"]);
-    assert.deepEqual(lines[1], {kind: "still", stat: "relationships", value: 26});
-    assert.deepEqual(lines[2], {kind: "moved", stat: "energy", before: 30, after: 28, delta: -2});
-    // Experience gets a bar: from current − delta to current.
-    assert.deepEqual(lines[4], {kind: "moved", stat: "experience", before: 7, after: 9, delta: 2});
-    // Without stats: only the moved rows, in the same order, Experience as before.
-    const alone = arkRevealLines(lesson, null);
-    assert.deepEqual(alone.map((line) => line.stat), ["money", "energy", "reputation", "experience"]);
-    assert.ok(alone.every((line) => line.kind === "moved"));
-    assert.deepEqual(alone[3], {kind: "moved", stat: "experience", before: 0, after: 2, delta: 2});
-    // A revision that moved Money alone: four quiet bars under it.
-    const revision = arkRevealLines(decodeArkChange(revisionRow)!, stats);
-    assert.deepEqual(revision.map((line) => line.kind), ["moved", "still", "still", "still", "still"]);
-    assert.deepEqual(revision[4], {kind: "still", stat: "experience", value: 9});
 });
 
 test("a tap's reveal is never a card in the chat, wherever its step is; a report's is (owner, 2026-11-10)", () => {

@@ -67,8 +67,7 @@ test("R8: no hamburger on Discover; Talk's hamburger opens the chat's side menu,
     assert.match(chat, /<ChatSideMenu/);
     assert.doesNotMatch(chat, /<AnimalSwitcher/);
     assert.doesNotMatch(chat, /setBottomNavHidden\(true\)/);
-    assert.match(read(`${APP}/companions/chat-side-menu.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
-    // The side menu's rows: the name alone and the glyph with no words (the owner, 2026-12-18).
+    // "Ask another animal": the name alone and the glyph with no words. (The side menu's rows: recent-chat-row.test.ts.)
     assert.match(read(`${APP}/companions/companion-row.tsx`), /<ArkLifeTag captureId=\{lifeCaptureId\}[^>]*compact iconOnly interactive=\{false\}/);
     assert.doesNotMatch(read(`${APP}/_components/app-shell-chrome.tsx`), /toggleMenu/);
 });

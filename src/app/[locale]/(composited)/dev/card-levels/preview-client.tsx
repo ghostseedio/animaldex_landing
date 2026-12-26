@@ -3,7 +3,8 @@
 import ArkLifeTag from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
 import LevelChip from "@/components/card-level/level-chip";
-import PrimaryStepButton from "@/components/card-level/primary-step-button";
+import PrimaryStepButton, {PrimaryStepNote} from "@/components/card-level/primary-step-button";
+import {useZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
 import CollectionMyAnimals from "@/app/[locale]/(authenticated)/app/collection/collection-my-animals";
 import {AppShellChromeContext} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {APP_SHELL_WORDS_EN} from "@/lib/app-shell-words";
@@ -15,7 +16,7 @@ import type {CompanionWords} from "@/lib/companion-bond";
 /**
  * Mocked cards: c1 free-week zoo (Lv 12, reading done), c2 released to the wild (Trial next; its tag sheet offers "Back into the
  * zoo · 8 Credits", C34-FOLLOWUPS 4), c3 Pro zoo, c4 wild (talk next), c5 someone else's, c6 renewing zoo, c7 a Pro owner's released
- * animal ("Back into the zoo", free). Going back into the zoo is answered inside the page: its place then reads zoo.
+ * animal ("Back into the zoo", free). `?zoo=1`: c1 waits in the zoo until its release (`zoo_wait_v1`). Going back into the zoo is answered inside the page: its place then reads zoo.
  */
 const id = (n: number) => `00000000-0000-4000-8000-0000000000d${n}`;
 const DAY = 86_400_000;
@@ -92,6 +93,10 @@ function installMock() {
                 return json({ok: true, zooReturn: {returned: true, replay: false, credits_spent: pro ? 0 : 8, pro, enclosure: "small_mammals-1", paid_until: at(30 * DAY), balance: pro ? 40 : 32}});
             }
         }
+        if (parsed.pathname === "/api/ark/zoo-wait") {
+            const waits = new URLSearchParams(window.location.search).get("zoo") === "1" && parsed.searchParams.get("capture") === id(1);
+            return json({wait: waits ? {animal_id: id(1), since: at(-18 * DAY), release_at: at(12 * DAY), days: 30, days_left: 12, price: 9, balance: 40} : null});
+        }
         if (parsed.pathname === "/api/ark/upkeep" || parsed.pathname === "/api/ark/release") return json({ok: true});
         return real(input, init);
     };
@@ -118,6 +123,8 @@ function Panel({title, children, testId}: {title: string; children: React.ReactN
 
 /** The card page's head: name, the level chip beside the alive tag, the place line, then the one primary button (as the phone bar / the toolbar draws it). */
 function CardHead({n, name, kind, own = true}: {n: number; name: string; kind: string; own?: boolean}) {
+    const wait = useZooWait(own ? id(n) : null);
+    const after = useZooWaitWords().after;
     const next = cardNextStep(own && STEPS[id(n)] ? (STEPS[id(n)] as unknown as CardLevelSteps) : null);
     return (
         <div className="mb-4 border border-white/10 px-4 py-3" data-testid={`card-head-${n}`}>
@@ -128,7 +135,7 @@ function CardHead({n, name, kind, own = true}: {n: number; name: string; kind: s
                 {own ? <ArkLifeTag captureId={id(n)} name={name} kind={kind} withPlace /> : null}
             </div>
             {own ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={id(n)} variant="card" name={name} kind={kind} /></div> : null}
-            {own ? <div className="mt-4"><PrimaryStepButton step={next} onClick={() => undefined} className="flex w-full" /></div> : null}
+            {own ? <div className="mt-4"><PrimaryStepButton step={next} onClick={() => undefined} className="flex w-full" waits={wait !== null} /><PrimaryStepNote note={wait && next !== "talk" ? after : null} className="mt-1.5" /></div> : null}
         </div>
     );
 }
@@ -136,7 +143,7 @@ function CardHead({n, name, kind, own = true}: {n: number; name: string; kind: s
 export default function CardLevelsPreview({locale, companionWords}: {locale: string; companionWords: CompanionWords}) {
     const ark = companionWords.ark;
     return (
-        <AppShellChromeContext.Provider value={{isAuthenticated: true, unreadCount: 0, unreadMessageCount: 0, words: APP_SHELL_WORDS_EN, setBottomNavHidden: () => undefined, lifeWords: ark.lives, phase2Words: phase2WordsOf(ark)}}>
+        <AppShellChromeContext.Provider value={{isAuthenticated: true, unreadCount: 0, unreadMessageCount: 0, words: APP_SHELL_WORDS_EN, setBottomNavHidden: () => undefined, lifeWords: ark.lives, phase2Words: phase2WordsOf(ark), companionWords, matchWords: ark.match}}>
             <main className="mx-auto max-w-[520px] bg-[#0b0b0b] pb-10" data-lang={locale}>
                 <Panel title={`Card page · free-week zoo animal: Lv 12, next = Learn its lesson? (${locale})`} testId="shot-card-lesson">
                     <CardHead n={3} name="Rex" kind="Red Fox" />

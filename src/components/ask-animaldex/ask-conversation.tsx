@@ -175,7 +175,7 @@ import {arkCardDeathAnchor} from "@/lib/ark-chat-death";
 import {useArkPanelControl} from "@/components/ark/ark-panel";
 import {arkStepOutcome} from "@/lib/ark-measure";
 import {trackArk} from "@/lib/ark-measure-client";
-import {arkMoneyFormatter, fetchArkChanges, fetchArkStats, useDisplayCurrency} from "@/components/ark/use-ark";
+import {fetchArkChanges} from "@/components/ark/use-ark";
 import {
     ARK_EVENTS,
     arkIsReveal,
@@ -188,7 +188,6 @@ import {
     arkRevisionShownParams,
     arkThreadChanges,
     type ArkChange,
-    type ArkStats
 } from "@/lib/ark";
 import {
     AskDebateOfferSection,
@@ -270,6 +269,10 @@ import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
 import ToLatestButton from "@/components/ask-animaldex/to-latest-button";
 import {scrollThreadToLatest, threadPlace} from "@/lib/chat-to-latest";
+import {askFieldAlone} from "@/lib/ask-animaldex/field-alone";
+import {talkGrowth} from "@/lib/talk-growth";
+import {useSurvivalOn} from "@/components/survival/survival-config";
+import {useSurvivalCard} from "@/components/survival/use-survival-card";
 import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
@@ -2273,6 +2276,8 @@ function AskConversation({
             domains: hints.domains.slice(0, 8),
             failureModes: hints.failureModes.slice(0, 4),
             behavior: hints.frequencyBehavior?.trim() || null,
+            speciesProfileId: companionSpeciesProfileId,
+            qualityWords: words.ark,
             fullHref: ownerChat && resolvedSubject.captureId
                 ? `/app/capture/${encodeURIComponent(resolvedSubject.captureId)}?tab=learn`
                 : resolvedSubject.slug ? `/animals/${encodeURIComponent(resolvedSubject.slug)}` : null
@@ -2367,14 +2372,12 @@ function AskConversation({
     }, [openStep, setReportPreview]);
     // MARK: Life Sim (docs/life-sim/CONTRACT.md): the reveal once a step is done, revisions under their messages
 
-    const displayCurrency = useDisplayCurrency();
-    const arkMoney = useMemo(() => arkMoneyFormatter(displayCurrency, locale), [displayCurrency, locale]);
     /**
      * The reader's own ledger (every animal's: a word to this one can revise
      * another's step), newest first, and their own bars (`ark_stats_v1`), so
      * a card shows all five (owner, 2026-11-10); null when they do not read.
      */
-    const [ark, setArk] = useState<{threadKey: string; changes: ArkChange[]; stats: ArkStats | null; loaded: boolean}>(() => ({threadKey, changes: [], stats: null, loaded: false}));
+    const [ark, setArk] = useState<{threadKey: string; changes: ArkChange[]; loaded: boolean}>(() => ({threadKey, changes: [], loaded: false}));
     /** Changes that arrived while this chat was open: they play in, the rest are already there. */
     const [arkFresh, setArkFresh] = useState<ReadonlySet<string>>(() => new Set());
     const arkRef = useRef(ark);
@@ -2385,7 +2388,7 @@ function AskConversation({
     const reloadArk = useCallback(async () => {
         if (!ownerChat) return;
         const key = threadKey;
-        const [changes, stats] = await Promise.all([fetchArkChanges({limit: 50}), fetchArkStats()]);
+        const changes = await fetchArkChanges({limit: 50});
         if (!changes) return;
         const current = arkRef.current;
         if (current.threadKey === key && current.loaded) {
@@ -2400,7 +2403,7 @@ function AskConversation({
                 }
             }
         }
-        setArk({threadKey: key, changes, stats: stats?.isSelf ? stats : null, loaded: true});
+        setArk({threadKey: key, changes, loaded: true});
     }, [ownerChat, threadKey, companionSpeciesProfileId]);
     // When the chat opens, then after each reply: the memory call that may
     // revise a step runs once the reply is out, so it is read again a little
@@ -3326,7 +3329,6 @@ function AskConversation({
         <ArkRevealMessages
             key={`ark-${reveal.id}`}
             reveal={reveal}
-            stats={ark.stats}
             // The animal's own Power heads it: "{Power} earned" when the reply that finished this step earned it.
             power={{
                 name: hints.principleName?.trim() || null,
@@ -3338,8 +3340,6 @@ function AskConversation({
             faceUrl={faceUrl}
             speakerName={speakerName}
             words={words}
-            money={arkMoney}
-            locale={locale}
         />
     );
     /** What the Ark adds after a message in the thread: the reveal of the step it finished, the revisions it caused. */
@@ -3355,11 +3355,8 @@ function AskConversation({
                     <ArkRevisionCard
                         key={`ark-${revision.id}`}
                         revision={revision}
-                        stats={ark.stats}
                         animate={arkFresh.has(revision.id) && !reducedMotion}
                         words={words}
-                        money={arkMoney}
-                        locale={locale}
                     />
                 ))}
             </>
@@ -3552,6 +3549,9 @@ function AskConversation({
     });
     // The status: where the chat opened, and where a part of the lesson was done; never under words still being written.
     const talkPlaces = useMemo(() => talkStatusPlaces(talk.statuses, messages), [talk.statuses, messages]);
+    // Its level and the Credits it has earned stand with the Ark's line: its survival card, read once, only where survival is open.
+    const growthOpen = useSurvivalOn(ownerChat && !deadChat && talk.statuses.some((status) => status.ark !== null));
+    const {card: survivalCard} = useSurvivalCard(growthOpen ? lifeCaptureId : null);
     const talkStatusAt = (index: number) => {
         const status = talkPlaces.get(index);
         if (!status || (index > 0 && index === messages.length && animalTalking)) return null;
@@ -3559,7 +3559,8 @@ function AskConversation({
             <TalkStatus
                 key={`talk-status-${status.at}`}
                 status={status}
-                words={words.ark.talk}
+                growth={talkGrowth(survivalCard, chipBond?.level)}
+                words={words.ark}
                 locale={locale}
                 lessonLine={lessonTopic ? (content, className) => (
                     <ChatLessonInfo
@@ -4428,6 +4429,41 @@ function AskConversation({
     // At the tab's root the bar has no fill: the thread runs under it, and a soft fade of the canvas keeps its words from
     // colliding with the icons once something scrolls under (the owner, 2026-12-18).
     const rootBar = Boolean(rootSwitcher);
+    const showsOrderHints = Boolean(orderHints && !reporting && !debateEdit && !onCall && !quota.reached && !animalTalking && !mentionChoicesId && orderHintsShown({
+        hints: orderHints.read.hints,
+        barIsEmpty: composer.trim() === "",
+        hasMention: mentions.length > 0,
+        messagesSent: orderHints.sent,
+        orderGiven
+    }));
+    // Nothing but the message field at the foot: it floats over the thread, which runs behind it down to the edge.
+    const fieldAlone = askFieldAlone({
+        talkTab: rootBar,
+        panel: showingMemory || showingBond || showingSoundCredits,
+        gone: deadChat,
+        zoo: Boolean(zooWait),
+        asleep: Boolean(asleepLine),
+        spent: quota.reached,
+        ageCheck: aiGate.blocked || (aiGate.declined && !aiGate.ready),
+        strip: Boolean(reporting) || Boolean(debateEdit),
+        dictating: dictation.phase !== "idle",
+        note: Boolean(typeNote),
+        ideas: showsOrderHints || mentions.length > 0,
+        underLine: Boolean(quota.paying && remainingCopy) || quota.everydayModel === true
+    });
+    // How much of the thread's end the field covers: it grows with the lines typed.
+    const barRef = useRef<HTMLDivElement | null>(null);
+    const [barHeight, setBarHeight] = useState<number | null>(null);
+    useLayoutEffect(() => {
+        const bar = barRef.current;
+        if (!fieldAlone || !bar || typeof ResizeObserver === "undefined") return;
+        const measure = () => setBarHeight(Math.ceil(bar.getBoundingClientRect().height));
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(bar, {box: "border-box"});
+        return () => observer.disconnect();
+    }, [fieldAlone]);
+    const threadFoot = barHeight === null ? "calc(4.75rem + var(--chat-foot, 0px))" : `${barHeight}px`;
     // "Upkeep in 2 days" / "Leaves in 2 days": only the warning, which the pill shows as an amber dot (and says in its label).
     const chatUpkeepWarning = useMemo(() => {
         const tile = arkLife ? arkPlaceTile(chatPlace, arkLife.status, lifeWords, locale) : null;
@@ -4440,8 +4476,9 @@ function AskConversation({
                     // The tab's root bar (the owner, 2026-12-18, as iOS): no bar behind it at all, the thread runs under the glass buttons;
                     // the hamburger at the left (a dot while another animal has something unread), the Ark pill centred (the glyph and
                     // the hearts), New conversation and the ⋯ options at the right. No paw, no avatar, no AI tag, no speaker here.
+                    // (The pill's sheet opens inside it: then it stands above the phone's tab bar, which would cover the sheet's foot.)
                     <header
-                        className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-3 [&>*]:pointer-events-auto"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-3 [&:has([role=dialog])]:z-[90] [&>*]:pointer-events-auto"
                         data-testid="chat-top-bar"
                     >
                         <div className="flex min-w-0 items-center justify-start">
@@ -4770,11 +4807,41 @@ function AskConversation({
                 ) : null}
 
                 <AwareCelebration moment={awareChat.celebration} />
-                <div ref={scrollRef} onScroll={onThreadScroll} className={`flex-1 overflow-y-auto overscroll-contain ${onPage ? "" : "px-4 py-4"}`}>
-                    {onPage ? <div className={`${column} flex min-h-full flex-col px-4 py-4 ${rootBar ? "pt-[4.5rem]" : ""}`}>{threadContent}</div> : threadContent}
+                <div ref={scrollRef} onScroll={onThreadScroll} className={`flex-1 overflow-y-auto overscroll-contain ${onPage ? "" : "px-4 py-4"}`} style={fieldAlone ? {scrollPaddingBottom: threadFoot} : undefined}>
+                    {onPage ? (
+                        <div className={`${column} flex min-h-full flex-col px-4 ${fieldAlone ? "pb-1" : "pb-4"} ${rootBar ? "pt-[4.5rem]" : "pt-4"}`}>
+                            {threadContent}
+                            {fieldAlone ? (
+                                <>
+                                    {/* The line that stands under the bar elsewhere ends the thread here, then room for the field over it. */}
+                                    <p className="mt-auto pt-4 text-[11px] leading-4 text-ink-400" data-testid="thread-end-line">{labels.disclaimer}</p>
+                                    <div aria-hidden="true" className="shrink-0" style={{height: threadFoot}} data-testid="thread-foot" />
+                                </>
+                            ) : null}
+                        </div>
+                    ) : threadContent}
                 </div>
 
-                <div className={`relative shrink-0 border-t border-white/10 ${onPage ? "pb-4 pt-3" : "px-4 pb-4 pt-3"}`}>
+                {/* The thread fades into the chat's own ground behind the message field, so no words stand behind the phone's tab bar.
+                    Solid up to the field's lower edge, gone behind the field; no height where there is no tab bar. */}
+                {fieldAlone ? (
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[calc(var(--chat-foot,0px)*1.5)]"
+                        style={{background: "linear-gradient(to top, rgb(var(--c-canvas-950)) 78%, rgb(var(--c-canvas-950) / 0))"}}
+                        data-testid="thread-fade"
+                    />
+                ) : null}
+
+                <div
+                    ref={barRef}
+                    // `--chat-foot`: what a phone's tab bar covers of this chat (companions-chat.tsx), 0 anywhere else.
+                    className={fieldAlone
+                        ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-[calc(0.75rem+var(--chat-foot,0px))] pt-3 [&_button]:pointer-events-auto [&_form]:pointer-events-auto"
+                        : `relative shrink-0 border-t border-white/10 pt-3 ${onPage ? "pb-[calc(1rem+var(--chat-foot,0px))]" : "px-4 pb-4"}`}
+                    data-testid="ask-bar"
+                    data-field-alone={fieldAlone ? "1" : undefined}
+                >
                     <div className={onPage ? `${column} relative px-4` : "contents"}>
                     {messenger && showsLatest && !showingMemory && !showingBond ? (
                         // 8 px above the message field: in the drawer the field stands 12 px below this box's edge.
@@ -4931,13 +4998,7 @@ function AskConversation({
                             {typeNote ? (
                                 <p role="status" className="mb-1.5 px-1 text-[13px] leading-5 text-ink-300" data-testid="ask-type-note">{typeNote}</p>
                             ) : null}
-                            {orderHints && !reporting && !debateEdit && !onCall && !quota.reached && !animalTalking && !mentionChoicesId && orderHintsShown({
-                                hints: orderHints.read.hints,
-                                barIsEmpty: composer.trim() === "",
-                                hasMention: mentions.length > 0,
-                                messagesSent: orderHints.sent,
-                                orderGiven
-                            }) ? (
+                            {orderHints && showsOrderHints ? (
                                 // "Try asking" (ORDER-HINTS): 2-3 orders this animal could be given; a tap sends the words as a normal message.
                                 <OrderHintsRow
                                     title={orderHints.read.title}
@@ -4987,7 +5048,7 @@ function AskConversation({
                                     else submit(composer, "form");
                                 }}
                                 // The message bar is a control, a capsule like the apps' composer: never a square box.
-                                className={`flex items-end gap-2 border border-white/12 bg-white/[0.06] backdrop-blur-xl py-1.5 ${stacked ? "flex-wrap rounded-panel px-2.5" : rootSwitcher ? "rounded-pill pl-2.5 pr-1.5" : `rounded-pill ${reporting ? "pl-1.5" : "pl-4"} pr-1.5`} focus-within:border-primary-300/45`}
+                                className={`flex items-end gap-2 border py-1.5 ${rootBar ? "border-white/15 bg-[#161e1a]" : "border-white/12 bg-white/[0.06] backdrop-blur-xl"} ${stacked ? "flex-wrap rounded-panel px-2.5" : rootSwitcher ? "rounded-pill pl-2.5 pr-1.5" : `rounded-pill ${reporting ? "pl-1.5" : "pl-4"} pr-1.5`} focus-within:border-primary-300/45`}
                             >
                                 {reporting ? (
                                     <>
@@ -5159,12 +5220,14 @@ function AskConversation({
                             </>}
                         </>
                     )}
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">
-                        {/* While paying with Credits, what each message costs. What is left today is the ring in the field's corner. */}
-                        {quota.paying && remainingCopy ? <span>{remainingCopy}</span> : null}
-                        {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
-                        <span className="min-w-0">{labels.disclaimer}</span>
-                    </p>
+                    {fieldAlone ? null : (
+                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">
+                            {/* While paying with Credits, what each message costs. What is left today is the ring in the field's corner. */}
+                            {quota.paying && remainingCopy ? <span>{remainingCopy}</span> : null}
+                            {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
+                            <span className="min-w-0">{labels.disclaimer}</span>
+                        </p>
+                    )}
                     </div>
                 </div>
                 {reportSheet && openStep ? (

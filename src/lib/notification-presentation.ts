@@ -208,6 +208,32 @@ export function showsSayThanks(item: Pick<AppNotification, "eventType" | "actorU
     return item.eventType === "capture_gift_received" && Boolean(item.actorUserId) && item.actorUserId !== currentUserId;
 }
 
+/** An animal's newest message among the notifications (the owner, 2026-12-26). */
+export type AnimalNote = {speciesProfileId: string; name: string; /** Its species icon's. */ slug: string | null; text: string; /** When it was sent, in ms. */ at: number; unread: boolean};
+
+export type NotificationEntry<T> = {createdAt: string; item: T; note: null} | {createdAt: string; item: null; note: AnimalNote};
+
+/** Each animal's newest message to the person, for the list; an animal that never wrote has none. */
+export function animalNotes(rows: readonly {speciesProfileId: string; displayName: string; slug: string | null; unreadCount: number; lastMessage: {text: string; at: number} | null}[]): AnimalNote[] {
+    return rows.flatMap((row) => (row.lastMessage?.text && row.lastMessage.at > 0
+        ? [{speciesProfileId: row.speciesProfileId, name: row.displayName, slug: row.slug, text: row.lastMessage.text, at: row.lastMessage.at, unread: row.unreadCount > 0}]
+        : []));
+}
+
+/**
+ * The notifications, in the server's order, with the animals' messages at their time between them, newest first. While more pages can be
+ * loaded (`hasMore`), a message older than the last loaded notification waits for its page: nothing is ever put above what was read.
+ */
+export function withAnimalNotes<T extends Pick<AppNotification, "createdAt">>(items: readonly T[], notes: readonly AnimalNote[], hasMore: boolean): NotificationEntry<T>[] {
+    const waiting = [...notes].sort((left, right) => right.at - left.at).map((note): NotificationEntry<T> => ({createdAt: new Date(note.at).toISOString(), item: null, note}));
+    const entries: NotificationEntry<T>[] = [];
+    for (const item of items) {
+        while (waiting.length && Date.parse(waiting[0].createdAt) > Date.parse(item.createdAt)) entries.push(waiting.shift()!);
+        entries.push({createdAt: item.createdAt, item, note: null});
+    }
+    return hasMore ? entries : [...entries, ...waiting];
+}
+
 export type NotificationSectionKind = "today" | "thisWeek" | "earlier";
 
 /** Today, the last seven days, then everything older; empty sections are left out. */

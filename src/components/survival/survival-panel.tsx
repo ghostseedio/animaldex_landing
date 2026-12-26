@@ -9,12 +9,13 @@
 
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
-import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
+import {arkReleaseKey, arkReleaseQuoteFromApi} from "@/lib/ark-release";
+import {fillPluralWords} from "@/lib/plural-words";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
 import {useSurvivalOn} from "@/components/survival/survival-config";
-import {useZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
+import {useZooWait, useZooWaitPageWords} from "@/components/ark/use-zoo-wait";
 import ZooWaitAfter from "@/components/ark/zoo-wait-after";
-import ZooWaitBar from "@/components/ark/zoo-wait-bar";
+import ZooWaitBar, {releaseForPrice} from "@/components/ark/zoo-wait-bar";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
@@ -85,7 +86,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const more = survival36Words(locale);
     const configEconomy = useSurvivalOn(economy === undefined, "economy");
     const [asking, setAsking] = useState<"release" | "wild" | null>(null);
-    const [price, setPrice] = useState(0);
+    /** What the release's own quote says it costs; null until it is there: the card's number stands. */
+    const [quoted, setQuoted] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<"failed" | "noCredits" | null>(null);
     const [closed, setClosed] = useState(false);
@@ -102,7 +104,11 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const boarding = survivalBoarding(card);
     const gone = card.place === "gone" || card.death !== null;
     const zooWait = useZooWait(card.place === "zoo" && !gone && !boarding ? captureId : null);
-    const zooAfter = useZooWaitWords().after;
+    const releaseCredits = !gone && !boarding && !zooWait && animalId ? card.releaseCredits : null;
+    const releaseCost = quoted ?? releaseCredits ?? 0;
+    // The zoo bar's own words: "Release now · N Credits" reads the same in both, also with 0 Credits.
+    const zooWords = useZooWaitPageWords(locale, zooWait !== null || releaseCredits !== null);
+    const zooAfter = zooWords?.zooWait.after ?? "";
 
     const run = async (what: Write) => {
         if (busy) return;
@@ -112,10 +118,10 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         let failure: "failed" | "noCredits" | null = "failed";
         try {
             if (what === "release") {
-                const response = await post("/api/ark/release", {animalId, clientKey: key});
-                const body = await response.json().catch(() => null) as {ok?: boolean; release?: unknown; code?: string} | null;
-                if (body?.ok && arkReleaseResultFromApi(body.release)) failure = null;
-                else if (body?.code === "insufficient_credits") failure = "noCredits";
+                // Only at the price on the button; another price is read again and shown first.
+                const answer = animalId ? await releaseForPrice(animalId, releaseCost, key) : "failed";
+                failure = typeof answer !== "string" ? null : answer === "noCredits" ? "noCredits" : "failed";
+                if (answer === "notNow") readQuote();
             } else if (what === "heart") {
                 const response = await post("/api/app/ark/revive", {captureId});
                 failure = response.ok ? null : response.status === 402 ? "noCredits" : "failed";
@@ -135,19 +141,21 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         }
     };
 
-    // A release may still have a price (`ark_release_free` off): the server's quote says it before the confirm.
-    const askRelease = () => {
-        setProblem(null);
-        setPrice(0);
-        setAsking("release");
+    const readQuote = () => {
         if (!animalId) return;
         void fetch(`/api/ark/release?animal=${encodeURIComponent(animalId)}`, {cache: "no-store"})
             .then((response) => (response.ok ? response.json() : null))
             .then((body: {quote?: unknown} | null) => {
                 const quote = arkReleaseQuoteFromApi(body?.quote);
-                if (live.current) setPrice(quote?.credits ?? 0);
+                if (live.current) setQuoted(quote?.credits ?? null);
             })
             .catch(() => undefined);
+    };
+    const askRelease = () => {
+        setProblem(null);
+        setQuoted(null);
+        setAsking("release");
+        readQuote();
     };
 
     const shell = compact ? "font-sans text-white" : "divide-y divide-black/60 border-y border-white/[0.08] bg-[#111714] font-sans text-white";
@@ -230,7 +238,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                 </div>
             </div>
 
-            {zooWait ? <ZooWaitBar wait={zooWait} captureId={captureId} name={name} locale={locale} className={pad} onReleased={onChanged} /> : null}
+            {zooWait && zooWords ? <ZooWaitBar wait={zooWait} captureId={captureId} name={name} locale={locale} words={zooWords.zooWait} lifeWords={zooWords.lives} className={pad} onReleased={onChanged} /> : null}
 
             {pet ? (
                 <div className={pad} data-testid="survival-home-or-wild">
@@ -325,7 +333,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             {card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
             {/* (While it waits the bar above says when, and the way to release it now is the bar's own.) */}
             {card.releaseAt && releaseDays && !zooWait ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
-            {card.releaseNow && animalId && !zooWait ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
+            {/* (While it asks, the question below holds the same words: one of them at a time.) */}
+            {releaseCredits !== null && zooWords && asking !== "release" ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{fillPluralWords(zooWords.zooWait.now, {credits: releaseCredits}, locale)}</button> : null}
             {asking === "wild" ? (
                 <div role="alertdialog" aria-label={fill(more.letGoTitle, {name})} data-testid="survival-confirm">
                     <div className={pad}>
@@ -336,12 +345,11 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     <button type="button" className={SECOND} disabled={busy} onClick={() => void run("wild")} data-testid="survival-confirm-yes">{more.goWild}</button>
                 </div>
             ) : null}
-            {asking === "release" && !zooWait ? (
+            {asking === "release" && releaseCredits !== null && zooWords ? (
                 <div data-testid="survival-confirm">
                     <p className={`${pad} text-sm font-semibold text-[#ffe2a8]`}>{words.goWildConfirm}</p>
                     <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run(asking)} data-testid="survival-confirm-yes">
-                        {words.releaseNow}
-                        {price > 0 ? ` · ${fill(words.price, {n: price})}` : ""}
+                        {fillPluralWords(zooWords.zooWait.now, {credits: releaseCost}, locale)}
                     </button>
                     <button type="button" className={SECOND} disabled={busy} onClick={() => setAsking(null)}>{words.cancel}</button>
                 </div>

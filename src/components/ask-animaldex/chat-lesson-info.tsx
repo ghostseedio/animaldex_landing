@@ -10,6 +10,7 @@
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AiNotice} from "@/components/ai-gate/ai-notices";
+import LessonQualities, {type LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 
 export type ChatLessonTopic = {
     /** The lesson's name as the card shows it ("Burrow Strategy"). */
@@ -24,6 +25,9 @@ export type ChatLessonTopic = {
     behavior: string | null;
     /** The lesson in full: the card's Learn tab (the owner's) or the species page. */
     fullHref: string | null;
+    /** The kind, for the three qualities its lesson gives, and their two lines; left out, no line. */
+    speciesProfileId?: string | null;
+    qualityWords?: LessonQualityWords;
 };
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -126,6 +130,7 @@ export default function ChatLessonInfo({topic, label, closeLabel, moreLabel, aiN
                                         <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
                                     </button>
                                 </div>
+                                {topic.qualityWords ? <LessonQualities speciesProfileId={topic.speciesProfileId} words={topic.qualityWords} className="mt-3" /> : null}
                                 {topic.behavior ? <p className="mt-3 text-[15px] leading-6 text-white/85">{topic.behavior}</p> : null}
                                 {topic.domains.length > 0 ? (
                                     <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={topic.name}>

@@ -12,11 +12,12 @@ import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {useTalkThreads} from "@/components/ask-animaldex/use-talk-threads";
 import {animalConversationsReadWithin, useAnimalConversations} from "@/components/companions/use-animal-conversations";
 import {chatCaptureIdFor, companionsReadWithin, useCompanionCards, useCompanions} from "@/components/companions/use-companions";
+import {useServerChats} from "@/components/companions/use-server-chats";
 import {useOpenStepUpdates} from "@/components/companions/use-steps";
 import {askThreadKey} from "@/lib/ask-animaldex/thread";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {companionSettingOf, type CompanionCard, type CompanionSetting} from "@/lib/companion-cards";
-import {rosterLastAt, rosterLine, sortCompanionRoster, type RosterLocalLast} from "@/lib/companion-roster";
+import type {CompanionCard} from "@/lib/companion-cards";
+import {rosterLastAt, rosterLine, rosterMessage, sortCompanionRoster, type RosterLocalLast} from "@/lib/companion-roster";
 import {animalMessagePreviewText, buildCompanionRows, type CompanionTabRow} from "@/lib/companion-rows";
 import type {AnimalStep} from "@/lib/your-step";
 
@@ -31,8 +32,8 @@ export type CompanionRosterEntry = {
     row: CompanionTabRow;
     line: ReturnType<typeof rosterLine>;
     time: number | null;
-    /** The Wild, Zoo, Pet or Farm chip after its name in the side menu's Recents (owner 2026-12-21, 2026-12-25); null: none. */
-    setting?: CompanionSetting | null;
+    /** The message its row in the side menus shows; null: none yet. */
+    said: RosterLocalLast;
 };
 
 /** The newest message on the animal's chat in this browser, yours or its. */
@@ -55,7 +56,8 @@ export function useCompanionRoster(words: CompanionWords, enabled = true) {
     const {cards, didLoad: cardsLoaded, available: cardsAvailable, reload: reloadCards} = useCompanionCards(enabled);
     // Signed out (the side menu passes enabled = false), nothing is read: the
     // list answered 401 on every page a visitor opened.
-    const {conversations, reload: reloadConversations} = useAnimalConversations(enabled);
+    const {conversations, didLoad: conversationsLoaded, reload: reloadConversations} = useAnimalConversations(enabled);
+    const {chats: serverChats, reload: reloadServerChats} = useServerChats(enabled, ROSTER_FRESH_MS);
     // Read again when a thread changes here: a message sent moves its row and its line.
     const threads = useTalkThreads();
     // A step accepted, dropped or finished in a chat changes its row at once.
@@ -70,11 +72,12 @@ export function useCompanionRoster(words: CompanionWords, enabled = true) {
             void reload();
             void reloadCards();
             void reloadConversations();
+            void reloadServerChats();
         };
         if (!(companionsReadWithin(ROSTER_FRESH_MS) && animalConversationsReadWithin(ROSTER_FRESH_MS))) refresh();
         window.addEventListener("focus", refresh);
         return () => window.removeEventListener("focus", refresh);
-    }, [enabled, reload, reloadCards, reloadConversations]);
+    }, [enabled, reload, reloadCards, reloadConversations, reloadServerChats]);
     // The server's list is the truth again once it has been read after a change.
     useEffect(() => setStepOverrides(new Map()), [companions]);
 
@@ -88,13 +91,13 @@ export function useCompanionRoster(words: CompanionWords, enabled = true) {
             line: rosterLine(row, localOf(row), words),
             // The time only once there is a conversation to date.
             time: row.hasConversation || localOf(row) ? rosterLastAt(row, localOf(row)) : null,
-            setting: companionSettingOf(cards, row.captureId)
+            said: rosterMessage(row, [localOf(row), serverChats.get(chatCaptureIdFor(cards, row.speciesProfileId, row.captureId)?.toLowerCase() ?? "") ?? null])
         }));
         // `threads` is the signal that this browser's chats changed; the rows read them through localLastOf.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [companions, conversations, cards, words, stepOverrides, threads]);
+    }, [companions, conversations, cards, words, stepOverrides, threads, serverChats]);
 
-    return {entries, cards, didLoad, cardsLoaded, available, cardsAvailable};
+    return {entries, cards, didLoad, cardsLoaded, conversationsLoaded, available, cardsAvailable};
 }
 
 /** The side menu picked an animal: the Companions chat, wherever it is, opens it. */

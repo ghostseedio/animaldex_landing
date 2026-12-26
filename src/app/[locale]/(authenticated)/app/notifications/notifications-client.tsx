@@ -2,11 +2,17 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
-import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {NOTIFICATIONS_READ_EVENT, useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {DmMenu, DmSymbol, useMounted, type DmMenuItem} from "@/app/[locale]/(authenticated)/app/messages/_components/dm-ui";
 import type {AppNotification} from "@/data/authenticated-app";
 import type {NotificationActor, NotificationPage} from "@/data/notifications";
+import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
+import {COMPANIONS_SWITCH_EVENT, useCompanionRoster} from "@/components/companions/use-companion-roster";
+import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+import {rememberCompanion} from "@/lib/companions-opening";
+import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {
+    animalNotes,
     appendNotificationPage,
     isSystemCategory,
     NOTIFICATION_FILTERS,
@@ -19,6 +25,8 @@ import {
     notificationText,
     showsFollowBack,
     showsSayThanks,
+    withAnimalNotes,
+    type AnimalNote,
     type NotificationFilter
 } from "@/lib/notification-presentation";
 import type {NotificationWords} from "@/lib/notification-words";
@@ -86,7 +94,8 @@ function GlyphIcon({name, className}: {name: Glyph; className: string}) {
  * Notifications (iOS `NotificationsView`): All / Important / Following,
  * filtered on the server; Today / This week / Earlier; paging as you reach
  * the end; the face opens the person; Follow back and Say thanks; a row can be
- * marked read or unread.
+ * marked read or unread. Under All, each animal's newest message stands between
+ * them at its time; it is read when its chat is opened.
  */
 export default function NotificationsClient({initialPage, currentUserId, locale, words}: {
     initialPage: NotificationPage | null;
@@ -94,7 +103,8 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
     locale: string;
     words: NotificationWords;
 }) {
-    const {words: shellWords} = useAppShellChrome();
+    const {words: shellWords, isAuthenticated, companionWords} = useAppShellChrome();
+    const {entries: animals, didLoad: animalsLoaded, conversationsLoaded} = useCompanionRoster(companionWords ?? COMPANION_WORDS_EN, isAuthenticated);
     const mounted = useMounted();
     const [filter, setFilter] = useState<NotificationFilter>("all");
     const [items, setItems] = useState<AppNotification[]>(initialPage?.items ?? []);
@@ -130,6 +140,7 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
                 if (!response.ok) return;
                 const readAt = new Date().toISOString();
                 setItems((current) => current.map((item) => item.readAt ? item : {...item, readAt}));
+                window.dispatchEvent(new Event(NOTIFICATIONS_READ_EVENT));
             })
             .catch(() => undefined);
     }, [initialPage]);
@@ -236,7 +247,8 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
         });
     }
 
-    const sections = useMemo(() => notificationSections(items, now), [items, now]);
+    const entries = useMemo(() => withAnimalNotes(items, filter === "all" ? animalNotes(animals.map(({row}) => row)) : [], hasMore), [items, animals, filter, hasMore]);
+    const sections = useMemo(() => notificationSections(entries, now), [entries, now]);
 
     function actorFor(item: AppNotification): NotificationActor | null {
         if (!item.actorUserId) return null;
@@ -256,6 +268,38 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
         return props.href
             ? <Link href={props.href} onClick={props.onClick} className={className} aria-label={label}>{content}</Link>
             : <button type="button" onClick={props.onClick} disabled={working} className={className} aria-label={label}>{content}</button>;
+    }
+
+    /** An animal's message: its species icon, its name, two lines at most; a tap opens its chat. */
+    function noteRow(note: AnimalNote) {
+        return (
+            <li
+                key={`animal:${note.speciesProfileId}`}
+                className={note.unread ? "bg-[#161616]" : "bg-[#111] opacity-[0.72]"}
+                style={{boxShadow: `inset 0 -1px 0 ${note.unread ? `${NEON}38` : "rgba(255,255,255,0.10)"}`}}
+                data-testid="notification-animal"
+            >
+                <Link
+                    href="/app/companions"
+                    onClick={() => {
+                        rememberCompanion(note.speciesProfileId);
+                        window.dispatchEvent(new CustomEvent(COMPANIONS_SWITCH_EVENT, {detail: note.speciesProfileId}));
+                    }}
+                    className="flex items-start gap-3.5 px-4 py-3.5"
+                >
+                    <AskAnimalFace url={note.slug ? getSpeciesImageRoute(note.slug) : null} size={42} />
+                    <span className="min-w-0 flex-1 space-y-[5px]">
+                        <span className="block truncate text-[17px] font-semibold leading-snug text-white">{note.name}</span>
+                        <span dir="auto" className="line-clamp-2 text-[13px] leading-5 text-white/60">{note.text}</span>
+                        <span className="block text-[11px] font-medium text-white/35">{notificationRelativeTime(new Date(note.at).toISOString(), now, locale, words)}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-2.5 pt-1">
+                        {note.unread ? <span className="h-2 w-2 rounded-full bg-[#A7F432]" /> : null}
+                        <DmSymbol name="back" className="h-3 w-3 rotate-180 text-white/35" strokeWidth={2.6} />
+                    </span>
+                </Link>
+            </li>
+        );
     }
 
     function row(item: AppNotification) {
@@ -354,9 +398,10 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
         );
     }
 
-    const loading = !mounted || (syncState === "loading" && !items.length);
+    // (The animals' messages come with the list, so that no row moves under a finger.)
+    const loading = !mounted || (syncState === "loading" && !items.length) || (filter === "all" && isAuthenticated && !(animalsLoaded && conversationsLoaded));
     const failed = syncState === "failed" && !items.length;
-    const empty = syncState === "loaded" && !items.length;
+    const empty = !loading && syncState === "loaded" && !entries.length;
 
     return (
         <div className="mx-auto w-full max-w-2xl pb-10">
@@ -409,7 +454,7 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
                             <h2 className={`px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-white/35 ${index === 0 ? "pt-4" : "pt-[22px]"}`}>
                                 {notificationSectionTitle(section.kind, words)}
                             </h2>
-                            <ul>{section.items.map(row)}</ul>
+                            <ul>{section.items.map((entry) => (entry.note ? noteRow(entry.note) : row(entry.item)))}</ul>
                         </section>
                     ))}
                     {hasMore ? (

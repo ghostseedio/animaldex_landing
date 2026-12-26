@@ -5,6 +5,7 @@ import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-
 import {
     CARD_FRAMES,
     CARD_LEVEL_PERKS,
+    QUIET_FROM_LEVEL,
     cardLevelPerkValues,
     decodeCardLevelPerks,
     frameUnlocked,
@@ -22,7 +23,7 @@ import {LEVEL_NEON, levelProgress} from "@/lib/card-level";
 import {fillPluralWords} from "@/lib/plural-words";
 
 /**
- * "What each level gives" (lane LEVEL-PERKS, owner 2026-12-19; iOS `CardLevelPerksSection`): the four perks with this card's real
+ * "What each level gives" (lane LEVEL-PERKS, owner 2026-12-19; iOS `CardLevelPerksSection`): the five perks with this card's real
  * numbers now and at their next step, then the card frames (its swatch, a tick for the ones it has, the next one marked with its
  * level). The server's numbers (`card_level_perks_v1`, through /api/app/card-level?perks=) when it has them for the level the sheet
  * shows; the table only before they arrive and for someone else's card (`captureId` null).
@@ -50,6 +51,8 @@ function readPerks(captureId: string, level: number): Promise<CardLevelPerksStat
 function PerkIcon({perk}: {perk: CardLevelPerk}) {
     const common = {viewBox: "0 0 20 20", className: "h-4 w-4", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true};
     switch (perk) {
+        // The site's own shield (`app-icon.tsx`, the arena's, without its bolt).
+        case "alone_pct": return <svg {...common} viewBox="0 0 24 24" strokeWidth={2}><path d="M12 2 4 5v6c0 5.2 3.4 10 8 11 4.6-1 8-5.8 8-11V5l-8-3Z" /></svg>;
         case "practice_trials": return <svg {...common}><circle cx="5.2" cy="8.4" r="1.6" /><circle cx="9" cy="5.4" r="1.6" /><circle cx="13.4" cy="5.8" r="1.6" /><circle cx="16" cy="9.8" r="1.5" /><path d="M6.4 14.6c0-2.2 1.9-3.6 3.8-3.6s3.9 1.4 3.9 3.6c0 1.4-1.1 2.2-2.4 2.2-.9 0-1.2-.4-1.5-.4s-.6.4-1.5.4c-1.3 0-2.3-.8-2.3-2.2Z" /></svg>;
         case "reach_pct": return <svg {...common}><path d="M10 2.8 17.2 10 10 17.2 2.8 10 10 2.8Z" /><path d="M7.2 11.4V9.6c0-.6.4-1 1-1h4.2" /><path d="m10.8 6.8 1.8 1.8-1.8 1.8" /></svg>;
         case "films_per_day": return <svg {...common}><rect x="3.5" y="3.5" width="13" height="13" rx="2" /><path d="M3.5 7.5h13M3.5 12.5h13M7.5 3.5v13M12.5 3.5v13" /></svg>;
@@ -65,6 +68,7 @@ const FRAME_WORD = {
 export const frameTitle = (words: MatchWords, frame: CardFrame): string => words[FRAME_WORD[frame.id]];
 
 const PERK_WORDS = {
+    alone_pct: {title: "perkAloneTitle", detail: "perkAloneDetail"},
     practice_trials: {title: "perkArkTitle", detail: "perkArkDetail"},
     reach_pct: {title: "perkReachTitle", detail: "perkReachDetail"},
     films_per_day: {title: "perkFilmsTitle", detail: "perkFilmsDetail"},
@@ -73,7 +77,7 @@ const PERK_WORDS = {
 
 function PerkRow({perk, level, server, words, maxLevelWord, locale}: {perk: CardLevelPerk; level: number; server: CardLevelPerksState | null; words: MatchWords; maxLevelWord: string; locale: string}) {
     const now = perkValue(perk, server?.perks ?? cardLevelPerkValues(level));
-    const next = server ? server.next[perk] ?? null : nextPerkStep(perk, level);
+    const next = server && perk !== "alone_pct" ? server.next[perk] ?? null : nextPerkStep(perk, level);
     // The switch is known to be off: the perk is real but not on yet.
     const soon = server ? (perkIsArk(perk) ? !server.arkOn : !server.mediaOn) : false;
     const left = perk === "films_per_day" ? server?.filmsLeft : perk === "photos_per_day" ? server?.photosLeft : null;
@@ -87,7 +91,7 @@ function PerkRow({perk, level, server, words, maxLevelWord, locale}: {perk: Card
                     <span className="text-[16px] font-semibold leading-5 text-white">{words[names.title]}</span>
                     {soon ? <span className="inline-flex h-[18px] items-center rounded-full bg-white/[0.12] px-1.5 text-[11px] font-bold text-white/70" data-testid="level-perk-soon">{words.perkStartsSoon}</span> : null}
                 </span>
-                <span className="mt-[3px] block text-[13px] leading-[18px] text-white/60">{words[names.detail]}</span>
+                <span className="mt-[3px] block text-[13px] leading-[18px] text-white/60">{fillPluralWords(words[names.detail], {level: QUIET_FROM_LEVEL}, locale)}</span>
                 {today ? <span className="mt-[3px] block text-[12px] font-semibold tabular-nums" style={{color: LEVEL_NEON, opacity: 0.9}}>{today}</span> : null}
             </span>
             <span className="flex shrink-0 flex-col items-end gap-0.5">

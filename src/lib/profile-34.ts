@@ -65,7 +65,6 @@ export type Profile34Words = {
     totalXp: string;
     levelsInfo: string;
     arkScore: string;
-    life: string;
     qualities: string;
     thisWeek: string;
     weekTrials: string;
@@ -139,7 +138,6 @@ export const PROFILE_34_WORDS_EN: Profile34Words = {
     totalXp: "Total XP",
     levelsInfo: "Each card levels up with XP from its lesson, Training, Trials and its life in the Ark. These count every card you own; on someone else's profile, their public cards.",
     arkScore: "Ark Score",
-    life: "Life",
     qualities: "Qualities",
     thisWeek: "This week",
     weekTrials: "Trials",

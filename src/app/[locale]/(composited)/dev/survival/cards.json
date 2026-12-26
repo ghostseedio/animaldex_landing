@@ -29,7 +29,8 @@
    "go_home": false,
    "go_wild": false,
    "release_at": null,
-   "release_now": true
+   "release_now": true,
+   "release_credits": 0
   },
   "improve": [
    {

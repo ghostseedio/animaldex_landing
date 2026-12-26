@@ -5,6 +5,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import type {AppNotification} from "@/data/authenticated-app";
 import {
+    animalNotes,
     appendNotificationPage,
     isListedNotification,
     notificationHref,
@@ -13,7 +14,8 @@ import {
     notificationText,
     parseNotificationFilter,
     showsFollowBack,
-    showsSayThanks
+    showsSayThanks,
+    withAnimalNotes
 } from "@/lib/notification-presentation";
 import {NOTIFICATION_WORDS_EN as EN, notificationWords} from "@/lib/notification-words";
 
@@ -143,4 +145,36 @@ test("every Notifications word is in en.json and id.json, en as iOS wrote it", (
     const indonesian = notificationWords(id);
     assert.equal(notificationText(row({eventType: "user_followed", actorDisplayName: "Ana"}), indonesian).title.includes("Ana"), true);
     assert.equal(indonesian.thanksDraft, "Terima kasih atas hadiahnya!");
+});
+
+test("the animals' newest messages stand among the notifications by time, and wait for the page they belong to", () => {
+    const at = (hour: number) => `2026-12-${hour < 0 ? "25" : "26"}T${String((hour + 24) % 24).padStart(2, "0")}:00:00.000Z`;
+    const animal = (name: string, hour: number | null, unreadCount = 0) => ({speciesProfileId: name, displayName: name, slug: "gray-wolf", unreadCount, lastMessage: hour === null ? null : {text: `${name} says`, at: Date.parse(at(hour))}});
+    const notes = animalNotes([animal("Mo", 9), animal("Luna", 14, 2), animal("Pip", null), animal("Old", -4), {...animal("Undated", 1), lastMessage: {text: "When?", at: 0}}]);
+    assert.deepEqual(notes.map((note) => [note.name, note.unread]), [["Mo", false], ["Luna", true], ["Old", false]], "an animal that never wrote has none");
+    const items = [{id: "a", createdAt: at(15)}, {id: "b", createdAt: at(10)}, {id: "c", createdAt: at(8)}];
+    const order = (loaded: typeof items, hasMore: boolean) => withAnimalNotes(loaded, notes, hasMore).map((entry) => entry.note?.name ?? entry.item?.id);
+    assert.deepEqual(order(items, false), ["a", "Luna", "b", "Mo", "c", "Old"]);
+    // More to load: what is older than the last row waits, and what stands above it stays as it was when the next page comes.
+    assert.deepEqual(order(items.slice(0, 2), true), ["a", "Luna", "b"]);
+    assert.deepEqual(order(items, true), ["a", "Luna", "b", "Mo", "c"]);
+    assert.deepEqual(order([], false), ["Luna", "Mo", "Old"], "only animals wrote");
+    assert.deepEqual(withAnimalNotes(items, [], false).map((entry) => entry.item?.id), ["a", "b", "c"]);
+    // The sections take them by the same time.
+    const sections = notificationSections(withAnimalNotes(items, notes, false), new Date(2026, 11, 26, 23, 59));
+    assert.equal(sections.flatMap((section) => section.items).length, 6);
+});
+
+test("the bell is on Discover with the animals' messages in its number, and in no side menu", () => {
+    const app = join(repoRoot, "src/app/[locale]/(authenticated)/app");
+    const read = (file: string) => readFileSync(join(app, file), "utf8");
+    const discover = read("discover-home.tsx");
+    assert.match(discover, /unreadCount \+ useUnreadAnimalMessages\(isAuthenticated\)/);
+    assert.equal(discover.match(/<NotificationsBell /g)?.length, 2, "the phone's bar and the desktop's");
+    for (const menu of ["_components/side-menu.tsx", "companions/chat-side-menu.tsx"]) assert.doesNotMatch(read(menu), /app\/notifications|name="bell"/, menu);
+    const list = read("notifications/notifications-client.tsx");
+    assert.match(list, /filter === "all" \? animalNotes\(/, "Important and Following stay without them");
+    assert.match(list, /syncState === "loaded" && !entries\.length/, "empty only with neither");
+    // Opening the list never marks an animal's message read.
+    assert.doesNotMatch(list, /noteAnimalMessagesRead|animal-messages/);
 });

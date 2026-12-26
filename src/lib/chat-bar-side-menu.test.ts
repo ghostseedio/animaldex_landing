@@ -123,7 +123,7 @@ test("the sheet the pill opens carries Right now, the level and the zoo / upkeep
 test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the Ark pill centred, New conversation and the ⋯ at the right", () => {
     // The root header floats over the thread; only the other presentations keep their rule under it.
     assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\);/);
-    assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&>\*\]:pointer-events-auto"/);
+    assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&:has\(\[role=dialog\]\)\]:z-\[90\] \[&>\*\]:pointer-events-auto"/);
     assert.match(CHAT, /onPage \? "border-b border-white\/10 py-3"/);
     // No fade behind the icons any more (iOS: no background at all).
     assert.doesNotMatch(CHAT, /chat-top-fade/);
@@ -168,7 +168,7 @@ test("the side menu lists their animals' chats only: Recents (ten), then Gone (t
     assert.match(CHAT, /<AskMenu label=\{labels\.chatOptions\} items=\{rootMenuItems\} align="right" buttonClassName=\{ROOT_ICON_BUTTON\}>/);
 });
 
-test("a row is the animal's name and its Ark glyph alone: no last line, no lesson, no step", () => {
+test("\"Ask another animal\": a row is the animal's name and its Ark glyph alone: no last line, no lesson, no step", () => {
     const row = read("src/app/[locale]/(authenticated)/app/companions/companion-row.tsx");
     const compact = row.slice(row.indexOf("if (compact && onSelect)"), row.indexOf("const needsYou"));
     assert.match(compact, /<ArkLifeTag captureId=\{lifeCaptureId\} locale=\{locale\} compact iconOnly interactive=\{false\} showHearts=\{false\} \/>/);

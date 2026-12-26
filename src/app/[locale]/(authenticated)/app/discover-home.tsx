@@ -4,6 +4,7 @@ import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {useAppNavWords, useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import BrandLockup from "@/components/brand/brand-lockup";
+import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conversations";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {AppEmpty, AppPrimaryLink} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {DiscoverTimelineCard} from "@/app/[locale]/(authenticated)/app/discover-timeline-cards";
@@ -108,11 +109,24 @@ function CollectorsButton({active, onToggle, className = ""}: {active: boolean; 
     );
 }
 
+/** Notifications (the owner, 2026-12-26: here, not in the side menus): the number is what is unread of them and of the animals' messages. */
+function NotificationsBell({className = ""}: {className?: string}) {
+    const {words, isAuthenticated, unreadCount} = useAppShellChrome();
+    const unread = unreadCount + useUnreadAnimalMessages(isAuthenticated);
+    if (!isAuthenticated) return null;
+    return (
+        <Link href="/app/notifications" aria-label={unread > 0 ? `${words.notifications}, ${unread}` : words.notifications} className={`relative grid place-items-center text-white ${className}`} data-testid="discover-bell">
+            <AppIcon name="bell" className="h-[1.35rem] w-[1.35rem]" />
+            {unread > 0 ? <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-primary-400 px-1 text-center text-[0.6rem] font-black leading-[1.1rem] text-black" data-testid="discover-bell-unread">{unread > 99 ? "99+" : unread}</span> : null}
+        </Link>
+    );
+}
+
 /**
  * iOS `DiscoverTopBar`: Collectors (the leaderboards trophy) in a glass circle on the left, and one glass pill in the
  * middle with the AnimalDex lockup and the feed's scope, "For You" (3.4 R8). The web has no Following, so the pill
- * has no dropdown. The pill is as wide as what it holds and sits on the screen's centre line (a spacer as wide as
- * the trophy balances it), shrinking only when the phone is too narrow. No videos button (3.4 R10: the lesson
+ * has no dropdown. The pill is as wide as what it holds and sits on the screen's centre line, the bell at the right
+ * end (signed out, a spacer as wide as it), shrinking only when the phone is too narrow. No videos button (3.4 R10: the lesson
  * videos are cards in the feed). Floats over the feed in glass, as the iOS bar does (the owner, 2026-11-06, "like
  * claude"); the posts keep their chrome clear of it: DiscoverHome measures this bar (`data-discover-topbar`) into
  * `--app-hud-top`, which every card pads by (R11).
@@ -128,7 +142,7 @@ function DiscoverTopBar({
     const navWords = useAppNavWords();
 
     // 3.4 R8 "one way to navigate": no hamburger; the tab bar carries the places, Profile the rest (Messages,
-    // notifications, the Ark, settings).
+    // the Ark, settings).
     const glass = "rounded-full border border-white/[0.1] bg-[#26292c]/70 shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-colors hover:bg-[#2e3236]/75";
     return (
         <div data-discover-topbar="" className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[2.875rem_minmax(0,1fr)_2.875rem] items-center gap-2 px-3 pb-1 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] lg:hidden">
@@ -144,7 +158,7 @@ function DiscoverTopBar({
                 <BrandLockup size={null} className="shrink-0 [--brand-size:16px] [@media(min-width:360px)]:[--brand-size:19px]" />
                 <span className="min-w-0 truncate text-[0.9375rem] font-semibold leading-none text-white [@media(min-width:360px)]:text-[1.0625rem]">{navWords.forYou}</span>
             </Link>
-            <span aria-hidden="true" />
+            <NotificationsBell className={`pointer-events-auto h-[2.875rem] w-[2.875rem] ${glass}`} />
         </div>
     );
 }
@@ -1065,13 +1079,14 @@ export default function DiscoverHome({
                 onToggleCollectors={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
             />
 
-            {/* Desktop: the same button, floating beside the feed column. */}
+            {/* Desktop: the same two buttons, floating beside the feed column. */}
             <div className="pointer-events-none fixed left-[calc(17rem+2.5rem)] top-6 z-40 hidden lg:flex lg:items-center lg:gap-2">
                 <CollectorsButton
                     active={segment === "collectors"}
                     onToggle={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
                     className="pointer-events-auto h-11 w-11 border border-white/10 bg-black"
                 />
+                <NotificationsBell className="pointer-events-auto h-11 w-11 rounded-[2px] border border-white/10 bg-black" />
             </div>
 
             {/* The band takes its room under the floating bar, so the cards below it have no bar over them to keep clear of. */}

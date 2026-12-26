@@ -2,19 +2,21 @@
 
 /**
  * The Stats tab (C34-PROFILE, CONTRACT §3): a big-number hero (Animals · Species), then grouped lists in the new card
- * sheets' style — Collecting, In the Ark, Learning, then everything else that exists today (Ark Score, Life, This week,
- * Qualities, Averages, Top cards, Community) — each block with its ⓘ, empty blocks hidden, and on your own profile ONE
+ * sheets' style — Collecting, In the Ark, Learning, then everything else that exists today (Ark Score, Qualities, This week,
+ * Averages, Top cards, Community) — each block with its ⓘ, empty blocks hidden, and on your own profile ONE
  * next action at the bottom. Numbers are white; lime only on the one button and on progress bars.
  */
 
-import {useMemo, useState, type ReactNode} from "react";
+import {useEffect, useMemo, useState, type ReactNode} from "react";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import StatInfo from "@/components/ui/stat-info";
 import {GroupRow, GroupRows, GroupSection, HeroNumber, NEON, PRIMARY_CAPSULE} from "@/components/ui/grouped-list";
 import {fillPluralWords} from "@/lib/plural-words";
 import {formatAppInteger} from "@/lib/format-numbers";
-import {arkBarValue, arkVisibleStats, type ArkStats} from "@/lib/ark";
+import type {ArkStats} from "@/lib/ark";
+import {decodeQualitySources, qualityFromLine, type ProfileQualityRow} from "@/lib/profile-qualities";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {ProfileArkLifeCounts, ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {profileCollectingInfo} from "@/lib/profile-stats-info";
@@ -34,6 +36,8 @@ export type ProfileStatsTabProps = {
     words: Profile34Words;
     info: ProfileStatsInfoWords;
     arkWords: ArkWords;
+    /** "Your qualities", the section's name on your own profile. */
+    ownQualitiesTitle: string;
     pageWords: PageProfileWords;
     counts: {
         animals: number;
@@ -99,6 +103,46 @@ function SplitBar({parts}: {parts: Array<{key: string; value: number}>}) {
         <span className="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
             {parts.map((part) => <span key={part.key} className="h-full" style={{width: `${(part.value / total) * 100}%`, backgroundColor: shades[part.key]}} />)}
         </span>
+    );
+}
+
+/**
+ * Your qualities (CONTRACT-QUALITIES §2): each its name and bar and, on your own profile, the animals that taught it.
+ * No number on screen; nothing until one is earned.
+ */
+function ProfileQualities({scores, isOwner, title, info, fromWords}: {scores: ProfileBestForTag[]; isOwner: boolean; title: string; info: ReactNode; fromWords: string}) {
+    const [sources, setSources] = useState<ProfileQualityRow[] | null>(null);
+    useEffect(() => {
+        if (!isOwner) return;
+        let isCurrent = true;
+        void (async () => {
+            const supabase = createSupabaseBrowserClient();
+            if (!supabase) return;
+            const {data, error} = await supabase.rpc("my_quality_sources_v1");
+            if (isCurrent && !error) setSources(decodeQualitySources(data));
+        })().catch(() => {});
+        return () => { isCurrent = false; };
+    }, [isOwner]);
+    const rows: ProfileQualityRow[] = (isOwner && sources?.length ? sources : [...scores]
+        .sort((a, b) => b.score - a.score || b.captureCount - a.captureCount)
+        .map((item) => ({key: item.tagKey, label: item.tagLabel, score: item.score, animals: []}))).slice(0, 6);
+    if (rows.length === 0) return null;
+    const top = Math.max(1, ...rows.map((row) => row.score));
+    return (
+        <GroupSection title={title} info={info} testId="stats-qualities">
+            <GroupRows>
+                {rows.map((row) => {
+                    const from = qualityFromLine(fromWords, row.animals);
+                    return (
+                        <div key={row.key} className="px-4 py-3">
+                            <span className="block truncate text-[16px] font-medium text-white">{row.label}</span>
+                            <Bar fraction={row.score / top} />
+                            {from ? <p className="mt-1.5 text-[13px] leading-4 text-white/60">{from}</p> : null}
+                        </div>
+                    );
+                })}
+            </GroupRows>
+        </GroupSection>
     );
 }
 
@@ -173,7 +217,6 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
     const learningInfo = [info.steps, ...(levels && levels.cards > 0 ? [words.levelsInfo] : [])];
 
     // 4. The rest.
-    const visibleBars = props.arkStats ? arkVisibleStats(props.arkStats).map((stat) => ({stat, value: arkBarValue(props.arkStats!, stat)})).filter((row): row is {stat: typeof row.stat; value: number} => row.value !== null) : [];
     const week = props.week;
     const weekRows: ReactNode[] = week ? (week.ark ? [
         <GroupRow key="trials" title={words.weekTrials} value={n(week.ark.steps)} />,
@@ -183,8 +226,6 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
         <GroupRow key="captures" title={words.weekCaptures} value={n(week.captures)} />,
         <GroupRow key="species" title={words.weekNewSpecies} value={n(week.newSpecies)} />
     ]) : [];
-    const qualities = [...props.qualities].sort((a, b) => b.score - a.score || b.captureCount - a.captureCount).slice(0, 6);
-    const topQuality = Math.max(1, ...qualities.map((item) => item.score));
     const averages = [
         [pageWords.traitDominance, props.averages.dominance],
         [pageWords.traitSpeed, props.averages.speed],
@@ -234,44 +275,11 @@ export default function ProfileStatsTab(props: ProfileStatsTabProps) {
                 </GroupSection>
             ) : null}
 
-            {visibleBars.length > 0 && props.arkStats ? (
-                <GroupSection title={words.life} info={<Info lines={[info.life]} label={label} />} testId="stats-life">
-                    <GroupRows>
-                        {visibleBars.map(({stat, value}) => (
-                            <div key={stat} className="px-4 py-3">
-                                <div className="flex items-baseline justify-between gap-3">
-                                    <span className="text-[16px] font-medium text-white">{arkWords.stats[stat]}</span>
-                                    <span className="flex items-baseline gap-2 text-[15px] font-medium tabular-nums text-white/60">
-                                        {stat === "money" && props.arkStats?.bars.money?.balanceCents != null ? <span>{props.money(props.arkStats.bars.money.balanceCents / 100)}</span> : null}
-                                        <span className="text-white">{value}</span>
-                                    </span>
-                                </div>
-                                <Bar fraction={value / 100} />
-                            </div>
-                        ))}
-                    </GroupRows>
-                </GroupSection>
-            ) : null}
+            <ProfileQualities scores={props.qualities} isOwner={props.isOwner} title={props.isOwner ? props.ownQualitiesTitle : words.qualities} info={<Info lines={[info.qualities]} label={label} />} fromWords={arkWords.qualitiesFrom} />
 
             {weekRows.length > 0 ? (
                 <GroupSection title={words.thisWeek} info={<Info lines={[info.week]} label={label} />} testId="stats-week">
                     <GroupRows>{weekRows}</GroupRows>
-                </GroupSection>
-            ) : null}
-
-            {qualities.length > 0 ? (
-                <GroupSection title={words.qualities} info={<Info lines={[info.qualities]} label={label} />} testId="stats-qualities">
-                    <GroupRows>
-                        {qualities.map((item) => (
-                            <div key={item.tagKey} className="px-4 py-3">
-                                <div className="flex items-baseline justify-between gap-3">
-                                    <span className="min-w-0 truncate text-[16px] font-medium text-white">{item.tagLabel}</span>
-                                    <span className="text-[15px] font-medium tabular-nums text-white/60">{n(Math.round(item.score))}</span>
-                                </div>
-                                <Bar fraction={item.score / topQuality} />
-                            </div>
-                        ))}
-                    </GroupRows>
                 </GroupSection>
             ) : null}
 

@@ -21,6 +21,7 @@ import {FRESH_MS, LEVEL_UP_EVENT} from "@/components/card-level/use-card-level-s
 const SHOW_MS = 3500;
 
 const PERK_TITLE = {
+    alone_pct: "perkAloneTitle",
     practice_trials: "perkArkTitle",
     reach_pct: "perkReachTitle",
     films_per_day: "perkFilmsTitle",

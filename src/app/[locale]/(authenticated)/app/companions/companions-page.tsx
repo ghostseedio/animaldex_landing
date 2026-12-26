@@ -32,7 +32,7 @@
  * Without it the tab is exactly as before.
  */
 
-import {rosterLine} from "@/lib/companion-roster";
+import {rosterLine, rosterMessage} from "@/lib/companion-roster";
 import {cachedCompanionRow, rememberedCompanion} from "@/lib/companions-opening";
 import AppSplash from "@/components/brand/app-splash";
 import Link from "@/app/[locale]/_components/link";
@@ -164,7 +164,7 @@ function YourCompanions({words, locale, frontDoor, labels, talk}: {
     const [cachedRow, setCachedRow] = useState<CompanionTabRow | null>(null);
     useEffect(() => { setCachedRow(cachedCompanionRow(rememberedCompanion())); }, []);
     const cachedEntries = useMemo<CompanionRosterEntry[]>(
-        () => (cachedRow ? [{row: cachedRow, line: rosterLine(cachedRow, null, words), time: cachedRow.lastActivityAt}] : []),
+        () => (cachedRow ? [{row: cachedRow, line: rosterLine(cachedRow, null, words), time: cachedRow.lastActivityAt, said: rosterMessage(cachedRow, [])}] : []),
         [cachedRow, words]
     );
 

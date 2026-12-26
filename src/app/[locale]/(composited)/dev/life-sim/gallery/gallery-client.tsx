@@ -5,7 +5,6 @@ import {AskReplyBubbles, AskUserBubble} from "@/components/ask-animaldex/ask-mes
 import {AskDoneSection, AskEarnedSection, AskStepSection} from "@/components/ask-animaldex/ask-special";
 import {StepReportComposer} from "@/components/companions/step-views";
 import {
-    ArkBarsPanel,
     ArkRevealMessages,
     ArkRevisionCard,
     ArkScoreCard,
@@ -280,15 +279,12 @@ function LiveStep({words, money, locale, reveal, earnsPower, offer = null, arriv
                     <ArkRevealMessages
                         key={run}
                         reveal={reveal}
-                        stats={decodeArkStats(SELF_STATS)}
                         power={{name: POWER, speciesProfileId: SPECIES, earnedHere: earnsPower}}
                         fresh
                         reducedMotion={false}
                         faceUrl={FACE}
                         speakerName="Komodo dragon"
                         words={words}
-                        money={money}
-                        locale={locale}
                     />
                     {/* D6: the founders' story moment under the step's thrive line, prefilled with this step; add ?arkfounder=1|name|adult|shared to see it (nothing is sent). */}
                     {arrives ? (
@@ -371,31 +367,31 @@ export default function LifeSimGalleryClient({words, locale, currency, teen}: {w
             <div className="flex flex-wrap items-start gap-8">
                 <Frame title="Reveal, Lesson, playing" width={416}>
                     <button type="button" className="mb-2 text-[11px] font-bold text-white/50 underline" onClick={() => setReplay((n) => n + 1)}>replay</button>
-                    <ArkRevealMessages key={replay} reveal={lesson} stats={self} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} money={money} locale={locale} />
+                    <ArkRevealMessages key={replay} reveal={lesson} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} />
                 </Frame>
                 <Frame title="Reveal, Earned, thread reopened" width={416}>
-                    <ArkRevealMessages reveal={earned} stats={self} power={{name: "Slow Charge", speciesProfileId: id(6), earnedHere: true}} fresh={false} reducedMotion={false} faceUrl={getSpeciesArtworkRoute("javan-rhino")} speakerName="Javan rhino" words={words} money={money} locale={locale} />
+                    <ArkRevealMessages reveal={earned} power={{name: "Slow Charge", speciesProfileId: id(6), earnedHere: true}} fresh={false} reducedMotion={false} faceUrl={getSpeciesArtworkRoute("javan-rhino")} speakerName="Javan rhino" words={words} />
                 </Frame>
                 <Frame title="Reveal, numbers alone (no story yet)" width={416}>
-                    <ArkRevealMessages reveal={{...earned, story: [], reaction: null}} stats={self} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh={false} reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} money={money} locale={locale} />
+                    <ArkRevealMessages reveal={{...earned, story: [], reaction: null}} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh={false} reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} />
                 </Frame>
                 <Frame title="Reveal, no stats read (moved rows only)" width={416}>
-                    <ArkRevealMessages reveal={{...earned, story: [], reaction: null}} stats={null} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh={false} reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} money={money} locale={locale} />
+                    <ArkRevealMessages reveal={{...earned, story: [], reaction: null}} power={{name: POWER, speciesProfileId: SPECIES, earnedHere: false}} fresh={false} reducedMotion={false} faceUrl={FACE} speakerName="Komodo dragon" words={words} />
                 </Frame>
             </div>
 
             <div className="flex flex-wrap items-start gap-8">
                 <Frame title="Revision under the message, better" width={416}>
                     <AskUserBubble text="I actually got them for £400." label="You" />
-                    <ArkRevisionCard revision={better} stats={self} animate words={words} money={money} locale={locale} />
+                    <ArkRevisionCard revision={better} animate words={words} />
                 </Frame>
                 <Frame title="Revision under the message, worse" width={416}>
                     <AskUserBubble text="Nobody is buying my candles." label="You" />
-                    <ArkRevisionCard revision={worse} stats={self} animate words={words} money={money} locale={locale} />
+                    <ArkRevisionCard revision={worse} animate words={words} />
                 </Frame>
                 <Frame title="Revision, undone" width={416}>
                     <AskUserBubble text="Nobody is buying my candles." label="You" />
-                    <ArkRevisionCard revision={{...worse, undoneAt: "2026-11-17T00:00:00Z"}} stats={self} animate={false} words={words} money={money} locale={locale} />
+                    <ArkRevisionCard revision={{...worse, undoneAt: "2026-11-17T00:00:00Z"}} animate={false} words={words} />
                 </Frame>
             </div>
 
@@ -403,7 +399,6 @@ export default function LifeSimGalleryClient({words, locale, currency, teen}: {w
                 <Frame title="Profile Stats, your own" width={416}>
                     <div className="-mx-4 -my-4">
                         <ArkScoreCard score={{value: self.arkScore, outOf: self.arkScoreOutOf, world: self.arkWorld, points: self.arkPoints}} weekChange={self.weekChange} isSelf animalsHref="/u/lendawg/ark" words={words.ark} locale={locale} />
-                        <ArkBarsPanel stats={self} words={words.ark} money={money} locale={locale} />
                         <ArkStepsPowersTiles steps={self.steps} powersEarned={self.powersEarned} words={words.ark} locale={locale} onOpenDiary={() => undefined} />
                         <ProfileWeeklyStatsCard
                             arkWords={words.ark}
@@ -424,7 +419,6 @@ export default function LifeSimGalleryClient({words, locale, currency, teen}: {w
                 <Frame title="Profile Stats, someone else, private diary" width={416}>
                     <div className="-mx-4 -my-4">
                         <ArkScoreCard score={{value: other.arkScore, outOf: other.arkScoreOutOf, world: other.arkWorld, points: other.arkPoints}} weekChange={other.weekChange} animalsHref="/u/someone/ark" words={words.ark} locale={locale} explain={false} />
-                        <ArkBarsPanel stats={other} words={words.ark} money={money} locale={locale} />
                         <ArkStepsPowersTiles steps={other.steps} powersEarned={other.powersEarned} words={words.ark} locale={locale} />
                     </div>
                 </Frame>
@@ -440,7 +434,7 @@ export default function LifeSimGalleryClient({words, locale, currency, teen}: {w
                 </Frame>
                 <Frame title={teen ? "Diary, teen" : "Diary, your own"} width={416}>
                     <div className="-mx-4 -my-4">
-                        <ProfileDiaryTab words={PROBLEM_DIARY_WORDS_EN} companionWords={words} locale={locale} displayCurrency={currency} />
+                        <ProfileDiaryTab words={PROBLEM_DIARY_WORDS_EN} companionWords={words} locale={locale} />
                     </div>
                 </Frame>
             </div>

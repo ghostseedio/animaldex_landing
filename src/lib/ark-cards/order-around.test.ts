@@ -10,7 +10,7 @@ import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/compon
 import OrderAroundToggle, {orderNamesHunter} from "@/components/ask-animaldex/order-around-toggle";
 import {OrderCardView} from "@/components/ask-animaldex/order-card";
 import OrderOpenActions, {orderTrialAction} from "@/components/ask-animaldex/order-open-actions";
-import {arkAroundCard, loadArkAround} from "@/components/ark/use-ark-around";
+import {ARK_AROUND_RETRIES_MS, arkAroundCard, loadArkAround} from "@/components/ark/use-ark-around";
 import {decodeArkSurvival, type ArkSurvival} from "@/lib/ark-around-me";
 import {decodeArkCard} from "@/lib/ark-cards/decode";
 import {arkTrialReason} from "@/lib/ark-panel-lines";
@@ -74,6 +74,12 @@ test("never an empty space: what cannot be read or has nothing to draw is one ta
     for (const answer of [{ok: false}, new TypeError("Failed to fetch"), {ok: true, around: null}]) {
         const id = card();
         await answered(id, answer);
+        // Out of reach: asked again by itself, three times, behind the grey box; only then is it the person's tap.
+        for (let failed = 1; answer instanceof Error && failed <= ARK_AROUND_RETRIES_MS.length; failed += 1) {
+            assert.match(map(id, true), /data-testid="order-around-loading"/, `failure ${failed}: still being read`);
+            assert.doesNotMatch(plain(map(id, true)), /Try again/);
+            await answered(id, answer);
+        }
         const html = map(id, true);
         assert.equal(plain(html), "Who's around \u00b7 Try again");
         assert.doesNotMatch(html, /aria-expanded|order-around-panel|m6 15 6-6 6 6|m6 9 6 6 6-6/);
