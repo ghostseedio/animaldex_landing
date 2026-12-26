@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Dine dyr",
                 "close": "Luk",
                 "searchAnimals": "Søg i dine dyr",
-                "nothingMatches": "Intet matcher"
+                "nothingMatches": "Intet matcher",
+                "showMore": "Se mere"
             },
             "profileInfo": {
                 "infoLabel": "Hvad det tæller",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "Tryg",
                 "seeCard": "Se dens kort",
                 "message": "Skriv til {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Slippes fri om # dag} other {Slippes fri om # dage}}",
+                "tomorrow": "Slippes fri i morgen",
+                "today": "Slippes fri i dag",
+                "after": "Når det er sluppet fri",
+                "now": "{credits, plural, one {Slip fri nu · # kredit} other {Slip fri nu · # kreditter}}"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

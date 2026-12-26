@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Các con vật của bạn",
                 "close": "Đóng",
                 "searchAnimals": "Tìm trong các con vật của bạn",
-                "nothingMatches": "Không có kết quả phù hợp"
+                "nothingMatches": "Không có kết quả phù hợp",
+                "showMore": "Xem thêm"
             },
             "profileInfo": {
                 "infoLabel": "Mục này tính gì",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "An toàn",
                 "seeCard": "Xem thẻ của nó",
                 "message": "Nhắn cho {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, other {Được thả sau # ngày}}",
+                "tomorrow": "Được thả vào ngày mai",
+                "today": "Được thả hôm nay",
+                "after": "Sau khi được thả",
+                "now": "{credits, plural, other {Thả ngay · # Credits}}"
             },
             "post": {
                 "friendOf": "{kind} của {owner}",

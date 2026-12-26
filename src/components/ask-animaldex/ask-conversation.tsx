@@ -86,7 +86,9 @@ import {addMentionIdea, mentionToken, mentionsToSend, reconcileMentions, type Ar
 import type {ArkAroundMentionRequest} from "@/lib/ark-around-me";
 import {takePendingMention} from "@/lib/ark-mention-handoff";
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
-import {useArkCapturePlace} from "@/components/ark/ark-places";
+import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
+import {noteZooWait, useZooWait} from "@/components/ark/use-zoo-wait";
+import ZooWaitBar from "@/components/ark/zoo-wait-bar";
 import {arkIsReleased, arkPlaceTile} from "@/lib/ark-capture-place";
 import {readCardLevel} from "@/lib/card-level-client";
 import {arkChatLocked} from "@/lib/ark-capture-lives";
@@ -872,6 +874,9 @@ function AskConversation({
     const [goneRefused, setGoneRefused] = useState<string | null>(null);
     const deadChat = Boolean(lifeCaptureId) && arkChatLocked(arkLife, goneRefused !== null && goneRefused === lifeCaptureId);
     const lifeWords = words.ark.lives;
+    // In a zoo it takes no message, lesson or Trial until its release: the bar that says when stands where the message bar was.
+    const zooWait = useZooWait(lifeCaptureId);
+    const zooAfter = zooWait ? words.ark.zooWait.after : null;
     /** The step as the server now holds it, here and on every other surface showing it. */
     const setOpenStep = useCallback((step: AnimalStep | null) => {
         setCompanionLoop((current) => ({...(current ?? EMPTY_COMPANION_LOOP), openStep: step, openTrial: step?.step ?? null}));
@@ -1005,6 +1010,9 @@ function AskConversation({
             setGoneRefused(lifeCaptureId);
             arkLivesStore()?.forget(lifeCaptureId);
             arkLivesStore()?.request(lifeCaptureId);
+        },
+        onAnimalWaiting: (wait) => {
+            if (lifeCaptureId) noteZooWait(lifeCaptureId, wait);
         },
         onCompanion: (update) => {
             setCompanionLoop(update.loop);
@@ -1806,7 +1814,7 @@ function AskConversation({
     const submit = useCallback((question: string, source: "form" | "chip" | "followup", passed = false, extraMentions: readonly ArkMention[] = []) => {
         // The reader may talk over the animal's greeting (it keeps what it
         // had said); any other reply in flight has to finish or be stopped.
-        if (!question.trim() || (isSending && greetingState !== "loading")) return;
+        if (!question.trim() || zooWait || (isSending && greetingState !== "loading")) return;
         if (source === "form" && awareHearRef.current?.(question)) {
             setComposer("");
             if (composerRef.current) composerRef.current.style.height = "";
@@ -1855,7 +1863,7 @@ function AskConversation({
         // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
         if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
         void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
-    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject]);
+    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject, zooWait]);
     gatedSubmitRef.current = submit;
     // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
     useEffect(() => {
@@ -2084,6 +2092,10 @@ function AskConversation({
         typing: talkTyping,
         openedAt: visit.openedAt
     });
+    const talkWait = talk.read?.wait;
+    useEffect(() => {
+        if (lifeCaptureId && talkWait !== undefined) noteZooWait(lifeCaptureId, talkWait);
+    }, [lifeCaptureId, talkWait]);
     const talkAsking = talkWanted === "answer" || (talkTurn.afterAnswer && talk.asking);
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
@@ -3445,6 +3457,7 @@ function AskConversation({
                         questionCount={training?.questions.length ?? 0}
                         state={warmupOfferState}
                         disabled={stepBusyNow}
+                        after={zooAfter}
                         onTake={() => startWarmup(message.id)}
                         onSkip={() => updateMessage(message.id, {cardsDismissed: true})}
                     />
@@ -3460,6 +3473,7 @@ function AskConversation({
                         working={trialBusy}
                         problem={trialProblem?.messageId === message.id ? trialProblem.text : null}
                         disabled={stepBusyNow}
+                        after={zooAfter}
                         onPick={(frequency) => makeTrialStep(frequency, message.id)}
                     />
                 );
@@ -3532,7 +3546,7 @@ function AskConversation({
         talking: animalTalking,
         readAloud: speech.isPlaying || voiceWaiting,
         typing: talkTyping,
-        asleep: Boolean(asleepLine),
+        asleep: Boolean(asleepLine) || zooWait !== null,
         gone: deadChat,
         busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
     });
@@ -3770,6 +3784,7 @@ function AskConversation({
                                 openStep={openStep}
                                 onStepChange={setOpenStep}
                                 onTalk={() => setShowingBond(false)}
+                                after={zooAfter}
                                 onDidIt={() => {
                                     if (openStep) stepPrimary(openStep);
                                 }}
@@ -4779,6 +4794,21 @@ function AskConversation({
                                 chat={wayBackChat}
                             />
                         </div>
+                    ) : zooWait && lifeCaptureId && !aiGate.blocked && !showingMemory && !showingBond ? (
+                        // In a zoo: how long until its release, in place of the ideas and the message bar. (A call lives in that bar and ends with it.)
+                        <ZooWaitBar
+                            wait={zooWait}
+                            captureId={lifeCaptureId}
+                            name={speakerName}
+                            locale={locale}
+                            words={words.ark.zooWait}
+                            className="pb-1"
+                            onReleased={() => {
+                                arkPlacesStore()?.forget(lifeCaptureId);
+                                arkPlacesStore()?.request(lifeCaptureId);
+                                setTalkWanted((current) => current ?? "step");
+                            }}
+                        />
                     ) : messenger && quota.reached && !showingMemory && !onCall ? (
                         // (Not under a call: its screen lives in the message line, and says why it stopped itself.)
                         <div className="pb-1">{limitNoticeContent}</div>

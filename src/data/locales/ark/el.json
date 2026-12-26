@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Τα ζώα σου",
                 "close": "Κλείσιμο",
                 "searchAnimals": "Αναζήτηση στα ζώα σου",
-                "nothingMatches": "Δεν βρέθηκε τίποτα"
+                "nothingMatches": "Δεν βρέθηκε τίποτα",
+                "showMore": "Δες περισσότερα"
             },
             "profileInfo": {
                 "infoLabel": "Τι μετράει",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "Ασφαλές",
                 "seeCard": "Δες την κάρτα του",
                 "message": "Μήνυμα σε {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Απελευθερώνεται σε # ημέρα} other {Απελευθερώνεται σε # ημέρες}}",
+                "tomorrow": "Απελευθερώνεται αύριο",
+                "today": "Απελευθερώνεται σήμερα",
+                "after": "Μετά την απελευθέρωσή του",
+                "now": "{credits, plural, one {Άφησέ το τώρα · # Credit} other {Άφησέ το τώρα · # Credits}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

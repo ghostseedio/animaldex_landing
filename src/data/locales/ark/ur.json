@@ -2260,7 +2260,8 @@
                 "yourAnimals": "آپ کے جانور",
                 "close": "بند کریں",
                 "searchAnimals": "اپنے جانور تلاش کریں",
-                "nothingMatches": "کچھ نہیں ملا"
+                "nothingMatches": "کچھ نہیں ملا",
+                "showMore": "مزید دیکھیں"
             },
             "profileInfo": {
                 "infoLabel": "یہ کیا گنتا ہے",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "محفوظ",
                 "seeCard": "اس کا کارڈ دیکھیں",
                 "message": "{name} کو پیغام…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# دن میں چھوڑا جائے گا} other {# دن میں چھوڑا جائے گا}}",
+                "tomorrow": "کل چھوڑا جائے گا",
+                "today": "آج چھوڑا جائے گا",
+                "after": "چھوڑے جانے کے بعد",
+                "now": "{credits, plural, one {ابھی چھوڑیں · # کریڈٹ} other {ابھی چھوڑیں · # کریڈٹ}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

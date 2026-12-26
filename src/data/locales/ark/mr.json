@@ -2260,7 +2260,8 @@
                 "yourAnimals": "तुमचे प्राणी",
                 "close": "बंद करा",
                 "searchAnimals": "तुमचे प्राणी शोधा",
-                "nothingMatches": "काहीही जुळले नाही"
+                "nothingMatches": "काहीही जुळले नाही",
+                "showMore": "अधिक पाहा"
             },
             "profileInfo": {
                 "infoLabel": "हे काय मोजते",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "सुरक्षित",
                 "seeCard": "त्याचे कार्ड पाहा",
                 "message": "{name} ला मेसेज करा…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# दिवसात सोडले जाईल} other {# दिवसांत सोडले जाईल}}",
+                "tomorrow": "उद्या सोडले जाईल",
+                "today": "आज सोडले जाईल",
+                "after": "सोडल्यानंतर",
+                "now": "{credits, plural, one {आता सोडा · # क्रेडिट} other {आता सोडा · # क्रेडिट}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

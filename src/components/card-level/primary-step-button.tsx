@@ -48,7 +48,7 @@ function StepLabel({step, full, short}: {step: CardNextStep; full: string; short
     );
 }
 
-export default function PrimaryStepButton({step, onClick, className = "flex"}: {step: CardNextStep; onClick: () => void; className?: string}) {
+export default function PrimaryStepButton({step, onClick, className = "flex", waits = false}: {step: CardNextStep; onClick: () => void; className?: string; /** Its animal waits in the zoo: only Talk can be tapped (its chat says how long), and the note under it says when. */ waits?: boolean}) {
     const words = useArkPhase2Words().levels;
     const label = step === "lesson" ? words.learnLesson : step === "check" ? words.checkLesson : step === "trial" ? words.tryTrial : words.talk;
     // Only Talk has a one-word fallback; the longer steps keep the ellipsis.
@@ -57,7 +57,8 @@ export default function PrimaryStepButton({step, onClick, className = "flex"}: {
         <button
             type="button"
             onClick={onClick}
-            className={`min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-primary-400 px-5 text-[15px] font-black leading-none text-black transition-colors hover:bg-primary-300 active:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${className}`}
+            disabled={waits && step !== "talk"}
+            className={`min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-primary-400 px-5 text-[15px] font-black leading-none text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${className}`}
             data-testid="card-primary-step"
             data-step={step}
         >

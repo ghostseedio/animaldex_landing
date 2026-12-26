@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkLivesStore, useAppLocale, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
+import {useZooWait} from "@/components/ark/use-zoo-wait";
+import ZooWaitBar from "@/components/ark/zoo-wait-bar";
 import {arkCanOfferRelease, arkPlaceLine, type ArkPlaceMoment} from "@/lib/ark-capture-place";
 import type {ArkCaptureLife, ArkLifeWords} from "@/lib/ark-capture-lives";
 
@@ -64,11 +66,20 @@ export default function ArkPlaceLine({captureId, variant, words, locale, name = 
         }, delay));
         return () => timers.forEach((timer) => window.clearTimeout(timer));
     }, [variant, living, noPlace, captureId]);
+    const zooWait = useZooWait(living && variant !== "header" && place?.place === "zoo" && place.area === "zoo" ? captureId : null);
     if (!living || !life) return null;
     const moment: ArkPlaceMoment = variant === "reveal" ? "reveal" : "dated";
     const text = arkPlaceLine(place, shownWords, shownLocale, moment);
     if (!text) return null;
-    const release = variant === "reveal" && arkCanOfferRelease(place);
+    const release = variant === "reveal" && arkCanOfferRelease(place) && !zooWait;
+    const readAgain = () => {
+        const lives = arkLivesStore();
+        lives?.forget(captureId);
+        lives?.request(captureId);
+        const places = arkPlacesStore();
+        places?.forget(captureId);
+        places?.request(captureId);
+    };
     return (
         <span className={`inline-flex min-w-0 max-w-full flex-col ${variant === "reveal" ? "items-center" : "items-start"} gap-1 ${className}`} data-testid="ark-place" data-place={place?.place ?? ""} data-variant={variant}>
             <button
@@ -85,6 +96,7 @@ export default function ArkPlaceLine({captureId, variant, words, locale, name = 
             >
                 <span className={variant === "header" ? "min-w-0 truncate" : "min-w-0"}>{text}</span>
             </button>
+            {zooWait ? <ZooWaitBar wait={zooWait} captureId={captureId} name={name || kind} locale={shownLocale} className="mt-2 w-full min-w-[16rem] text-start" onReleased={readAgain} /> : null}
             {release ? (
                 <button
                     type="button"
@@ -110,14 +122,7 @@ export default function ArkPlaceLine({captureId, variant, words, locale, name = 
                     startAt={sheet === "release" ? "release" : undefined}
                     initialPlace={place ?? null}
                     onClose={() => setSheet(null)}
-                    onChanged={() => {
-                        const lives = arkLivesStore();
-                        lives?.forget(captureId);
-                        lives?.request(captureId);
-                        const places = arkPlacesStore();
-                        places?.forget(captureId);
-                        places?.request(captureId);
-                    }}
+                    onChanged={readAgain}
                 />
             ) : null}
         </span>

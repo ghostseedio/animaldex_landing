@@ -3488,7 +3488,8 @@
         "yourAnimals": "Hewan Anda",
         "close": "Tutup",
         "searchAnimals": "Cari hewan Anda",
-        "nothingMatches": "Tidak ada yang cocok"
+        "nothingMatches": "Tidak ada yang cocok",
+        "showMore": "Lihat lainnya"
       },
       "profileInfo": {
         "infoLabel": "Apa yang dihitung",
@@ -4060,6 +4061,13 @@
         "arkSafe": "Aman",
         "seeCard": "Lihat kartunya",
         "message": "Kirim pesan ke {name}…"
+      },
+      "zooWait": {
+        "inDays": "{days, plural, other {Dilepas dalam # hari}}",
+        "tomorrow": "Dilepas besok",
+        "today": "Dilepas hari ini",
+        "after": "Setelah dilepas",
+        "now": "{credits, plural, other {Lepaskan sekarang · # Kredit}}"
       },
       "post": {
         "friendOf": "{kind} milik {owner}",

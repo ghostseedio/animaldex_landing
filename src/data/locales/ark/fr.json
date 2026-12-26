@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Vos animaux",
                 "close": "Fermer",
                 "searchAnimals": "Rechercher parmi vos animaux",
-                "nothingMatches": "Aucun résultat"
+                "nothingMatches": "Aucun résultat",
+                "showMore": "Voir plus"
             },
             "profileInfo": {
                 "infoLabel": "Ce qui est compté",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "En sécurité",
                 "seeCard": "Voir sa carte",
                 "message": "Écrire à {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Libre dans # jour} many {Libre dans # jours} other {Libre dans # jours}}",
+                "tomorrow": "Libre demain",
+                "today": "Libre aujourd'hui",
+                "after": "Après sa libération",
+                "now": "{credits, plural, one {Libérer maintenant · # crédit} many {Libérer maintenant · # de crédits} other {Libérer maintenant · # crédits}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -8,6 +8,7 @@ import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
+import {useZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
 import {useArkLifeWords, useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
@@ -398,6 +399,11 @@ export default function CaptureDetailClient({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mentionFlow.begin, companionName, nickname, speciesName, capture.id, ownArkLife?.animalId, aboardAnimalId, speciesProfileId, viewer.isOwner]);
     const arkLifeKnown = Boolean(ownArkLife);
+    // In a zoo its lesson and Trials wait until its release: their buttons stay and say so.
+    const zooWait = useZooWait(ownArkLife?.status === "alive" || ownArkLife?.status === "recovering" ? capture.id : null);
+    const zooWords = useZooWaitWords();
+    const zooAfter = zooWait ? zooWords.after : null;
+    const stepNote = zooWait && nextStep !== "talk" ? zooWords.after : doneNote;
     // Survival (`survival_flow`): its card says place, hearts and the way back itself, so the older Ark rows step aside. Null when off.
     const survival = useSurvivalCard(viewer.isOwner ? capture.id : null);
     // "What helps, Heart": the card's own hearts (their price and the healing), under the panel.
@@ -648,10 +654,10 @@ export default function CaptureDetailClient({
                         viewer.isOwner ? (
                             <span className="hidden flex-col gap-1 lg:flex">
                                 <span className="flex gap-2.5">
-                                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" waits={zooWait !== null} />
                                     <MentionBarButton onClick={beginMention} />
                                 </span>
-                                <PrimaryStepNote note={doneNote} />
+                                <PrimaryStepNote note={stepNote} />
                             </span>
                         ) : (
                             <span className="inline-flex items-center gap-2">
@@ -897,6 +903,7 @@ export default function CaptureDetailClient({
                                 openStep={openStep}
                                 onStepChange={changeStep}
                                 onTalk={() => talk()}
+                                after={zooAfter}
                                 // "I did it" tells the animal, in its chat.
                                 onDidIt={() => openAsk(undefined, {kind: "report"})}
                                 onDropped={() => talk(words.journey.step.otherMessage)}
@@ -906,7 +913,7 @@ export default function CaptureDetailClient({
                                 onBondChanged={animalBond.setBond}
                                 // Owner 2026-12-19 (iOS CardLessonCheckBand): where this animal's lesson check stands, and a way in.
                                 lessonCheckBand={speciesProfileId ? (
-                                    <CardLessonCheckBand speciesProfileId={speciesProfileId} reloadToken={lessonCheckToken} onTake={() => setCheckingLesson(true)} />
+                                    <CardLessonCheckBand speciesProfileId={speciesProfileId} reloadToken={lessonCheckToken} onTake={() => setCheckingLesson(true)} after={zooAfter} />
                                 ) : null}
                                 locale={locale}
                                 words={words}
@@ -1043,10 +1050,10 @@ export default function CaptureDetailClient({
             {viewer.isOwner && !survival.card && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
                     <div className="pointer-events-auto flex gap-2.5">
-                        <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                        <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" waits={zooWait !== null} />
                         <MentionBarButton onClick={beginMention} />
                     </div>
-                    <PrimaryStepNote note={doneNote} className="pointer-events-auto mt-1.5" />
+                    <PrimaryStepNote note={stepNote} className="pointer-events-auto mt-1.5" />
                 </div>
             ) : null}
             {mentionFlow.picker}

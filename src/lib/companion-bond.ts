@@ -18,6 +18,7 @@ import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {ARK_POST_WORDS_EN} from "@/lib/ark-animal-post-words";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
 import {TALK_KINDS_WORDS_EN} from "@/lib/talk-kinds";
+import {ZOO_WAIT_WORDS_EN} from "@/lib/zoo-wait";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -530,6 +531,8 @@ export const ARK_COPY = {
     match: MATCH_WORDS_EN,
     /** TALK-WEB (2026-12-25): the two kinds of Talk, the lesson and the Ark (`lib/talk-kinds.ts`). */
     talk: TALK_KINDS_WORDS_EN,
+    /** The zoo wait (2026-12-26): how long until its release (`lib/zoo-wait.ts`). */
+    zooWait: ZOO_WAIT_WORDS_EN,
     /** ANIMAL-POST (2026-12-19): notes friends' animals carry between their people (`lib/ark-animal-post-words.ts`). */
     post: ARK_POST_WORDS_EN
 } as const;

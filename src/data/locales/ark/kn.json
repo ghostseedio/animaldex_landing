@@ -2260,7 +2260,8 @@
                 "yourAnimals": "ನಿಮ್ಮ ಪ್ರಾಣಿಗಳು",
                 "close": "ಮುಚ್ಚಿ",
                 "searchAnimals": "ನಿಮ್ಮ ಪ್ರಾಣಿಗಳನ್ನು ಹುಡುಕಿ",
-                "nothingMatches": "ಯಾವುದೂ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ"
+                "nothingMatches": "ಯಾವುದೂ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ",
+                "showMore": "ಇನ್ನಷ್ಟು ನೋಡಿ"
             },
             "profileInfo": {
                 "infoLabel": "ಇದು ಏನನ್ನು ಎಣಿಸುತ್ತದೆ",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "ಸುರಕ್ಷಿತ",
                 "seeCard": "ಅದರ ಕಾರ್ಡ್ ನೋಡಿ",
                 "message": "{name} ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# ದಿನದಲ್ಲಿ ಬಿಡುಗಡೆ} other {# ದಿನಗಳಲ್ಲಿ ಬಿಡುಗಡೆ}}",
+                "tomorrow": "ನಾಳೆ ಬಿಡುಗಡೆ",
+                "today": "ಇಂದು ಬಿಡುಗಡೆ",
+                "after": "ಬಿಡುಗಡೆಯ ನಂತರ",
+                "now": "{credits, plural, one {ಈಗಲೇ ಬಿಡಿ · # ಕ್ರೆಡಿಟ್} other {ಈಗಲೇ ಬಿಡಿ · # ಕ್ರೆಡಿಟ್‌ಗಳು}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

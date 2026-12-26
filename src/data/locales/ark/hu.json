@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Az állataid",
                 "close": "Bezárás",
                 "searchAnimals": "Keresés az állataid között",
-                "nothingMatches": "Nincs találat"
+                "nothingMatches": "Nincs találat",
+                "showMore": "Továbbiak"
             },
             "profileInfo": {
                 "infoLabel": "Mit számol ez",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "Biztonságban",
                 "seeCard": "A kártyája megtekintése",
                 "message": "Üzenet: {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# nap múlva szabadon engedik} other {# nap múlva szabadon engedik}}",
+                "tomorrow": "Holnap szabadon engedik",
+                "today": "Ma szabadon engedik",
+                "after": "A szabadon engedés után",
+                "now": "{credits, plural, one {Elengedés most · # kredit} other {Elengedés most · # kredit}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

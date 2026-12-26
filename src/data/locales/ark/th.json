@@ -2260,7 +2260,8 @@
                 "yourAnimals": "สัตว์ของคุณ",
                 "close": "ปิด",
                 "searchAnimals": "ค้นหาสัตว์ของคุณ",
-                "nothingMatches": "ไม่พบรายการที่ตรงกัน"
+                "nothingMatches": "ไม่พบรายการที่ตรงกัน",
+                "showMore": "ดูเพิ่มเติม"
             },
             "profileInfo": {
                 "infoLabel": "นับอะไรบ้าง",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "ปลอดภัย",
                 "seeCard": "ดูการ์ดของมัน",
                 "message": "ส่งข้อความถึง {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, other {ปล่อยสู่ป่าในอีก # วัน}}",
+                "tomorrow": "ปล่อยสู่ป่าพรุ่งนี้",
+                "today": "ปล่อยสู่ป่าวันนี้",
+                "after": "หลังจากปล่อยสู่ป่า",
+                "now": "{credits, plural, other {ปล่อยเลย · # เครดิต}}"
             },
             "post": {
                 "friendOf": "{kind}ของ{owner}",

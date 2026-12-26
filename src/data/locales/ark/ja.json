@@ -2260,7 +2260,8 @@
                 "yourAnimals": "あなたの動物",
                 "close": "閉じる",
                 "searchAnimals": "あなたの動物を検索",
-                "nothingMatches": "該当するものがありません"
+                "nothingMatches": "該当するものがありません",
+                "showMore": "もっと見る"
             },
             "profileInfo": {
                 "infoLabel": "集計の内容",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "安全",
                 "seeCard": "カードを見る",
                 "message": "{name}にメッセージ…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, other {あと#日で野生へ}}",
+                "tomorrow": "明日、野生へ",
+                "today": "今日、野生へ",
+                "after": "野生に返したあと",
+                "now": "{credits, plural, other {今すぐ返す · #クレジット}}"
             },
             "post": {
                 "friendOf": "{owner}の{kind}",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "내 동물",
                 "close": "닫기",
                 "searchAnimals": "내 동물 검색",
-                "nothingMatches": "일치하는 항목 없음"
+                "nothingMatches": "일치하는 항목 없음",
+                "showMore": "더 보기"
             },
             "profileInfo": {
                 "infoLabel": "집계 기준",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "안전",
                 "seeCard": "카드 보기",
                 "message": "{name}에게 메시지…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, other {#일 후 야생으로 가요}}",
+                "tomorrow": "내일 야생으로 가요",
+                "today": "오늘 야생으로 가요",
+                "after": "야생으로 간 뒤에",
+                "now": "{credits, plural, other {지금 보내기 · #크레딧}}"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

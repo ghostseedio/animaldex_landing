@@ -5,6 +5,8 @@ import {createPortal} from "react-dom";
 import type SiteLink from "@/app/[locale]/_components/link";
 import type {ArkAnimal} from "@/ark-scene/types";
 import {isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {useZooWaitPageWords, useZooWaitRead} from "@/components/ark/use-zoo-wait";
+import ZooWaitBar from "@/components/ark/zoo-wait-bar";
 import {
     arkReleaseKey,
     arkReleaseReasonText,
@@ -33,13 +35,17 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
  * - The reader's own zoo animal: "Release to the wild · 25 Credits" and the sheet that confirms it (where it will live,
  *   its wild skill, that zoo-raised animals struggle at first, the price and their Credits, and when its kind is in
  *   danger in the wild, that this could save it). When it cannot go, the reason in a line.
+ * - One that still waits in the zoo (`lib/zoo-wait.ts`): the bar that says until when, with its own button where that has a price.
  *
  * The price shown is the server's quote and the release sends only the animal and a retry key (`/api/ark/release`):
  * nothing here can set what is charged. Out of Credits: a link to the site's Credits page.
  */
-export default function ArkRelease({animal, words: all, locale, day: arkDay, link: Link, heartsRules = null, onTalk = null}: {animal: ArkAnimal; words: ArkWords; locale: string; /** The snapshot's Ark day. */ day: number | null; link: ArkLink; /** Which rule the server runs for a heart (a survived attack, or a life): the sheet's hearts lines say it so. */ heartsRules?: ArkHeartsRules | null; /** The Ark's page: the step's chat opens in the Ark's own panel, not on a page that leaves the world; absent (the apps' embed): the Talk page's link. */ onTalk?: (() => void) | null}) {
+export default function ArkRelease({animal, words: all, locale, day: arkDay, link: Link, heartsRules = null, captureId = null, onTalk = null}: {animal: ArkAnimal; words: ArkWords; locale: string; /** The snapshot's Ark day. */ day: number | null; link: ArkLink; /** Which rule the server runs for a heart (a survived attack, or a life): the sheet's hearts lines say it so. */ heartsRules?: ArkHeartsRules | null; /** The reader's own card of it; unknown: no wait is asked for (the server still refuses). */ captureId?: string | null; /** The Ark's page: the step's chat opens in the Ark's own panel, not on a page that leaves the world; absent (the apps' embed): the Talk page's link. */ onTalk?: (() => void) | null}) {
     const released = useArkReleased();
     const words = useMemo(() => arkReleaseWords((all as unknown as {release?: unknown}).release, heartsRules), [all, heartsRules]);
+    const mayGo = released !== null && animal.origin !== "born" && animal.mine && animal.area === "zoo" && !arkReleasedEntry(animal, released);
+    const wait = useZooWaitRead(mayGo ? captureId : null);
+    const waitWords = useZooWaitPageWords(locale, Boolean(wait));
     // Off (or unread), or an animal born on the Ark (nobody's to release): nothing.
     if (released === null || animal.origin === "born") return null;
     const talkHref = animal.placeholder === true || isArkPlaceholderSlug(animal.model_slug) ? null : `/talk/${animal.model_slug}`;
@@ -47,6 +53,12 @@ export default function ArkRelease({animal, words: all, locale, day: arkDay, lin
     if (entry) return <ArkWildSkillRow skill={entry.wildSkill} words={words} mine={animal.mine} talkHref={talkHref} Link={Link} onTalk={onTalk} />;
     // The offer: only the reader's own zoo animal (the server checks it again, and their card, at the quote and at the spend).
     if (!animal.mine || animal.area !== "zoo") return null;
+    // Not known yet whether it waits: nothing, rather than a button that goes away.
+    if (wait === undefined) return null;
+    const onReleased = (release: ArkReleaseResult) => noteArkReleased({animalId: release.animalId, releasedArkDay: arkDay ?? 0, wildSkill: release.wildSkill});
+    if (wait && captureId) {
+        return waitWords ? <ZooWaitBar key={animal.id} wait={wait} captureId={captureId} name={animal.name} locale={locale} words={waitWords.zooWait} lifeWords={waitWords.lives} className="mt-2 max-w-sm" onReleased={onReleased} /> : null;
+    }
     return (
         <ArkReleaseOffer
             animal={animal}
@@ -56,7 +68,7 @@ export default function ArkRelease({animal, words: all, locale, day: arkDay, lin
             talkHref={talkHref}
             Link={Link}
             onTalk={onTalk}
-            onReleased={(release) => noteArkReleased({animalId: release.animalId, releasedArkDay: arkDay ?? 0, wildSkill: release.wildSkill})}
+            onReleased={onReleased}
         />
     );
 }

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Tvoje životinje",
                 "close": "Zatvori",
                 "searchAnimals": "Pretraži svoje životinje",
-                "nothingMatches": "Nema podudaranja"
+                "nothingMatches": "Nema podudaranja",
+                "showMore": "Pogledaj više"
             },
             "profileInfo": {
                 "infoLabel": "Što se broji",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "Na sigurnom",
                 "seeCard": "Pogledaj njezinu karticu",
                 "message": "Poruka: {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Puštanje za # dan} few {Puštanje za # dana} other {Puštanje za # dana}}",
+                "tomorrow": "Puštanje sutra",
+                "today": "Puštanje danas",
+                "after": "Nakon puštanja",
+                "now": "{credits, plural, one {Pusti sada · # kredit} few {Pusti sada · # kredita} other {Pusti sada · # kredita}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

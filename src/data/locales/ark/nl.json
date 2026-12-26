@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Je dieren",
                 "close": "Sluit",
                 "searchAnimals": "Zoek in je dieren",
-                "nothingMatches": "Geen resultaten"
+                "nothingMatches": "Geen resultaten",
+                "showMore": "Bekijk meer"
             },
             "profileInfo": {
                 "infoLabel": "Wat dit telt",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "Veilig",
                 "seeCard": "Bekijk zijn kaart",
                 "message": "Bericht aan {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Wordt over # dag vrijgelaten} other {Wordt over # dagen vrijgelaten}}",
+                "tomorrow": "Wordt morgen vrijgelaten",
+                "today": "Wordt vandaag vrijgelaten",
+                "after": "Na de vrijlating",
+                "now": "{credits, plural, one {Nu vrijlaten · # credit} other {Nu vrijlaten · # credits}}"
             },
             "post": {
                 "friendOf": "{kind} van {owner}",

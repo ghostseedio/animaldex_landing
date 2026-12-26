@@ -14,6 +14,7 @@
 
 import {useEffect, useMemo, useRef, useState} from "react";
 import Image from "next/image";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {type AnimalTrial, instructionsPreview, trialFirstInstruction, trialId} from "@/lib/animal-trials";
@@ -301,6 +302,7 @@ export function TrialRows({
     words,
     openStep = null,
     onMakeStep,
+    after = null,
     busyFrequency = null,
     highlight = null,
     showsHeader = true,
@@ -311,6 +313,8 @@ export function TrialRows({
     words: TrialWords;
     openStep?: AnimalStep | null;
     onMakeStep?: (trial: AnimalTrial) => void;
+    /** The animal waits in the zoo: when its Trials can be done. */
+    after?: string | null;
     busyFrequency?: StepFrequency | null;
     /** The Trial the animal pointed at, first. */
     highlight?: StepFrequency | null;
@@ -344,14 +348,17 @@ export function TrialRows({
                         {isStep ? (
                             <p className="text-xs font-black" style={{color: NEON}}>✓ {words.journey.step.pinnedLabel}</p>
                         ) : onMakeStep ? (
+                            <>
                             <button
                                 type="button"
                                 onClick={() => onMakeStep(trial)}
-                                disabled={busyFrequency !== null}
+                                disabled={busyFrequency !== null || Boolean(after)}
                                 className="inline-flex min-h-10 w-fit items-center rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:opacity-50"
                             >
                                 {busyFrequency === trial.frequency ? "…" : words.journey.trial.makeStep}
                             </button>
+                            <ZooWaitAfter after={after} />
+                            </>
                         ) : null}
                     </div>
                 );

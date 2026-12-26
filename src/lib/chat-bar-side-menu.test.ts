@@ -5,7 +5,7 @@ import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {ArkLifeTagView} from "@/components/ark/ark-life-tag";
 import {ARK_LIFE_WORDS_EN, decodeArkCaptureLife} from "@/lib/ark-capture-lives";
-import {CHAT_LIST_LIMIT, chatListMatches, chatSearchEntries, foldChatText, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatListMatches, chatListShown, chatSearchEntries, foldChatText, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
 
 // Cards polish, web (2026-12-18): the chat's top bar with no fill, the ••• at the left and New conversation at the right, the one
 // side menu (options on top, their animals' chats under them, those that are gone last), the pill with the glyph and the hearts
@@ -78,6 +78,13 @@ test("the search ranks as iOS's SideMenuSearchRanking: name starts, a word of th
     const found = rankChatSearch(chatSearchEntries(many, (row) => row), "ant");
     assert.equal(found.length, CHAT_LIST_LIMIT, "never more than ten rows");
     assert.deepEqual(found.map((row) => row.id), many.slice(0, 10).map((row) => row.id), "ties keep the roster's order, newest first");
+});
+test("Show more: ten, twenty, then all, and the button goes with the last of them", () => {
+    const many = Array.from({length: 23}, (_, index) => index);
+    const seen = [0, 1, 2, 3].map((taps) => chatListShown(many, taps));
+    assert.deepEqual(seen.map(({rows, more}) => [rows.length, more]), [[10, true], [20, true], [23, false], [23, false]]);
+    assert.deepEqual(seen[1].rows, many.slice(0, 20), "the same list, in its order");
+    assert.deepEqual([0, 9, 10, 11].map((length) => chatListShown(many.slice(0, length), 0).more), [false, false, false, true], "no button that adds nothing");
 });
 test("the pill: the glyph and the hearts, no words; the full line is its label; an amber dot only when an upkeep is due soon", () => {
     const quiet = renderToStaticMarkup(createElement(ArkLifeTagView, {life: life(), words: ARK_LIFE_WORDS_EN, locale: "en", compact: true, pill: true, name: "Luna", kind: "Gray Wolf"}));
@@ -152,8 +159,8 @@ test("the side menu lists their animals' chats only: Recents (ten), then Gone (t
     const gone = MENU.indexOf('data-testid="chat-menu-gone"');
     assert.ok(alive > 0 && gone > alive);
     assert.match(MENU, /splitChatList\(entries, lifeStatusOf\)/);
-    assert.match(MENU, /alive\.slice\(0, CHAT_LIST_LIMIT\)\.map\(rowFor\)/);
-    assert.match(MENU, /gone\.slice\(0, CHAT_LIST_LIMIT\)\.map\(rowFor\)/);
+    assert.match(MENU, /aliveShown\.rows\.map\(rowFor\)[\s\S]*aliveShown\.more \? <ShowMoreChats/);
+    assert.match(MENU, /goneShown\.rows\.map\(rowFor\)[\s\S]*goneShown\.more \? <ShowMoreChats/);
     assert.match(MENU, /words\.ark\.lives\.goneShort/, "the Gone header is the Ark life's own, already translated word");
     assert.doesNotMatch(MENU, /<Link\b|href=\{"|href=\{`|\/app\/(collection|messages|capture)/, "no place rows");
     // The ⋯ popover is in the bar, beside New conversation, and builds the chat's options.

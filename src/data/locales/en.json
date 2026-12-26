@@ -3486,7 +3486,8 @@
         "yourAnimals": "Your animals",
         "close": "Close",
         "searchAnimals": "Search your animals",
-        "nothingMatches": "Nothing matches"
+        "nothingMatches": "Nothing matches",
+        "showMore": "Show more"
       },
       "profileInfo": {
         "infoLabel": "What this counts",
@@ -4058,6 +4059,13 @@
         "arkSafe": "Safe",
         "seeCard": "See its card",
         "message": "Message {name}…"
+      },
+      "zooWait": {
+        "inDays": "{days, plural, one {Released in # day} other {Released in # days}}",
+        "tomorrow": "Released tomorrow",
+        "today": "Released today",
+        "after": "After its release",
+        "now": "{credits, plural, one {Release now · # Credit} other {Release now · # Credits}}"
       },
       "post": {
         "friendOf": "{owner}'s {kind}",

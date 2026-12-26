@@ -2260,7 +2260,8 @@
                 "yourAnimals": "你的动物",
                 "close": "关闭",
                 "searchAnimals": "搜索你的动物",
-                "nothingMatches": "没有匹配的结果"
+                "nothingMatches": "没有匹配的结果",
+                "showMore": "查看更多"
             },
             "profileInfo": {
                 "infoLabel": "这里统计什么",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "安全",
                 "seeCard": "查看它的卡片",
                 "message": "给{name}发消息…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, other {# 天后放归}}",
+                "tomorrow": "明天放归",
+                "today": "今天放归",
+                "after": "放归之后",
+                "now": "{credits, plural, other {现在放归 · # 积分}}"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",

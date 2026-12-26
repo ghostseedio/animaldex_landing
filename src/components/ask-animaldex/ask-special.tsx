@@ -37,6 +37,7 @@ import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-moti
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {AskSpecialBubble, AskSpecialLabel, AskWalkIcon} from "@/components/ask-animaldex/ask-messenger";
 import {type AnimalTrial, frequencyAccent, instructionsPreview, sortTrials, trialFirstInstruction} from "@/lib/animal-trials";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
 import {fillWords, trialDifficultyText, trialDifficulty, type CompanionWords} from "@/lib/companion-bond";
 import {askWarmupChoiceMark, type AskStepResolution} from "@/lib/ask-animaldex/special-messages";
 import type {AskWarmupItem} from "@/lib/ask-animaldex/thread";
@@ -428,6 +429,7 @@ export function AskTrialsSection({
     working,
     problem,
     disabled,
+    after = null,
     onPick,
     publicAction = null
 }: {
@@ -440,6 +442,8 @@ export function AskTrialsSection({
     working: StepFrequency | null;
     problem: string | null;
     disabled: boolean;
+    /** The animal waits in the zoo: when its Trials can be done. */
+    after?: string | null;
     onPick: (frequency: StepFrequency) => void;
     /**
      * The public Talk chat (docs/rich-chat/SPEC.md, section 4.4): no card, so
@@ -488,11 +492,12 @@ export function AskTrialsSection({
                                 <button
                                     type="button"
                                     onClick={() => onPick(trial.frequency)}
-                                    disabled={disabled || working !== null}
+                                    disabled={disabled || working !== null || Boolean(after)}
                                     className={`${CHIP} border border-primary-400/45 font-semibold text-primary-300 hover:bg-primary-400/10`}
                                 >
                                     {words.journey.trial.makeStep}
                                 </button>
+                                <ZooWaitAfter after={after} className="mt-1.5" />
                             </div>
                         )}
                     </div>
@@ -516,6 +521,7 @@ export function AskWarmupOfferSection({
     questionCount,
     state,
     disabled,
+    after = null,
     onTake,
     onSkip
 }: {
@@ -524,6 +530,8 @@ export function AskWarmupOfferSection({
     questionCount: number;
     state: "loading" | "offer" | "passed";
     disabled: boolean;
+    /** The animal waits in the zoo: when its lesson can be learned. */
+    after?: string | null;
     onTake: () => void;
     onSkip: () => void;
 }) {
@@ -536,13 +544,14 @@ export function AskWarmupOfferSection({
                 <>
                     {powerName ? <p className="text-[14px] font-semibold leading-5 text-white">{warmupOfferText(powerName, questionCount, words)}</p> : null}
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={onTake} disabled={disabled} className={PRIMARY} data-testid="warmup-take">
+                        <button type="button" onClick={onTake} disabled={disabled || Boolean(after)} className={PRIMARY} data-testid="warmup-take">
                             {words.journey.warmup.take}
                         </button>
                         <button type="button" onClick={onSkip} className={SECONDARY}>
                             {words.journey.warmup.skip}
                         </button>
                     </div>
+                    <ZooWaitAfter after={after} />
                 </>
             )}
         </section>

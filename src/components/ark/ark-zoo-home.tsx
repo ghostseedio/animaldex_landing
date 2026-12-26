@@ -92,7 +92,8 @@ export default function ArkZooHome({place, words, locale, onChanged, onRelease, 
     locale: string;
     onChanged: () => void;
     /** Open the sheet's release confirm. */
-    onRelease: () => void;
+    /** Null: it waits in the zoo, and its release has its own place (`zoo-wait-bar.tsx`). */
+    onRelease: (() => void) | null;
     /** "Let it leave the Ark": the sheet closes and says so quietly. */
     onLeave: (date: string) => void;
 }) {
@@ -109,7 +110,7 @@ export default function ArkZooHome({place, words, locale, onChanged, onRelease, 
     const date = place.upkeepDueAt ? arkPlaceDate(place.upkeepDueAt, locale) : null;
     const price = place.upkeepCredits !== null ? arkPlacePrice(place.upkeepCredits, place.upkeepPeriodDays, words, locale) : "";
     const canRelease = arkCanOfferRelease(place);
-    const releaseRow = (
+    const releaseRow = onRelease === null ? null : (
         <OptionRow
             testId="ark-zoo-release"
             title={words.releaseWild}

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "మీ జంతువులు",
                 "close": "మూసివేయండి",
                 "searchAnimals": "మీ జంతువులను వెతకండి",
-                "nothingMatches": "ఏదీ సరిపోలలేదు"
+                "nothingMatches": "ఏదీ సరిపోలలేదు",
+                "showMore": "మరిన్ని చూడండి"
             },
             "profileInfo": {
                 "infoLabel": "ఇది ఏమి లెక్కిస్తుంది",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "సురక్షితం",
                 "seeCard": "దాని కార్డ్ చూడండి",
                 "message": "{name}కు మెసేజ్ చేయండి…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# రోజులో వదిలేస్తారు} other {# రోజుల్లో వదిలేస్తారు}}",
+                "tomorrow": "రేపు వదిలేస్తారు",
+                "today": "ఈరోజు వదిలేస్తారు",
+                "after": "వదిలిన తర్వాత",
+                "now": "{credits, plural, one {ఇప్పుడే వదలండి · # క్రెడిట్} other {ఇప్పుడే వదలండి · # క్రెడిట్‌లు}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "உங்கள் விலங்குகள்",
                 "close": "மூடு",
                 "searchAnimals": "உங்கள் விலங்குகளைத் தேடு",
-                "nothingMatches": "எதுவும் பொருந்தவில்லை"
+                "nothingMatches": "எதுவும் பொருந்தவில்லை",
+                "showMore": "மேலும் பார்"
             },
             "profileInfo": {
                 "infoLabel": "இது எதைக் கணக்கிடுகிறது",
@@ -2832,6 +2833,13 @@
                 "arkSafe": "பாதுகாப்பாக உள்ளது",
                 "seeCard": "அதன் கார்டைப் பார்",
                 "message": "{name} க்குச் செய்தி அனுப்பு…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# நாளில் விடப்படும்} other {# நாட்களில் விடப்படும்}}",
+                "tomorrow": "நாளை விடப்படும்",
+                "today": "இன்று விடப்படும்",
+                "after": "விடப்பட்ட பிறகு",
+                "now": "{credits, plural, one {இப்போதே விடு · # கிரெடிட்} other {இப்போதே விடு · # கிரெடிட்கள்}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",
