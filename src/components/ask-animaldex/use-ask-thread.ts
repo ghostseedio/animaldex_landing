@@ -13,6 +13,7 @@
 import {arkGuidedWire} from "@/lib/ark-guide";
 import {mentionOutbox, mentionWire, type ArkMention} from "@/lib/ark-mention";
 import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
+import {zooWaitOfRefusal, type ZooWait} from "@/lib/zoo-wait";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
@@ -137,7 +138,7 @@ export function askFailureKind(error: unknown): AskFailureKind {
 
 /** Whether a call asks again by itself after this (`call-retry.ts`). */
 function callTrouble(error: unknown): CallTrouble {
-    if (error instanceof AskLimitError || error instanceof AskAnimalGoneError || error instanceof AskArkUnavailableError || error instanceof AskAsleepError) return "final";
+    if (error instanceof AskLimitError || error instanceof AskAnimalGoneError || error instanceof AskArkUnavailableError || error instanceof AskAsleepError || error instanceof AskAnimalWaitingError) return "final";
     if (error instanceof TypeError || error instanceof AskDroppedError || (typeof navigator !== "undefined" && navigator.onLine === false)) return "dropped";
     return "failed";
 }
@@ -230,6 +231,12 @@ export class AskAnimalGoneError extends Error {
 export class AskArkUnavailableError extends Error {
     constructor(readonly reason: ArkTalkReason, /** A sleeper: in about this many hours it wakes (the chat function's `wakes_in_minutes`). */ readonly backInHours: number | null = null) {
         super("ark_talk_unavailable");
+    }
+}
+/** The reader's own zoo animal cannot be talked to before its release (409 `animal_waiting`): no turn was taken. */
+export class AskAnimalWaitingError extends Error {
+    constructor(readonly wait: ZooWait) {
+        super("animal_waiting");
     }
 }
 export class AskEmptyError extends Error {}
@@ -378,6 +385,8 @@ export function useAskThread(params: {
     onFailed?: (reason: string) => void;
     /** 3.4 Companions S4: a turn refused with 409 `animal_gone` (the chat shows the revive bar; the turn is taken back). */
     onAnimalGone?: () => void;
+    /** The animal waits in the zoo and takes no message: how long still. */
+    onAnimalWaiting?: (wait: ZooWait) => void;
     /**
      * An Ark animal would not take a visitor's turn. Returns the words to say
      * under their message when it is worth trying again, else null: the turn
@@ -514,6 +523,7 @@ export function useAskThread(params: {
         arkCard: callbacks.current.ownerChat,
         // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
         talk: callbacks.current.ownerChat && !subject.ark,
+        zooWait: callbacks.current.ownerChat && !subject.ark,
         nextChip: callbacks.current.nextChip,
         // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
         voiceCards: isCall && callbacks.current.ownerChat && !subject.ark
@@ -792,6 +802,8 @@ export function useAskThread(params: {
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
                 if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
+                const wait = zooWaitOfRefusal(response.status, payload);
+                if (wait) throw new AskAnimalWaitingError(wait);
                 const refusal = payload as {error?: unknown; word?: unknown};
                 if (refusal.error === "animal_asleep") throw new AskAsleepError(typeof refusal.word === "string" && refusal.word ? refusal.word : "Asleep");
             }
@@ -1006,6 +1018,11 @@ export function useAskThread(params: {
                 cancelFlush();
                 replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
                 callbacks.current.onAnimalGone?.();
+            } else if (error instanceof AskAnimalWaitingError) {
+                // It waits in the zoo: the turn is taken back (never charged) and the chat shows how long that still takes.
+                cancelFlush();
+                replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
+                callbacks.current.onAnimalWaiting?.(error.wait);
             } else if (error instanceof AskArkUnavailableError) {
                 // Not talking just now: what passes is said under their message, with its retry; anything
                 // else takes the turn back (never charged) and the chat shows the card for it.
@@ -1115,7 +1132,8 @@ export function useAskThread(params: {
                         around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                         nextChip: callbacks.current.nextChip,
-                        talk: callbacks.current.ownerChat && !subject.ark
+                        talk: callbacks.current.ownerChat && !subject.ark,
+                        zooWait: callbacks.current.ownerChat && !subject.ark
                     }),
                     locale,
                     utc_offset_minutes: readerUtcOffset(),
@@ -1134,6 +1152,10 @@ export function useAskThread(params: {
                     }
                 })
             });
+            if (response.status === 409) {
+                const wait = zooWaitOfRefusal(response.status, await response.json().catch(() => null));
+                if (wait) callbacks.current.onAnimalWaiting?.(wait);
+            }
             if (!response.ok || !response.body) throw new AskUnavailableError();
             await consumeAskStream(response.body, (event) => {
                 if (event.persona) takePersona(event.persona);

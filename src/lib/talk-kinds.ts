@@ -6,6 +6,7 @@
  */
 
 import type {AskNext, AskNextType} from "@/lib/ask-animaldex/next-chip";
+import {decodeZooWait, type ZooWait} from "@/lib/zoo-wait";
 
 /** Lesson: orange. Ark: the quiet look the order ideas have. Never told apart by colour alone: each has its sign and its word. */
 export type TalkKind = "lesson" | "ark";
@@ -34,6 +35,8 @@ export type TalkRead = {
     /** Null for a state this page has no words for. */
     ark: TalkArk | null;
     ideas: TalkIdea[];
+    /** How long it still waits in the zoo; null: it does not. Left out by a server that does not say. */
+    wait?: ZooWait | null;
 };
 
 /** Kept of an answer (a server from before the two buttons sends four): some may not be drawn now. */
@@ -110,7 +113,14 @@ function decodeArk(raw: unknown): TalkArk | null {
 export function decodeTalkRead(raw: unknown): TalkRead | null {
     const answer = row(raw);
     if (!answer || answer.ok !== true || answer.talk !== true) return null;
-    return {lesson: decodeLesson(answer.lesson), ark: decodeArk(answer.ark), ideas: decodeIdeas(answer.ideas)};
+    const wait = decodeZooWait(answer.wait);
+    return {
+        lesson: decodeLesson(answer.lesson),
+        ark: decodeArk(answer.ark),
+        // (The server may still send ideas, for apps that do not know the wait.)
+        ideas: wait ? [] : decodeIdeas(answer.ideas),
+        ...(answer.wait !== undefined ? {wait} : {})
+    };
 }
 
 /** What goes to the server with the ask, so that its ideas fit what was just said. */
