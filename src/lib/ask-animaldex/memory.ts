@@ -148,9 +148,9 @@ export async function rememberAskTurn(params: {
             focusSensitiveCheck: checkedFocus ? {problem: checkedFocus.focus} : null
         });
         const toned = params.bondTone ? withBondToneRequest(memoryPrompts) : memoryPrompts;
-        const styled = params.personStyle ? withPersonStyleRequest(toned, {teen: params.personStyle.teen}) : toned;
-        const prompts = withLessonAsk(styled, params.lessonAsk);
-        const raw = await requestAskJSONObject({systemPrompt: prompts.system, userPrompt: prompts.user});
+        const prompts = params.personStyle ? withPersonStyleRequest(toned, {teen: params.personStyle.teen}) : toned;
+        const asked = withLessonAsk(prompts, params.lessonAsk);
+        const raw = await requestAskJSONObject({systemPrompt: asked.system, userPrompt: asked.user});
         if (!raw) return;
         noteLessonAnswer(params.lessonAsk, raw);
         const knownIds = new Set(params.existing.map((fact) => fact.id).filter((id): id is string => Boolean(id)));
