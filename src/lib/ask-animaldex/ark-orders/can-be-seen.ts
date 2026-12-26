@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 00fbb284c). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 3f8973d91). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Which orders can really be SEEN in this animal, where it lives. The live room tries every order; what this file says yes to was shown in 99
 // of 100 tries, so what suggests orders offers only that (kept-offers.ts mayOffer). Only what is OFFERED: asked for anything else, the
@@ -115,11 +115,12 @@ export function canBeSeen(animal: Seen, act: string): boolean {
 const OUTSIDE: ReadonlySet<string> = new Set(["go_to:water", "go_to:high_ground", "swim", "dive", "climb"]);
 
 /// Asked for something that is outside its home: it says so (the judge's too_far), instead of setting off to nowhere. Not said of a water
-/// bird, which may have its own pond, nor of a fish.
+/// bird, which may have its own pond, nor of a fish, nor of anything a home keeps in a tank, a vivarium, a cage or a pond: an axolotl has
+/// its water around it, a gecko something to climb. Those answer as ever, and are seen at a loss where the room cannot show it.
 export function outsideItsHome(animal: Pick<Seen, "slug" | "home">, act: string): boolean {
   if ((animal.home !== "house" && animal.home !== "farm") || !OUTSIDE.has(act)) return false;
   const does = (animal.slug ? BODIES[animal.slug] ?? "" : "").split(":")[1] ?? "";
-  return does.includes("w") && !(does.includes("f") && does.includes("s"));
+  return does.includes("w") && !does.includes("b") && !(does.includes("f") && does.includes("s"));
 }
 
 /// The least reach a row asks of this body: a number, "never" for "-", null when the row does not speak of it.
