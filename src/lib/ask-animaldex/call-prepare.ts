@@ -47,9 +47,21 @@ export function nextHumTake(takes: number, last: number, random: () => number = 
     return (last + 1 + Math.floor(random() * (takes - 1))) % takes;
 }
 
-/** What they said, without what may be the animal's own "Hmm" coming back to the microphone. */
-export function withoutHum(heard: string): string {
-    return heard.replace(/\bh+m+\b[.,…!?]*/giu, " ").trim();
+/**
+ * "Hmm" as recognizers write it, in the scripts they write it in (the apps' `isHum`: its noises and its hums). Some of these are also a
+ * yes, so they are left out only while the animal's own "Hmm" may still be in the room.
+ */
+const HUMS = new Set([
+    "um", "umm", "uh", "uhh", "uhm", "er", "erm", "hm", "hmm", "hmmm", "mm", "mmm", "mhm", "mmhmm", "ah", "ahh", "aah", "eh", "oh", "ooh",
+    "ha", "hah", "haha", "hahaha", "heh", "hehe", "ahem", "achoo", "atchoo", "psst", "shh", "shhh", "tsk", "pfft", "ugh",
+    "うん", "ん", "んー", "うーん", "ふん", "嗯", "唔", "哼", "음", "흠", "응", "хм", "гм", "мм", "हम्म", "हूं", "हूँ", "हम", "هم", "همم", "امم",
+    "อืม", "อือ", "ฮึม", "হুম", "hum", "hem", "ehm"
+]);
+
+/** Nothing but such sounds. */
+export function isHum(heard: string): boolean {
+    const said = heard.toLowerCase().split(/[^\p{L}\p{M}ー]+/u).filter(Boolean);
+    return said.length > 0 && said.every((word) => HUMS.has(word));
 }
 
 export type CallHumTakes = {voice: string; sample_rate: number; takes: string[]};

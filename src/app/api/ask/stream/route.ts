@@ -437,11 +437,13 @@ export async function POST(request: Request) {
     const viewer = await resolveAskViewer(request, knownCaller);
     // Kept only now that the sign-in is checked.
     const shelfKey = calling && viewer.userId ? shelfKeyFor(viewer.userId) : null;
+    // A typed turn: what a call read before it is out of date. (A call's own hello keeps what was read as it opened.)
+    if (body.call !== true && viewer.userId) callShelves.forget(shelfKeyFor(viewer.userId));
     if (!shelfKey) shelf = null;
     else {
         if (!shelf) {
             shelf = callShelves.find(shelfKey) ?? new CallShelf();
-            shelf.read("packet", () => basePacketPending).catch(() => undefined);
+            shelf.keepStarted("packet", basePacketPending);
         }
         callShelves.keep(shelfKey, shelf);
         if (callToken && !knownCaller) callSignIns.note(callToken, viewer.userId!, viewer.isPro);
@@ -715,7 +717,7 @@ export async function POST(request: Request) {
         : Promise.resolve(null as AskCompanion | null);
     companionPending.catch(() => undefined);
     // (Kept here if it started before the sign-in was checked: by now it has started, so it cannot wait on itself.)
-    if (speaksAsAnimal) shelf?.read("companion", () => companionPending).catch(() => undefined);
+    if (speaksAsAnimal) shelf?.keepStarted("companion", companionPending);
     // The canonical species, as the companion read resolves it.
     const speciesIdPending = companionPending.then(
         (companion) => (speaksAsAnimal ? companion?.speciesProfileId ?? null : null),
@@ -1170,6 +1172,8 @@ export async function POST(request: Request) {
         return askJson(await callPrepareAnswer({voiceKey: (await voiceRows)?.voiceKey ?? null, locale: body.locale, wantsHum: body.wants_hum === true}), 200);
     }
     if (shelf) console.info("[ask-animaldex] call shelf", JSON.stringify({found: shelf.found, of: shelf.size, age_ms: shelf.age}));
+    // An answer to its Warmup changes what was read, however the turn ends; a turn answered in one piece takes the reads with it.
+    if (body.mode === "complete" || parseWarmupVoice(body.warmup_voice)) dropShelf();
     // 3.2 Debates: whether the offer may be made in this reply, and on a call whether a yes may be handed over.
     const debate = owner?.debate ?? NO_DEBATE;
     // Another of their animals sent them here about something not yet taken up.

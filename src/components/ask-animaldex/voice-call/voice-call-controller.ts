@@ -28,7 +28,7 @@
  */
 
 import {CALL_TALKING_OVER_WORDS, callEventFrom, decodePcm16, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
-import {CallPrepareRules, humPlays, nextHumTake, withoutHum, type CallHumTakes, type CallPrepare} from "@/lib/ask-animaldex/call-prepare";
+import {CallPrepareRules, humPlays, isHum, nextHumTake, type CallHumTakes, type CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {CALL_HEARING_BACK_MS, CALL_RECONNECT_WAITS_MS, callRetryPause, isLostHearing} from "@/lib/ask-animaldex/call-retry";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-call/call-audio";
@@ -687,10 +687,12 @@ export class VoiceCallController {
         this.heardEarly = "";
         const turn = hearing.listen(this.params.language, (partial) => {
             const phase = this.state.phase;
+            // The animal's own "Hmm" coming back, which some languages write as a word: nobody is going on.
+            if (phase !== "listening" && this.voice.hummedLately && isHum(partial)) return;
             // Heard again after the answer: the next turn's first word.
             if (phase === "listening") this.prepareTurn(partial);
             // They went on talking: the "Hmm" stops at once.
-            else if (this.voice.isHumming && hearing.wordsOverAnimal(withoutHum(partial), this.animalWords) > 0) this.voice.stopHum?.();
+            else if (this.voice.isHumming && hearing.wordsOverAnimal(partial, this.animalWords) > 0) this.voice.stopHum?.();
             const answering = !this.talkedOver && (phase === "thinking" || phase === "speaking");
             const theirs = hearing.wordsOverAnimal(partial, this.animalWords);
             // Heard over the animal and maybe its own voice: neither shown nor stopping it.

@@ -8,9 +8,9 @@ import test from "node:test";
 // "Hmm". The shelf, the stream and the hum are the apps' own tests, ported; the rest is the page's rules.
 import {CALL_SHELF_MS, callPrepareOn, CallShelf, callShelfKey, CallShelves, CallSignIns, callShelves, readFrom} from "@/lib/ask-animaldex/call-shelf";
 import {GrpcMessages, googleVoiceStreamBody, streamGoogleVoice, VoiceStreamHealth} from "@/lib/ask-animaldex/google-voice-stream";
-import {CallVoiceStream, type CallVoice, type CallVoiceStreaming} from "@/lib/ask-animaldex/call-voice-stream";
+import {CallVoiceStream, withoutQuietStart, type CallVoice, type CallVoiceStreaming} from "@/lib/ask-animaldex/call-voice-stream";
 import {callHum, callHumOn, forgetHums, humTake} from "@/lib/ask-animaldex/call-hum";
-import {CallPrepareRules, callWordCount, humPlays, humsToDrop, nextHumTake, withoutHum, type CallHumTakes} from "@/lib/ask-animaldex/call-prepare";
+import {CallPrepareRules, callWordCount, humPlays, humsToDrop, isHum, nextHumTake, type CallHumTakes} from "@/lib/ask-animaldex/call-prepare";
 import {VoiceCallController} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {callCopy} from "@/lib/ask-animaldex/call-copy";
 
@@ -234,7 +234,7 @@ async function said(stream: CallVoiceStreaming["stream"], health = new VoiceStre
     let bytes = 0;
     const fetchImpl = (async () => {
         whole += 1;
-        return new Response(JSON.stringify({audioContent: Buffer.alloc(480).toString("base64")}));
+        return new Response(JSON.stringify({audioContent: Buffer.alloc(480, 9).toString("base64")}));
     }) as unknown as typeof fetch;
     const voice = new CallVoiceStream(VOICE, "k", (event) => {
         if (typeof event.audio === "string") bytes += Buffer.from(event.audio, "base64").length;
@@ -246,7 +246,7 @@ async function said(stream: CallVoiceStreaming["stream"], health = new VoiceStre
 
 test("streamed: its sound goes out; nothing heard in time, a refusal or a break before any sound: the piece is asked for whole", async () => {
     assert.deepEqual(await said(async (_, options) => {
-        options.onSound(new Uint8Array(960));
+        options.onSound(new Uint8Array(960).fill(9));
         return 960;
     }), {whole: 0, bytes: 960});
     assert.deepEqual(await said((_, options) => new Promise((_resolve, reject) => options.signal.addEventListener("abort", () => reject(new Error("late"))))), {whole: 1, bytes: 480});
@@ -259,7 +259,7 @@ test("cut off halfway is not said twice; after two failures in a row it is left 
     let tried = 0;
     const cut: CallVoiceStreaming["stream"] = async (_, options) => {
         tried += 1;
-        options.onSound(new Uint8Array(960));
+        options.onSound(new Uint8Array(960).fill(9));
         throw new Error("google_voice_stream_cut");
     };
     const health = new VoiceStreamHealth();
@@ -273,6 +273,40 @@ test("cut off halfway is not said twice; after two failures in a row it is left 
     } finally {
         delete process.env.CALL_VOICE_STREAM;
     }
+});
+
+const silence = (samples: number) => Buffer.alloc(samples * 2);
+const loud = Buffer.from(new Int16Array([2_000, 2_000, 2_000, 2_000]).buffer);
+
+test("an answer opens with its first sound: Google's quiet start is left out, the pauses after it stay", async () => {
+    let asked = 0;
+    const streamed = async (chunks: Buffer[]) => said(async (_, options) => {
+        asked += 1;
+        for (const chunk of chunks) options.onSound(new Uint8Array(chunk));
+        return 0;
+    });
+    assert.deepEqual(await streamed([silence(9_000), silence(9_000), loud, silence(6_000)]), {whole: 0, bytes: 8 + 12_000});
+    assert.deepEqual(await streamed([silence(9_000)]), {whole: 1, bytes: 480}, "nothing but quiet: the whole piece");
+    assert.equal(asked, 2);
+    // A soft start is kept: a fiftieth of a second before the first sound.
+    const cut = withoutQuietStart(new Uint8Array(Buffer.concat([silence(1_000), loud])));
+    assert.equal(cut.length, 960 + 8);
+    assert.equal(withoutQuietStart(new Uint8Array(500)).length, 0);
+});
+
+test("only the answer's first sentence is cut to its first sound, and its words are timed over what is left", async () => {
+    const events: Array<{audio?: string; words?: Array<{text: string; start: number; end: number}>}> = [];
+    const piece = Buffer.concat([silence(12_000), Buffer.from(new Int16Array(12_000).fill(2_000).buffer)]);
+    const fetchImpl = (async () => new Response(JSON.stringify({audioContent: piece.toString("base64")}))) as unknown as typeof fetch;
+    const voice = new CallVoiceStream(VOICE, "k", (event) => events.push(event), fetchImpl);
+    voice.say("I wait.");
+    voice.say("Then I strike.");
+    await voice.finish();
+    const bytes = events.reduce((sum, event) => sum + (event.audio ? Buffer.from(event.audio, "base64").length : 0), 0);
+    const pause = bytes - (24_960 + 48_000);
+    assert.ok(pause > 0 && pause < 48_000, String(pause));
+    const [first] = events.filter((event) => event.words);
+    assert.ok(first.words!.at(-1)!.end <= 0.52, JSON.stringify(first.words));
 });
 
 // MARK: - The "Hmm"
@@ -325,8 +359,8 @@ test("when it plays: every rule", () => {
         last = next;
     }
     assert.equal(nextHumTake(1, 0), 0);
-    assert.equal(withoutHum("Hmm."), "");
-    assert.equal(withoutHum("hmm wait"), "wait");
+    for (const heard of ["Hmm.", "mm-hm", "うん", "うん、うん", "Хм.", "嗯。", "음", "हम्म", "همم", "อืม"]) assert.equal(isHum(heard), true, heard);
+    for (const heard of ["", "hmm wait", "うん、明日", "yes", "Хм, нет"]) assert.equal(isHum(heard), false, heard);
     const kept = Array.from({length: 62}, (_, i) => ({key: `a${i}`, at: i}));
     assert.deepEqual(humsToDrop(kept.reverse()), ["a0", "a1"]);
 });
@@ -370,7 +404,10 @@ function fakeAudio() {
 }
 
 const HUM: CallHumTakes = {voice: "Kore", sample_rate: 24_000, takes: [Buffer.alloc(9_600).toString("base64")]};
-type Driven = {speakAnswer: (words: string, wentOn: boolean, tapped: boolean) => Promise<void>; openPrepare: () => Promise<void>; prepareTurn: (words: string) => void};
+type Driven = {
+    speakAnswer: (words: string, wentOn: boolean, tapped: boolean) => Promise<void>; openPrepare: () => Promise<void>; prepareTurn: (words: string) => void;
+    listenWhileAnswering: () => void;
+};
 
 async function call(options: {humOn?: boolean; kept?: CallHumTakes | null} = {}) {
     const audio = fakeAudio();
@@ -431,4 +468,43 @@ test("no \"Hmm\" for a tap, or once the server says no; hanging up stops it", as
     void closed.driven.speakAnswer("where do you sleep", false, false);
     closed.controller.end();
     assert.deepEqual(closed.playing, ["start 1 4800", "stop 1"]);
+});
+
+/** A call with a recognizer that hears what the test says it does, while the animal thinks. */
+async function overheard() {
+    const run = await call({kept: HUM});
+    let partial: (heard: string) => void = () => undefined;
+    const hearing = {
+        hints: [], hearsSomeone: false, mayHearTheAnimal: false, cancelsEcho: true,
+        wordsOverAnimal: (heard: string) => heard.split(/\s+/).filter(Boolean).length,
+        listen: (_: string, onPartial: (heard: string) => void) => {
+            partial = onPartial;
+            return new Promise<string | null>(() => undefined);
+        },
+        setAnimalTalking: () => undefined, finishNow: () => undefined, cancelTurn: () => undefined, stop: () => undefined
+    };
+    (run.controller as unknown as {talkOverHearing: () => unknown}).talkOverHearing = () => hearing;
+    void run.driven.speakAnswer("where do you sleep", false, false);
+    run.driven.listenWhileAnswering();
+    return {...run, hear: (heard: string) => partial(heard)};
+}
+
+test("the animal's own \"Hmm\" heard back is nothing; more than that is somebody going on", async () => {
+    const run = await overheard();
+    for (const heard of ["うん", "Хм.", "hmm hmm"]) run.hear(heard);
+    assert.deepEqual([run.playing, run.controller.snapshot().heard, run.controller.snapshot().phase], [["start 1 4800"], "", "thinking"]);
+    run.hear("うん、明日");
+    assert.deepEqual([run.playing.at(-1), run.controller.snapshot().heard], ["stop 1", "うん、明日"]);
+    // Just after it, still nothing; later, the same word counts as before (some of these also mean yes).
+    run.hear("Хм.");
+    assert.equal(run.controller.snapshot().heard, "うん、明日");
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + 1_600;
+    try {
+        run.hear("うん");
+        assert.equal(run.controller.snapshot().heard, "うん");
+    } finally {
+        performance.now = now;
+    }
+    run.controller.end();
 });

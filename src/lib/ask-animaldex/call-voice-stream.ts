@@ -56,6 +56,8 @@ export type CallEventSink = (event: Record<string, unknown>) => void;
 
 /** One sentence's audio, arriving from ElevenLabs. */
 type Utterance = {
+    /** The answer begins with it. */
+    opens: boolean;
     chunks: Uint8Array[];
     /** Every character's timing, from the start of this sentence's audio. */
     alignment: SpeechAlignment;
@@ -94,6 +96,7 @@ export class CallVoiceStream {
     say(sentence: string): void {
         if (this.aborted || !sentence.trim()) return;
         const utterance: Utterance = {
+            opens: this.previous === "",
             chunks: [],
             alignment: {characters: [], character_start_times_seconds: [], character_end_times_seconds: []},
             done: false,
@@ -178,13 +181,16 @@ export class CallVoiceStream {
             }, {
                 apiKey: this.apiKey,
                 signal: eitherSignal(this.abort.signal, eitherSignal(late.signal, AbortSignal.timeout(ELEVENLABS_TIMEOUT_MS))),
-                onSound: (pcm) => {
+                onSound: (sound) => {
                     clearTimeout(first);
+                    const pcm = utterance.opens && given === 0 ? withoutQuietStart(sound) : sound;
+                    if (pcm.length === 0) return;
                     given += pcm.length;
                     utterance.chunks.push(pcm);
                     utterance.wake?.();
                 }
             });
+            if (given === 0) throw new Error("google_voice_stream_quiet");
             streamed.health.worked();
         } catch (error) {
             if (this.aborted) return given > 0;
@@ -211,13 +217,19 @@ export class CallVoiceStream {
                 utterance.failed = true;
                 return;
             }
-            utterance.words = spoken.words;
+            const pcm = utterance.opens ? withoutQuietStart(spoken.pcm) : spoken.pcm;
+            if (pcm.length === 0) {
+                utterance.failed = true;
+                return;
+            }
+            // (The words are timed over the length that is left.)
+            utterance.words = utterance.opens ? modelledWords(text, Math.round((pcm.length / (CALL_SAMPLE_RATE * 2)) * 1000)) : spoken.words;
             const piece = CALL_SAMPLE_RATE * 2 / 10;
             let at = 0;
             let size = piece / 2;
-            while (at < spoken.pcm.length) {
-                const end = Math.min(spoken.pcm.length, at + size);
-                utterance.chunks.push(spoken.pcm.slice(at, end));
+            while (at < pcm.length) {
+                const end = Math.min(pcm.length, at + size);
+                utterance.chunks.push(pcm.slice(at, end));
                 at = end;
                 size = piece;
             }
@@ -304,6 +316,18 @@ export class CallVoiceStream {
             wake();
         }
     }
+}
+
+/**
+ * Some answers of the voice open with up to 0.4 s of silence: waited for in vain at the start of an answer. From just before the first
+ * thing to be heard; empty when nothing is.
+ */
+export function withoutQuietStart(pcm: Uint8Array): Uint8Array {
+    const sound = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+    for (let at = 0; at + 1 < pcm.length; at += 2) {
+        if (Math.abs(sound.getInt16(at, true)) > 300) return pcm.subarray(Math.max(0, at - CALL_SAMPLE_RATE * 2 / 50));
+    }
+    return pcm.subarray(0, 0);
 }
 
 /** Aborts when either does (`AbortSignal.any`, which this TypeScript's DOM types predate). */

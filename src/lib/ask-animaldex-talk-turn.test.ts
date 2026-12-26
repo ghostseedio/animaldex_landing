@@ -647,3 +647,27 @@ test("with Google's voice: call_prepare hands out the \"Hmm\", reads the voice f
         delete process.env.CALL_HUM;
     }
 });
+
+test("a typed turn throws away what a call read before it", async () => {
+    const {forgetCallShelves} = await import("@/lib/ask-animaldex/call-shelf");
+    forgetCallShelves();
+    reply = say("Under the pines.");
+    const token = signedToken("typed");
+    const lines: string[] = [];
+    const info = console.info;
+    console.info = (...parts: unknown[]) => void lines.push(parts.join(" "));
+    const found = () => lines.filter((line) => line.startsWith("[ask-animaldex] call shelf")).map((line) => (JSON.parse(line.slice(line.indexOf("{"))) as {found: number}).found);
+    try {
+        await called(PREPARE, token);
+        await called(TURN, token);
+        await called(PREPARE, token);
+        const typed = await called({...TURN, call: undefined, request_id: "f0000000-0000-4000-8000-0000000000f3"}, token);
+        assert.equal(typed.status, 200, typed.text.slice(0, 300));
+        await called(TURN, token);
+    } finally {
+        console.info = info;
+    }
+    const [prepared, after] = found();
+    assert.ok(prepared > 0, "a prepared turn takes the reads");
+    assert.equal(after, 0, "not after a typed one");
+});

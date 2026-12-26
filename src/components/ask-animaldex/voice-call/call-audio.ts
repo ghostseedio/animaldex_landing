@@ -229,8 +229,16 @@ export class CallVoicePlayer {
     /** The animal's "Hmm" playing, apart from its answer: beginning a stream or stopping it leaves this alone. */
     private hum: AudioBufferSourceNode | null = null;
 
+    /** When the last "Hmm" was over. */
+    private humOverAt = Number.NEGATIVE_INFINITY;
+
     get isHumming(): boolean {
         return this.hum !== null;
+    }
+
+    /** It plays, or did a moment ago: what the microphone hears may still be it. */
+    get hummedLately(): boolean {
+        return this.hum !== null || performance.now() - this.humOverAt < 1_500;
     }
 
     /** A take of the "Hmm" (16-bit mono PCM), as delivered, through the call's own audio. */
@@ -247,6 +255,7 @@ export class CallVoicePlayer {
         source.onended = () => {
             if (this.hum !== source) return;
             this.hum = null;
+            this.humOverAt = performance.now();
             source.disconnect();
         };
         this.hum = source;
@@ -258,6 +267,7 @@ export class CallVoicePlayer {
         const source = this.hum;
         if (!source) return;
         this.hum = null;
+        this.humOverAt = performance.now();
         source.onended = null;
         try {
             source.stop();

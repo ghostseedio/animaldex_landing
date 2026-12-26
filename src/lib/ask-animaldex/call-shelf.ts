@@ -42,6 +42,12 @@ export class CallShelf {
         return this.start(name, load);
     }
 
+    // Keeps a read the turn had started already, unless one is here: nothing was found, nothing is counted.
+    keepStarted<T>(name: string, value: Promise<T>): void {
+        const before = this.kept.get(name);
+        if (!before || this.now() - before.at >= CALL_SHELF_MS) this.start(name, () => value);
+    }
+
     private start<T>(name: string, load: () => PromiseLike<T>): Promise<T> {
         const value = Promise.resolve(load());
         value.catch(() => undefined);
@@ -97,6 +103,11 @@ export class CallShelves {
         for (const [other, one] of Array.from(this.shelves)) if (this.now() - one.at >= CALL_SHELF_MS) this.shelves.delete(other);
         if (this.shelves.size >= MOST_SHELVES) this.shelves.delete(this.shelves.keys().next().value!);
         this.shelves.set(key, {at: this.now(), shelf});
+    }
+
+    // Off, whatever is there: this person wrote to the animal instead, and that answer changes what was read.
+    forget(key: string | null): void {
+        if (key) this.shelves.delete(key);
     }
 
     // Off, once a turn was answered: only this one, never one a later request put there.
