@@ -54,6 +54,8 @@ export type AskMessage = {
     atOnce?: boolean;
     /** No ideas for what to say next under this reply (`talk_quiet`): its words were for something that hurts. Kept with the thread. */
     quiet?: boolean;
+    /** This reply was about the animal's own life on the Ark (`done.about`): goes with the ask for what to say next. */
+    about?: "ark";
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.
@@ -232,6 +234,7 @@ export function createAskMessage(
         createdAt: overrides.createdAt ?? new Date().toISOString(),
         ...(overrides.isGreeting ? {isGreeting: true} : {}),
         ...(overrides.quiet ? {quiet: true} : {}),
+        ...(overrides.about === "ark" ? {about: "ark" as const} : {}),
         ...aiLineField(overrides.aiLine),
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
@@ -400,6 +403,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
         ...(row.isGreeting === true ? {isGreeting: true} : {}),
         ...(row.quiet === true ? {quiet: true} : {}),
+        ...(row.about === "ark" ? {about: "ark" as const} : {}),
         ...aiLineField(row.aiLine),
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),

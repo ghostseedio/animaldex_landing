@@ -9,14 +9,15 @@ import {NextResponse} from "next/server";
  * Asked with `talk: true` (`talk_two_kinds`), a server that knows it answers with both kinds of ideas (`lib/talk-kinds.ts`); one that does
  * not answers as before, marked `talk: false`, so the page can tell a person who is not let in from a read that failed. `viewer_id` is the
  * account the answer is for. `talk_unread` with today's ideas: the server could not read the new Talk this time, which says nothing about
- * the person; it is passed on instead of `talk: false`.
+ * the person; it is passed on instead of `talk: false`. With `talk` go the person's last words in this chat, the questions the newest
+ * answer brought and what it was about (`said`, `next`, `about`), so that the ideas fit the conversation.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {ASK_RESPONSE_HEADERS} from "@/lib/ask-animaldex/request";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {decodeTalkRead} from "@/lib/talk-kinds";
+import {cleanTalkAsk, decodeTalkRead} from "@/lib/talk-kinds";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
         const upstream = await fetch(`${url}/functions/v1/ark-order-hints`, {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: apiKey},
-            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null, ...(talk ? {talk: true, platform: "web"} : {})}),
+            body: JSON.stringify({capture_id: capture, species_profile_id: speciesRaw || null, ...(talk ? {talk: true, platform: "web", ...cleanTalkAsk(body)} : {})}),
             cache: "no-store",
             signal: request.signal
         });

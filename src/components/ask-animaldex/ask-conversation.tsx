@@ -93,7 +93,7 @@ import {arkChatLocked} from "@/lib/ark-capture-lives";
 import AssistantMarkdown, {AskInline} from "@/components/ask-animaldex/assistant-markdown";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
-import {useAskThread} from "@/components/ask-animaldex/use-ask-thread";
+import {fallbackFollowUps, useAskThread} from "@/components/ask-animaldex/use-ask-thread";
 import {usePrefersReducedMotion, useReplyPacer} from "@/components/ask-animaldex/use-reply-pacer";
 import {emitAnimalVoice, onAnimalSayRequest, requestAnimalType} from "@/lib/ark/animal-voice";
 import {useArkTalkAsleep} from "@/components/ark/ark-talk-voice";
@@ -102,7 +102,7 @@ import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {askMarkdownPlainText} from "@/lib/ask-animaldex/markdown";
 import {askThreadKey, type AskAwareRow, type AskLimitNotice, type AskMessage} from "@/lib/ask-animaldex/thread";
 import {askThinkingPhases} from "@/lib/ask-animaldex/thinking-phases";
-import {WILD_PROFILE_PATH, isWildProfileFollowUp} from "@/lib/ask-animaldex/wild-profile";
+import {WILD_PROFILE_FOLLOW_UP, WILD_PROFILE_PATH, isWildProfileFollowUp} from "@/lib/ask-animaldex/wild-profile";
 import {getLocalePath} from "@/lib/site";
 import {
     askSuggestions,
@@ -278,7 +278,7 @@ import TalkStatus from "@/components/ask-animaldex/talk-status";
 import TalkHead from "@/components/ask-animaldex/talk-head";
 import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
 import {forgetTalkLetIn} from "@/lib/talk-let-in";
-import {historyReadDue, isTalkReport, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
+import {historyReadDue, isTalkReport, lastMessageSentAt, talkAsk, talkAsksAfter, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkRow, talkStatusPlaces, talkUnsaid, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
 import {useAwareChat, type WarmupNext} from "@/components/ask-animaldex/use-aware-chat";
@@ -318,6 +318,8 @@ import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
  */
 /** How often an open, visible signed-in thread reads the account's copy again. */
 const LIVE_HISTORY_INTERVAL_MS = 4000;
+/** The page's own questions, put under an answer that brought none: the ask for ideas does not pass them on as the answer's. */
+const TALK_STANDING_QUESTIONS = [WILD_PROFILE_FOLLOW_UP, ...fallbackFollowUps(null), ...fallbackFollowUps("lesson")];
 
 const DebateSetup = dynamic(() => import("@/components/debates/debate-sheet"));
 // USAGE-CLARITY: the ring in the message field's corner (and the usage panel): loaded apart, the first JS has no room for it.
@@ -2060,17 +2062,29 @@ function AskConversation({
         setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
     }, [threadKey]);
     // TALK-WEB (`talk-kinds.ts`): with `talk_two_kinds` on and a server that knows it, the ideas for its lesson and for the Ark stand in
-    // the conversation instead. They are asked for as the chat opens, then when something of theirs may have changed, never while typing.
-    const [talkTurn, setTalkTurn] = useState(0);
-    const [talkWanted, setTalkWanted] = useState(false);
+    // the conversation instead. They are asked for as the chat opens and as every answer ends, never while the person types; from an
+    // answer's end until the new ones are there, the ones from before it are not drawn (`talkAsking`).
+    const [talkTurn, setTalkTurn] = useState({count: 0, afterAnswer: false});
+    const [talkWanted, setTalkWanted] = useState<"answer" | "step" | null>(null);
+    // Noticed while drawing, not after it: the old ideas are never seen under the new answer, not for one frame.
+    const [talkedLast, setTalkedLast] = useState(animalTalking);
+    if (talkedLast !== animalTalking) {
+        setTalkedLast(animalTalking);
+        if (!animalTalking && talkAsksAfter(messages[messages.length - 1] ?? null)) setTalkWanted("answer");
+    }
+    const talkTyping = composer.length > 0 || mentions.length > 0;
+    const talkAskNow = useMemo(() => talkAsk(messages, TALK_STANDING_QUESTIONS), [messages]);
     const talk = useTalkKinds({
         captureId: lifeCaptureId,
         viewerId: context?.viewerId ?? null,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
-        turn: talkTurn,
+        turn: talkTurn.count,
+        ask: talkAskNow,
+        typing: talkTyping,
         openedAt: visit.openedAt
     });
+    const talkAsking = talkWanted === "answer" || (talkTurn.afterAnswer && talk.asking);
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
         speciesProfileId: companionSpeciesProfileId ?? null,
@@ -2080,33 +2094,18 @@ function AskConversation({
         given: talk.today
     });
     historyCalmRef.current = talk.phase === "on";
-    const talkReadAtRef = useRef<number | null>(null);
-    talkReadAtRef.current = talk.readAt;
     useEffect(() => {
-        if (!talkWanted || composer.length > 0 || isSending) return;
-        setTalkWanted(false);
-        setTalkTurn((value) => value + 1);
-    }, [talkWanted, composer, isSending]);
-    const wasTalkingRef = useRef(false);
-    useEffect(() => {
-        const ended = wasTalkingRef.current && !animalTalking;
-        wasTalkingRef.current = animalTalking;
-        const last = messagesRef.current[messagesRef.current.length - 1];
-        if (!ended || last?.role !== "assistant" || last.isGreeting) return;
-        if (talkReadDue({
-            partDone: Boolean(last.companionEvent?.stepDone || last.companionEvent?.lessonTold),
-            trialTaken: Boolean(last.companionEvent?.stepSet),
-            orderGiven: threadArkCards(last.arkCards ?? []).some((card) => card.variant === "order"),
-            readAt: talkReadAtRef.current,
-            now: Date.now()
-        })) setTalkWanted(true);
-    }, [animalTalking]);
+        // On a call no ideas are drawn: asked once, when it is over.
+        if (!talkWanted || talkTyping || animalTalking || onCall) return;
+        setTalkWanted(null);
+        setTalkTurn((current) => ({count: current.count + 1, afterAnswer: talkAsking}));
+    }, [talkWanted, talkTyping, animalTalking, onCall, talkAsking]);
     // A Trial taken on a card or done elsewhere, not in an answer.
     const talkStepRef = useRef<string | null | undefined>(undefined);
     useEffect(() => {
         if (!loopLoaded) return;
         const step = openStep?.id ?? null;
-        if (talkStepRef.current !== undefined && talkStepRef.current !== step) setTalkWanted(true);
+        if (talkStepRef.current !== undefined && talkStepRef.current !== step) setTalkWanted((current) => current ?? "step");
         talkStepRef.current = step;
     }, [loopLoaded, openStep]);
     // An order's card has come back in this chat: the person knows how to ask.
@@ -2651,7 +2650,7 @@ function AskConversation({
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
-        if (outcome.result.passed) setTalkWanted(true);
+        if (outcome.result.passed) setTalkWanted("answer");
         // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
         if (outcome.result.passed && lifeCaptureId) {
             if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
@@ -3522,16 +3521,17 @@ function AskConversation({
         const sections = replySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
         return sections.length > 0 ? <>{sections}</> : null;
     };
-    // TALK-WEB: the row under its last words. What a reply offers of its own hides the ideas of the same kind, and its
-    // next chip of either kind stands in their place.
+    // TALK-WEB: the row under its last words, two buttons at most (`talkRow`). What a reply offers of its own is the recommended one: its
+    // next chip of either kind stands in the row, at once; the ideas follow when they are there.
     const talkLast = messages[messages.length - 1] ?? null;
-    const talkNext = talk.phase === "on" && talkLast && talkLast.id === nextChipId && !talkLast.aware && talkLast.next && talkKindOfNext(talkLast.next.type) ? talkLast.next : null;
+    const talkReplyNext = talk.phase === "on" && talkLast && talkLast.id === nextChipId && !talkLast.aware ? talkLast.next ?? null : null;
+    const talkNext = talkReplyNext && talkKindOfNext(talkReplyNext.type) ? talkReplyNext : null;
     const talkMode = talk.phase !== "on" ? "none" : talkIdeasMode({
         last: talkLast,
         awaitingHello: awaitingGreeting,
         talking: animalTalking,
         readAloud: speech.isPlaying || voiceWaiting,
-        typing: composer.length > 0 || mentions.length > 0,
+        typing: talkTyping,
         asleep: Boolean(asleepLine),
         gone: deadChat,
         busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
@@ -3566,13 +3566,14 @@ function AskConversation({
             />
         );
     };
+    const talkIntent = talkLast ? shownIntent(talkLast) : null;
     const talkOffered: TalkKind[] = talkLast === null || talkMode === "none" ? [] : [
         ...(replySpecials(talkLast).some((special) => special.kind === "warmup" || special.kind === "trials" || special.kind === "step") || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind === "lesson")) ? ["lesson" as const] : []),
-        ...(mentionChoicesId || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
+        ...(mentionChoicesId || (talkIntent && askIntentCanTap(talkIntent)) || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
     ];
     const talkIdeas = talkMode === "none" ? null : (
         <TalkIdeas
-            items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talkOfferable(talk.read?.ideas ?? [], openStep !== null), talkNext, talkOffered)}
+            items={talkRow(talkAsking || talkQuiet(talkLast, visit.openedAt) ? [] : talkUnsaid(talkOfferable(talk.read?.ideas ?? [], openStep !== null), messages), talkReplyNext, talkOffered)}
             held={talkMode === "held"}
             words={words.ark.talk}
             className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}
@@ -4216,7 +4217,7 @@ function AskConversation({
                 });
         }
         clear();
-        setTalkWanted(true);
+        setTalkWanted("answer");
         if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
         // The open step's card does not come back with the new hello (it is still the server's step: the bar's own button keeps it).
         setStepLetGo(openStep?.id ?? null);
