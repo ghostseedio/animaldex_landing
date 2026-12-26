@@ -80,7 +80,7 @@ test("the status line: a quiet warning says what the hunter is doing; an urgent 
     assert.equal(perilStatus(passed, ended + minutes(12), "en")?.text, "Ended 12 min. ago");
 });
 
-test("the card: a quiet warning has a grey line and countdown, an eye shape, a plain guide button; an urgent one keeps the amber pulse and the orange guide", () => {
+test("the card: a quiet warning has a grey line and countdown, an eye shape, a plain guide button; an urgent one keeps the amber pulse, and its orange guide where that is the recommended one", () => {
     const handlers = {onSend: noop, onSupport: noop, onLetDecide: noop, arkHref: () => "/ark?focus=x&guide=1"};
     const view = (card: ArkStoryCard, now: number) => renderToStaticMarkup(createElement(ArkStoryCardView, {card, now, handlers}));
     // (The countdown reads the browser's own clock, so give it a window that is still ahead.)
@@ -98,10 +98,13 @@ test("the card: a quiet warning has a grey line and countdown, an eye shape, a p
     const urgent = view(story("urgent", ahead), START + minutes(10));
     assert.match(urgent, /data-urgency="urgent"/);
     assert.match(urgent, /#FFD27A/);
-    assert.match(urgent, /#ff7a45/);
+    assert.equal(urgent.includes("#ff7a45"), false, "the guide is not the recommended one here: plain");
+    const guideFirst = (card: ArkStoryCard): ArkStoryCard => ({...card, actions: card.actions.filter((action) => action.guide)});
+    assert.match(view(guideFirst(story("urgent", ahead)), START + minutes(10)), /#ff7a45/);
+    assert.equal(view(guideFirst(story("quiet", ahead)), START + minutes(10)).includes("#ff7a45"), false);
     assert.match(urgent, /animate-pulse/);
     assert.match(text(urgent), /Still close · for 10 min/);
-    const older = view(story(undefined), START + minutes(10));
+    const older = view(guideFirst(story(undefined)), START + minutes(10));
     assert.match(older, /#ff7a45/, "no urgency from the server: drawn exactly as before");
     assert.match(older, /data-urgency="urgent"/);
 });
