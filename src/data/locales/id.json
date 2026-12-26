@@ -465,7 +465,7 @@
       "sceneLabel": "Bahtera: dunia 3D bersama berisi spesies hewan, langsung",
       "real": "Komodo sungguhan, Pulau Komodo, Taman Nasional Komodo",
       "replay": "Putar ulang pembukaan",
-      "sub": "Foto hewan apa saja. AnimalDex menyebutkan namanya, menjadikannya kartumu, dan mengajarkan pelajarannya padamu.",
+      "sub": "Foto hewan apa saja. Nalurinya juga sedikit ada di diri kita: petik pelajarannya, dan kamu yang pegang kendali.",
       "seeArk": "Lihat Bahtera"
     },
     "taglines": {
@@ -511,7 +511,7 @@
       "aboardBody": "Ia bergabung dengan Bahtera dan hidup di tempat jenisnya hidup, menurut panduan lapangannya.",
       "aboardLabel": "Pulau liar, padang rumput. Di Bahtera sejak {date}",
       "aboardAlt": "Seekor komodo di Bahtera, dilingkari, di padang rumput pulau liar",
-      "talkTitle": "Dengar sisinya",
+      "talkTitle": "Kenali hewanmu. Arahkan dirimu.",
       "talkBody": "Tanyakan apa saja. Ia menjawab dari hidupnya sendiri.",
       "talkCta": "Ajak bicara sekarang",
       "howItWorks": "Cara kerja AnimalDex",
@@ -2681,7 +2681,7 @@
   "meta": {
     "fullTitle": "Foto Hewan Apa Saja. Ia Terus Hidup dan Menceritakan Kisahnya | AnimalDex",
     "title": "AnimalDex",
-    "description": "Foto hewan apa saja. Ia terus hidup di Ark, dunia 3D hidup milik semua orang, dan menceritakan kisahnya padamu. Setiap hewan punya pelajaran.",
+    "description": "Foto hewan apa saja. Ia hidup di Ark. Nalurinya ada di diri kita juga: belajar pegang kendali. Setiap hewan punya pelajaran.",
     "privacyTitle": "Kebijakan Privasi AnimalDex",
     "privacyDescription": "Pelajari cara AnimalDex menangani privasi untuk pemindaian hewan AI, fitur koleksi satwa liar, dan dukungan akun.",
     "termsTitle": "Ketentuan Penggunaan AnimalDex",
@@ -4555,7 +4555,7 @@
     "closeChats": "Tutup",
     "home": "Beranda AnimalDex",
     "pickerTitle": "Kamu ingin bicara dengan siapa?",
-    "pickerHint": "Setiap hewan menjawab dari pelajarannya sendiri, jadi masing-masing melihat masalahmu dengan caranya sendiri.",
+    "pickerHint": "Naluri setiap hewan juga sedikit ada di diri kita. Petik pelajarannya, dan kamu yang pegang kendali.",
     "searchPlaceholder": "Cari semua hewan",
     "searchLabel": "Cari hewan berdasarkan nama",
     "searchEmpty": "Belum ada hewan dengan nama itu.",

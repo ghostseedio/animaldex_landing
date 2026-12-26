@@ -280,7 +280,7 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     // (Owner 2026-12-11, the landing photos rework: the hero's headline is the motto, the one tagline, and the line under
     // it says what the app does; the slogan is also the footer's and the description's.)
     assert.equal(en.nav.description, en.landing.hero.slogan, "the footer says the slogan");
-    assert.equal(en.landing.hero.sub, "Photograph any animal. AnimalDex names it, makes it your card, and teaches you its lesson.");
+    assert.equal(en.landing.hero.sub, "Photograph any animal. Its instinct is a little bit in us too: learn its lesson, and you steer.");
     assert.match(id.landing.hero.sub, /^Foto hewan apa saja\./);
     assert.equal(en.landing.hero.taglineLead, undefined);
     assert.equal(en.landing.hero.taglineMiddle, undefined);

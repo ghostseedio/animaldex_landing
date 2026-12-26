@@ -184,8 +184,9 @@ export default function TalkPicker({words, initial, frontDoor = null, arkTvWords
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {frontDoorOn && frontDoor ? <TalkFrontDoor words={frontDoor.words} featured={popular} /> : null}
                 <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-6 sm:pt-10" data-testid="talk-picker">
-                    {/* The question alone: the faces and their Powers under it say the rest (visual first, no noise). */}
+                    {/* The question, and one line on why to ask an animal; the faces under them say the rest. */}
                     <h1 className="font-display text-[24px] font-bold leading-8 text-white sm:text-[28px] sm:leading-9">{words.pickerTitle}</h1>
+                    <p className="mt-1 text-[15px] leading-6 text-ink-300">{words.pickerHint}</p>
                     {carried ? (
                         <div className="ask-special mt-4 flex items-start gap-3 rounded-card px-4 py-3" data-testid="talk-carried">
                             <div className="min-w-0 flex-1">

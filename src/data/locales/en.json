@@ -465,7 +465,7 @@
       "sceneLabel": "The Ark: a shared 3D world of animal species, live",
       "real": "A real Komodo dragon, Komodo Island, Komodo National Park",
       "replay": "Play the opening again",
-      "sub": "Photograph any animal. AnimalDex names it, makes it your card, and teaches you its lesson.",
+      "sub": "Photograph any animal. Its instinct is a little bit in us too: learn its lesson, and you steer.",
       "seeArk": "See the Ark"
     },
     "taglines": {
@@ -511,7 +511,7 @@
       "aboardBody": "It joins the Ark and lives where its kind lives, by its field guide.",
       "aboardLabel": "Wild island, grassland. Aboard since {date}",
       "aboardAlt": "A Komodo dragon in the Ark, ringed, in the wild island's grassland",
-      "talkTitle": "Hear its side",
+      "talkTitle": "Know your animals. Steer yourself.",
       "talkBody": "Ask it anything. It answers from its own life.",
       "talkCta": "Talk to one now",
       "howItWorks": "How AnimalDex works",
@@ -2675,7 +2675,7 @@
   "meta": {
     "fullTitle": "Photograph Any Animal. It Lives On and Tells You Its Story | AnimalDex",
     "title": "AnimalDex",
-    "description": "Photograph any animal. It lives on in the Ark, a live 3D world shared by everyone, and tells you its story. Every animal has a lesson.",
+    "description": "Photograph any animal. It lives on in the Ark. Its instinct is in us too: learn to steer. Every animal has a lesson.",
     "privacyTitle": "AnimalDex Privacy Policy",
     "privacyDescription": "Read how AnimalDex handles privacy for AI animal scanning, wildlife collection features, and account support.",
     "termsTitle": "AnimalDex Terms of Use",
@@ -4553,7 +4553,7 @@
     "closeChats": "Close",
     "home": "AnimalDex home",
     "pickerTitle": "Who do you want to talk to?",
-    "pickerHint": "Every animal answers from its own lesson, so each one sees your problem its own way.",
+    "pickerHint": "Every animal's instinct is a little bit in us too. Learn its lesson, and you steer.",
     "searchPlaceholder": "Search every animal",
     "searchLabel": "Search animals by name",
     "searchEmpty": "No animal by that name yet.",

@@ -38,7 +38,7 @@ export const TALK_WORDS_EN = {
     closeChats: "Close",
     home: "AnimalDex home",
     pickerTitle: "Who do you want to talk to?",
-    pickerHint: "Every animal answers from its own lesson, so each one sees your problem its own way.",
+    pickerHint: "Every animal's instinct is a little bit in us too. Learn its lesson, and you steer.",
     searchPlaceholder: "Search every animal",
     searchLabel: "Search animals by name",
     searchEmpty: "No animal by that name yet.",
