@@ -2260,7 +2260,8 @@
                 "yourAnimals": "আপনার প্রাণীরা",
                 "close": "বন্ধ",
                 "searchAnimals": "আপনার প্রাণীদের খুঁজুন",
-                "nothingMatches": "কিছুই মেলেনি"
+                "nothingMatches": "কিছুই মেলেনি",
+                "showMore": "আরও দেখুন"
             },
             "profileInfo": {
                 "infoLabel": "এটি কী গোনে",

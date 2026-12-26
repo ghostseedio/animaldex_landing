@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Haiwan anda",
                 "close": "Tutup",
                 "searchAnimals": "Cari haiwan anda",
-                "nothingMatches": "Tiada padanan"
+                "nothingMatches": "Tiada padanan",
+                "showMore": "Lihat lagi"
             },
             "profileInfo": {
                 "infoLabel": "Apa yang dikira",

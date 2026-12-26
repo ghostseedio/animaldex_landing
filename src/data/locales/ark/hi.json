@@ -2260,7 +2260,8 @@
                 "yourAnimals": "आपके जानवर",
                 "close": "बंद करें",
                 "searchAnimals": "अपने जानवर खोजें",
-                "nothingMatches": "कुछ नहीं मिला"
+                "nothingMatches": "कुछ नहीं मिला",
+                "showMore": "और देखें"
             },
             "profileInfo": {
                 "infoLabel": "इसमें क्या गिना जाता है",

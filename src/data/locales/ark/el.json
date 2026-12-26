@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Τα ζώα σου",
                 "close": "Κλείσιμο",
                 "searchAnimals": "Αναζήτηση στα ζώα σου",
-                "nothingMatches": "Δεν βρέθηκε τίποτα"
+                "nothingMatches": "Δεν βρέθηκε τίποτα",
+                "showMore": "Δες περισσότερα"
             },
             "profileInfo": {
                 "infoLabel": "Τι μετράει",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Els teus animals",
                 "close": "Tanca",
                 "searchAnimals": "Cerca els teus animals",
-                "nothingMatches": "No hi ha cap coincidència"
+                "nothingMatches": "No hi ha cap coincidència",
+                "showMore": "Veure'n més"
             },
             "profileInfo": {
                 "infoLabel": "Què compta",

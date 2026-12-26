@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Hayvanların",
                 "close": "Kapat",
                 "searchAnimals": "Hayvanlarında ara",
-                "nothingMatches": "Eşleşen sonuç yok"
+                "nothingMatches": "Eşleşen sonuç yok",
+                "showMore": "Daha fazla gör"
             },
             "profileInfo": {
                 "infoLabel": "Neler sayılıyor",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "ਤੁਹਾਡੇ ਜਾਨਵਰ",
                 "close": "ਬੰਦ ਕਰੋ",
                 "searchAnimals": "ਆਪਣੇ ਜਾਨਵਰ ਖੋਜੋ",
-                "nothingMatches": "ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ"
+                "nothingMatches": "ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ",
+                "showMore": "ਹੋਰ ਦੇਖੋ"
             },
             "profileInfo": {
                 "infoLabel": "ਇਹ ਕੀ ਗਿਣਦਾ ਹੈ",

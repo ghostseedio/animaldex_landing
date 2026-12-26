@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Dyrene dine",
                 "close": "Lukk",
                 "searchAnimals": "Søk i dyrene dine",
-                "nothingMatches": "Ingen treff"
+                "nothingMatches": "Ingen treff",
+                "showMore": "Se mer"
             },
             "profileInfo": {
                 "infoLabel": "Hva dette teller",

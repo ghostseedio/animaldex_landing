@@ -2260,7 +2260,8 @@
                 "yourAnimals": "내 동물",
                 "close": "닫기",
                 "searchAnimals": "내 동물 검색",
-                "nothingMatches": "일치하는 항목 없음"
+                "nothingMatches": "일치하는 항목 없음",
+                "showMore": "더 보기"
             },
             "profileInfo": {
                 "infoLabel": "집계 기준",

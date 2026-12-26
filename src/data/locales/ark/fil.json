@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Ang iyong mga hayop",
                 "close": "Isara",
                 "searchAnimals": "Hanapin sa iyong mga hayop",
-                "nothingMatches": "Walang tumutugma"
+                "nothingMatches": "Walang tumutugma",
+                "showMore": "Tingnan Pa"
             },
             "profileInfo": {
                 "infoLabel": "Ano ang binibilang nito",

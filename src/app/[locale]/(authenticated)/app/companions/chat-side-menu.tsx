@@ -4,9 +4,9 @@
  * The chat's side menu (the owner, 2026-12-18, after ChatGPT and the Claude app; the chat's options are the ⋯ popover at the
  * top right, beside New conversation, so the menu holds their animals' chats only). From the top:
  *
- *   Recents   their animals still here, newest first, ten of them: the animal's name alone and the Ark glyph (no words: its
+ *   Recents   their animals still here, newest first, ten of them and ten more with each "Show more": the animal's name alone and the Ark glyph (no words: its
  *             word is the glyph's label), the open one marked, an unread dot
- *   Gone      the animals that are gone, a quiet header, ten of them; their chat stays openable
+ *   Gone      the animals that are gone, a quiet header, ten of them in the same way; their chat stays openable
  *
  * The search icon in the header (or a pull down from the top of the list) opens the search as a view of its own, with the rest
  * of their animals. No place rows (the tab bar, the profile's icons and the Ark pill reach the places). It slides in from the
@@ -25,8 +25,9 @@ import {ArkReturnStackDialog, ArkWhileAwayRow} from "@/components/ark/ark-return
 import {talkTargetFor} from "@/lib/ark-cards/return-stack";
 import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {CHAT_LIST_LIMIT, splitChatList} from "@/lib/chat-list-order";
+import {chatListShown, splitChatList} from "@/lib/chat-list-order";
 import ChatSearchView from "@/app/[locale]/(authenticated)/app/companions/chat-search-view";
+import ShowMoreChats from "@/app/[locale]/(authenticated)/app/companions/show-more-chats";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -109,6 +110,15 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map((entry) => lifeCaptureIdFor(entry)), [entries, lifeCaptureIdFor]));
     const lifeStatusOf = useCallback((entry: CompanionsChatEntry) => lifeStatus(lifeCaptureIdFor(entry)), [lifeStatus, lifeCaptureIdFor]);
     const {alive, gone} = useMemo(() => splitChatList(entries, lifeStatusOf), [entries, lifeStatusOf]);
+    // Taps on "Show more" under each list; the menu opens anew with ten.
+    const [taps, setTaps] = useState({alive: 0, gone: 0});
+    const aliveShown = chatListShown(alive, taps.alive);
+    const goneShown = chatListShown(gone, taps.gone);
+    const showMore = (list: "alive" | "gone") => {
+        // The last tap takes the button away: focus stays in the menu.
+        if (!chatListShown(list === "alive" ? alive : gone, taps[list] + 1).more) panelRef.current?.focus({preventScroll: true});
+        setTaps((before) => ({...before, [list]: before[list] + 1}));
+    };
 
     const awayTarget = (item: Parameters<typeof talkTargetFor>[2]) => talkTargetFor(entries, (entry) => [entry.row.captureId, lifeCaptureIdFor(entry)], item);
     const rowFor = (entry: CompanionsChatEntry): ReactNode => (
@@ -190,13 +200,15 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                     {alive.length > 0 ? (
                         <section aria-label={words.list.recents ?? "Recents"} data-testid="chat-menu-alive">
                             {heading(words.list.recents ?? "Recents", "chat-menu-recents")}
-                            {alive.slice(0, CHAT_LIST_LIMIT).map(rowFor)}
+                            {aliveShown.rows.map(rowFor)}
+                            {aliveShown.more ? <ShowMoreChats label={nav.showMore} onClick={() => showMore("alive")} testId="chat-menu-show-more" /> : null}
                         </section>
                     ) : null}
                     {gone.length > 0 ? (
                         <section aria-label={words.ark.lives.goneShort} data-testid="chat-menu-gone">
                             {heading(words.ark.lives.goneShort, "chat-menu-gone-header")}
-                            {gone.slice(0, CHAT_LIST_LIMIT).map(rowFor)}
+                            {goneShown.rows.map(rowFor)}
+                            {goneShown.more ? <ShowMoreChats label={nav.showMore} onClick={() => showMore("gone")} testId="chat-menu-show-more-gone" /> : null}
                         </section>
                     ) : null}
                 </div>

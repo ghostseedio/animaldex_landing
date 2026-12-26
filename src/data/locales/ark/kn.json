@@ -2260,7 +2260,8 @@
                 "yourAnimals": "ನಿಮ್ಮ ಪ್ರಾಣಿಗಳು",
                 "close": "ಮುಚ್ಚಿ",
                 "searchAnimals": "ನಿಮ್ಮ ಪ್ರಾಣಿಗಳನ್ನು ಹುಡುಕಿ",
-                "nothingMatches": "ಯಾವುದೂ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ"
+                "nothingMatches": "ಯಾವುದೂ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ",
+                "showMore": "ಇನ್ನಷ್ಟು ನೋಡಿ"
             },
             "profileInfo": {
                 "infoLabel": "ಇದು ಏನನ್ನು ಎಣಿಸುತ್ತದೆ",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "तुमचे प्राणी",
                 "close": "बंद करा",
                 "searchAnimals": "तुमचे प्राणी शोधा",
-                "nothingMatches": "काहीही जुळले नाही"
+                "nothingMatches": "काहीही जुळले नाही",
+                "showMore": "अधिक पाहा"
             },
             "profileInfo": {
                 "infoLabel": "हे काय मोजते",

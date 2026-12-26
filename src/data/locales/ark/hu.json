@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Az állataid",
                 "close": "Bezárás",
                 "searchAnimals": "Keresés az állataid között",
-                "nothingMatches": "Nincs találat"
+                "nothingMatches": "Nincs találat",
+                "showMore": "Továbbiak"
             },
             "profileInfo": {
                 "infoLabel": "Mit számol ez",

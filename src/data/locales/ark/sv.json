@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Dina djur",
                 "close": "Stäng",
                 "searchAnimals": "Sök bland dina djur",
-                "nothingMatches": "Inga träffar"
+                "nothingMatches": "Inga träffar",
+                "showMore": "Se mer"
             },
             "profileInfo": {
                 "infoLabel": "Vad som räknas",

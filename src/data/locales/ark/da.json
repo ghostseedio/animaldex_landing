@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Dine dyr",
                 "close": "Luk",
                 "searchAnimals": "Søg i dine dyr",
-                "nothingMatches": "Intet matcher"
+                "nothingMatches": "Intet matcher",
+                "showMore": "Se mere"
             },
             "profileInfo": {
                 "infoLabel": "Hvad det tæller",

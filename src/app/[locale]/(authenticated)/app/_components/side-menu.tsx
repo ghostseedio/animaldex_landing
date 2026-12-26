@@ -23,16 +23,14 @@ import {memo, useMemo, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon, {type AppIconName} from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {CompanionRow} from "@/app/[locale]/(authenticated)/app/companions/companion-row";
+import ShowMoreChats from "@/app/[locale]/(authenticated)/app/companions/show-more-chats";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster} from "@/components/companions/use-companion-roster";
-import {splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatListShown, splitChatList} from "@/lib/chat-list-order";
 import type {AppShellWords} from "@/lib/app-shell-words";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {rememberCompanion} from "@/lib/companions-opening";
 import {TRY_TALKING_HREF} from "@/lib/try-talking";
-
-/** How many animals the menu lists before View all, as the Claude app lists its recents. */
-const RECENTS_LIMIT = 10;
 
 export type SideMenuProfile = {displayName: string; username: string | null; avatarUrl: string | null} | null;
 
@@ -56,7 +54,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
     const [query, setQuery] = useState("");
     // The search drawer over the whole menu (the owner, 2026-11-06: as the Claude app's).
     const [searchOpen, setSearchOpen] = useState(false);
-    const [showAll, setShowAll] = useState(false);
+    // Taps on "Show more"; a page opened anew starts with ten.
+    const [taps, setTaps] = useState(0);
     const needle = query.trim().toLowerCase();
     // Their animals still here first, the ones that are gone after them under "Gone" (cards polish, 2026-12-18, as the chat's own side menu).
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map(({row}) => row.captureId), [entries]));
@@ -64,12 +63,11 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
         const {alive, gone} = splitChatList(entries, ({row}) => lifeStatus(row.captureId));
         return {all: [...alive, ...gone], firstGone: gone[0]?.row.speciesProfileId ?? null};
     }, [entries, lifeStatus]);
-    const recents = showAll ? ordered.all : ordered.all.slice(0, RECENTS_LIMIT);
-    const hasMore = entries.length > recents.length;
+    const {rows: recents, more: hasMore} = chatListShown(ordered.all, taps);
     // The drawer's animals: the recents with nothing typed, else every animal whose name, kind or last line matches; and the places that match.
     const found = needle
         ? entries.filter(({row, line}) => row.displayName.toLowerCase().includes(needle) || row.animal.toLowerCase().includes(needle) || (line.text ?? "").toLowerCase().includes(needle))
-        : entries.slice(0, RECENTS_LIMIT);
+        : entries.slice(0, CHAT_LIST_LIMIT);
     const closeSearch = () => { setSearchOpen(false); setQuery(""); };
     const tabs: {href: string; label: string; icon: AppIconName; badge?: number; testId: string; big?: boolean}[] = [
         {href: "/app", label: words.discover, icon: "explore", testId: "discover"},
@@ -128,8 +126,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                     </Link>
                 ))}
             </div>
-            {/* Recents: ten of their animals, the rest behind View all, as the Claude app lists its recent chats. The list runs under the floating foot. */}
-            {/* Room for the floating foot plus the phone's bottom inset, so the last row and View all scroll clear of the face and Capture (the owner's phone, 2026-11-07). */}
+            {/* Recents: ten of their animals, ten more with each Show more (the owner, 2026-12-26). The list runs under the floating foot. */}
+            {/* Room for the floating foot plus the phone's bottom inset, so the last row and Show more scroll clear of the face and Capture (the owner's phone, 2026-11-07). */}
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
                 {entries.length > 0 ? <p className="px-4 pb-1 pt-4 text-[15px] text-white/60">{companionWords.list.recents ?? "Recents"}</p> : null}
                 {recents.map(({row, line, time, setting}) => (
@@ -138,12 +136,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                         <CompanionRow row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} setting={setting ?? null} compact />
                     </div>
                 ))}
-                {hasMore ? (
-                    <button type="button" onClick={() => setShowAll(true)} className="flex h-11 w-full items-center gap-1.5 px-4 text-[15px] font-medium text-white/60 transition-colors hover:text-white" data-testid="side-menu-view-all">
-                        {companionWords.list.viewAll ?? "View all"} <span aria-hidden="true">›</span>
-                    </button>
-                ) : null}
-                {/* No "meet one now" row here (parity with iOS, 2026-11-06): the full switcher behind View all keeps Meet one now. */}
+                {hasMore ? <ShowMoreChats label={companionWords.ark.appNav.showMore} onClick={() => setTaps((before) => before + 1)} testId="side-menu-show-more" /> : null}
+                {/* No "meet one now" row here (parity with iOS, 2026-11-06). */}
                 {/* Sign out ends the list, inside the scroll, so the padding above lets it scroll clear of the floating face; pinned below the list it sat under the face (the owner's phone, 2026-11-10). */}
                 {isAuthenticated && onSignOut ? (
                     <button type="button" onClick={onSignOut} className="mt-2 flex h-11 w-full items-center px-4 text-left text-sm font-bold text-white/40 transition hover:text-white" data-testid="side-menu-sign-out">{words.signOut}</button>

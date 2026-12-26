@@ -3488,7 +3488,8 @@
         "yourAnimals": "Hewan Anda",
         "close": "Tutup",
         "searchAnimals": "Cari hewan Anda",
-        "nothingMatches": "Tidak ada yang cocok"
+        "nothingMatches": "Tidak ada yang cocok",
+        "showMore": "Lihat lainnya"
       },
       "profileInfo": {
         "infoLabel": "Apa yang dihitung",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "สัตว์ของคุณ",
                 "close": "ปิด",
                 "searchAnimals": "ค้นหาสัตว์ของคุณ",
-                "nothingMatches": "ไม่พบรายการที่ตรงกัน"
+                "nothingMatches": "ไม่พบรายการที่ตรงกัน",
+                "showMore": "ดูเพิ่มเติม"
             },
             "profileInfo": {
                 "infoLabel": "นับอะไรบ้าง",

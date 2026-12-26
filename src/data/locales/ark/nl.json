@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Je dieren",
                 "close": "Sluit",
                 "searchAnimals": "Zoek in je dieren",
-                "nothingMatches": "Geen resultaten"
+                "nothingMatches": "Geen resultaten",
+                "showMore": "Bekijk meer"
             },
             "profileInfo": {
                 "infoLabel": "Wat dit telt",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "你的動物",
                 "close": "關閉",
                 "searchAnimals": "搜尋你的動物",
-                "nothingMatches": "沒有符合的結果"
+                "nothingMatches": "沒有符合的結果",
+                "showMore": "查看更多"
             },
             "profileInfo": {
                 "infoLabel": "這裡計算什麼",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Animalele tale",
                 "close": "Închide",
                 "searchAnimals": "Caută printre animalele tale",
-                "nothingMatches": "Niciun rezultat"
+                "nothingMatches": "Niciun rezultat",
+                "showMore": "Vezi mai mult"
             },
             "profileInfo": {
                 "infoLabel": "Ce se numără",

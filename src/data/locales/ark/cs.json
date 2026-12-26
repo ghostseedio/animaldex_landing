@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Vaše zvířata",
                 "close": "Zavřít",
                 "searchAnimals": "Hledat ve vašich zvířatech",
-                "nothingMatches": "Nic neodpovídá"
+                "nothingMatches": "Nic neodpovídá",
+                "showMore": "Zobrazit více"
             },
             "profileInfo": {
                 "infoLabel": "Co se počítá",

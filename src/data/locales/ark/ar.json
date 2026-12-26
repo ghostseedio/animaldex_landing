@@ -2260,7 +2260,8 @@
                 "yourAnimals": "حيواناتك",
                 "close": "إغلاق",
                 "searchAnimals": "ابحث في حيواناتك",
-                "nothingMatches": "لا توجد نتائج مطابقة"
+                "nothingMatches": "لا توجد نتائج مطابقة",
+                "showMore": "عرض المزيد"
             },
             "profileInfo": {
                 "infoLabel": "ما الذي يُحسب هنا",

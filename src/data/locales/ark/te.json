@@ -2260,7 +2260,8 @@
                 "yourAnimals": "మీ జంతువులు",
                 "close": "మూసివేయండి",
                 "searchAnimals": "మీ జంతువులను వెతకండి",
-                "nothingMatches": "ఏదీ సరిపోలలేదు"
+                "nothingMatches": "ఏదీ సరిపోలలేదు",
+                "showMore": "మరిన్ని చూడండి"
             },
             "profileInfo": {
                 "infoLabel": "ఇది ఏమి లెక్కిస్తుంది",

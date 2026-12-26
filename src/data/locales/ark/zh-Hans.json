@@ -2260,7 +2260,8 @@
                 "yourAnimals": "你的动物",
                 "close": "关闭",
                 "searchAnimals": "搜索你的动物",
-                "nothingMatches": "没有匹配的结果"
+                "nothingMatches": "没有匹配的结果",
+                "showMore": "查看更多"
             },
             "profileInfo": {
                 "infoLabel": "这里统计什么",

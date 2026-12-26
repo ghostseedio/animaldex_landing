@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Wanyama wako",
                 "close": "Funga",
                 "searchAnimals": "Tafuta wanyama wako",
-                "nothingMatches": "Hakuna kinacholingana"
+                "nothingMatches": "Hakuna kinacholingana",
+                "showMore": "Ona zaidi"
             },
             "profileInfo": {
                 "infoLabel": "Hiki kinahesabu nini",

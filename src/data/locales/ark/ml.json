@@ -2260,7 +2260,8 @@
                 "yourAnimals": "നിങ്ങളുടെ മൃഗങ്ങൾ",
                 "close": "അടയ്ക്കുക",
                 "searchAnimals": "നിങ്ങളുടെ മൃഗങ്ങളിൽ തിരയുക",
-                "nothingMatches": "ഒന്നും കണ്ടെത്തിയില്ല"
+                "nothingMatches": "ഒന്നും കണ്ടെത്തിയില്ല",
+                "showMore": "കൂടുതൽ കാണുക"
             },
             "profileInfo": {
                 "infoLabel": "ഇത് എന്താണ് എണ്ണുന്നത്",

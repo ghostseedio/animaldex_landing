@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Vaše zvieratá",
                 "close": "Zavrieť",
                 "searchAnimals": "Hľadať vo vašich zvieratách",
-                "nothingMatches": "Nič sa nenašlo"
+                "nothingMatches": "Nič sa nenašlo",
+                "showMore": "Zobraziť viac"
             },
             "profileInfo": {
                 "infoLabel": "Čo sa tu počíta",

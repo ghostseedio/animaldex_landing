@@ -3486,7 +3486,8 @@
         "yourAnimals": "Your animals",
         "close": "Close",
         "searchAnimals": "Search your animals",
-        "nothingMatches": "Nothing matches"
+        "nothingMatches": "Nothing matches",
+        "showMore": "Show more"
       },
       "profileInfo": {
         "infoLabel": "What this counts",

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Seus animais",
                 "close": "Fechar",
                 "searchAnimals": "Buscar nos seus animais",
-                "nothingMatches": "Nenhum resultado"
+                "nothingMatches": "Nenhum resultado",
+                "showMore": "Ver mais"
             },
             "profileInfo": {
                 "infoLabel": "O que isto conta",

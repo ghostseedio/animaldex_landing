@@ -2260,7 +2260,8 @@
                 "yourAnimals": "בעלי החיים שלך",
                 "close": "סגור",
                 "searchAnimals": "חיפוש בבעלי החיים שלך",
-                "nothingMatches": "אין התאמות"
+                "nothingMatches": "אין התאמות",
+                "showMore": "ראה עוד"
             },
             "profileInfo": {
                 "infoLabel": "מה נספר כאן",

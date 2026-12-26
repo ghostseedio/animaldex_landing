@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Eläimesi",
                 "close": "Sulje",
                 "searchAnimals": "Hae eläimistäsi",
-                "nothingMatches": "Ei osumia"
+                "nothingMatches": "Ei osumia",
+                "showMore": "Näytä lisää"
             },
             "profileInfo": {
                 "infoLabel": "Mitä tämä laskee",

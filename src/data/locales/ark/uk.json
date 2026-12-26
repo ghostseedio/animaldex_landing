@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Ваші тварини",
                 "close": "Закрити",
                 "searchAnimals": "Пошук серед ваших тварин",
-                "nothingMatches": "Нічого не знайдено"
+                "nothingMatches": "Нічого не знайдено",
+                "showMore": "Показати більше"
             },
             "profileInfo": {
                 "infoLabel": "Що тут рахується",

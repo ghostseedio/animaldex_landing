@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Tvoje životinje",
                 "close": "Zatvori",
                 "searchAnimals": "Pretraži svoje životinje",
-                "nothingMatches": "Nema podudaranja"
+                "nothingMatches": "Nema podudaranja",
+                "showMore": "Pogledaj više"
             },
             "profileInfo": {
                 "infoLabel": "Što se broji",

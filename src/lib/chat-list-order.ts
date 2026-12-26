@@ -22,8 +22,14 @@ export function splitChatList<T>(entries: readonly T[], statusOf: (entry: T) => 
     return {alive, gone};
 }
 
-/** How many chats the side menu lists under Recents, and again under Gone; the search has the rest (owner 2026-12-18, as iOS). */
+/** How many chats the side menu lists under Recents, and again under Gone, and how many more each "Show more" adds (owner 2026-12-26). */
 export const CHAT_LIST_LIMIT = 10;
+
+/** The list after `taps` on "Show more", and whether the button still has any to add. */
+export function chatListShown<T>(entries: readonly T[], taps: number): {rows: T[]; more: boolean} {
+    const rows = entries.slice(0, CHAT_LIST_LIMIT * (taps + 1));
+    return {rows, more: rows.length < entries.length};
+}
 
 /** Lower case, accents stripped: what a typed word is compared with, so "Zoe" finds "Zoë" (as iOS's fold). */
 export function foldChatText(text: string): string {

@@ -2260,7 +2260,8 @@
                 "yourAnimals": "Ваши животные",
                 "close": "Закрыть",
                 "searchAnimals": "Поиск по вашим животным",
-                "nothingMatches": "Ничего не найдено"
+                "nothingMatches": "Ничего не найдено",
+                "showMore": "Показать больше"
             },
             "profileInfo": {
                 "infoLabel": "Что здесь считается",
