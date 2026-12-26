@@ -2023,6 +2023,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let homeBurrows: Array<{id: string; slug: string; x: number; z: number; length: number}> = [];
 
     const camera = new PerspectiveCamera(FOV, 1, 0.4, 9000);
+    /** A film's lens (`setLens`; degrees, top to bottom): the scene's own unless a film asks. An animal far off through a long one is drawn as near as it looks. */
+    let lens = FOV;
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.075;
@@ -10183,7 +10185,7 @@ const walkOf = (slug: string): number => {
             if (state === STATE_OUT) return true;
             const distance = cameraPosition.distanceTo(position.set(at.x, at.y, at.z));
             if (distance <= animalReach) return false;
-            return !keepsModelBeyond(entry.length, distance, height, FOV);
+            return !keepsModelBeyond(entry.length, distance, height, lens);
         };
         const skipStreamed = (entry: Entry, at: {x: number; y: number; z: number}) => {
             entry.middle = null;
@@ -10358,7 +10360,8 @@ const walkOf = (slug: string): number => {
                     const near = cameraPosition.distanceTo(position.set(entry.place.x, entry.place.ground, entry.place.z));
                     entry.length = entry.full;
                     const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
-                    skip = near > MICRO_DRAW_WITHIN && !own && !entry.recipeAct;
+                    // (HUNTER-CAMERA: `near` is how far off its home is; one a film moves, or its person, is where it is moved to: a crane fly 10 cm from the lens was left out.)
+                    skip = near > MICRO_DRAW_WITHIN && !own && !entry.recipeAct && !entry.steered;
                     if (!skip && library.has(drawn) && !model) library.request(drawn, "far");
                 }
                 const modelScale = model ? entry.length / model.bodyLength : 1;
@@ -10437,7 +10440,7 @@ const walkOf = (slug: string): number => {
                 // 3.3 batch (E): bubbles from an air-breather's dive and a fast swimmer's wake, near the camera under the sea.
                 if (underwater && seaLook && where.water && distance < 28) seaLook.swimmer(entry.animal.id, where.x, where.base + modelHeight * 0.7, where.z, where.water.breath, entry.length, seaLookNow);
                 // (Or large on screen at true size: a whale or an elephant across the bay, motion pass §3.)
-                if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, FOV)) && library.has(drawn)) library.request(drawn, "near");
+                if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, lens)) && library.has(drawn)) library.request(drawn, "near");
                 // A walker on the move with a rig: its near model too, from the island view (it is drawn rigged, near).
                 else if (moverGait && distance < MOVING_RIG_WITHIN && !reducedMotion && entry.air <= 0.001 && gaitMoving(entry.gait, entry.length) && rigs.available(drawn) && library.has(drawn)) library.request(drawn, "near");
                 sphere.center.copy(position);
@@ -10553,7 +10556,7 @@ const walkOf = (slug: string): number => {
         for (const c of candidates) if (c.visible && !c.skip && movingRig(c)) c.entry.movedRigAt = now;
         const walkerNear = (c: Candidate) => (movingRig(c) || (levelHold && c.entry.level === "near" && now - (c.entry.movedRigAt ?? -Infinity) < 1 && now >= (c.entry.movedRigAt ?? Infinity))) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN);
         const nearWanted = candidates
-            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || walkerNear(c) || nearBySize(c.entry.length, c.distance, height, FOV, levelHold && c.entry.level === "near") || leaping(c.entry)))
+            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || walkerNear(c) || nearBySize(c.entry.length, c.distance, height, lens, levelHold && c.entry.level === "near") || leaping(c.entry)))
             // (Largest on screen first at true size: a whale far off before a beetle near by. The one chosen or followed
             // before all: among forty birds in an aviary the near cap could pass it by, close up on its far model.)
             // (GLITCH-FIX C: the near last frame rank a share larger, so two at the cap's edge never swap each frame.)
@@ -11783,7 +11786,7 @@ const walkOf = (slug: string): number => {
                     y: where.base,
                     z: where.z,
                     distance: candidate.distance,
-                    pixels: (entry.length * sizeUp * height) / (2 * Math.tan((FOV * Math.PI) / 360) * Math.max(candidate.distance, 0.01)),
+                    pixels: (entry.length * sizeUp * height) / (2 * Math.tan((lens * Math.PI) / 360) * Math.max(candidate.distance, 0.01)),
                     inWater: where.afloat && !surface && where.base < sea + 0.1 && entry.place.ground < sea,
                     onSurface: Boolean(surface)
                 }, level === "near");
@@ -20598,7 +20601,7 @@ const walkOf = (slug: string): number => {
             const at = sightPoint.set(target.x, target.y, target.z).clone();
             sightEye.setFromSphericalCoords(view.distance, view.polar, view.azimuth).add(at);
             // (Over the ground as it is drawn, where that lies under the analytic one: a lake's bed.)
-            if (Math.min(heightAt(sightEye.x, sightEye.z), standGround(sightEye.x, sightEye.z)) > sightEye.y - Math.min(0.2, view.distance * 0.2) || runtime.eyeBlocked(sightEye, at)) return points.length + 1;
+            if (!view.placed && (Math.min(heightAt(sightEye.x, sightEye.z), standGround(sightEye.x, sightEye.z)) > sightEye.y - Math.min(0.2, view.distance * 0.2) || runtime.eyeBlocked(sightEye, at))) return points.length + 1;
             lines.near(at, view.distance + 4);
             let blocked = 0;
             castSightLast = "";
@@ -20692,6 +20695,15 @@ const walkOf = (slug: string): number => {
         // the camera (`near-fade.ts`); null: the Ark's own near fade only. (On the handle so that nothing a shot loads
         // lazily imports a module of the scene's own chunk.)
         setNearCone: (cone) => setNearCone(cone),
+        // HUNTER-CAMERA: a film's own lens (`replay-order/hunt-camera.ts`); null: the scene's.
+        setLens: (degrees) => {
+            const next = degrees !== null && Number.isFinite(degrees) ? Math.min(Math.max(degrees, 4), 75) : FOV;
+            if (Math.abs(next - lens) < 1e-3 || photo.on) return;
+            lens = next;
+            camera.fov = next;
+            camera.updateProjectionMatrix();
+        },
+        lens: () => lens,
         // V2 replay: the ground's standing plants drawn smaller round these spots, to nothing at them (`near-detail.ts`).
         setGroundClear: (spots) => nearDetail?.setClear(spots),
         // STORY-DIRECTOR: the animals take no notice of the camera (a story film's lens; see the reactive step's camera).
@@ -20933,6 +20945,8 @@ const walkOf = (slug: string): number => {
         },
         reactiveStats: () => ({tier: reactiveTierNow ?? reactiveTier(), agents: reactive.stats.agents, inputs: reactiveInputs, perceptions: reactive.stats.perceptions, sightChecks: reactive.stats.sightChecks, alarms: reactive.stats.alarms, ms: reactiveMs}),
         heightAt: (x, z) => Math.max(heightAt(x, z), 0),
+        // HUNTER-CAMERA: a film's camera is kept over this before the scene would lift it.
+        viewFloor: (x, z, under) => (under ? heightAt(x, z) : Math.max(heightAt(x, z), waterLevelAt(x, z, 0), 0)),
         preload: async (slugs) => {
             await library.ready();
             for (const slug of slugs) {

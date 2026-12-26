@@ -1112,9 +1112,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * V2 replay: how many of `points` (the cast's bodies; `slack`, the last metres of a line that are the body's own) a
      * view of `target` cannot see, by the ground and by what is drawn solid, leaving out the trees and leaves a shot's
      * cone dissolves (`near-fade.ts`). One more than the points: no place for the camera. `fresh`: gather the world again.
+     * `view.placed`: the eye's place was asked about already (for another target: low in a bush with one animal, it looks at another from there).
      * `leaves`: count those trees and leaves too (a view with nothing at all between is the better one).
      */
-    sightOf?: (target: {x: number; y: number; z: number}, view: {distance: number; polar: number; azimuth: number}, points: Array<{x: number; y: number; z: number; slack: number}>, fresh?: boolean, cut?: number, leaves?: boolean) => number;
+    sightOf?: (target: {x: number; y: number; z: number}, view: {distance: number; polar: number; azimuth: number; placed?: boolean}, points: Array<{x: number; y: number; z: number; slack: number}>, fresh?: boolean, cut?: number, leaves?: boolean) => number;
     /**
      * V2 replay (SEE-IT v6, coordinator 70: "the camera passing behind the white rock"): how much higher (radians off
      * the view's polar) the eye must stand to be clear of every rock, trunk, crown and wall the camera's body knows,
@@ -1152,6 +1153,9 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     lightFrom?: () => {elevation: number; azimuth: number; night: number};
     /** V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis (`tan`: its half angle's tangent) as far as `end` metres from the camera; null: none. */
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
+    /** HUNTER-CAMERA: a film's own lens (degrees, top to bottom: a small number brings what is far off near); null: the scene's. `lens`: the one it has now. */
+    setLens?: (degrees: number | null) => void;
+    lens?: () => number;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */
     setGroundClear?: (spots: Array<{x: number; z: number; r: number}> | null) => void;
     /**
@@ -1246,6 +1250,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     seen: () => ArkSeenNow;
     /** The ground's height at a point (never below the sea). */
     heightAt: (x: number, z: number) => number;
+    /** What a view is kept over there: the ground, or the water that stands on it; `under`: the ground alone (a lake's bed, the sea's floor). */
+    viewFloor?: (x: number, z: number, under?: boolean) => number;
     /** Ask for these species' models, near and far (resolves once asked; `loading` says when they are in). */
     preload: (slugs: string[]) => Promise<void>;
     /** True while any model is still loading. */

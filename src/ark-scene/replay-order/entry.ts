@@ -24,7 +24,7 @@
 
 import {readOrderReplayAnswer, type OrderReplayAnswer, type ReplayRosterRow} from "@/ark-scene/replay-order/answer";
 import {type FilmFrame, filmFrame, FRAME_QUALITY, FRAME_SETTLE_HUNT, FRAME_WAIT_MS, frameSize, isBlank, turningMoment} from "@/ark-scene/replay-order/frame";
-import {type HuntAngle, huntAngles, huntAside, huntAzimuth, huntBack, huntDistance, huntEye, huntHidden, huntInside, type HuntPoint, huntPoints, huntPolar, huntView} from "@/ark-scene/replay-order/hunt-camera";
+import {HUNT_LENS, type HuntAngle, huntAngles, huntAside, huntAway, huntAzimuth, huntCover, huntEye, huntFrame, type HuntGround, huntHidden, huntNearest, type HuntPoint, huntPoints, huntPolar, huntTogether, type HuntView, huntView} from "@/ark-scene/replay-order/hunt-camera";
 import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
 import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
@@ -56,6 +56,8 @@ const SCENE_WAIT_MS = 10_000;
 const HOST_WAIT_MS = 8_000;
 /** TOWN-FILM: how long a film waits at its first picture for its animal's model. */
 const MODEL_WAIT_MS = 12_000;
+/** A hunter's film: how long it looks round for where to stand before its first picture. */
+const SETTLE_MS = 1_200;
 /** Clips a live page shows from a remote's pose label (scene-watch's own list). */
 const ACT_CLIPS: ReadonlySet<string> = new Set(["strike", "plunge", "shake_off", "lie", "rest", "dig", "burrow", "emerge"]);
 
@@ -658,7 +660,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
-    const ui = buildPlayer(plan, words, labels, animals, () => story, (height) => townShot?.over(height) ?? Math.max(height, 0.2) * 0.6);
+    const ui = buildPlayer(plan, words, labels, animals, () => story, (height) => townShot?.over(height) ?? Math.max(height, Math.min(0.2, (hunt?.off() ?? 1) * 0.2)) * 0.6);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
     // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
@@ -737,6 +739,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         }
         if (reduced && !still) {
             const v = wide();
+            handle.setLens?.(null);
             handle.setView(v);
             cone(v.distance);
             return;
@@ -781,7 +784,18 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
     let shown = false;
     let endedTold = false;
-    void mounted.ready.then(() => {
+    // (A hunter's film: the best place to stand is looked for before its first picture is shown; what the camera saw until now was no world yet.)
+    const settle = async () => {
+        await mounted.ready;
+        if (!hunt || reduced) return;
+        hunt.again();
+        const asked = performance.now();
+        while (!hunt.settled() && performance.now() - asked < SETTLE_MS) {
+            hunt.follow(now(), 1, true);
+            await new Promise((next) => setTimeout(next, 16));
+        }
+    };
+    void settle().then(() => {
         if (shown) return;
         shown = true;
         // (TOWN-FILM: its size as it is drawn is known now.)
@@ -971,48 +985,92 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
 }
 
+/** How far ahead a film with a hunter looks for its camera's next place (ms). */
+const AHEAD_MS = 600;
+
 /**
  * The camera of a film with a hunter in it (`hunt-camera.ts`), eased from frame to frame and turned to where neither a rock nor a hill hides
  * the two (`sightOf`, the animal before its hunter): `follow` puts the view there. (Where the file has the two: one out of the picture is not drawn, and asked where it is it answers with its home.)
  */
-function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkReplayKit, ground: (x: number, z: number) => number) {
+function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkReplayKit, heightAt: (x: number, z: number) => number) {
     const hunter = plan.hunter!;
     const prey = kit.abilitiesOf(plan.subject.slug), other = kit.abilitiesOf(hunter.slug);
-    const away = huntDistance(prey.D, other.D);
     // (Up at a hawk too.)
-    handle.setNearCut?.(null, away * 0.4, 1.9);
+    handle.setNearCut?.(null, Math.min(huntNearest(prey.D) * 0.4, 0.2), 1.9);
     const at = (d: ReplayDrawn, tall: number, play: number): HuntPoint | null => {
         const p = drawnPoseAt(plan, d, Math.min(Math.max(play, 0), plan.duration));
         return p && {x: p.x, y: p.y + tall * 0.5, z: p.z};
     };
-    const angles = huntAngles(plan.subject.poses.some((p) => p.mode === "swim") && prey.gills);
+    const aspect = () => {
+        const el = $("ark");
+        return el && el.clientHeight > 0 ? Math.min(Math.max(el.clientWidth / el.clientHeight, 0.4), 2.4) : 0.8;
+    };
+    const swims = prey.gills ? plan.subject.poses.find((p) => p.mode === "swim") : undefined;
+    // (The sea's floor, for a camera under it.)
+    const bed = (x: number, z: number): number => handle.viewFloor?.(x, z, true) ?? NaN;
+    // (Asked again at every cut: before the scene is up it knows no floor.)
+    const places = () => huntAngles(swims ? (swims.y < -0.05 && !(bed(swims.x, swims.z) >= -0.8) ? "sea" : "fresh") : null);
+    let angles = places();
+    const dives = () => Boolean(angles[0].dive);
     let p: HuntPoint | null = null, h: HuntPoint | null = null;
     let held: HuntAngle = angles[0];
-    let az = 0, polar = held.polar, off = away;
+    let az = 0, polar = held.polar, off = 1, lens = HUNT_LENS, shape = 0.8;
     let last = performance.now(), lastPlay = 0, looked = 0;
     let fresh = true;
+    // (Before the scene is up it knows no ground: the animal's own, and nothing eased is ever left without a number.)
+    const known = (y: number | undefined): number => (y !== undefined && Number.isFinite(y) ? y : (p?.y ?? 0) - prey.height * 0.5);
+    const ground: HuntGround = {
+        floor: (x, z) => known(dives() ? bed(x, z) : (handle.viewFloor?.(x, z) ?? heightAt(x, z))),
+        soil: (x, z) => known(bed(x, z))
+    };
+    /** What it never looks at a point under, or the scene lifts it: the ground the animal is on, or a little over the sea's floor. */
+    const floor = (q: HuntPoint): number => (dives() ? Math.min(ground.floor(q.x, q.z) + 0.3, q.y) : q.y - prey.height * 0.5);
     /** The angles still to be looked at (one a frame), and the best of those that were. */
     let scan: {left: HuntAngle[]; best: HuntAngle; cost: number; held: number} | null = null;
-    const farOff = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint) => huntBack(away, np, nh, huntPolar(angle, np, nh, away), huntAzimuth(angle, np, nh, away), ground, angle.aside);
-    const cost = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint): number => {
-        const d = farOff(angle, np, nh);
-        const azimuth = huntAzimuth(angle, np, nh, d);
+    /** The same at a cut: as many a frame as there is time for, for as long as the cut lasts. */
+    let round: {at: number; left: HuntAngle[]; least: number} | null = null;
+    /**
+     * How often in a row the animal was all hidden from where the camera stands a little later (`AHEAD_MS`): `scan` knows where it is going, not what is
+     * on the way (a rock it backs away behind). Then it is a cut to the best place, as a film has them, before that: not a ride through the rock.
+     */
+    let watched = 0, blind = 0, cutAt = 0;
+    let way: {left: HuntAngle[]; best: HuntAngle; cost: number} | null = null;
+    const away = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint) => huntAway(angle, np, nh, prey, other, ground, shape);
+    const cost = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint, moves = true): number => {
+        const {distance: d, seen, over} = away(angle, np, nh);
+        const azimuth = huntAzimuth(angle, np, nh, d, prey, other);
+        const together = huntTogether(np, nh);
         let hidden = 0;
         if (handle.sightOf) {
-            const eye = huntEye(np, d, huntPolar(angle, np, nh, d), azimuth, ground);
-            const v = huntView(np, nh, eye, np.y - prey.height * 0.5, angle.aside);
+            const eye = huntEye(np, d, huntPolar(angle, np, nh, d), azimuth, ground, angle.dive);
+            const v = huntView(np, eye, floor(np), huntFrame(eye, np, nh, prey, other, together, shape));
             const own = huntPoints(np, prey), its = huntPoints(nh, other);
             const far = Math.hypot(eye.x - nh.x, eye.y - nh.y, eye.z - nh.z);
             const a = handle.sightOf(v.target, v, own, fresh);
-            // (Its hunter by the leaves too: those are only dissolved in front of the animal.)
-            const b = a > own.length ? 0 : !huntInside(v, eye, nh) ? its.length : handle.sightOf(nh, {distance: far, polar: Math.acos(Math.min(Math.max((eye.y - nh.y) / Math.max(far, 1e-3), -1), 1)), azimuth: Math.atan2(eye.x - nh.x, eye.z - nh.z)}, its, fresh, 0, true);
+            // (A bush it stands behind is not dissolved whole.)
+            const bush = a ? 0 : handle.sightOf(v.target, v, own, fresh, 0, true) || 0;
+            // (Its hunter by the leaves too: those are only dissolved round the animal, `huntCover`. The eye's place itself was asked about with the animal.)
+            const past = {placed: true, distance: far, polar: Math.acos(Math.min(Math.max((eye.y - nh.y) / Math.max(far, 1e-3), -1), 1)), azimuth: Math.atan2(eye.x - nh.x, eye.z - nh.z)};
+            const b = a > own.length || !together ? 0 : Math.max(handle.sightOf(nh, past, its) || 0, handle.sightOf(nh, past, its, false, d + huntCover(np, nh), true) || 0);
             fresh = false;
-            hidden = huntHidden(a || 0, own.length, b || 0, its.length);
+            hidden = huntHidden(a || 0, own.length, b || 0, its.length, together * over) + (1.2 * Math.min(bush, own.length)) / own.length;
         }
-        return hidden + angle.dear + 0.4 * Math.abs(turn(az, azimuth));
+        return hidden + angle.dear + (moves ? 0.4 * Math.abs(turn(az, azimuth)) : 0) + together * 2 * Math.max(0, 1 - Math.sqrt(seen / 0.13));
     };
     const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    /** The view that many seconds on, at the pace it goes there (`follow`), with the two where they are then. */
+    const later = (sp: HuntPoint, sh: HuntPoint, s: number): HuntView => {
+        const d = off * Math.exp(Math.log(Math.max(away(held, sp, sh).distance, 0.05) / off) * (1 - Math.exp(-s * 2)));
+        const k = 1 - Math.exp(-s * 2.4);
+        const eye = huntEye(sp, d, polar + (huntPolar(held, sp, sh, d) - polar) * k, az + turn(az, huntAzimuth(held, sp, sh, d, prey, other)) * k, ground, held.dive);
+        return huntView(sp, eye, floor(sp), huntFrame(eye, sp, sh, prey, other, huntTogether(sp, sh), shape));
+    };
     return {
+        /** At a cut: it has looked from everywhere. `again`: from the start (what it saw was not the world yet). */
+        settled: () => round !== null && !round.left.length,
+        again: () => void (round = null),
+        /** How far off the animal it stands (m): a name a hand over a fly filmed from a hand off is out of the picture. */
+        off: () => off,
         follow: (play: number, zoom: number, cut: boolean): void => {
             const t = performance.now();
             const dt = Math.min(0.1, (t - last) / 1000);
@@ -1021,7 +1079,10 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
             lastPlay = play;
             // (A jump on the timeline, or the film's picture: both are where the file has them at once. Off on a run of 50 m, the scene would
             // bring them there over seconds, metres under the ground or over it.)
-            if (jumped) for (const d of plan.drawn) handle.cutTo?.(d.id);
+            if (jumped) {
+                for (const d of plan.drawn) handle.cutTo?.(d.id);
+                shape = aspect();
+            }
             const np = at(plan.subject, prey.height, play), nh = at(hunter, other.height, play);
             if (!np || !nh) return;
             const ease = (from: HuntPoint | null, to: HuntPoint, rate: number): HuntPoint => {
@@ -1029,23 +1090,56 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
                 return from ? {x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k} : to;
             };
             // (The animal as the file has it: eased, one at a run is always a step out of the picture.)
-            p = {x: np.x, y: ease(p, np, 25).y, z: np.z};
-            h = ease(h, nh, 8);
-            const sp = at(plan.subject, prey.height, play + 600) ?? np, sh = at(hunter, other.height, play + 600) ?? nh;
+            p = {x: np.x, y: ease(p, np, 50).y, z: np.z};
+            h = ease(h, nh, 12);
+            const sp = at(plan.subject, prey.height, play + AHEAD_MS) ?? np, sh = at(hunter, other.height, play + AHEAD_MS) ?? nh;
             // MARK: from where: looked for at once at a cut, else only when what comes next is hidden from here, one angle a frame.
+            let snap = false;
             if (jumped) {
-                scan = null;
-                let least = Infinity;
+                scan = way = null;
+                blind = 0;
+                cutAt = t;
+                if (!round || Math.abs(play - round.at) > 500) {
+                    fresh = true;
+                    angles = places();
+                    round = {at: play, left: [...angles], least: Infinity};
+                    held = angles[0];
+                    az = huntAzimuth(held, p, h, away(held, p, h).distance, prey, other);
+                }
                 const began = performance.now();
-                az = huntAzimuth(held, p, h, away);
-                for (const angle of angles) {
-                    const c = cost(angle, p, h);
-                    if (c < least) [least, held] = [c, angle];
-                    if (least < 0.5 || performance.now() - began > 80) break;
+                while (round.left.length && performance.now() - began < 60) {
+                    const angle = round.left.shift()!;
+                    const c = cost(angle, p, h, false);
+                    if (c < round.least) [round.least, held] = [c, angle];
+                    if (c < 0.35) round.left = [];
                 }
                 looked = t;
             } else {
-                if (scan) {
+                // (A cut too short for all of them: the rest as it plays.)
+                if (round?.left.length) scan = {left: round.left, best: held, cost: round.least, held: round.least};
+                round = null;
+                if (!way && handle.sightOf && t - watched > 120) {
+                    watched = t;
+                    const own = huntPoints(sp, prey), next = later(sp, sh, AHEAD_MS / 1000);
+                    blind = (handle.sightOf(next.target, next, own) || 0) >= own.length ? blind + 1 : 0;
+                    if (blind > 1 && t - cutAt > 1_200) {
+                        [scan, fresh] = [null, true];
+                        way = {left: angles.filter((x) => x !== held), best: held, cost: cost(held, sp, sh, false)};
+                    }
+                }
+                if (way) {
+                    const began = performance.now();
+                    while (way.left.length && way.cost > 1 && performance.now() - began < 12) {
+                        const angle = way.left.shift()!;
+                        const c = cost(angle, sp, sh, false);
+                        if (c < way.cost) [way.cost, way.best] = [c, angle];
+                    }
+                    if (!way.left.length || way.cost <= 1) {
+                        // (Hidden from everywhere: it stays where it is.)
+                        if (way.cost < 5) [held, snap] = [way.best, true];
+                        [way, blind, cutAt, looked] = [null, 0, t, t];
+                    }
+                } else if (scan) {
                     const angle = scan.left.shift();
                     if (angle) {
                         const c = cost(angle, sp, sh);
@@ -1058,22 +1152,33 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
                     }
                 } else if (t - looked > 300) {
                     looked = t;
+                    shape = aspect();
                     const c = cost(held, sp, sh);
-                    if (c - held.dear > 1.4) scan = {left: angles.filter((x) => x !== held), best: held, cost: c, held: c};
+                    if (c - held.dear > 1.4) [scan, fresh] = [{left: angles.filter((x) => x !== held), best: held, cost: c, held: c}, true];
                 }
             }
-            off += (Math.max(farOff(held, p, h), farOff(held, sp, sh)) - off) * (jumped ? 1 : 1 - Math.exp(-dt * 3.5));
+            const hard = jumped || snap;
+            // (As far as an eye judges it, by shares: from 10 m to 2 m as quick as from 1 m to 20 cm.)
+            off *= Math.exp(Math.log(Math.max(away(held, sp, sh).distance, 0.05) / off) * (hard ? 1 : 1 - Math.exp(-dt * 2)));
             const d = off * zoom;
-            const k = jumped ? 1 : 1 - Math.exp(-dt * 2.4);
+            const k = hard ? 1 : 1 - Math.exp(-dt * 2.4);
             // (Toward where the two will be: one that turns off is not out of the picture first.)
-            az += turn(az, jumped ? huntAzimuth(held, p, h, d) : huntAzimuth(held, sp, sh, d)) * k;
+            az += turn(az, hard ? huntAzimuth(held, p, h, d, prey, other) : huntAzimuth(held, sp, sh, d, prey, other)) * k;
             polar += (huntPolar(held, p, h, d) - polar) * k;
-            const eye = huntEye(p, d, polar, az, ground);
-            const v = huntView(p, h, eye, p.y - prey.height * 0.5, held.aside);
+            const eye = huntEye(p, d, polar, az, ground, held.dive);
+            const together = huntTogether(p, h);
+            const f = huntFrame(eye, p, h, prey, other, together, shape);
+            // (Wider at once, so nobody is out of it; closer in slowly.)
+            lens += (f.lens - lens) * (hard ? 1 : 1 - Math.exp(-dt * (f.lens > lens ? 9 : 2)));
+            // (Looked at through the lens it has now: on its way to a wider one, the animal is still in it.)
+            const v = huntView(p, eye, floor(p), huntFrame(eye, p, h, prey, other, together, shape, 1, lens));
             handle.setView(v);
-            // (What dissolves in front of the animal: round it, and it isn't in the picture's middle.)
-            const end = v.distance - prey.D * 0.5;
-            handle.setNearCone?.(end < 0.3 ? null : {tan: Math.min(Math.tan(huntAside(v, eye, p)) + (prey.D * 0.7 + 0.25) / d, 0.55), end});
+            handle.setLens?.(lens);
+            // (What dissolves in front of the animal: round it, and it isn't in the picture's middle. And the bush it hides in, toward its hunter.)
+            const end = Math.hypot(eye.x - p.x, eye.y - p.y, eye.z - p.z) - prey.D * 0.5 + huntCover(p, h) * together;
+            const near = Math.min(Math.tan(huntAside(v, eye, p)) + (prey.D * 0.7 + Math.min(0.25, d * 0.12)) / d, 0.55);
+            const over = together * Math.min((Math.tan(huntAside(v, eye, h)) + 0.08) / 0.7, 1.1);
+            handle.setNearCone?.(end < 0.3 ? null : {tan: Math.max(near, over), end});
         }
     };
 }
