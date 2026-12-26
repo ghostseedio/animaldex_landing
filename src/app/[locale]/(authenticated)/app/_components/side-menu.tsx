@@ -26,7 +26,7 @@ import {RecentChatRow} from "@/app/[locale]/(authenticated)/app/companions/recen
 import ShowMoreChats from "@/app/[locale]/(authenticated)/app/companions/show-more-chats";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster} from "@/components/companions/use-companion-roster";
-import {CHAT_LIST_LIMIT, chatListShown, splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatListShown, newestSaidFirst, splitChatList} from "@/lib/chat-list-order";
 import type {AppShellWords} from "@/lib/app-shell-words";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {rememberCompanion} from "@/lib/companions-opening";
@@ -59,7 +59,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
     // Their animals still here first, the ones that are gone after them under "Gone" (cards polish, 2026-12-18, as the chat's own side menu).
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map(({row}) => row.captureId), [entries]));
     const ordered = useMemo(() => {
-        const {alive, gone} = splitChatList(entries, ({row}) => lifeStatus(row.captureId));
+        const {alive, gone} = splitChatList(newestSaidFirst(entries), ({row}) => lifeStatus(row.captureId));
         return {all: [...alive, ...gone], firstGone: gone[0]?.row.speciesProfileId ?? null};
     }, [entries, lifeStatus]);
     const {rows: recents, more: hasMore} = chatListShown(ordered.all, taps);
