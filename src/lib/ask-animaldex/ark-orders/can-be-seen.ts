@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 3f8973d91). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/can-be-seen.ts (app commit 3c90606a6). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Which orders can really be SEEN in this animal, where it lives. The live room tries every order; what this file says yes to was shown in 99
 // of 100 tries, so what suggests orders offers only that (kept-offers.ts mayOffer). Only what is OFFERED: asked for anything else, the
@@ -14,11 +14,10 @@
 //
 // Pure: no Deno, no fetch. The web chat carries the same file.
 
-import bodies from "@/ark-control/order-body.json";
-import seen from "@/ark-control/order-seen.json";
+import { ORDER_BODY, ORDER_SEEN } from "@/lib/ask-animaldex/ark-orders/order-tables";
 
-const BODIES = (bodies as unknown as { species: Record<string, string> }).species;
-const MOVES = (seen as unknown as { species: Record<string, string> }).species;
+const BODIES = ORDER_BODY.species;
+const MOVES = ORDER_SEEN.species;
 
 /// Of the 120 seconds an order has, 95 are for the way, and a quarter of the way goes into turning and going round things.
 const ORDER_WALK_S = 95 / 1.25;

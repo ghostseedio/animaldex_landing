@@ -75,6 +75,7 @@ ALIASES = [
 
 
 # What the live room's own code says of every kind: this repo generates both (scripts/ark-order-{seen,body}.mts) and the app carries copies.
+# (The chat reads them through ark-orders/order-tables.ts, a file each repo has of its own: the app's is packed.)
 FROM_THE_ROOM = ("order-seen.json", "order-body.json")
 
 

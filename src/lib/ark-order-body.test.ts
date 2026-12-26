@@ -28,8 +28,9 @@ test("every row reads: a pace, then what it can; a walker walks, a swimmer swims
     assert.ok(Object.keys(species).length > 2700);
 });
 
-test("the server's file reads it by the same letters", () => {
-    const reader = readFileSync(new URL("./ask-animaldex/ark-orders/can-be-seen.ts", import.meta.url), "utf8");
-    assert.match(reader, /from "@\/ark-control\/order-body\.json"/);
-    assert.match(reader, /from "@\/ark-control\/order-seen\.json"/);
+test("the chat's rule reads these very lists", () => {
+    const text = (name: string) => readFileSync(new URL(`./ask-animaldex/ark-orders/${name}.ts`, import.meta.url), "utf8");
+    assert.match(text("can-be-seen"), /import \{ ORDER_BODY, ORDER_SEEN \} from "@\/lib\/ask-animaldex\/ark-orders\/order-tables"/);
+    assert.match(text("order-tables"), /from "@\/ark-control\/order-body\.json"/);
+    assert.match(text("order-tables"), /from "@\/ark-control\/order-seen\.json"/);
 });
