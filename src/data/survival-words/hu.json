@@ -11,6 +11,7 @@
     "asleep": "Alszik",
     "asleepUntil": "Alszik eddig: {time}",
     "hearts": "Szívek",
+    "wound": "Egy súlyos seb fél szívbe kerül.",
     "credits": "Kreditek",
     "today": "Ma",
     "total": "Összesen",
@@ -49,7 +50,6 @@
     },
     "free": "Ingyenes",
     "talk": "Beszélgetés",
-    "releaseNow": "Elengedés most",
     "releaseIn": "{n} nap múlva szabad lesz",
     "blocked": {
       "soon": "Most nem mehet a vadonba",
@@ -131,6 +131,7 @@
     "farmPlace": "Farm: biztonságban. Azokon a napokon keres, amikor próbát csinálsz.",
     "cantMove": "Most nem tud átköltözni",
     "causeUnknown": "Az ok nem ismert.",
+    "causeWounds": "Belehalt a sebeibe",
     "goneUnknown": "Már nincs · ok ismeretlen",
     "letGoTitle": "Szabadon engeded: {name}?",
     "letGoBody": "{name} ott meghalhat.",

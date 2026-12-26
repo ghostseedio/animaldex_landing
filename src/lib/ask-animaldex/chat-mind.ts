@@ -230,13 +230,18 @@ export function arkLifeWords(facts: ArkSelfFacts | null): string[] {
 /// This animal's own voice for the user turn: its card's signature and kind of question for every reply (small talk too),
 /// two lines that stop every animal opening alike, and, for an Ark individual, who THIS one is. The species card is
 /// already in the cached system block; these few lines keep it alive in a light turn on the small model.
-export function individualVoiceLines(params: { voice: CompanionVoice | null; arkSelf?: ArkSelfFacts | null }): string[] {
+export function individualVoiceLines(params: {
+  voice: CompanionVoice | null;
+  arkSelf?: ArkSelfFacts | null;
+  /// Asked about itself on the Ark, it asks them nothing (ark-chat-self.ts arkOnlyTurn): its kind of question is left out.
+  noQuestion?: boolean;
+}): string[] {
   const lines = ["you_this_one — what makes you sound like you in EVERY reply, a hello or small talk too:"];
   // The first habit is often a rhythm ("plain, grounded sentences"); the second is usually the one only it has.
   const habits = (params.voice?.speech_habits ?? []).slice(0, 2);
   if (habits.length > 0) lines.push(`- Your signature: ${habits.join("; ")}.`);
   const question = clean(params.voice?.first_question, 200);
-  if (question) lines.push(`- Your kind of question: "${question}" In small talk, ask a small everyday version of it, never the big one.`);
+  if (question && !params.noQuestion) lines.push(`- Your kind of question: "${question}" In small talk, ask a small everyday version of it, never the big one.`);
   lines.push(
     "- Never open two replies the same way, and never with how awake, sleepy or slow you are: right_now may show at most",
     "  once in a conversation, and only if they ask or it really matters.",

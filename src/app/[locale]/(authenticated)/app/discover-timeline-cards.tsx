@@ -35,7 +35,8 @@ import { formatAppShortDate } from "@/lib/app-dates";
 import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
 import {ArkAboardGlyph, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
-import {useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {BattleIcon, useMentionFlow, type MentionSubject} from "@/components/ask-animaldex/mention-flow";
+import {useBattleOn} from "@/components/ark/use-battle-on";
 import {mentionToken} from "@/lib/ark-mention";
 import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import LevelChip from "@/components/card-level/level-chip";
@@ -1251,7 +1252,9 @@ function CaptureCard({
   const match = useMatchWords();
   const mentionFlow = useMentionFlow();
   const aboardAnimalId = useArkAboardAnimal(activeItem.captureId);
-  const beginMention = () => mentionFlow.begin({
+  // "Battle": on somebody else's animal, while it is on for this reader.
+  const battleOn = useBattleOn(viewerUserId && !isOwnPost && activeItem.speciesProfileId ? viewerUserId : null);
+  const mentionSubject = (): MentionSubject => ({
     displayName: activeItem.animalName,
     mention: {
       token: mentionToken(null, activeItem.animalName),
@@ -1341,9 +1344,14 @@ function CaptureCard({
           <FeedBottomOverlay item={activeItem} isOwn={isOwnPost} titleHref={discoverCaptureTitleHref(activeItem, viewerUserId)} />
           {/* iOS `actionRail` order: Talk, Gift, Offer, Share, Info (3.2: no battle Compare). */}
           <div className="flex w-[46px] shrink-0 flex-col items-center gap-1 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:gap-0.5">
+            {battleOn ? (
+              <FeedRailButton label={match.battle} onClick={() => mentionFlow.begin(mentionSubject(), "battle")}>
+                <BattleIcon />
+              </FeedRailButton>
+            ) : null}
             {viewerUserId && activeItem.speciesProfileId ? (
               // "@ Mention" (the owner, 2026-12-18, as iOS): an @ icon above Talk; a tap asks which of their animals should mention this one.
-              <FeedRailButton label={match.mention} onClick={beginMention}>
+              <FeedRailButton label={match.mention} onClick={() => mentionFlow.begin(mentionSubject())}>
                 <AtIcon />
               </FeedRailButton>
             ) : null}

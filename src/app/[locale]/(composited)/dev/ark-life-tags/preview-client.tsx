@@ -3,6 +3,7 @@
 import {ProfileGridCell} from "@/app/[locale]/(composited)/u/[handle]/profile-content";
 import type {PublicProfileCapture} from "@/data/public-profiles";
 import {PAGE_PROFILE_WORDS_EN} from "@/lib/page-profile-words";
+import {PROFILE_STATS_INFO_EN} from "@/lib/profile-stats-info";
 import type {ProfileGridItem} from "@/lib/profile-capture-grid";
 import CollectionMyAnimals from "@/app/[locale]/(authenticated)/app/collection/collection-my-animals";
 
@@ -22,7 +23,7 @@ function item(index: number): ProfileGridItem<PublicProfileCapture> {
     const representative = {
         id, animalName, speciesSlug: null, score: 0, capturedAt: "2026-11-20T09:00:00Z", contextLabel: null, href: "#",
         imageSrc, dominance: 0, speed: 0, size: 0, intelligence: 0, rarity: 0, isIndexed: false, identityKind: null,
-        animalDexNumber: null, isMovingMedia: false
+        animalDexNumber: null, isMovingMedia: false, xp: [31, 0, 2450][index % 3]
     } as unknown as PublicProfileCapture;
     return {id, representative, animalDexNumber: null, captureCount: index === 0 ? 2 : 1, level: 1, isMovingMedia: false};
 }
@@ -37,7 +38,7 @@ export default function ArkLifeTagsPreview() {
             </div>
             <h1 className="px-4 pb-3 font-display text-xl font-bold text-white">History (dev preview: the Ark tag)</h1>
             <div className="grid grid-cols-3 gap-[2px]">
-                {IMAGES.map((_, index) => <ProfileGridCell key={index} item={item(index)} isOwn arkLife words={PAGE_PROFILE_WORDS_EN} />)}
+                {IMAGES.map((_, index) => <ProfileGridCell key={index} item={item(index)} isOwn arkLife words={PAGE_PROFILE_WORDS_EN} tileWords={PROFILE_STATS_INFO_EN} />)}
             </div>
         </main>
     );

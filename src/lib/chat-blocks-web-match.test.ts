@@ -155,7 +155,9 @@ test("the around fence names the picture: the day, or (anything else) who is aro
     const conversation = read("src/components/ask-animaldex/ask-conversation.tsx");
     assert.match(conversation, /attachMention: ownerChat \? attachAroundMention : null/);
     assert.match(conversation, /if \(!ownerChat \|\| composer\.trim\(\) !== ""\) return;/);
-    assert.match(conversation, /fillWords\(request\.action === "flee" \? words\.ark\.match\.mentionFlee : words\.ark\.match\.mentionFriends, \{token\}\)/);
+    assert.match(conversation, /aroundAskWords\(request\.action, token, request\.kindName, words\.ark\.match\)/);
+    // The order the words are goes with them only while they stand as the button put them.
+    assert.match(conversation, /if \(source === "form" && mapOrder && question\.trim\(\) === mapOrder\.words\) noteAwareOrder\(mapOrder\.act\);/);
 });
 
 test("the choices under a bare @mention: drawn under the newest finished reply, a tap sends the words WITH the mention and the row goes", () => {

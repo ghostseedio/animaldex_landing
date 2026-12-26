@@ -66,7 +66,7 @@ test("the route and the Ark chat lines use the read on a call only", () => {
     assert.equal(route.includes("readCallOrder({"), true);
     assert.equal(route.includes("askFastJSON({prompt, feature: CALL_ORDER_READ_FEATURE, timeoutMs: CALL_ORDER_READ_MS, maxTokens: 160})"), true);
     assert.equal(chat.includes("const onCall = turn.orders.callRead !== undefined;"), true);
-    assert.equal(chat.includes("let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : fromWords?.order) ?? null;"), true);
+    assert.equal(chat.includes("let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : typedAlone?.order ?? fromWords?.order) ?? null;"), true);
     // The finished reply's hidden lines are looked for after the marker is made exact.
     assert.equal(route.includes("extractAskOwnStory(normalizeFollowUpSentinel(raw))"), true);
 });

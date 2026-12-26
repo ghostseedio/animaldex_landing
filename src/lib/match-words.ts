@@ -27,6 +27,8 @@ export const MATCH_WORDS_EN = {
     mention: "Mention",
     mentionWhich: "Which of your animals should mention {name}?",
     mentionNone: "Capture an animal of your own first, then it can mention this one.",
+    battle: "Battle",
+    mentionAttackWhich: "Which of your animals should attack {name}?",
     mentionFriends: "make friends with {token}",
     mentionFollow: "follow {token}",
     mentionFlee: "run away from {token}",
@@ -116,6 +118,13 @@ export const MATCH_WORDS_EN = {
     aroundAnimal: "An animal",
     aroundMakeFriends: "Make friends",
     aroundRunAway: "Run away",
+    /** The map card (owner, 2026-12-26): what the person may ask of their animal about a tapped one, and what a friendship does. */
+    aroundMate: "Mate",
+    aroundAttack: "Attack",
+    aroundMateWith: "mate with {token}",
+    aroundHunt: "hunt {token}",
+    aroundFindMate: "Find a mate",
+    aroundFriendsHelp: "Friends warn each other of hunters, so both are harder to catch.",
     aroundClose: "Close",
     aroundLoading: "Checking…",
     dayTitle: "Its day",
@@ -229,6 +238,10 @@ export const MATCH_WORDS_EN = {
     focusFamilyTitle: "Its family",
     // [area: card]
     levelGives: "What each level gives",
+    perkAloneTitle: "Looks after itself",
+    perkAloneDetail: "The higher its level, the less help it needs with danger. From level {level} it tells you about danger only when you ask.",
+    /** The chat's status, line three: "Earned  3.4 Credits". */
+    statusEarned: "Earned",
     perkArkTitle: "Better in the Ark",
     perkArkDetail: "Every level adds practice, one Trial's worth per 10 levels: it hunts, escapes and finds food a little better.",
     perkReachTitle: "Longer order range",

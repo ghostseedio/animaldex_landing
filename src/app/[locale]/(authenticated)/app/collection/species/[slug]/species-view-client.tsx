@@ -8,6 +8,7 @@ import AnimalDetailTabBar, {type AnimalDetailTab} from "@/components/animal-deta
 import AnimalStoryCard from "@/components/animal-detail/animal-story-card";
 import AnimalStatsPanel from "@/components/animal-detail/animal-stats-panel";
 import AnimalPowerBand from "@/components/animal-detail/animal-powers/animal-power-band";
+import type {LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {useAnimalPower} from "@/components/animal-detail/animal-powers/use-animal-power";
 import {AppearsInBinders} from "@/components/animal-detail/capture-card-bands";
 import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/system-dynamics-section";
@@ -79,6 +80,7 @@ export default function SpeciesViewClient({
     binders,
     latest,
     captureWords,
+    qualityWords,
     words
 }: {
     slug: string;
@@ -94,6 +96,8 @@ export default function SpeciesViewClient({
     /** The account's newest capture of this species; null when not caught yet. */
     latest: {captureId: string; animalName: string; capturedAt: string | null} | null;
     captureWords: CaptureWords;
+    /** The line over the lesson's three qualities; null for a person. */
+    qualityWords: LessonQualityWords | null;
     words: SpeciesViewWords;
 }) {
     const [tab, setTab] = useState<AnimalDetailTab>("about");
@@ -174,7 +178,7 @@ export default function SpeciesViewClient({
                 <div role="tabpanel" aria-label={words.about} hidden={tab !== "about"} className={tab === "about" ? "mt-5 px-5 pb-5" : "hidden"}>
                     {powerProfile ? (
                         <div className="-mx-5">
-                            <AnimalPowerBand profile={powerProfile} power={animalPower.power} speciesProfileId={speciesProfileId} words={captureWords.card} />
+                            <AnimalPowerBand profile={powerProfile} power={animalPower.power} speciesProfileId={speciesProfileId} words={captureWords.card} qualityWords={qualityWords} />
                         </div>
                     ) : null}
                     <div className="-mx-5">

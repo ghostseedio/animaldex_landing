@@ -11,6 +11,7 @@
     "asleep": "睡着",
     "asleepUntil": "睡到 {time}",
     "hearts": "爱心",
+    "wound": "受重伤会失去半颗爱心。",
     "credits": "积分",
     "today": "今天",
     "total": "总计",
@@ -49,7 +50,6 @@
     },
     "free": "免费",
     "talk": "聊天",
-    "releaseNow": "现在放归",
     "releaseIn": "{n} 天后回到野外",
     "blocked": {
       "soon": "现在还不能去野外",
@@ -131,6 +131,7 @@
     "farmPlace": "农场：安全。你做试炼的日子它能赚积分。",
     "cantMove": "它现在不能搬走",
     "causeUnknown": "原因不明。",
+    "causeWounds": "因伤死去",
     "goneUnknown": "已离开 · 原因不明",
     "letGoTitle": "让 {name} 去野外吗？",
     "letGoBody": "{name} 在那里可能会死。",

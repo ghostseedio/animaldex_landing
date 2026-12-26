@@ -17,9 +17,12 @@ import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import {useZooPlace} from "@/components/ark/ark-places";
 import {useHeartNumbers, useSurvivalOn} from "@/components/survival/survival-config";
+import {ArkHeartGlyphs} from "@/components/ark/ark-heart-glyphs";
 import {heartsAria} from "@/lib/heart-numbers";
 import {survival36Words} from "@/lib/survival-36-words";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
+import {useZooWait} from "@/components/ark/use-zoo-wait";
+import ZooWaitBar from "@/components/ark/zoo-wait-bar";
 import {useAppShellChrome, useArkPhase2Words, useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkReleaseRefusalLine} from "@/lib/ark-release-refusal";
 import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkPlaceLine, arkPlaceWord, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
@@ -242,6 +245,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         return () => document.removeEventListener("keydown", escape);
     }, [busy, onClose]);
 
+    // It waits in the zoo until its release: the bar says when, and the only way to release it now is the bar's own.
+    const zooWait = useZooWait(place?.place === "zoo" && place.area === "zoo" ? life.captureId : null);
+
     const released = arkIsReleased(place);
     const tag = arkLifeTag(life, words, locale, undefined, released);
     const living = life.status === "alive" || life.status === "recovering";
@@ -362,7 +368,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         }
     };
 
-    const hearts = tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
+    const hearts = tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, tag.hearts) : null;
     return (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 sm:items-center" onClick={() => !busy && onClose()} role="presentation">
             <div
@@ -374,7 +380,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                 data-testid="ark-life-sheet"
                 data-status={life.status}
             >
-                {confirm === "release" && releaseCredits !== null ? (
+                {confirm === "release" && releaseCredits !== null && !zooWait ? (
                     <SpendConfirm
                         title={fillPluralWords(words.releaseTitle, {name: who})}
                         body={words.releaseBody}
@@ -425,9 +431,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
-                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={heartsAria(words.heartsLabel, hearts, numbers.max)}>
-                                    {Array.from({length: Math.max(numbers.max ?? 3, hearts)}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
-                                </span>
+                                <ArkHeartGlyphs held={hearts} max={numbers.max ?? 3} label={heartsAria(words.heartsLabel, hearts, numbers.max)} />
                             ) : null}
                         </p>
                         {revived ? <p className="mt-0.5 text-[13px] leading-5 text-white/55">{revived}</p> : null}
@@ -441,6 +445,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                 words={rightNow.words}
                                 locale={locale}
                                 captureId={life.captureId}
+                                chance={place?.place === "wild"}
                                 centreName={who}
                                 centreArt={kind || who ? arkNamedIconUrl(arkAroundArtSlug(kind || who)) : null}
                                 onAroundMention={chatRows?.aroundMention}
@@ -469,6 +474,20 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                 {chatLine ? <p className="mb-1.5 text-[13px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-place-line">{chatLine}</p> : null}
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{trueLine ?? lines.place.body}</p>
+                                {zooWait ? (
+                                    <ZooWaitBar
+                                        wait={zooWait}
+                                        captureId={life.captureId}
+                                        name={who}
+                                        locale={locale}
+                                        className="mt-3"
+                                        onReleased={() => {
+                                            setDone(fillPluralWords(words.releaseDone, {name: who}));
+                                            void readPlace(life.captureId).then((value) => value && setPlace(value));
+                                            onChanged();
+                                        }}
+                                    />
+                                ) : null}
                                 {lines.releasedOn ? <p className="text-[13px] leading-5 text-white/55" data-testid="ark-life-sheet-released">{lines.releasedOn}</p> : null}
                                 {zooChoices ? null : lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
                                 {place && zooChoices && !done ? (
@@ -477,7 +496,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         words={words}
                                         locale={locale}
                                         onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }}
-                                        onRelease={() => { setProblem(null); setConfirm("release"); }}
+                                        onRelease={zooWait ? null : () => { setProblem(null); setConfirm("release"); }}
                                         releaseRefusal={refusalLine}
                                         onLeave={(date) => {
                                             showAppToast({text: fillPluralWords(words.leavesOnToast, {date}, locale)});
@@ -504,7 +523,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         {zooReturnCredits === 0 ? words.zooReturnTitle : fillPluralWords(words.zooReturnButton, {credits: zooReturnCredits}, locale)}
                                     </button>
                                 ) : null}
-                                {place?.area === "zoo" && (releaseCredits !== null || refusalLine) && !done && !zooChoices ? (
+                                {place?.area === "zoo" && !zooWait && (releaseCredits !== null || refusalLine) && !done && !zooChoices ? (
                                     place.releaseAvailable && releaseCredits !== null ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
                                             {releaseCredits === 0 ? words.releaseWild : fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}

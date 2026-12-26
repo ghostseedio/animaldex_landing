@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    arkAroundAllFar, arkAroundArtSlug, arkAroundDangerRows, arkSurvivalTone, decodeArkDangers, decodeArkSurvival, arkAroundBroodAsBrood, arkAroundSubjectKey, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
+    aroundAskWords, arkAroundAllFar, arkAroundArtSlug, arkAroundAsks, arkAroundDangerRows, arkSurvivalTone, decodeArkDangers, decodeArkSurvival, arkAroundBroodAsBrood, arkAroundSubjectKey, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
     arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, arkDayBands, arkDayHuntMark, arkDayMarkPercent, arkDayPercent, arkDayRows, arkLifeIsOld, arkLifeLeft,
     decodeArkAroundMe, type ArkAroundDot, type ArkDayPlan
 } from "@/lib/ark-around-me";
+import {MATCH_WORDS_EN} from "@/lib/match-words";
 
 // AROUND-ME on the web (2026-12-19): the decoder of `ark-around-me`'s answer and the radar's, the day track's and the life bar's rules.
 
@@ -480,4 +481,48 @@ test("SURVIVAL-ODDS: each listed hunter is drawn with its radar dot (found by ke
     assert.deepEqual(rows.map((row) => row.dot.id), ["a7", "a2", "a3", "a4"]);
     assert.deepEqual(rows.map((row) => row.hunter.canReach), [false, true, false, false]);
     assert.deepEqual(arkAroundDangerRows([], read!.around!.dots), []);
+});
+
+// The map card's buttons (owner, 26 December 2026): "here it should show a 'mate' button shouldn't it?", "why is there no 'attack' button when clicking on prey".
+test("a tapped dot's buttons are the server's, two at most, and an unknown one is left out", () => {
+    const read = decodeArkAroundMe({
+        ok: true, as_of: "2026-12-26T10:00:00Z", locale: "en", mentions: true,
+        around: {view_m: 400, reach_m: 200, disc_m: 5, animals: [
+            {key: "a1", kind_name: "Great Egret", relation: "mate", distance_m: 25, bearing_deg: 10, within_reach: true, count: 1,
+             acts: [{id: "mate", order_act: "mate", mention: true, note: "If it works, both get a free heart."}, {id: "befriend", order_act: "act.befriend", mention: true}, {id: "flee", order_act: "act.flee", mention: true}]},
+            {key: "a2", kind_name: "Bank Vole", relation: "prey", distance_m: 90, bearing_deg: 180, within_reach: true, count: 6, acts: [{id: "dance", order_act: "dance", mention: false}, {id: "attack", order_act: "hunt:bank_vole", mention: false}]}
+        ]}
+    });
+    const [egret, vole] = read!.around!.dots;
+    assert.deepEqual(arkAroundAsks(egret), [
+        {action: "mate", orderAct: "mate", mentions: true, note: "If it works, both get a free heart."},
+        {action: "befriend", orderAct: "act.befriend", mentions: true}
+    ]);
+    assert.deepEqual(arkAroundAsks(vole), [{action: "attack", orderAct: "hunt:bank_vole", mentions: false}]);
+});
+
+test("without the server's word the same rule holds for an animal whose card can be named", () => {
+    const base: ArkAroundDot = {
+        id: "a1", speciesProfileId: null, kindName: "Great Egret", name: null, captureId: "0b1c2d3e-0000-4000-8000-000000000002", isOwn: false, relation: "mate", tie: null,
+        distanceM: 25, bearingDeg: 10, withinReach: true, isFar: false, count: 1
+    };
+    const ids = (over: Partial<ArkAroundDot>) => arkAroundAsks({...base, ...over}).map((ask) => ask.action);
+    assert.deepEqual(ids({}), ["mate", "befriend"]);
+    assert.deepEqual(ids({tie: "friend"}), ["mate"]);
+    assert.deepEqual(ids({relation: "prey"}), ["attack", "befriend"]);
+    assert.deepEqual(ids({relation: "prey", isOwn: true}), ["befriend"], "a person's own animal is never offered as food");
+    assert.deepEqual(ids({relation: "predator"}), ["flee", "befriend"]);
+    assert.deepEqual(ids({relation: "prey", captureId: null}), []);
+    assert.deepEqual(ids({relation: "prey", count: 6}), []);
+});
+
+test("what a button puts in the message bar names the animal by its card, else its kind", () => {
+    const words = MATCH_WORDS_EN;
+    assert.equal(aroundAskWords("mate", "@GreatEgret", "Great Egret", words), "mate with @GreatEgret");
+    assert.equal(aroundAskWords("mate", null, "Great Egret", words), "Find a mate");
+    assert.equal(aroundAskWords("attack", "@BankVole", "Bank Vole", words), "hunt @BankVole");
+    assert.equal(aroundAskWords("attack", null, "Bank Vole", words), "hunt Bank Vole");
+    assert.equal(aroundAskWords("flee", null, "Lion", words), "run away from Lion");
+    assert.equal(aroundAskWords("befriend", null, "Lion", words), null);
+    assert.equal(aroundAskWords("attack", null, null, words), null);
 });

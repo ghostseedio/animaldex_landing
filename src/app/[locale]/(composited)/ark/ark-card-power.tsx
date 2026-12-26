@@ -1,5 +1,6 @@
 "use client";
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import React, {useState} from "react";
 import {arkPowerOf} from "@/ark-scene/power-table";
 import type {ArkAnimal, ArkThrive} from "@/ark-scene/types";
@@ -30,7 +31,7 @@ export default function ArkCardPower({animal, band, words, power, label = "Its l
         // No catalog Power read (yet): the survival line alone, quietly, as before.
         return state ? <p data-testid="ark-card-power" data-power={survival?.mechanism} data-band={band ?? "ordinary"} className="self-start text-[12px] leading-snug text-ink-300">{state}</p> : <div aria-hidden="true" />;
     }
-    // One line (the owner, 12-05: "MUCH more compact"): a bolt and the Power's name, no box, no label; a tap opens its one
+    // One line (the owner, 12-05: "MUCH more compact"): the lesson's book and its name, no box, no label; a tap opens its one
     // sentence inline (how it shows here, else its lesson) and closes it again.
     const sentence = power.how ? power.how[0].toLocaleUpperCase() + power.how.slice(1) : power.lesson;
     const title = state && !working ? state : undefined;
@@ -43,7 +44,7 @@ export default function ArkCardPower({animal, band, words, power, label = "Its l
                 title={title}
                 className="relative flex min-h-8 max-w-full min-w-0 items-center after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] gap-1.5 text-start text-[14px] font-bold leading-snug text-white transition-colors hover:text-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
             >
-                <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-primary-300" fill="currentColor" role="img" aria-label={label}><path d="M9.2 1 3 9h4.2l-1 6L13 6.8H8.7z" /></svg>
+                <span role="img" aria-label={label} className="shrink-0"><TalkSign kind="lesson" /></span>
                 <span lang="en" dir="auto" className="min-w-0 truncate">{power.name}</span>
                 {working ? (
                     <span role="img" aria-label={state ?? undefined} title={state ?? undefined} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary-400 text-canvas-950">

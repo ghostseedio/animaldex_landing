@@ -100,7 +100,7 @@ export async function renderPublicVideoPage({route, params}: {route: PublicVideo
             videoUrl={playable.videoUrl}
             posterUrl={playable.posterUrl}
             title={content.title}
-            kindLabel={content.kindLabel}
+            kindLabel={row.detail.added === true ? `${content.kindLabel} · ${words.videoPage.notAnalyzed}` : content.kindLabel}
             lines={content.lines}
             powerLine={content.powerLine}
             jsonLd={jsonLd}

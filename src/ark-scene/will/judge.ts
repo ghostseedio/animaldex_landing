@@ -171,7 +171,7 @@ export const W = {
 } as const;
 
 /** (lane SERVER-MENTIONS) The acts an order can aim at one mentioned individual (Order.target_animal_id). */
-export const TARGET_ACTS: ReadonlySet<string> = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge"]);
+export const TARGET_ACTS: ReadonlySet<string> = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge", "court", "seek_mate"]);
 
 /** Weapons that work against a giant (a sting, a spray): a bee or a skunk still gets its point across to a bear. */
 const REACH_WEAPONS = new Set(["sting", "spray"]);
@@ -431,6 +431,7 @@ export function judgeOrder(
     // (a dormant one asked to rest or sleep is simply doing it: canDo lets those through)
     return finish("cannot", [cant], basePlan({ beat: "look_at_owner" }));
   }
+  if (order.never_moves) return finish("cannot", ["body_cant"], basePlan({ beat: "look_at_owner" }));
   if (order.outside_home) return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
   const catAct = profile.catalog.find((c) => c.id === act);
   if ((catAct?.youngOnly && state.stage !== "baby" && state.stage !== "young") || (act === "play" && !catAct && P === 0)) {
@@ -449,7 +450,7 @@ export function judgeOrder(
   const bigDanger = (x: SpeciesRow) => x.slug !== s.slug && x.danger >= W.threatDanger && x.massKg >= s.massKg * STAGE_MASS[state.stage];
   const fightish = act === "fight" || act === "challenge" || catAct?.kind === "challenge";
   // (lane SERVER-MENTIONS) the acts that are aimed at a mentioned individual must meet it too
-  const aimedAtIt = !!targetAnimal && (act === "follow" || act === "play" || act === "flee");
+  const aimedAtIt = !!targetAnimal && (act === "follow" || act === "play" || act === "flee" || act === "court" || act === "seek_mate");
   if (target && (fightish || act === "approach" || act === "hunt" || act === "befriend" || aimedAtIt)) {
     const m = meets(s, target, state.zone);
     if (m === "realm") return finish("cannot", ["no_contact"], basePlan({ beat: "look_at_owner" }));

@@ -55,9 +55,12 @@ test("the quote: decoded as the server sends it; off is off; nothing is offered 
     assert.equal(decodeArkReleaseQuote({available: false, eligible: false, reasons: ["unavailable"]}), ARK_RELEASE_UNAVAILABLE);
     assert.equal(decodeArkReleaseQuote(null), null);
     assert.equal(decodeArkReleaseQuote({eligible: true}), null, "no `available`: not a quote");
-    // "Eligible" with no price, a zero price, or beside a reason is never an offer.
+    // "Eligible" with no price, or beside a reason, is never an offer; a price of 0 is one (a release is free).
     assert.equal(decodeArkReleaseQuote({...QUOTE, credits: undefined})!.eligible, false);
-    assert.equal(decodeArkReleaseQuote({...QUOTE, credits: 0})!.eligible, false);
+    const free = decodeArkReleaseQuote({...QUOTE, credits: 0})!;
+    assert.deepEqual([free.eligible, free.credits], [true, 0]);
+    assert.deepEqual(arkReleaseQuoteFromApi(free), free, "the page reads the same from the route");
+    assert.equal(decodeArkReleaseQuote({...QUOTE, credits: -5})!.eligible, false);
     assert.equal(decodeArkReleaseQuote({...QUOTE, reasons: ["kind_full"]})!.eligible, false);
     // Not theirs: the server says one thing, and the page keeps nothing else.
     const other = decodeArkReleaseQuote({available: true, eligible: false, reasons: ["not_owner"], balance: 20})!;

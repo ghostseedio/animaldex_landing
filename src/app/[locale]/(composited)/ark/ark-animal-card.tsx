@@ -524,7 +524,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                             ) : null}
                             {/* Its capture's battle tier and hearts (owner 2026-11-21), from its life story: the server's
                                 `capture_tier_for_capture` and `challenge_health`, only for an animal that arrived with its own capture. */}
-                            <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} />
+                            <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} ownHalf={lives && animal.mine ? lives.entry.half : false} />
                             {activity ? (
                                 <span data-testid="ark-card-now" data-activity={activityKey ?? undefined} aria-live="polite" className={`hidden min-w-0 shrink items-center gap-1.5 truncate rounded-md px-2 py-[3px] text-[11.5px] font-semibold leading-none sm:inline-flex ${asleepNow ? "bg-[#7c8cff]/15 text-[#c9d6ff]" : "bg-primary-400/[0.12] text-primary-100"}`}>
                                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300 motion-safe:animate-pulse"}`} />
@@ -573,7 +573,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         ) : snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} survivalAnimalId={animal.mine && lives?.entry.captureId ? null : animal.id} talkAnimal={onTalkAnimal} /></Suspense> : null}
                         {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
                     </div>
-                    {/* Its Animal Power: a bolt and its name; a tap opens its sentence. A tick when its survival Power is working. */}
+                    {/* Its Animal Power: the lesson's book and its name; a tap opens its sentence. A tick when its survival Power is working. */}
                     <div className="min-w-0 self-start md:self-center">
                         <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.itsPower ?? simple?.power} /></Suspense>
                     </div>
@@ -599,7 +599,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 ) : null}
                             </div>
                         {/* Release to the Wild (P1-8, behind the server's switch) and carers (decision 418), then who is around it: what it eats, what could hunt it, its mates, as icons (lane ark-relation-lines; no fallback is React 18's null). */}
-                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense>
+                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} captureId={animal.mine ? lives?.entry.captureId ?? null : null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense>
                         {/* EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, or how it is fed; a kept animal's carers are said above. */}
                         {text?.soon && status?.eatSoon?.kind !== "kept" && !(status?.eatSoon?.kind === "hunting" && activity) ? (
                             <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 `}>
@@ -681,7 +681,7 @@ function ArkLifeStory({animal, life, state, facts, words, locale, rest = null, l
         const k = life.died.kind;
         rows.push(isArkLeftKind(k)
             ? [w.left, k === "rehomed" ? w.endedRehomed : k === "to_market" ? w.endedMarket : w.endedMovedZoo]
-            : [w.ended, k === "starved" ? w.starved : k === "swatted" ? w.endedSwatted ?? "Swatted" : k === "eaten" ? w.endedEaten : life.died.unknown ? w.endedUnknown ?? "Died, cause not known" : arkIsHuman(animal) ? w.endedOldPeaceful ?? "Died peacefully of old age" : w.endedOld]);
+            : [w.ended, k === "starved" ? w.starved : k === "swatted" ? w.endedSwatted ?? "Swatted" : k === "eaten" ? w.endedEaten : life.died.wounds ? w.endedWounds ?? "Died of its wounds" : life.died.unknown ? w.endedUnknown ?? "Died, cause not known" : arkIsHuman(animal) ? w.endedOldPeaceful ?? "Died peacefully of old age" : w.endedOld]);
     }
     // A young one whose breeding the server estimated (its record gives none, or only part): said so.
     if (life?.origin.kind === "born" && (life.origin.breeding_source === "estimate" || life.origin.breeding_source === "partial")) {

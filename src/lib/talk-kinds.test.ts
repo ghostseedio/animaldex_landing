@@ -9,7 +9,7 @@ import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
 import {createAskMessage, loadAskThreads, saveAskThreads} from "@/lib/ask-animaldex/thread";
 import {companionWords} from "@/lib/companion-bond";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, isTalkReport, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, talkStatusesAfter, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
+import {TALK_KINDS_WORDS_EN, decodeTalkRead, historyReadDue, isTalkReport, cleanTalkAsk, lastMessageSentAt, talkAsk, talkAsksAfter, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkRow, talkStatusPlaces, talkStatusesAfter, talkUnsaid, type TalkIdea, type TalkRead} from "@/lib/talk-kinds";
 
 // TALK-WEB (2026-12-25): the chat with one's own animal shows its two kinds, the lesson and the Ark.
 
@@ -37,15 +37,18 @@ const ANSWER = {
 };
 const ideas = decodeTalkRead(ANSWER)?.ideas ?? [];
 const conversation = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-const texts = (row: ReturnType<typeof talkRow>) => row.map((item) => ("idea" in item ? item.idea.text : `next:${item.next.label}`));
+/** As drawn, the filled one with a star. */
+const texts = (row: ReturnType<typeof talkRow>) => row.map((item) => `${item.recommended ? "*" : ""}${"idea" in item ? item.idea.text : `next:${item.next.label}`}`);
 const render = async (items: ReturnType<typeof talkRow>, held = false) => renderToStaticMarkup(createElement((await loadIdeas()).default, {items, held, words: TALK_KINDS_WORDS_EN, onIdea: () => undefined, onNext: () => undefined}));
 
-test("the agreed answer: both kinds, lesson first, the order's act with it", () => {
+test("the agreed answer: both kinds in the server's order, the order's act with it, the recommended one marked", () => {
     assert.deepEqual(ideas.map((idea) => [idea.kind, idea.text, idea.act ?? null]), [
         ["lesson", "Quiz me", null], ["lesson", "Give me your Trial", null], ["ark", "Hide from the hawk", "hide"], ["ark", "How are you doing?", null]
     ]);
+    const two = {...ANSWER, ideas: [{id: "talk.next", kind: "ark", text: "Who is near you?", recommended: true}, {id: "lesson.warmup", kind: "lesson", text: "Quiz me", recommended: "yes"}]};
+    assert.deepEqual(decodeTalkRead(two)?.ideas, [{id: "talk.next", kind: "ark", text: "Who is near you?", recommended: true}, {id: "lesson.warmup", kind: "lesson", text: "Quiz me"}]);
     // Read once more as our own route hands it on.
-    assert.deepEqual(decodeTalkRead({ok: true, talk: true, ...decodeTalkRead(ANSWER)}), decodeTalkRead(ANSWER));
+    for (const raw of [ANSWER, two]) assert.deepEqual(decodeTalkRead({ok: true, talk: true, ...decodeTalkRead(raw)}), decodeTalkRead(raw));
 });
 
 test("an answer without `talk` is today's: nothing of the two kinds, and the order ideas read as before", () => {
@@ -72,17 +75,18 @@ test("the switch off or unknown: nothing new is asked or drawn", () => {
     // Only the person's own animal's chat: never a visit or a Trial thread.
     assert.match(conversation, /enabled: ownerChat && messenger && !subject\.ark && !aboutTrial,/);
     // The server is asked for it only when the page asked, and then told it is the web.
-    assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /\.\.\.\(talk \? \{talk: true, platform: "web"\} : \{\}\)/);
+    assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /\.\.\.\(talk \? \{talk: true, platform: "web", \.\.\.cleanTalkAsk\(body\)\} : \{\}\)/);
     assert.match(readFileSync("src/app/api/ask/order-hints/route.ts", "utf8"), /const talk = body\.talk === true;/);
 });
 
-test("an unknown kind is not drawn, nor a third of one kind, a blank, a line break or a far too long one", () => {
+test("an unknown kind is not drawn, nor a blank, a line break, the same words twice or a far too long one; four are kept", () => {
     const read = decodeTalkRead({...ANSWER, ideas: [
         {id: "x", kind: "game", text: "Play"}, {id: "y", text: "No kind"}, null, "text",
-        {id: "a", kind: "ark", text: "One", act: "go_to:water"}, {id: "b", kind: "ark", text: "Two"}, {id: "c", kind: "ark", text: "Three"},
-        {id: "d", kind: "lesson", text: " "}, {id: "e", kind: "lesson", text: "Two\nlines"}, {id: "f", kind: "lesson", text: "x".repeat(81)}, {id: "g", kind: "lesson", text: "Quiz me"}
+        {id: "a", kind: "ark", text: "One", act: "go_to:water"}, {id: "b", kind: "ark", text: "Two"}, {id: "c", kind: "ark", text: "One"},
+        {id: "d", kind: "lesson", text: " "}, {id: "e", kind: "lesson", text: "Two\nlines"}, {id: "f", kind: "lesson", text: "x".repeat(81)}, {id: "g", kind: "lesson", text: "Quiz me"},
+        {id: "h", kind: "ark", text: "Four"}, {id: "i", kind: "ark", text: "Five"}
     ]});
-    assert.deepEqual(read?.ideas, [{id: "g", kind: "lesson", text: "Quiz me"}, {id: "a", kind: "ark", text: "One", act: "go_to:water"}, {id: "b", kind: "ark", text: "Two"}]);
+    assert.deepEqual(read?.ideas, [{id: "a", kind: "ark", text: "One", act: "go_to:water"}, {id: "b", kind: "ark", text: "Two"}, {id: "g", kind: "lesson", text: "Quiz me"}, {id: "h", kind: "ark", text: "Four"}]);
     assert.deepEqual(decodeTalkRead({...ANSWER, ideas: null})?.ideas, []);
 });
 
@@ -119,8 +123,8 @@ test("no ideas under an answer to something that hurts, in this visit and shortl
     // The chat was open when it came, however long ago; opened again within half an hour; later.
     for (const [openedAt, quiet] of [[minutes(-300), true], [minutes(29), true], [minutes(30), false]] as const) assert.equal(talkQuiet(last, openedAt), quiet, String(openedAt - answered));
     for (const other of [null, {createdAt: last.createdAt}, {...last, quiet: false}]) assert.equal(talkQuiet(other, minutes(0)), false);
-    assert.ok(conversation.includes("items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talkOfferable(talk.read?.ideas ?? [], openStep !== null), talkNext, talkOffered)}"));
-    assert.deepEqual(texts(talkRow([], {type: "trial", label: "Try it"})), ["next:Try it"]);
+    assert.ok(conversation.includes("items={talkRow(talkAsking || talkQuiet(talkLast, visit.openedAt) ? [] : talkUnsaid(talkOfferable(talk.read?.ideas ?? [], openStep !== null), messages), talkReplyNext, talkOffered)}"));
+    assert.deepEqual(texts(talkRow([], {type: "trial", label: "Try it"})), ["*next:Try it"]);
     // Kept with the thread, so it still holds when the page is loaded again.
     const stored = new Map<string, string>();
     const storage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)};
@@ -156,48 +160,132 @@ test("typing hides the ideas and moves nothing: the same row, out of sight and o
     assert.equal(plain(held), plain(shown));
 });
 
-test("a reply's own next chip takes the place of the idea of its kind", () => {
+test("two buttons at most, in the server's order, the recommended one filled", () => {
+    const [quiz, trial, hide, how] = ideas;
+    // An answer without `recommended`: the first.
+    assert.deepEqual(texts(talkRow(ideas, null)), ["*Quiz me", "Give me your Trial"]);
+    assert.deepEqual(texts(talkRow([hide, quiz], null)), ["*Hide from the hawk", "Quiz me"], "no sorting by kind");
+    assert.deepEqual(texts(talkRow([quiz, {...how, recommended: true}], null)), ["Quiz me", "*How are you doing?"]);
+    // The recommended one cannot be drawn now (no Trial is open, or just said): the one that is left is filled.
+    assert.deepEqual(texts(talkRow([trial], null)), ["*Give me your Trial"]);
+    assert.deepEqual(talkRow([], null), []);
+});
+
+test("a reply's own next chip or card is the recommended one, with one idea of the other kind beside it", () => {
     assert.deepEqual((["training", "trial", "lesson", "domain", "chart"] as const).map(talkKindOfNext), Array(5).fill("lesson"));
     assert.deepEqual((["order", "see", "ark"] as const).map(talkKindOfNext), Array(3).fill("ark"));
     assert.deepEqual((["ask", "catch"] as const).map(talkKindOfNext), [null, null]);
-    assert.deepEqual(texts(talkRow(ideas, {type: "domain", label: "In a team"})), ["next:In a team", "Hide from the hawk", "How are you doing?"]);
-    assert.deepEqual(texts(talkRow(ideas, {type: "see", label: "Show me"})), ["Quiz me", "Give me your Trial", "next:Show me"]);
-    // An offer that is no chip (the quiz, the Trials, what it could do about another animal) hides its kind and no other.
-    assert.deepEqual(texts(talkRow(ideas, null, ["lesson"])), ["Hide from the hawk", "How are you doing?"]);
-    assert.deepEqual(texts(talkRow(ideas, null, ["ark"])), ["Quiz me", "Give me your Trial"]);
+    const marked = ideas.map((idea, index) => (index === 0 ? {...idea, recommended: true as const} : idea));
+    assert.deepEqual(texts(talkRow(marked, {type: "domain", label: "In a team"})), ["*next:In a team", "Hide from the hawk"]);
+    assert.deepEqual(texts(talkRow(marked, {type: "see", label: "Show me"})), ["*next:Show me", "Quiz me"], "one is filled, never two");
+    // An offer that is no chip (the quiz, the Trials, what it could do about another animal) is filled in its own way.
+    assert.deepEqual(texts(talkRow(marked, null, ["lesson"])), ["Hide from the hawk"]);
+    assert.deepEqual(texts(talkRow(marked, null, ["ark"])), ["Quiz me"]);
     assert.deepEqual(talkRow(ideas, null, ["lesson", "ark"]), []);
-    // Ask and catch keep their plain look under the reply; the ideas stay as they are.
-    assert.deepEqual(texts(talkRow(ideas, {type: "ask", label: "Why?"})), texts(talkRow(ideas, null)));
-    // No idea of its kind: it still has its own place, lesson first.
-    const arkOnly: TalkIdea[] = ideas.filter((idea) => idea.kind === "ark");
-    assert.deepEqual(texts(talkRow(arkOnly, {type: "lesson", label: "Your lesson"}))[0], "next:Your lesson");
+    assert.deepEqual(texts(talkRow(ideas, {type: "see", label: "Show me"}, ["lesson"])), ["*next:Show me"]);
+    // Ask and catch keep their plain look under the reply: one idea, so that it is two in all.
+    assert.deepEqual(texts(talkRow(ideas, {type: "ask", label: "Why?"})), ["*Quiz me"]);
     assert.match(conversation, /nextOffer=\{message\.id === nextChipId && !talkNext \? message\.next \?\? null : null\}/, "never twice");
 });
 
-test("asked again after a part is done, a Trial taken, an order given, or two minutes; never while typing", () => {
-    const quiet = {partDone: false, trialTaken: false, orderGiven: false, readAt: 1_000_000, now: 1_000_000 + 120_000};
-    assert.equal(talkReadDue(quiet), false);
-    assert.equal(talkReadDue({...quiet, now: quiet.now + 1}), true);
-    assert.equal(talkReadDue({...quiet, readAt: null}), true);
-    for (const change of [{partDone: true}, {trialTaken: true}, {orderGiven: true}]) assert.equal(talkReadDue({...quiet, ...change}), true);
-    assert.match(conversation, /if \(!talkWanted \|\| composer\.length > 0 \|\| isSending\) return;/);
+const user = (text: string, more = {}) => createAskMessage("user", text, more);
+const animal = (text: string, more = {}) => createAskMessage("assistant", text, more);
+
+test("what is sent with the ask: the person's own words since the hello, the answer's questions, what it was about", () => {
+    assert.deepEqual(talkAsk([]), {said: [], next: []});
+    const hello = [user("Long ago"), animal("Old answer"), animal("Hello!", {isGreeting: true, followUpPrompts: ["Where were you?"]})];
+    assert.deepEqual(talkAsk(hello), {said: [], next: ["Where were you?"]}, "nothing said at a hello");
+    const long = "a".repeat(199) + "\u{1F43E}\u{1F43E}";
+    const thread = [...hello, ...["One", "Two", "Three", "Four"].map((text) => user(text)), user("Said aloud", {call: true}), user("Line\n one "), user(long), user("How are you doing on the Ark?"),
+        animal("Weak, but I hide well.", {followUpPrompts: ["Who hunts you?", "Set up Wild Profile", "Where do you hide?"], about: "ark"})];
+    // The newest six, oldest first; nothing from before the hello, nothing the animal said, nothing said on a call; cut at 200, no sign in halves.
+    assert.deepEqual(talkAsk(thread, ["Set up Wild Profile"]), {
+        said: ["Two", "Three", "Four", "Line one", "a".repeat(199) + "\u{1F43E}", "How are you doing on the Ark?"],
+        next: ["Who hunts you?", "Where do you hide?"], about: "ark"
+    });
+    // An answer that failed or is not there yet brought nothing.
+    assert.deepEqual(talkAsk([...thread, user("And now?")]).next, []);
+    assert.equal("about" in talkAsk([...thread, animal("...", {status: "failed", about: "ark"})]), false);
+    // `about` is kept with the thread, and read from both forms of an answer and from a hello.
+    const stored = new Map<string, string>();
+    const storage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)};
+    saveAskThreads(storage, {one: [user("Hi"), animal("I hid.", {about: "ark"})]});
+    assert.deepEqual(talkAsk(loadAskThreads(storage).one), {said: ["Hi"], next: [], about: "ark"});
+    const reader = readFileSync("src/components/ask-animaldex/use-ask-thread.ts", "utf8");
+    for (const frame of ["event", "whole"]) assert.ok(reader.includes(`aboutArk = ${frame}.about === "ark";`), frame);
+});
+
+test("our own route lets only strings on, no more and no longer than agreed, and leaves out what was not sent", () => {
+    assert.deepEqual(cleanTalkAsk({}), {});
+    assert.deepEqual(cleanTalkAsk({said: "Hi", next: {0: "x"}, about: "lesson"}), {});
+    assert.deepEqual(cleanTalkAsk({said: [], next: [], about: ["ark"]}), {said: [], next: []});
+    assert.deepEqual(cleanTalkAsk({said: ["1", "2", 3, null, {text: "x"}, " ", "6", "7", "8".repeat(5000)], next: ["a", {}, "b", "c"], about: "ark"}),
+        {said: ["6", "7", "8".repeat(200)], next: ["a", "b"], about: "ark"});
+});
+
+test("nothing is offered that the person has just said, typed, tapped or on a call", () => {
+    const left = (...messages: ReturnType<typeof user>[]) => talkUnsaid(ideas, messages).map((idea) => idea.text);
+    assert.equal(left().length, 4);
+    // The answer from before comes back after three seconds: without what was tapped, and the other one is filled.
+    const tapped = [animal("Hello!", {isGreeting: true}), user("Quiz me"), animal("First question.")];
+    assert.deepEqual(texts(talkRow(talkUnsaid(ideas.slice(0, 2), tapped), null)), ["*Give me your Trial"]);
+    assert.deepEqual(left(user(" how are you  doing")), ["Quiz me", "Give me your Trial", "Hide from the hawk"], "typed without its mark");
+    assert.deepEqual(left(user("Hide from the hawk!", {call: true})), ["Quiz me", "Give me your Trial", "How are you doing?"]);
+    // The animal's words are not the person's, and what was said before the hello or long ago may come again.
+    assert.equal(left(user("Quiz me"), animal("Quiz me", {isGreeting: true})).length, 4);
+    assert.equal(left(user("Quiz me"), ...["1", "2", "3", "4", "5", "6"].map((text) => user(text))).length, 4);
+    // Other scripts end their sentences otherwise.
+    assert.deepEqual(talkUnsaid([{id: "ark.how", kind: "ark", text: "元気？"}], [user("元気")]), []);
+});
+
+test("asked again as every answer ends, a hello's too; never while typing, talking or on a call", () => {
+    assert.equal(talkAsksAfter(said), true);
+    for (const last of [null, {...said, role: "user"}, {...said, status: "failed"}, {...said, status: "streaming"}, {...said, warmup: {}}, {...said, atOnce: true}, {...said, text: "See findahelpline.com"}]) assert.equal(talkAsksAfter(last), false, JSON.stringify(last));
+    assert.doesNotMatch(conversation, /talkReadDue|TALK_READ_KEEPS_MS/, "no waiting rule");
+    // Noticed while drawing, so that the ideas from before the answer are not seen under it for one frame.
+    assert.match(conversation, /if \(talkedLast !== animalTalking\) \{\s*setTalkedLast\(animalTalking\);\s*if \(!animalTalking && talkAsksAfter\(messages\[messages\.length - 1\] \?\? null\)\) setTalkWanted\("answer"\);/);
+    assert.match(conversation, /if \(!talkWanted \|\| talkTyping \|\| animalTalking \|\| onCall\) return;/);
+    assert.match(conversation, /const talkTyping = composer\.length > 0 \|\| mentions\.length > 0;/);
+    assert.match(conversation, /const talkAsking = talkWanted === "answer" \|\| \(talkTurn\.afterAnswer && talk\.asking\);/);
     // An act goes along as it came; without one the words are a plain message.
     assert.match(conversation, /noteAwareOrder\(idea\.act \?\? null\);\s+submit\(idea\.text, "chip"\);/);
 });
 
 test("keyboard and screen reader: real buttons, the word before the idea, the sign hidden from the reader", async () => {
-    const html = await render(talkRow(ideas, null));
-    assert.equal(html.match(/<button type="button"/g)?.length, 4);
-    assert.doesNotMatch(html, /tabindex/i);
-    assert.equal(html.match(/focus-visible:ring-2/g)?.length, 4);
+    const html = await render(talkRow([ideas[0], ideas[2]], null));
+    assert.equal(html.match(/<button type="button"/g)?.length, 2);
+    assert.doesNotMatch(html, /tabindex|autofocus/i);
+    assert.equal(html.match(/focus-visible:ring-2/g)?.length, 2);
     assert.match(html, /<span class="sr-only">Lesson: <\/span>Quiz me/);
     assert.match(html, /<span class="sr-only">Ark: <\/span>Hide from the hawk/);
-    assert.equal(html.match(/<svg[^>]*aria-hidden="true"/g)?.length, 4, "each has its sign: colour alone is not enough");
-    assert.deepEqual([...html.matchAll(/data-sign="(\w+)"/g)].map((match) => match[1]), ["lesson", "lesson", "ark", "ark"]);
+    assert.equal(html.match(/<svg[^>]*aria-hidden="true"/g)?.length, 2, "each has its sign: colour alone is not enough");
+    assert.deepEqual([...html.matchAll(/data-sign="(\w+)"/g)].map((match) => match[1]), ["lesson", "ark"]);
     assert.doesNotMatch(html, /stroke=/, "the app's own signs, filled");
     // Quiet: no heading.
     assert.doesNotMatch(html, /<h\d|role="heading"/);
-    assert.match(html, /bg-\[#FF9F0A\]\/\[0\.14\] text-\[#FF9F0A\]/);
+});
+
+test("the recommended one is filled with its kind's colour, words and sign dark; the other keeps its plain look, and both one shape", async () => {
+    const [quiz, , hide] = ideas;
+    const looks = async (row: ReturnType<typeof talkRow>) => [...(await render(row)).matchAll(/data-kind="(\w+)"( data-recommended="1")?><span class="([^"]*)"><svg[^>]*class="([^"]*)"/g)].map(([, kind, filled, look, sign]) => ({kind, filled: Boolean(filled), look, sign}));
+    const [orange, quietArk] = await looks(talkRow([quiz, hide], null));
+    const [green, quietLesson] = await looks(talkRow([hide, quiz], null));
+    assert.deepEqual([orange, quietArk, green, quietLesson].map((one) => [one.kind, one.filled]), [["lesson", true], ["ark", false], ["ark", true], ["lesson", false]]);
+    assert.match(orange.look, /bg-\[#FF9F0A\] text-canvas-950/);
+    assert.match(green.look, /bg-primary-400 text-canvas-950/);
+    for (const one of [orange, green]) assert.doesNotMatch(one.sign, /text-/, "the sign has the colour of the words");
+    assert.match(quietLesson.look, /bg-\[#FF9F0A\]\/\[0\.14\] text-\[#FF9F0A\]/);
+    assert.match(quietArk.look, /bg-white\/\[0\.05\] text-white/);
+    const shape = (look: string) => look.split(" ").filter((name) => !/bg-|(?:^|:)text-(?!\[14px\])/.test(name)).join(" ");
+    assert.equal(new Set([orange, quietArk, green, quietLesson].map((one) => shape(one.look))).size, 1);
+    assert.doesNotMatch(orange.look + green.look, /rounded-full|shadow|blur/);
+    // Dark words on either: at least 4.5 to 1, also while pressed.
+    const css = readFileSync("src/app/[locale]/_assets/globals.css", "utf8");
+    const token = (name: string) => (new RegExp(`--c-${name}: (\\d+) (\\d+) (\\d+);`).exec(css) ?? []).slice(1).map(Number);
+    const light = (rgb: number[]) => rgb.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
+    const words = [7, 16, 11];
+    const pressedOrange = [255, 159, 10].map((part, index) => part * 0.8 + words[index] * 0.2);
+    for (const fill of [[255, 159, 10], pressedOrange, token("primary-300"), token("primary-400"), token("primary-500")]) assert.ok((light(fill) + 0.05) / (light(words) + 0.05) >= 4.5, String(fill));
 });
 
 test("Arabic: the server's words as they are, nothing pinned to a side, English where a word is not translated yet", async () => {
@@ -217,7 +305,7 @@ const read = decodeTalkRead(ANSWER) as TalkRead;
 const drawStatus = async (raw: unknown, words = TALK_KINDS_WORDS_EN, locale = "en") => {
     const Status = (await import("@/components/ask-animaldex/talk-status")).default;
     const {lesson, ark} = decodeTalkRead(raw) as TalkRead;
-    return renderToStaticMarkup(createElement(Status, {status: {lesson, ark}, words, locale, lessonLine: null, onArk: () => undefined}));
+    return renderToStaticMarkup(createElement(Status, {status: {lesson, ark}, growth: {level: null, earned: null}, words: {...companionWords({}).ark, talk: words}, locale, lessonLine: null, onArk: () => undefined}));
 };
 const plainText = (html: string) => html.replace(/<\/(?:p|button)>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
@@ -356,4 +444,6 @@ test("\"I did it\" opens the report on the open Trial and never goes out as word
     // In the chat: the report comes before anything is said, and the row knows whether a Trial is open.
     assert.match(conversation, /onIdea=\{\(idea\) => \{[^}]*\}\);\s*if \(isTalkReport\(idea\)\) \{\s*startReport\(\);\s*return;\s*\}[\s\S]{0,260}submit\(idea\.text, "chip"\)/);
     assert.match(conversation, /talkOfferable\(talk\.read\?\.ideas \?\? \[\], openStep !== null\)/);
+    // Recommended, and no Trial is open: the other one is left, filled.
+    assert.deepEqual(texts(talkRow(talkOfferable([{...done, recommended: true}, hide], false), null)), ["*Hide from the hawk"]);
 });

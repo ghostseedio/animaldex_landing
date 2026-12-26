@@ -9,6 +9,7 @@
  * rendered inside a zero-gap, edge-to-edge column.
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
@@ -343,7 +344,7 @@ export function BestForTagsChartCard({
                 // only once the animal's Power is held.
                 <div className="flex flex-col gap-2 py-2.5">
                     <p className="flex items-center gap-2 text-[15px] font-bold text-white">
-                        <span aria-hidden="true" style={{color: THEME.neon}}>⚡</span>
+                        <TalkSign kind="lesson" />
                         {isOwner ? words.qualitiesEarnedTitle : words.qualitiesNoPowers}
                     </p>
                     <p className="text-sm leading-6 text-white/[0.62]">

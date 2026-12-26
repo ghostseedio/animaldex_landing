@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit b00c80064). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // ARK-AWARE in the chat turn (generate-applied-insight; the web's /api/ask/stream carries the same file): what the person points at on
 // their screen, and negotiation. Three steps the chat calls:
@@ -150,6 +150,13 @@ export type AimResult = {
 const label = (texts: Record<string, string>, key: string, ...args: string[]) =>
   args.reduce((s, a, i) => s.split(`{${i + 1}}`).join(a), texts[key] ?? AWARE_TEXT_EN[key] ?? key);
 
+/** The message is the guide button's sentence, in the person's words for it or in English. */
+function saysTheButton(message: string, texts: Record<string, string>): boolean {
+  const bare = (s: string) => s.normalize("NFC").replace(/[’‘ʼ]/g, "'").replace(/\s+/g, " ").trim().toLowerCase().replace(/[\p{P}\s]+$/u, "");
+  const key = "aware.chip.guide_round";
+  return [texts[key], AWARE_TEXT_EN[key]].some((s) => Boolean(s) && bare(s!) === bare(message));
+}
+
 /**
  * After the read: the order aimed at the seen animal the person means, or why not. `raw` is the order as read (or null); `mentionAimed`:
  * a @mention already aimed it (a mention wins). `readOrder` / `readCoax`: the read's own objects.
@@ -164,7 +171,14 @@ export async function awareChatAim(p: {
   atlas: Atlas | null;
   level: number | null;
   texts: Record<string, string>;
+  /** What the person wrote: the "I'll guide you round it" button's own sentence is known by its words. */
+  message?: string;
 }): Promise<AimResult> {
+  // That sentence answers its counter-offer and is never an order of its own: with the declined order still open it talks it round, whatever
+  // the read made of it; with none open it is only talk. (Read as an act, "guide you round it" was answered with the same refusal and the
+  // same button, over and over: 26 December.)
+  const guides = Boolean(p.message) && saysTheButton(p.message!, p.texts);
+  if (guides && (!p.raw || p.raw.act === "other")) p = { ...p, raw: null, readCoax: { ...(p.readCoax ?? {}), guide: true } };
   const none: AimResult = { raw: p.raw, lines: [], done: null, coax: null, target: null, note: null };
   const [read, deal] = await Promise.all([p.prep.seenRead, p.prep.deal]);
   // Persuasion: a coax about the declined order, with no new order of another kind: the declined order is judged again (awareChatAfter
@@ -252,8 +266,9 @@ export async function awareChatAfter(p: {
         chips.push({ id: "alt", kind: "send", label: `${p.raw.verb ?? p.raw.act} · ${kind}`, send: `${p.raw.verb ?? p.raw.act} ${kind}`, tapped_animal_id: alt.target.animalId! });
       }
     }
-    // Scared of a danger near it: "only if you guide me round it" (the person can say it back: the next turn is a coax).
-    if (chips.length === 0 && (p.huntersHere || reasons.includes("danger_near") || reasons.includes("senses_danger") || reasons.includes("judged_dangerous") || reasons.includes("lost_nerve"))) {
+    // Scared of a danger near it: "only if you guide me round it" (the person can say it back: the next turn is a coax). A hunter somewhere
+    // near is only a reason where it could be talked round: too young, or no body for it, stays so however well it is guided.
+    if (chips.length === 0 && (p.huntersHere && soft || reasons.includes("danger_near") || reasons.includes("senses_danger") || reasons.includes("judged_dangerous") || reasons.includes("lost_nerve"))) {
       const text = label(p.texts, "aware.chip.guide_round");
       lines.push(...counterLines({ why: "a danger near you", offer: { only_if: "they guide you round it" }, chips: [] }));
       chips.push({ id: "guide_round", kind: "send", label: text, send: text });
@@ -265,7 +280,8 @@ export async function awareChatAfter(p: {
   }
   if (chips.length > 0) done = { chips };
   // The negotiation stays open after a refusal it could be talked round from; closed once it agreed (or a hard no).
-  const keep = !accepted && soft;
+  // (Also while it says "only if you guide me round it": the person's answer to that must find the order it is about.)
+  const keep = !accepted && (soft || chips.some((c) => c.id === "guide_round"));
   const deal = keep ? { raw: { ...p.raw, from: "read" }, act: p.raw.act, reasons: p.decision.reasons.slice(0, 6), at: new Date(p.nowMs).toISOString(), target: p.raw.target_animal?.kindName ?? p.raw.target ?? null } : null;
   await Promise.resolve(p.admin.rpc("ark_aware_write_v1", { p_user: p.userId, p_capture: p.captureId, p_patch: { deal } })).catch(() => null);
   return { lines, done };

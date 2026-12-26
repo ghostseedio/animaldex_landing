@@ -10,7 +10,7 @@ import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profi
 import {formatDisplayMoney} from "@/lib/account-settings";
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
-import {buildProfileGridItems, PROFILE_FIRST_PICTURES, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, formatAnimalDexNumber, PROFILE_FIRST_PICTURES, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {DebateRow} from "@/components/debates/debate-views";
@@ -61,11 +61,13 @@ import ProfileOwnTopBar from "@/app/[locale]/(composited)/u/[handle]/profile-app
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {ProfileDiaryTab} from "@/app/[locale]/(composited)/u/[handle]/profile-diary";
 import {PROBLEM_DIARY_WORDS_EN, type ProblemDiaryWords} from "@/lib/problem-diary";
-import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/ark-views";
+import {ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/ark-views";
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import ArkLifeTag, {ArkLifeTagView, useAppLocale, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {LevelChipView} from "@/components/card-level/level-chip";
+import {levelProgress} from "@/lib/card-level";
 import {publicAliveLife, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import StatInfo from "@/components/ui/stat-info";
@@ -513,7 +515,7 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
  * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
  */
-export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, first = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; first?: boolean; words: PageProfileWords}) {
+export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, first = false, words, tileWords}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; first?: boolean; words: PageProfileWords; tileWords: Pick<ProfileStatsInfoWords, "alive" | "recovering" | "gone">}) {
     const capture = item.representative;
     // Someone else's grid (owner, 2026-12-11): the Ark glyph alone (no "Alive" word; the full line is its label), from
     // the public aboard read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts
@@ -524,6 +526,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
     // C34-PROFILE (CONTRACT §2.6): square photo, only the alive tag chip bottom-leading; a gone animal's tile is faded.
     const life = useArkCaptureLife(arkLife ? capture.id : null);
     const gone = arkLife && life?.status === "gone";
+    const level = typeof capture.xp === "number" ? levelProgress(capture.xp) : null;
     return (
         <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black" data-own={isOwn ? "1" : undefined} data-gone={gone ? "1" : undefined}>
             <Image
@@ -534,8 +537,31 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 priority={first}
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
-            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
-            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {/* Its kind's number in the AnimalDex, top left (owner, 26 December 2026: "adding back the index number chip"). None: nothing. */}
+            {item.animalDexNumber != null ? (
+                <span
+                    className={`pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none tabular-nums text-white ${gone ? "opacity-60" : ""}`}
+                    data-testid="profile-grid-number"
+                >
+                    {formatAnimalDexNumber(item.animalDexNumber)}
+                </span>
+            ) : null}
+            {/* Its level, top right, on everybody's profile (owner, 26 December 2026): the card's own, as in My animals, the chat and the Ark. */}
+            {level ? (
+                <span className={`pointer-events-none absolute right-1.5 top-1.5 inline-flex ${gone ? "opacity-60" : ""}`} data-testid="profile-grid-level">
+                    <LevelChipView
+                        level={level.level}
+                        fraction={level.fraction}
+                        label={fillProfileWords(words.levelShort, {level: level.level})}
+                        ariaLabel={fillProfileWords(words.levelAria, {level: level.level})}
+                        hint=""
+                        compact
+                    />
+                </span>
+            ) : null}
+            {/* (`!absolute`: the tag's own look is `relative`, which put it at the top, under the level.) Room for the stars on its right. */}
+            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} tileWords={tileWords} className={`!absolute bottom-1.5 left-1.5 ${capture.captureStars != null ? "!max-w-[calc(100%-3.25rem)]" : "!max-w-[calc(100%-0.75rem)]"} !h-[20px] !gap-1 !px-1.5 !text-[0.6rem]`} /> : null}
+            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="!absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             {/* The community stars on every tile, whatever the sort (owner 12-11; iOS `.compact`: "4 ★"). */}
             {capture.captureStars != null ? (
                 <span
@@ -616,8 +642,10 @@ export default function ProfileContent({
 }: ProfileContentProps) {
     // Shop and Locations open from the app's drawer on your own profile
     // (docs/companion-loop/SPEC.md, phase 4): `?tab=shop` / `?tab=locations`.
+    // `?tab=diary`: the Diary's tab is hidden, and the privacy policy sends people here for the switch that says who sees it. No other
+    // page of the website or the apps has that switch.
     const requestedTab = useSearchParams()?.get("tab");
-    const drawerTab: ProfileTab | null = surface === "app" && viewer.isOwner && (requestedTab === "shop" || requestedTab === "locations")
+    const drawerTab: ProfileTab | null = surface === "app" && viewer.isOwner && (requestedTab === "shop" || requestedTab === "locations" || requestedTab === "diary")
         ? requestedTab
         : null;
     const [activeTab, setActiveTab] = useState<ProfileTab>(drawerTab ?? "history");
@@ -691,9 +719,9 @@ export default function ProfileContent({
             if (viewer.isOwner) {
                 // Your own profile: Cards · Stats · Diary, as iOS. Shop and Locations
                 // open from Settings and activity (`?tab=shop` / `?tab=locations`).
-                // 3.4 R9: no Diary tab (`?tab=shop` / `?tab=locations` deep links still open theirs).
+                // 3.4 R9: no Diary tab (`?tab=shop` / `?tab=locations` / `?tab=diary` deep links still open theirs).
                 const own: ProfileTab[] = entryHidden("diary") ? ["history", "stats"] : ["history", "stats", "diary"];
-                return drawerTab ? [...own, drawerTab] : own;
+                return drawerTab && !own.includes(drawerTab) ? [...own, drawerTab] : own;
             }
             const shown: ProfileTab[] = ["history", "stats"];
             if (memberHasPublicDebates) shown.push("diary");
@@ -833,8 +861,6 @@ export default function ProfileContent({
                         info={info([infoWords.score])}
                     />
                 ) : null;
-            case "bars":
-                return arkStats ? <ArkBarsPanel key={section} stats={arkStats} words={arkWords} money={(usd) => formatDisplayMoney(usd, displayCurrency, locale)} locale={locale} info={info([infoWords.life])} /> : null;
             case "stepsPowers":
                 return (
                     <ArkStepsPowersTiles
@@ -1134,6 +1160,7 @@ export default function ProfileContent({
                         words={p34}
                         info={infoWords}
                         arkWords={arkWords}
+                        ownQualitiesTitle={(companionWords ?? COMPANION_WORDS_EN).debate.yourQualities}
                         pageWords={words}
                         counts={{
                             animals: profile.captureCount,
@@ -1214,7 +1241,7 @@ export default function ProfileContent({
 
             {activeTab === "diary" && viewer.isOwner ? (
                 <div className={bleed}>
-                    <ProfileDiaryTab words={diaryWords ?? PROBLEM_DIARY_WORDS_EN} companionWords={companionWords} locale={locale} displayCurrency={displayCurrency} />
+                    <ProfileDiaryTab words={diaryWords ?? PROBLEM_DIARY_WORDS_EN} companionWords={companionWords} locale={locale} />
                 </div>
             ) : null}
 
@@ -1301,7 +1328,7 @@ export default function ProfileContent({
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
                             {gridItems.slice(0, historyLimit).map((item, index) => (
-                                <ProfileGridCell key={item.id} item={item} first={index < PROFILE_FIRST_PICTURES} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} />
+                                <ProfileGridCell key={item.id} item={item} first={index < PROFILE_FIRST_PICTURES} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} tileWords={infoWords} />
                             ))}
                         </div>
                     )}

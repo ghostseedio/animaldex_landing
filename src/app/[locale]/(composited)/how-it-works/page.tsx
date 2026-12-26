@@ -78,8 +78,8 @@ const ICON_PATHS: Record<AnimalsWorkPoint["id"], ReactNode> = {
     disagree: <><path d="M12 20.5v-6" /><path d="M12 14.5 6 8.5V4" /><path d="M12 14.5l6-6V4" /><path d="M4 6l2-2 2 2" /><path d="M16 6l2-2 2 2" /></>,
     // The walking figure the chat puts on "YOUR STEP".
     step: <><circle cx="13" cy="4.3" r="1.8" fill="currentColor" stroke="none" /><path d="M11.4 8.6 8.9 13.9l3.6 1.9.9 5.2M11.4 8.6l3 1.2 1.8 3 2.8.7M8.9 13.9 6.8 20.5M11.4 8.6 7.8 10.3 6.4 13.2" /></>,
-    // Three voices: a debate.
-    debates: <><circle cx="7" cy="8" r="2.5" /><circle cx="17" cy="8" r="2.5" /><circle cx="12" cy="13" r="2.5" /><path d="M3.5 19c.6-2.4 2-3.8 3.5-3.8M20.5 19c-.6-2.4-2-3.8-3.5-3.8M8 21c.5-2.4 2.2-4 4-4s3.5 1.6 4 4" /></>,
+    // A boat on the water: the Ark.
+    ark: <><path d="M4 14h16l-2.2 5H6.2Z" /><path d="M8 14V9.5h8V14" /><path d="M12 9.5V5" /></>,
     // A peak: its own challenge.
     trials: <><path d="M3.5 19.5 9.5 8l4 6.5 2.5-3.5 4.5 8.5Z" /><path d="M9.5 8V3.5l3 1.2-3 1.3" /></>
 };
@@ -133,7 +133,7 @@ export default async function HowItWorksPage({params}: PageProps) {
     const disagree = getDisagreeExample(locale, getSpeciesArtworkUrl);
     const home = await getScopedTranslator(locale, "home");
     const pageUrl = getAbsoluteUrl(locale, HOW_IT_WORKS_PATH);
-    const [yourStep, trials, debates] = content.details;
+    const [yourStep, trials, onArk] = content.details;
 
     const schema = {
         "@context": "https://schema.org",
@@ -243,8 +243,8 @@ export default async function HowItWorksPage({params}: PageProps) {
                     </TextDiagramPanel>
                 </section>
 
-                {/* Your step, Trials and Debates. */}
-                <section aria-label={`${yourStep.eyebrow}, ${trials.eyebrow}, ${debates.eyebrow}`} className="flex flex-col gap-16">
+                {/* Your step, Trials and the Ark. */}
+                <section aria-label={`${yourStep.eyebrow}, ${trials.eyebrow}, ${onArk.eyebrow}`} className="flex flex-col gap-16">
                     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
                         <DetailCopy detail={yourStep}>
                             <p className="flex flex-wrap gap-x-6 gap-y-2">
@@ -279,9 +279,9 @@ export default async function HowItWorksPage({params}: PageProps) {
                                 {content.trialsLink} <span aria-hidden="true">→</span>
                             </Link>
                         </DetailCopy>
-                        <DetailCopy detail={debates}>
+                        <DetailCopy detail={onArk}>
                             <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                {content.debateModes.map((mode) => (
+                                {content.arkModes.map((mode) => (
                                     <div key={mode.title} className="flex flex-col gap-1.5 border border-white/[0.07] bg-[#071B0F]/85 p-4 light:border-line-200 light:bg-surface-900">
                                         <p className="font-display text-lg font-bold uppercase tracking-[0.04em] text-white">{mode.title}</p>
                                         <p className="text-sm leading-6 text-ink-300">{mode.body}</p>

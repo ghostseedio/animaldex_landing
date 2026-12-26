@@ -11,6 +11,7 @@
     "asleep": "睡著",
     "asleepUntil": "睡到 {time}",
     "hearts": "愛心",
+    "wound": "受重傷會失去半顆愛心。",
     "credits": "點數",
     "today": "今天",
     "total": "總計",
@@ -49,7 +50,6 @@
     },
     "free": "免費",
     "talk": "聊天",
-    "releaseNow": "現在放回",
     "releaseIn": "{n} 天後回到野外",
     "blocked": {
       "soon": "現在還不能去野外",
@@ -131,6 +131,7 @@
     "farmPlace": "農場：安全。你做試煉的日子牠能賺點數。",
     "cantMove": "牠現在不能搬走",
     "causeUnknown": "原因不明。",
+    "causeWounds": "因傷死去",
     "goneUnknown": "已離開 · 原因不明",
     "letGoTitle": "讓 {name} 去野外嗎？",
     "letGoBody": "{name} 在那裡可能會死。",

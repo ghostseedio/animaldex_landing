@@ -1,5 +1,6 @@
 "use client";
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useEffect, useMemo, useState} from "react";
 import AiVoiceHint from "@/components/narration/ai-voice-hint";
 import {useCloudNarration} from "@/components/narration/use-cloud-narration";
@@ -51,7 +52,7 @@ function collapsedStory(value: string) {
     return parts.length > 2 ? `${parts[0]} ${parts[parts.length - 1]}` : value.trim();
 }
 
-function Icon({name, className = "h-3 w-3"}: {name: "book" | "play" | "stop" | "chevron" | "bolt" | "lesson" | "leaf" | "try" | "grid"; className?: string}) {
+function Icon({name, className = "h-3 w-3"}: {name: "book" | "play" | "stop" | "chevron" | "lesson" | "leaf" | "try" | "grid"; className?: string}) {
     const common = {className, viewBox: "0 0 24 24", "aria-hidden": true} as const;
     switch (name) {
         case "book":
@@ -62,8 +63,6 @@ function Icon({name, className = "h-3 w-3"}: {name: "book" | "play" | "stop" | "
             return <svg {...common} fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>;
         case "chevron":
             return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.4"><path d="m7 9 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-        case "bolt":
-            return <svg {...common} fill="currentColor"><path d="M13.2 1.7 5.5 13h5.3l-1 9.3L18.5 10h-5.7l.4-8.3Z" /></svg>;
         case "lesson":
             return <svg {...common} fill="currentColor"><path d="M9 20h6v2H9v-2Zm3-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.3 1.2 2.1V18h6v-2.3c0-.8.4-1.5 1.2-2.1A7 7 0 0 0 12 1Z" /></svg>;
         case "leaf":
@@ -156,7 +155,7 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
     const power = principleName ? (
         <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary-400">
-                <Icon name="bolt" className="h-2.5 w-2.5" />
+                <TalkSign kind="lesson" />
                 <span>Animal lesson</span>
             </div>
             <p className={`text-[17px] font-bold leading-[1.3] text-white ${wide ? "lg:text-2xl" : ""}`}>

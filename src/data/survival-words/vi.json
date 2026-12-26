@@ -11,6 +11,7 @@
     "asleep": "Đang ngủ",
     "asleepUntil": "Ngủ đến {time}",
     "hearts": "Tim",
+    "wound": "Bị thương nặng mất nửa tim.",
     "credits": "Credit",
     "today": "Hôm nay",
     "total": "Tổng",
@@ -49,7 +50,6 @@
     },
     "free": "Miễn phí",
     "talk": "Trò chuyện",
-    "releaseNow": "Thả ngay",
     "releaseIn": "Về tự nhiên sau {n} ngày",
     "blocked": {
       "soon": "Lúc này nó chưa thể về tự nhiên",
@@ -131,6 +131,7 @@
     "farmPlace": "Trang trại: an toàn. Kiếm được vào ngày bạn làm Thử thách.",
     "cantMove": "Bây giờ nó chưa chuyển chỗ được",
     "causeUnknown": "Không rõ nguyên nhân.",
+    "causeWounds": "Đã chết vì vết thương",
     "goneUnknown": "Đã mất · không rõ nguyên nhân",
     "letGoTitle": "Thả {name} về tự nhiên?",
     "letGoBody": "{name} có thể chết ở đó.",

@@ -293,6 +293,7 @@
                 "mimicry": "擬態（なりすまし）"
             },
             "endedUnknown": "原因不明で死亡",
+            "endedWounds": "傷のために死んだ",
             "practise": {
                 "line": "{animal}の教訓を実践すると、操作していないときに、より鋭いハンターになり、捕まりにくくなります",
                 "hunter": "{animal}の教訓を実践すると、操作していないときに、より鋭いハンターになります",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "ふ化1匹",
             "hatchedCountOther": "ふ化{count}匹",
             "deathUnknown": "{animal}が死にました。原因は不明です",
+            "deathWounds": "{animal}が傷のために死にました",
             "deathsUnknownOne": "原因不明の死1件",
+            "deathsWoundsOne": "傷による死1件",
             "deathsUnknownOther": "原因不明の死{count}件",
+            "deathsWoundsOther": "傷による死{count}件",
             "extinctionLone": "{animal}が死にました。船内でその種で最後の一頭で、ここにいた唯一の個体でした。",
             "lastGoneLone": "船内で最後の{animal}、ここにいた唯一の個体"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}が飢えているところを見つかり、保護されました",
             "lostHome": "{aAnimal}がすみかを失いました: 森が切り倒されました",
             "deathUnknownOther": "{animals}が{count}匹死にました。原因は不明です",
+            "deathWoundsOther": "{animals}が{count}匹傷のために死にました",
             "closeCall": "{aAnimal}は死にかけました。原因は不明です。なんとか持ちこたえました",
             "bloodMeal": "{aAnimal}が{aOther}を刺しました",
             "courtingAgain": "{aAnimal}が再びつがいの相手に求愛しています",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "襲撃は必ずしも終わりではありません。ハートが残っている動物は傷を負いながら逃げのびて戻ってきます。飢えた動物は保護されて戻ってきます。そのため、戻らなかった動物だけを完全に失われたものと数えます。寿命は覆りません。",
                 "recoverNoteEscapeOld": "襲撃は必ずしも終わりではありません。ハートが残っている動物は傷を負いながら逃げのびて戻ってきます。飢えた動物は保護されて戻ってきます。ハートが残ったまま寿命で死んだ動物は、若い成体として戻ってきます。そのため、戻らなかった動物だけを完全に失われたものと数えます。",
                 "causeUnknown": "原因不明",
+                "causeWounds": "傷",
                 "faqA2Unknown": "直近{days}日間の記録では、寿命による死亡が{old}件、Arkが原因を把握していないものが{unknown}件、飢えが{starved}件、捕食が{eaten}件です。{hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "身を潜めたあと戻ってきた",
             "diedOld": "老衰で死んだ",
             "diedUnknown": "死んだ。原因は不明",
+            "diedWounds": "傷のために死んだ",
             "closeCall": "死にかけたが、持ち直した",
             "diedOldPeaceful": "老衰で安らかに亡くなった",
             "eatenBy": "{predator}に食べられた",
@@ -1757,11 +1764,11 @@
                 "close": "閉じる",
                 "controls": "プレイヤー操作",
                 "tryAny": "近くにいる動物を、好きなように操作してみましょう。見えるのはあなただけで、送信も記録もされません。",
-                "mine": "練習：あなたの動物を1匹操作します。ここでの操作は、みんなで使うArkには影響しません。",
-                "noneNow": "いま操作できるあなたの動物はいません。それぞれ理由が表示されます。画面の外にいる動物をタップすると、飛んでいきます。",
+                "mine": "練習：自分の動物を1匹操作します。ここでの操作は、みんなで使うArkには影響しません。",
+                "noneNow": "いま操作できる自分の動物はいません。それぞれ理由が表示されます。画面の外にいる動物をタップすると、飛んでいきます。",
                 "noneNear": "カメラの近くに陸の動物がいません。もう少し近づいてみてください。",
                 "yours": "あなたの動物",
-                "nearby": "あなたの近く"
+                "nearby": "近く"
             }
         },
         "ripple": {
@@ -1831,7 +1838,7 @@
             "markerWarning": "警告",
             "markerEscape": "逃走",
             "markerCatch": "捕まった",
-            "you": "{animal}(あなた)",
+            "you": "{animal}（自分）",
             "friend": "友だち",
             "rival": "ライバル",
             "predator": "捕食者",
@@ -1958,7 +1965,7 @@
             "order": "命令を実行中",
             "back": "あなたの番に戻りました",
             "talk": "話すか命令する",
-            "othersOnly": "練習のみ：あなたの動物ではありません",
+            "othersOnly": "練習のみ：自分の動物ではありません",
             "guiding": "{name}を導いています"
         },
         "gatheringLive": {
@@ -2008,9 +2015,8 @@
             "myAnimals": "Ark にいる自分の動物",
             "theirAnimals": "Ark にいるこの人の動物",
             "notInArk": "まだ Ark にいません",
-            "life": "ライフ",
             "explainTitle": "Ark スコアが増えるしくみ",
-            "explainBody": "動物とのトライアルがうまくいくたびに、ポイントがもらえます。Arkがその動物を必要としているとき（1匹だけでいる動物や、数が減っている・危機にある種）は多く、たくさん乗船しているときは少なくなります。ライフバーはこれまでどおり下にあります。",
+            "explainBody": "動物とのトライアルがうまくいくたびに、ポイントがもらえます。Arkがその動物を必要としているとき（1匹だけでいる動物や、数が減っている・危機にある種）は多く、たくさん乗船しているときは少なくなります。",
             "explainThrive": "うまくいったトライアルで、あなたの動物は元気に暮らせます：子どもが増え、狙われるのは最後。",
             "explainDismiss": "わかりました",
             "arrival": "{species}がArkに乗り込みました",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "そこで{days, plural, other {#日}}暮らしました。",
             "deathSee": "Arkで同じ種類を見る",
             "arrivedLine": "Arkに着いたよ！",
-            "stats": {
-                "money": "お金",
-                "relationships": "人間関係",
-                "energy": "エネルギー",
-                "reputation": "評判",
-                "experience": "経験"
-            },
             "earned": "学んだ",
             "lesson": "教訓",
             "powerEarned": "{power}を学びました",
@@ -2035,7 +2034,6 @@
             "stepDone": "トライアル完了",
             "revised": "見直し済み",
             "undone": "取り消し済み",
-            "lessonExperience": "教訓から経験 +{n}",
             "revisedBetter": "見直し済み · 前よりうまくいった",
             "revisedWorse": "見直し済み · 前よりうまくいかなかった",
             "revisedSame": "見直し済み",
@@ -2044,7 +2042,6 @@
             "undo": "元に戻す",
             "undoFailed": "送信できませんでした。少ししてからもう一度お試しください。",
             "skippedAnimalCap": "{name}は今日すでにあなたのステータスを動かしました。このトライアルもちゃんと数えられます。",
-            "latest": "直近 {delta}",
             "stepsTaken": "やり遂げたトライアル",
             "worked": "うまくいった",
             "partly": "一部うまくいった",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Ark スコア",
             "weekPowers": "教訓",
             "collectionEstimate": "コレクションの推定価値",
-            "barsPrivate": "ライフバーは、日記が公開のときだけ表示されます。",
             "diary": {
                 "public": "公開",
                 "private": "非公開",
                 "visibility": "日記",
-                "publicNotice": "日記は公開中です。ほかの人は日記タブであなたの公開ディベートと、Ark のバーを見られます。バーを自分だけのものにするには非公開にしてください。",
-                "publicCaption": "ほかの人は、あなたの公開ディベートと Ark のバーを見られます。",
-                "privateNotice": "ほかの人が見られるのは公開ディベートだけで、Ark のバーは見られません。",
+                "publicNotice": "日記は公開されています。ほかの人はプロフィールで見られます。",
+                "publicCaption": "ほかの人があなたの日記を見られます。",
+                "privateNotice": "ほかの人に見えるのは公開ディベートだけです。",
                 "teenNotice": "あなたの日記は非公開です。",
                 "gotIt": "わかりました",
                 "makePrivate": "非公開にする",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "あなたの動物",
                 "close": "閉じる",
                 "searchAnimals": "あなたの動物を検索",
-                "nothingMatches": "該当するものがありません"
+                "nothingMatches": "該当するものがありません",
+                "showMore": "もっと見る"
             },
             "profileInfo": {
                 "infoLabel": "集計の内容",
@@ -2279,9 +2276,8 @@
                 "ark": "カードがArkに連れてきた動物たちのその後：いま生きている（卵も含む）、回復中、いなくなった。復活：ハートか新しい写真で動物が戻ってきたカード。",
                 "score": "動物とのトライアルがうまくいくともらえるポイント。Arkがその種を必要としているときは多くなります。さらに毎日：助けた種が野生で健全な数を保っていれば1種ごとに+1、連れてきた種が適正数を超えると−1、3日間続いた救出には+30。",
                 "steps": "やり遂げたトライアル：動物と一緒にやり遂げたトライアルと、それぞれの結果（ディベートの回答は数えません）。学んだ教訓：トライアルをやり遂げて学んだ動物の教訓。",
-                "qualities": "学んだ教訓には、その動物の資質が宿ります。その動物を見かけるたびに資質が増えていきます。公開カードのみで、上位25件を表示します。",
+                "qualities": "どの動物にも教訓があり、どの教訓も3つの資質を育てます。動物とトライアルを1つ終えると、その資質があなたのものになります。",
                 "settings": "動物がいた場所ごとに数えた捕獲数：野生、動物園、家でペットとして、農場。写真の分析による判定です。",
-                "life": "動物とのトライアルごとに、その教訓の種類に応じてこれらのバーが動きます。うまくいけば上がり、うまくいかなければ少し下がって経験が増えます。お金はコレクションの価値からスタートします。",
                 "week": "表示中の週（UTC）のトライアルと教訓を、前の週と比べています。Ark スコア：過去7日間に獲得したポイント。",
                 "traits": "動物たちの支配力・スピード・サイズ・知能・レア度の平均。各動物は1回だけ、いちばん良い写真の数値で数えます。",
                 "insights": "各リストのトップに立つ公開カード：バトル力で総合1位、続いて各特性の最高値。野生：野生動物のみ。",
@@ -2339,7 +2335,6 @@
                 "totalXp": "合計XP",
                 "levelsInfo": "各カードは、その教訓、トレーニング、トライアル、Arkでの暮らしから得たXPでレベルアップします。ここには所有しているすべてのカードが数えられます。ほかの人のプロフィールでは、その人の公開カードが数えられます。",
                 "arkScore": "Ark スコア",
-                "life": "ライフ",
                 "qualities": "特性",
                 "thisWeek": "今週",
                 "weekTrials": "トライアル",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "AnimalDexの{name}",
                 "powerLine": "{power}: {line}",
                 "back": "戻る",
-                "privateNote": "この動画はあなただけが見られます。"
+                "privateNote": "この動画はあなただけが見られます。",
+                "notAnalyzed": "未解析"
             },
             "nearby": {
                 "thisWeek": "今週、近くで{species}が見つかりました。つかまえてみませんか？",
@@ -2484,7 +2480,7 @@
                 },
                 "state": {
                     "offline": "接続を待っています",
-                    "error": "箱舟につながりませんでした。命令は保存されています。もう一度確認します。",
+                    "error": "Arkにつながりませんでした。命令は保存されています。もう一度確認します。",
                     "retry": "もう一度確認"
                 },
                 "circle": {
@@ -2504,7 +2500,7 @@
                     "close": "閉じる"
                 },
                 "stack": {
-                    "label": "{name}が箱舟にいる間",
+                    "label": "{name}がArkにいる間",
                     "card": "{total}件中{n}件目",
                     "next": "次へ",
                     "previous": "戻る",
@@ -2540,8 +2536,10 @@
                 "somethingWrong": "問題が発生しました。もう一度お試しください。",
                 "indexed": "{count}登録済み",
                 "mention": "メンション",
-                "mentionWhich": "あなたのどの動物が{name}をメンションしますか？",
+                "mentionWhich": "どの動物に{name}のことを話してもらいますか？",
                 "mentionNone": "まず自分の動物をキャプチャすると、その動物がこの動物をメンションできます。",
+                "battle": "バトル",
+                "mentionAttackWhich": "どの動物に{name}を攻撃させますか？",
                 "mentionFriends": "{token}と友達になって",
                 "mentionFollow": "{token}についていって",
                 "mentionFlee": "{token}から逃げて",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "ある動物",
                 "aroundMakeFriends": "仲良くなる",
                 "aroundRunAway": "逃げる",
+                "aroundMate": "つがいになる",
+                "aroundAttack": "攻撃する",
+                "aroundMateWith": "{token}とつがいになって",
+                "aroundHunt": "{token}を狩って",
+                "aroundFindMate": "相手をさがす",
+                "aroundFriendsHelp": "友だちどうしはハンターを知らせ合うので、どちらもつかまりにくくなります。",
                 "aroundClose": "閉じる",
                 "aroundLoading": "確認中…",
                 "dayTitle": "この子の一日",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "最高の状態",
                 "focusGood": "良い状態",
                 "levelGives": "レベルごとにもらえるもの",
+                "perkAloneTitle": "自分で身を守る",
+                "perkAloneDetail": "レベルが高いほど、危険なときの助けはいらなくなります。レベル{level}からは、聞いたときだけ危険を教えてくれます。",
+                "statusEarned": "獲得済み",
                 "perkArkTitle": "アークでもっと上手に",
                 "perkArkDetail": "レベルが上がるたびに練習が増え、10レベルでトライアル1回分:狩り・逃げる・食べ物探しが少し上手になります。",
                 "perkReachTitle": "お願いの届く範囲が広がる",
@@ -2682,15 +2689,15 @@
                 "perkPhotosTitle": "1日の写真",
                 "perkPhotosDetail": "10レベルごとに、毎日送れる新しい写真が2枚ふえます。",
                 "perkStartsSoon": "近日開始",
-                "perkToday": "今日:残り {left} / {total}",
-                "perkNext": "レベル{level}:{value}",
+                "perkToday": "今日：残り {left} / {total}",
+                "perkNext": "レベル{level}：{value}",
                 "framesTitle": "カードフレーム",
-                "framesNext": "次のフレーム:レベル{level}で{frame}",
+                "framesNext": "次のフレーム：レベル{level}で{frame}",
                 "framesAll": "すべてのフレームを解放済み",
                 "frameUnlocked": "{frame}、解放済み",
                 "frameLocked": "{frame}、ロック中、レベル{level}で解放",
                 "levelUpTitle": "レベル{level}!",
-                "levelUpFrame": "新しいカードフレーム:{frame}",
+                "levelUpFrame": "新しいカードフレーム：{frame}",
                 "frameWildClassic": "ワイルドクラシック",
                 "frameBronze": "ブロンズ",
                 "frameSilver": "シルバー",
@@ -2833,6 +2840,13 @@
                 "seeCard": "カードを見る",
                 "message": "{name}にメッセージ…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, other {あと#日で野生へ}}",
+                "tomorrow": "明日、野生へ",
+                "today": "今日、野生へ",
+                "after": "野生に返したあと",
+                "now": "{credits, plural, other {今すぐ返す · #クレジット}}"
+            },
             "post": {
                 "friendOf": "{owner}の{kind}",
                 "friendKind": "友だち：{kind}",
@@ -2846,7 +2860,7 @@
                 "sending": "送っています…",
                 "cancel": "キャンセル",
                 "close": "閉じる",
-                "sent": "出発しました！{name}があなたのメッセージを持って飛んでいきました。",
+                "sent": "出発しました！{name}がメッセージを持って飛んでいきました。",
                 "directTitle": "友だちの動物の飼い主さんが、あなたに直接メッセージを送れるようにしますか？",
                 "directBody": "この動物の飼い主さんには、メッセージで自分から書くこともできます。相手も許可しているときだけ、相手からも書けます。",
                 "directAllow": "許可する",
@@ -2858,7 +2872,7 @@
                 "waiting": "最後のメッセージが読まれるのを待っています",
                 "waitingNote": "あなたの最後のメッセージはまだ読まれていません。",
                 "noFriends": "{name}の友だちはまだだれもメッセージを受け取れません。",
-                "leftToday": "今日はあと{n}回",
+                "leftToday": "今日はあと{n}件",
                 "enableTitle": "動物が私のメッセージを運んでもいい",
                 "enableDetail": "Arkにいるあなたの動物の友だちが、飼い主さんからのメモを、動物たち自身のことばで届けます。",
                 "directSettingTitle": "友だちの飼い主さんから直接メッセージを受け取る",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Arkにいるこの子の友だちが、それぞれの飼い主さんにメモを届けてくれます。",
                 "settingsSection": "友だち経由のメッセージ",
                 "reportedLabel": "このメッセージを報告しました。"
-            }
+            },
+            "learnToGain": "学ぶと身につく資質",
+            "youGained": "身についた資質",
+            "qualitiesFrom": "{1}から",
+            "adviceFits": "アドバイスが教訓に合っています",
+            "yourAnswers": "あなたの回答"
         }
     },
     "home": {
@@ -3032,8 +3051,8 @@
         "intro": "Arkですれちがった2匹の動物が、このあとお互いに何を言うかもしれません。出来事は本物で、ことばは想像です。どの動物にも学びがあります。",
         "metaTitle": "Arkで聞こえてきた会話：動物たちのおしゃべり",
         "metaDescription": "AnimalDexのArkにいる動物どうしの、短い想像の会話です。どれも本当にあった出来事、または本当のご近所さん2匹をもとにしていて、それぞれに学びがあります。",
-        "yours": "あなたの{kind}",
-        "yoursOther": "あなたのもう1匹の{kind}",
+        "yours": "自分の{kind}",
+        "yoursOther": "自分のもう1匹の{kind}",
         "another": "別の{kind}",
         "wild": "野生の{kind}",
         "anotherWild": "別の野生の{kind}",

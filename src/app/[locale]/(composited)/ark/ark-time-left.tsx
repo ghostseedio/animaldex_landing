@@ -51,6 +51,8 @@ type Props = {
     sex?: boolean;
     /** With `release`: which rule the server runs for a heart (the owner's hearts read), so the sheet's hearts lines say it so. */
     heartsRules?: ArkHeartsRules | null;
+    /** With `release`: the reader's own card of this animal, to ask how long it still waits in the zoo. */
+    captureId?: string | null;
     /** With `release`: the Ark's page opens a step's chat in its own panel (`ark-release.tsx`); absent: the Talk page's link. */
     onTalk?: (() => void) | null;
     /**
@@ -70,7 +72,7 @@ type Props = {
  * page's static JavaScript, which is budgeted): the estimate, or with `release` the Release to the Wild block. The card
  * wraps each in its own Suspense.
  */
-export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, heartsRules = null, onTalk = null, survivalCaptureId = null, survivalAnimalId = null, talkAnimal = null, ...rest}: Props) {
+export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, heartsRules = null, captureId = null, onTalk = null, survivalCaptureId = null, survivalAnimalId = null, talkAnimal = null, ...rest}: Props) {
     if (sex) return <ArkSex animals={[rest.animal]} words={rest.words.sex} locale={rest.locale} />;
     if (!release) {
         return (
@@ -91,7 +93,7 @@ export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, 
             {cared ? <p data-testid="ark-card-carer" className="mt-1 text-[11.5px] leading-snug text-ink-300">{cared}</p> : null}
             {/* Upkeep first, then (a zoo animal) Release to the Wild under it: the two ways it can stay or go. */}
             {animal.mine && animal.area && animal.origin !== "born" ? <Suspense fallback={null}><ArkUpkeepCard animal={animal} words={words} locale={rest.locale} link={release} /></Suspense> : null}
-            <ArkRelease animal={animal} words={words} locale={rest.locale} day={day ?? null} link={release} heartsRules={heartsRules} onTalk={onTalk} />
+            <ArkRelease animal={animal} words={words} locale={rest.locale} day={day ?? null} link={release} heartsRules={heartsRules} captureId={captureId} onTalk={onTalk} />
             {scene ? <Suspense fallback={null}><ArkRelations key={animal.id} animal={animal} snapshot={snapshot} scene={scene} words={words} locale={rest.locale} /></Suspense> : null}
         </>
     );

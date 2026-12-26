@@ -28,18 +28,20 @@
  *                        with no chat listening the button opens its chat, then sends.
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useSyncExternalStore} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import ArkChanceLoading from "@/components/ark/ark-chance-loading";
 import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {type ArkOldAge, type ArkSurvival} from "@/lib/ark-around-me";
 import {arkChatRequestsAccepted, emitArkChatRequest, watchArkChatRequests} from "@/lib/ark-focus";
-import {arkOldAgeHabit, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone} from "@/lib/ark-panel-lines";
+import {ARK_OLD_AGE_TINT, arkOldAgeHabit, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone} from "@/lib/ark-panel-lines";
 import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
 import {trackEvent} from "@/lib/analytics";
 
 type Tone = "good" | "caution" | "bad" | "quiet";
-const TINT: Record<Tone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E", quiet: "rgba(255,255,255,0.6)"};
+const TINT: Record<Tone, string> = ARK_OLD_AGE_TINT;
 const WARM = "#FFB454";
 
 /** True while a chat is listening for requests (a button that needs it is drawn only then). */
@@ -59,7 +61,6 @@ const HEART = "M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15
 const UP_RIGHT = "M7 17L17 7M9 7h8v8";
 const PAW = "M8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4.5 15a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM19.5 15a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM12 12.5c-3 0-5.5 2.6-5.5 5 0 1.6 1.4 2.2 2.8 1.8.9-.3 1.8-.5 2.7-.5s1.8.2 2.7.5c1.4.4 2.8-.2 2.8-1.8 0-2.4-2.5-5-5.5-5z";
 const SHIELD = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5";
-const BOLT = "M13 3L5 14h6l-1 7 8-11h-6z";
 
 function track(survival: ArkSurvival, where: string) {
     trackEvent("ark_survival_trial", {counts: survival.trialCounts ? "true" : "false", where});
@@ -74,7 +75,7 @@ function TrialButton({label, onClick}: {label: string; onClick: () => void}) {
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-4 text-center text-[14px] font-extrabold leading-[18px] text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
             data-testid="ark-survival-trial"
         >
-            <Icon d={BOLT} className="h-4 w-4 shrink-0" fill />
+            <TalkSign kind="lesson" filled />
             <span>{label}</span>
         </button>
     );
@@ -151,15 +152,16 @@ export function ArkOldAgeCard({old, words = MATCH_WORDS_EN, locale = "en"}: {old
 }
 
 /**
- * The card for one of the person's own cards, from the Ark's shared around-me read (asked once per 30 s however many views use it).
+ * The card for one of the person's own cards, from the Ark's shared around-me read (asked once per 30 s however many views use it), with
+ * its title and a bar until the answer is in (`waits`: only where a chance is said, never for a kept animal).
  * `onTaken`: the chat took the request, so a panel that covers the chat (a phone) or the drawer steps aside.
  */
-export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}: {captureId: string; locale: string; onTaken?: () => void; className?: string}) {
-    const {read} = useArkAround(arkAroundCard(captureId), locale);
+export function ArkSurvivalSection({captureId, locale, onTaken, className = "", waits = false}: {captureId: string; locale: string; onTaken?: () => void; className?: string; waits?: boolean}) {
+    const {read, loading} = useArkAround(arkAroundCard(captureId), locale);
     const listening = useChatListening();
     const words = useMatchWords();
     const survival = read?.survival ?? null;
-    if (!survival) return null;
+    if (!survival) return waits && loading ? <ArkChanceLoading /> : null;
     const onTrial = listening
         ? (ask: string) => {
             track(survival, "panel");

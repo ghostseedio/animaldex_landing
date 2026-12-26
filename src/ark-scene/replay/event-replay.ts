@@ -95,6 +95,8 @@ export type ArkEventReplay = {
     notes: string[];
     /** On a death: the Ark does not know its cause (AGE-RISK `unknown`): the headline says "cause not known", never old age. */
     unknownCause?: true;
+    /** Half hearts: its wounds ended it: the headline says so (with `unknownCause`, which the read still sends beside it). */
+    woundsCause?: true;
     /** On a swatted mosquito's death: the host's species name (the row's `other`), for the headline ("A Human swatted a Yellow Fever Mosquito"). */
     hostName?: string;
 };
@@ -232,7 +234,8 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             // (V1: the dying act begins once the record is out, `ark-act-hold.ts`, as the live world acts it.)
             const from = arkActStart(t0, null, `death:${wanted}`);
             const unknown = rowKind === "death_old" && (row.unknown === true || rowOf(row.payload)?.unknown === true);
-            return {...base, t0: from, cast: [member("subject", own.animal)], marks: [], ...(unknown ? {unknownCause: true as const} : {}), ...(rowKind === "swatted" && own.other?.name ? {hostName: own.other.name} : {}), feed: {deaths: [{key: `death:${wanted}`, animal: own.animal, t0: from, ...(rowKind === "starved" ? {cause: "starved" as const} : rowKind === "swatted" ? {cause: "swatted" as const} : {})}]}};
+            const wounds = unknown && (row.wounds === true || Boolean(rowOf(row.payload)?.wounds));
+            return {...base, t0: from, cast: [member("subject", own.animal)], marks: [], ...(unknown ? {unknownCause: true as const} : {}), ...(wounds ? {woundsCause: true as const} : {}), ...(rowKind === "swatted" && own.other?.name ? {hostName: own.other.name} : {}), feed: {deaths: [{key: `death:${wanted}`, animal: own.animal, t0: from, ...(rowKind === "starved" ? {cause: "starved" as const} : rowKind === "swatted" ? {cause: "swatted" as const} : {})}]}};
         }
         case "extinct": {
             // The row that ended the kind: its last death or the meal its last one was eaten in, at or just before the extinction.

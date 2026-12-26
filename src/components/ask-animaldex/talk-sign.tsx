@@ -18,9 +18,10 @@ const SIGNS: Record<TalkKind, {viewBox: string; path: string}> = {
 
 const COLOR: Record<TalkKind, string> = {lesson: "text-[#FF9F0A]", ark: "text-[#A7F432]"};
 
-export default function TalkSign({kind}: {kind: TalkKind}) {
+/** `filled`: on a button filled with its kind's colour, where the sign takes the colour of the words. */
+export default function TalkSign({kind, filled = false}: {kind: TalkKind; filled?: boolean}) {
     return (
-        <svg viewBox={SIGNS[kind].viewBox} className={`h-4 w-4 shrink-0 ${COLOR[kind]}`} fill="currentColor" aria-hidden="true" data-sign={kind}>
+        <svg viewBox={SIGNS[kind].viewBox} className={`h-4 w-4 shrink-0 ${filled ? "" : COLOR[kind]}`} fill="currentColor" aria-hidden="true" data-sign={kind}>
             <path d={SIGNS[kind].path} />
         </svg>
     );

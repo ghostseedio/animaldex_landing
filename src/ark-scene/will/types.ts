@@ -212,6 +212,8 @@ export interface Order {
   target_reach?: { ok: boolean; walk_m: number; reach_m: number; distance_m: number };
   /** (26 December 2026) What it asks for is outside the house or the farm it lives in (ark-orders/can-be-seen.ts outsideItsHome). */
   outside_home?: true;
+  /** Nobody ever sees a body of its kind go or turn (a mussel, a coral, a mole under the ground): it says so, no order of it could be shown. */
+  never_moves?: true;
   claim?: DangerClaim;
   tone: Tone;
   /**

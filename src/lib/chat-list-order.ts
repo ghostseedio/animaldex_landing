@@ -1,7 +1,9 @@
 /**
- * The side menu's list of their animals' chats (the owner, 2026-12-18): the ones still here on top, newest first as
- * the roster gives them, and the ones that are gone below, under a quiet "Gone" header, newest first within it. A gone
- * animal's chat stays openable (its history is theirs). Pure.
+ * The side menu's list of their animals' chats (the owner, 2026-12-18): the ones still here on top, and the ones that are
+ * gone below, under a quiet "Gone" header. Both run by the time their rows show, the newest message first (the owner,
+ * 2026-12-26: "shouldn't this be in order of most recent"): an unread message has its green time, not a place of its own;
+ * animals with no message yet come last, in the roster's order. A gone animal's chat stays openable (its history is
+ * theirs). Pure.
  *
  * "Gone" is the Ark life's own word (S1 `status === "gone"`); an animal whose life is unknown (the read has not answered,
  * or the server has no such read) counts as here, so the list never hides anyone below a header it cannot prove.
@@ -10,6 +12,12 @@
 import type {ArkCaptureLifeStatus} from "@/lib/ark-capture-lives";
 
 export type ChatListSplit<T> = {alive: T[]; gone: T[]};
+
+/** The newest message first (`said.at`, the time on the row); no message: last, in the order given. As iOS `ChatListOrder`. */
+export function newestSaidFirst<T extends {said: {at: number} | null}>(entries: readonly T[]): T[] {
+    const at = (entry: T) => entry.said?.at ?? Number.NEGATIVE_INFINITY;
+    return [...entries].sort((a, b) => (at(a) === at(b) ? 0 : at(b) - at(a)));
+}
 
 /** Keeps each group in the order it came in. */
 export function splitChatList<T>(entries: readonly T[], statusOf: (entry: T) => ArkCaptureLifeStatus | null | undefined): ChatListSplit<T> {
@@ -22,8 +30,14 @@ export function splitChatList<T>(entries: readonly T[], statusOf: (entry: T) => 
     return {alive, gone};
 }
 
-/** How many chats the side menu lists under Recents, and again under Gone; the search has the rest (owner 2026-12-18, as iOS). */
+/** How many chats the side menu lists under Recents, and again under Gone, and how many more each "Show more" adds (owner 2026-12-26). */
 export const CHAT_LIST_LIMIT = 10;
+
+/** The list after `taps` on "Show more", and whether the button still has any to add. */
+export function chatListShown<T>(entries: readonly T[], taps: number): {rows: T[]; more: boolean} {
+    const rows = entries.slice(0, CHAT_LIST_LIMIT * (taps + 1));
+    return {rows, more: rows.length < entries.length};
+}
 
 /** Lower case, accents stripped: what a typed word is compared with, so "Zoe" finds "Zoë" (as iOS's fold). */
 export function foldChatText(text: string): string {

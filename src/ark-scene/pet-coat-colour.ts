@@ -111,6 +111,16 @@ export function coatDraw(coat: ArkCoat): CoatDraw {
     return {base, second: coat.second ? drawnColour(coat.second) : base, white: coat.white, keep};
 }
 
+/**
+ * Whether a coat is drawn over its kind's skin: not for a kind that wears none, nor for a ginger without white (the kind's skin
+ * is its coat). Such an animal is only itself in its own Ark figure: its kind's talking model has the kind's colours.
+ */
+export function recoloured(slug: string, coat: ArkCoat | null | undefined): boolean {
+    if (!coat || !COAT_SLUGS.has(slug)) return false;
+    const draw = coatDraw(coat);
+    return !draw.keep || draw.white > 0.02;
+}
+
 /** From this white share up a coat is piebald: its second colour in hard patches; below it, soft shading on the back. */
 export const PIEBALD = 0.25;
 

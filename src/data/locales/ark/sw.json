@@ -293,6 +293,7 @@
                 "mimicry": "kuiga"
             },
             "endedUnknown": "Alikufa, sababu haijulikani",
+            "endedWounds": "Alikufa kwa majeraha yake",
             "practise": {
                 "line": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi na iwe vigumu zaidi kumkamata usipomwongoza",
                 "hunter": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi usipomwongoza",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "aliyeanguliwa 1",
             "hatchedCountOther": "walioanguliwa {count}",
             "deathUnknown": "{animal} alikufa. Sababu haijulikani",
+            "deathWounds": "{animal} alikufa kwa majeraha yake",
             "deathsUnknownOne": "kifo 1, sababu haijulikani",
+            "deathsWoundsOne": "kifo 1 cha majeraha",
             "deathsUnknownOther": "vifo {count}, sababu haijulikani",
+            "deathsWoundsOther": "vifo {count} vya majeraha",
             "extinctionLone": "{animal} amekufa, wa mwisho wa aina yake ndani. Alikuwa pekee aliyewahi kuwa hapa.",
             "lastGoneLone": "{animal} wa mwisho ndani, pekee aliyewahi kuwa hapa"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} alipatikana akiwa na njaa kali, akapelekwa kutunzwa",
             "lostHome": "{aAnimal} alipoteza makazi yake: miti ya msitu wake ilikatwa",
             "deathUnknownOther": "{animals} {count} walikufa, sababu haijulikani",
+            "deathWoundsOther": "{animals} {count} walikufa kwa majeraha yao",
             "closeCall": "{aAnimal} alikaribia kufa. Sababu haijulikani. Hata hivyo, alinusurika",
             "bloodMeal": "{aAnimal} amemuuma {aOther}",
             "courtingAgain": "{aAnimal} anamchumbia tena mwenzi wake",
@@ -530,14 +535,14 @@
             "fireBurned": "{aAnimal} amekumbwa na moto wa nyika",
             "fireWarning": "{zone}: moshi angani, moto wa nyika unakuja",
             "fireLived": "{aAnimal} amenusurika moto wa nyika",
-            "mastBegan": "{zone}: mwaka wa mavuno makubwa, miti imesheheni njugu",
+            "mastBegan": "{zone}: mwaka wa mavuno makubwa, miti imesheheni matunda",
             "bloomBegan": "{zone}: msitu mzima unachanua maua kwa pamoja",
             "superbloomBegan": "{zone}: maua mengi ajabu, jangwa limetandikwa zulia la maua",
             "mastEnded": "{zone}: mwaka wa mavuno makubwa umekwisha",
             "bloomEnded": "{zone}: wakati wa maua na matunda msituni umekwisha",
             "superbloomEnded": "{zone}: maua mengi ajabu yamenyauka",
             "alatesFlew": "{zone}: kumbikumbi wanaruka kwa makundi, ndege wanakula karamu",
-            "mayfliesRose": "{zone}: inzi wa siku moja wanapanda juu ya maji kama mawingu"
+            "mayfliesRose": "{zone}: nzi wa siku moja wanapanda juu ya maji kama mawingu"
         },
         "card": {
             "now": "Sasa: {activity}",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Shambulio si mwisho kila wakati: mnyama mwenye moyo uliobaki hutoroka akiwa amejeruhiwa na kurudi, na mnyama mwenye njaa kali huchukuliwa kutunzwa na kurudi, kwa hiyo ni wale ambao hawakurudi tu wanaohesabiwa kuwa wamepotea moja kwa moja. Uzee ni mwisho.",
                 "recoverNoteEscapeOld": "Shambulio si mwisho kila wakati: mnyama mwenye moyo uliobaki hutoroka akiwa amejeruhiwa na kurudi, na mnyama mwenye njaa kali huchukuliwa kutunzwa na kurudi. Anayekufa kwa uzee akiwa na moyo uliobaki hurudi akiwa mtu mzima kijana, kwa hiyo ni wale ambao hawakurudi tu wanaohesabiwa kuwa wamepotea moja kwa moja.",
                 "causeUnknown": "Sababu haijulikani",
+                "causeWounds": "Majeraha",
                 "faqA2Unknown": "Katika siku {days} zilizopita rekodi inaonyesha vifo {old} vya uzee, {unknown} vya sababu ambayo Ark haijui, {starved} vya njaa na {eaten} vya kuliwa. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Alirudi baada ya kujificha",
             "diedOld": "Alikufa kwa uzee",
             "diedUnknown": "Alikufa, sababu haijulikani",
+            "diedWounds": "Alikufa kwa majeraha yake",
             "closeCall": "Alikaribia kufa, lakini akapona",
             "diedOldPeaceful": "Alifariki kwa amani kwa uzee",
             "eatenBy": "Aliliwa na {predator}",
@@ -1749,8 +1756,8 @@
                 "wounded": "Umejeruhiwa, lakini umetoroka"
             },
             "matingCue": {
-                "minutes": "Kujamiiana · katika maisha halisi hudumu dakika kadhaa",
-                "hours": "Kujamiiana · katika maisha halisi hudumu saa kadhaa"
+                "minutes": "Kupandana · katika maisha halisi hudumu dakika kadhaa",
+                "hours": "Kupandana · katika maisha halisi hudumu saa kadhaa"
             },
             "panel": {
                 "tag": "Mazoezi",
@@ -1853,7 +1860,7 @@
                 "bored": "Amechoshwa",
                 "refuse": "Hatafanya hivyo",
                 "cannot": "Hawezi",
-                "alert": "Yuko macho",
+                "alert": "Yuko chonjo",
                 "alarm_call": "Anatoa tahadhari",
                 "look": "Anaangalia pande zote",
                 "lost_nerve": "Amepoteza ujasiri",
@@ -1936,7 +1943,7 @@
                 "muted": "Imenyamazishwa",
                 "connecting": "Inaunganisha…",
                 "reconnecting": "Inaunganisha tena…",
-                "listening": "Inasikiliza",
+                "listening": "Anasikiliza",
                 "tapToSend": "Gusa ili kutuma",
                 "thinking": "{animal} anafikiri",
                 "tapToInterrupt": "Gusa ili kudakiza",
@@ -1944,9 +1951,9 @@
                 "microphoneUnavailable": "Kipaza sauti hakipatikani kwa sasa.",
                 "recognitionStopped": "Utambuzi wa sauti umesimama. Jaribu kupiga simu tena.",
                 "call": "Mpigie {animal} simu",
-                "allowMicrophone": "Ruhusu maikrofoni kwa tovuti hii ili uzungumze.",
+                "allowMicrophone": "Ruhusu kipaza sauti kwa tovuti hii ili uzungumze.",
                 "typeInstead": "Andika badala yake",
-                "micOffTypeNote": "Maikrofoni imezimwa kwa tovuti hii, kwa hiyo hali ya sauti haiwezi kukusikia. Unaweza kumwandikia {animal} badala yake."
+                "micOffTypeNote": "Kipaza sauti kimezimwa kwa tovuti hii, kwa hiyo hali ya sauti haiwezi kukusikia. Unaweza kumwandikia {animal} badala yake."
             }
         },
         "guide": {
@@ -2008,9 +2015,8 @@
             "myAnimals": "Wanyama wangu kwenye Ark",
             "theirAnimals": "Wanyama wake kwenye Ark",
             "notInArk": "Bado hayupo kwenye Ark",
-            "life": "Maisha",
             "explainTitle": "Jinsi Alama zako za Ark zinavyoongezeka",
-            "explainBody": "Kila Jaribio na mnyama linalofanikiwa linakupa alama: zaidi Ark inapomhitaji mnyama huyo (aliye peke yake, au aina inayopungua au iliyo hatarini), na chache zaidi wakiwa wengi ndani. Pau zako za maisha ziko hapa chini, kama awali.",
+            "explainBody": "Kila Jaribio na mnyama linalofanikiwa linakupa alama: zaidi Ark inapomhitaji mnyama huyo (aliye peke yake, au aina inayopungua au iliyo hatarini), na chache zaidi wakiwa wengi ndani.",
             "explainThrive": "Majaribio yanayofanikiwa huwafanya wanyama wako wastawi: watoto wengi zaidi, na wanawindwa mwisho.",
             "explainDismiss": "Nimeelewa",
             "arrival": "{species} amepanda Ark",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "Iliishi huko kwa {days, plural, one {siku #} other {siku #}}.",
             "deathSee": "Mwone jamii yake ndani ya Ark",
             "arrivedLine": "Nimefika kwenye Ark!",
-            "stats": {
-                "money": "Fedha",
-                "relationships": "Mahusiano",
-                "energy": "Nishati",
-                "reputation": "Sifa",
-                "experience": "Uzoefu"
-            },
             "earned": "Limejifunzwa",
             "lesson": "Somo",
             "powerEarned": "Umejifunza {power}",
@@ -2035,7 +2034,6 @@
             "stepDone": "Jaribio limekamilika",
             "revised": "Imepitiwa upya",
             "undone": "Imetenguliwa",
-            "lessonExperience": "+{n} Uzoefu kutokana na somo",
             "revisedBetter": "Imepitiwa upya · ilienda vizuri zaidi",
             "revisedWorse": "Imepitiwa upya · ilienda vibaya zaidi",
             "revisedSame": "Imepitiwa upya",
@@ -2044,7 +2042,6 @@
             "undo": "Tendua",
             "undoFailed": "Haikufanikiwa. Jaribu tena baada ya muda mfupi.",
             "skippedAnimalCap": "{name} tayari amebadilisha takwimu zako leo. Jaribio hili bado linahesabika.",
-            "latest": "{delta} ya hivi karibuni",
             "stepsTaken": "Majaribio yaliyofanywa",
             "worked": "zilifanikiwa",
             "partly": "kwa sehemu",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Alama za Ark",
             "weekPowers": "Masomo",
             "collectionEstimate": "Makadirio ya mkusanyiko",
-            "barsPrivate": "Pau zao za maisha huonekana tu kwenye shajara ya umma.",
             "diary": {
                 "public": "Ya umma",
                 "private": "Faragha",
                 "visibility": "Shajara",
-                "publicNotice": "Shajara yako ni ya umma. Wengine huona mijadala yako ya umma kwenye kichupo cha Shajara, na pau zako za Ark. Ifanye ya faragha ili pau zako ziwe zako peke yako.",
-                "publicCaption": "Wengine huona mijadala yako ya umma na pau zako za Ark.",
-                "privateNotice": "Wengine huona mijadala yako ya umma, si pau zako za Ark.",
+                "publicNotice": "Shajara yako iko wazi kwa wote. Wengine wanaweza kuiona kwenye wasifu wako.",
+                "publicCaption": "Wengine wanaweza kuona shajara yako.",
+                "privateNotice": "Wengine wanaona midahalo yako ya hadharani pekee.",
                 "teenNotice": "Shajara yako ni ya faragha.",
                 "gotIt": "Nimeelewa",
                 "makePrivate": "Ifanye ya faragha",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "Wanyama wako",
                 "close": "Funga",
                 "searchAnimals": "Tafuta wanyama wako",
-                "nothingMatches": "Hakuna kinacholingana"
+                "nothingMatches": "Hakuna kinacholingana",
+                "showMore": "Ona zaidi"
             },
             "profileInfo": {
                 "infoLabel": "Hiki kinahesabu nini",
@@ -2279,9 +2276,8 @@
                 "ark": "Kilichowapata wanyama ambao kadi zilileta ndani: hai sasa (pamoja na mayai), wanapona, au hawapo tena. Wamerudi: kadi ambazo mnyama wake alirudi, kwa moyo au kwa picha mpya.",
                 "score": "Alama kutokana na majaribio na wanyama yaliyofanikiwa, zaidi Ark inapohitaji aina hiyo. Kisha kila siku: +1 kwa kila aina uliyosaidia iliyo na idadi nzuri porini, −1 aina uliyoleta inapozidi idadi yake, +30 kwa uokoaji unaodumu siku 3.",
                 "steps": "Majaribio yaliyofanywa: majaribio yaliyokamilishwa na mnyama, na jinsi kila moja lilivyokwenda (majibu ya mijadala hayahesabiwi). Masomo yaliyojifunzwa: Masomo ya wanyama yaliyojifunzwa kwa kukamilisha Jaribio.",
-                "qualities": "Kila somo lililojifunzwa hubeba sifa za mnyama wake; kumwona mnyama huyo mara zaidi kunaziongeza. Kadi za umma pekee; 25 za juu zinaonyeshwa.",
+                "qualities": "Kila mnyama ana somo, na kila somo hujenga sifa tatu. Maliza Jaribio moja na mnyama na sifa zake zitakuwa zako.",
                 "settings": "Picha zilizohesabiwa kulingana na mahali mnyama alipokuwa: porini, bustani ya wanyama, nyumbani kama mnyama kipenzi, au shambani, kama uchambuzi wa picha ulivyoamua.",
-                "life": "Kila Jaribio na mnyama husogeza pau hizi kulingana na aina ya somo lake: linalofanikiwa huzipandisha, lisilofanikiwa hupunguza kidogo na kuongeza Uzoefu. Fedha huanzia kwenye thamani ya mkusanyiko.",
                 "week": "Majaribio na masomo katika wiki inayoonyeshwa (UTC), ikilinganishwa na wiki iliyotangulia. Alama za Ark: alama zilizopatikana katika siku 7 zilizopita.",
                 "traits": "Wastani wa Utawala, Kasi, Ukubwa, Akili na Uadimu wa wanyama, kila mnyama mara moja, kwa namba za picha yake bora.",
                 "insights": "Kadi ya umma inayoongoza kila orodha: bora kwa jumla kwa nguvu ya mapambano, kisha iliyo juu zaidi katika kila sifa. Mwitu: wanyama wa mwitu pekee.",
@@ -2339,7 +2335,6 @@
                 "totalXp": "XP zote",
                 "levelsInfo": "Kila kadi hupanda kiwango kwa XP kutoka kwenye somo lake, Mafunzo, Majaribio na maisha yake ndani ya Ark. Hesabu hii inajumuisha kadi zote unazomiliki; kwenye wasifu wa mtu mwingine, kadi zake za umma.",
                 "arkScore": "Alama za Ark",
-                "life": "Maisha",
                 "qualities": "Sifa",
                 "thisWeek": "Wiki hii",
                 "weekTrials": "Majaribio",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} kwenye AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Rudi",
-                "privateNote": "Ni wewe tu unayeweza kuona video hii."
+                "privateNote": "Ni wewe tu unayeweza kuona video hii.",
+                "notAnalyzed": "Haijachanganuliwa"
             },
             "nearby": {
                 "thisWeek": "Mnyama aina ya {species} ameonekana karibu nawe wiki hii — unataka kumkamata?",
@@ -2484,13 +2480,13 @@
                 },
                 "state": {
                     "offline": "Inasubiri muunganisho",
-                    "error": "Haikuweza kufikia Safina. Agizo lako limehifadhiwa; nitaangalia tena.",
+                    "error": "Haikuwezekana kufikia Ark. Amri yako imehifadhiwa; nitaangalia tena.",
                     "retry": "Angalia tena"
                 },
                 "circle": {
                     "loading": "Inapakia mduara…",
                     "saved": "Nakala iliyohifadhiwa",
-                    "error": "Haikuweza kupakia mduara wa {name}",
+                    "error": "Mduara wa {name} haukuweza kupakiwa",
                     "tryAgain": "Jaribu tena",
                     "heading": "Mduara",
                     "seeAll": "Ona zote",
@@ -2504,8 +2500,8 @@
                     "close": "Funga"
                 },
                 "stack": {
-                    "label": "{name} alipokuwa kwenye Safina",
-                    "card": "Wakati {n} kati ya {total}",
+                    "label": "{name} alipokuwa kwenye Ark",
+                    "card": "Tukio {n} kati ya {total}",
                     "next": "Inayofuata",
                     "previous": "Rudi",
                     "close": "Funga",
@@ -2514,7 +2510,7 @@
                 },
                 "peril": {
                     "timeLeft": "Zimebaki {time} kusaidia",
-                    "deciding": "Inaamua sasa",
+                    "deciding": "Anaamua sasa",
                     "stillClose": "Bado karibu · kwa {time}",
                     "huntingNearby": "Anawinda karibu · kwa {time}",
                     "rightNow": "Sasa hivi",
@@ -2542,6 +2538,8 @@
                 "mention": "Taja",
                 "mentionWhich": "Ni mnyama yupi kati ya wanyama wako anapaswa kumtaja {name}?",
                 "mentionNone": "Kwanza mpige picha mnyama wako mwenyewe, kisha ataweza kumtaja huyu.",
+                "battle": "Pambano",
+                "mentionAttackWhich": "Ni mnyama yupi kati ya wanyama wako anapaswa kumshambulia {name}?",
                 "mentionFriends": "fanya urafiki na {token}",
                 "mentionFollow": "mfuate {token}",
                 "mentionFlee": "kimbia kutoka kwa {token}",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "Mnyama fulani",
                 "aroundMakeFriends": "Kuwa marafiki",
                 "aroundRunAway": "Kimbia",
+                "aroundMate": "Pata mwenzi",
+                "aroundAttack": "Shambulia",
+                "aroundMateWith": "mfanye {token} awe mwenzi wako",
+                "aroundHunt": "mwinde {token}",
+                "aroundFindMate": "Tafuta mwenzi",
+                "aroundFriendsHelp": "Marafiki huonyana kuhusu wawindaji, kwa hiyo wote wawili ni vigumu zaidi kuwakamata.",
                 "aroundClose": "Funga",
                 "aroundLoading": "Inakagua…",
                 "dayTitle": "Siku yake",
@@ -2597,7 +2601,7 @@
                 "dayDormant": "Imelala msimu mzima",
                 "dayResting": "Inapumzika baada ya kushambuliwa",
                 "dayHuntDue": "Huwinda ikiwa macho",
-                "dayHuntAt": "Itaona njaa tena karibu {time}",
+                "dayHuntAt": "Ataona njaa tena karibu {time}",
                 "dayNothingYet": "Hakuna kilichotokea leo bado.",
                 "dayOrder": "Amri: {act}",
                 "dayEtaAt": "Inatarajiwa karibu {time}",
@@ -2635,7 +2639,7 @@
                 "lifeUnderADay": "Imebaki chini ya siku moja halisi",
                 "lifeLeftOne": "Zimebaki takriban siku {n} halisi",
                 "lifeLeftRange": "Zimebaki takriban siku {low}–{high} halisi",
-                "lifeAge": "Siku {n} halisi",
+                "lifeAge": "Ana umri wa siku {n} halisi",
                 "lifeAgeUnder": "Chini ya siku moja halisi",
                 "lifeEstimate": "Makadirio kutokana na muda wa maisha wa aina yake.",
                 "lifeWildNote": "Makadirio kutokana na muda wa maisha wa aina yake. Porini, wawindaji au njaa vinaweza kuyamaliza mapema.",
@@ -2673,7 +2677,10 @@
                 "focusPrime": "Katika hali bora kabisa",
                 "focusGood": "Katika hali nzuri",
                 "levelGives": "Kila kiwango kinakupa nini",
-                "perkArkTitle": "Bora zaidi kwenye Safina",
+                "perkAloneTitle": "Hujitunza mwenyewe",
+                "perkAloneDetail": "Kadiri kiwango chake kinavyopanda, ndivyo anavyohitaji msaada mdogo zaidi wakati wa hatari. Kuanzia kiwango {level} hukuambia kuhusu hatari ukimwuliza tu.",
+                "statusEarned": "Imepatikana",
+                "perkArkTitle": "Bora zaidi kwenye Ark",
                 "perkArkDetail": "Kila kiwango kinaongeza mazoezi, sawa na Jaribio moja kila viwango 10: huwinda, hutoroka na kupata chakula vizuri kidogo zaidi.",
                 "perkReachTitle": "Amri zinafika mbali zaidi",
                 "perkReachDetail": "Kila viwango 10 inaweza kwenda mbali zaidi kwa 5% kwa amri zako.",
@@ -2780,14 +2787,14 @@
                 "oldAgeBorrowed": "Anaishi kwa muda wa kuazima",
                 "oldAgeUnknown": "Muda wa kuishi bado haujarekodiwa",
                 "oldAgeHowKind": "Imekokotolewa kutoka rekodi ya Ark ya wanyama wa aina yake waliochukuliwa na wawindaji. Mwongozo tu, si ahadi.",
-                "syncIn": "Inaendana na mdundo {percent}",
-                "syncLevelIn": "Kiwango {level} · inaendana na mdundo {percent}",
+                "syncIn": "Anaendana na mdundo {percent}",
+                "syncLevelIn": "Kiwango {level} · anaendana na mdundo {percent}",
                 "syncKind": "Mdundo wa aina yake",
                 "syncOff": "Nje ya mdundo",
                 "syncCalm": "Siku tulivu: hakuna kilichovuruga mdundo wake.",
                 "syncOffBecause": "Nje ya mdundo: {parts}",
                 "syncEscapes": "Kutoroka: {count}",
-                "syncAlarms": "Kengele za hatari: {count}",
+                "syncAlarms": "Tahadhari: {count}",
                 "syncWarned": "Alionywa na marafiki: {count}",
                 "syncStrikes": "Mashambulizi yaliyofaulu: {count}",
                 "syncTrialHelps": "Jaribio humsaidia kuepuka matatizo, kutoroka vizuri zaidi na kukamata chakula vizuri zaidi.",
@@ -2806,17 +2813,17 @@
                 "broodYoungAll": "Watoto: {count}",
                 "broodEggsLeft": "Mayai: {start} · yamebaki {left}",
                 "broodYoungLeft": "Watoto: {start} · wamebaki {left}",
-                "broodCarried": "Amebeba watoto: {count}",
+                "broodCarried": "Ana mimba ya watoto: {count}",
                 "broodTakenBy": "Walichukuliwa na {hunter}: {count}",
-                "broodDidNotSurvive": "Hawakuishi: {count}",
-                "broodDidNotSettle": "Hawakutulia: {count}",
+                "broodDidNotSurvive": "Hawakunusurika: {count}",
+                "broodDidNotSettle": "Hawakupata makazi: {count}",
                 "broodIndependent": "Sasa wanajitegemea: {count}",
                 "broodNestFailed": "Kiota kilishindwa",
                 "broodFailed": "Watoto hawakuishi",
                 "broodParentLost": "Alipotea pamoja na mzazi wake",
                 "familyGrand": "Wajukuu: {count}",
                 "familyLater": "Vizazi vya baadaye: {count}",
-                "familyLiving": "Hai sasa: {count}",
+                "familyLiving": "Walio hai sasa: {count}",
                 "familyNoYoung": "Bado hana watoto"
             },
             "talk": {
@@ -2832,6 +2839,13 @@
                 "arkSafe": "Salama",
                 "seeCard": "Tazama kadi yake",
                 "message": "Mtumie {name} ujumbe…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {Ataachiliwa baada ya siku #} other {Ataachiliwa baada ya siku #}}",
+                "tomorrow": "Ataachiliwa kesho",
+                "today": "Ataachiliwa leo",
+                "after": "Baada ya kuachiliwa",
+                "now": "{credits, plural, one {Mwachie sasa · Krediti #} other {Mwachie sasa · Krediti #}}"
             },
             "post": {
                 "friendOf": "{kind} wa {owner}",
@@ -2870,7 +2884,7 @@
                 "friendUnavailable": "Rafiki huyo hawezi kupokea ujumbe sasa hivi.",
                 "empty": "Andika maneno machache kwanza.",
                 "tooLong": "Ni ndefu kidogo. Ifanye fupi.",
-                "dailyLimit": "Hizo ndizo ujumbe wa leo. Jaribu tena kesho.",
+                "dailyLimit": "Ujumbe wa leo umekwisha. Rudi kesho.",
                 "refused": "Hiyo siwezi kuibeba. Jaribu kitu cha fadhili.",
                 "personal": "Siwezi kubeba majina, umri, mahali wala mawasiliano. Jaribu tu kusema hujambo!",
                 "care": "Hilo linaonekana zito. Niko hapa kusikiliza, na mtu unayemwamini anaweza kusaidia.",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Marafiki zake kwenye Ark wanaweza kubeba ujumbe mfupi kwa wamiliki wao.",
                 "settingsSection": "Ujumbe kupitia marafiki",
                 "reportedLabel": "Umeripoti ujumbe huu."
-            }
+            },
+            "learnToGain": "Jifunze upate",
+            "youGained": "Umepata",
+            "qualitiesFrom": "Kutoka kwa {1}",
+            "adviceFits": "Ushauri wako unaendana na somo lake",
+            "yourAnswers": "Majibu yako"
         }
     },
     "home": {

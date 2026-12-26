@@ -9,9 +9,15 @@
 
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
-import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
+import {HeartIcon} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
+import {heartFill, heartsAria, heldHearts} from "@/lib/heart-numbers";
+import {arkReleaseKey, arkReleaseQuoteFromApi} from "@/lib/ark-release";
+import {fillPluralWords} from "@/lib/plural-words";
 import {survivalBoarding, survivalCredits, survivalDaysUntil, survivalStepsDone, SURVIVAL_SLOW_MS, type SurvivalCard} from "@/lib/survival";
 import {useSurvivalOn} from "@/components/survival/survival-config";
+import {useZooWait, useZooWaitPageWords} from "@/components/ark/use-zoo-wait";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
+import ZooWaitBar, {releaseForPrice} from "@/components/ark/zoo-wait-bar";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {survivalReplayHref} from "@/lib/survival-replay";
 import {fill, survivalWords, type SurvivalWords} from "@/lib/survival-words";
@@ -62,14 +68,11 @@ function Art({slug, size, grey = false}: {slug: string | null; size: string; gre
     return <img src={arkNamedIconUrl(slug)} alt="" className={`${size} shrink-0 rounded-full bg-white/[0.06] object-contain p-1.5 ring-1 ring-white/15 ${grey ? "opacity-70 grayscale" : ""}`} />;
 }
 
-export function SurvivalHearts({hearts, max, label}: {hearts: number; max: number; label: string}) {
+export function SurvivalHearts({hearts, half = false, max, label}: {hearts: number; /** One of them is a half now. */ half?: boolean; max: number; label: string}) {
+    const held = heldHearts(hearts, half);
     return (
-        <span role="img" aria-label={`${label}: ${hearts}/${max}`} data-testid="survival-hearts" className="inline-flex items-center gap-0.5 text-[#ff8f8f]">
-            {Array.from({length: max}, (_, index) => (
-                <svg key={index} viewBox="0 0 24 24" className="h-4 w-4" fill={index < hearts ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-                </svg>
-            ))}
+        <span role="img" aria-label={`${label}: ${heartsAria("{n}/{max}", held, max)}`} data-testid="survival-hearts" className="inline-flex items-center gap-0.5 text-[#ff8f8f]">
+            {Array.from({length: max}, (_, index) => <HeartIcon key={index} fill={heartFill(index, held)} className="h-4 w-4" />)}
         </span>
     );
 }
@@ -82,7 +85,8 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const more = survival36Words(locale);
     const configEconomy = useSurvivalOn(economy === undefined, "economy");
     const [asking, setAsking] = useState<"release" | "wild" | null>(null);
-    const [price, setPrice] = useState(0);
+    /** What the release's own quote says it costs; null until it is there: the card's number stands. */
+    const [quoted, setQuoted] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<"failed" | "noCredits" | null>(null);
     const [closed, setClosed] = useState(false);
@@ -98,6 +102,12 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
     const compact = variant === "ark";
     const boarding = survivalBoarding(card);
     const gone = card.place === "gone" || card.death !== null;
+    const zooWait = useZooWait(card.place === "zoo" && !gone && !boarding ? captureId : null);
+    const releaseCredits = !gone && !boarding && !zooWait && animalId ? card.releaseCredits : null;
+    const releaseCost = quoted ?? releaseCredits ?? 0;
+    // The zoo bar's own words: "Release now · N Credits" reads the same in both, also with 0 Credits.
+    const zooWords = useZooWaitPageWords(locale, zooWait !== null || releaseCredits !== null);
+    const zooAfter = zooWords?.zooWait.after ?? "";
 
     const run = async (what: Write) => {
         if (busy) return;
@@ -107,10 +117,10 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         let failure: "failed" | "noCredits" | null = "failed";
         try {
             if (what === "release") {
-                const response = await post("/api/ark/release", {animalId, clientKey: key});
-                const body = await response.json().catch(() => null) as {ok?: boolean; release?: unknown; code?: string} | null;
-                if (body?.ok && arkReleaseResultFromApi(body.release)) failure = null;
-                else if (body?.code === "insufficient_credits") failure = "noCredits";
+                // Only at the price on the button; another price is read again and shown first.
+                const answer = animalId ? await releaseForPrice(animalId, releaseCost, key) : "failed";
+                failure = typeof answer !== "string" ? null : answer === "noCredits" ? "noCredits" : "failed";
+                if (answer === "notNow") readQuote();
             } else if (what === "heart") {
                 const response = await post("/api/app/ark/revive", {captureId});
                 failure = response.ok ? null : response.status === 402 ? "noCredits" : "failed";
@@ -130,19 +140,21 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         }
     };
 
-    // A release may still have a price (`ark_release_free` off): the server's quote says it before the confirm.
-    const askRelease = () => {
-        setProblem(null);
-        setPrice(0);
-        setAsking("release");
+    const readQuote = () => {
         if (!animalId) return;
         void fetch(`/api/ark/release?animal=${encodeURIComponent(animalId)}`, {cache: "no-store"})
             .then((response) => (response.ok ? response.json() : null))
             .then((body: {quote?: unknown} | null) => {
                 const quote = arkReleaseQuoteFromApi(body?.quote);
-                if (live.current) setPrice(quote?.credits ?? 0);
+                if (live.current) setQuoted(quote?.credits ?? null);
             })
             .catch(() => undefined);
+    };
+    const askRelease = () => {
+        setProblem(null);
+        setQuoted(null);
+        setAsking("release");
+        readQuote();
     };
 
     const shell = compact ? "font-sans text-white" : "divide-y divide-black/60 border-y border-white/[0.08] bg-[#111714] font-sans text-white";
@@ -170,7 +182,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
         const cause = death
             ? death.cause === "eaten" && death.by ? fill(words.death.eatenBy, {animal: death.by})
                 : death.cause === "fight" && death.by ? fill(words.death.fightBy, {animal: death.by})
-                    : death.cause === "unknown" ? more.causeUnknown : words.death[death.cause]
+                    : death.cause === "unknown" ? more.causeUnknown : death.cause === "wounds" ? more.causeWounds : words.death[death.cause]
             : words.place.gone;
         const revive = card.revive;
         return (
@@ -219,11 +231,14 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     {compact ? null : <h2 className="truncate font-display text-2xl font-extrabold leading-tight">{name}</h2>}
                     <div className={`flex gap-x-3 gap-y-1 ${compact ? "flex-wrap items-center" : "mt-0.5 flex-col items-start"}`}>
                         <span className="text-sm font-bold text-white/70" data-testid="survival-place">{words.place[card.place]}</span>
-                        {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} max={survival.heartsMax} label={words.hearts} /> : null}
+                        {survival?.hearts != null ? <SurvivalHearts hearts={survival.hearts} half={survival.heartsHalf} max={survival.heartsMax} label={words.hearts} /> : null}
+                        {survival?.heartsHalf && (survival.hearts ?? 0) > 0 ? <span className="text-sm text-white/60" data-testid="survival-wound">{words.wound}</span> : null}
                         {asleep ? <span className="text-sm text-white/60">{asleep}</span> : null}
                     </div>
                 </div>
             </div>
+
+            {zooWait && zooWords ? <ZooWaitBar wait={zooWait} captureId={captureId} name={name} locale={locale} words={zooWords.zooWait} lifeWords={zooWords.lives} className={pad} onReleased={onChanged} /> : null}
 
             {pet ? (
                 <div className={pad} data-testid="survival-home-or-wild">
@@ -276,6 +291,7 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                             const face = <><svg viewBox="0 0 24 24" className={`${compact ? "h-5 w-5" : "h-7 w-7"} text-primary-300`} fill={key === "heart" ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{HELP_ICON[key]}</svg><span>{words.help[key]}</span></>;
                             const tile = `flex flex-col items-center justify-center gap-1.5 bg-white/[0.08] px-2 text-sm font-bold hover:bg-white/[0.14] ${compact ? "py-2" : "py-4"} ${FOCUS}`;
                             const act = helpAct[key];
+                            if (key === "trial" && zooWait) return <button key={key} type="button" disabled className={`${tile} disabled:pointer-events-none`} data-testid="survival-help-trial"><span className="flex flex-col items-center gap-1.5 opacity-50">{face}</span><ZooWaitAfter after={zooAfter} /></button>;
                             return act
                                 ? <button key={key} type="button" onClick={act} className={tile} data-testid={`survival-help-${key}`}>{face}</button>
                                 : <Link key={key} href={key === "order" || key === "move" ? `/talk/${slug ?? ""}` : `/app/capture/${captureId}`} className={tile} data-testid={`survival-help-${key}`}>{face}</Link>;
@@ -315,8 +331,10 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
             ) : null}
 
             {card.releaseBlocked ? <p className={`${pad} text-sm font-semibold text-white/80`} data-testid="survival-release-blocked">{words.blocked[card.releaseBlocked]}</p> : null}
-            {card.releaseAt && releaseDays ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
-            {card.releaseNow && animalId ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{words.releaseNow}</button> : null}
+            {/* (While it waits the bar above says when, and the way to release it now is the bar's own.) */}
+            {card.releaseAt && releaseDays && !zooWait ? <p className={`${pad} text-sm font-semibold`} data-testid="survival-release-in">{fill(words.releaseIn, {n: releaseDays})}</p> : null}
+            {/* (While it asks, the question below holds the same words: one of them at a time.) */}
+            {releaseCredits !== null && zooWords && asking !== "release" ? <button type="button" className={SECOND} disabled={busy} onClick={askRelease} data-testid="survival-release">{fillPluralWords(zooWords.zooWait.now, {credits: releaseCredits}, locale)}</button> : null}
             {asking === "wild" ? (
                 <div role="alertdialog" aria-label={fill(more.letGoTitle, {name})} data-testid="survival-confirm">
                     <div className={pad}>
@@ -327,12 +345,11 @@ export default function SurvivalPanel({card, captureId, animalId, name, slug, lo
                     <button type="button" className={SECOND} disabled={busy} onClick={() => void run("wild")} data-testid="survival-confirm-yes">{more.goWild}</button>
                 </div>
             ) : null}
-            {asking === "release" ? (
+            {asking === "release" && releaseCredits !== null && zooWords ? (
                 <div data-testid="survival-confirm">
                     <p className={`${pad} text-sm font-semibold text-[#ffe2a8]`}>{words.goWildConfirm}</p>
                     <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run(asking)} data-testid="survival-confirm-yes">
-                        {words.releaseNow}
-                        {price > 0 ? ` · ${fill(words.price, {n: price})}` : ""}
+                        {fillPluralWords(zooWords.zooWait.now, {credits: releaseCost}, locale)}
                     </button>
                     <button type="button" className={SECOND} disabled={busy} onClick={() => setAsking(null)}>{words.cancel}</button>
                 </div>

@@ -11,6 +11,7 @@
     "asleep": "Spava",
     "asleepUntil": "Spava do {time}",
     "hearts": "Srca",
+    "wound": "Teška rana stoji pola srca.",
     "credits": "Krediti",
     "today": "Danas",
     "total": "Ukupno",
@@ -49,7 +50,6 @@
     },
     "free": "Besplatno",
     "talk": "Razgovor",
-    "releaseNow": "Pusti sada",
     "releaseIn": "Ide u divljinu za {n} dana",
     "blocked": {
       "soon": "Trenutno ne može u divljinu",
@@ -131,6 +131,7 @@
     "farmPlace": "Farma: sigurno. Zarađuje u dane kad napraviš kušnju.",
     "cantMove": "Sada se ne može preseliti",
     "causeUnknown": "Uzrok nije poznat.",
+    "causeWounds": "Uginula od rana",
     "goneUnknown": "Više ga nema · uzrok nepoznat",
     "letGoTitle": "Pustiti {name} u divljinu?",
     "letGoBody": "{name} ondje može uginuti.",

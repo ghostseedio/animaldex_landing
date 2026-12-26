@@ -293,6 +293,7 @@
                 "mimicry": "mimikry"
             },
             "endedUnknown": "Kuoli, syy tuntematon",
+            "endedWounds": "Kuoli haavoihinsa",
             "practise": {
                 "line": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä ja vaikeammin pyydystettävä, kun et ohjaa sitä itse",
                 "hunter": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä, kun et ohjaa sitä itse",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 kuoriutui",
             "hatchedCountOther": "{count} kuoriutui",
             "deathUnknown": "{animal} kuoli. Syy ei ole tiedossa",
+            "deathWounds": "{animal} kuoli haavoihinsa",
             "deathsUnknownOne": "1 kuolemantapaus, syy ei tiedossa",
+            "deathsWoundsOne": "1 kuolema haavoihin",
             "deathsUnknownOther": "{count} kuolemantapausta, syy ei tiedossa",
+            "deathsWoundsOther": "{count} kuolemaa haavoihin",
             "extinctionLone": "{animal} on kuollut, lajinsa viimeinen kyydissä. Se oli ainoa, joka täällä on koskaan ollut.",
             "lastGoneLone": "viimeinen {animal} kyydissä, ainoa joka täällä on koskaan ollut"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} löydettiin nääntymäisillään ja otettiin hoitoon",
             "lostHome": "{aAnimal} menetti kotinsa: sen metsä kaadettiin",
             "deathUnknownOther": "{animals}: {count} kuoli, syy ei tiedossa",
+            "deathWoundsOther": "{animals}: {count} kuoli haavoihinsa",
             "closeCall": "{aAnimal} oli lähellä kuolemaa. Syy ei ole tiedossa. Selvisi kuitenkin",
             "bloodMeal": "{aAnimal} pisti: {aOther}",
             "courtingAgain": "{aAnimal} kosiskelee taas kumppaniaan",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Hyökkäys ei aina ole loppu: eläin, jolla on sydän jäljellä, pääsee pakoon loukkaantuneena ja palaa, ja nälkiintynyt eläin otetaan hoitoon ja palaa, joten vain palaamatta jääneet lasketaan lopullisesti menetetyiksi. Vanhuus on lopullista.",
                 "recoverNoteEscapeOld": "Hyökkäys ei aina ole loppu: eläin, jolla on sydän jäljellä, pääsee pakoon loukkaantuneena ja palaa, ja nälkiintynyt eläin otetaan hoitoon ja palaa. Vanhuuteen kuoleva eläin, jolla on sydän jäljellä, palaa nuorena aikuisena, joten vain palaamatta jääneet lasketaan lopullisesti menetetyiksi.",
                 "causeUnknown": "Syy tuntematon",
+                "causeWounds": "Haavat",
                 "faqA2Unknown": "Viimeisten {days} päivän aikana kirjaus näyttää {old} kuolemaa vanhuuteen, {unknown} syystä, jota Ark ei tunne, {starved} nälkään ja {eaten} syötyä. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Palasi piilopaikastaan",
             "diedOld": "Kuoli vanhuuteen",
             "diedUnknown": "Kuoli, syy tuntematon",
+            "diedWounds": "Kuoli haavoihinsa",
             "closeCall": "Oli vähällä kuolla, mutta selvisi",
             "diedOldPeaceful": "Kuoli rauhallisesti vanhuuteen",
             "eatenBy": "Laji {predator} söi sen",
@@ -1925,7 +1932,7 @@
                 "live": "Käynnissä · {clock}",
                 "hideCaptions": "Piilota tekstitys",
                 "showCaptions": "Näytä tekstitys",
-                "cantBeShown": "{animal} ei voi näkyä juuri nyt.",
+                "cantBeShown": "Eläintä {animal} ei voida näyttää juuri nyt.",
                 "you": "Sinä",
                 "sayHello": "Tervehdi: {animal}",
                 "mute": "Mykistä",
@@ -2008,9 +2015,8 @@
             "myAnimals": "Eläimeni Arkissa",
             "theirAnimals": "Hänen eläimensä Arkissa",
             "notInArk": "Ei vielä Arkissa",
-            "life": "Elämä",
             "explainTitle": "Miten Ark pisteesi kasvavat",
-            "explainBody": "Jokainen toimiva Koettelemus eläimen kanssa tuo pisteitä: enemmän, kun Ark tarvitsee sitä eläintä (yksinäistä tai lajia, joka vähenee tai on uhattuna), vähemmän, kun niitä on kyydissä paljon. Elämäpalkkisi ovat alla, kuten ennenkin.",
+            "explainBody": "Jokainen toimiva Koettelemus eläimen kanssa tuo pisteitä: enemmän, kun Ark tarvitsee sitä eläintä (yksinäistä tai lajia, joka vähenee tai on uhattuna), vähemmän, kun niitä on kyydissä paljon.",
             "explainThrive": "Toimivat Koettelemukset saavat eläimesi voimaan hyvin: enemmän poikasia, ja ne saalistetaan viimeisinä.",
             "explainDismiss": "Selvä",
             "arrival": "{species} nousi Arkin kyytiin",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "Se eli siellä {days, plural, one {# päivän} other {# päivää}}.",
             "deathSee": "Katso sen lajia Arkissa",
             "arrivedLine": "Olen saapunut Arkiin!",
-            "stats": {
-                "money": "Raha",
-                "relationships": "Ihmissuhteet",
-                "energy": "Energia",
-                "reputation": "Maine",
-                "experience": "Kokemus"
-            },
             "earned": "Opittu",
             "lesson": "Opetus",
             "powerEarned": "{power} opittu",
@@ -2035,7 +2034,6 @@
             "stepDone": "Koettelemus tehty",
             "revised": "Tarkistettu",
             "undone": "Peruttu",
-            "lessonExperience": "+{n} kokemusta opetuksesta",
             "revisedBetter": "Tarkistettu · meni paremmin",
             "revisedWorse": "Tarkistettu · meni huonommin",
             "revisedSame": "Tarkistettu",
@@ -2044,7 +2042,6 @@
             "undo": "Kumoa",
             "undoFailed": "Se ei mennyt läpi. Yritä uudelleen hetken kuluttua.",
             "skippedAnimalCap": "{name} on jo liikuttanut palkkejasi tänään. Tämä Koettelemus lasketaan silti.",
-            "latest": "viimeksi {delta}",
             "stepsTaken": "Tehdyt Koettelemukset",
             "worked": "Toimi",
             "partly": "Osittain",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Ark pisteet",
             "weekPowers": "Opetukset",
             "collectionEstimate": "Kokoelman arvioitu arvo",
-            "barsPrivate": "Elämäpalkit näkyvät vain julkisessa päiväkirjassa.",
             "diary": {
                 "public": "Julkinen",
                 "private": "Yksityinen",
                 "visibility": "Päiväkirja",
-                "publicNotice": "Päiväkirjasi on julkinen. Muut näkevät julkiset väittelysi Päiväkirja-välilehdellä ja Ark-palkkisi. Tee siitä yksityinen, niin palkit jäävät vain sinulle.",
-                "publicCaption": "Muut näkevät julkiset väittelysi ja Ark-palkkisi.",
-                "privateNotice": "Muut näkevät julkiset väittelysi, eivät Ark-palkkejasi.",
+                "publicNotice": "Päiväkirjasi on julkinen. Muut näkevät sen profiilissasi.",
+                "publicCaption": "Muut näkevät päiväkirjasi.",
+                "privateNotice": "Muut näkevät vain julkiset väittelysi.",
                 "teenNotice": "Päiväkirjasi on yksityinen.",
                 "gotIt": "Selvä",
                 "makePrivate": "Tee yksityiseksi",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "Eläimesi",
                 "close": "Sulje",
                 "searchAnimals": "Hae eläimistäsi",
-                "nothingMatches": "Ei osumia"
+                "nothingMatches": "Ei osumia",
+                "showMore": "Näytä lisää"
             },
             "profileInfo": {
                 "infoLabel": "Mitä tämä laskee",
@@ -2279,9 +2276,8 @@
                 "ark": "Mitä korttien kyytiin tuomille eläimille kävi: elossa nyt (myös munat), toipuu tai poissa. Palannut: kortit, joiden eläin palasi sydämen tai uuden kuvan ansiosta.",
                 "score": "Pisteitä toimineista Koettelemuksista eläinten kanssa, enemmän kun Ark tarvitsee sitä lajia. Sitten joka päivä: +1 jokaisesta autetusta lajista, jonka määrä luonnossa on terve, −1 kun tuomasi laji ylittää määränsä, +30 pelastuksesta, joka kestää 3 päivää.",
                 "steps": "Tehdyt Koettelemukset: eläimen kanssa suoritetut Koettelemukset ja miten kukin meni (väittelyvastauksia ei lasketa). Opitut opetukset: eläinten opetukset, jotka opit suorittamalla Koettelemuksen.",
-                "qualities": "Jokainen opittu opetus kantaa eläimensä ominaisuuksia; lisähavainnot siitä eläimestä kasvattavat niitä. Vain julkiset kortit; top 25 näytetään.",
+                "qualities": "Jokaisella eläimellä on opetus, ja jokainen opetus kasvattaa kolmea ominaisuutta. Suorita Koettelemus eläimen kanssa, niin sen ominaisuudet ovat sinun.",
                 "settings": "Lasketut kuvaukset sen mukaan, missä eläin oli: luonnossa, eläintarhassa, kotona lemmikkinä tai maatilalla, kuten kuva-analyysi sen arvioi.",
-                "life": "Jokainen Koettelemus eläimen kanssa liikuttaa näitä palkkeja sen opetuksen tyypin mukaan: toimiva nostaa niitä, toimimaton maksaa vähän ja lisää kokemusta. Raha alkaa kokoelman arvosta.",
                 "week": "Koettelemukset ja opetukset näytetyllä viikolla (UTC) edelliseen viikkoon verrattuna. Ark pisteet: viimeisten 7 päivän aikana ansaitut pisteet.",
                 "traits": "Eläinten keskimääräinen dominanssi, nopeus, koko, älykkyys ja harvinaisuus, kukin eläin kerran, sen parhaan kuvan lukemilla.",
                 "insights": "Julkinen kortti, joka johtaa kutakin listaa: paras kokonaisuutena taisteluvoiman mukaan, sitten korkein kussakin ominaisuudessa. Villi: vain villit eläimet.",
@@ -2339,7 +2335,6 @@
                 "totalXp": "XP yhteensä",
                 "levelsInfo": "Jokainen kortti nousee tasoa XP:llä, jota se saa opetuksestaan, Harjoittelusta, Koettelemuksista ja elämästään Arkissa. Nämä lasketaan kaikista omistamistasi korteista; jonkun toisen profiilissa hänen julkisista korteistaan.",
                 "arkScore": "Ark pisteet",
-                "life": "Elämä",
                 "qualities": "Ominaisuudet",
                 "thisWeek": "Tällä viikolla",
                 "weekTrials": "Koettelemukset",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} AnimalDexissä",
                 "powerLine": "{power}: {line}",
                 "back": "Takaisin",
-                "privateNote": "Vain sinä näet tämän videon."
+                "privateNote": "Vain sinä näet tämän videon.",
+                "notAnalyzed": "Ei analysoitu"
             },
             "nearby": {
                 "thisWeek": "Lajia {species} havaittiin lähelläsi tällä viikolla – nappaatko yhden?",
@@ -2484,7 +2480,7 @@
                 },
                 "state": {
                     "offline": "Odotetaan yhteyttä",
-                    "error": "Arkkiin ei saatu yhteyttä. Käskysi on tallessa; katson uudelleen.",
+                    "error": "Arkiin ei saatu yhteyttä. Käskysi on tallessa; tarkistan uudelleen.",
                     "retry": "Tarkista uudelleen"
                 },
                 "circle": {
@@ -2542,6 +2538,8 @@
                 "mention": "Mainitse",
                 "mentionWhich": "Minkä eläimistäsi pitäisi mainita {name}?",
                 "mentionNone": "Kuvaa ensin oma eläin, niin se voi mainita tämän.",
+                "battle": "Taistelu",
+                "mentionAttackWhich": "Minkä eläimistäsi pitäisi hyökätä kohteeseen {name}?",
                 "mentionFriends": "ystävysty tämän kanssa: {token}",
                 "mentionFollow": "seuraa tätä: {token}",
                 "mentionFlee": "juokse karkuun: {token}",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "Eläin",
                 "aroundMakeFriends": "Ystävysty",
                 "aroundRunAway": "Pakene",
+                "aroundMate": "Parittele",
+                "aroundAttack": "Hyökkää",
+                "aroundMateWith": "parittele tämän kanssa: {token}",
+                "aroundHunt": "metsästä eläintä {token}",
+                "aroundFindMate": "Etsi kumppani",
+                "aroundFriendsHelp": "Ystävät varoittavat toisiaan saalistajista, joten kumpaakin on vaikeampi saada kiinni.",
                 "aroundClose": "Sulje",
                 "aroundLoading": "Tarkistetaan…",
                 "dayTitle": "Sen päivä",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "Huippukunnossa",
                 "focusGood": "Hyvässä kunnossa",
                 "levelGives": "Mitä kukin taso antaa",
+                "perkAloneTitle": "Pärjää itse",
+                "perkAloneDetail": "Mitä korkeampi taso, sitä vähemmän apua se tarvitsee vaarassa. Tasolta {level} alkaen se kertoo vaarasta vain, kun kysyt.",
+                "statusEarned": "Ansaittu",
                 "perkArkTitle": "Parempi Arkissa",
                 "perkArkDetail": "Jokainen taso lisää harjoitusta, joka 10. taso yhden Koetuksen verran: se metsästää, pakenee ja löytää ruokaa vähän paremmin.",
                 "perkReachTitle": "Pidempi käskyjen kantama",
@@ -2741,7 +2748,7 @@
                 "focusAsleepAllDay": "Nukkui koko päivän",
                 "focusLiveNote": "Uni ja valve sen oman sisäisen kellon mukaan; huiput ovat sitä, mitä sen kirjaukset kertovat sen tehneen. Systeemidynamiikan viiva on sen lajin muoto, ei kello.",
                 "focusKindStateNote": "Rytmissä vai ei: yksi sen lajista esimerkkipäivänä, tämän eläimen kunnossa.",
-                "focusAwakeShare": "Hereillä {share} päivästä",
+                "focusAwakeShare": "Hereillä {share} vuorokaudesta",
                 "focusCycleCount": "{index} / {count}",
                 "focusPrevious": "Edellinen samaa lajia",
                 "focusNext": "Seuraava samaa lajia",
@@ -2833,6 +2840,13 @@
                 "seeCard": "Näytä sen kortti",
                 "message": "Viesti: {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Vapautetaan # päivän päästä} other {Vapautetaan # päivän päästä}}",
+                "tomorrow": "Vapautetaan huomenna",
+                "today": "Vapautetaan tänään",
+                "after": "Vapautuksen jälkeen",
+                "now": "{credits, plural, one {Päästä nyt · # krediitti} other {Päästä nyt · # krediittiä}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Ystävä: {kind}",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Sen ystävät Arkissa voivat viedä viestilapun ihmisilleen.",
                 "settingsSection": "Viestit ystävien kautta",
                 "reportedLabel": "Ilmoitit tästä viestistä."
-            }
+            },
+            "learnToGain": "Opi se, niin saat",
+            "youGained": "Sait",
+            "qualitiesFrom": "Opetti: {1}",
+            "adviceFits": "Neuvosi sopii sen opetukseen",
+            "yourAnswers": "Vastauksesi"
         }
     },
     "home": {
@@ -2990,7 +3009,7 @@
         "decline_too_far": "{species} on liian kaukana.",
         "decline_across_water": "{species} on veden toisella puolella.",
         "decline_on_land": "{species} ei voi lähteä vedestä päästäkseen sinne.",
-        "decline_hunter_in_circle": "{species} ei tule: ympyrässä on {other}.",
+        "decline_hunter_in_circle": "{species} ei tule: piirissä on {other}.",
         "decline_would_hunt": "{species} ei päässyt mukaan: se metsästäisi eläintä {other}.",
         "decline_feared": "{species} pysyy poissa: pelkää eläintä {other}.",
         "decline_rival": "{species} ei tule, kun {other} on siellä.",

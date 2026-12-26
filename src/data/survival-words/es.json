@@ -11,6 +11,7 @@
     "asleep": "Dormido",
     "asleepUntil": "Duerme hasta las {time}",
     "hearts": "Corazones",
+    "wound": "Una herida grave cuesta medio corazón.",
     "credits": "Créditos",
     "today": "Hoy",
     "total": "Total",
@@ -49,7 +50,6 @@
     },
     "free": "Gratis",
     "talk": "Chat",
-    "releaseNow": "Liberar ahora",
     "releaseIn": "Será libre en {n} días",
     "blocked": {
       "soon": "Ahora mismo no puede irse a la naturaleza",
@@ -131,6 +131,7 @@
     "farmPlace": "Granja: a salvo. Gana los días que haces una prueba.",
     "cantMove": "Ahora no puede moverse",
     "causeUnknown": "No se sabe la causa.",
+    "causeWounds": "Murió a causa de sus heridas",
     "goneUnknown": "Ya no está · causa desconocida",
     "letGoTitle": "¿Liberar a {name}?",
     "letGoBody": "{name} puede morir allí.",

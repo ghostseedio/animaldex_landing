@@ -11,6 +11,7 @@
     "asleep": "Nukkuu",
     "asleepUntil": "Nukkuu {time} asti",
     "hearts": "Sydämet",
+    "wound": "Vakava haava vie puoli sydäntä.",
     "credits": "Krediitit",
     "today": "Tänään",
     "total": "Yhteensä",
@@ -49,7 +50,6 @@
     },
     "free": "Ilmainen",
     "talk": "Keskustelu",
-    "releaseNow": "Päästä nyt",
     "releaseIn": "Pääsee luontoon {n} päivän päästä",
     "blocked": {
       "soon": "Se ei voi lähteä luontoon juuri nyt",
@@ -131,6 +131,7 @@
     "farmPlace": "Maatila: turvassa. Se ansaitsee päivinä, joina teet koettelemuksen.",
     "cantMove": "Se ei voi muuttaa juuri nyt",
     "causeUnknown": "Syytä ei tiedetä.",
+    "causeWounds": "Kuoli haavoihinsa",
     "goneUnknown": "Poissa · syy tuntematon",
     "letGoTitle": "Päästetäänkö {name} luontoon?",
     "letGoBody": "{name} voi kuolla siellä.",

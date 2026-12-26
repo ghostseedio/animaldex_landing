@@ -11,6 +11,7 @@
     "asleep": "Spí",
     "asleepUntil": "Spí do {time}",
     "hearts": "Srdiečka",
+    "wound": "Vážne zranenie stojí pol srdca.",
     "credits": "Kredity",
     "today": "Dnes",
     "total": "Spolu",
@@ -49,7 +50,6 @@
     },
     "free": "Zdarma",
     "talk": "Rozhovory",
-    "releaseNow": "Pustiť teraz",
     "releaseIn": "Do prírody o {n} dní",
     "blocked": {
       "soon": "Teraz nemôže ísť do voľnej prírody",
@@ -131,6 +131,7 @@
     "farmPlace": "Farma: v bezpečí. Zarába v dňoch, keď urobíš skúšku.",
     "cantMove": "Teraz sa nemôže sťahovať",
     "causeUnknown": "Príčina nie je známa.",
+    "causeWounds": "Zomrelo na následky zranení",
     "goneUnknown": "Už tu nie je · príčina neznáma",
     "letGoTitle": "Pustiť {name} do prírody?",
     "letGoBody": "{name} tam môže uhynúť.",

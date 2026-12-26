@@ -11,6 +11,7 @@
     "asleep": "Tidur",
     "asleepUntil": "Tidur hingga {time}",
     "hearts": "Hati",
+    "wound": "Luka parah menyebabkan hilang separuh hati.",
     "credits": "Kredit",
     "today": "Hari Ini",
     "total": "Jumlah",
@@ -49,7 +50,6 @@
     },
     "free": "Percuma",
     "talk": "Sembang",
-    "releaseNow": "Lepaskan sekarang",
     "releaseIn": "Dilepaskan dalam {n} hari",
     "blocked": {
       "soon": "Ia belum boleh ke alam liar sekarang",
@@ -131,6 +131,7 @@
     "farmPlace": "Ladang: selamat. Ia memperoleh pada hari anda buat Cabaran.",
     "cantMove": "Ia tidak boleh pindah sekarang",
     "causeUnknown": "Puncanya tidak diketahui.",
+    "causeWounds": "Mati kerana luka-lukanya",
     "goneUnknown": "Sudah tiada · punca tidak diketahui",
     "letGoTitle": "Lepaskan {name} ke alam liar?",
     "letGoBody": "{name} boleh mati di sana.",

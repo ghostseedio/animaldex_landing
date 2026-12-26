@@ -157,9 +157,10 @@ export async function makeOrderReplays(): Promise<ReplayFixture[]> {
         await wait(w.written, 1);
         out.push({name: "orangutan_refuses", written: w.written[0], sessionId: s, accepted: w.accepted.get(s) ?? []});
     }
-    // 4. The fox walks to water from the far side of the made-up island.
+    // 4. The fox walks to water. (Its start "on the far side of the island" was never one: it was put at its zone's middle, a few steps
+    // from the lake. An order finds its animal where it is drawn now, and from there no water is in reach in time.)
     {
-        const w = world({autopilotHome: () => ({x: -45, z: 45})});
+        const w = world();
         order(w.store, RF.FOX, RF_PLANS.foxToWater);
         await launch(w.room, w.clock);
         const s = w.room.sessionFor(RF.FOX)!.id;

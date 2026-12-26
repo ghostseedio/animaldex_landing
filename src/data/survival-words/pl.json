@@ -11,6 +11,7 @@
     "asleep": "Śpi",
     "asleepUntil": "Śpi do {time}",
     "hearts": "Serca",
+    "wound": "Poważna rana kosztuje pół serca.",
     "credits": "Kredyty",
     "today": "Dzisiaj",
     "total": "Łącznie",
@@ -49,7 +50,6 @@
     },
     "free": "Darmowe",
     "talk": "Rozmowy",
-    "releaseNow": "Wypuść teraz",
     "releaseIn": "Na wolność za {n} dni",
     "blocked": {
       "soon": "Teraz nie może wyjść na wolność",
@@ -131,6 +131,7 @@
     "farmPlace": "Farma: bezpieczne. Zarabia w dni, w które robisz próbę.",
     "cantMove": "Teraz nie można go przenieść",
     "causeUnknown": "Przyczyna nie jest znana.",
+    "causeWounds": "Rany były zbyt ciężkie",
     "goneUnknown": "Już go nie ma · przyczyna nieznana",
     "letGoTitle": "Wypuścić {name} na wolność?",
     "letGoBody": "{name} może tam zginąć.",

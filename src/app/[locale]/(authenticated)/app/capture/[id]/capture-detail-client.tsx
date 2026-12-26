@@ -8,6 +8,7 @@ import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
+import {useZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
 import {useArkLifeWords, useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
@@ -40,7 +41,7 @@ import {FusedPowersContext, type FusedPowersContextValue} from "@/components/ani
 import {useAnimalPower} from "@/components/animal-detail/animal-powers/use-animal-power";
 import HeartsBand from "@/components/debates/hearts-band";
 import {useMyDebates} from "@/components/debates/use-debates";
-import CaptureMediaManager from "@/components/animal-detail/capture-media/capture-media-manager";
+import CaptureMediaManager, {Pill} from "@/components/animal-detail/capture-media/capture-media-manager";
 import {CaptureRevealFlow, NewSpeciesCard, RewardShowcase} from "@/components/animal-detail/capture-reveal/capture-reveal";
 import {CaptureCardOptions, CaptureModerationMenu, CaptureShareButton, shareCaptureCard} from "@/components/animal-detail/capture-card-actions";
 import {AppearsInBinders, CaptureValidityBand} from "@/components/animal-detail/capture-card-bands";
@@ -57,6 +58,7 @@ import type {AppCaptureDetail} from "@/data/authenticated-app";
 import type {DiscoverCaptureItem, DiscoverCollectorRef, DiscoverMediaAsset} from "@/data/discover-timeline";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {resolveReferralId} from "@/lib/ask-animaldex/companion-loop";
+import {isPersonRow} from "@/lib/home-photo-wall";
 import {COMPANION_WORDS_EN, bondStageText, type CompanionWords} from "@/lib/companion-bond";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import {CAPTURE_NICKNAME_EVENT, type CaptureNicknameDetail} from "@/lib/capture-nickname";
@@ -398,6 +400,11 @@ export default function CaptureDetailClient({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mentionFlow.begin, companionName, nickname, speciesName, capture.id, ownArkLife?.animalId, aboardAnimalId, speciesProfileId, viewer.isOwner]);
     const arkLifeKnown = Boolean(ownArkLife);
+    // In a zoo its lesson and Trials wait until its release: their buttons stay and say so.
+    const zooWait = useZooWait(ownArkLife?.status === "alive" || ownArkLife?.status === "recovering" ? capture.id : null);
+    const zooWords = useZooWaitWords();
+    const zooAfter = zooWait ? zooWords.after : null;
+    const stepNote = zooWait && nextStep !== "talk" ? zooWords.after : doneNote;
     // Survival (`survival_flow`): its card says place, hearts and the way back itself, so the older Ark rows step aside. Null when off.
     const survival = useSurvivalCard(viewer.isOwner ? capture.id : null);
     // "What helps, Heart": the card's own hearts (their price and the healing), under the panel.
@@ -584,6 +591,7 @@ export default function CaptureDetailClient({
     }, [close, mediaAssets.length, selectNext, selectPrevious, showsPager]);
 
     const nextDisabled = currentIndex >= cohortPage.ids.length - 1 && !cohortPage.hasMore;
+    const [heroAsset, setHeroAsset] = useState<DiscoverMediaAsset | null>(null);
     const showsHeroCarousel = mediaAssets.length > 1 || mediaAssets.some((asset) => asset.kind !== "photo");
     // The owner's card manages its media; anybody else's only shows it.
     const canManageMedia = viewer.isOwner && mediaAssets.some((asset) => asset.mediaRowId);
@@ -648,10 +656,10 @@ export default function CaptureDetailClient({
                         viewer.isOwner ? (
                             <span className="hidden flex-col gap-1 lg:flex">
                                 <span className="flex gap-2.5">
-                                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" waits={zooWait !== null} />
                                     <MentionBarButton onClick={beginMention} />
                                 </span>
-                                <PrimaryStepNote note={doneNote} />
+                                <PrimaryStepNote note={stepNote} />
                             </span>
                         ) : (
                             <span className="inline-flex items-center gap-2">
@@ -707,7 +715,12 @@ export default function CaptureDetailClient({
                         />
                     ) : showsHeroCarousel ? (
                         <div className="absolute inset-0">
-                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={!capture.hasUsableIdentityGuess} layout="hero" />
+                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={!capture.hasUsableIdentityGuess} layout="hero" onActiveAssetChange={setHeroAsset} />
+                            {heroAsset?.addedByOwner ? (
+                                <div className={`pointer-events-none absolute left-3 z-20 ${heroAsset.kind === "photo" ? "top-3" : "top-12"}`}>
+                                    <Pill tone="extra">{cardWords.notAnalyzed}</Pill>
+                                </div>
+                            ) : null}
                         </div>
                     ) : (
                         <>
@@ -821,6 +834,9 @@ export default function CaptureDetailClient({
                                     power={animalPower.power}
                                     speciesProfileId={speciesProfileId}
                                     words={cardWords}
+                                    /* `humanContext` is "Pet", "Captive", "Free-ranging": it says nothing about a photo of a person. */
+                                    qualityWords={isPersonRow({normalized_identity_key: cohort.normalizedIdentityKey, animal_name: capture.animalName, scientific_name: capture.scientificName}) ? null : words.ark}
+                                    answers={viewer.isOwner ? {captureId: capture.id, words: {yourAnswers: words.ark.yourAnswers, showMore: words.ark.appNav.showMore, showLess: words.ark.cards.circle.showLess, delete: words.ark.match.delete, more: words.tab.options}} : null}
                                 />
                             </div>
                         ) : null}
@@ -897,6 +913,7 @@ export default function CaptureDetailClient({
                                 openStep={openStep}
                                 onStepChange={changeStep}
                                 onTalk={() => talk()}
+                                after={zooAfter}
                                 // "I did it" tells the animal, in its chat.
                                 onDidIt={() => openAsk(undefined, {kind: "report"})}
                                 onDropped={() => talk(words.journey.step.otherMessage)}
@@ -906,7 +923,7 @@ export default function CaptureDetailClient({
                                 onBondChanged={animalBond.setBond}
                                 // Owner 2026-12-19 (iOS CardLessonCheckBand): where this animal's lesson check stands, and a way in.
                                 lessonCheckBand={speciesProfileId ? (
-                                    <CardLessonCheckBand speciesProfileId={speciesProfileId} reloadToken={lessonCheckToken} onTake={() => setCheckingLesson(true)} />
+                                    <CardLessonCheckBand speciesProfileId={speciesProfileId} reloadToken={lessonCheckToken} onTake={() => setCheckingLesson(true)} after={zooAfter} />
                                 ) : null}
                                 locale={locale}
                                 words={words}
@@ -1043,10 +1060,10 @@ export default function CaptureDetailClient({
             {viewer.isOwner && !survival.card && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
                     <div className="pointer-events-auto flex gap-2.5">
-                        <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                        <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" waits={zooWait !== null} />
                         <MentionBarButton onClick={beginMention} />
                     </div>
-                    <PrimaryStepNote note={doneNote} className="pointer-events-auto mt-1.5" />
+                    <PrimaryStepNote note={stepNote} className="pointer-events-auto mt-1.5" />
                 </div>
             ) : null}
             {mentionFlow.picker}

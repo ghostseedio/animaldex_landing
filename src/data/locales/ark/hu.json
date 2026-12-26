@@ -293,6 +293,7 @@
                 "mimicry": "mimikri"
             },
             "endedUnknown": "Elpusztult, az ok ismeretlen",
+            "endedWounds": "Belehalt a sebeibe",
             "practise": {
                 "line": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, és nehezebb legyen elkapni, amikor nem te irányítod",
                 "hunter": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, amikor nem te irányítod",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 kikelt",
             "hatchedCountOther": "{count} kikelt",
             "deathUnknown": "{animal} elpusztult. Az ok ismeretlen",
+            "deathWounds": "{animal} belehalt a sebeibe",
             "deathsUnknownOne": "1 elhullás, az ok ismeretlen",
+            "deathsWoundsOne": "1 elhullás sebek miatt",
             "deathsUnknownOther": "{count} elhullás, az ok ismeretlen",
+            "deathsWoundsOther": "{count} elhullás sebek miatt",
             "extinctionLone": "Meghalt egy {animal}, fajának utolsó példánya a fedélzeten. Ő volt az egyetlen, aki valaha itt volt.",
             "lastGoneLone": "az utolsó {animal} a fedélzeten, az egyetlen, aki valaha itt volt"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} éhezve került elő, és gondozásba vették",
             "lostHome": "{aAnimal} elvesztette az otthonát: kivágták az erdejét",
             "deathUnknownOther": "{animals}: {count} elpusztult, az ok ismeretlen",
+            "deathWoundsOther": "{animals}: {count} belehalt a sebeibe",
             "closeCall": "{aAnimal} közel járt a halálhoz. Az ok ismeretlen. Túlélte",
             "bloodMeal": "{aAnimal} megcsípte: {aOther}",
             "courtingAgain": "{aAnimal} újra udvarol a párjának",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "A támadás nem mindig a vég: a megmaradt szívű állat sebesülten elmenekül és visszatér, az éhező állatot pedig gondozásba veszik, és az is visszatér, ezért csak azok számítanak végleg elveszettnek, amelyek nem tértek vissza. Az öregség végleges.",
                 "recoverNoteEscapeOld": "A támadás nem mindig a vég: a megmaradt szívű állat sebesülten elmenekül és visszatér, az éhező állatot pedig gondozásba veszik, és az is visszatér. Az az állat, amelyik megmaradt szívvel hal meg öregségben, fiatal felnőttként tér vissza, ezért csak azok számítanak végleg elveszettnek, amelyek nem tértek vissza.",
                 "causeUnknown": "Ismeretlen ok",
+                "causeWounds": "Sebek",
                 "faqA2Unknown": "Az elmúlt {days} napban a nyilvántartás {old} öregségi, {unknown} az Ark számára ismeretlen okú, {starved} éhség okozta és {eaten} felfalt halálesetet mutat. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Visszatért, miután meghúzta magát",
             "diedOld": "Öregségben pusztult el",
             "diedUnknown": "Elpusztult, az ok ismeretlen",
+            "diedWounds": "Belehalt a sebeibe",
             "closeCall": "Majdnem elpusztult, de átvészelte",
             "diedOldPeaceful": "Békésen elhunyt idős korában",
             "eatenBy": "{predator} megette",
@@ -1936,7 +1943,7 @@
                 "muted": "Némítva",
                 "connecting": "Kapcsolódás…",
                 "reconnecting": "Újrakapcsolódás…",
-                "listening": "Hallgatózás",
+                "listening": "Hallgatlak",
                 "tapToSend": "Koppints a küldéshez",
                 "thinking": "{animal} gondolkodik",
                 "tapToInterrupt": "Koppints a közbeszóláshoz",
@@ -2008,9 +2015,8 @@
             "myAnimals": "Állataim az Arkban",
             "theirAnimals": "Állatai az Arkban",
             "notInArk": "Még nincs az Arkban",
-            "life": "Élet",
             "explainTitle": "Hogyan nő az Ark pontszámod",
-            "explainBody": "Minden bevált Próba egy állattal pontot ér: többet, ha az Arknak szüksége van arra az állatra (ha egyedül van, vagy a faja fogy vagy veszélyben van), kevesebbet, ha sok van belőle a fedélzeten. Az életsávjaid lent vannak, mint eddig.",
+            "explainBody": "Minden bevált Próba egy állattal pontot ér: többet, ha az Arknak szüksége van arra az állatra (ha egyedül van, vagy a faja fogy vagy veszélyben van), kevesebbet, ha sok van belőle a fedélzeten.",
             "explainThrive": "A bevált Próbáktól jó formába kerülnek az állataid: több kölyök, és őket vadásszák utoljára.",
             "explainDismiss": "Értem",
             "arrival": "{species} felszállt az Arkra",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "{days, plural, one {# napig} other {# napig}} élt ott.",
             "deathSee": "Nézd meg a faját az Arkon",
             "arrivedLine": "Megérkeztem az Arkba!",
-            "stats": {
-                "money": "Pénz",
-                "relationships": "Kapcsolatok",
-                "energy": "Energia",
-                "reputation": "Hírnév",
-                "experience": "Tapasztalat"
-            },
             "earned": "Megtanulva",
             "lesson": "Lecke",
             "powerEarned": "Megtanulva: {power}",
@@ -2035,7 +2034,6 @@
             "stepDone": "Próba kész",
             "revised": "Felülvizsgálva",
             "undone": "Visszavonva",
-            "lessonExperience": "+{n} Tapasztalat a leckéből",
             "revisedBetter": "Felülvizsgálva · jobban sikerült",
             "revisedWorse": "Felülvizsgálva · rosszabbul sikerült",
             "revisedSame": "Felülvizsgálva",
@@ -2044,7 +2042,6 @@
             "undo": "Visszavonás",
             "undoFailed": "Ez nem sikerült. Próbáld újra egy pillanat múlva.",
             "skippedAnimalCap": "{name} ma már mozgatta a sávjaidat. Ez a Próba így is számít.",
-            "latest": "{delta} legutóbb",
             "stepsTaken": "Teljesített Próbák",
             "worked": "Bevált",
             "partly": "Részben",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Ark pontszám",
             "weekPowers": "Leckék",
             "collectionEstimate": "Gyűjtemény becsült értéke",
-            "barsPrivate": "Az életsávjai csak nyilvános napló esetén látszanak.",
             "diary": {
                 "public": "Nyilvános",
                 "private": "Privát",
                 "visibility": "Napló",
-                "publicNotice": "A naplód nyilvános. Mások látják a nyilvános vitáidat a Napló lapon, és az Ark-sávjaidat. Tedd priváttá, hogy a sávjaid csak a tieid maradjanak.",
-                "publicCaption": "Mások látják a nyilvános vitáidat és az Ark-sávjaidat.",
-                "privateNotice": "Mások látják a nyilvános vitáidat, az Ark-sávjaidat nem.",
+                "publicNotice": "A naplód nyilvános. Mások láthatják a profilodon.",
+                "publicCaption": "Mások láthatják a naplódat.",
+                "privateNotice": "Mások csak a nyilvános vitáidat látják.",
                 "teenNotice": "A naplód privát.",
                 "gotIt": "Értem",
                 "makePrivate": "Legyen privát",
@@ -2210,7 +2206,7 @@
                 "tileLeavesIn": "{n, plural, one {# nap múlva távozik} other {# nap múlva távozik}}",
                 "tileAlive": "Él",
                 "tileZoo": "Állatkert",
-                "tilePet": "Kedvenc",
+                "tilePet": "Háziállat",
                 "tileFarm": "Farm",
                 "tileWild": "Vadon",
                 "zooToWild": "Állatkert → Vadon",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "Az állataid",
                 "close": "Bezárás",
                 "searchAnimals": "Keresés az állataid között",
-                "nothingMatches": "Nincs találat"
+                "nothingMatches": "Nincs találat",
+                "showMore": "Továbbiak"
             },
             "profileInfo": {
                 "infoLabel": "Mit számol ez",
@@ -2279,9 +2276,8 @@
                 "ark": "Mi lett az állatokkal, amelyeket a kártyák a fedélzetre hoztak: most élnek (a tojások is), lábadoznak vagy már nincsenek. Visszahozva: kártyák, amelyek állata visszatért, egy szívvel vagy új fotóval.",
                 "score": "Pontok az állatokkal tett, bevált Próbákért, több, ha az Arknak arra a fajra van szüksége. Aztán minden nap: +1 minden segített fajért, amely a vadonban egészséges létszámú, −1, ha egy behozott faj a létszáma fölött van, +30 egy mentésért, amely 3 napig kitart.",
                 "steps": "Teljesített Próbák: állattal befejezett Próbák, és hogy mindegyik hogyan sikerült (a vitákban adott válaszok nem számítanak). Megtanult leckék: állatok leckéi, amelyeket egy Próba befejezésével tanultál meg.",
-                "qualities": "Minden megtanult lecke magával hozza az állata tulajdonságait; ha többször látod azt az állatot, ezek gyarapodnak. Csak nyilvános kártyák; az első 25 látszik.",
+                "qualities": "Minden állatnak van egy leckéje, és minden lecke három tulajdonságot fejleszt. Teljesíts egy Próbát egy állattal, és a tulajdonságai a tieid lesznek.",
                 "settings": "A fogások aszerint, hol volt az állat: vadonban, állatkertben, otthon háziállatként vagy farmon, ahogy a fotó elemzése megítélte.",
-                "life": "Minden állattal tett Próba a leckéje fajtája szerint mozgatja ezeket a sávokat: ami bevált, emeli őket, ami nem, kicsit levon és Tapasztalatot ad. A Pénz a gyűjtemény értékéből indul.",
                 "week": "Próbák és leckék a mutatott héten (UTC), az előző héthez képest. Ark pontszám: az elmúlt 7 napban szerzett pontok.",
                 "traits": "Az állatok átlagos Dominanciája, Gyorsasága, Mérete, Intelligenciája és Ritkasága, minden állat egyszer, a legjobb fotója számaival.",
                 "insights": "A nyilvános kártya, amely az egyes listákat vezeti: összességében a legjobb harci érték alapján, majd az egyes tulajdonságok csúcsa. Vadon: csak vadon élő állatok.",
@@ -2316,7 +2312,7 @@
                 "settingsRow": "Vadon · Állatkert · Kedvenc · Farm",
                 "wild": "Vadon",
                 "zoo": "Állatkert",
-                "pet": "Kedvenc",
+                "pet": "Háziállat",
                 "farm": "Farm",
                 "inTheArk": "Az Arkban",
                 "alive": "Élő",
@@ -2339,7 +2335,6 @@
                 "totalXp": "Összes XP",
                 "levelsInfo": "Minden kártya szintet lép a leckéjéből, az Edzésből, a Próbákból és az Arkbeli életéből származó XP-vel. Ezek minden kártyádat számolják; más profilján a nyilvános kártyáit.",
                 "arkScore": "Ark pontszám",
-                "life": "Élet",
                 "qualities": "Tulajdonságok",
                 "thisWeek": "Ezen a héten",
                 "weekTrials": "Próbák",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} az AnimalDexen",
                 "powerLine": "{power}: {line}",
                 "back": "Vissza",
-                "privateNote": "Ezt a videót csak te látod."
+                "privateNote": "Ezt a videót csak te látod.",
+                "notAnalyzed": "Nincs elemezve"
             },
             "nearby": {
                 "thisWeek": "Ezen a héten {species} fajú állatot láttak a közeledben — elkapsz egyet?",
@@ -2405,8 +2401,8 @@
                 "catchOne": "Kapj el egyet"
             },
             "levels": {
-                "lv": "Szint {level}",
-                "level": "Szint {level}",
+                "lv": "{level}. szint",
+                "level": "{level}. szint",
                 "levelHint": "Megmutatja, hogyan lép szintet",
                 "title": "Hogyan lép szintet {name}",
                 "titleGeneral": "Hogyan lépnek szintet az állatok",
@@ -2484,7 +2480,7 @@
                 },
                 "state": {
                     "offline": "Kapcsolatra várunk",
-                    "error": "Nem érhető el a Bárka. A parancsod el van mentve; később újra megnézem.",
+                    "error": "Nem érhető el az Ark. A parancsod el van mentve; később újra megnézem.",
                     "retry": "Újra ellenőrzés"
                 },
                 "circle": {
@@ -2504,7 +2500,7 @@
                     "close": "Bezárás"
                 },
                 "stack": {
-                    "label": "Amíg {name} a Bárkán volt",
+                    "label": "Amíg {name} az Arkon volt",
                     "card": "{n}. pillanat / {total}",
                     "next": "Tovább",
                     "previous": "Vissza",
@@ -2542,6 +2538,8 @@
                 "mention": "Megemlítés",
                 "mentionWhich": "Melyik állatod említse meg ezt: {name}?",
                 "mentionNone": "Előbb kapj el egy saját állatot, utána ő megemlítheti ezt.",
+                "battle": "Csata",
+                "mentionAttackWhich": "Melyik állatod támadja meg ezt: {name}?",
                 "mentionFriends": "barátkozz össze vele: {token}",
                 "mentionFollow": "kövesd őt: {token}",
                 "mentionFlee": "menekülj el tőle: {token}",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "Egy állat",
                 "aroundMakeFriends": "Barátkozz",
                 "aroundRunAway": "Menekülj",
+                "aroundMate": "Párosodj",
+                "aroundAttack": "Támadj",
+                "aroundMateWith": "párosodj vele: {token}",
+                "aroundHunt": "vadászd le {token} nevű állatot",
+                "aroundFindMate": "Keress párt",
+                "aroundFriendsHelp": "A barátok figyelmeztetik egymást a vadászokra, így mindkettőt nehezebb elkapni.",
                 "aroundClose": "Bezárás",
                 "aroundLoading": "Ellenőrzés…",
                 "dayTitle": "A napja",
@@ -2673,7 +2677,10 @@
                 "focusPrime": "Kitűnő állapotban",
                 "focusGood": "Jó állapotban",
                 "levelGives": "Mit ad minden szint",
-                "perkArkTitle": "Ügyesebb a Bárkában",
+                "perkAloneTitle": "Gondoskodik magáról",
+                "perkAloneDetail": "Minél magasabb a szintje, annál kevesebb segítség kell neki veszélyben. A(z) {level}. szinttől csak akkor beszél a veszélyről, ha megkérdezed.",
+                "statusEarned": "Megszerezve",
+                "perkArkTitle": "Ügyesebb az Arkban",
                 "perkArkDetail": "Minden szint gyakorlást ad, 10 szintenként egy Próbányit: kicsit jobban vadászik, menekül és talál élelmet.",
                 "perkReachTitle": "Nagyobb hatótáv a kérésekhez",
                 "perkReachDetail": "Minden 10. szinttel 5%-kal messzebbre megy el a kéréseidért.",
@@ -2773,8 +2780,8 @@
                 "oldAgeUnder": "kevesebb, mint {percent}",
                 "oldAgeOver": "több mint {percent}",
                 "oldAgeHabit": "Folytasd a Próbákat: {percent}",
-                "oldAgeNowReachRisk": "Éppen most elérhető közelben van: {who} · kockázat: 1 / {oneIn}",
-                "oldAgeNowReach": "Éppen most elérhető közelben van: {who}",
+                "oldAgeNowReachRisk": "Éppen most elérheti: {who} · kockázat: 1 / {oneIn}",
+                "oldAgeNowReach": "Éppen most elérheti: {who}",
                 "oldAgeNobody": "Éppen most egyetlen vadász sem érheti el",
                 "oldAgeHow": "Az Ark vadászok által elvitt állatokról szóló feljegyzéseiből és ennek az állatnak a gyakorlásából számolva, a Próbák soránál pedig heti három Próba alapján (többet nem veszünk figyelembe). Iránymutatás, nem ígéret.",
                 "oldAgeBorrowed": "Kölcsönidőn él",
@@ -2793,7 +2800,7 @@
                 "syncTrialHelps": "Egy Próba segít neki elkerülni a bajt, jobban elmenekülni és jobban élelmet szerezni.",
                 "focusBy": "Szerző: {who}",
                 "syncNotEnough": "Még nincs elég feljegyzés ahhoz, hogy megmondjuk, mennyire volt összhangban a ritmusával",
-                "syncLevelOnly": "Szint {level}",
+                "syncLevelOnly": "{level}. szint",
                 "syncFightWith": "Verekedésbe keveredett vele: {name}",
                 "syncFight": "Verekedésbe keveredett",
                 "syncHurt": "Megsérült",
@@ -2832,6 +2839,13 @@
                 "arkSafe": "Biztonságban",
                 "seeCard": "A kártyája megtekintése",
                 "message": "Üzenet: {name}…"
+            },
+            "zooWait": {
+                "inDays": "{days, plural, one {# nap múlva szabadon engedik} other {# nap múlva szabadon engedik}}",
+                "tomorrow": "Holnap szabadon engedik",
+                "today": "Ma szabadon engedik",
+                "after": "A szabadon engedés után",
+                "now": "{credits, plural, one {Elengedés most · # kredit} other {Elengedés most · # kredit}}"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Az Arkon lévő barátai üzenetet vihetnek az embereiknek.",
                 "settingsSection": "Üzenetek barátokon keresztül",
                 "reportedLabel": "Jelentetted ezt az üzenetet."
-            }
+            },
+            "learnToGain": "Tanuld meg, és tiéd",
+            "youGained": "Megszerezted",
+            "qualitiesFrom": "Tőle: {1}",
+            "adviceFits": "A tanácsod illik a leckéjéhez",
+            "yourAnswers": "A válaszaid"
         }
     },
     "home": {
@@ -2995,7 +3014,7 @@
         "decline_feared": "{species} távol marad, mert fél ettől: {other}.",
         "decline_rival": "{species} nem jön, amíg ott van {other}.",
         "decline_hungry": "{species} inkább élelmet keres.",
-        "decline_danger_near": "{species} nem jön: úgy gondolja, ragadozó van a hely közelében.",
+        "decline_danger_near": "{species} nem jön: úgy gondolja, vadász van a hely közelében.",
         "decline_not_now": "{species} most nem akar jönni."
     },
     "arkDialogue": {

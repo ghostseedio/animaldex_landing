@@ -8,7 +8,8 @@ import {NextResponse} from "next/server";
  * name only where it is public, and an account under 13 is refused. It answers from the Ark's own record, no model, nothing written,
  * cached 30 s there. The answer is sent on as the function gives it, `{ok: true, as_of, species_profile_id, around, around_reason,
  * mentions, day, life, ark_day, rhythm, step_skill?, broods?}`; `{ok: false}` for anything else: not signed in, not their card, not
- * aboard, under 13, a server without the function, any failure. The decoder is `lib/ark-around-me.ts`.
+ * aboard, under 13, a server without the function. A failure (the function broke or could not be reached) says so with a 502, so the
+ * page asks again soon and keeps what it knew. The decoder is `lib/ark-around-me.ts`.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -44,11 +45,11 @@ export async function GET(request: Request) {
             cache: "no-store",
             signal: request.signal
         });
-        if (!upstream.ok) return NextResponse.json({ok: false}, {headers: HEADERS});
+        if (!upstream.ok) return NextResponse.json({ok: false}, {status: upstream.status >= 500 || upstream.status === 429 ? 502 : 200, headers: HEADERS});
         const body = await upstream.json().catch(() => null) as Record<string, unknown> | null;
         if (!body || body.ok !== true) return NextResponse.json({ok: false}, {headers: HEADERS});
         return NextResponse.json(body, {headers: HEADERS});
     } catch {
-        return NextResponse.json({ok: false}, {headers: HEADERS});
+        return NextResponse.json({ok: false}, {status: 502, headers: HEADERS});
     }
 }

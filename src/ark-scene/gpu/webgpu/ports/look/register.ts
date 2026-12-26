@@ -70,8 +70,9 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     const terms: KeyLight[] = [];
     // A9: a pet's own coat (ARK_PET_COAT, any look): the first albedo hook, as the GLSL's first step after the map.
     const coatSheen = options?.petCoat ? (property("float", "arkCoatSheen") as never) : null;
-    if (options?.petCoat && coatSheen) {
-        nodes.albedo.push(lookPetCoat(options.petCoat as never, {vary: nodes.vary, at: nodes.varyAt, minY: options.minY, maxY: options.maxY}, Boolean(material.map), coatSheen));
+    const coatLid = options?.petCoat ? (property("vec4", "arkCoatLid") as never) : null;
+    if (options?.petCoat && coatSheen && coatLid) {
+        nodes.albedo.push(lookPetCoat(options.petCoat as never, {vary: nodes.vary, at: nodes.varyAt, minY: options.minY, maxY: options.maxY}, Boolean(material.map), coatSheen, coatLid));
     }
     // B20: a reflection's normal is flipped in before the look reads it (the mirror draws back faces, lit outward).
     if (options?.reflect) lookReflectNormal(material as never);
@@ -81,6 +82,7 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
             shell: "ARK_SHELL" in defines,
             sexCoat: Boolean(options?.sexCoat),
             petCoat: Boolean(options?.petCoat),
+            coatLid,
             map: (material.map ?? null) as never
         }, {rim: arkRim as never, daylight: arkDaylight as never});
         if (port.keyLight) terms.push(port.keyLight);

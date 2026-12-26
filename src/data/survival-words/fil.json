@@ -11,6 +11,7 @@
     "asleep": "Tulog",
     "asleepUntil": "Tulog hanggang {time}",
     "hearts": "Mga Puso",
+    "wound": "Kalahating puso ang bawas sa malubhang sugat.",
     "credits": "Credits",
     "today": "Ngayon",
     "total": "Kabuuan",
@@ -49,7 +50,6 @@
     },
     "free": "Libre",
     "talk": "Chat",
-    "releaseNow": "Pakawalan ngayon",
     "releaseIn": "Pakakawalan sa loob ng {n} araw",
     "blocked": {
       "soon": "Hindi pa ito makakalaya ngayon",
@@ -131,6 +131,7 @@
     "farmPlace": "Bukid: ligtas. Kumikita sa mga araw na may Trial ka.",
     "cantMove": "Hindi pa ito makakalipat ngayon",
     "causeUnknown": "Hindi alam ang dahilan.",
+    "causeWounds": "Namatay sa mga sugat nito",
     "goneUnknown": "Wala na · hindi alam ang dahilan",
     "letGoTitle": "Pakawalan si {name} sa gubat?",
     "letGoBody": "Puwedeng mamatay si {name} doon.",

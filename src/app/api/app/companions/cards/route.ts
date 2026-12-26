@@ -1,7 +1,5 @@
 import {NextResponse} from "next/server";
 import {talkSlugsForSpecies} from "@/data/talk-animals";
-import {parseCaptureSettingLabel} from "@/lib/capture-setting-label";
-import type {CompanionSetting} from "@/lib/companion-cards";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -31,12 +29,6 @@ function str(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-/** Where the capture's latest analysis puts it (iOS `parseSettingTag`), in the four words of Stats; only for one nobody could place there is none. */
-function settingOf(analysis: Row): CompanionSetting | null {
-    const label = parseCaptureSettingLabel({zoo_or_wild: str(analysis.zoo_or_wild), human_context: str(analysis.human_context)});
-    return label === "Wild" ? "wild" : label === "Zoo" ? "zoo" : label === "Domestic" ? "pet" : label === "Farm" ? "farm" : null;
-}
-
 export async function GET() {
     const supabase = createSupabaseServerClient();
     if (!supabase) return NextResponse.json({error: "Supabase is not configured."}, {status: 503});
@@ -51,7 +43,7 @@ export async function GET() {
     for (let offset = 0; offset < MAX_CARDS; offset += PAGE) {
         const {data, error} = await service
             .from("captures")
-            .select("id, title, created_at, captured_at, analysis_results!inner(species_profile_id, animal_name, completed_at, error_message, zoo_or_wild, human_context)")
+            .select("id, title, created_at, captured_at, analysis_results!inner(species_profile_id, animal_name, completed_at, error_message)")
             .eq("user_id", user.id)
             .eq("status", "ready")
             .is("merged_into_capture_id", null)
@@ -76,9 +68,7 @@ export async function GET() {
             species,
             animal: str(analysis.animal_name) ?? "",
             nickname: str(row.title)?.slice(0, 40).trim() ?? null,
-            capturedAt: str(row.captured_at) ?? str(row.created_at),
-            // Where it was captured (the side menu's Wild, Zoo, Pet or Farm chip, iOS `settingTag`).
-            setting: settingOf(analysis)
+            capturedAt: str(row.captured_at) ?? str(row.created_at)
         }];
     });
 
@@ -119,8 +109,7 @@ export async function GET() {
                 nickname: card.nickname,
                 slug: slugOf.get(species) ?? null,
                 talk_slug: talk.get(species.toLowerCase()) ?? null,
-                captured_at: card.capturedAt,
-                setting: card.setting
+                captured_at: card.capturedAt
             };
         }),
         available: true

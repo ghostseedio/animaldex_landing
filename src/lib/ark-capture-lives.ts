@@ -23,6 +23,7 @@
  */
 
 import {survival36Words} from "@/lib/survival-36-words";
+import {heldHearts} from "@/lib/heart-numbers";
 import {fillPluralWords} from "@/lib/plural-words";
 
 export type ArkCaptureLifeStatus = "alive" | "recovering" | "gone" | "not_aboard";
@@ -35,6 +36,8 @@ export type ArkCaptureLife = {
     animalId: string | null;
     status: ArkCaptureLifeStatus;
     hearts: number | null;
+    /** One of `hearts` is a half now: a serious wound is still open. Absent: whole hearts. */
+    half?: boolean;
     heartsMax: number;
     /** The Ark day of its life aboard (1 on arrival; a gone one's, on the day it died). Shown only as words. */
     arkDayAge: number | null;
@@ -118,12 +121,14 @@ export function decodeArkCaptureLife(raw: unknown): ArkCaptureLife | null {
         return isArkLifeId(raw) ? raw : null;
     };
     const hearts = count(row.hearts);
+    const heartsMax = count(field("hearts_max", "heartsMax")) || 3;
     return {
         captureId,
         animalId: isArkLifeId(animalId) ? animalId : null,
         status,
-        hearts: hearts === null ? null : Math.min(hearts, 3),
-        heartsMax: count(field("hearts_max", "heartsMax")) || 3,
+        hearts: hearts === null ? null : Math.min(hearts, heartsMax),
+        ...(status === "alive" && row.half === true ? {half: true} : {}),
+        heartsMax,
         arkDayAge: count(field("ark_day_age", "arkDayAge")),
         diedAt: iso(field("died_at", "diedAt")),
         deathKind: arkDeathKind(field("death_kind", "deathKind")),
@@ -534,6 +539,7 @@ function arkLifeIn(at: string, locale: string, now: number): string {
     return rtf.format(Math.round(hours / 24), "day");
 }
 
+/** `hearts` as drawn: 2.5 is two and a half. */
 export type ArkLifeTag = {tone: "alive" | "recovering" | "gone" | "off"; text: string; short: string; hearts: number | null};
 
 /**
@@ -544,20 +550,21 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
     switch (life.status) {
         case "alive": {
             const days = life.arkDayAge;
+            const hearts = life.hearts === null ? null : heldHearts(life.hearts, life.half);
             if (released) {
                 const lead = `${words.tileAlive} · ${words.zooToWild}`;
                 return {
                     tone: "alive",
                     text: days !== null && days > 0 ? `${lead} · ${fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}` : lead,
                     short: lead,
-                    hearts: life.hearts
+                    hearts
                 };
             }
             return {
                 tone: "alive",
                 text: days !== null && days > 0 ? fillPluralWords(words.aliveAge, {age: fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
                 short: days !== null && days > 0 ? fillPluralWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
-                hearts: life.hearts
+                hearts
             };
         }
         case "recovering": {

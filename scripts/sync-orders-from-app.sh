@@ -14,7 +14,8 @@
 #                                          -> src/lib/ask-animaldex/{ark-self-recent,ark-injuries,ark-injury-effects}.ts
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
 #   safe-log.ts (what a log line may say of an error) -> src/lib/ask-animaldex/
-#   call-order-read.ts (VOICE-CONTROL: the read of an order said on a call) -> src/lib/ask-animaldex/
+#   lesson-answers.ts ("Your answers" on the card)                         -> src/lib/ask-animaldex/
+#   call-order-read.ts (VOICE-CONTROL: the read of an order said on a call), typed-order-read.ts (the same for a typed message), reply-shape.ts -> src/lib/ask-animaldex/
 #   ark-aware/{chat,seen,negotiate,strings}.ts (lane ARK-AWARE: what the person points at on screen, negotiation, the chat's chips; the
 #                                          look's own modules (triggers, caps, guide, lesson, model) are the edge function's only) -> src/lib/ask-animaldex/ark-aware/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
@@ -71,6 +72,9 @@ ALIASES = [
     (re.compile(r"^(ark-self-recent|ark-injuries)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^ark-ecology/injury-effects\.ts$"), lambda m: "@/lib/ask-animaldex/ark-injury-effects"),
     (re.compile(r"^safe-log\.ts$"), lambda m: "@/lib/ask-animaldex/safe-log"),
+    (re.compile(r"^call-order-read\.ts$"), lambda m: "@/lib/ask-animaldex/call-order-read"),
+    (re.compile(r"^trial-ask\.ts$"), lambda m: "@/lib/ask-animaldex/trial-ask"),
+    (re.compile(r"^identity-private-matters\.ts$"), lambda m: "@/lib/ask-animaldex/private-matters"),
 ]
 
 
@@ -136,6 +140,14 @@ lib_files["safe-log.ts"] = "src/lib/ask-animaldex/safe-log.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
 # VOICE-CONTROL (2026-12-22): the small read of an order said on a call (the route asks it; ark-chat.ts takes its answer).
 lib_files["call-order-read.ts"] = "src/lib/ask-animaldex/call-order-read.ts"
+# The owner, 26 December: a typed message is asked the same small question beside its turn read, and both answers are put together there.
+lib_files["typed-order-read.ts"] = "src/lib/ask-animaldex/typed-order-read.ts"
+# "Let's do a Trial together" is no order (both reads and the chat ask it).
+lib_files["trial-ask.ts"] = "src/lib/ask-animaldex/trial-ask.ts"
+# "Your answers": which message may be the answer to its lesson's question, and how it is kept.
+lib_files["lesson-answers.ts"] = "src/lib/ask-animaldex/lesson-answers.ts"
+# The same day: what a model hangs on its answer in a shape of its own (raw code under an answer) is never shown.
+lib_files["reply-shape.ts"] = "src/lib/ask-animaldex/reply-shape.ts"
 for f in sorted(os.listdir(SRC)):
     if re.fullmatch(r"animal-order-lexicon[\w-]*\.ts", f):
         lib_files[f] = f"src/lib/ask-animaldex/{f}"

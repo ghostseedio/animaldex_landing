@@ -54,6 +54,8 @@ export type AskMessage = {
     atOnce?: boolean;
     /** No ideas for what to say next under this reply (`talk_quiet`): its words were for something that hurts. Kept with the thread. */
     quiet?: boolean;
+    /** This reply was about the animal's own life on the Ark (`done.about`): goes with the ask for what to say next. */
+    about?: "ark";
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.
@@ -113,6 +115,8 @@ export type AskMessage = {
      * 3.2): the step it reported on, so a retry sends it as the report again.
      */
     stepReportId?: string;
+    /** These words came from a tap (a follow-up, an idea, a chip), not from their own hand: the chat is told, also when it is asked again. */
+    tapped?: boolean;
     /**
      * The report's photo or video, as the small thumbnail its bubble shows
      * beside "YOUR STEP" (docs/your-step/INLINE.md): a JPEG data URL drawn
@@ -232,6 +236,7 @@ export function createAskMessage(
         createdAt: overrides.createdAt ?? new Date().toISOString(),
         ...(overrides.isGreeting ? {isGreeting: true} : {}),
         ...(overrides.quiet ? {quiet: true} : {}),
+        ...(overrides.about === "ark" ? {about: "ark" as const} : {}),
         ...aiLineField(overrides.aiLine),
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
@@ -241,6 +246,7 @@ export function createAskMessage(
         ...intentChipField(overrides.intentChip),
         ...arkCardsField(overrides.arkCards),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
+        ...(overrides.tapped ? {tapped: true} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
@@ -400,6 +406,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
         ...(row.isGreeting === true ? {isGreeting: true} : {}),
         ...(row.quiet === true ? {quiet: true} : {}),
+        ...(row.about === "ark" ? {about: "ark" as const} : {}),
         ...aiLineField(row.aiLine),
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),
@@ -408,6 +415,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...nextField(row.next),
         ...intentChipField(row.intentChip),
         ...arkCardsField(row.arkCards),
+        ...(row.tapped === true ? {tapped: true} : {}),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

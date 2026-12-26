@@ -19,6 +19,8 @@ export type ArkSpeciesTrend = {
     diedOld: number;
     /** AGE-RISK: a clock death the Ark cannot call old age (`unknown`): said "died, cause not known". */
     diedUnknown: number;
+    /** Half hearts: died of its wounds. Absent unless there was one. */
+    diedWounds?: number;
     starved: number;
     /** A mosquito swatted by the host it came to bite (`swatted`). Absent unless there was one. */
     swatted?: number;
@@ -46,7 +48,7 @@ function text(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim().toLowerCase() : null;
 }
 
-type Bucket = "arrived" | "born" | "eaten" | "diedOld" | "diedUnknown" | "starved" | "swatted";
+type Bucket = "arrived" | "born" | "eaten" | "diedOld" | "diedUnknown" | "diedWounds" | "starved" | "swatted";
 
 /** Which count a row adds to, and whose animal it names (a meal names its prey as `other`). */
 function bucketOf(kind: string): {bucket: Bucket; field: "animal" | "other"} | null {
@@ -81,7 +83,7 @@ export function arkSpeciesTrends(raw: unknown, kindOf: (speciesProfileId: string
         const row = record(item);
         const kind = text(row?.kind);
         // (AGE-RISK: a `death_old` the Ark cannot call old age is its own count; a survived close call is no death.)
-        const how = kind === "death_old" && row?.closeCall === true ? null : kind === "death_old" && row?.unknown === true ? {bucket: "diedUnknown" as const, field: "animal" as const} : kind ? bucketOf(kind) : null;
+        const how = kind === "death_old" && row?.closeCall === true ? null : kind === "death_old" && row?.wounds === true ? {bucket: "diedWounds" as const, field: "animal" as const} : kind === "death_old" && row?.unknown === true ? {bucket: "diedUnknown" as const, field: "animal" as const} : kind ? bucketOf(kind) : null;
         if (!row || !how) continue;
         const animal = record(row[how.field]);
         const id = text(animal?.id);
@@ -93,7 +95,7 @@ export function arkSpeciesTrends(raw: unknown, kindOf: (speciesProfileId: string
         const key = kindOf(look) ?? look;
         const trend = out.get(key) ?? {...EMPTY};
         trend[how.bucket] = (trend[how.bucket] ?? 0) + 1;
-        trend.net = trend.arrived + trend.born - trend.eaten - trend.diedOld - trend.diedUnknown - trend.starved - (trend.swatted ?? 0);
+        trend.net = trend.arrived + trend.born - trend.eaten - trend.diedOld - trend.diedUnknown - (trend.diedWounds ?? 0) - trend.starved - (trend.swatted ?? 0);
         out.set(key, trend);
     }
     return out;
@@ -110,10 +112,11 @@ export function arkSpeciesTrendOf(trends: Map<string, ArkSpeciesTrend>, keys: st
         total.eaten += trend.eaten;
         total.diedOld += trend.diedOld;
         total.diedUnknown += trend.diedUnknown;
+        if (trend.diedWounds) total.diedWounds = (total.diedWounds ?? 0) + trend.diedWounds;
         total.starved += trend.starved;
         if (trend.swatted) total.swatted = (total.swatted ?? 0) + trend.swatted;
     }
-    total.net = total.arrived + total.born - total.eaten - total.diedOld - total.diedUnknown - total.starved - (total.swatted ?? 0);
+    total.net = total.arrived + total.born - total.eaten - total.diedOld - total.diedUnknown - (total.diedWounds ?? 0) - total.starved - (total.swatted ?? 0);
     return total;
 }
 
@@ -128,6 +131,8 @@ export type ArkTrendWords = {
     diedOld: string;
     /** AGE-RISK: "{count} died, cause not known". */
     diedUnknown?: string;
+    /** "{count} died of their wounds". */
+    diedWounds?: string;
     starved: string;
     /** "{count} swatted". Optional: a page without it says English. */
     swatted?: string;
@@ -145,6 +150,7 @@ export function arkSpeciesTrendLine(trend: ArkSpeciesTrend, words: ArkTrendWords
     add(trend.born, words.born);
     add(trend.eaten, words.eaten);
     add(trend.diedOld, words.diedOld);
+    add(trend.diedWounds ?? 0, words.diedWounds ?? "{count} died of their wounds");
     add(trend.diedUnknown, words.diedUnknown ?? "{count} died, cause not known");
     add(trend.starved, words.starved);
     add(trend.swatted ?? 0, words.swatted ?? "{count} swatted");

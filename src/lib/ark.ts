@@ -374,17 +374,6 @@ export function arkMoneyBar(balanceCents: number): number {
     return Math.min(100, Math.floor((100 * Math.log10(1 + usd)) / Math.log10(1 + 100000)));
 }
 
-/** The bars a viewer sees, top to bottom: all five on their own or a public diary, else Experience alone. */
-export function arkVisibleStats(stats: Pick<ArkStats, "isSelf" | "barsVisible">): ArkStat[] {
-    return stats.isSelf || stats.barsVisible ? [...ARK_STATS] : ["experience"];
-}
-
-/** A bar's value as a viewer may see it, or null. */
-export function arkBarValue(stats: ArkStats, stat: ArkStat): number | null {
-    if (stat === "money") return stats.bars.money?.bar ?? null;
-    return stats.bars[stat];
-}
-
 /** A change's rows in the order they are drawn: the life stats, Money, then Experience. */
 export function arkChangeRows(change: ArkChange): Array<{stat: ArkStat; before: number; after: number; delta: number}> {
     const rows: Array<{stat: ArkStat; before: number; after: number; delta: number}> = [];
@@ -407,38 +396,6 @@ export function arkChangeRows(change: ArkChange): Array<{stat: ArkStat; before: 
     if (experience && experience.delta !== 0) rows.push(experience);
     else if (change.experienceDelta > 0) rows.push({stat: "experience", before: 0, after: change.experienceDelta, delta: change.experienceDelta});
     return rows;
-}
-
-/**
- * One line of a reveal or a revision in the chat (owner, 2026-11-10: all five
- * bars): a stat that moved, drawn as it animates, or one that did not, drawn
- * quietly at its current value.
- */
-export type ArkRevealLine =
-    | {kind: "moved"; stat: ArkStat; before: number; after: number; delta: number}
-    | {kind: "still"; stat: ArkStat; value: number};
-
-/**
- * The chat card's lines, Money, Relationships, Energy, Reputation, then
- * Experience. With the reader's own `ark_stats_v1`: every bar, the moved ones
- * with their delta (Experience from current − delta to current), the rest
- * still at their value. Without it: only the moved ones.
- */
-export function arkRevealLines(change: ArkChange, stats: ArkStats | null): ArkRevealLine[] {
-    const moved = new Map(arkChangeRows(change).map((row) => [row.stat, row]));
-    const lines: ArkRevealLine[] = [];
-    for (const stat of ARK_STATS) {
-        const row = moved.get(stat);
-        const current = stats ? arkBarValue(stats, stat) : null;
-        if (row) {
-            lines.push(stat === "experience" && current !== null
-                ? {kind: "moved", stat, before: Math.max(0, current - row.delta), after: current, delta: row.delta}
-                : {kind: "moved", ...row});
-        } else if (current !== null) {
-            lines.push({kind: "still", stat, value: current});
-        }
-    }
-    return lines;
 }
 
 /** A row is a loss when the stat fell (Money: when the balance fell). */
@@ -475,13 +432,6 @@ export function arkIsReveal(change: ArkChange): boolean {
 }
 
 // MARK: - Money, in the display currency
-
-/** Integer cents part of the way from `before` to `after` (an ease-out count-up or count-down). */
-export function arkCountAt(before: number, after: number, progress: number): number {
-    const t = Math.max(0, Math.min(1, progress));
-    const eased = 1 - Math.pow(1 - t, 3);
-    return Math.round(before + (after - before) * eased);
-}
 
 /** The Money change as a share of the balance before, to one decimal (analytics `money_pct`). */
 export function arkMoneyPercent(money: Pick<ArkMoneyChange, "beforeCents" | "deltaCents"> | null): number {
@@ -732,7 +682,6 @@ export type ArkProfileSection =
     | "qualities"
     | "problems"
     | "collecting"
-    | "bars"
     | "follows"
     | "weekly"
     | "bodyStats";
@@ -740,7 +689,7 @@ export type ArkProfileSection =
 /**
  * The Stats tab, top to bottom (owner, 2026-12-09, R13): collecting first (animals caught, species, alive in the Ark,
  * rarest), then the Ark (its animals' lives on your own profile, when S1 reads; the Ark Score), then Powers and steps
- * (and the qualities they bring), then the rest (the collection's detail, life bars, follows, the week, body stats).
+ * (and the qualities they bring), then the rest (the collection's detail, follows, the week, body stats).
  * `ark` is false on a server without Ark: its sections drop out and the rest keep their order. `lives`: the owner's
  * Ark counts were read (`profile-stats-info.ts`). The Diary row shows on your own profile, and on someone else's
  * when they have public debates, only while the Diary tab itself is shown (`diary`; hidden this round, R9).
@@ -752,7 +701,6 @@ export function arkProfileSections(params: {ark: boolean; isSelf: boolean; hasPu
     sections.push("qualities");
     if ((params.isSelf || params.hasPublicDiary) && params.diary !== false) sections.push("problems");
     sections.push("collecting");
-    if (params.ark) sections.push("bars");
     if (params.hasFollows !== false) sections.push("follows");
     if (params.hasWeek !== false) sections.push("weekly");
     sections.push("bodyStats");

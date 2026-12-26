@@ -8,7 +8,9 @@ import {getSpeciesSubtitle} from "@/data/species-subtitles";
 import {resolveLocalSpeciesStats} from "@/data/species-stats";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {buildCollectionDiscoveryIndex, latestCaptureForCatalogEntry} from "@/lib/collection-discovery";
+import {isPersonRow} from "@/lib/home-photo-wall";
 import {getCaptureWords} from "@/loaders/capture-words";
+import {getCompanionWords} from "@/loaders/companion-words";
 import {getScopedTranslator} from "@/loaders/translation";
 
 /**
@@ -22,12 +24,13 @@ export default async function CollectionSpeciesPage({params}: {params: {locale: 
     const entry = await getResolvedSpeciesBySlug(params.slug);
     if (!entry) notFound();
 
-    const [captures, powerProfile, subtitle, binders, captureWords, t] = await Promise.all([
+    const [captures, powerProfile, subtitle, binders, captureWords, companionWords, t] = await Promise.all([
         getAppCaptures(),
         getEnhancedAnimalPowerProfile(entry.speciesProfileId),
         getSpeciesSubtitle(entry.slug, params.locale),
         getSpeciesBinderLinks(entry).catch(() => []),
         getCaptureWords(params.locale),
+        getCompanionWords(params.locale),
         getScopedTranslator(params.locale, "appCollection")
     ]);
     const latest = latestCaptureForCatalogEntry({
@@ -49,6 +52,7 @@ export default async function CollectionSpeciesPage({params}: {params: {locale: 
             binders={binders}
             latest={latest ? {captureId: latest.captureId, animalName: latest.animalName, capturedAt: latest.capturedAt} : null}
             captureWords={captureWords}
+            qualityWords={isPersonRow({normalized_identity_key: entry.normalizedIdentityKey ?? null, animal_name: entry.name, scientific_name: entry.analysis.scientificName ?? null}) ? null : {learnToGain: companionWords.ark.learnToGain, youGained: companionWords.ark.youGained}}
             words={{
                 collection: t("title"),
                 breedProfile: t("breedProfile"),

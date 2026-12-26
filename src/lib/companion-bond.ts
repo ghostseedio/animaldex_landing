@@ -18,6 +18,7 @@ import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {ARK_POST_WORDS_EN} from "@/lib/ark-animal-post-words";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
 import {TALK_KINDS_WORDS_EN} from "@/lib/talk-kinds";
+import {ZOO_WAIT_WORDS_EN} from "@/lib/zoo-wait";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -363,14 +364,20 @@ export const ARK_COPY = {
     theirAnimals: "Their animals in the Ark",
     /** Head to head, when a side has no Ark Score at all. */
     notInArk: "Not in the Ark yet",
-    /** The five bars' card (no total). */
-    life: "Life",
     /** The one-time explanation band over the score (dismissed for good, per browser). */
     explainTitle: "How your Ark Score grows",
-    explainBody: "Each Trial with an animal that works earns points: more when the Ark needs that animal (a lone one, or a kind in decline or at risk), fewer when plenty are aboard. Your life bars are below, as before.",
+    explainBody: "Each Trial with an animal that works earns points: more when the Ark needs that animal (a lone one, or a kind in decline or at risk), fewer when plenty are aboard.",
     /** What a step that works does, in one line (owner, 2026-11-15: "make clear what completing steps does"). */
     explainThrive: "Trials that work make your animals thrive: more young, hunted last.",
     explainDismiss: "Got it",
+    /** CONTRACT-QUALITIES: what a lesson gives you, under its words, and who taught each quality on the Stats tab. */
+    learnToGain: "Learn it to gain",
+    youGained: "You gained",
+    qualitiesFrom: "From {1}",
+    /** The XP note for advice that fitted its lesson. */
+    adviceFits: "Your advice fits its lesson",
+    /** Over what they answered to its lesson's question, on their own card. */
+    yourAnswers: "Your answers",
     /**
      * Captures + thrive (2026-11-11; one line whatever the band, owner
      * 2026-11-15): under a live step card, what a step that works does for the
@@ -410,13 +417,6 @@ export const ARK_COPY = {
      * them in the reader's language, as the apps do (iOS `ArkSeeItCopy.arrivalLine`).
      */
     arrivedLine: "I've arrived in the Ark!",
-    stats: {
-        money: "Money",
-        relationships: "Relationships",
-        energy: "Energy",
-        reputation: "Reputation",
-        experience: "Experience"
-    },
     /** The reveal's label and the Diary's states. */
     earned: "Learned",
     lesson: "Lesson",
@@ -428,8 +428,6 @@ export const ARK_COPY = {
     stepDone: "Trial done",
     revised: "Revised",
     undone: "Undone",
-    /** A loss is a lesson, with what it taught next to it. */
-    lessonExperience: "+{n} Experience from the lesson",
     /** The revision card under the message that caused it. */
     revisedBetter: "Revised · it went better",
     revisedWorse: "Revised · it went worse",
@@ -440,8 +438,7 @@ export const ARK_COPY = {
     undoFailed: "That didn't go through. Try again in a moment.",
     /** Why "I'll do it" played no reveal: shown only for this animal's daily cap, never for a sensitive problem. */
     skippedAnimalCap: "{name} has already moved your stats today. This Trial still counts.",
-    /** The profile's Stats (contract section 9). */
-    latest: "{delta} latest",
+    /** The profile's Stats. */
     stepsTaken: "Trials done",
     worked: "Worked",
     partly: "Partly",
@@ -456,21 +453,17 @@ export const ARK_COPY = {
     weekArkChange: "Ark Score",
     weekPowers: "Lessons",
     collectionEstimate: "Collection estimate",
-    /** Someone else's profile with a private diary: the bars stay theirs. */
-    barsPrivate: "Their life bars show only on a public diary.",
     /**
-     * The Diary's switch, its first-time notice and its caption (contract
-     * section 7, iOS ff32eac8). No public summaries (owner, 2026-11-09): your
-     * public debates show on your Diary tab either way; Public shows others
-     * your Ark bars too.
+     * The Diary's switch, its first-time notice and its captions (contract section 7, iOS ff32eac8; no public summaries
+     * since 2026-11-09, no life bars since 2026-12-26).
      */
     diary: {
         public: "Public",
         private: "Private",
         visibility: "Diary",
-        publicNotice: "Your diary is public. Other people see your public debates on your Diary tab, and your Ark bars. Make it private to keep your bars to yourself.",
-        publicCaption: "Others see your public debates and your Ark bars.",
-        privateNotice: "Others see your public debates, not your Ark bars.",
+        publicNotice: "Your diary is public. Other people can see it on your profile.",
+        publicCaption: "Other people can see your diary.",
+        privateNotice: "Other people see only your public debates.",
         teenNotice: "Your diary is private.",
         gotIt: "Got it",
         makePrivate: "Make private",
@@ -530,6 +523,8 @@ export const ARK_COPY = {
     match: MATCH_WORDS_EN,
     /** TALK-WEB (2026-12-25): the two kinds of Talk, the lesson and the Ark (`lib/talk-kinds.ts`). */
     talk: TALK_KINDS_WORDS_EN,
+    /** The zoo wait (2026-12-26): how long until its release (`lib/zoo-wait.ts`). */
+    zooWait: ZOO_WAIT_WORDS_EN,
     /** ANIMAL-POST (2026-12-19): notes friends' animals carry between their people (`lib/ark-animal-post-words.ts`). */
     post: ARK_POST_WORDS_EN
 } as const;

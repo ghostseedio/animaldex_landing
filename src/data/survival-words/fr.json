@@ -11,6 +11,7 @@
     "asleep": "Endormi",
     "asleepUntil": "Dort jusqu'à {time}",
     "hearts": "Cœurs",
+    "wound": "Une blessure grave coûte un demi-cœur.",
     "credits": "Crédits",
     "today": "Aujourd'hui",
     "total": "Total",
@@ -49,7 +50,6 @@
     },
     "free": "Gratuit",
     "talk": "Discussion",
-    "releaseNow": "Libérer maintenant",
     "releaseIn": "Libre dans {n} jours",
     "blocked": {
       "soon": "Il ne peut pas partir dans la nature pour l'instant",
@@ -131,6 +131,7 @@
     "farmPlace": "Ferme : en sécurité. Il gagne les jours où tu fais une épreuve.",
     "cantMove": "Il ne peut pas bouger pour l'instant",
     "causeUnknown": "La cause n'est pas connue.",
+    "causeWounds": "Mort de ses blessures",
     "goneUnknown": "Disparu · cause inconnue",
     "letGoTitle": "Libérer {name} ?",
     "letGoBody": "{name} peut mourir là-bas.",

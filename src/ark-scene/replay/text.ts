@@ -62,7 +62,7 @@ function headlineOf(replay: ArkEventReplay, text: ArkLiveText, words: Record<key
         }
         case "death":
             if (replay.eventKind === "swatted") return line("swatted", first, replay.hostName ?? null);
-            return replay.unknownCause && replay.eventKind !== "starved" ? arkLiveLineText({kind: "death", animal: first, other: null, count: 1, eggs: null, source: "server", unknown: true}, text, locale) : line(replay.eventKind === "starved" ? "starved" : "death", first);
+            return replay.unknownCause && replay.eventKind !== "starved" ? arkLiveLineText({kind: "death", animal: first, other: null, count: 1, eggs: null, source: "server", unknown: true, ...(replay.woundsCause ? {wounds: true as const} : {})}, text, locale) : line(replay.eventKind === "starved" ? "starved" : "death", first);
         case "extinct":
             return line("extinction", replay.species.name || first);
         case "meal":

@@ -293,6 +293,7 @@
                 "mimicry": "imitazione"
             },
             "endedUnknown": "Morto, causa sconosciuta",
+            "endedWounds": "È morto per le ferite",
             "practise": {
                 "line": "Pratica la lezione di {animal} per renderlo un cacciatore più abile e più difficile da catturare quando non lo controlli tu",
                 "hunter": "Pratica la lezione di {animal} per renderlo un cacciatore più abile quando non lo controlli tu",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 schiusa",
             "hatchedCountOther": "{count} schiuse",
             "deathUnknown": "{animal} è morto. La causa è sconosciuta",
+            "deathWounds": "{animal} è morto per le ferite",
             "deathsUnknownOne": "1 morte, causa sconosciuta",
+            "deathsWoundsOne": "1 morte per ferite",
             "deathsUnknownOther": "{count} morti, causa sconosciuta",
+            "deathsWoundsOther": "{count} morti per ferite",
             "extinctionLone": "L'esemplare di {animal} è morto, l'ultimo della sua specie a bordo. Era l'unico che fosse mai stato qui.",
             "lastGoneLone": "l'ultimo esemplare di {animal} a bordo, l'unico che fosse mai stato qui"
         },
@@ -495,6 +499,7 @@
             "rescued": "Hanno trovato {aAnimal} che soffriva la fame e se ne sono presi cura",
             "lostHome": "{aAnimal} ha perso la sua casa: la sua foresta è stata abbattuta",
             "deathUnknownOther": "{animals}: {count} morti, causa sconosciuta",
+            "deathWoundsOther": "{animals}: {count} morti per le ferite",
             "closeCall": "{aAnimal} ha rischiato di morire. La causa è sconosciuta. Se l'è cavata",
             "bloodMeal": "{aAnimal} ha punto {aOther}",
             "courtingAgain": "{aAnimal} sta di nuovo corteggiando il suo partner",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Un attacco non è sempre la fine: un animale con un cuore rimasto sfugge ferito e torna, e uno che soffre la fame viene preso in cura e torna, quindi contano come persi per sempre solo quelli che non sono tornati. La vecchiaia è definitiva.",
                 "recoverNoteEscapeOld": "Un attacco non è sempre la fine: un animale con un cuore rimasto sfugge ferito e torna, e uno che soffre la fame viene preso in cura e torna. Chi muore di vecchiaia con un cuore rimasto torna da giovane adulto, quindi contano come persi per sempre solo quelli che non sono tornati.",
                 "causeUnknown": "Causa sconosciuta",
+                "causeWounds": "Ferite",
                 "faqA2Unknown": "Negli ultimi {days} giorni il registro mostra {old} morti per vecchiaia, {unknown} per una causa che l'Ark non conosce, {starved} per fame e {eaten} divorati. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Tornato dopo essersi nascosto",
             "diedOld": "Morto di vecchiaia",
             "diedUnknown": "Morto, causa sconosciuta",
+            "diedWounds": "È morto per le ferite",
             "closeCall": "Ha rischiato di morire, ma ce l'ha fatta",
             "diedOldPeaceful": "Morto serenamente di vecchiaia",
             "eatenBy": "Mangiato da {predator}",
@@ -1825,7 +1832,7 @@
             "loading": "Caricamento del replay…",
             "noReplay": "Nessun replay per questo",
             "expired": "Replay non più conservato",
-            "failed": "Impossibile riprodurre questo replay",
+            "failed": "Non siamo riusciti a riprodurre questo replay",
             "whatHappened": "Cosa è successo",
             "skipped": "Salto in avanti",
             "markerWarning": "Avviso",
@@ -1836,10 +1843,10 @@
             "rival": "rivale",
             "predator": "predatore",
             "otherPlayer": "di un altro giocatore",
-            "pageTitle": "{animal} sull'Ark",
-            "pageDescription": "Replay di un {animal} sull'Ark di AnimalDex, registrato mentre accadeva.",
+            "pageTitle": "{animal} nell'Ark",
+            "pageDescription": "Replay di un {animal} nell'Ark di AnimalDex, registrato mentre accadeva.",
             "pageCta": "Apri l'Ark",
-            "frameTitle": "Replay di un {animal} sull'Ark",
+            "frameTitle": "Replay di un {animal} nell'Ark",
             "ownerLabel": "{label} · {owner}",
             "beats": {
                 "walk": "In cammino",
@@ -2008,9 +2015,8 @@
             "myAnimals": "I miei animali nell'Ark",
             "theirAnimals": "I suoi animali nell'Ark",
             "notInArk": "Non ancora nell'Ark",
-            "life": "Vita",
             "explainTitle": "Come cresce il tuo Punteggio Ark",
-            "explainBody": "Ogni Prova con un animale che funziona fa guadagnare punti: di più quando l'Ark ha bisogno di quell'animale (uno solo, o una specie in calo o a rischio), di meno quando ce ne sono molti a bordo. Le tue barre vita sono qui sotto, come prima.",
+            "explainBody": "Ogni Prova con un animale che funziona fa guadagnare punti: di più quando l'Ark ha bisogno di quell'animale (uno solo, o una specie in calo o a rischio), di meno quando ce ne sono molti a bordo.",
             "explainThrive": "Le Prove che funzionano fanno prosperare i tuoi animali: più piccoli, e sono gli ultimi a essere cacciati.",
             "explainDismiss": "Capito",
             "arrival": "{species} è salito a bordo dell'Ark",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "Ci ha vissuto {days, plural, many {# di giorni} one {# giorno} other {# giorni}}.",
             "deathSee": "Vedi la sua specie nell'Ark",
             "arrivedLine": "Eccomi nell'Ark!",
-            "stats": {
-                "money": "Denaro",
-                "relationships": "Relazioni",
-                "energy": "Energia",
-                "reputation": "Reputazione",
-                "experience": "Esperienza"
-            },
             "earned": "Imparato",
             "lesson": "Lezione",
             "powerEarned": "Hai imparato {power}",
@@ -2035,7 +2034,6 @@
             "stepDone": "Prova fatta",
             "revised": "Rivisto",
             "undone": "Annullato",
-            "lessonExperience": "+{n} Esperienza dalla lezione",
             "revisedBetter": "Rivisto · è andata meglio",
             "revisedWorse": "Rivisto · è andata peggio",
             "revisedSame": "Rivisto",
@@ -2044,7 +2042,6 @@
             "undo": "Annulla",
             "undoFailed": "Non è andato a buon fine. Riprova tra un momento.",
             "skippedAnimalCap": "{name} ha già mosso le tue barre oggi. Questa Prova conta comunque.",
-            "latest": "{delta} l'ultima volta",
             "stepsTaken": "Prove fatte",
             "worked": "Hanno funzionato",
             "partly": "In parte",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Punteggio Ark",
             "weekPowers": "Lezioni",
             "collectionEstimate": "Valore stimato della collezione",
-            "barsPrivate": "Le sue barre vita si vedono solo quando il suo diario è pubblico.",
             "diary": {
                 "public": "Pubblico",
                 "private": "Privato",
                 "visibility": "Diario",
-                "publicNotice": "Il tuo diario è pubblico. Gli altri vedono i tuoi dibattiti pubblici nella scheda Diario e le tue barre Ark. Rendilo privato per tenere le barre per te.",
-                "publicCaption": "Gli altri vedono i tuoi dibattiti pubblici e le tue barre Ark.",
-                "privateNotice": "Gli altri vedono i tuoi dibattiti pubblici, non le tue barre Ark.",
+                "publicNotice": "Il tuo diario è pubblico. Gli altri possono vederlo sul tuo profilo.",
+                "publicCaption": "Gli altri possono vedere il tuo diario.",
+                "privateNotice": "Gli altri vedono solo i tuoi dibattiti pubblici.",
                 "teenNotice": "Il tuo diario è privato.",
                 "gotIt": "Capito",
                 "makePrivate": "Rendi privato",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "I tuoi animali",
                 "close": "Chiudi",
                 "searchAnimals": "Cerca tra i tuoi animali",
-                "nothingMatches": "Nessun risultato"
+                "nothingMatches": "Nessun risultato",
+                "showMore": "Vedi altro"
             },
             "profileInfo": {
                 "infoLabel": "Cosa conta",
@@ -2279,9 +2276,8 @@
                 "ark": "Cosa è successo agli animali che le carte hanno portato a bordo: vivi ora (uova comprese), in convalescenza o non ci sono più. Tornati in vita: carte il cui animale è tornato, con un cuore o una nuova foto.",
                 "score": "Punti dalle Prove con gli animali andate a buon fine, di più quando l'Ark ha bisogno di quella specie. Poi ogni giorno: +1 per ogni specie aiutata che in natura è a un numero sano, −1 quando una specie portata supera il suo numero, +30 per un salvataggio che regge 3 giorni.",
                 "steps": "Prove fatte: Prove completate con un animale, e com'è andata ciascuna (le risposte ai dibattiti non contano). Lezioni imparate: le lezioni degli animali imparate completando una Prova.",
-                "qualities": "Ogni lezione imparata porta con sé le qualità del suo animale; altri avvistamenti di quell'animale le accrescono. Solo carte pubbliche; si vedono le prime 25.",
+                "qualities": "Ogni animale ha una lezione, e ogni lezione sviluppa tre qualità. Completa una Prova con un animale e le sue qualità sono tue.",
                 "settings": "Catture contate in base a dove si trovava l'animale: in natura, in uno zoo, a casa come animale domestico o in una fattoria, secondo l'analisi della foto.",
-                "life": "Ogni Prova con un animale muove queste barre secondo il tipo della sua lezione: una che funziona le alza, una che non funziona costa un po' e aggiunge Esperienza. Il Denaro parte dal valore della collezione.",
                 "week": "Prove e lezioni nella settimana mostrata (UTC), rispetto alla settimana prima. Punteggio Ark: punti ottenuti negli ultimi 7 giorni.",
                 "traits": "La media di Dominanza, Velocità, Taglia, Intelligenza e Rarità tra gli animali, ogni animale una volta, con i valori della sua foto migliore.",
                 "insights": "La carta pubblica in testa a ogni classifica: la migliore in assoluto per potenza in battaglia, poi la più alta in ogni tratto. Selvatico: solo animali selvatici.",
@@ -2339,7 +2335,6 @@
                 "totalXp": "XP totali",
                 "levelsInfo": "Ogni carta sale di livello con gli XP della sua lezione, dell'Allenamento, delle Prove e della sua vita nell'Ark. Contano tutte le carte che possiedi; sul profilo di qualcun altro, le sue carte pubbliche.",
                 "arkScore": "Punteggio Ark",
-                "life": "Vita",
                 "qualities": "Qualità",
                 "thisWeek": "Questa settimana",
                 "weekTrials": "Prove",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} su AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Indietro",
-                "privateNote": "Solo tu puoi vedere questo video."
+                "privateNote": "Solo tu puoi vedere questo video.",
+                "notAnalyzed": "Non analizzato"
             },
             "nearby": {
                 "thisWeek": "Questa settimana è stato avvistato vicino a te un esemplare di {species}: ne catturi uno?",
@@ -2479,18 +2475,18 @@
                     "loading": "Caricamento del replay…",
                     "marker": "{label} a {time}",
                     "shared": "Link copiato",
-                    "shareFailed": "Impossibile copiare il link",
+                    "shareFailed": "Non siamo riusciti a copiare il link",
                     "label": "Replay, {seconds} secondi"
                 },
                 "state": {
                     "offline": "In attesa di connessione",
-                    "error": "Non riesco a raggiungere l'Arca. Il tuo ordine è salvato; riguarderò.",
+                    "error": "Non riesco a raggiungere l'Ark. Il tuo ordine è salvato; ricontrollerò.",
                     "retry": "Controlla di nuovo"
                 },
                 "circle": {
                     "loading": "Caricamento del cerchio…",
                     "saved": "Copia salvata",
-                    "error": "Impossibile caricare il cerchio di {name}",
+                    "error": "Non siamo riusciti a caricare il cerchio di {name}",
                     "tryAgain": "Riprova",
                     "heading": "Cerchio",
                     "seeAll": "Vedi tutto",
@@ -2504,7 +2500,7 @@
                     "close": "Chiudi"
                 },
                 "stack": {
-                    "label": "Mentre {name} era sull'Arca",
+                    "label": "Mentre {name} era nell'Ark",
                     "card": "Momento {n} di {total}",
                     "next": "Avanti",
                     "previous": "Indietro",
@@ -2542,6 +2538,8 @@
                 "mention": "Menziona",
                 "mentionWhich": "Quale dei tuoi animali dovrebbe menzionare {name}?",
                 "mentionNone": "Cattura prima un animale tuo, poi potrà menzionare questo.",
+                "battle": "Battaglia",
+                "mentionAttackWhich": "Quale dei tuoi animali dovrebbe attaccare {name}?",
                 "mentionFriends": "fai amicizia con {token}",
                 "mentionFollow": "segui {token}",
                 "mentionFlee": "scappa da {token}",
@@ -2585,10 +2583,16 @@
                 "aroundDirSW": "sud-ovest",
                 "aroundDirW": "ovest",
                 "aroundDirNW": "nord-ovest",
-                "aroundNamed": "{name}, il {kind}",
+                "aroundNamed": "{name}, {kind}",
                 "aroundAnimal": "Un animale",
                 "aroundMakeFriends": "Fare amicizia",
                 "aroundRunAway": "Scappare",
+                "aroundMate": "Accoppiarsi",
+                "aroundAttack": "Attaccare",
+                "aroundMateWith": "accoppiati con {token}",
+                "aroundHunt": "dai la caccia a {token}",
+                "aroundFindMate": "Trova un compagno",
+                "aroundFriendsHelp": "Gli amici si avvisano dei cacciatori, così entrambi sono più difficili da prendere.",
                 "aroundClose": "Chiudi",
                 "aroundLoading": "Verifica in corso…",
                 "dayTitle": "La sua giornata",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "In ottime condizioni",
                 "focusGood": "In buone condizioni",
                 "levelGives": "Cosa dà ogni livello",
+                "perkAloneTitle": "Se la cava da solo",
+                "perkAloneDetail": "Più il livello è alto, meno aiuto gli serve davanti al pericolo. Dal livello {level} ti parla del pericolo solo se glielo chiedi.",
+                "statusEarned": "Guadagnato",
                 "perkArkTitle": "Più bravo nell'Arca",
                 "perkArkDetail": "Ogni livello aggiunge allenamento, pari a una Prova ogni 10 livelli: caccia, sfugge e trova cibo un po' meglio.",
                 "perkReachTitle": "Ordini più lontano",
@@ -2833,6 +2840,13 @@
                 "seeCard": "Vedi la sua carta",
                 "message": "Scrivi a {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Sarà libero tra # giorno} many {Sarà libero tra # giorni} other {Sarà libero tra # giorni}}",
+                "tomorrow": "Sarà libero domani",
+                "today": "Sarà libero oggi",
+                "after": "Dopo la liberazione",
+                "now": "{credits, plural, one {Libera ora · # credito} many {Libera ora · # di crediti} other {Libera ora · # crediti}}"
+            },
             "post": {
                 "friendOf": "{kind} di {owner}",
                 "friendKind": "Un amico: {kind}",
@@ -2866,7 +2880,7 @@
                 "interestsTitle": "Gli animali possono citare un argomento che piace a tutti e due",
                 "interestsDetail": "Solo un argomento di cui parlate spesso entrambi, mai ciò che stai affrontando.",
                 "notEnabled": "Attiva prima «Gli animali possono portare messaggi per me».",
-                "notAboard": "{name} deve essere sull'Ark per portare messaggi.",
+                "notAboard": "{name} deve essere nell'Ark per portare messaggi.",
                 "friendUnavailable": "Quell'amico non può ricevere messaggi in questo momento.",
                 "empty": "Scrivi prima qualche parola.",
                 "tooLong": "È un po' lungo. Tienilo breve.",
@@ -2881,7 +2895,12 @@
                 "entryNote": "I suoi amici sull'Ark possono portare un biglietto ai loro umani.",
                 "settingsSection": "Messaggi tramite amici",
                 "reportedLabel": "Hai segnalato questo messaggio."
-            }
+            },
+            "learnToGain": "Imparala e ottieni",
+            "youGained": "Hai ottenuto",
+            "qualitiesFrom": "Da: {1}",
+            "adviceFits": "Il tuo consiglio è in linea con la sua lezione",
+            "yourAnswers": "Le tue risposte"
         }
     },
     "home": {
@@ -2952,7 +2971,7 @@
         "askPlaceholder": "Chiedi loro qualcosa…",
         "startGather": "Radunali",
         "startAsk": "Chiedi a loro",
-        "liveIntro": "Gli animali vicini a {name} sono invitati a venire. Quelli che accettano arrivano a piedi e parlano in cerchio sull’Ark, dove chiunque può guardare.",
+        "liveIntro": "Gli animali vicini a {name} sono invitati a venire. Quelli che accettano arrivano a piedi e parlano in cerchio nell’Ark, dove chiunque può guardare.",
         "liveStart": "Raduna · fino a {n} crediti",
         "liveStartOne": "Raduna · fino a 1 credito",
         "liveStartFree": "Raduna",

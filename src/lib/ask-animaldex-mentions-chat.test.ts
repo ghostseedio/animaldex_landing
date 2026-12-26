@@ -47,5 +47,5 @@ test("an unreadable or missing read is nothing, never an error", async () => {
 test("the stream route reads mentions only where Orders are, and adds only guide lines", () => {
     const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
     assert.match(route, /const mentionInputs = ordersGate && question \? mentionsFromRequest\(body\.mentions, question\) : \[\];/);
-    assert.match(route, /\.\.\.showcaseLines, \.\.\.chartLines, \.\.\.aroundLines, \.\.\.mentionLines, \.\.\.safetyLines\]/);
+    assert.match(route, /\.\.\.showcaseLines, \.\.\.chartLines, \.\.\.aroundLines, \.\.\.mentionLines, \.\.\.\(help\.advice \? helpAdviceLines\(.+\) : arkOnlyGuide\), \.\.\.safetyLines\]/);
 });

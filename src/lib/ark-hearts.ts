@@ -12,7 +12,7 @@
  * Privacy: the owner's own animals only; never anyone else's card or Credits.
  */
 
-import {heartNumber, knownHeartNumbers} from "@/lib/heart-numbers";
+import {heartNumber, heldHearts, knownHeartNumbers} from "@/lib/heart-numbers";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkHeartsEscape, arkHeartsVariant, decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
 
@@ -30,6 +30,8 @@ export type ArkAnimalHearts = {
     /** The card that brought it (the one a heart is restored on). */
     captureId: string;
     hearts: number;
+    /** One of `hearts` is a half now: a serious wound is still open (`ark_card_hearts_v1`). Absent: whole hearts. */
+    half?: boolean;
     status: "present" | "recovering";
     /** Recovering: when it is back (ISO), from the server's Ark day and the voyage's start. */
     returnsAt: string | null;
@@ -186,6 +188,7 @@ export function decodeArkOwnerHearts(raw: unknown, rulesRaw?: unknown): ArkOwner
             id: id.toLowerCase(),
             captureId: captureId.toLowerCase(),
             hearts: clampArkHearts(item.hearts, heartNumber(row.heartsMax) ?? arkHeartsMax()),
+            ...(item.half === true && status === "present" ? {half: true} : {}),
             status,
             returnsAt: returnsAt && !Number.isNaN(Date.parse(returnsAt)) ? returnsAt : null,
             cause: cause && CAUSES.has(cause as ArkRecoverCause) ? cause as ArkRecoverCause : null,
@@ -264,11 +267,11 @@ export function arkWithHearts(hearts: ArkOwnerHearts, captureId: string, next: n
     return {...hearts, animals};
 }
 
-/** The present animals' hearts, for the scene's bars (the recovering are not on the map). */
+/** The present animals' hearts, for the scene's bars (the recovering are not on the map); 2.5 is two and a half. */
 export function arkHeartsForScene(hearts: ArkOwnerHearts | null): Record<string, number> | null {
     if (!hearts) return null;
     const out: Record<string, number> = {};
-    for (const entry of Object.values(hearts.animals)) if (entry.status === "present") out[entry.id] = entry.hearts;
+    for (const entry of Object.values(hearts.animals)) if (entry.status === "present") out[entry.id] = heldHearts(entry.hearts, entry.half);
     return out;
 }
 

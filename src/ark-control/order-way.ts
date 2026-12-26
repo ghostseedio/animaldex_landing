@@ -35,7 +35,7 @@ const REMEMBERED = new WeakSet<object>();
  * through beforehand ask for the same spots many times over, and beside a rainforest tree's roots each one is dear. (Whatever
  * logging fells changes the island between two plans, never within one.)
  */
-export function remembered(terrain: Terrain): Terrain {
+export function remembered(terrain: Terrain, looks: number = LOOK_MOST): Terrain {
     if (REMEMBERED.has(terrain)) return terrain;
     const xs = new Float64Array(KEPT_SPOTS).fill(Number.NaN);
     const zs = new Float64Array(KEPT_SPOTS);
@@ -51,7 +51,7 @@ export function remembered(terrain: Terrain): Terrain {
     };
     const atlas = Object.getPrototypeOf(terrain) === Atlas.prototype ? (terrain as Atlas) : null;
     const depthAt = atlas ? (x: number, z: number) => atlas.storedDepth(x, z) : undefined;
-    const kept = Object.create(terrain, {cell: {value: cell}, depthAt: {value: depthAt}, looking: {value: {left: LOOK_MOST}}}) as Terrain;
+    const kept = Object.create(terrain, {cell: {value: cell}, depthAt: {value: depthAt}, looking: {value: {left: looks}}}) as Terrain;
     REMEMBERED.add(kept);
     return kept;
 }
@@ -116,7 +116,7 @@ export function footing(g: WayContext, cell: TerrainCell | null): Mode | null {
     if (cell.depth <= 0) return null;
     const mode = waterModeFor(g.a, cell);
     if (mode === "wade") return cellAllows(g.a, g.facts, "wade", cell, cell.height, cell.height).ok ? mode : null;
-    if (mode === "paddle" && g.a.canSwim) return cellAllows(g.a, g.facts, "paddle", cell, restingY(g.a, "paddle", cell, cell.height, cell.height), cell.height).ok ? mode : null;
+    if (mode === "paddle" && (g.a.canSwim || g.a.paddleReach >= 1000)) return cellAllows(g.a, g.facts, "paddle", cell, restingY(g.a, "paddle", cell, cell.height, cell.height), cell.height).ok ? mode : null;
     if (mode === "swim") return cellAllows(g.a, g.facts, "swim", cell, swimY(g.a, cell), cell.height).ok ? mode : null;
     return null;
 }

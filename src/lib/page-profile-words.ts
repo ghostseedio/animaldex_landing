@@ -66,6 +66,8 @@ export const PAGE_PROFILE_WORDS_EN = {
     comparePromptAction: "Compare",
     sightingsAria: "{count} sightings",
     starsAria: "{n} of {max} stars",
+    levelShort: "Lv {level}",
+    levelAria: "Level {level}",
     videoAria: "Video",
     publicDebatesEmpty: "{name} hasn't asked the public yet. Private debates never show here.",
     packLine: "{size} cards · {price} credits",
@@ -217,7 +219,7 @@ export const PAGE_PROFILE_WORDS_EN = {
 
     /** Power Fusion on a species page (species-growth-interactive). */
     fusePrinciplesTitle: "Fuse Principles",
-    fusePrinciplesButton: "⚡  Fuse Principles",
+    fusePrinciplesButton: "Fuse Principles",
     fuse: "Fuse",
     fusing: "Fusing...",
     fusionEarnToUnlock: "Learn {power} to unlock Fusion for this animal.",

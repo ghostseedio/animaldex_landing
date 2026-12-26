@@ -6,6 +6,7 @@ import {getAskDrawerLabels} from "@/loaders/ask-labels";
 import {talkWords} from "@/lib/ask-animaldex/talk";
 import {appShellWords} from "@/lib/app-shell-words";
 import {pageProfileWords} from "@/lib/page-profile-words";
+import {notificationWords} from "@/lib/notification-words";
 import AppNavPreview from "./app-nav-client";
 
 /**
@@ -15,6 +16,8 @@ import AppNavPreview from "./app-nav-client";
  *
  *   /dev/app-nav?view=talk      Talk (the chat, its animal switcher)
  *   /dev/app-nav?view=profile   your own Profile (its top rows)
+ *   /dev/app-nav?view=notifications   the notifications list, with the animals' messages in it
+ *   /dev/app-nav?zoo=1          Luna waits in the zoo until her release, and there are more chats than a menu lists at once
  */
 
 export const metadata: Metadata = {title: "App navigation", robots: {index: false, follow: false}};
@@ -36,7 +39,7 @@ export default async function AppNavPage({params, searchParams}: {params: {local
         getCompanionWords(params.locale),
         getAskDrawerLabels(params.locale)
     ]);
-    const view = searchParams?.view === "profile" ? "profile" : "talk";
+    const view = searchParams?.view === "profile" || searchParams?.view === "notifications" ? searchParams.view : "talk";
     const profile = (messages as Record<string, unknown> | null)?.profile as Record<string, unknown> | undefined;
     return (
         <AppNavPreview
@@ -49,6 +52,7 @@ export default async function AppNavPage({params, searchParams}: {params: {local
             profileWords={pageProfileWords(messages?.pageProfile)}
             profileLabels={strings(profile)}
             shopLabels={strings(profile?.shop)}
+            notifications={notificationWords(messages?.appNotifications)}
         />
     );
 }

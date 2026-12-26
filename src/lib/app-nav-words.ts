@@ -22,7 +22,9 @@ export const APP_NAV_WORDS_EN = {
     yourAnimals: "Your animals",
     close: "Close",
     searchAnimals: "Search your animals",
-    nothingMatches: "Nothing matches"
+    nothingMatches: "Nothing matches",
+    /** Under the recent chats: ten more of them. */
+    showMore: "Show more"
 };
 
 export type AppNavWords = typeof APP_NAV_WORDS_EN;

@@ -11,6 +11,7 @@ import {getDiscoverCaptureById, type DiscoverCaptureItem, type DiscoverCollector
 import {getBehavioralPrincipleProfile} from "@/data/species-behavioral-principles";
 import {getSpeciesBySlug, speciesEntries, type SpeciesEntry} from "@/data/species";
 import {getSpeciesImageRoute} from "@/data/species-images";
+import {getCaptureImageRoute} from "@/lib/capture-storage-image";
 import {speciesSystemsIntelligence} from "@/data/species-systems-intelligence";
 import {getDirectMessageUnreadCountForUser} from "@/data/direct-messages";
 import {getAuthenticatedUserProfile, getUserCaptureSettingCounts, getUserCaptureStats, getUserCaptures, getUserCapturesChecked, UserCaptureSummary} from "@/data/user-captures";
@@ -282,6 +283,14 @@ function resolveCapturePrinciple(species: SpeciesEntry | null, behaviorPrinciple
         ?? null;
 }
 
+/**
+ * A card's picture: by its species' address (which falls back to that animal's drawing), or, for a card without a species page
+ * ("Kingfisher", an unnamed animal), by its own. The empty frame says "not captured yet", which is never true of a card.
+ */
+function ownPhotoRoute(speciesSlug: string | null | undefined, captureId: string) {
+    return speciesSlug ? getSpeciesImageRoute(speciesSlug, captureId) : getCaptureImageRoute(captureId);
+}
+
 function buildAppCapture(
     capture: UserCaptureSummary,
     species: SpeciesEntry | null,
@@ -320,9 +329,7 @@ function buildAppCapture(
         gradeBreakdown: null,
         indexNumber: getAnimalDexNumberFromEntry(species),
         href: species ? `/animals/${species.slug}` : "/animals",
-        imageSrc: species
-            ? getSpeciesImageRoute(species.slug, capture.captureId)
-            : "/images/placeholders/species-no-image.svg"
+        imageSrc: ownPhotoRoute(species?.slug, capture.captureId)
     };
 }
 
@@ -1084,7 +1091,7 @@ export async function getAppDiscoverFeed(limit = 18): Promise<AppDiscoverItem[]>
             captureGrade: storedCaptureGrade(row.capture_grade),
             likeCount: 0,
             href: species ? `/animals/${species.slug}` : "/animals",
-            imageSrc: species ? getSpeciesImageRoute(species.slug, row.capture_id) : "/images/placeholders/species-no-image.svg"
+            imageSrc: ownPhotoRoute(species?.slug, row.capture_id)
         };
     });
 }
@@ -1349,7 +1356,7 @@ export async function getAppCaptureDetail(id: string): Promise<AppCaptureDetail 
         authenticityStatus,
         signals,
         premiumDetails: analysis.premium_details ?? null,
-        imageSrc: species ? getSpeciesImageRoute(species.slug, id) : "/images/placeholders/species-no-image.svg",
+        imageSrc: ownPhotoRoute(species?.slug, id),
         captureGrade,
         gradeBreakdown,
         captureStars: captureStars((starResult.data as QueryRow | null)?.stars),

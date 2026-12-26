@@ -11,6 +11,7 @@
     "asleep": "眠っている",
     "asleepUntil": "{time}までおやすみ中",
     "hearts": "ハート",
+    "wound": "大けがをするとハートが半分減ります。",
     "credits": "クレジット",
     "today": "今日",
     "total": "合計",
@@ -49,7 +50,6 @@
     },
     "free": "無料",
     "talk": "会話",
-    "releaseNow": "今すぐ返す",
     "releaseIn": "あと{n}日で野生へ",
     "blocked": {
       "soon": "今は野生に出られません",
@@ -131,6 +131,7 @@
     "farmPlace": "牧場：安全。トライアルをした日はかせぎます。",
     "cantMove": "今は引っこせません",
     "causeUnknown": "原因はわかりません。",
+    "causeWounds": "傷のために死んだ",
     "goneUnknown": "いなくなった・原因不明",
     "letGoTitle": "{name}を野生に返しますか？",
     "letGoBody": "{name}は野生で死ぬことがあります。",

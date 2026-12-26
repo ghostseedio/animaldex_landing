@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/call-order-read.ts (app commit 16be45f3c). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/call-order-read.ts (app commit b00c80064). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 /// VOICE-CONTROL (owner 2026-12-22: "voice mode and controlling ... audit and improve and fill gaps").
 ///
@@ -12,6 +12,8 @@
 /// loads. It answers only whether this is an order and which of the kind's own acts, in the closed shape the typed chat's turn read
 /// fills (ark-orders/parse.ts RawOrder), so everything after it (the judge, the order row, the card, the reply) is the typed chat's.
 /// Every other call turn asks nothing and starts as fast as before.
+///
+/// (Since 26 December a typed message asks the same question, beside its own read: typed-order-read.ts.)
 ///
 /// The read decides when it answers; when it fails or runs out of time the words stand in, as before. Never in practice guiding
 /// (callOrderAllowed), never outside the owner's own card thread with Orders on (the same gates as a typed order).
@@ -37,6 +39,8 @@ export type CallOrderReadInput = {
   /// The animal's kind ("Red Fox") and what it last said on the call, for "yes, do that".
   animalName?: string | null;
   lastAnimalLine?: string | null;
+  /// Written in the chat, not said aloud (typed-order-read.ts).
+  typed?: boolean;
 };
 
 function clip(text: string, most: number): string {
@@ -47,15 +51,31 @@ function clip(text: string, most: number): string {
 /// The prompt: one closed question, the kind's own acts and places, what was said.
 export function callOrderReadPrompt(input: CallOrderReadInput): string {
   const last = input.lastAnimalLine ? clip(input.lastAnimalLine, 300) : "";
+  const theirs = input.animalName ? `their ${clip(input.animalName, 60)}` : "their animal";
   return [
-    `Someone is on a live voice call with ${input.animalName ? `their ${clip(input.animalName, 60)}` : "their animal"}, which lives on the Ark, a shared world.`,
-    "Speech recognition wrote down what they just said; it may have misheard a word, and it may be in any language.",
+    ...(input.typed
+      ? [
+        `Someone is writing to ${theirs}, which lives on the Ark, a shared world where they can watch it.`,
+        "They write in any language, short, with slang and typos.",
+      ]
+      : [
+        `Someone is on a live voice call with ${theirs}, which lives on the Ark, a shared world.`,
+        "Speech recognition wrote down what they just said; it may have misheard a word, and it may be in any language.",
+      ]),
     "Decide one thing only: are they telling the animal to DO something on the Ark now (move, perform, eat, rest, hide, warn",
     "others, go somewhere, go to another animal)? A request counts however it is put (\"could you...\", \"why don't you...\",",
     "\"I think you should...\", \"go and...\", \"let's see you...\", a yes to something the animal just offered to do).",
     "Not an order: a question about the animal or its life (\"do you like to hide?\", \"what do you eat?\", \"how do you sleep?\"),",
     "a wish or goodbye (\"sleep well\", \"take care\"), talk about the person's own life, a hello, a story, an idea, or asking",
-    "for a photo, a lesson or advice.",
+    "for a photo, a lesson or advice. \"Let's do a Trial together\" asks for its lesson's Trial (something the person does in their own",
+    "life): never an order.",
+    ...(input.typed
+      ? [
+        "Who is to do it decides: \"hide in the reeds\" is an order; \"I want to hide from everyone\", \"should I go for a walk?\" and",
+        "\"I can't sleep\" are their own life. \"Tell me more\" and \"show me a photo\" ask for words or a picture, not an order.",
+        "Two things in one breath (\"swim to the reeds and hide\"): the act is what they want in the end, the place is where.",
+      ]
+      : []),
     "If it is an order, return {\"order\": {\"act\": an id from ACTS or \"other\", \"verb\": their words (4 at most), \"count\":",
     "the number if given, \"place\": one of PLACES if named, \"biome\": the habitat if named, \"target\": the animal kind if named,",
     "\"danger\": the predator's name or true if they warn of a danger, \"tone\": kind, neutral, harmful (it would hurt or",

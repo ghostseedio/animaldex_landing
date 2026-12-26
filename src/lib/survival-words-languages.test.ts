@@ -21,7 +21,7 @@ test("Survival's Ark words read in every Ark language, with the same placeholder
             assert.deepEqual(holes(own[key]), holes(line), `${language} ${key}`);
         }
         const theirs = survival36Words(language) as unknown as Record<string, string>;
-        for (const key of ["homeOrWild", "wildLine", "letGoBody", "how", "howTitle"]) {
+        for (const key of ["homeOrWild", "wildLine", "letGoBody", "how", "howTitle", "causeWounds"]) {
             assert.notEqual(theirs[key], more[key], `${language} ${key}`);
             assert.deepEqual(holes(theirs[key]), holes(more[key]), `${language} ${key}`);
         }

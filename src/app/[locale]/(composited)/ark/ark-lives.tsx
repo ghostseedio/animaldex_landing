@@ -8,7 +8,7 @@ import {healHeart} from "@/components/debates/use-debates";
 import {arkCanRestoreHeart, arkHeartsMax, arkLivesRowText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import {fillArkWords} from "@/lib/ark-words";
 import {useHeartNumbers} from "@/components/survival/survival-config";
-import {heartsAria, pricedButton} from "@/lib/heart-numbers";
+import {heartsAria, heldHearts, pricedButton} from "@/lib/heart-numbers";
 import {ArkHeartIcons} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
 import {useArkLifeKnown} from "@/lib/ark-life-known";
 
@@ -63,8 +63,8 @@ export function ArkLivesRow({entry, words, locale, onRestored, heartsInHeader = 
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-snug">
                     {heartsInHeader ? null : (
                         <>
-                            <ArkHeartIcons hearts={entry.hearts} />
-                            <span className="sr-only">{heartsAria(words.label, entry.hearts, numbers.max)}</span>
+                            <ArkHeartIcons hearts={entry.hearts} half={entry.half} />
+                            <span className="sr-only">{heartsAria(words.label, heldHearts(entry.hearts, entry.half), numbers.max)}</span>
                             <span className="font-semibold text-ink-100" data-testid="ark-card-lives-text">{arkLivesRowText(entry, words, locale)}</span>
                         </>
                     )}

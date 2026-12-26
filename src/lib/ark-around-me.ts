@@ -23,14 +23,29 @@ export const ARK_AROUND_LEGEND_ORDER: readonly ArkAroundRelation[] = ["predator"
 const RELATIONS: ReadonlySet<string> = new Set(ARK_AROUND_LEGEND_ORDER);
 const TIES: ReadonlySet<string> = new Set<ArkAroundTie>(["friend", "acquaintance", "rival", "feared"]);
 
-/** What a radar dot's button asks of the chat: be friends with it, or run away from it. Nothing is sent by the radar itself. */
-export type ArkAroundAction = "befriend" | "flee";
+/** What a person can ask of their animal about a tapped one (iOS `ArkAroundAction`): it fills the chat's message bar, nothing is sent by the radar. */
+export type ArkAroundAction = "mate" | "attack" | "flee" | "befriend";
+
+const ACTIONS: ReadonlySet<string> = new Set<ArkAroundAction>(["mate", "attack", "flee", "befriend"]);
+
+/** One button of a tapped dot. */
+export type ArkAroundAct = {
+    action: ArkAroundAction;
+    /** The order the words are (`order_act`), sent with them as long as they stand unchanged. */
+    orderAct: string;
+    /** The words name this very animal, by its card; else its kind. */
+    mentions: boolean;
+    /** The server's own line under the button, in the reader's language ("If it works, both get a free heart."). */
+    note?: string;
+};
 
 /** A dot's button, handed to the chat: the card to mention and what to do (the chat puts the @mention in its message bar). */
 export type ArkAroundMentionRequest = {
     action: ArkAroundAction;
-    /** The dot's own card (only where it is public or theirs). */
-    captureId: string;
+    /** The dot's own card (only where it is public or theirs); null: the words name its kind. */
+    captureId: string | null;
+    /** The order the words are, as the button says it. */
+    orderAct?: string;
     speciesProfileId: string | null;
     kindName: string | null;
     name: string | null;
@@ -64,7 +79,63 @@ export type ArkAroundDot = {
     count: number;
     /** INJURIES: that animal has an open injury (`around.animals[].hurt`; a cluster never says). Absent: not hurt, or an older server. */
     hurt?: true;
+    /** What the server says can be asked about it, the recommended one first; absent from an older server. */
+    acts?: ArkAroundAct[];
 };
+
+/**
+ * The buttons on a tapped dot's card, two at most (iOS `ArkAroundDot.asks`): "Mate" for a possible mate and "Attack" for its food (the owner,
+ * 26 December 2026), "Run away" from what hunts it or what it fears, then "Make friends". Without the server's word the same rule holds here,
+ * for an animal whose card can be named.
+ */
+export function arkAroundAsks(dot: ArkAroundDot): ArkAroundAct[] {
+    if (dot.acts) return dot.acts.slice(0, 2);
+    const card = dot.captureId !== null && dot.count === 1;
+    const out: ArkAroundAct[] = [];
+    if (dot.relation === "predator" || dot.tie === "rival" || dot.tie === "feared") {
+        if (card) out.push({action: "flee", orderAct: "act.flee", mentions: true});
+    } else if (dot.relation === "mate") {
+        out.push({action: "mate", orderAct: "mate", mentions: card});
+    } else if (dot.relation === "prey" && !dot.isOwn && card) {
+        out.push({action: "attack", orderAct: "fight", mentions: true});
+    }
+    if (card && dot.tie !== "friend") out.push({action: "befriend", orderAct: "act.befriend", mentions: true});
+    return out;
+}
+
+/**
+ * What a button puts in the message bar: "mate with @Duck", or for a dot without a card its kind's name ("hunt Bank Vole"); null where that
+ * says nothing. "hunt" also with a card: the apps' battle sentence belongs to their battle button.
+ */
+export function aroundAskWords(
+    action: ArkAroundAction,
+    token: string | null,
+    kindName: string | null,
+    words: {aroundMateWith: string; aroundFindMate: string; aroundHunt: string; mentionFlee: string; mentionFriends: string}
+): string | null {
+    const who = token ?? kindName;
+    const say = (template: string) => (who ? template.replace("{token}", who) : null);
+    switch (action) {
+        case "mate": return token ? say(words.aroundMateWith) : words.aroundFindMate;
+        case "attack": return say(words.aroundHunt);
+        case "flee": return say(words.mentionFlee);
+        default: return token ? say(words.mentionFriends) : null;
+    }
+}
+
+/** `acts: [{id, order_act, mention, note?}]`: a button this page does not know is left out. */
+function decodeActs(raw: unknown): ArkAroundAct[] | null {
+    if (!Array.isArray(raw)) return null;
+    return raw.flatMap((one) => {
+        const o = obj(one);
+        const action = text(o?.id, 24);
+        const orderAct = text(o?.order_act, 80);
+        const note = text(o?.note, 200);
+        return action && ACTIONS.has(action) && orderAct
+            ? [{action: action as ArkAroundAction, orderAct, mentions: o?.mention === true, ...(note ? {note} : {})}]
+            : [];
+    });
+}
 
 /** A point on the radar, from its home now: metres and bearing (clockwise from the island's north). */
 export type ArkAroundSpot = {distanceM: number; bearingDeg: number};
@@ -430,6 +501,7 @@ function decodeAround(raw: unknown): ArkAround | null {
         const bearing = num(a.bearing_deg);
         if (!id || !relation || !RELATIONS.has(relation) || distance === null || bearing === null) continue;
         const tie = text(a.tie, 16);
+        const acts = decodeActs(a.acts);
         dots.push({
             id,
             speciesProfileId: uuid(a.species_profile_id),
@@ -446,7 +518,8 @@ function decodeAround(raw: unknown): ArkAround | null {
             withinReach: a.within_reach === true,
             isFar: a.far === true,
             count: Math.max(1, whole(a.count) ?? 1),
-            ...(a.hurt === true ? {hurt: true as const} : {})
+            ...(a.hurt === true ? {hurt: true as const} : {}),
+            ...(acts ? {acts} : {})
         });
     }
     const trips = decodeTrips(o.trips);

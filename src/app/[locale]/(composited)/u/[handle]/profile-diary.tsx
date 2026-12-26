@@ -10,16 +10,15 @@
  * else's Diary tab lists the debates they asked in public.
  */
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import TalkSign from "@/components/ask-animaldex/talk-sign";
+import {useCallback, useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
 import {StepRecordEntry} from "@/components/companions/step-views";
 import {ArkDiaryHistory, ArkStateChip} from "@/components/ark/ark-views";
 import {
-    arkMoneyFormatter,
     setDiaryVisibility,
-    undoArkRevision,
-    useDisplayCurrency
+    undoArkRevision
 } from "@/components/ark/use-ark";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {trackEvent} from "@/lib/analytics";
@@ -81,7 +80,7 @@ function formatDate(raw: string | null, locale: string, options: Intl.DateTimeFo
     }
 }
 
-function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk" | "seal" | "check" | "half" | "retry" | "bolt" | "photo" | "warning" | "book" | "paw"; className?: string}) {
+function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk" | "seal" | "check" | "half" | "retry" | "photo" | "warning" | "book" | "paw"; className?: string}) {
     const common = {viewBox: "0 0 24 24", className, "aria-hidden": true} as const;
     switch (name) {
         case "people": return <svg {...common} fill="currentColor"><circle cx="12" cy="7" r="3.2" /><circle cx="5" cy="9" r="2.4" /><circle cx="19" cy="9" r="2.4" /><path d="M6 20c0-3.6 2.7-6.2 6-6.2s6 2.6 6 6.2H6Zm-5 0c0-2.6 1.6-4.5 4-4.7a7.7 7.7 0 0 0-1.4 4.7H1Zm22 0h-2.6a7.7 7.7 0 0 0-1.4-4.7c2.4.2 4 2.1 4 4.7Z" /></svg>;
@@ -91,7 +90,6 @@ function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk
         case "check": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
         case "half": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" /></svg>;
         case "retry": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4" /></svg>;
-        case "bolt": return <svg {...common} fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.5L13.5 2Z" /></svg>;
         case "photo": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" fill="currentColor" stroke="none" /><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17" /></svg>;
         case "warning": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 3.5 2.5 20h19L12 3.5Z" /><path d="M12 10v4.5" strokeLinecap="round" /><circle cx="12" cy="17.2" r="1.1" fill="currentColor" stroke="none" /></svg>;
         case "book": return <svg {...common} fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19v16H7a2 2 0 0 0-2 2V3.5ZM7 20h12v2H7a2 2 0 0 1 0-4" /></svg>;
@@ -197,7 +195,7 @@ function eventGlyph(event: ProblemDiaryEvent) {
         case "stepSet": return "walk" as const;
         case "solved": return "seal" as const;
         case "stepDone": return event.step.outcome === "partly" ? "half" as const : event.step.outcome === "didnt_work" ? "retry" as const : "check" as const;
-        case "earned": return "bolt" as const;
+        default: return "seal" as const;
     }
 }
 
@@ -221,10 +219,10 @@ function EventRow({event, isLast, entry, words, locale, onOpenStep}: {
             <div className="flex flex-col items-center">
                 <span
                     className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full ${win ? "text-black/90" : "bg-white/[0.08] text-white"}`}
-                    style={win ? {backgroundColor: NEON} : undefined}
+                    style={win ? {backgroundColor: event.kind === "earned" ? "#FF9F0A" : NEON} : undefined}
                     aria-hidden="true"
                 >
-                    <Glyph name={eventGlyph(event)} />
+                    {event.kind === "earned" ? <TalkSign kind="lesson" filled /> : <Glyph name={eventGlyph(event)} />}
                 </span>
                 {isLast ? null : <span className="w-0.5 flex-1 bg-white/[0.1]" aria-hidden="true" />}
             </div>
@@ -276,12 +274,11 @@ function DiaryNextMove({entry, captureId, words}: {entry: ProblemDiaryEntry; cap
 const ACTION = "inline-flex min-h-8 items-center gap-1.5 self-start rounded-full px-3.5 text-xs font-bold transition disabled:opacity-50";
 
 /** One problem's story, as a pushed screen: back, the animal's name, the problem, then what happened. */
-function DiaryEntryScreen({entry, words, companionWords, locale, money, onChange, onClose}: {
+function DiaryEntryScreen({entry, words, companionWords, locale, onChange, onClose}: {
     entry: ProblemDiaryEntry;
     words: ProblemDiaryWords;
     companionWords?: CompanionWords;
     locale: string;
-    money: (usd: number) => string;
     /** The entry as it now stands (a revision undone), as an updater. */
     onChange: (update: (entry: ProblemDiaryEntry) => ProblemDiaryEntry) => void;
     onClose: () => void;
@@ -367,8 +364,6 @@ function DiaryEntryScreen({entry, words, companionWords, locale, money, onChange
                             <ArkDiaryHistory
                                 changes={entry.ark.changes}
                                 words={allWords}
-                                money={money}
-                                locale={locale}
                                 onUndo={(change) => void undo(change)}
                                 undoingId={undoing}
                                 problem={undoProblem}
@@ -415,7 +410,7 @@ function rememberNotice() {
  * Diary. A "Public" (or "Private") label always shows; the first time there
  * is an entry, a plain notice says what public means, and a caption under
  * the switch always says what others see: your public debates either way,
- * your Ark bars only while public (owner, 2026-11-09: no public summaries;
+ * the diary itself only while public (owner, 2026-11-09: no public summaries;
  * iOS ff32eac8). Under 13 a diary is private, with no public option (`teen`; owner, 26 December 2026).
  */
 function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
@@ -476,7 +471,7 @@ function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
                     </button>
                 </div>
             ) : null}
-            {/* What others see, always said (iOS ff32eac8): your public debates either way; your Ark bars only while public. */}
+            {/* What others see, always said (iOS ff32eac8): the diary itself only while public. */}
             {!teen && !(noticeOpen && isPublic) ? (
                 <p className="text-[11px] leading-4 text-white/45" data-testid="diary-visibility-caption">{isPublic ? words.publicCaption : words.privateNotice}</p>
             ) : null}
@@ -486,20 +481,17 @@ function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
 }
 
 /** The own profile's Diary tab. */
-export function ProfileDiaryTab({words, companionWords, locale, displayCurrency}: {
+export function ProfileDiaryTab({words, companionWords, locale}: {
     words: ProblemDiaryWords;
     companionWords?: CompanionWords;
     locale: string;
     /** The page's display currency (Settings → Currency); the browser's own read otherwise. */
-    displayCurrency?: string;
 }) {
     const [entries, setEntries] = useState<ProblemDiaryEntry[]>([]);
     const [load, setLoad] = useState<Load>("loading");
     const [opened, setOpened] = useState<ProblemDiaryEntry | null>(null);
     const [ark, setArk] = useState<{on: boolean; visibility: ArkDiaryVisibility | null; teen: boolean}>({on: false, visibility: null, teen: false});
     const allWords = companionWords ?? COMPANION_WORDS_EN;
-    const currency = useDisplayCurrency(displayCurrency ?? null);
-    const money = useMemo(() => arkMoneyFormatter(currency, locale), [currency, locale]);
     const visibility = arkEffectiveVisibility(ark.visibility, ark.teen);
 
     const reload = useCallback(async () => {
@@ -592,7 +584,6 @@ export function ProfileDiaryTab({words, companionWords, locale, displayCurrency}
                     words={words}
                     companionWords={companionWords}
                     locale={locale}
-                    money={money}
                     onChange={changeEntry}
                     onClose={close}
                 />

@@ -54,6 +54,7 @@ import {
     bondSleepRows,
     parseBondSelfExtras,
 } from "@/lib/ask-animaldex/ark-bond";
+import { bondSentenceEnds } from "@/lib/ask-animaldex/ark-bond-guard";
 import { bondAwakeAt } from "@/lib/ask-animaldex/ark-bond-sleep";
 import { newcomerAwake } from "@/lib/ask-animaldex/ark-newcomer";
 
@@ -72,6 +73,7 @@ export type ArkSelfWhat =
     | "was_swatted"
     | "grew_old"
     | "died_unknown"
+    | "died_of_wounds"
     | "close_call"
     | "starved"
     | "came_back_young"
@@ -95,6 +97,8 @@ const WHATS: ArkSelfWhat[] = [
     // (FABLE-AWARENESS, 2026-12-22: the app's list had these two and this copy did not, so such an entry was dropped from the animal's
     // own history. Age risk: a death by its clock the engine cannot call old age; with hearts_escape, a close call it pulled through.)
     "died_unknown",
+    // (Half hearts: that cause is known after all. The read says died_unknown with `wounds: true`, so an older reader keeps the row.)
+    "died_of_wounds",
     "close_call",
     "starved",
     "came_back_young",
@@ -107,7 +111,7 @@ const WHATS: ArkSelfWhat[] = [
 ];
 
 /// Deaths that spent a heart (or the last one) and the returns after them.
-const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "died_unknown", "close_call", "starved", "came_back_young", "life_ended"]);
+const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "died_unknown", "died_of_wounds", "close_call", "starved", "came_back_young", "life_ended"]);
 
 export type ArkSelfEntry = {
     eventId: string;
@@ -178,7 +182,7 @@ export type ArkSelfFacts = {
     life?: ArkSelfEntry[];
     seasonHere?: string;
     huntDue?: boolean;
-    recoverCause?: "was_caught" | "starved" | "was_swatted";
+    recoverCause?: "was_caught" | "starved" | "was_swatted" | "my_wounds";
 };
 
 /// Its live brood (voyage_broods): eggs and young are a brood, never animals of their own until they are independent.
@@ -284,7 +288,7 @@ const OFF: ArkSelfFacts = {
 
 function parseEntry(item: unknown): ArkSelfEntry[] {
     const row = obj(item);
-    const what = pick(row.what, WHATS);
+    const said = pick(row.what, WHATS), what = said === "died_unknown" && row.wounds === true ? "died_of_wounds" : said;
     const eventId = text(row.event_id) ?? (num(row.event_id) != null ? String(num(row.event_id)) : null);
     const at = text(row.at);
     if (!what || !eventId || !at) return [];
@@ -327,6 +331,8 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const nest = parseArkSelfNest(row.nest);
     const season = text(row.season_here);
     const cause = text(row.recover_cause);
+    const entries = (Array.isArray(history.entries) ? history.entries : []).flatMap(parseEntry);
+    const life = Array.isArray(row.life) ? row.life.flatMap(parseEntry) : null;
     return {
         enabled: true,
         aboard: true,
@@ -371,14 +377,14 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         family: { young: count(family.young), livingYoung: count(family.living_young) },
         kind: { aboard: count(kind.aboard), nearMe: count(kind.near_me) },
         history: {
-            entries: (Array.isArray(history.entries) ? history.entries : []).flatMap(parseEntry),
+            entries,
             more: count(history.more),
             notRecorded: (Array.isArray(history.not_recorded) ? history.not_recorded : []).flatMap((item) => text(item) ? [text(item)!] : []),
         },
         died: status === "gone"
             ? {
                 at: text(died?.at),
-                kind: text(died?.kind),
+                kind: died?.wounds === true ? "died_of_wounds" : text(died?.kind),
                 by: text(died?.by),
                 realDaysAboard: num(died?.real_days_aboard),
                 lives: Math.max(1, count(died?.lives ?? 1)),
@@ -389,13 +395,14 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         ...(orders ? { orders } : {}),
         ...(bestFriend ? { bestFriend } : {}),
         ...(nest && status === "alive" ? { nest } : {}),
-        ...(Array.isArray(row.life) ? { life: row.life.flatMap(parseEntry) } : {}),
+        ...(life ? { life } : {}),
         ...(season && /^[a-z_]{1,20}$/.test(season) ? { seasonHere: season } : {}),
         ...(row.hunt_due === true && status === "alive" ? { huntDue: true } : {}),
         ...(status === "recovering" && cause
             ? (cause === "eaten" ? { recoverCause: "was_caught" as const } : cause === "starved" ? { recoverCause: "starved" as const }
-                // (died_old is left unsaid: the record may hold no cause for it, and then it is not old age.)
-                : cause === "swatted" ? { recoverCause: "was_swatted" as const } : {})
+                : cause === "swatted" ? { recoverCause: "was_swatted" as const }
+                // (died_old is left unsaid, unless it was its wounds: the record may hold no cause for it, and then it is not old age.)
+                : cause === "died_old" && (life ?? entries).find((entry) => PAST_DEATHS.has(entry.what))?.what === "died_of_wounds" ? { recoverCause: "my_wounds" as const } : {})
             : {}),
     };
 }
@@ -734,7 +741,7 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         const died = facts.died;
         const data = JSON.stringify({
             its_life_on_the_ark_ended: died?.at ? arkMealAgo(died.at, turn.now) : "recently",
-            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : died?.kind === "died_unknown" ? "cause_not_known" : "its_last_heart_ran_out",
+            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : died?.kind === "died_unknown" ? "cause_not_known" : died?.kind === "died_of_wounds" ? "died_of_its_wounds" : "its_last_heart_ran_out",
             ...((died?.kind === "eaten" || died?.kind === "swatted") && died.by ? { by: died.by } : {}),
             ...(died?.realDaysAboard != null ? { real_days_aboard: Math.max(1, Math.round(died.realDaysAboard)) } : {}),
             lives_on_the_ark: died?.lives ?? 1,
@@ -848,6 +855,110 @@ export async function loadArkSelfFacts(
         console.warn("ark self facts unavailable", error instanceof Error ? error.message : String(error));
         return null;
     }
+}
+
+/// The owner, 26 December: "i asked for an ark update so it shouldn't talk about its lesson or other, e.g. 'what are you holding onto today'".
+/// Asked about its spot, a sea star told it and then asked them what keeps THEM steady. Lines at the end of the guide were not enough (the
+/// real model, 26 December, three rounds): the card's "kind of question" is asked for in every reply, also in small talk, and scenery is
+/// what a voice is made of. So on such a turn the other asks are left out of the guide (route.ts), the place is given word for word, and a
+/// question at the end does not go out (withoutClosingQuestion).
+export function arkOnlyTurn(turn: {
+  greeting: boolean;
+  /// It speaks as the very animal on the Ark (its owner's own card chat, or a call in it).
+  self: boolean;
+  /// They told it to do something there (an order was read in this message).
+  ordered: boolean;
+  /// (The model's read of the message; null when there was none.)
+  read: { ark?: boolean; you?: boolean; safety?: boolean; sensitive?: boolean; app?: boolean; kind?: string | null } | null;
+}): boolean {
+  if (turn.greeting || !turn.self) return false;
+  const read = turn.read;
+  // Something of their own that weighs, or a question about the app: as before.
+  if (read?.safety === true || read?.sensitive === true || read?.app === true) return false;
+  if (read?.kind === "problem" || read?.kind === "decision" || read?.kind === "crisis" || read?.kind === "idea") return false;
+  return turn.ordered || read?.ark === true || read?.you === true;
+}
+
+/// Where it is, in the words of its record and no nearer: asked twice within a minute, a cat was "curled on a warm garden wall" and then
+/// "under a parked car's shade"; its record says only a home in the town.
+function placeWords(facts: ArkSelfFacts, now: Date): string {
+  const at = arkWhereAmI(facts, now) as { island?: string; place?: string; kept_in?: string; awake?: boolean; doing_now?: string };
+  const where = [at.kept_in, at.place, at.island].filter(Boolean).join(", ");
+  const state = at.doing_now === "out_hunting" ? "out looking for food" : at.awake === false ? "asleep at this hour" : at.awake === true ? "awake" : "";
+  return [where ? `where you are: ${where}` : "", state ? `how you are: ${state}` : ""].filter(Boolean).join("; ");
+}
+
+/// `ordered`: they told it to do something there. Asked to come over, a cat went, and answered "I am right here in the farm and garden, sitting
+/// quietly indoors" (live, 26 December): the place is not an answer to that, what it does about the order is.
+export function arkOnlyLines(facts: ArkSelfFacts | null, now: Date, ordered = false, pictures = false): readonly string[] {
+  const known = facts ? placeWords(facts, now) : "";
+  if (ordered) {
+    return [
+      "this_turn, above everything else — they told you to do something on the Ark. Answer that, and only that: what you will do about it, or that",
+      "you will not and why, just as ark_order has it, in one or two short sentences, and stop. Saying where you are or how you are is no answer.",
+      ...(known ? [`- (Only where the answer needs it, the place you start from: ${known}.)`] : []),
+      "- They can watch you there, so a thing you make up is seen to be false: no spot, thing, weather, food or company that is neither in your",
+      "  facts nor in what they asked for (no wall, roof, rug, gate, grass, shade). How you feel about it is yours.",
+      "- Nothing of your lesson, no advice, no Trial and no card for one, and no question about them, their day or their life.",
+    ];
+  }
+  return [
+    "this_turn, above everything else — this message is about you on the Ark, not about them. Answer it from what the Ark has written down",
+    "of you, in one to three short sentences, and stop.",
+    ...(known ? [`- All that is known of this moment is: ${known}. Say that in your own words, the same place in every answer.`] : []),
+    "- They can watch you there, so a thing you make up is seen to be false: no spot, thing, weather, food or company that is not in your",
+    "  facts (no wall, roof, rug, gate, grass, shade), nothing you are beside or on, also when you named one before in this conversation. How",
+    "  you feel about it is yours.",
+    // (The owner, 26 December: "Show me your spot" was answered with "You can always watch me on the Ark".)
+    ...(pictures
+      ? ["- Asked to see you, your spot or what you are doing: one short sentence, and the picture with it, exactly as ark_snap says. Never tell them to go and look instead."]
+      : []),
+    `- Asked ${pictures ? "in words " : ""}for more than the facts hold, say they can look at you on the Ark.`,
+    "- Nothing of your lesson, no advice, no Trial and no card for one, and no question: not about them, their day or their life.",
+  ];
+}
+
+/// The answer without a question at its end. A question waits until something is said after it; when the follow-ups, a drawing or the end
+/// comes first, it is left out. An answer that is nothing but a question goes out as it is. `raw` is the answer so far; what is returned only
+/// ever grows.
+export function cutClosingQuestion(raw: string, final: boolean, tail?: string | null): string {
+  const starts = [tail ? raw.indexOf(tail) : -1, raw.indexOf("```")].filter((at) => at >= 0);
+  const end = starts.length > 0 ? Math.min(...starts) : raw.length;
+  const body = raw.slice(0, end), rest = raw.slice(end);
+  const whole = final || rest.length > 0;
+  const ends = bondSentenceEnds(body).filter((at) => at < body.length);
+  const sentences = [0, ...ends].map((from, i) => body.slice(from, ends[i] ?? body.length));
+  if (!whole) sentences.pop();
+  let last = -1;
+  sentences.forEach((sentence, i) => {
+    if (sentence.trim() && !/[?？؟;\u037e]["'”’»)\]*_\s]*$/u.test(sentence)) last = i;
+  });
+  if (whole && (last < 0 || last === sentences.length - 1)) return raw;
+  const said = sentences.slice(0, last + 1).join("").trimEnd();
+  return rest ? `${said}\n${rest}` : said;
+}
+
+/// (The stream's filter for it; the shape of ark-snap.ts arkSnapFilteredSource.)
+export function withoutClosingQuestion(
+  source: (emit: (delta: string) => void) => Promise<void>,
+  tail: string,
+): (emit: (delta: string) => void) => Promise<void> {
+  return async (emit) => {
+    let raw = "", sent = "";
+    const push = (final: boolean) => {
+      const shown = cutClosingQuestion(raw, final, tail);
+      if (shown.length > sent.length && shown.startsWith(sent)) {
+        emit(shown.slice(sent.length));
+        sent = shown;
+      }
+    };
+    await source((delta) => {
+      if (!delta) return;
+      raw += delta;
+      push(false);
+    });
+    push(true);
+  };
 }
 
 let flagCache: { at: number; value: boolean } | null = null;

@@ -293,6 +293,7 @@
                 "mimicry": "mimicry"
             },
             "endedUnknown": "Gestorven, oorzaak onbekend",
+            "endedWounds": "Gestorven aan zijn verwondingen",
             "practise": {
                 "line": "Oefen de les van {animal} zodat hij een scherpere jager wordt en moeilijker te vangen is wanneer je hem niet bestuurt",
                 "hunter": "Oefen de les van {animal} zodat hij een scherpere jager wordt wanneer je hem niet bestuurt",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 uitgekomen",
             "hatchedCountOther": "{count} uitgekomen",
             "deathUnknown": "{animal} is gestorven. De oorzaak is onbekend",
+            "deathWounds": "{animal} is aan zijn verwondingen gestorven",
             "deathsUnknownOne": "1 sterfgeval, oorzaak onbekend",
+            "deathsWoundsOne": "1 sterfgeval door verwondingen",
             "deathsUnknownOther": "{count} sterfgevallen, oorzaak onbekend",
+            "deathsWoundsOther": "{count} sterfgevallen door verwondingen",
             "extinctionLone": "{animal} is gestorven, de laatste van zijn soort aan boord. Het was de enige die hier ooit was.",
             "lastGoneLone": "de laatste {animal} aan boord, de enige die hier ooit was"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} is uitgehongerd gevonden en in de zorg genomen",
             "lostHome": "{aAnimal} is zijn thuis kwijt: zijn bos is gekapt",
             "deathUnknownOther": "{animals}: {count} stierven, oorzaak onbekend",
+            "deathWoundsOther": "{animals}: {count} stierven aan hun verwondingen",
             "closeCall": "{aAnimal} was bijna dood. De oorzaak is onbekend. Het liep goed af",
             "bloodMeal": "{aAnimal} heeft {aOther} gestoken",
             "courtingAgain": "{aAnimal} baltst weer voor zijn partner",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Een aanval is niet altijd het einde: een dier met nog een hart ontsnapt gewond en komt terug, en een uitgehongerd dier wordt in de zorg genomen en komt terug, dus alleen dieren die niet terugkwamen tellen als definitief verloren. Ouderdom is definitief.",
                 "recoverNoteEscapeOld": "Een aanval is niet altijd het einde: een dier met nog een hart ontsnapt gewond en komt terug, en een uitgehongerd dier wordt in de zorg genomen en komt terug. Een dier dat van ouderdom sterft met nog een hart komt terug als jong volwassene, dus alleen dieren die niet terugkwamen tellen als definitief verloren.",
                 "causeUnknown": "Oorzaak onbekend",
+                "causeWounds": "Verwondingen",
                 "faqA2Unknown": "In de afgelopen {days} dagen laat het logboek {old} sterfgevallen door ouderdom, {unknown} door een oorzaak die de Ark niet kent, {starved} door honger en {eaten} opgegeten zien. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Terug na een tijd onderduiken",
             "diedOld": "Stierf van ouderdom",
             "diedUnknown": "Stierf, oorzaak onbekend",
+            "diedWounds": "Gestorven aan zijn verwondingen",
             "closeCall": "Was bijna dood, maar kwam erdoorheen",
             "diedOldPeaceful": "Stierf vredig van ouderdom",
             "eatenBy": "Opgegeten door {predator}",
@@ -1836,10 +1843,10 @@
             "rival": "rivaal",
             "predator": "roofdier",
             "otherPlayer": "van een andere speler",
-            "pageTitle": "{animal} op de Ark",
-            "pageDescription": "Een herhaling van een {animal} op de AnimalDex Ark, opgenomen zoals het gebeurde.",
+            "pageTitle": "{animal} in de Ark",
+            "pageDescription": "Een herhaling van een {animal} in de AnimalDex Ark, opgenomen zoals het gebeurde.",
             "pageCta": "Open de Ark",
-            "frameTitle": "Herhaling van een {animal} op de Ark",
+            "frameTitle": "Herhaling van een {animal} in de Ark",
             "ownerLabel": "{label} · {owner}",
             "beats": {
                 "walk": "Onderweg",
@@ -1946,7 +1953,7 @@
                 "call": "{animal} bellen",
                 "allowMicrophone": "Sta de microfoon voor deze site toe om te praten.",
                 "typeInstead": "Typ in plaats daarvan",
-                "micOffTypeNote": "De microfoon staat uit voor deze site, dus de spraakmodus kan je niet horen. Je kunt {animal} in plaats daarvan typen."
+                "micOffTypeNote": "De microfoon staat uit voor deze site, dus de spraakmodus kan je niet horen. Je kunt {animal} in plaats daarvan een bericht typen."
             }
         },
         "guide": {
@@ -2008,9 +2015,8 @@
             "myAnimals": "Mijn dieren in de Ark",
             "theirAnimals": "Hun dieren in de Ark",
             "notInArk": "Nog niet in de Ark",
-            "life": "Leven",
             "explainTitle": "Hoe je Ark-score groeit",
-            "explainBody": "Elke Proef met een dier die werkt, levert punten op: meer als de Ark dat dier nodig heeft (een dier dat alleen is, of een soort die achteruitgaat of bedreigd is), minder als er al veel aan boord zijn. Je levensbalken staan zoals eerder hieronder.",
+            "explainBody": "Elke Proef met een dier die werkt, levert punten op: meer als de Ark dat dier nodig heeft (een dier dat alleen is, of een soort die achteruitgaat of bedreigd is), minder als er al veel aan boord zijn.",
             "explainThrive": "Proeven die werken laten je dieren floreren: meer jongen, als laatste bejaagd.",
             "explainDismiss": "Begrepen",
             "arrival": "{species} is aan boord van de Ark gekomen",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "Het leefde er {days, plural, one {# dag} other {# dagen}}.",
             "deathSee": "Bekijk zijn soort in de Ark",
             "arrivedLine": "Ik ben aangekomen in de Ark!",
-            "stats": {
-                "money": "Geld",
-                "relationships": "Relaties",
-                "energy": "Energie",
-                "reputation": "Reputatie",
-                "experience": "Ervaring"
-            },
             "earned": "Geleerd",
             "lesson": "Les",
             "powerEarned": "{power} geleerd",
@@ -2035,7 +2034,6 @@
             "stepDone": "Proef gedaan",
             "revised": "Herzien",
             "undone": "Ongedaan gemaakt",
-            "lessonExperience": "+{n} Ervaring uit de les",
             "revisedBetter": "Herzien · het ging beter",
             "revisedWorse": "Herzien · het ging slechter",
             "revisedSame": "Herzien",
@@ -2044,7 +2042,6 @@
             "undo": "Ongedaan maken",
             "undoFailed": "Dat is niet gelukt. Probeer het zo opnieuw.",
             "skippedAnimalCap": "{name} heeft je waarden vandaag al veranderd. Deze Proef telt toch mee.",
-            "latest": "laatst {delta}",
             "stepsTaken": "Proeven gedaan",
             "worked": "Werkte",
             "partly": "Deels",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Ark-score",
             "weekPowers": "Lessen",
             "collectionEstimate": "Geschatte waarde van de verzameling",
-            "barsPrivate": "Hun levensbalken zijn alleen zichtbaar bij een openbaar dagboek.",
             "diary": {
                 "public": "Openbaar",
                 "private": "Privé",
                 "visibility": "Dagboek",
-                "publicNotice": "Je dagboek is openbaar. Anderen zien je openbare debatten op je tabblad Dagboek, en je Ark-balken. Maak het privé om je balken voor jezelf te houden.",
-                "publicCaption": "Anderen zien je openbare debatten en je Ark-balken.",
-                "privateNotice": "Anderen zien je openbare debatten, niet je Ark-balken.",
+                "publicNotice": "Je dagboek is openbaar. Anderen kunnen het op je profiel zien.",
+                "publicCaption": "Anderen kunnen je dagboek zien.",
+                "privateNotice": "Anderen zien alleen je openbare debatten.",
                 "teenNotice": "Je dagboek is privé.",
                 "gotIt": "Begrepen",
                 "makePrivate": "Maak privé",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "Je dieren",
                 "close": "Sluit",
                 "searchAnimals": "Zoek in je dieren",
-                "nothingMatches": "Geen resultaten"
+                "nothingMatches": "Geen resultaten",
+                "showMore": "Bekijk meer"
             },
             "profileInfo": {
                 "infoLabel": "Wat dit telt",
@@ -2279,9 +2276,8 @@
                 "ark": "Wat er werd van de dieren die de kaarten aan boord brachten: nu levend (eieren ook), herstellend of weg. Teruggehaald: kaarten waarvan het dier terugkwam, met een hart of een nieuwe foto.",
                 "score": "Punten voor Proeven met dieren die werkten, meer als de Ark die soort nodig heeft. Daarna elke dag: +1 voor elke geholpen soort die in het wild op een gezond aantal zit, −1 als een meegebrachte soort boven haar aantal zit, +30 voor een redding die 3 dagen standhoudt.",
                 "steps": "Proeven gedaan: Proeven die je met een dier hebt afgerond, en hoe elke Proef ging (antwoorden in debatten tellen niet). Geleerde lessen: lessen van dieren die je leert door een Proef af te ronden.",
-                "qualities": "Elke geleerde les draagt de kwaliteiten van het dier; meer waarnemingen van dat dier vullen ze aan. Alleen openbare kaarten; de top 25 is zichtbaar.",
+                "qualities": "Elk dier heeft een les, en elke les bouwt aan drie kwaliteiten. Rond een Proef met een dier af en zijn kwaliteiten zijn van jou.",
                 "settings": "Vangsten geteld naar waar het dier was: in het wild, in een dierentuin, thuis als huisdier of op een boerderij, zoals de analyse van de foto het inschatte.",
-                "life": "Elke Proef met een dier beweegt deze balken volgens het soort les: een Proef die werkt laat ze stijgen, een die niet werkt kost een beetje en levert Ervaring op. Geld begint bij de waarde van de collectie.",
                 "week": "Proeven en lessen in de getoonde week (UTC), vergeleken met de week ervoor. Ark-score: punten verdiend in de afgelopen 7 dagen.",
                 "traits": "De gemiddelde Dominantie, Snelheid, Grootte, Intelligentie en Zeldzaamheid van de dieren, elk dier één keer, met de cijfers van zijn beste foto.",
                 "insights": "De openbare kaart die elke lijst aanvoert: de beste in totaal op gevechtskracht, daarna de hoogste per eigenschap. Wild: alleen wilde dieren.",
@@ -2339,7 +2335,6 @@
                 "totalXp": "Totaal XP",
                 "levelsInfo": "Elke kaart gaat omhoog in level met XP uit de les, Training, Proeven en het leven in de Ark. Dit telt alle kaarten die je bezit; op het profiel van iemand anders hun openbare kaarten.",
                 "arkScore": "Ark-score",
-                "life": "Leven",
                 "qualities": "Eigenschappen",
                 "thisWeek": "Deze week",
                 "weekTrials": "Proeven",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} op AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Terug",
-                "privateNote": "Alleen jij kunt deze video zien."
+                "privateNote": "Alleen jij kunt deze video zien.",
+                "notAnalyzed": "Niet geanalyseerd"
             },
             "nearby": {
                 "thisWeek": "Deze week is er bij jou in de buurt een {species} gespot — vang er een?",
@@ -2504,7 +2500,7 @@
                     "close": "Sluiten"
                 },
                 "stack": {
-                    "label": "Terwijl {name} op de Ark was",
+                    "label": "Terwijl {name} in de Ark was",
                     "card": "Moment {n} van {total}",
                     "next": "Volgende",
                     "previous": "Terug",
@@ -2542,6 +2538,8 @@
                 "mention": "Vermelden",
                 "mentionWhich": "Welk van je dieren moet {name} vermelden?",
                 "mentionNone": "Leg eerst een eigen dier vast, dan kan het dit dier vermelden.",
+                "battle": "Gevecht",
+                "mentionAttackWhich": "Welk van je dieren moet {name} aanvallen?",
                 "mentionFriends": "word vrienden met {token}",
                 "mentionFollow": "volg {token}",
                 "mentionFlee": "ren weg van {token}",
@@ -2585,10 +2583,16 @@
                 "aroundDirSW": "zuidwest",
                 "aroundDirW": "west",
                 "aroundDirNW": "noordwest",
-                "aroundNamed": "{name} de {kind}",
+                "aroundNamed": "{name}, {kind}",
                 "aroundAnimal": "Een dier",
                 "aroundMakeFriends": "Vrienden maken",
                 "aroundRunAway": "Wegrennen",
+                "aroundMate": "Paren",
+                "aroundAttack": "Aanvallen",
+                "aroundMateWith": "paar met {token}",
+                "aroundHunt": "jaag op {token}",
+                "aroundFindMate": "Zoek een partner",
+                "aroundFriendsHelp": "Vrienden waarschuwen elkaar voor jagers, dus beide zijn moeilijker te vangen.",
                 "aroundClose": "Sluit",
                 "aroundLoading": "Controleren…",
                 "dayTitle": "Zijn dag",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "In topconditie",
                 "focusGood": "In goede conditie",
                 "levelGives": "Wat elk level je geeft",
+                "perkAloneTitle": "Redt zichzelf",
+                "perkAloneDetail": "Hoe hoger het level, hoe minder hulp het nodig heeft bij gevaar. Vanaf level {level} vertelt het alleen over gevaar als je ernaar vraagt.",
+                "statusEarned": "Verdiend",
                 "perkArkTitle": "Beter in de Ark",
                 "perkArkDetail": "Elk level geeft oefening, per 10 levels zoveel als één Proef: hij jaagt, ontsnapt en vindt eten een beetje beter.",
                 "perkReachTitle": "Grotere reikwijdte voor opdrachten",
@@ -2754,8 +2761,8 @@
                 "focusCameWithCapture": "Kwam aan boord met een vangst",
                 "focusCameAfterTrial": "Kwam aan boord na een Proef die werkte",
                 "focusHowAboard": "Hoe het aan boord kwam",
-                "focusGeneration": "Generatie {n} op de Ark",
-                "focusLine": "Zijn lijn kwam aan boord met {who}",
+                "focusGeneration": "Generatie {n} in de Ark",
+                "focusLine": "Zijn stamlijn kwam aan boord met {who}",
                 "focusFamilyTitle": "Zijn familie",
                 "aroundTrip": "Zijn tocht",
                 "chatAroundDay": "Zijn dag op de Ark",
@@ -2781,7 +2788,7 @@
                 "oldAgeUnknown": "Levensduur nog niet vastgelegd",
                 "oldAgeHowKind": "Berekend uit het overzicht van de Ark over dieren van zijn soort die door jagers zijn gepakt. Een richtlijn, geen belofte.",
                 "syncIn": "In ritme {percent}",
-                "syncLevelIn": "Niveau {level} · in ritme {percent}",
+                "syncLevelIn": "Level {level} · in ritme {percent}",
                 "syncKind": "Het ritme van zijn soort",
                 "syncOff": "Uit zijn ritme",
                 "syncCalm": "Een rustige dag: niets verstoorde zijn ritme.",
@@ -2833,6 +2840,13 @@
                 "seeCard": "Bekijk zijn kaart",
                 "message": "Bericht aan {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Wordt over # dag vrijgelaten} other {Wordt over # dagen vrijgelaten}}",
+                "tomorrow": "Wordt morgen vrijgelaten",
+                "today": "Wordt vandaag vrijgelaten",
+                "after": "Na de vrijlating",
+                "now": "{credits, plural, one {Nu vrijlaten · # credit} other {Nu vrijlaten · # credits}}"
+            },
             "post": {
                 "friendOf": "{kind} van {owner}",
                 "friendKind": "Een vriend: {kind}",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Zijn vrienden in de Ark kunnen een briefje naar hun mensen brengen.",
                 "settingsSection": "Berichten via vrienden",
                 "reportedLabel": "Je hebt dit bericht gerapporteerd."
-            }
+            },
+            "learnToGain": "Leer hem en krijg",
+            "youGained": "Je kreeg",
+            "qualitiesFrom": "Van {1}",
+            "adviceFits": "Je advies past bij zijn les",
+            "yourAnswers": "Jouw antwoorden"
         }
     },
     "home": {
@@ -2952,7 +2971,7 @@
         "askPlaceholder": "Vraag ze iets…",
         "startGather": "Verzamel ze",
         "startAsk": "Vraag het ze",
-        "liveIntro": "Dieren in de buurt van {name} worden uitgenodigd om te komen. Wie ja zegt, loopt erheen en praat in een kring op de Ark, waar iedereen kan meekijken.",
+        "liveIntro": "Dieren in de buurt van {name} worden uitgenodigd om te komen. Wie ja zegt, loopt erheen en praat in een kring in de Ark, waar iedereen kan meekijken.",
         "liveStart": "Verzamelen · tot {n} credits",
         "liveStartOne": "Verzamelen · tot 1 credit",
         "liveStartFree": "Verzamelen",

@@ -6,6 +6,7 @@
  */
 
 import type {AskNext, AskNextType} from "@/lib/ask-animaldex/next-chip";
+import {decodeZooWait, type ZooWait} from "@/lib/zoo-wait";
 
 /** Lesson: orange. Ark: the quiet look the order ideas have. Never told apart by colour alone: each has its sign and its word. */
 export type TalkKind = "lesson" | "ark";
@@ -17,6 +18,8 @@ export type TalkIdea = {
     text: string;
     /** An order's act as the server gave it, sent with its words (`order_act`). Without one the words are a plain message. */
     act?: string;
+    /** The one to draw filled. */
+    recommended?: true;
 };
 
 /** How far its lesson is: five parts, each done or not. */
@@ -32,10 +35,14 @@ export type TalkRead = {
     /** Null for a state this page has no words for. */
     ark: TalkArk | null;
     ideas: TalkIdea[];
+    /** How long it still waits in the zoo; null: it does not. Left out by a server that does not say. */
+    wait?: ZooWait | null;
 };
 
+/** Kept of an answer (a server from before the two buttons sends four): some may not be drawn now. */
 export const TALK_IDEAS_MOST = 4;
-export const TALK_IDEAS_MOST_OF_A_KIND = 2;
+/** Drawn at once, a reply's own next chip among them: more is too much choice (the owner, 26 December 2026). */
+export const TALK_IDEAS_DRAWN = 2;
 /** An idea longer than this is not one a person would say to an animal: it is dropped. */
 export const TALK_IDEA_LONGEST = 80;
 
@@ -69,21 +76,22 @@ function trimmed(value: unknown): string {
     return typeof value === "string" ? value.trim() : "";
 }
 
+/** In the server's own order: the first is the one it recommends. */
 function decodeIdeas(raw: unknown): TalkIdea[] {
     const seen = new Set<string>();
-    const kinds: Record<TalkKind, TalkIdea[]> = {lesson: [], ark: []};
+    const ideas: TalkIdea[] = [];
     for (const item of Array.isArray(raw) ? raw : []) {
         const entry = row(item);
         const kind = entry?.kind;
         // A kind this page does not know has no sign and no colour here: it is not drawn.
         if (!entry || (kind !== "lesson" && kind !== "ark")) continue;
         const text = trimmed(entry.text);
-        if (!text || Array.from(text).length > TALK_IDEA_LONGEST || text.includes("\n") || seen.has(text) || kinds[kind].length >= TALK_IDEAS_MOST_OF_A_KIND) continue;
+        if (!text || Array.from(text).length > TALK_IDEA_LONGEST || text.includes("\n") || seen.has(text) || ideas.length >= TALK_IDEAS_MOST) continue;
         seen.add(text);
         const act = trimmed(entry.act);
-        kinds[kind].push({id: trimmed(entry.id) || kind, kind, text, ...(act ? {act} : {})});
+        ideas.push({id: trimmed(entry.id) || kind, kind, text, ...(act ? {act} : {}), ...(entry.recommended === true ? {recommended: true as const} : {})});
     }
-    return [...kinds.lesson, ...kinds.ark];
+    return ideas;
 }
 
 function decodeLesson(raw: unknown): TalkLesson | null {
@@ -105,7 +113,79 @@ function decodeArk(raw: unknown): TalkArk | null {
 export function decodeTalkRead(raw: unknown): TalkRead | null {
     const answer = row(raw);
     if (!answer || answer.ok !== true || answer.talk !== true) return null;
-    return {lesson: decodeLesson(answer.lesson), ark: decodeArk(answer.ark), ideas: decodeIdeas(answer.ideas)};
+    const wait = decodeZooWait(answer.wait);
+    return {
+        lesson: decodeLesson(answer.lesson),
+        ark: decodeArk(answer.ark),
+        // (The server may still send ideas, for apps that do not know the wait.)
+        ideas: wait ? [] : decodeIdeas(answer.ideas),
+        ...(answer.wait !== undefined ? {wait} : {})
+    };
+}
+
+/** What goes to the server with the ask, so that its ideas fit what was just said. */
+export type TalkAsk = {
+    /** The person's last messages in this chat, oldest first; none at a hello. */
+    said: string[];
+    /** The questions the newest answer brought. */
+    next: string[];
+    /** The newest answer was about the animal's own life on the Ark. */
+    about?: "ark";
+};
+
+export const TALK_SAID_MOST = 6;
+export const TALK_NEXT_MOST = 3;
+const TALK_ASK_LONGEST = 200;
+
+function askTexts(raw: unknown): string[] {
+    return (Array.isArray(raw) ? raw : []).flatMap((item) => {
+        // (Cut before it is looked through: it may be any length.)
+        const text = typeof item === "string" ? Array.from(item.slice(0, 1000).replace(/\s+/g, " ").trim()).slice(0, TALK_ASK_LONGEST).join("") : "";
+        return text ? [text] : [];
+    });
+}
+
+/** The three fields as they may go on to the server: strings only, no more and no longer than agreed. One that was not sent stays out. */
+export function cleanTalkAsk(raw: {said?: unknown; next?: unknown; about?: unknown}): Partial<TalkAsk> {
+    return {
+        ...(Array.isArray(raw.said) ? {said: askTexts(raw.said.slice(-TALK_SAID_MOST))} : {}),
+        ...(Array.isArray(raw.next) ? {next: askTexts(raw.next.slice(0, TALK_NEXT_MOST))} : {}),
+        ...(raw.about === "ark" ? {about: "ark" as const} : {})
+    };
+}
+
+type TalkMessage = {role: string; status: string; text: string; isGreeting?: boolean; call?: boolean; followUpPrompts: readonly string[]; about?: "ark"};
+
+/** The person's own messages since the newest hello, oldest first. */
+function talkOwnMessages(messages: readonly TalkMessage[]): readonly TalkMessage[] {
+    const hello = messages.reduce((last, message, index) => (message.isGreeting ? index : last), -1);
+    return messages.slice(hello + 1).filter((message) => message.role === "user" && message.text.trim() !== "");
+}
+
+/**
+ * What is sent with the ask, from the thread as it stands: only what the person typed or tapped (nothing said on a call), and of the
+ * newest answer the questions it brought itself (`standing`: the page's own, put there when it brought none).
+ */
+export function talkAsk(messages: readonly TalkMessage[], standing: readonly string[] = []): TalkAsk {
+    const last = messages[messages.length - 1];
+    const answer = last?.role === "assistant" && last.status === "complete" ? last : null;
+    const {said = [], next = [], about} = cleanTalkAsk({
+        said: talkOwnMessages(messages).filter((message) => !message.call).map((message) => message.text),
+        next: (answer?.followUpPrompts ?? []).filter((prompt) => !standing.includes(prompt)),
+        about: answer?.about
+    });
+    return {said, next, ...(about ? {about} : {})};
+}
+
+/** The same words, whatever their capitals, spaces and the marks at their end. */
+function sameWords(text: string): string {
+    return text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").replace(/[\s\p{P}]+$/u, "").trim();
+}
+
+/** The ideas without any the person has just said, typed, tapped or on a call. */
+export function talkUnsaid(ideas: readonly TalkIdea[], messages: readonly TalkMessage[]): readonly TalkIdea[] {
+    const said = new Set(talkOwnMessages(messages).slice(-TALK_SAID_MOST).map((message) => sameWords(message.text)));
+    return ideas.filter((idea) => !said.has(sameWords(idea.text)));
 }
 
 /** Which kind a reply's own next chip is of; null for the ones that keep their plain look (ask, catch). */
@@ -139,28 +219,36 @@ export function talkOfferable(ideas: readonly TalkIdea[], hasOpenStep: boolean):
     return hasOpenStep ? ideas : ideas.filter((idea) => !isTalkReport(idea));
 }
 
-export type TalkRowItem = {kind: TalkKind; idea: TalkIdea} | {kind: TalkKind; next: AskNext};
+/** `recommended`: drawn filled, one in the row at most. */
+export type TalkRowItem = ({kind: TalkKind; idea: TalkIdea} | {kind: TalkKind; next: AskNext}) & {recommended: boolean};
 
 /**
- * The row as drawn: lesson first, then the Ark. A reply that offers something of its own hides the ideas of the same kind and no others;
- * its next chip stands where they were.
+ * The row as drawn, two at most, in the server's order. What a reply offers of its own is the recommended one: its next chip stands first
+ * and is filled, a card stands above the row, and beside either is one idea of the other kind, plain. A next chip of neither kind (ask,
+ * catch) keeps its place under the reply and leaves room for one idea.
  */
 export function talkRow(ideas: readonly TalkIdea[], next: AskNext | null | undefined, offered: readonly TalkKind[] = []): TalkRowItem[] {
     const nextKind = next ? talkKindOfNext(next.type) : null;
-    return (["lesson", "ark"] as const).flatMap((kind): TalkRowItem[] => {
-        if (next && nextKind === kind) return [{kind, next}];
-        if (offered.includes(kind)) return [];
-        return ideas.filter((idea) => idea.kind === kind).map((idea) => ({kind, idea}));
-    });
+    if ((next && nextKind) || offered.length > 0) {
+        const other = ideas.find((idea) => idea.kind !== nextKind && !offered.includes(idea.kind));
+        return [
+            ...(next && nextKind ? [{kind: nextKind, next, recommended: true}] : []),
+            ...(other ? [{kind: other.kind, idea: other, recommended: false}] : [])
+        ];
+    }
+    const drawn = ideas.slice(0, next ? 1 : TALK_IDEAS_DRAWN);
+    // A server that names none, or one whose own is not drawn now: the first.
+    const best = Math.max(0, drawn.findIndex((idea) => idea.recommended));
+    return drawn.map((idea, index) => ({kind: idea.kind, idea, recommended: index === best}));
 }
 
-/** A read older than this is made again when an answer ends. */
-export const TALK_READ_KEEPS_MS = 2 * 60_000;
-
-/** Whether an answer that has just ended calls for a new read: a part of the lesson done, a Trial taken, an order given, or the last read is old. */
-export function talkReadDue(state: {partDone: boolean; trialTaken: boolean; orderGiven: boolean; readAt: number | null; now: number}): boolean {
-    return state.partDone || state.trialTaken || state.orderGiven || state.readAt === null || state.now - state.readAt > TALK_READ_KEEPS_MS;
+/** The ideas are asked for again as every answer ends; not under the fixed reply to an emergency, where none are drawn. */
+export function talkAsksAfter(last: LastMessage | null): boolean {
+    return last?.role === "assistant" && last.status === "complete" && !last.warmup && !isEmergencyReply(last);
 }
+
+/** After an answer the ideas from before it are out of sight for this long; then they come back until the new ones are there. */
+export const TALK_IDEAS_WAIT_MS = 3000;
 
 /** The status as it stood at one point of the conversation. */
 export type TalkStatusAt = {at: number; lesson: TalkLesson | null; ark: TalkArk | null};
@@ -191,6 +279,10 @@ const HELP_DIRECTORY = "findahelpline.com";
 
 type LastMessage = {role: string; status: string; text: string; atOnce?: boolean; warmup?: unknown};
 
+function isEmergencyReply(message: LastMessage): boolean {
+    return message.atOnce === true || message.text.includes(HELP_DIRECTORY);
+}
+
 /**
  * Whether the ideas are there now. `shown`: it is the person's turn. `held`: they are typing, so the ideas are out of sight and out of
  * reach but keep their place, and nothing moves. `none`: not their turn, or not a moment for ideas.
@@ -214,7 +306,7 @@ export function talkIdeasMode(state: {
     const last = state.last;
     if (last) {
         if (last.role !== "assistant" || last.status !== "complete" || last.warmup) return "none";
-        if (last.atOnce || last.text.includes(HELP_DIRECTORY)) return "none";
+        if (isEmergencyReply(last)) return "none";
     }
     return state.typing ? "held" : "shown";
 }

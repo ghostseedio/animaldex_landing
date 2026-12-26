@@ -112,13 +112,13 @@ export function decodeArkReleaseQuote(raw: unknown): ArkReleaseQuote | null {
     const animalId = text(row.animal_id, 40);
     return {
         available: true,
-        // Eligible only when the server says so AND it gave a price (nothing is ever offered without one).
-        eligible: row.eligible === true && reasons.length === 0 && credits !== null && credits > 0,
+        // Eligible only when the server says so AND it gave a price (nothing is ever offered without one); 0 while a release is free.
+        eligible: row.eligible === true && reasons.length === 0 && credits !== null && credits >= 0,
         reasons: reasons.length || row.eligible === true ? reasons : ["not_now"],
         animalId: animalId && UUID.test(animalId) ? animalId.toLowerCase() : null,
         name: text(row.name, 120),
         tier: text(row.tier, 24),
-        credits: credits !== null && credits > 0 ? Math.round(credits) : null,
+        credits: credits !== null && credits >= 0 ? Math.round(credits) : null,
         balance: num(row.balance) !== null ? Math.max(Math.round(num(row.balance)!), 0) : null,
         island: islandOf(to?.island),
         zone: text(to?.zone, 40),

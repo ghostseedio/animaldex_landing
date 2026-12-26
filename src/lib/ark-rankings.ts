@@ -53,8 +53,8 @@ const DAY_MS = 86_400_000;
 
 // MARK: The event log
 
-/** `unknown`: AGE-RISK (docs/ark/age-risk.md): a clock death the Ark cannot call old age. */
-export type ArkDeathCause = "old" | "starved" | "eaten" | "unknown";
+/** `unknown`: AGE-RISK (docs/ark/age-risk.md): a clock death the Ark cannot call old age. `wounds`: half hearts, one that was its wounds. */
+export type ArkDeathCause = "old" | "starved" | "eaten" | "wounds" | "unknown";
 export const ARK_DEATH_CAUSES: readonly ArkDeathCause[] = ["old", "starved", "eaten"];
 
 /** +1 for an arrival, a birth or a return from recovering; -1 for a death: the same rule the population record sums. */
@@ -81,7 +81,7 @@ export function arkReadEvents(raw: unknown): {flows: ArkFlow[]; falls: ArkFall[]
         // AGE-RISK: a `death_old` the Ark cannot call old age is its own cause; a survived close call (`closeCall`) is a -1 for the
         // population record (its return is a `revived`) but no death, so no cause and no fall.
         const closeCall = kind === "death_old" && row?.closeCall === true;
-        const cause = closeCall ? undefined : kind === "death_old" && row?.unknown === true ? "unknown" as const : LOSS[kind];
+        const cause = closeCall ? undefined : kind === "death_old" && row?.wounds === true ? "wounds" as const : kind === "death_old" && row?.unknown === true ? "unknown" as const : LOSS[kind];
         // A heart a survived attack (the server's `hearts_escape`): a wounded escape and a rescue take the animal off the Ark for the
         // time it lies up, and its return is a `revived` (+1): so they are a -1 here, no death (no cause, no fall).
         // A swatted mosquito (`swatted`) leaves the Ark for good, a -1 for the population record, with no cause column of its own: no fall.
@@ -158,8 +158,8 @@ export function arkSurvivalByPlace(animals: readonly Pick<ArkAnimal, "id" | "isl
     const lostBy = new Map<ArkPlace, number>();
     const recoveringBy = new Map<ArkPlace, number>();
     const lostAt = new Map<ArkPlace, number[]>();
-    const lostForGood: Record<ArkDeathCause, number> = {old: 0, starved: 0, eaten: 0, unknown: 0};
-    const falls: Record<ArkDeathCause, number> = {old: 0, starved: 0, eaten: 0, unknown: 0};
+    const lostForGood: Record<ArkDeathCause, number> = {old: 0, starved: 0, eaten: 0, wounds: 0, unknown: 0};
+    const falls: Record<ArkDeathCause, number> = {old: 0, starved: 0, eaten: 0, wounds: 0, unknown: 0};
     for (const fall of events.falls) falls[fall.cause]++;
     for (const [id, fall] of Array.from(last.entries())) {
         if (aliveIds.has(id)) continue;

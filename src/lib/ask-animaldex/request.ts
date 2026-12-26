@@ -13,6 +13,7 @@ import {hasAuthCookie} from "@/lib/viewer";
 import {askLimitForViewer, SPECIES_ASK_DAILY_LIMITS, SPECIES_ASK_WINDOW_MS} from "@/lib/species-ask";
 import {askPathWithoutLocale, askSubjectFromPath, type AskSubject} from "@/lib/ask-animaldex/subject";
 import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
+import {ownShape} from "@/lib/ask-animaldex/reply-shape";
 
 export const ASK_RESPONSE_HEADERS = {
     "Cache-Control": "private, no-store",
@@ -413,6 +414,9 @@ export function resolveAskSubject(raw: unknown): AskSubject {
 
 export type AskHistoryTurn = {role: "user" | "assistant"; content: string};
 
+/** The line before an answer's follow-ups (`prompt.ts` ASK_FOLLOW_UP_SENTINEL). */
+const FOLLOW_UP_LINE = "§§FOLLOW_UPS§§";
+
 /** The last eight complete turns, which is the window the prompt expects. */
 export function resolveAskHistory(raw: unknown): AskHistoryTurn[] {
     if (!Array.isArray(raw)) return [];
@@ -421,7 +425,11 @@ export function resolveAskHistory(raw: unknown): AskHistoryTurn[] {
             if (!entry || typeof entry !== "object") return [];
             const row = entry as Record<string, unknown>;
             const role = row.role === "user" || row.role === "assistant" ? row.role : null;
-            const content = cappedText(row.content, 4000);
+            // (Nor is what a model once hung on in a shape of its own; reading it, the next one would write it again: `reply-shape.ts`.)
+            const said = role === "assistant" && typeof row.content === "string"
+                ? ownShape(row.content, FOLLOW_UP_LINE).split(FOLLOW_UP_LINE)[0]
+                : row.content;
+            const content = cappedText(said, 4000);
             return role && content ? [{role, content}] : [];
         })
         .slice(-8);

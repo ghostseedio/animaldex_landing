@@ -5,7 +5,7 @@ import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {ArkLifeTagView} from "@/components/ark/ark-life-tag";
 import {ARK_LIFE_WORDS_EN, decodeArkCaptureLife} from "@/lib/ark-capture-lives";
-import {CHAT_LIST_LIMIT, chatListMatches, chatSearchEntries, foldChatText, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatListMatches, chatListShown, chatSearchEntries, foldChatText, newestSaidFirst, rankChatSearch, splitChatList} from "@/lib/chat-list-order";
 
 // Cards polish, web (2026-12-18): the chat's top bar with no fill, the ••• at the left and New conversation at the right, the one
 // side menu (options on top, their animals' chats under them, those that are gone last), the pill with the glyph and the hearts
@@ -49,6 +49,16 @@ test("the list: animals still here first, the gone ones last, each group in the 
     assert.deepEqual(splitChatList([], () => "gone"), {alive: [], gone: []});
 });
 
+test("the list runs by the time its rows show, newest first; no message yet comes last (the owner's screenshot, 26 December)", () => {
+    const at = (minutesAgo: number) => ({text: "Hello", at: 1_800_000_000_000 - minutesAgo * 60_000});
+    const rows = [
+        {name: "Bulbul", said: at(600)}, {name: "Cockroach", said: at(1440)}, {name: "Sea Star", said: at(1)},
+        {name: "Triggerfish", said: null}, {name: "Cardinal", said: null}, {name: "Egret", said: at(180)}
+    ];
+    assert.deepEqual(newestSaidFirst(rows).map((row) => row.name), ["Sea Star", "Egret", "Bulbul", "Cockroach", "Triggerfish", "Cardinal"]);
+    assert.equal(rows[0].name, "Bulbul", "the roster itself is untouched");
+});
+
 test("the menu's search matches the name, the kind and the last line, accents and case ignored", () => {
     const luna = {displayName: "Luna the Gray Wolf", animal: "Gray Wolf", line: "Did you speak first in the meeting?"};
     assert.equal(chatListMatches("", luna), true);
@@ -79,6 +89,13 @@ test("the search ranks as iOS's SideMenuSearchRanking: name starts, a word of th
     assert.equal(found.length, CHAT_LIST_LIMIT, "never more than ten rows");
     assert.deepEqual(found.map((row) => row.id), many.slice(0, 10).map((row) => row.id), "ties keep the roster's order, newest first");
 });
+test("Show more: ten, twenty, then all, and the button goes with the last of them", () => {
+    const many = Array.from({length: 23}, (_, index) => index);
+    const seen = [0, 1, 2, 3].map((taps) => chatListShown(many, taps));
+    assert.deepEqual(seen.map(({rows, more}) => [rows.length, more]), [[10, true], [20, true], [23, false], [23, false]]);
+    assert.deepEqual(seen[1].rows, many.slice(0, 20), "the same list, in its order");
+    assert.deepEqual([0, 9, 10, 11].map((length) => chatListShown(many.slice(0, length), 0).more), [false, false, false, true], "no button that adds nothing");
+});
 test("the pill: the glyph and the hearts, no words; the full line is its label; an amber dot only when an upkeep is due soon", () => {
     const quiet = renderToStaticMarkup(createElement(ArkLifeTagView, {life: life(), words: ARK_LIFE_WORDS_EN, locale: "en", compact: true, pill: true, name: "Luna", kind: "Gray Wolf"}));
     assert.match(quiet, /data-pill="1"/);
@@ -99,6 +116,19 @@ test("the pill: the glyph and the hearts, no words; the full line is its label; 
     assert.doesNotMatch(gone, /♥/);
 });
 
+test("the profile's own tile, as on the phones: the glyph and one word at the bottom left; the age is only its title", () => {
+    const tile = (over: Record<string, unknown>, word: string) => renderToStaticMarkup(createElement(ArkLifeTagView, {life: life(over), words: ARK_LIFE_WORDS_EN, locale: "en", compact: true, interactive: false, showHearts: false, word}));
+    const alive = tile({}, "Alive");
+    assert.match(alive, /<svg /, "the Ark glyph");
+    assert.equal(text(alive).trim(), "Alive", "one word, no age: the level, the stars and it share a third of a phone");
+    assert.match(alive, /title="Alive in the Ark/, "the whole line stays its title");
+    const ashore = tile({status: "not_aboard"}, "");
+    assert.equal(text(ashore).trim(), "");
+    assert.match(ashore, /role="img" aria-label="[^"]+"/, "the glyph alone still says what it means");
+    const grid = readFileSync("src/app/[locale]/(composited)/u/[handle]/profile-content.tsx", "utf8");
+    assert.doesNotMatch(grid, /<ArkLifeTag(View)? [^\n]*className=[{"`]+absolute /, "the tag's own look is `relative`: without `!` it moves to the top, under the level");
+});
+
 test("the sheet the pill opens carries Right now, the level and the zoo / upkeep line (nothing lost from the bar)", () => {
     assert.match(SHEET, /chatRows\?: \{[^}]*levelActions\?: Partial<LevelActions>;/);
     assert.match(SHEET, /rightNow\?: \{card: ArkNeedsCard \| null; stale: boolean; words: ArkCardWords; title: string\}/);
@@ -116,7 +146,7 @@ test("the sheet the pill opens carries Right now, the level and the zoo / upkeep
 test("the root bar: no fill, border, avatar or AI tag; the hamburger left, the Ark pill centred, New conversation and the ⋯ at the right", () => {
     // The root header floats over the thread; only the other presentations keep their rule under it.
     assert.match(CHAT, /const rootBar = Boolean\(rootSwitcher\);/);
-    assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&>\*\]:pointer-events-auto"/);
+    assert.match(CHAT, /className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-\[1fr_auto_1fr\] items-center gap-2 px-3 py-3 \[&:has\(\[role=dialog\]\)\]:z-\[90\] \[&>\*\]:pointer-events-auto"/);
     assert.match(CHAT, /onPage \? "border-b border-white\/10 py-3"/);
     // No fade behind the icons any more (iOS: no background at all).
     assert.doesNotMatch(CHAT, /chat-top-fade/);
@@ -151,9 +181,9 @@ test("the side menu lists their animals' chats only: Recents (ten), then Gone (t
     const alive = MENU.indexOf('data-testid="chat-menu-alive"');
     const gone = MENU.indexOf('data-testid="chat-menu-gone"');
     assert.ok(alive > 0 && gone > alive);
-    assert.match(MENU, /splitChatList\(entries, lifeStatusOf\)/);
-    assert.match(MENU, /alive\.slice\(0, CHAT_LIST_LIMIT\)\.map\(rowFor\)/);
-    assert.match(MENU, /gone\.slice\(0, CHAT_LIST_LIMIT\)\.map\(rowFor\)/);
+    assert.match(MENU, /splitChatList\(newestSaidFirst\(entries\), lifeStatusOf\)/);
+    assert.match(MENU, /aliveShown\.rows\.map\(rowFor\)[\s\S]*aliveShown\.more \? <ShowMoreChats/);
+    assert.match(MENU, /goneShown\.rows\.map\(rowFor\)[\s\S]*goneShown\.more \? <ShowMoreChats/);
     assert.match(MENU, /words\.ark\.lives\.goneShort/, "the Gone header is the Ark life's own, already translated word");
     assert.doesNotMatch(MENU, /<Link\b|href=\{"|href=\{`|\/app\/(collection|messages|capture)/, "no place rows");
     // The ⋯ popover is in the bar, beside New conversation, and builds the chat's options.
@@ -161,7 +191,7 @@ test("the side menu lists their animals' chats only: Recents (ten), then Gone (t
     assert.match(CHAT, /<AskMenu label=\{labels\.chatOptions\} items=\{rootMenuItems\} align="right" buttonClassName=\{ROOT_ICON_BUTTON\}>/);
 });
 
-test("a row is the animal's name and its Ark glyph alone: no last line, no lesson, no step", () => {
+test("\"Ask another animal\": a row is the animal's name and its Ark glyph alone: no last line, no lesson, no step", () => {
     const row = read("src/app/[locale]/(authenticated)/app/companions/companion-row.tsx");
     const compact = row.slice(row.indexOf("if (compact && onSelect)"), row.indexOf("const needsYou"));
     assert.match(compact, /<ArkLifeTag captureId=\{lifeCaptureId\} locale=\{locale\} compact iconOnly interactive=\{false\} showHearts=\{false\} \/>/);

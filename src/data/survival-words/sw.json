@@ -11,6 +11,7 @@
     "asleep": "Imelala",
     "asleepUntil": "Amelala hadi {time}",
     "hearts": "Mioyo",
+    "wound": "Jeraha kubwa hugharimu nusu ya moyo.",
     "credits": "Krediti",
     "today": "Leo",
     "total": "Jumla",
@@ -49,7 +50,6 @@
     },
     "free": "Bure",
     "talk": "Mazungumzo",
-    "releaseNow": "Mwachie sasa",
     "releaseIn": "Ataenda porini baada ya siku {n}",
     "blocked": {
       "soon": "Hawezi kwenda porini sasa",
@@ -131,6 +131,7 @@
     "farmPlace": "Shamba: salama. Hupata siku unazofanya Jaribio.",
     "cantMove": "Hawezi kuhama sasa hivi",
     "causeUnknown": "Chanzo hakijulikani.",
+    "causeWounds": "Alikufa kwa majeraha yake",
     "goneUnknown": "Hayupo tena · chanzo hakijulikani",
     "letGoTitle": "Umwachie {name} porini?",
     "letGoBody": "{name} anaweza kufa huko.",

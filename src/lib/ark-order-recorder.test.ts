@@ -610,7 +610,7 @@ test("wiring: the server builds a recorder only with ARK_CONTROL_ORDER_REPLAYS=1
     const server = readFileSync(new URL("../../ark-control/server.mts", import.meta.url), "utf8");
     // Unset (the production default) means no recorder at all: every hook in the room is then a no-op.
     assert.match(server, /const replays = orders && process\.env\.ARK_CONTROL_ORDER_REPLAYS === "1" && pg !== null;/);
-    assert.match(server, /\.\.\.\(replays && pg \? \{orderRecorder: new OrderRecorder\(\{island, sink: pg, envAt: replayEnv, log\}\)\} : \{\}\)/);
+    assert.match(server, /\.\.\.\(replays && pg \? \{orderRecorder: new OrderRecorder\(\{island, sink: pg, envAt: replayEnv, terrain, log\}\)\} : \{\}\)/);
     assert.equal(server.match(/new OrderRecorder\(/g)?.length, 1, "built in exactly one place");
     const room = readFileSync(new URL("../ark-control/room.ts", import.meta.url), "utf8");
     const hooks = room.match(/\borderRecorder\b/g) ?? [];

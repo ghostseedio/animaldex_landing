@@ -65,6 +65,8 @@ export type ArkLiveWords = {
      * pulled through"), which takes "· 2 ♥ left" after it as a death's line does.
      */
     deathUnknownOther?: string;
+    /** Half hearts: "{count} {animals} died of their wounds". */
+    deathWoundsOther?: string;
     closeCall?: string;
     /** STRUGGLE (`court-lines.ts`): a pair bred before courting again; a contest's winner by its system; several rivals. */
     courtingAgain?: string;
@@ -222,6 +224,7 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     rescued: "{aAnimal} was found starving and taken into care",
     lostHome: "{aAnimal} lost its home: its forest was cut down",
     deathUnknownOther: "{count} {animals} died, cause not known",
+    deathWoundsOther: "{count} {animals} died of their wounds",
     closeCall: "{aAnimal} came close to dying. The cause is not known. It pulled through",
     courtingAgain: "{aAnimal} is courting its mate again",
     bloodMeal: "{aAnimal} bit {aOther}",

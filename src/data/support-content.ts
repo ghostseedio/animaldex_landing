@@ -1,4 +1,6 @@
 import {survival36Words} from "@/lib/survival-36-words";
+import type {SurvivalPublicFlow} from "@/lib/survival-public-config";
+import {survivalWords} from "@/lib/survival-words";
 import {TRY_TALKING_HREF} from "@/lib/try-talking";
 
 export type SupportFAQ = {
@@ -73,8 +75,8 @@ const en: SupportContent = {
     eyebrow: "Help Center",
     title: "AnimalDex Support",
     description: "Help with talking to your animals, Trials and lessons, scanning animals, AnimalDex numbers, captures, collections, Credits, Earnings, Wildlife Guides, Sponsored Challenges, accounts, privacy, and app troubleshooting.",
-    metaTitle: "AnimalDex Help — How the Animals Work, Your Trials, Debates, Captures and Credits",
-    metaDescription: "Get help with AnimalDex: how the animals work, your Trials and lessons, debates, captures, Credits, restoring purchases and fixing app issues.",
+    metaTitle: "AnimalDex Help — How the Animals Work, Your Trials, Captures and Credits",
+    metaDescription: "Get help with AnimalDex: how the animals work, your Trials and lessons, captures, Credits, restoring purchases and fixing app issues.",
     quickHelpTitle: "Find the answer you need",
     quickHelpDescription: "Choose a topic below. Most scanning and account issues can be resolved without waiting for support.",
     sections: [
@@ -96,7 +98,7 @@ const en: SupportContent = {
             title: "Your animals",
             description: "Talking to your animals, their Trials and lessons, the Warmup and the bond.",
             items: [
-                {question: "What is a lesson?", slug: "what-is-a-power", answer: "Every animal in AnimalDex has a lesson: one thing its kind does well to survive, put into words for your own life, like the Common Octopus's Flexible Intelligence. When you talk to an animal you've captured, it answers from that lesson and sets you one Trial to try. Finish one Trial it gives you, and its lesson is yours. Its card shows how you learned it, and from then on it can compare its way with other animals in a debate.", searchAliases: ["lesson", "lessons", "power", "powers", "animal lesson", "learn lesson", "learned", "earned"]},
+                {question: "What is a lesson?", slug: "what-is-a-power", answer: "Every animal in AnimalDex has a lesson: one thing its kind does well to survive, put into words for your own life, like the Common Octopus's Flexible Intelligence. When you talk to an animal you've captured, it answers from that lesson and sets you one Trial to try. Finish one Trial it gives you, and its lesson is yours. Its card shows how you learned it.", searchAliases: ["lesson", "lessons", "power", "powers", "animal lesson", "learn lesson", "learned", "earned"]},
                 {question: "What is the Warmup?", answer: "The Warmup is two or three quick questions on an animal's lesson. The animal may offer it once in your first conversation, after it has told you its lesson. It's optional: get them all right for +5 XP the first time. A miss costs nothing and locks nothing. The animal tells you how its kind sees it, and you can take the Warmup again any time from its card's Bond tab.", searchAliases: ["warmup", "warm up", "quiz", "questions", "training"]},
                 {question: "What do the bond level and stages mean?", answer: "Each animal you've captured has one bond with you, shared by every card of it. It grows as you talk, learn its lesson, put it into practice and change something in your life with it. The stages run Met, Getting to know you, Working together, Long-standing, Trusted and Mastered. Lists and chips show the stage. The card's Bond tab shows the bond level and XP, and the three strands the bond grows on: knowing the lesson, putting it into practice, and changing something in your life.", searchAliases: ["bond", "level", "xp", "stage", "mastered", "trusted", "met"]},
                 {question: "What should I talk to my animal about?", answer: "Anything real in your life: a decision you're stuck on, a habit you want to change, a hard conversation, something you keep putting off. Tell it what's going on in your own words. It answers from how its kind lives, says what it would do, and sets you one Trial to try. You can also ask how it lives, what it eats or how it sees the world, and if you have nothing to bring, ask for one of its Trials. If you're in danger or thinking about harming yourself, contact local emergency services or a crisis line first: an animal can't help with that.", linkHref: TRY_TALKING_HREF, linkLabel: "Try talking to one now", searchAliases: ["talk", "chat", "what to say", "ask", "conversation", "speak"]}
@@ -207,13 +209,13 @@ const en: SupportContent = {
             items: [
                 {
                     question: "How do I earn on AnimalDex?",
-                    answer: "There are two separate economies. Credits are a closed virtual currency from missions, qualified referrals, first-time wild species captures, Sealed Packs, public debate wins, and Credit Offers. Earnings is the real-money ledger. Virtual Wildlife Guides will add a seller's share of each sale when buying opens. Creator Rewards is a company-funded program that is currently paused. Sponsored Challenge cash is not live. Credits cannot be withdrawn or converted into Earnings.",
+                    answer: "There are two separate economies. Credits are a closed virtual currency from missions, qualified referrals, first-time wild species captures, Sealed Packs, and Credit Offers. Earnings is the real-money ledger. Virtual Wildlife Guides will add a seller's share of each sale when buying opens. Creator Rewards is a company-funded program that is currently paused. Sponsored Challenge cash is not live. Credits cannot be withdrawn or converted into Earnings.",
                     linkHref: "/earn-on-animaldex",
                     linkLabel: "Ways to earn on AnimalDex"
                 },
                 {
                     question: "What are AnimalDex Credits?",
-                    answer: "Credits are AnimalDex's closed virtual currency. They pay for scans, field-guide unlocks, stat training, healing an animal's hearts, Packs, and Gifts when enabled. You can earn free Credits from a starter grant, missions, qualified referrals, and first-time wild species captures. You can also buy Credit packs. Credits cannot be withdrawn, cashed out, or converted into Earnings.",
+                    answer: "Credits are AnimalDex's closed virtual currency. They pay for scans, field-guide unlocks, stat training, healing an animal's hearts, and Packs. You can earn free Credits from a starter grant, missions, qualified referrals, and first-time wild species captures. You can also buy Credit packs. Credits cannot be withdrawn, cashed out, or converted into Earnings.",
                     linkHref: "/earn-on-animaldex",
                     linkLabel: "See Credits vs Earnings"
                 },
@@ -225,7 +227,7 @@ const en: SupportContent = {
                 },
                 {
                     question: "Are AnimalDex Credits worth real money?",
-                    answer: "No. Credits cannot be withdrawn, converted, or exchanged for Earnings. Buying Credits never creates a cash claim. Gift Credit prices never determine Creator Rewards. Sealed Packs and public debates pay in Credits only.",
+                    answer: "No. Credits cannot be withdrawn, converted, or exchanged for Earnings. Buying Credits never creates a cash claim. Gift Credit prices never determine Creator Rewards. Sealed Packs pay in Credits only.",
                     linkHref: "/earn-on-animaldex",
                     linkLabel: "Read the Credits vs Earnings explainer"
                 },
@@ -395,9 +397,9 @@ const en: SupportContent = {
     safetyTitle: "Identification safety",
     safetyDescription: "AnimalDex is an educational discovery tool, not a safety authority. Never approach, touch, feed, capture, or handle wildlife based on an app result.",
     deleteTitle: "Delete your AnimalDex account",
-    deleteDescription: "You can permanently request deletion from inside the app.",
-    deleteSteps: ["Open AnimalDex and sign in.", "Open your Profile.", "Choose Settings.", "Select Delete Account and confirm the warning."],
-    deleteNote: "Deletion removes or deidentifies your profile, captures, community content, messages, and associated AnimalDex data unless limited retention is required for legal, security, fraud-prevention, or transaction-record purposes.",
+    deleteDescription: "You can delete your account for good, in the app or on this website.",
+    deleteSteps: ["Open AnimalDex and sign in.", "Open your Profile.", "Choose Settings, then Account.", "Select Delete Account and confirm the warning."],
+    deleteNote: "Deletion removes or deidentifies your profile, captures, community content, messages, and associated AnimalDex data unless limited retention is required for legal, security, fraud-prevention, or transaction-record purposes. You can also do it without the app: sign in at animaldex.app, open Settings, then Account, or write to support@animaldex.app.",
     contactTitle: "Still need help?",
     contactDescription: "Contact AnimalDex Support and include your app version, device, account username, and a clear description of what happened. Never send your password.",
     contactButton: "Email support",
@@ -440,7 +442,7 @@ const ID_ARTICLES: Record<string, SupportFAQ & {slug: string}> = {
     "What is AnimalDex?": {slug: "what-is-animaldex", question: "Apa itu AnimalDex?", answer: "AnimalDex mempertemukanmu dengan hewan yang kamu temui, dan kamu bisa bicara dengan mereka tentang hidupmu. Foto seekor hewan dan ia jadi milikmu: ia menjawab dari cara hidup jenisnya yang sebenarnya, dan memberimu satu langkah untuk dicoba dalam hidupmu sendiri. Selesaikan satu langkah, dan pelajarannya jadi milikmu. AnimalDex juga mengenali setiap hewan, menyimpannya sebagai kartu, dan punya panduan untuk setiap spesies."},
     "How does AnimalDex work?": {slug: "how-does-animaldex-work", question: "Bagaimana cara kerja AnimalDex?", answer: "Foto seekor hewan dengan kamera di aplikasi, atau pilih foto atau video yang kamu ambil sendiri dari galeri. AnimalDex mengenalinya, dan ia jadi milikmu. Ketuk Bicara dengannya dan ceritakan apa yang sedang terjadi. Ia menjawab dari cara hidup jenisnya dan memberimu satu langkah. Lakukan, ketuk Sudah saya lakukan, lalu ceritakan hasilnya: langkah pertama yang kalian selesaikan bersama memberimu pelajarannya."},
     "Can I upload an animal from my photo gallery?": {slug: "can-i-upload-an-animal-from-my-photo-gallery", question: "Bisakah saya mengunggah hewan dari galeri foto?", answer: "Bisa. Di kamera, ketuk tombol galeri lalu pilih foto atau video hewan sungguhan yang kamu ambil sendiri. Pertama kali, kamu menyetujui aturan capture: tanpa tangkapan layar, tanpa foto dari layar, dan tanpa gambar yang diambil orang lain. AnimalDex memeriksa setiap foto dari layar dan tangkapan layar, dan melanggar aturan bisa membuat akunmu mendapat peringatan (strike). Jika foto tidak menyimpan lokasi pengambilannya, kamu bisa memilih tempatnya sebelum hewan dikenali."},
-    "What is a lesson?": {slug: "what-is-a-power", question: "Apa itu pelajaran?", answer: "Setiap hewan di AnimalDex punya pelajaran: satu hal yang dikuasai jenisnya untuk bertahan hidup, dirumuskan untuk hidupmu sendiri. Contohnya, Kecerdasan Lentur milik gurita biasa. Saat kamu bicara dengan hewan yang sudah kamu tangkap, ia menjawab dari pelajaran itu dan memberimu satu langkah untuk dicoba. Selesaikan satu langkah yang ia berikan, dan pelajarannya jadi milikmu. Kartunya menunjukkan bagaimana kamu mendapatkannya, dan sejak itu ia bisa membandingkan caranya dengan hewan lain dalam debat."},
+    "What is a lesson?": {slug: "what-is-a-power", question: "Apa itu pelajaran?", answer: "Setiap hewan di AnimalDex punya pelajaran: satu hal yang dikuasai jenisnya untuk bertahan hidup, dirumuskan untuk hidupmu sendiri. Contohnya, Kecerdasan Lentur milik gurita biasa. Saat kamu bicara dengan hewan yang sudah kamu tangkap, ia menjawab dari pelajaran itu dan memberimu satu langkah untuk dicoba. Selesaikan satu langkah yang ia berikan, dan pelajarannya jadi milikmu. Kartunya menunjukkan bagaimana kamu mendapatkannya."},
     "What is the Warmup?": {slug: "what-is-the-warmup", question: "Apa itu Pemanasan?", answer: "Pemanasan adalah dua atau tiga pertanyaan singkat tentang pelajaran seekor hewan. Hewan itu mungkin menawarkannya sekali di percakapan pertamamu, setelah ia menceritakan pelajarannya. Sifatnya opsional: jawab semuanya dengan benar untuk +5 XP pertama kali. Salah tidak merugikan dan tidak mengunci apa pun. Hewan itu akan menceritakan cara pandang jenisnya, dan kamu bisa mengulang Pemanasan kapan saja dari tab Ikatan di kartunya."},
     "What do the bond level and stages mean?": {slug: "what-do-the-bond-level-and-stages-mean", question: "Apa arti level dan tahap ikatan?", answer: "Setiap hewan yang sudah kamu tangkap punya satu ikatan denganmu, sama untuk setiap kartunya. Ikatan tumbuh saat kamu bicara, memahami pelajarannya, mempraktikkannya, dan mengubah sesuatu dalam hidupmu bersamanya. Tahapnya: Baru bertemu, Saling mengenal, Bekerja sama, Sudah lama bersama, Dipercaya, dan Dikuasai. Daftar dan chip menunjukkan tahapnya. Tab Ikatan di kartu menunjukkan level ikatan dan XP, serta tiga jalur tumbuhnya ikatan: memahami pelajaran, mempraktikkannya, dan mengubah sesuatu dalam hidupmu."},
     "What should I talk to my animal about?": {slug: "what-should-i-talk-to-my-animal-about", question: "Apa yang sebaiknya saya bicarakan dengan hewan saya?", answer: "Apa saja yang nyata dalam hidupmu: keputusan yang membuatmu bingung, kebiasaan yang ingin kamu ubah, percakapan yang sulit, sesuatu yang terus kamu tunda. Ceritakan dengan kata-katamu sendiri. Ia menjawab dari cara hidup jenisnya, mengatakan apa yang akan ia lakukan, dan memberimu satu langkah untuk dicoba. Kamu juga bisa bertanya bagaimana ia hidup, apa yang ia makan, atau bagaimana ia melihat dunia, dan kalau sedang tidak ada yang ingin dibahas, minta salah satu Uji Cobanya. Jika kamu dalam bahaya atau berpikir untuk menyakiti diri sendiri, hubungi layanan darurat setempat atau layanan krisis lebih dulu: seekor hewan tidak bisa membantu untuk itu.", linkHref: TRY_TALKING_HREF, linkLabel: "Coba bicara dengan salah satunya sekarang"}
@@ -466,16 +468,16 @@ const id: SupportContent = {
     eyebrow: "Pusat Bantuan",
     title: "Dukungan AnimalDex",
     description: "Bantuan untuk bicara dengan hewanmu, langkah dan pelajarannya, scan hewan, capture, koleksi, kredit, akun, privasi, dan pemecahan masalah aplikasi.",
-    metaTitle: "Bantuan AnimalDex — Cara Kerja Hewan, Langkahmu, Debat, Tangkapan dan Kredit",
-    metaDescription: "Bantuan untuk AnimalDex: cara kerja hewan-hewannya, langkah dan pelajaranmu, debat, tangkapan, Kredit, memulihkan pembelian, dan memperbaiki masalah aplikasi.",
+    metaTitle: "Bantuan AnimalDex — Cara Kerja Hewan, Langkahmu, Tangkapan dan Kredit",
+    metaDescription: "Bantuan untuk AnimalDex: cara kerja hewan-hewannya, langkah dan pelajaranmu, tangkapan, Kredit, memulihkan pembelian, dan memperbaiki masalah aplikasi.",
     quickHelpTitle: "Temukan jawaban yang kamu butuhkan",
     quickHelpDescription: "Pilih topik di bawah. Sebagian besar masalah scan dan akun dapat diselesaikan tanpa menunggu dukungan.",
     safetyTitle: "Keamanan identifikasi",
     safetyDescription: "AnimalDex adalah alat edukasi dan discovery, bukan otoritas keselamatan. Jangan mendekati, menyentuh, memberi makan, menangkap, atau menangani satwa liar berdasarkan hasil aplikasi.",
     deleteTitle: "Hapus akun AnimalDex",
-    deleteDescription: "Kamu dapat meminta penghapusan permanen dari dalam aplikasi.",
-    deleteSteps: ["Buka AnimalDex dan masuk.", "Buka Profil.", "Pilih Settings.", "Pilih Delete Account lalu konfirmasi peringatannya."],
-    deleteNote: "Penghapusan menghapus atau mendeidentifikasi profil, capture, konten komunitas, pesan, dan data AnimalDex terkait, kecuali penyimpanan terbatas diperlukan untuk kewajiban hukum, keamanan, pencegahan penipuan, atau catatan transaksi.",
+    deleteDescription: "Kamu bisa menghapus akunmu untuk selamanya, di aplikasi atau di situs ini.",
+    deleteSteps: ["Buka AnimalDex dan masuk.", "Buka Profil.", "Pilih Pengaturan, lalu Akun.", "Pilih Hapus Akun, lalu konfirmasi peringatannya."],
+    deleteNote: "Penghapusan menghapus atau mendeidentifikasi profil, capture, konten komunitas, pesan, dan data AnimalDex terkait, kecuali penyimpanan terbatas diperlukan untuk kewajiban hukum, keamanan, pencegahan penipuan, atau catatan transaksi. Kamu juga bisa melakukannya tanpa aplikasi: masuk di animaldex.app, buka Pengaturan, lalu Akun, atau tulis ke support@animaldex.app.",
     contactTitle: "Masih butuh bantuan?",
     contactDescription: "Hubungi Dukungan AnimalDex dan sertakan versi aplikasi, perangkat, username akun, dan penjelasan yang jelas. Jangan pernah mengirim password.",
     contactButton: "Email dukungan",
@@ -512,8 +514,9 @@ export const SUPPORT_ID_ARTICLES = ID_ARTICLES;
  * With `survival_flow` on for everyone: the old heart and debate rules leave Help (PLAN-3.6 item 3), Credits say what
  * they pay for now, and "How does surviving work?" leads Getting started.
  */
-function survivalContent(content: SupportContent, locale: string): SupportContent {
+function survivalContent(content: SupportContent, locale: string, halfHearts: boolean): SupportContent {
     const words = survival36Words(locale);
+    const how = halfHearts ? `${words.how} ${survivalWords(locale).wound}` : words.how;
     // Drop the debate clauses first, then any whole sentence that still speaks of debates.
     const clean = (text: string) => text
         .replace(/public debate wins, |menang debat publik, /g, "")
@@ -529,13 +532,13 @@ function survivalContent(content: SupportContent, locale: string): SupportConten
         sections: content.sections.map((section) => {
             const items = section.items.map((item) => ({...item, answer: item.question === "What are AnimalDex Credits?" ? words.credits : clean(item.answer)}));
             return section.id === "getting-started"
-                ? {...section, items: [{question: words.howTitle, slug: "how-does-surviving-work", answer: words.how, searchAliases: ["survive", "surviving", "survival", "ark", "heart", "die", "earn"]}, ...items]}
+                ? {...section, items: [{question: words.howTitle, slug: "how-does-surviving-work", answer: how, searchAliases: ["survive", "surviving", "survival", "ark", "heart", "die", "earn"]}, ...items]}
                 : {...section, items};
         })
     };
 }
 
-export function getSupportContent(locale: string, survives = false) {
+export function getSupportContent(locale: string, survives: SurvivalPublicFlow = false) {
     const content = locale === "id" ? id : en;
-    return survives ? survivalContent(content, locale) : content;
+    return survives ? survivalContent(content, locale, survives === "half-hearts") : content;
 }

@@ -293,6 +293,7 @@
                 "mimicry": "擬態"
             },
             "endedUnknown": "死亡，原因不明",
+            "endedWounds": "因傷死去",
             "practise": {
                 "line": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手，也更難被抓到",
                 "hunter": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 隻孵化",
             "hatchedCountOther": "{count} 隻孵化",
             "deathUnknown": "{animal}死了。原因不明",
+            "deathWounds": "{animal}因傷死去了",
             "deathsUnknownOne": "1 隻死亡，原因不明",
+            "deathsWoundsOne": "1 隻因傷死去",
             "deathsUnknownOther": "{count} 隻死亡，原因不明",
+            "deathsWoundsOther": "{count} 隻因傷死去",
             "extinctionLone": "{animal}去世了，是船上同類中的最後一個，也是這裡唯一出現過的一個。",
             "lastGoneLone": "船上最後一隻{animal}，也是這裡唯一出現過的一隻"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal}被發現正在挨餓，已被接去照料",
             "lostHome": "{aAnimal}失去了家：牠的森林被砍伐了",
             "deathUnknownOther": "{count} 隻{animals}死了，原因不明",
+            "deathWoundsOther": "{count} 隻{animals}因傷死去了",
             "closeCall": "{aAnimal}差點死掉。原因不明。最後撐過來了",
             "bloodMeal": "{aAnimal}叮了{aOther}",
             "courtingAgain": "{aAnimal}又在向伴侶求偶",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "攻擊並不總是終點：還剩有心的動物會負傷逃走並回來，挨餓的動物會被接去照料並回來，所以只有沒有回來的才算永久失去。衰老無可挽回。",
                 "recoverNoteEscapeOld": "攻擊並不總是終點：還剩有心的動物會負傷逃走並回來，挨餓的動物會被接去照料並回來。還剩有心時死於衰老的動物會以年輕的成年個體回來，所以只有沒有回來的才算永久失去。",
                 "causeUnknown": "原因不明",
+                "causeWounds": "受傷",
                 "faqA2Unknown": "最近 {days} 天裡，紀錄顯示 {old} 例死於衰老，{unknown} 例死於 Ark 不清楚的原因，{starved} 例死於飢餓，{eaten} 例被吃掉。{hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "躲藏後重新回來",
             "diedOld": "老死",
             "diedUnknown": "死亡，原因不明",
+            "diedWounds": "因傷死去",
             "closeCall": "險些死去，但撐過來了",
             "diedOldPeaceful": "因年老安詳離世",
             "eatenBy": "被{predator}吃掉",
@@ -1831,7 +1838,7 @@
             "markerWarning": "警告",
             "markerEscape": "逃脫",
             "markerCatch": "被抓住",
-            "you": "{animal}(你)",
+            "you": "{animal}（你）",
             "friend": "朋友",
             "rival": "對手",
             "predator": "掠食者",
@@ -2008,9 +2015,8 @@
             "myAnimals": "我在 Ark 的動物",
             "theirAnimals": "對方在 Ark 的動物",
             "notInArk": "尚未登上 Ark",
-            "life": "生活",
             "explainTitle": "你的 Ark 分數如何增加",
-            "explainBody": "和動物一起的每次試煉奏效時，都能獲得分數：Ark 越需要這種動物（孤單一隻，或數量正在減少、面臨危險的物種），得分越多；船上已經有很多時，得分較少。你的生命條和以前一樣在下方。",
+            "explainBody": "和動物一起的每次試煉奏效時，都能獲得分數：Ark 越需要這種動物（孤單一隻，或數量正在減少、面臨危險的物種），得分越多；船上已經有很多時，得分較少。",
             "explainThrive": "奏效的試煉讓你的動物茁壯成長：幼崽更多，最後才被捕食。",
             "explainDismiss": "了解",
             "arrival": "{species}登上了 Ark",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "牠在那裡生活了 {days, plural, other {# 天}}。",
             "deathSee": "在 Ark 中查看牠的同類",
             "arrivedLine": "我已經到 Ark 啦！",
-            "stats": {
-                "money": "金錢",
-                "relationships": "人際關係",
-                "energy": "活力",
-                "reputation": "聲譽",
-                "experience": "經驗"
-            },
             "earned": "已學會",
             "lesson": "啟示",
             "powerEarned": "已學會{power}",
@@ -2035,7 +2034,6 @@
             "stepDone": "試煉完成",
             "revised": "已重新評估",
             "undone": "已復原",
-            "lessonExperience": "從啟示中獲得 +{n} 經驗",
             "revisedBetter": "已重新評估 · 結果更好",
             "revisedWorse": "已重新評估 · 結果更差",
             "revisedSame": "已重新評估",
@@ -2044,7 +2042,6 @@
             "undo": "復原",
             "undoFailed": "沒有成功。請稍後再試。",
             "skippedAnimalCap": "{name}今天已經讓你的數值變動過了。這次試煉仍然算數。",
-            "latest": "最近 {delta}",
             "stepsTaken": "已完成的試煉",
             "worked": "奏效",
             "partly": "部分奏效",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Ark 分數",
             "weekPowers": "啟示",
             "collectionEstimate": "收藏估計價值",
-            "barsPrivate": "只有日記公開時，才會顯示他們的生命條。",
             "diary": {
                 "public": "公開",
                 "private": "私人",
                 "visibility": "日記",
-                "publicNotice": "你的日記是公開的。其他人能在你的日記分頁看到你的公開辯論，以及你的 Ark 條。設為私密，這些條就只有你自己能看。",
-                "publicCaption": "其他人能看到你的公開辯論和你的 Ark 條。",
-                "privateNotice": "其他人能看到你的公開辯論，但看不到你的 Ark 條。",
+                "publicNotice": "你的日記是公開的。其他人可以在你的主頁看到。",
+                "publicCaption": "其他人可以看到你的日記。",
+                "privateNotice": "其他人只能看到你的公開辯論。",
                 "teenNotice": "你的日記是私人的。",
                 "gotIt": "了解",
                 "makePrivate": "設為私人",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "你的動物",
                 "close": "關閉",
                 "searchAnimals": "搜尋你的動物",
-                "nothingMatches": "沒有符合的結果"
+                "nothingMatches": "沒有符合的結果",
+                "showMore": "查看更多"
             },
             "profileInfo": {
                 "infoLabel": "這裡計算什麼",
@@ -2279,9 +2276,8 @@
                 "ark": "卡片帶上船的動物後來怎麼了：現在活著（含蛋）、恢復中，或已離開。已救回：動物靠一顆心或一張新照片回來的卡片。",
                 "score": "和動物一起奏效的試煉會得分，Ark 需要這類動物時得分更多。之後每天：你幫助過的每一類在野外數量健康，+1；你帶來的某一類超出牠的數量，−1；救援維持 3 天，+30。",
                 "steps": "已完成的試煉：和動物一起完成的試煉，以及每次的結果（辯論回答不算）。已學到的啟示：完成試煉後學到的動物啟示。",
-                "qualities": "每學到一項啟示，都會帶上牠那隻動物的特質；再次看到那種動物，特質還會增加。僅限公開卡片；顯示前 25 項。",
+                "qualities": "每隻動物都有一個啟示,每個啟示培養三種特質。和動物完成一次試煉,牠的特質就屬於你。",
                 "settings": "依動物所在環境統計的捕捉：野外、動物園、家中寵物或農場，以照片分析的判斷為準。",
-                "life": "和動物一起的每次試煉，都會依牠的啟示類型推動這些條：奏效的會提升，沒奏效的會扣一點，並增加經驗。金錢以收藏的價值為起點。",
                 "week": "所示一週（UTC）內的試煉和啟示，與前一週對比。Ark 分數：最近 7 天獲得的分數。",
                 "traits": "所有動物的統治力、速度、體型、智力和稀有度的平均值，每隻動物只算一次，取其最佳照片的數值。",
                 "insights": "每個榜單排第一的公開卡片：先按戰鬥力看整體最佳，再看每項特性的最高者。野生：僅限野生動物。",
@@ -2339,7 +2335,6 @@
                 "totalXp": "總 XP",
                 "levelsInfo": "每張卡片都會透過來自牠的啟示、訓練、試煉以及牠在 Ark 中的生活的 XP 升級。這裡統計你擁有的每張卡片；在別人的個人資料上，則統計他們的公開卡片。",
                 "arkScore": "Ark 分數",
-                "life": "生命",
                 "qualities": "特質",
                 "thisWeek": "本週",
                 "weekTrials": "試煉",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "AnimalDex 上的{name}",
                 "powerLine": "{power}: {line}",
                 "back": "返回",
-                "privateNote": "只有你能看到這支影片。"
+                "privateNote": "只有你能看到這支影片。",
+                "notAnalyzed": "未經分析"
             },
             "nearby": {
                 "thisWeek": "本週有人在你附近發現了{species}，去抓一隻吧？",
@@ -2472,19 +2468,19 @@
                     "started": "{age}開始"
                 },
                 "replay": {
-                    "play": "播放回放",
-                    "close": "關閉回放",
+                    "play": "播放重播",
+                    "close": "關閉重播",
                     "full": "全螢幕",
-                    "noPlayer": "這個瀏覽器無法播放回放。發生的事情是這樣的：",
-                    "loading": "正在載入回放…",
+                    "noPlayer": "這個瀏覽器無法播放重播。發生的事情是這樣的：",
+                    "loading": "正在載入重播…",
                     "marker": "{time}時{label}",
                     "shared": "連結已複製",
                     "shareFailed": "無法複製連結",
-                    "label": "回放，{seconds}秒"
+                    "label": "重播，{seconds}秒"
                 },
                 "state": {
                     "offline": "正在等待連線",
-                    "error": "沒能連上方舟。你的指令已儲存，我會再看一次。",
+                    "error": "沒能連上 Ark。你的指令已儲存，我會再看一次。",
                     "retry": "再檢查一次"
                 },
                 "circle": {
@@ -2504,7 +2500,7 @@
                     "close": "關閉"
                 },
                 "stack": {
-                    "label": "{name}在方舟上的時候",
+                    "label": "{name}在 Ark 上的時候",
                     "card": "第{n}個瞬間，共{total}個",
                     "next": "下一個",
                     "previous": "返回",
@@ -2542,6 +2538,8 @@
                 "mention": "提及",
                 "mentionWhich": "你的哪隻動物要提及{name}？",
                 "mentionNone": "先捕獲一隻你自己的動物，牠才能提及這一隻。",
+                "battle": "對戰",
+                "mentionAttackWhich": "你的哪隻動物要攻擊{name}？",
                 "mentionFriends": "和{token}交朋友",
                 "mentionFollow": "跟著{token}",
                 "mentionFlee": "從{token}身邊逃開",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "一隻動物",
                 "aroundMakeFriends": "交朋友",
                 "aroundRunAway": "逃跑",
+                "aroundMate": "配對",
+                "aroundAttack": "攻擊",
+                "aroundMateWith": "和{token}配對",
+                "aroundHunt": "獵捕{token}",
+                "aroundFindMate": "找伴侶",
+                "aroundFriendsHelp": "朋友會互相提醒有捕食者，所以兩隻都更難被抓住。",
                 "aroundClose": "關閉",
                 "aroundLoading": "檢查中…",
                 "dayTitle": "牠的一天",
@@ -2633,9 +2637,9 @@
                 "lifeTitle": "牠的一生",
                 "lifeAnyDay": "隨時可能",
                 "lifeUnderADay": "剩下不到一個真實日",
-                "lifeLeftOne": "大約還剩 {n} 個真實日",
-                "lifeLeftRange": "大約還剩 {low}–{high} 個真實日",
-                "lifeAge": "{n} 個真實日大",
+                "lifeLeftOne": "現實時間大約還剩 {n} 天",
+                "lifeLeftRange": "現實時間大約還剩 {low}–{high} 天",
+                "lifeAge": "實際年齡 {n} 天",
                 "lifeAgeUnder": "不到一個真實日大",
                 "lifeEstimate": "根據其物種壽命估算。",
                 "lifeWildNote": "根據其物種壽命估算。在野外，捕食者或飢餓可能讓牠更早結束。",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "狀態極佳",
                 "focusGood": "狀態良好",
                 "levelGives": "每一級帶來什麼",
+                "perkAloneTitle": "能照顧自己",
+                "perkAloneDetail": "等級越高，遇到危險時越不需要幫助。從 {level} 級起，只有你問它時，它才會說起危險。",
+                "statusEarned": "已獲得",
                 "perkArkTitle": "在方舟裡更厲害",
                 "perkArkDetail": "每升一級都多一點練習，每 10 級算一次試煉:捕獵、逃脫和覓食都更好一點。",
                 "perkReachTitle": "指令範圍更遠",
@@ -2682,15 +2689,15 @@
                 "perkPhotosTitle": "每天的照片",
                 "perkPhotosDetail": "每 10 級,牠每天能多給你傳兩張新照片。",
                 "perkStartsSoon": "即將開啟",
-                "perkToday": "今天:還剩 {left}/{total}",
-                "perkNext": "{level} 級:{value}",
+                "perkToday": "今天：還剩 {left}/{total}",
+                "perkNext": "{level} 級：{value}",
                 "framesTitle": "卡框",
-                "framesNext": "下一個卡框:{level} 級的{frame}",
+                "framesNext": "下一個卡框：{level} 級的{frame}",
                 "framesAll": "已解鎖全部卡框",
                 "frameUnlocked": "{frame}，已解鎖",
                 "frameLocked": "{frame}，已鎖定，於等級 {level} 解鎖",
                 "levelUpTitle": "{level} 級!",
-                "levelUpFrame": "新卡框:{frame}",
+                "levelUpFrame": "新卡框：{frame}",
                 "frameWildClassic": "經典野生",
                 "frameBronze": "銅牌",
                 "frameSilver": "銀牌",
@@ -2833,6 +2840,13 @@
                 "seeCard": "查看牠的卡片",
                 "message": "傳訊息給{name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, other {# 天後放歸}}",
+                "tomorrow": "明天放歸",
+                "today": "今天放歸",
+                "after": "放歸之後",
+                "now": "{credits, plural, other {現在放歸 · # 點數}}"
+            },
             "post": {
                 "friendOf": "{owner}的{kind}",
                 "friendKind": "朋友：{kind}",
@@ -2866,7 +2880,7 @@
                 "interestsTitle": "動物可以提到我們都喜歡的話題",
                 "interestsDetail": "只會是你們倆常聊的話題，絕不會是你正在經歷的難處。",
                 "notEnabled": "請先開啟「允許動物替我傳遞訊息」。",
-                "notAboard": "{name}需要在Ark上才能傳遞訊息。",
+                "notAboard": "{name}需要在 Ark 上才能傳遞訊息。",
                 "friendUnavailable": "那位朋友現在收不到訊息。",
                 "empty": "先寫幾個字吧。",
                 "tooLong": "有點長。寫短一點吧。",
@@ -2881,7 +2895,12 @@
                 "entryNote": "牠在Ark上的朋友可以把一張小紙條帶給牠們各自的主人。",
                 "settingsSection": "透過朋友傳訊息",
                 "reportedLabel": "你已檢舉這則訊息。"
-            }
+            },
+            "learnToGain": "學會即可獲得",
+            "youGained": "你已獲得",
+            "qualitiesFrom": "來自{1}",
+            "adviceFits": "你的建議符合牠的啟示",
+            "yourAnswers": "你的回答"
         }
     },
     "home": {

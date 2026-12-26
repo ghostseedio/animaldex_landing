@@ -184,8 +184,10 @@ export type PublicProfileCapture = {
     animalDexNumber: number | null;
     speciesProfileId: string | null;
     isMovingMedia: boolean;
-    /** Animal level (iOS `AnimalCapture.level`) for the grid's Lv chip; absent when unknown. */
+    /** Animal level (iOS `AnimalCapture.level`); absent when unknown. */
     level?: number;
+    /** The card's XP (`total_progression_xp`) for the grid's level chip; absent when unknown: no chip. */
+    xp?: number;
     /** The server's stored star score (GRADING-4) and grade, for the grid's star order. */
     starScore?: number | null;
     /** The stored stars (1-5) for the grid tile's chip. */
@@ -473,6 +475,7 @@ function toPublicCapture(
         speciesProfileId: row.species_profile_id?.trim().toLowerCase() || null,
         isMovingMedia: Boolean(row.image_media_kind && row.image_media_kind !== "photo"),
         level: animalLevel(Number(row.total_progression_xp ?? 0)),
+        ...(row.total_progression_xp == null ? {} : {xp: Number(row.total_progression_xp)}),
         starScore: captureStarScore(row.star_score),
         captureStars: captureStars(row.capture_stars),
         captureGrade: storedCaptureGrade(row.capture_grade)

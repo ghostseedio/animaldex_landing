@@ -28,7 +28,7 @@ import {ArkAroundRadar} from "@/components/ark/ark-around-radar";
 import {ArkDayTrack} from "@/components/ark/ark-day-track";
 import {ArkLifetimeBar} from "@/components/ark/ark-lifetime-bar";
 import {useArkAround} from "@/components/ark/use-ark-around";
-import type {ArkAroundAction, ArkAroundDot, ArkAroundMentionRequest, ArkAroundSubject} from "@/lib/ark-around-me";
+import type {ArkAroundAct, ArkAroundDot, ArkAroundMentionRequest, ArkAroundSubject} from "@/lib/ark-around-me";
 
 export type {ArkAroundMentionRequest};
 
@@ -60,9 +60,15 @@ export function ArkAroundPanel({captureId, subject, focus, className = "", compa
     const {read, loading} = useArkAround(subject ?? captureId, locale);
     const small = compact ?? focus === undefined;
     const onAction = useMemo(() => (onMention
-        ? (dot: ArkAroundDot, action: ArkAroundAction) => {
-            if (dot.captureId) onMention({action, captureId: dot.captureId, speciesProfileId: dot.speciesProfileId, kindName: dot.kindName, name: dot.name, isOwn: dot.isOwn});
-        }
+        ? (dot: ArkAroundDot, ask: ArkAroundAct) => onMention({
+            action: ask.action,
+            captureId: ask.mentions ? dot.captureId : null,
+            orderAct: ask.orderAct,
+            speciesProfileId: dot.speciesProfileId,
+            kindName: dot.kindName,
+            name: dot.name,
+            isOwn: dot.isOwn
+        })
         : undefined), [onMention]);
     if (!read) {
         if (!loading) return null;

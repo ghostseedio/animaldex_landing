@@ -11,6 +11,7 @@
     "asleep": "Dormindo",
     "asleepUntil": "Dormindo até {time}",
     "hearts": "Corações",
+    "wound": "Um ferimento grave custa meio coração.",
     "credits": "Créditos",
     "today": "Hoje",
     "total": "Total",
@@ -49,7 +50,6 @@
     },
     "free": "Grátis",
     "talk": "Conversa",
-    "releaseNow": "Soltar agora",
     "releaseIn": "Vai para a natureza em {n} dias",
     "blocked": {
       "soon": "Agora não pode ir para a natureza",
@@ -131,6 +131,7 @@
     "farmPlace": "Fazenda: seguro. Ganha nos dias em que você faz uma prova.",
     "cantMove": "Ele não pode se mudar agora",
     "causeUnknown": "A causa não é conhecida.",
+    "causeWounds": "Morreu por causa dos ferimentos",
     "goneUnknown": "Partiu · causa desconhecida",
     "letGoTitle": "Soltar {name} na natureza?",
     "letGoBody": "{name} pode morrer lá.",

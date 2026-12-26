@@ -11,6 +11,7 @@
     "asleep": "Doarme",
     "asleepUntil": "Doarme până la {time}",
     "hearts": "Inimi",
+    "wound": "O rană gravă costă o jumătate de inimă.",
     "credits": "Credite",
     "today": "Azi",
     "total": "Total",
@@ -49,7 +50,6 @@
     },
     "free": "Gratuit",
     "talk": "Conversații",
-    "releaseNow": "Eliberează acum",
     "releaseIn": "Ajunge liber în {n} zile",
     "blocked": {
       "soon": "Acum nu poate pleca în sălbăticie",
@@ -131,6 +131,7 @@
     "farmPlace": "Fermă: în siguranță. Câștigă în zilele în care faci o probă.",
     "cantMove": "Acum nu se poate muta",
     "causeUnknown": "Cauza nu este cunoscută.",
+    "causeWounds": "A murit din cauza rănilor",
     "goneUnknown": "Nu mai este · cauză necunoscută",
     "letGoTitle": "Eliberezi {name}?",
     "letGoBody": "{name} poate muri acolo.",

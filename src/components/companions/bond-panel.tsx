@@ -18,6 +18,7 @@
 
 import {useCallback, useEffect, useState} from "react";
 import Image from "next/image";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
 import {StepCard, StepRecordEntry, StepRecordList, TrialRows} from "@/components/companions/step-views";
 import {dropStep, stepFromTrial, useStepRecords} from "@/components/companions/use-steps";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
@@ -81,6 +82,7 @@ export default function BondPanel({
     circle = null,
     lessonCheckBand = null,
     onDebate = null,
+    after = null,
     onBondChanged,
     locale = null,
     closeLabel = "Close",
@@ -116,6 +118,8 @@ export default function BondPanel({
      * while the server has Debates on; null hides it.
      */
     onDebate?: (() => void) | null;
+    /** The animal waits in the zoo ("After its release"): its lesson and Trials stay in sight and say when. */
+    after?: string | null;
     /** The focus was cleared: re-read the bond. */
     onBondChanged: (next: AnimalBond | null) => void;
     /** The site's locale, for grouping thousands in the XP and writing dates. */
@@ -321,10 +325,12 @@ export default function BondPanel({
                         <button
                             type="button"
                             onClick={warmup.onTake}
-                            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-5 text-sm font-bold text-white transition-colors hover:bg-white/10 active:bg-white/15"
+                            disabled={Boolean(after)}
+                            className="disabled:opacity-50 inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-5 text-sm font-bold text-white transition-colors hover:bg-white/10 active:bg-white/15"
                         >
                             {words.journey.warmup.take}
                         </button>
+                        <ZooWaitAfter after={after} />
                         <p className="text-[11px] leading-4 text-white/50">{warmupOfferText(power, warmup.questionCount, words)}</p>
                     </div>
                 ) : null}
@@ -364,6 +370,7 @@ export default function BondPanel({
                 words={words}
                 openStep={openStep}
                 onMakeStep={makeStep}
+                after={after}
                 busyFrequency={trialBusy}
                 closeLabel={closeLabel}
             />

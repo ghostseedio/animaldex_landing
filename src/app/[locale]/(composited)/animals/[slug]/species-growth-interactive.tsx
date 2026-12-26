@@ -1,5 +1,6 @@
 "use client";
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useEffect, useMemo, useState, useTransition} from "react";
 import {useRouter} from "next/navigation";
 import Image from "next/image";
@@ -285,8 +286,8 @@ function PrincipleFusionModal({
                                     if (!response.ok) { setError(typeof payload.error === "string" ? payload.error : words.fusionUnavailable); return; }
                                     setResult(payload as Record<string, any>);
                                 })(); });
-                            }} className="mt-4 w-full rounded-lg bg-primary-400 px-4 py-3.5 text-[15px] font-semibold text-black disabled:bg-white/20 disabled:text-white/40">
-                                {isPending ? words.fusing : words.fusePrinciplesButton}
+                            }} className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-400 px-4 py-3.5 text-[15px] font-semibold text-black disabled:bg-white/20 disabled:text-white/40">
+                                {isPending ? words.fusing : <><TalkSign kind="lesson" filled />{words.fusePrinciplesButton}</>}
                             </button>
                             {disabledReason && !canSubmit ? <p className="mt-2 text-xs font-medium text-white/40">{disabledReason}</p> : null}
                         </>
@@ -411,9 +412,10 @@ function SpeciesGrowthCard({
                                     type="button"
                                     disabled={!canFuse}
                                     onClick={() => setFusionOpen(true)}
-                                    className="shrink-0 rounded-full bg-primary-400 px-3 py-2 text-[11px] font-semibold text-black disabled:cursor-not-allowed disabled:opacity-55"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-400 px-3 py-2 text-[11px] font-semibold text-black disabled:cursor-not-allowed disabled:opacity-55"
                                 >
-                                    ⚡ {words.fusePowersButton}
+                                    <TalkSign kind="lesson" filled />
+                                    {words.fusePowersButton}
                                 </button>
                             </div>
 

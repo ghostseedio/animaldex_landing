@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {MeshStandardMaterial, Vector3, type Color, type Vector4} from "three";
 import {wearOwnCoat} from "@/ark-scene/lite/own-coat";
+import {COAT_MAPS} from "@/ark-scene/pet-coat";
 import {drawnColour} from "@/ark-scene/pet-coat-colour";
 
 const box = {min: new Vector3(-0.1, -0.3, -0.5), max: new Vector3(0.1, 0.3, 0.5)};
@@ -45,6 +46,20 @@ test("a ginger keeps its kind's skin, and only its white is laid over it", () =>
     assert.equal(skin.z, 0.53);
 });
 
+test("a skin's painted eyes stay in any coat, on the model version they were measured on only", () => {
+    const eyesOf = (slug: string, version?: string | null) => {
+        const material = new MeshStandardMaterial();
+        assert.equal(wearOwnCoat(material, slug, {base: "#181211", second: null, white: 0}, box, version), true);
+        const shader = worn(material);
+        assert.match(shader.fragmentShader, /uniform vec3 arkFurEyes\[2\];/);
+        return (shader.uniforms.arkFurEyes.value as Vector3[]).map((eye) => eye.z);
+    };
+    // The cat's newest model, as the 3D Ark's coat map for it.
+    assert.deepEqual(eyesOf("domestic-cat", COAT_MAPS["domestic-cat"][0].version), [0.01, 0.01]);
+    for (const version of [COAT_MAPS["domestic-cat"][1].version, null, undefined]) assert.deepEqual(eyesOf("domestic-cat", version), [0, 0]);
+    assert.deepEqual(eyesOf("domestic-dog", COAT_MAPS["domestic-dog"][0].version), [0, 0]);
+});
+
 test("no coat read, or another kind: three's own shader, untouched", () => {
     const plain = new MeshStandardMaterial();
     const hook = plain.onBeforeCompile;
@@ -56,7 +71,7 @@ test("no coat read, or another kind: three's own shader, untouched", () => {
 
 test("the stage lets the animal wear it, asleep as its card says, and goes on while somebody reads", () => {
     const stage = readFileSync(new URL("../ark-scene/lite/arrival-stage.ts", import.meta.url), "utf8");
-    assert.match(stage, /wearOwnCoat\(material, slug, animal\.coat, box\);/);
+    assert.match(stage, /wearOwnCoat\(material, slug, animal\.coat, box, version\);/);
     assert.match(stage, /awakeAt\(profile, animal\.activity as never, islandHours\(arkNowMs\(\)\), arkSleepOf\(animal\)\)/);
     const alive = Number(/const LITE_STAGE_ALIVE = (\d+);/.exec(stage)?.[1]);
     assert.ok(alive >= 600, `it holds still after ${alive} s`);

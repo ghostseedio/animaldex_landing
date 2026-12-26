@@ -30,6 +30,7 @@
  * JavaScript stays inside its budget).
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {requestArkGuide, setArkGuideDanger, useArkGuideDanger} from "@/lib/ark-guide";
 import {ARK_GUIDE_DANGER, arkGuideLabel, arkGuideWords, type ArkGuideWords} from "@/lib/ark-guide-words";
 import {lazy, Suspense, useEffect, useState, useSyncExternalStore} from "react";
@@ -244,7 +245,7 @@ function DangerRow({dot, read, words, locale, onMention, reaches}: {dot: ArkArou
             {canRun ? (
                 <button
                     type="button"
-                    onClick={() => dot.captureId && onMention?.({action: "flee", captureId: dot.captureId, speciesProfileId: dot.speciesProfileId, kindName: dot.kindName, name: dot.name, isOwn: dot.isOwn})}
+                    onClick={() => dot.captureId && onMention?.({action: "flee", orderAct: "act.flee", captureId: dot.captureId, speciesProfileId: dot.speciesProfileId, kindName: dot.kindName, name: dot.name, isOwn: dot.isOwn})}
                     className="inline-flex min-h-11 shrink-0 items-center rounded-full px-1 text-[12.5px] font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
                     data-testid="ark-focus-run-away"
                 >
@@ -376,7 +377,7 @@ function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, 
             <div className="flex flex-col gap-2.5">
                 {name ? (
                     <div className="flex items-baseline gap-2">
-                        <span className="grid h-[16px] w-4 shrink-0 translate-y-0.5 place-items-center" style={{color: NEON}}><Glyph name="bolt" className="h-3.5 w-3.5" /></span>
+                        <span className="grid h-[16px] w-4 shrink-0 translate-y-0.5 place-items-center"><TalkSign kind="lesson" /></span>
                         <p className="min-w-0 flex-1 text-[15px] font-extrabold leading-5 text-white">{name}</p>
                         {band ? <WorkingChip band={band} words={words} /> : null}
                     </div>

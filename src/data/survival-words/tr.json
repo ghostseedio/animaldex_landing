@@ -11,6 +11,7 @@
     "asleep": "Uyuyor",
     "asleepUntil": "{time} vaktine kadar uyuyor",
     "hearts": "Kalpler",
+    "wound": "Ağır bir yara yarım kalbe mal olur.",
     "credits": "Krediler",
     "today": "Bugün",
     "total": "Toplam",
@@ -49,7 +50,6 @@
     },
     "free": "Ücretsiz",
     "talk": "Sohbet",
-    "releaseNow": "Şimdi sal",
     "releaseIn": "{n} gün sonra doğaya gider",
     "blocked": {
       "soon": "Şu anda doğaya çıkamaz",
@@ -131,6 +131,7 @@
     "farmPlace": "Çiftlik: güvende. Deneme yaptığın günlerde kazanır.",
     "cantMove": "Şu an taşınamaz",
     "causeUnknown": "Nedeni bilinmiyor.",
+    "causeWounds": "Yaraları yüzünden öldü",
     "goneUnknown": "Artık yok · nedeni bilinmiyor",
     "letGoTitle": "{name} doğaya salınsın mı?",
     "letGoBody": "{name} orada ölebilir.",

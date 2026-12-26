@@ -25,7 +25,8 @@ import CaptureMediaGallery from "@/components/animal-detail/capture-media/captur
 
 const NEON = "#A7F432";
 
-function Pill({children, tone = "state"}: {children: React.ReactNode; tone?: "analysis" | "extra" | "state"}) {
+/** The tag of a page, at the photo's upper left. */
+export function Pill({children, tone = "state"}: {children: React.ReactNode; tone?: "analysis" | "extra" | "state"}) {
     const className = tone === "analysis"
         ? "bg-primary-400 text-black/80"
         : tone === "extra"

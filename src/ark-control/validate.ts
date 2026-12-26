@@ -52,6 +52,8 @@ export const LEAP_TIME_SLACK = 1.3;
 export const LEAP_TIME_PAD_S = 0.3;
 export const LEAP_COOLDOWN_SHARE = 0.8;
 
+/** The wire's own grid: 2 cm each way on the wide islands, so a step of it at a slant (m). */
+const WIRE_STEP_M = 0.0285;
 export const STEP_SLACK = 1.15;
 export const STEP_PAD_M = 0.05;
 export const WINDOW_MS = 1000;
@@ -396,7 +398,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     let tokens = Math.min(SPRINT_BURST_S, m.sprintTokens + SPRINT_REFILL_PER_S * dt);
     // (A porpoiser's leap out of the water spends none of its burst, as the mover: `finishSwim`.)
     const porpoising = a.porpoise !== null && p.mode === "swim" && p.clip === "leap" && last.clip === "leap";
-    const cost = dt > 0 && !arc && !porpoising ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
+    // (Nor one step of the wire's grid: 2 cm in a tenth of a second read as five times a water strider's run, and it was put back.)
+    const cost = dt > 0 && !arc && !porpoising && flatD > WIRE_STEP_M ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
     if (cost > 0) {
         tokens -= cost;
         if (tokens < 0) return reject("speed");

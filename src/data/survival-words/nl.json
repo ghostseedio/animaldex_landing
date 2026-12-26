@@ -11,6 +11,7 @@
     "asleep": "Slaapt",
     "asleepUntil": "Slaapt tot {time}",
     "hearts": "Hartjes",
+    "wound": "Een ernstige wond kost een half hartje.",
     "credits": "Credits",
     "today": "Vandaag",
     "total": "Totaal",
@@ -49,7 +50,6 @@
     },
     "free": "Gratis",
     "talk": "Chat",
-    "releaseNow": "Nu vrijlaten",
     "releaseIn": "Gaat over {n} dagen de natuur in",
     "blocked": {
       "soon": "Het kan nu niet het wild in",
@@ -131,6 +131,7 @@
     "farmPlace": "Boerderij: veilig. Het verdient op dagen dat je een proef doet.",
     "cantMove": "Het kan nu niet verhuizen",
     "causeUnknown": "De oorzaak is niet bekend.",
+    "causeWounds": "Gestorven aan zijn verwondingen",
     "goneUnknown": "Er niet meer · oorzaak onbekend",
     "letGoTitle": "{name} vrijlaten?",
     "letGoBody": "{name} kan daar sterven.",

@@ -36,24 +36,16 @@ import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ARK_SCORE_EXPLAINED_KEY, arkScoreShare, arkSignedChange, type ArkScoreRead} from "@/lib/ark-world";
 import Link from "@/app/[locale]/_components/link";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
+import LessonQualities from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {AskReplyBubbles, AskSpecialBubble, AskSpecialLabel} from "@/components/ask-animaldex/ask-messenger";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {
-    arkBarValue,
     arkChangeHasLoss,
-    arkChangeRows,
-    arkCountAt,
     arkRevisionDirection,
-    arkRowIsLoss,
-    arkSignedMoney,
-    arkSignedNumber,
-    arkVisibleStats,
     arkRevealHeading,
-    arkRevealLines,
     arkWithUndone,
     type ArkChange,
     type ArkRevealPower,
-    type ArkStat,
     type ArkStats
 } from "@/lib/ark";
 
@@ -62,147 +54,13 @@ type ArkWords = CompanionWords["ark"];
 const NEON = "#A7F432";
 /** A loss reads as a lesson, not a failure: warm amber, never red. */
 const LESSON = "#FFC24B";
-const COUNT_MS = 1100;
 const BEAT_MS = 900;
 
-/** 0 → 1 over `duration` once `start` turns true (at once when not animating). */
-function useArkProgress(animate: boolean, start: boolean, duration = COUNT_MS): number {
-    const [progress, setProgress] = useState(animate ? 0 : 1);
-    const frame = useRef<number | null>(null);
-    useEffect(() => {
-        if (!animate) {
-            setProgress(1);
-            return;
-        }
-        if (!start) return;
-        const began = performance.now();
-        const tick = (now: number) => {
-            const value = Math.min(1, (now - began) / duration);
-            setProgress(value);
-            if (value < 1) frame.current = requestAnimationFrame(tick);
-        };
-        frame.current = requestAnimationFrame(tick);
-        return () => {
-            if (frame.current !== null) cancelAnimationFrame(frame.current);
-        };
-    }, [animate, start, duration]);
-    return progress;
-}
-
-function statName(stat: ArkStat, words: ArkWords): string {
-    return words.stats[stat];
-}
-
-function Bar({value, tint, track = "bg-white/[0.08]"}: {value: number; tint: string; track?: string}) {
+function Bar({value, tint}: {value: number; tint: string}) {
     return (
-        <span className={`relative block h-1.5 w-full overflow-hidden rounded-full ${track}`} aria-hidden="true">
+        <span className="relative block h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
             <span className="absolute inset-y-0 left-0 rounded-full" style={{width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: tint}} />
         </span>
-    );
-}
-
-/** A small right arrow between a stat's old value and its new one. */
-function FlowArrow() {
-    return (
-        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0 text-white/40">
-            <path d="M1.5 6h8M6.5 2.5 10 6l-3.5 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-    );
-}
-
-/**
- * One stat that moved: its name, the change, a bar from the old value to the
- * new one, and (every stat but Money, which shows its amount) "22 → 21" under
- * the bar, the new value counting with it (owner, 2026-11-10: "did I lose or
- * gain energy"; iOS ArkStatChangeRow).
- */
-function ChangeRow({change, row, words, money, locale, progress, flow}: {
-    change: ArkChange;
-    row: {stat: ArkStat; before: number; after: number; delta: number};
-    words: ArkWords;
-    money: (usd: number) => string;
-    locale: string;
-    progress: number;
-    /** Whether to draw "before → after" (not when the values are not real, see `ArkChangeNumbers`). */
-    flow: boolean;
-}) {
-    const loss = arkRowIsLoss(change, row);
-    const tint = row.stat === "experience" ? NEON : loss ? LESSON : NEON;
-    const value = arkCountAt(row.before, row.after, progress);
-    const isMoney = row.stat === "money" && change.money;
-    const amount = isMoney && change.money ? money(arkCountAt(change.money.beforeCents, change.money.afterCents, progress) / 100) : null;
-    const delta = isMoney && change.money ? arkSignedMoney(change.money.deltaCents, money) : arkSignedNumber(row.delta, locale);
-    return (
-        <li className="flex flex-col gap-1" data-testid={`ark-row-${row.stat}`} data-loss={loss ? "true" : "false"}>
-            <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5">
-                <span className="font-semibold text-white">{statName(row.stat, words)}</span>
-                <span className="flex items-baseline gap-2 tabular-nums">
-                    {amount ? <span className="text-white/60" data-testid="ark-money-amount">{amount}</span> : <span className="text-white/45">{value}</span>}
-                    <span className="font-black" style={{color: tint}}>{delta}</span>
-                </span>
-            </div>
-            <Bar value={value} tint={tint} />
-            {flow && row.stat !== "money" ? (
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold leading-4 tabular-nums" data-testid={`ark-row-${row.stat}-flow`}>
-                    <span className="text-white/40">{row.before}</span>
-                    <FlowArrow />
-                    <span className="text-white">{value}</span>
-                </span>
-            ) : null}
-        </li>
-    );
-}
-
-/** A stat that did not move (the chat's card, all five bars): its name, its value, its bar, quiet and with no change. */
-function StillRow({stat, value, stats, words, money}: {stat: ArkStat; value: number; stats: ArkStats | null; words: ArkWords; money: (usd: number) => string}) {
-    const balance = stat === "money" ? stats?.bars.money?.balanceCents ?? null : null;
-    const amount = balance !== null ? money(balance / 100) : null;
-    return (
-        <li className="flex flex-col gap-1 opacity-[0.42]" data-testid={`ark-row-${stat}`} data-still="true">
-            <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5">
-                <span className="font-semibold text-white/60">{statName(stat, words)}</span>
-                <span className="tabular-nums text-white/40">{amount ?? value}</span>
-            </div>
-            <Bar value={value} tint={NEON} />
-        </li>
-    );
-}
-
-/**
- * The numbers of a reveal or a revision: the rows and a lesson's Experience
- * (no Ark Score line since 3.3: the score moves only with arrivals). `stats` (the chat passes it, null until it reads):
- * Money, Relationships, Energy, Reputation and Experience, every bar, the
- * still ones quiet (`arkRevealLines`); left out (the Diary): the moved rows.
- */
-export function ArkChangeNumbers({change, words, money, locale, progress, stats}: {
-    change: ArkChange;
-    words: ArkWords;
-    money: (usd: number) => string;
-    locale: string;
-    progress: number;
-    stats?: ArkStats | null;
-}) {
-    const rows = stats === undefined
-        ? arkChangeRows(change).map((row) => ({kind: "moved" as const, ...row}))
-        : arkRevealLines(change, stats);
-    // Experience's "before → after" only when its values are real: the reader's
-    // stats, or the change's own Experience row (not the Diary's 0 → delta).
-    const experienceKnown = Boolean(stats) || change.changes.some((item) => item.stat === "experience" && item.delta !== 0);
-    const lessonExperience = change.experienceDelta > 0 && arkChangeHasLoss(change)
-        ? fillWords(words.lessonExperience, {n: change.experienceDelta})
-        : null;
-    return (
-        <div className="flex flex-col gap-2.5">
-            {rows.length > 0 ? (
-                <ul className="flex flex-col gap-2.5">
-                    {rows.map((row) => (row.kind === "moved"
-                        ? <ChangeRow key={row.stat} change={change} row={row} words={words} money={money} locale={locale} progress={progress} flow={row.stat !== "experience" || experienceKnown} />
-                        : <StillRow key={row.stat} stat={row.stat} value={row.value} stats={stats ?? null} words={words} money={money} />
-                    ))}
-                </ul>
-            ) : null}
-            {lessonExperience ? <p className="text-[12px] font-semibold leading-4" style={{color: LESSON}}>{lessonExperience}</p> : null}
-        </div>
     );
 }
 
@@ -232,14 +90,12 @@ function ReviseIcon() {
 
 /**
  * The reveal, as messages: the animal's reaction, each story beat after it,
- * then the numbers in a special message. `fresh`: it has just been played
+ * then what you gained in a special message. `fresh`: it has just been played
  * here, so it arrives a message at a time and counts; otherwise (the thread
  * reopened) it is all there, at its final values.
  */
-export function ArkRevealMessages({reveal, stats, power = null, plain = true, fresh, reducedMotion, faceUrl, speakerName, words, money, locale, onPlayed}: {
+export function ArkRevealMessages({reveal, power = null, plain = true, fresh, reducedMotion, faceUrl, speakerName, words, onPlayed}: {
     reveal: ArkChange;
-    /** The reader's own `ark_stats_v1` (null until it reads): every bar on the card, see `ArkChangeNumbers`. */
-    stats?: ArkStats | null;
     /**
      * The chat's plain thread (its replies have no bubble and no face): the
      * numbers take the same full-width special card as the step card in the
@@ -253,8 +109,6 @@ export function ArkRevealMessages({reveal, stats, power = null, plain = true, fr
     faceUrl: string | null;
     speakerName: string;
     words: CompanionWords;
-    money: (usd: number) => string;
-    locale: string;
     /** Once everything has arrived (fresh only): the thread can follow it down. */
     onPlayed?: () => void;
 }) {
@@ -271,13 +125,12 @@ export function ArkRevealMessages({reveal, stats, power = null, plain = true, fr
         return () => window.clearTimeout(timer);
     }, [animate, shown, beats.length]);
     const numbersIn = shown > beats.length;
-    const progress = useArkProgress(animate, numbersIn);
     const played = useRef(false);
     useEffect(() => {
-        if (!fresh || played.current || progress < 1 || !numbersIn) return;
+        if (!fresh || played.current || !numbersIn) return;
         played.current = true;
         onPlayed?.();
-    }, [fresh, numbersIn, progress, onPlayed]);
+    }, [fresh, numbersIn, onPlayed]);
     const lesson = reveal.kind === "lesson" || arkChangeHasLoss(reveal);
     const heading = arkRevealHeading(lesson, power, words.ark);
     return (
@@ -302,7 +155,7 @@ export function ArkRevealMessages({reveal, stats, power = null, plain = true, fr
                             >
                                 <span data-testid="ark-reveal-heading">{heading}</span>
                             </AskSpecialLabel>
-                            <ArkChangeNumbers change={reveal} words={words.ark} money={money} locale={locale} progress={progress} stats={stats} />
+                            <LessonQualities speciesProfileId={power?.speciesProfileId ?? reveal.speciesProfileId} words={words.ark} earned />
                         </section>
                     </AskSpecialBubble>
                 </div>
@@ -316,14 +169,10 @@ export function ArkRevealMessages({reveal, stats, power = null, plain = true, fr
  * better" / "worse"), what they said, and the numbers, animating when it has
  * just arrived. Undo is the Diary's (`onUndo` there).
  */
-export function ArkRevisionCard({revision, stats, animate, words, money, locale, onUndo, undoing = false, problem = null, framed = true, plain = true}: {
+export function ArkRevisionCard({revision, animate, words, onUndo, undoing = false, problem = null, framed = true, plain = true}: {
     revision: ArkChange;
-    /** The chat's: the reader's own `ark_stats_v1`, every bar on the card (see `ArkChangeNumbers`). */
-    stats?: ArkStats | null;
     animate: boolean;
     words: CompanionWords;
-    money: (usd: number) => string;
-    locale: string;
     onUndo?: () => void;
     undoing?: boolean;
     problem?: string | null;
@@ -332,7 +181,6 @@ export function ArkRevisionCard({revision, stats, animate, words, money, locale,
     /** The chat's plain thread: full width, as the step card in a reply (see `ArkRevealMessages`). */
     plain?: boolean;
 }) {
-    const progress = useArkProgress(animate, true);
     const direction = arkRevisionDirection(revision);
     const undone = Boolean(revision.undoneAt);
     const tint = undone ? "rgba(255,255,255,0.5)" : direction === "worse" ? LESSON : NEON;
@@ -346,7 +194,6 @@ export function ArkRevisionCard({revision, stats, animate, words, money, locale,
         <section className={`flex flex-col gap-2.5 ${undone ? "opacity-60" : ""}`} aria-label={title} data-testid={`ark-revision-${undone ? "undone" : direction}`}>
             <AskSpecialLabel icon={<ReviseIcon />} tint={tint}>{title}</AskSpecialLabel>
             {said ? <p className="text-[13px] italic leading-5 text-white/70">{said}</p> : null}
-            <ArkChangeNumbers change={revision} words={words.ark} money={money} locale={locale} progress={progress} stats={stats} />
             {onUndo && !undone ? (
                 <div>
                     <button
@@ -484,42 +331,6 @@ export function ArkScoreCard({score, weekChange = null, words, locale, animalsHr
     );
 }
 
-/** 2. Life: the five bars (Experience alone for others without a public diary), each with its latest change. No total. */
-export function ArkBarsPanel({stats, words, money, locale, info = null}: {stats: ArkStats; words: ArkWords; money: (usd: number) => string; locale: string; info?: ReactNode}) {
-    const visible = arkVisibleStats(stats);
-    return (
-        <section className="flex flex-col gap-3 border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-bars" aria-label={words.life}>
-            <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.life}{info}</p>
-            <ul className="flex flex-col gap-3">
-                {visible.map((stat) => {
-                    const value = arkBarValue(stats, stat);
-                    if (value === null) return null;
-                    const latest = stats.lastChanges[stat];
-                    const tint = latest && latest.delta < 0 && stat !== "experience" ? LESSON : NEON;
-                    return (
-                        <li key={stat} className="flex flex-col gap-1" data-testid={`profile-ark-bar-${stat}`}>
-                            <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5">
-                                <span className="font-semibold text-white">{statName(stat, words)}</span>
-                                <span className="flex items-baseline gap-2 tabular-nums">
-                                    {stat === "money" && stats.bars.money?.balanceCents != null ? <span className="text-white/60">{money(stats.bars.money.balanceCents / 100)}</span> : null}
-                                    <span className="font-bold text-white">{value}</span>
-                                    {latest ? (
-                                        <span className="text-[11px] font-bold" style={{color: tint}}>
-                                            {fillWords(words.latest, {delta: arkSignedNumber(latest.delta, locale)})}
-                                        </span>
-                                    ) : null}
-                                </span>
-                            </div>
-                            <Bar value={value} tint={stat === "money" ? "rgba(52,199,89,0.92)" : NEON} />
-                        </li>
-                    );
-                })}
-            </ul>
-            {!stats.isSelf && !stats.barsVisible ? <p className="text-[11px] leading-4 text-white/40">{words.barsPrivate}</p> : null}
-        </section>
-    );
-}
-
 /** 3 and 4. Steps taken (worked / partly / didn't work, to the Diary) beside Powers earned. */
 export function ArkStepsPowersTiles({steps, powersEarned, words, locale, diaryHref, onOpenDiary, info = null}: {
     steps: ArkStats["steps"];
@@ -572,11 +383,9 @@ export function ArkStateChip({state, words}: {state: "earned" | "lesson" | "revi
  * what caused it and Undo. Drawn at its final values: the Diary is for
  * looking back.
  */
-export function ArkDiaryHistory({changes, words, money, locale, onUndo, undoingId = null, problem = null}: {
+export function ArkDiaryHistory({changes, words, onUndo, undoingId = null, problem = null}: {
     changes: readonly ArkChange[];
     words: CompanionWords;
-    money: (usd: number) => string;
-    locale: string;
     onUndo?: (change: ArkChange) => void;
     undoingId?: string | null;
     /** Why the last Undo did not go through, under that revision. */
@@ -596,8 +405,6 @@ export function ArkDiaryHistory({changes, words, money, locale, onUndo, undoingI
                                 revision={change}
                                 animate={false}
                                 words={words}
-                                money={money}
-                                locale={locale}
                                 framed={false}
                                 onUndo={onUndo ? () => onUndo(change) : undefined}
                                 undoing={undoingId === change.id}
@@ -619,7 +426,6 @@ export function ArkDiaryHistory({changes, words, money, locale, onUndo, undoingI
                                 {beats.map((beat, index) => <p key={index} className="text-[13px] leading-5 text-white/75">{beat}</p>)}
                             </div>
                         ) : null}
-                        <ArkChangeNumbers change={change} words={words.ark} money={money} locale={locale} progress={1} />
                     </div>
                 );
             })}

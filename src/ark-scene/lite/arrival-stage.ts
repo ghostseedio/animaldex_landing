@@ -444,6 +444,8 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
     // (Known to have a body and a way to move, so worth waiting for. Known to have none: nothing, at once.)
     let listed = false;
     let moves = water || creeps;
+    /** Its model's version, from the list. */
+    let version: string | null = null;
     void rigs.ready().then((index) => {
         if (disposed || moves) return;
         if (rigs.available(slug)) moves = true;
@@ -458,7 +460,7 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
                 return response.json();
             })
             .then((manifest: {models?: Record<string, string>}) => {
-                const version = manifest.models?.[slug];
+                version = manifest.models?.[slug] ?? null;
                 if (!version) {
                     refuse();
                     throw new Error("no model");
@@ -535,7 +537,7 @@ export function mountLiteStage(options: LiteStageOptions): LiteStageEnd {
         const long = box.max.z - box.min.z;
         const tall = box.max.y - box.min.y;
         const wide = box.max.x - box.min.x;
-        wearOwnCoat(material, slug, animal.coat, box);
+        wearOwnCoat(material, slug, animal.coat, box, version);
 
         // The picture: across a phone, the animal a little over a third of the way over it, from the side and a little in front.
         const camera = new PerspectiveCamera(26, 1, 0.05, 60);

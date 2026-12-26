@@ -34,6 +34,8 @@ export type DiscoverMediaAsset = {
     mediaRowId?: string;
     hasIndependentAnalysis?: boolean;
     createdAt?: string | null;
+    /** Set only on somebody else's opened card: its owner added this photo or film, nobody analysed it, and the tag says so. */
+    addedByOwner?: true;
 };
 
 /** A capture post in the feed. A person is a capture like any animal (identified as Human); nothing here filters them out. */

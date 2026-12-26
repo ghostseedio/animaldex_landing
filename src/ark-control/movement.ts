@@ -308,7 +308,7 @@ export function onWire<T extends {x: number; y: number; z: number}>(p: T, unit: 
 const blockedBy = (fail: PathFail): MoverState["blocked"] => (fail === "enclosure" ? "pen" : fail === "depth" ? "cant_swim" : "terrain");
 
 /** The gait it is actually in at this speed (slowing from a run it is still running): the label the server caps by. */
-function gaitAtSpeed(a: Abilities, speed: number, wanted: Clip): Clip {
+export function gaitAtSpeed(a: Abilities, speed: number, wanted: Clip): Clip {
     if (wanted === "run" && a.hurries) return "run";
     if (wanted === "stalk" && speed <= a.walk * 0.5 + 1e-6) return "stalk";
     if (speed <= a.walk + 1e-6) return "walk";
@@ -336,7 +336,8 @@ export function stepMover(s: MoverState, input: ControlInput, dt: number, ctx: M
     const n = Math.min(Math.ceil((fastest * dt) / MAX_STEP_M), 8);
     let state: MoverState = {...s, trail};
     // (Presses happen once: on the first step.)
-    const held = {...input, takeoff: false, land: false, dig: false, climb: false, jump: false};
+    // (An eased landing is held, not pressed: let go after the first, a quick bird's slow frames only glided, and never came down.)
+    const held = {...input, takeoff: false, land: Boolean(ctx.smooth && input.land), dig: false, climb: false, jump: false};
     for (let i = 0; i < Math.max(n, 1); i++) state = stepOnce(state, i === 0 ? input : held, dt / Math.max(n, 1), ctx);
     const kept = trail.slice(Math.max(0, trail.length + 1 - TRAIL_MAX));
     kept.push({x: state.x, y: state.y, z: state.z, mode: state.mode, t: state.t});

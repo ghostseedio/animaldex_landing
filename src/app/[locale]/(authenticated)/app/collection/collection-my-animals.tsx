@@ -5,6 +5,7 @@ import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {arkLivesStore, useAppLocale} from "@/components/ark/ark-life-tag";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import LevelChip from "@/components/card-level/level-chip";
+import {formatAnimalDexNumber} from "@/lib/animaldex-number";
 import {sortByArkLife} from "@/lib/ark-capture-place";
 
 export type MyAnimal = {
@@ -16,6 +17,8 @@ export type MyAnimal = {
     href: string;
     /** The card's XP (`total_progression_xp`): its level chip, top left over the photo (C34-LEVELS). */
     xp?: number | null;
+    /** Its kind's number in the AnimalDex: the chip, top right over the photo. None: nothing. */
+    number?: number | null;
 };
 
 /**
@@ -67,6 +70,14 @@ export default function CollectionMyAnimals({animals}: {animals: MyAnimal[]}) {
                         <div className="absolute left-2 top-2 z-10">
                             <LevelChip captureId={animal.captureId} xp={animal.xp} own name={animal.name} kind={animal.kind} compact />
                         </div>
+                        {animal.number ? (
+                            <span
+                                className={`pointer-events-none absolute right-2 top-2 rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none tabular-nums text-white ${gone ? "opacity-60" : ""}`}
+                                data-testid="my-animals-number"
+                            >
+                                {formatAnimalDexNumber(animal.number)}
+                            </span>
+                        ) : null}
                         <div className="flex min-w-0 px-2.5 pb-2.5 pt-1.5">
                             <ArkLifeTag captureId={animal.captureId} compact withPlace name={animal.name} kind={animal.kind} words={words} locale={locale} faded={gone} />
                         </div>

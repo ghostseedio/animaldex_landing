@@ -22,7 +22,7 @@
 import {replayPoseAt, type ReplayBeat, type ReplayEnd, type ReplayFile, type ReplayPose} from "@/ark-control/order-recorder";
 
 /** A replay file decoded (`decodeReplay` / `readReplayFile`): the file and its tracks' poses. */
-export type DecodedOrderReplay = ReplayFile & {poses: ReplayPose[]; castPoses: Array<ReplayPose[] | null>};
+export type DecodedOrderReplay = ReplayFile & {poses: ReplayPose[]; castPoses: Array<ReplayPose[] | null>; hunterPoses?: ReplayPose[] | null};
 
 /** At most this many animals are drawn (each with its rig): the subject and its nearest cast. */
 export const MAX_DRAWN = 5;
@@ -42,7 +42,7 @@ export type ReplayMarker = {kind: ReplayMarkerKind; at: number; source: "beat" |
 /** An event of this order (`event_ids` resolved by the server: its kind and time, epoch ms). */
 export type ReplayEventIn = {id: string | number; kind: string; at: number};
 
-export type ReplayDrawn = {id: string; slug: string; role: "subject" | "cast"; steered: boolean; poses: ReplayPose[]; nearest: number};
+export type ReplayDrawn = {id: string; slug: string; role: "subject" | "cast"; steered: boolean; poses: ReplayPose[]; nearest: number; /** The one that hunts the subject (the file's `hunter`). */ hunts?: true};
 
 export type ReplayPlayBeat = ReplayBeat & {play: number};
 
@@ -58,8 +58,12 @@ export type OrderReplayPlan = {
     duration: number;
     cut: {from: number; to: number} | null;
     subject: ReplayDrawn;
-    /** Who is drawn: the subject first, then its nearest cast (`MAX_DRAWN` at most). */
+    /** Who is drawn: the subject first, then its hunter, then its nearest cast (`MAX_DRAWN` at most). */
     drawn: ReplayDrawn[];
+    /** Who hunted it (one of `drawn`), in an order given in an open danger; absent: no danger. */
+    hunter?: ReplayDrawn;
+    /** It hides from its hunter in this film: where it ends is its cover. */
+    hides?: true;
     /** The beats kept (in the window; a refusal's only), with their play time. */
     beats: ReplayPlayBeat[];
     markers: ReplayMarker[];
@@ -107,6 +111,17 @@ function targetDrawn(r: DecodedOrderReplay, subject: readonly ReplayPose[]): Rep
     return {id: t.animal, slug: t.slug, role: "cast", steered: false, poses: [pose], nearest: s0 ? Math.hypot(s0.x - t.x, s0.z - t.z) : 0};
 }
 
+/** (Owner 2026-12-26) The file's hunter on its way through the film; one that was live itself is its own cast member. Null: no danger in this file. */
+function hunterDrawn(r: DecodedOrderReplay, cast: ReplayDrawn[], subject: readonly ReplayPose[], inWindow: (t: number) => boolean): ReplayDrawn | null {
+    const h = r.hunter;
+    if (!h || typeof h.animal !== "string" || typeof h.slug !== "string" || !h.slug || h.animal === r.animal) return null;
+    const at = cast.findIndex((c) => c.id === h.animal);
+    const live = at >= 0 ? cast.splice(at, 1)[0] : null;
+    const poses = (r.hunterPoses ?? []).filter((p) => inWindow(p.t));
+    if (!poses.length) return live && {...live, hunts: true};
+    return {id: h.animal, slug: h.slug, role: "cast", steered: false, poses, nearest: nearestTo(subject, poses), hunts: true};
+}
+
 /**
  * The plan of a decoded replay. `events`: this order's events as the server resolved them (optional; each kept only
  * inside [t0, t1]). Pure and deterministic.
@@ -137,6 +152,8 @@ export function planOrderReplay(r: DecodedOrderReplay, o: {events?: readonly Rep
         const aimed = targetDrawn(r, poses);
         if (aimed) cast.unshift(aimed);
     }
+    const hunter = refusal ? null : hunterDrawn(r, cast, poses, inWindow);
+    if (hunter) cast.unshift(hunter);
     const room = Math.max(0, (o.maxDrawn ?? MAX_DRAWN) - 1);
     if (cast.length > room) dropped.push(`cast: ${cast.length - room} not drawn (more than ${MAX_DRAWN} animals)`);
     const drawn = [subject, ...cast.slice(0, room)];
@@ -168,8 +185,10 @@ export function planOrderReplay(r: DecodedOrderReplay, o: {events?: readonly Rep
         if (call) markers.push({kind: "warning", at: call.play, source: "beat"});
         // (After a warning or an alert, the first run is its escape.)
         const alarmAt = beats.find((b) => b.beat === "alarm_call" || b.beat === "alert")?.play;
-        const ran = alarmAt !== undefined ? beats.find((b) => b.beat === "run" && b.play >= alarmAt) : undefined;
-        if (ran) markers.push({kind: "escape", at: ran.play, source: "beat"});
+        // (With its hunter in the film, by its wings or at its walk too.)
+        const ran = alarmAt !== undefined ? beats.find((b) => (b.beat === "run" || (hunter && b.beat === "walk")) && b.play >= alarmAt) : undefined;
+        // (With its hunter in the film: never an escape where it was caught.)
+        if (ran && !(hunter && r.end.reason === "caught")) markers.push({kind: "escape", at: ran.play, source: "beat"});
         const end = playMsAt({cut}, span);
         if (r.end.reason === "caught") markers.push({kind: "catch", at: end, source: "end"});
         else if (r.end.by === "predator" && !ran && r.end.reason !== "died") markers.push({kind: "escape", at: end, source: "end"});
@@ -185,7 +204,7 @@ export function planOrderReplay(r: DecodedOrderReplay, o: {events?: readonly Rep
         }
     }
     markers.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
-    return {order: r.order, island: r.island, layer: r.layer, kind: r.plan.kind, act: r.plan.act, t0: r.t0, t1: r.t1, duration, cut, subject, drawn, beats, markers, refusal, end: r.end, env: r.env, dropped};
+    return {order: r.order, island: r.island, layer: r.layer, kind: r.plan.kind, act: r.plan.act, t0: r.t0, t1: r.t1, duration, cut, subject, drawn, ...(hunter && drawn.includes(hunter) ? {hunter, ...(r.hunter?.how === "search" ? {hides: true as const} : {})} : {}), beats, markers, refusal, end: r.end, env: r.env, dropped};
 }
 
 /** A drawn animal's pose at a play time (the file's accepted poses, interpolated; null: none). */
@@ -217,7 +236,8 @@ export function labelsOf(plan: Pick<OrderReplayPlan, "drawn">, o: {labels?: Read
             out.set(d.id, {rel: o.mine ? "you" : "subject", ...(owner ? {owner} : {})});
             continue;
         }
-        if (given && (given.rel === "friend" || given.rel === "rival")) out.set(d.id, {rel: given.rel, ...(owner ? {owner} : {})});
+        if (d.hunts) out.set(d.id, {rel: "predator", ...(owner ? {owner} : {})});
+        else if (given && (given.rel === "friend" || given.rel === "rival")) out.set(d.id, {rel: given.rel, ...(owner ? {owner} : {})});
         else if (subject && o.eats?.(d.slug, subject.slug)) out.set(d.id, {rel: "predator", ...(owner ? {owner} : {})});
         else if (d.steered) out.set(d.id, {rel: "other_player", ...(owner ? {owner} : {})});
     }

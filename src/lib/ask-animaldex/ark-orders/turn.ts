@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit b1c5096a1). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 4fab58b8f). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -26,7 +26,7 @@ import type {
   Zone,
 } from "@/ark-scene/will/types";
 import { type OrderVocabulary } from "@/lib/ask-animaldex/ark-orders/acts";
-import { outsideItsHome } from "@/lib/ask-animaldex/ark-orders/can-be-seen";
+import { neverMoves, outsideItsHome } from "@/lib/ask-animaldex/ark-orders/can-be-seen";
 import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
 import type { RawOrder } from "@/lib/ask-animaldex/ark-orders/parse";
 import { resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
@@ -151,6 +151,9 @@ export function voiceDecisionOf(decision: Decision, put: PutResult): VoiceDecisi
   return { decision: "refuse", why: ["not_now"], plan: none, notTaken: "too_soon" };
 }
 
+/// The acts that are about a partner of its own kind ("mate with @Duck" was answered "not for pairing up with you": 26 December 2026).
+const PAIRING: ReadonlySet<string> = new Set(["court", "seek_mate"]);
+
 /// The user-turn lines for a judged order (replaces `ark_no_acting` for this turn): the decision as data and the rules for
 /// speaking it. No sentence is fixed: the model words everything, in the chat's language.
 export function arkOrderPromptLines(params: {
@@ -230,6 +233,14 @@ export function arkOrderPromptLines(params: {
             : "")
         : ""
     }${
+      PAIRING.has(order.act)
+        ? ` They want you to pair up with another animal of your own kind on the Ark${
+          raw.target_animal ? " (that_animal: another one, also when its name is the same as yours)" : ""
+        }. The person is never the partner and never asks for themselves: speak about that animal, and never say that you will or won't pair up with the person.`
+        : ""
+    }${
+      voice.why.includes("too_young") ? ' "too_young" means that you are not grown up yet: that is the reason, so say it.' : ""
+    }${
       params.temper
         ? " Let your_temperament show in HOW you say it, never in what you decide: bold is sure of itself and a little cheeky, steady is plain and calm, shy is a little hesitant but willing. If their_orders_to_you_today is there, you may notice it lightly (not a complaint). Never promise how it will turn out: you do not know yet."
         : ""
@@ -298,6 +309,7 @@ export async function runOrderTurn(params: {
   const animal = animalStateOf(facts, profile.species.zone, params.awake, params.now);
   const orderOf = (asked: RawOrder): Order => {
     const built = buildOrder(asked, animal.zone);
+    if (neverMoves(profile.species.slug)) return { ...built, never_moves: true };
     const outside = outsideItsHome({ slug: profile.species.slug, home: facts.place.area }, built.place ? `${built.act}:${built.place}` : built.act);
     return outside ? { ...built, outside_home: true } : built;
   };

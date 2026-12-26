@@ -293,6 +293,7 @@
                 "mimicry": "bắt chước"
             },
             "endedUnknown": "Chết, không rõ nguyên nhân",
+            "endedWounds": "Đã chết vì vết thương",
             "practise": {
                 "line": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn và khó bị bắt hơn khi bạn không điều khiển nó",
                 "hunter": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn khi bạn không điều khiển nó",
@@ -361,8 +362,11 @@
             "hatchedCountOne": "1 con nở",
             "hatchedCountOther": "{count} con nở",
             "deathUnknown": "Con {animal} đã chết. Chưa rõ nguyên nhân",
+            "deathWounds": "Con {animal} đã chết vì vết thương",
             "deathsUnknownOne": "1 con chết, chưa rõ nguyên nhân",
+            "deathsWoundsOne": "1 con chết vì vết thương",
             "deathsUnknownOther": "{count} con chết, chưa rõ nguyên nhân",
+            "deathsWoundsOther": "{count} con chết vì vết thương",
             "extinctionLone": "Con {animal} đã chết, cá thể cuối cùng của loài trên tàu. Nó là con duy nhất từng ở đây.",
             "lastGoneLone": "con {animal} cuối cùng trên tàu, con duy nhất từng ở đây"
         },
@@ -495,6 +499,7 @@
             "rescued": "{aAnimal} được tìm thấy trong tình trạng đói lả và được đưa đi chăm sóc",
             "lostHome": "{aAnimal} mất nơi ở: khu rừng của nó bị chặt phá",
             "deathUnknownOther": "{count} con {animals} đã chết, chưa rõ nguyên nhân",
+            "deathWoundsOther": "{count} con {animals} đã chết vì vết thương",
             "closeCall": "{aAnimal} suýt chết. Chưa rõ nguyên nhân. Nó đã qua khỏi",
             "bloodMeal": "{aAnimal} đã đốt {aOther}",
             "courtingAgain": "{aAnimal} lại đang tán tỉnh bạn đời",
@@ -1207,6 +1212,7 @@
                 "recoverNoteEscape": "Bị tấn công không phải lúc nào cũng là kết thúc: con vật còn trái tim sẽ thoát đi trong tình trạng bị thương rồi trở lại, còn con đang đói lả sẽ được đưa đi chăm sóc rồi trở lại, nên chỉ những con không trở lại mới tính là mất vĩnh viễn. Tuổi già là dấu chấm hết.",
                 "recoverNoteEscapeOld": "Bị tấn công không phải lúc nào cũng là kết thúc: con vật còn trái tim sẽ thoát đi trong tình trạng bị thương rồi trở lại, còn con đang đói lả sẽ được đưa đi chăm sóc rồi trở lại. Con chết vì tuổi già khi còn trái tim sẽ trở lại thành con trưởng thành trẻ, nên chỉ những con không trở lại mới tính là mất vĩnh viễn.",
                 "causeUnknown": "Không rõ nguyên nhân",
+                "causeWounds": "Vết thương",
                 "faqA2Unknown": "Trong {days} ngày qua, ghi chép cho thấy {old} ca chết vì tuổi già, {unknown} vì nguyên nhân Ark không biết, {starved} vì đói và {eaten} bị ăn thịt. {hunting}"
             },
             "breeders": {
@@ -1484,6 +1490,7 @@
             "revivedEscape": "Quay lại sau khi ẩn náu",
             "diedOld": "Chết vì già",
             "diedUnknown": "Chết, không rõ nguyên nhân",
+            "diedWounds": "Đã chết vì vết thương",
             "closeCall": "Suýt chết nhưng đã qua khỏi",
             "diedOldPeaceful": "Qua đời thanh thản vì tuổi già",
             "eatenBy": "Bị {predator} ăn thịt",
@@ -2008,9 +2015,8 @@
             "myAnimals": "Con vật của tôi trên Ark",
             "theirAnimals": "Con vật của họ trên Ark",
             "notInArk": "Chưa có trên Ark",
-            "life": "Cuộc sống",
             "explainTitle": "Điểm Ark của bạn tăng thế nào",
-            "explainBody": "Mỗi Thử nghiệm thành công với một con vật đều mang lại điểm: nhiều hơn khi Ark cần con vật đó (một con đơn lẻ, hoặc một loài đang suy giảm hay gặp nguy), ít hơn khi đã có nhiều con trên tàu. Các thanh sự sống của bạn ở bên dưới, như trước.",
+            "explainBody": "Mỗi Thử thách thành công với một con vật đều mang lại điểm: nhiều hơn khi Ark cần con vật đó (một con đơn lẻ, hoặc một loài đang suy giảm hay gặp nguy), ít hơn khi đã có nhiều con trên tàu.",
             "explainThrive": "Những Thử nghiệm thành công giúp các con vật của bạn phát triển tốt: đẻ nhiều con hơn, và bị săn sau cùng.",
             "explainDismiss": "Đã hiểu",
             "arrival": "Một con {species} đã lên Ark",
@@ -2021,13 +2027,6 @@
             "deathLivedMany": "Nó đã sống ở đó {days, plural, other {# ngày}}.",
             "deathSee": "Xem đồng loại của nó trên Ark",
             "arrivedLine": "Mình đã lên tàu Ark rồi!",
-            "stats": {
-                "money": "Tiền bạc",
-                "relationships": "Các mối quan hệ",
-                "energy": "Năng lượng",
-                "reputation": "Danh tiếng",
-                "experience": "Kinh nghiệm"
-            },
             "earned": "Đã học",
             "lesson": "Bài học",
             "powerEarned": "Đã học {power}",
@@ -2035,7 +2034,6 @@
             "stepDone": "Đã xong Thử nghiệm",
             "revised": "Đã xem xét lại",
             "undone": "Đã hoàn tác",
-            "lessonExperience": "+{n} Kinh nghiệm từ bài học",
             "revisedBetter": "Đã xem xét lại · kết quả tốt hơn",
             "revisedWorse": "Đã xem xét lại · kết quả tệ hơn",
             "revisedSame": "Đã xem xét lại",
@@ -2044,7 +2042,6 @@
             "undo": "Hoàn tác",
             "undoFailed": "Gửi không thành công. Hãy thử lại sau giây lát.",
             "skippedAnimalCap": "{name} đã thay đổi chỉ số của bạn hôm nay rồi. Thử nghiệm này vẫn được tính.",
-            "latest": "{delta} gần nhất",
             "stepsTaken": "Thử nghiệm đã làm",
             "worked": "Hiệu quả",
             "partly": "Một phần",
@@ -2059,14 +2056,13 @@
             "weekArkChange": "Điểm Ark",
             "weekPowers": "Bài học",
             "collectionEstimate": "Ước tính bộ sưu tập",
-            "barsPrivate": "Thanh sự sống của họ chỉ hiện khi nhật ký của họ ở chế độ công khai.",
             "diary": {
                 "public": "Công khai",
                 "private": "Riêng tư",
                 "visibility": "Nhật ký",
-                "publicNotice": "Nhật ký của bạn đang công khai. Người khác thấy các cuộc tranh luận công khai của bạn ở thẻ Nhật ký, và các thanh Ark của bạn. Hãy đặt riêng tư để giữ các thanh cho riêng mình.",
-                "publicCaption": "Người khác thấy các cuộc tranh luận công khai và các thanh Ark của bạn.",
-                "privateNotice": "Người khác thấy các cuộc tranh luận công khai của bạn, không thấy các thanh Ark.",
+                "publicNotice": "Nhật ký của bạn ở chế độ công khai. Người khác có thể xem trên hồ sơ của bạn.",
+                "publicCaption": "Người khác có thể xem nhật ký của bạn.",
+                "privateNotice": "Người khác chỉ thấy các cuộc tranh luận công khai của bạn.",
                 "teenNotice": "Nhật ký của bạn ở chế độ riêng tư.",
                 "gotIt": "Đã hiểu",
                 "makePrivate": "Đặt riêng tư",
@@ -2260,7 +2256,8 @@
                 "yourAnimals": "Các con vật của bạn",
                 "close": "Đóng",
                 "searchAnimals": "Tìm trong các con vật của bạn",
-                "nothingMatches": "Không có kết quả phù hợp"
+                "nothingMatches": "Không có kết quả phù hợp",
+                "showMore": "Xem thêm"
             },
             "profileInfo": {
                 "infoLabel": "Mục này tính gì",
@@ -2279,9 +2276,8 @@
                 "ark": "Chuyện gì đã xảy ra với những con vật mà các thẻ đưa lên tàu: đang sống (kể cả trứng), đang hồi phục, hoặc đã ra đi. Đã hồi sinh: các thẻ có con vật trở lại, nhờ một trái tim hoặc một ảnh mới.",
                 "score": "Điểm từ các Thử nghiệm với động vật có hiệu quả, nhiều hơn khi Ark cần loài đó. Sau đó mỗi ngày: +1 cho mỗi loài bạn đã giúp đang có số lượng khỏe mạnh ngoài tự nhiên, −1 khi một loài bạn đưa lên vượt quá số lượng của nó, +30 cho một lần giải cứu giữ được 3 ngày.",
                 "steps": "Thử nghiệm đã làm: các Thử nghiệm đã hoàn thành với một con vật, và từng Thử nghiệm diễn ra thế nào (câu trả lời tranh luận không tính). Bài học đã học: bài học của động vật có được khi hoàn thành một Thử nghiệm.",
-                "qualities": "Mỗi bài học đã học mang theo phẩm chất của con vật đó; càng gặp con vật đó nhiều thì phẩm chất càng tăng. Chỉ thẻ công khai; hiển thị top 25.",
+                "qualities": "Mỗi con vật có một bài học, và mỗi bài học rèn ba phẩm chất. Hoàn thành một Thử thách cùng con vật và phẩm chất của nó là của bạn.",
                 "settings": "Các lần chụp được tính theo nơi con vật ở: ngoài tự nhiên, sở thú, ở nhà làm thú cưng, hoặc nông trại, theo đánh giá của phần phân tích ảnh.",
-                "life": "Mỗi Thử nghiệm với một con vật làm các thanh này thay đổi theo loại bài học của nó: Thử nghiệm có hiệu quả nâng chúng lên, Thử nghiệm không hiệu quả trừ một chút và cộng Kinh nghiệm. Tiền bạc bắt đầu từ giá trị của bộ sưu tập.",
                 "week": "Thử nghiệm và bài học trong tuần đang hiển thị (UTC), so với tuần trước. Điểm Ark: điểm kiếm được trong 7 ngày qua.",
                 "traits": "Trung bình Thống trị, Tốc độ, Kích thước, Trí thông minh và Độ hiếm của các con vật, mỗi con tính một lần, theo chỉ số ảnh đẹp nhất của nó.",
                 "insights": "Thẻ công khai dẫn đầu mỗi danh sách: tốt nhất tổng thể theo sức chiến đấu, rồi cao nhất ở từng đặc điểm. Hoang dã: chỉ động vật hoang dã.",
@@ -2339,7 +2335,6 @@
                 "totalXp": "Tổng XP",
                 "levelsInfo": "Mỗi thẻ lên cấp nhờ XP từ bài học, Huấn luyện, Thử nghiệm và cuộc sống của nó trên Ark. Các số này tính mọi thẻ bạn sở hữu; trên hồ sơ của người khác thì tính các thẻ công khai của họ.",
                 "arkScore": "Điểm Ark",
-                "life": "Sự sống",
                 "qualities": "Phẩm chất",
                 "thisWeek": "Tuần này",
                 "weekTrials": "Thử nghiệm",
@@ -2397,7 +2392,8 @@
                 "cardTitle": "{name} trên AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Quay lại",
-                "privateNote": "Chỉ mình bạn xem được video này."
+                "privateNote": "Chỉ mình bạn xem được video này.",
+                "notAnalyzed": "Chưa phân tích"
             },
             "nearby": {
                 "thisWeek": "Tuần này có người thấy một con {species} gần bạn — bắt một con nhé?",
@@ -2484,7 +2480,7 @@
                 },
                 "state": {
                     "offline": "Đang chờ kết nối",
-                    "error": "Không liên lạc được với Con tàu. Lệnh của bạn đã được lưu; mình sẽ kiểm tra lại.",
+                    "error": "Không liên lạc được với Ark. Lệnh của bạn đã được lưu; mình sẽ kiểm tra lại.",
                     "retry": "Kiểm tra lại"
                 },
                 "circle": {
@@ -2504,7 +2500,7 @@
                     "close": "Đóng"
                 },
                 "stack": {
-                    "label": "Trong lúc {name} ở trên Con tàu",
+                    "label": "Trong lúc {name} ở trên Ark",
                     "card": "Khoảnh khắc {n}/{total}",
                     "next": "Tiếp",
                     "previous": "Quay lại",
@@ -2542,6 +2538,8 @@
                 "mention": "Nhắc đến",
                 "mentionWhich": "Con vật nào của bạn nên nhắc đến {name}?",
                 "mentionNone": "Hãy chụp một con vật của riêng bạn trước, rồi nó có thể nhắc đến con này.",
+                "battle": "Chiến đấu",
+                "mentionAttackWhich": "Con vật nào của bạn nên tấn công {name}?",
                 "mentionFriends": "kết bạn với {token}",
                 "mentionFollow": "đi theo {token}",
                 "mentionFlee": "chạy trốn khỏi {token}",
@@ -2589,6 +2587,12 @@
                 "aroundAnimal": "Một con vật",
                 "aroundMakeFriends": "Kết bạn",
                 "aroundRunAway": "Bỏ chạy",
+                "aroundMate": "Kết đôi",
+                "aroundAttack": "Tấn công",
+                "aroundMateWith": "kết đôi với {token}",
+                "aroundHunt": "săn {token}",
+                "aroundFindMate": "Tìm bạn đời",
+                "aroundFriendsHelp": "Bạn bè báo cho nhau khi có kẻ săn mồi, nên cả hai khó bị bắt hơn.",
                 "aroundClose": "Đóng",
                 "aroundLoading": "Đang kiểm tra…",
                 "dayTitle": "Ngày của nó",
@@ -2635,7 +2639,7 @@
                 "lifeUnderADay": "Còn chưa đến một ngày thật",
                 "lifeLeftOne": "Còn khoảng {n} ngày thật",
                 "lifeLeftRange": "Còn khoảng {low}–{high} ngày thật",
-                "lifeAge": "{n} ngày thật tuổi",
+                "lifeAge": "{n} ngày tuổi (thời gian thật)",
                 "lifeAgeUnder": "Chưa được một ngày thật tuổi",
                 "lifeEstimate": "Ước tính theo tuổi thọ của loài nó.",
                 "lifeWildNote": "Ước tính theo tuổi thọ của loài nó. Ngoài tự nhiên, kẻ săn mồi hay cơn đói có thể khiến nó kết thúc sớm hơn.",
@@ -2673,6 +2677,9 @@
                 "focusPrime": "Tình trạng tốt nhất",
                 "focusGood": "Tình trạng tốt",
                 "levelGives": "Mỗi cấp mang lại gì",
+                "perkAloneTitle": "Tự lo cho mình",
+                "perkAloneDetail": "Cấp càng cao, nó càng ít cần giúp đỡ khi gặp nguy hiểm. Từ cấp {level}, nó chỉ kể về nguy hiểm khi bạn hỏi.",
+                "statusEarned": "Đã nhận",
                 "perkArkTitle": "Giỏi hơn trên Con Tàu",
                 "perkArkDetail": "Mỗi cấp thêm luyện tập, cứ 10 cấp bằng một lần Thử thách: nó săn, chạy thoát và tìm thức ăn giỏi hơn một chút.",
                 "perkReachTitle": "Đi xa hơn khi được nhờ",
@@ -2772,7 +2779,7 @@
                 "oldAgeAround": "khoảng {percent}",
                 "oldAgeUnder": "dưới {percent}",
                 "oldAgeOver": "trên {percent}",
-                "oldAgeHabit": "Cứ tiếp tục làm Thử nghiệm: {percent}",
+                "oldAgeHabit": "Cứ tiếp tục làm Thử thách: {percent}",
                 "oldAgeNowReachRisk": "Ngay lúc này: {who} có thể tiếp cận nó · rủi ro 1 trên {oneIn}",
                 "oldAgeNowReach": "Ngay lúc này: {who} có thể tiếp cận nó",
                 "oldAgeNobody": "Ngay lúc này: không có kẻ săn mồi nào tiếp cận được nó",
@@ -2833,6 +2840,13 @@
                 "seeCard": "Xem thẻ của nó",
                 "message": "Nhắn cho {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, other {Được thả sau # ngày}}",
+                "tomorrow": "Được thả vào ngày mai",
+                "today": "Được thả hôm nay",
+                "after": "Sau khi được thả",
+                "now": "{credits, plural, other {Thả ngay · # Credit}}"
+            },
             "post": {
                 "friendOf": "{kind} của {owner}",
                 "friendKind": "Một người bạn: {kind}",
@@ -2881,7 +2895,12 @@
                 "entryNote": "Bạn bè của nó trên Ark có thể mang một lời nhắn nhỏ đến chủ của chúng.",
                 "settingsSection": "Tin nhắn qua bạn bè",
                 "reportedLabel": "Bạn đã báo cáo tin nhắn này."
-            }
+            },
+            "learnToGain": "Học để nhận được",
+            "youGained": "Bạn đã nhận được",
+            "qualitiesFrom": "Từ {1}",
+            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó",
+            "yourAnswers": "Câu trả lời của bạn"
         }
     },
     "home": {

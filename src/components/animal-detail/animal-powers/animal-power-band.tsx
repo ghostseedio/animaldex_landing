@@ -1,5 +1,8 @@
 "use client";
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
+import LessonAnswers, {type LessonAnswerWords} from "@/components/animal-detail/animal-powers/lesson-answers";
+import LessonQualities, {type LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {useMemo, useState, useSyncExternalStore} from "react";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import type {AnimalPower} from "@/lib/animal-powers";
@@ -7,6 +10,7 @@ import {parseAnimalPowerIcon} from "@/lib/animal-power-icon";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import {useAnimalPowerIcon} from "@/components/animal-detail/animal-powers/use-animal-power-icon";
 import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
+import {entryHidden} from "@/lib/hidden-entry-points";
 
 /**
  * The Animal Power band on Learn, ported from iOS `AnimalPowerGuideSection`.
@@ -100,7 +104,9 @@ export default function AnimalPowerBand({
     profile,
     power,
     speciesProfileId,
-    words = CAPTURE_WORDS_EN.card
+    words = CAPTURE_WORDS_EN.card,
+    qualityWords = null,
+    answers = null
 }: {
     profile: EnhancedAnimalPowerProfile;
     /**
@@ -111,6 +117,10 @@ export default function AnimalPowerBand({
     /** The species, for the Power's icon before `power` has loaded. */
     speciesProfileId?: string | null;
     words?: CaptureWords["card"];
+    /** The card's lesson says what it gives you; null (a species page): no line. */
+    qualityWords?: LessonQualityWords | null;
+    /** The person's own card: what they answered to its lesson's question stands under the lesson. Null everywhere else. */
+    answers?: {captureId: string; words: LessonAnswerWords} | null;
 }) {
     const [openRow, setOpenRow] = useState<RowId | null>(null);
     const isLearnMoreOpen = useLearnMoreExpanded();
@@ -138,7 +148,7 @@ export default function AnimalPowerBand({
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span className="flex items-center gap-2">
-                        <span aria-hidden="true" className="text-xs font-bold" style={{color: NEON}}>⚡</span>
+                        <TalkSign kind="lesson" />
                         <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-white">{words.animalPower}</h3>
                     </span>
                     {/* Earned state, as a quiet label beside the section title.
@@ -184,7 +194,9 @@ export default function AnimalPowerBand({
                 {expression ? <p className="text-base font-semibold text-white/90">{expression}</p> : null}
                 {lesson ? <p className="text-sm leading-6 text-white/70">{lesson}</p> : null}
                 {motto ? <p className="text-sm italic text-white/55">“{motto}”</p> : null}
+                {qualityWords ? <LessonQualities speciesProfileId={power?.speciesProfileId ?? speciesProfileId} words={qualityWords} className="pt-2" /> : null}
             </div>
+            {answers ? <LessonAnswers key={answers.captureId} captureId={answers.captureId} words={answers.words} /> : null}
 
             {/* The name, motto and lesson are the Power at a glance; the rows
                 that explain it wait behind one "Learn more" (iOS 06d80a58). */}
@@ -263,11 +275,11 @@ export default function AnimalPowerBand({
                 )}
             </div> : null}
 
-            {/* Earned: what earning opened. */}
+            {/* Earned: what earning opened, and what can be opened. */}
             {isEarned ? (
                 <div className="flex flex-col gap-2 pt-1">
                     <p className="text-[10px] font-black uppercase tracking-[0.12em]" style={{color: NEON}}>{words.unlocked}</p>
-                    {[words.debates, words.fusion].map((title) => (
+                    {(entryHidden("debates") ? [words.fusion] : [words.debates, words.fusion]).map((title) => (
                         <p key={title} aria-label={fillCaptureWords(words.unlockedItem, {title})} className="flex items-center gap-[7px] text-xs text-white/60">
                             <span aria-hidden="true" className="text-[10px] font-black" style={{color: NEON}}>✓</span>
                             {title}

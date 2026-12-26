@@ -13,6 +13,7 @@
 import {arkGuidedWire} from "@/lib/ark-guide";
 import {mentionOutbox, mentionWire, type ArkMention} from "@/lib/ark-mention";
 import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
+import {zooWaitOfRefusal, type ZooWait} from "@/lib/zoo-wait";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
@@ -52,6 +53,7 @@ import {
     type AskCompanionEvent,
     type AskCompanionUpdate
 } from "@/lib/ask-animaldex/companion-loop";
+import {decodeAdviceDone, type AdviceDone} from "@/lib/ask-animaldex/advice-done";
 
 /**
  * The animal's pace and tagline per thread, for the life of the tab: the
@@ -137,7 +139,7 @@ export function askFailureKind(error: unknown): AskFailureKind {
 
 /** Whether a call asks again by itself after this (`call-retry.ts`). */
 function callTrouble(error: unknown): CallTrouble {
-    if (error instanceof AskLimitError || error instanceof AskAnimalGoneError || error instanceof AskArkUnavailableError || error instanceof AskAsleepError) return "final";
+    if (error instanceof AskLimitError || error instanceof AskAnimalGoneError || error instanceof AskArkUnavailableError || error instanceof AskAsleepError || error instanceof AskAnimalWaitingError) return "final";
     if (error instanceof TypeError || error instanceof AskDroppedError || (typeof navigator !== "undefined" && navigator.onLine === false)) return "dropped";
     return "failed";
 }
@@ -208,9 +210,9 @@ function writePayingUntil(until: number | null) {
  */
 const OWNER_CHAT_VISUALS = ["step", "card", "debate"] as const;
 
-/** A report asked again is the same report: its step, and the thumbnail its bubble shows. */
+/** Asked again, a message is what it was: a report with its step and the thumbnail its bubble shows, or words that came from a tap. */
 function reportOptions(asked: AskMessage) {
-    return {joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
+    return {tapped: asked.tapped, joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
 }
 
 /** Minutes ahead of UTC where the reader is (the apps send the same). */
@@ -232,6 +234,12 @@ export class AskArkUnavailableError extends Error {
         super("ark_talk_unavailable");
     }
 }
+/** The reader's own zoo animal cannot be talked to before its release (409 `animal_waiting`): no turn was taken. */
+export class AskAnimalWaitingError extends Error {
+    constructor(readonly wait: ZooWait) {
+        super("animal_waiting");
+    }
+}
 export class AskEmptyError extends Error {}
 /** A call turn's answer stopped coming before it was whole: the connection, not the answer. */
 export class AskDroppedError extends Error {}
@@ -250,6 +258,8 @@ type StreamEvent = {
     turn_kind?: string;
     /** No ideas are drawn under this answer. */
     talk_quiet?: boolean;
+    /** "ark": this answer was about the animal's own life on the Ark. */
+    about?: unknown;
     /** An emergency on a call: the reply as the chat keeps it, with its links (what is read aloud has none). */
     chat_answer?: string;
     delta?: string;
@@ -277,6 +287,8 @@ type StreamEvent = {
     bond?: unknown;
     /** The new Talk: this reply told the animal's story to the end, and that part of its lesson now counts. */
     lesson_done?: unknown;
+    /** Their advice was paid XP just now: `{xp, level, level_before, ask, kind}` (`advice-done.ts`). */
+    advice_done?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
@@ -364,6 +376,8 @@ export function useAskThread(params: {
     ownerChat?: boolean;
     /** The companion loop after a reply or a greeting. */
     onCompanion?: (update: AskCompanionUpdate) => void;
+    /** `done.advice_done` on the owner's own chat, when it paid something. */
+    onAdviceDone?: (advice: AdviceDone) => void;
     /** `done.bond` on the owner's own chat, raw (the drawer decodes it). */
     onBond?: (raw: unknown) => void;
     /**
@@ -376,6 +390,8 @@ export function useAskThread(params: {
     onFailed?: (reason: string) => void;
     /** 3.4 Companions S4: a turn refused with 409 `animal_gone` (the chat shows the revive bar; the turn is taken back). */
     onAnimalGone?: () => void;
+    /** The animal waits in the zoo and takes no message: how long still. */
+    onAnimalWaiting?: (wait: ZooWait) => void;
     /**
      * An Ark animal would not take a visitor's turn. Returns the words to say
      * under their message when it is worth trying again, else null: the turn
@@ -481,6 +497,12 @@ export function useAskThread(params: {
         return isEmptyCompanionEvent(event) ? undefined : event;
     }, []);
 
+    /** `advice_done` on a reply's closing frame or whole answer; without it, nothing. */
+    const takeAdvice = useCallback((raw: unknown) => {
+        const advice = callbacks.current.ownerChat ? decodeAdviceDone(raw) : null;
+        if (advice) callbacks.current.onAdviceDone?.(advice);
+    }, []);
+
     // Set as the drawer closes, so a hello still on its way when it does is
     // taken back whole: the chat opened again is greeted again (AnimalDex
     // 5f0e752b), rather than left with nothing.
@@ -512,6 +534,7 @@ export function useAskThread(params: {
         arkCard: callbacks.current.ownerChat,
         // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
         talk: callbacks.current.ownerChat && !subject.ark,
+        zooWait: callbacks.current.ownerChat && !subject.ark,
         nextChip: callbacks.current.nextChip,
         // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
         voiceCards: isCall && callbacks.current.ownerChat && !subject.ark
@@ -538,6 +561,8 @@ export function useAskThread(params: {
             /** The report's photo or video as its bubble's thumbnail (docs/your-step/INLINE.md). */
             stepReportThumb?: string | null;
             stepReportKind?: "photo" | "video" | null;
+            /** The words came from a tap (a follow-up, an idea, a chip): never judged as advice of their own (`help-advice.ts`). */
+            tapped?: boolean;
             /**
              * Which door this message came in by: the Talk front door, or the
              * first message in a chat opened from a referral (talk front door
@@ -572,6 +597,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true} : {}),
             ...(options.joins?.length ? {joins: [...options.joins]} : {}),
             ...(options.stepReportId ? {stepReportId: options.stepReportId} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             ...(options.stepReportId && options.stepReportThumb
                 ? {stepReportThumb: options.stepReportThumb, stepReportKind: options.stepReportKind ?? "photo"}
                 : {})
@@ -632,6 +658,7 @@ export function useAskThread(params: {
         // The answer is the fixed reply to an emergency (`turn_kind`).
         let emergency = false;
         let quiet = false;
+        let aboutArk = false;
         // A call's reply that never came whole: what was said of it.
         let saidSoFar = "";
         const settle = (
@@ -660,6 +687,7 @@ export function useAskThread(params: {
                 ...(line ? {aiLine: line} : {}),
                 ...(emergency ? {atOnce: true} : {}),
                 ...(!failed && quiet ? {quiet: true} : {}),
+                ...(!failed && aboutArk ? {about: "ark" as const} : {}),
                 text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
@@ -706,6 +734,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true, keeps_call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             // How long this chat was left alone: whether our line above the answer is due again (`ai-line.ts`).
             ...(current.length > 0 ? {quiet_minutes: Math.floor((Date.now() - Date.parse(current[current.length - 1].createdAt)) / 60_000)} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
@@ -743,7 +772,9 @@ export function useAskThread(params: {
         const settleWhole = (whole: CompleteAnswer) => {
             emergency = whole.turn_kind === "crisis";
             quiet = whole.talk_quiet === true;
+            aboutArk = whole.about === "ark";
             const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
+            takeAdvice(whole.advice_done);
             answer = whole.answer ?? "";
             settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                 decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
@@ -787,6 +818,8 @@ export function useAskThread(params: {
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
                 if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
+                const wait = zooWaitOfRefusal(response.status, payload);
+                if (wait) throw new AskAnimalWaitingError(wait);
                 const refusal = payload as {error?: unknown; word?: unknown};
                 if (refusal.error === "animal_asleep") throw new AskAsleepError(typeof refusal.word === "string" && refusal.word ? refusal.word : "Asleep");
             }
@@ -854,8 +887,10 @@ export function useAskThread(params: {
                 }
                 if (event.done) {
                     didFinish = true;
+                    takeAdvice(event.advice_done);
                     emergency = event.turn_kind === "crisis";
                     quiet = event.talk_quiet === true;
+                    aboutArk = event.about === "ark";
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
                     const split = splitStreamedReply(splitAiLine(answer).said);
@@ -1000,6 +1035,11 @@ export function useAskThread(params: {
                 cancelFlush();
                 replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
                 callbacks.current.onAnimalGone?.();
+            } else if (error instanceof AskAnimalWaitingError) {
+                // It waits in the zoo: the turn is taken back (never charged) and the chat shows how long that still takes.
+                cancelFlush();
+                replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
+                callbacks.current.onAnimalWaiting?.(error.wait);
             } else if (error instanceof AskArkUnavailableError) {
                 // Not talking just now: what passes is said under their message, with its retry; anything
                 // else takes the turn back (never charged) and the chat shows the card for it.
@@ -1039,7 +1079,7 @@ export function useAskThread(params: {
             }
         }
         return controller.signal.aborted ? null : answered;
-    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp, turnVisuals]);
+    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeAdvice, takeCompanion, takeFollowUp, turnVisuals]);
 
     /**
      * The animal speaks first: an empty species thread opens on its greeting,
@@ -1109,7 +1149,8 @@ export function useAskThread(params: {
                         around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
                         nextChip: callbacks.current.nextChip,
-                        talk: callbacks.current.ownerChat && !subject.ark
+                        talk: callbacks.current.ownerChat && !subject.ark,
+                        zooWait: callbacks.current.ownerChat && !subject.ark
                     }),
                     locale,
                     utc_offset_minutes: readerUtcOffset(),
@@ -1128,6 +1169,10 @@ export function useAskThread(params: {
                     }
                 })
             });
+            if (response.status === 409) {
+                const wait = zooWaitOfRefusal(response.status, await response.json().catch(() => null));
+                if (wait) callbacks.current.onAnimalWaiting?.(wait);
+            }
             if (!response.ok || !response.body) throw new AskUnavailableError();
             await consumeAskStream(response.body, (event) => {
                 if (event.persona) takePersona(event.persona);
@@ -1154,6 +1199,7 @@ export function useAskThread(params: {
                         text: split.answer,
                         status: "complete",
                         followUpPrompts: (event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps).slice(0, 3),
+                        ...(event.about === "ark" ? {about: "ark" as const} : {}),
                         ...(companionEvent ? {companionEvent} : {}),
                         // A hello may offer one too (its own Ark life, a question to ask it).
                         ...(offered ? {next: offered} : {}),

@@ -11,6 +11,7 @@
     "asleep": "Dormint",
     "asleepUntil": "Dorm fins a les {time}",
     "hearts": "Cors",
+    "wound": "Una ferida greu costa mig cor.",
     "credits": "Crèdits",
     "today": "Avui",
     "total": "Total",
@@ -49,7 +50,6 @@
     },
     "free": "Gratuït",
     "talk": "Xat",
-    "releaseNow": "Allibera'l ara",
     "releaseIn": "Serà lliure d'aquí a {n} dies",
     "blocked": {
       "soon": "Ara mateix no pot anar a la natura",
@@ -131,6 +131,7 @@
     "farmPlace": "Granja: segur. Guanya els dies que fas una prova.",
     "cantMove": "Ara no es pot moure",
     "causeUnknown": "No se'n sap la causa.",
+    "causeWounds": "Va morir a causa de les ferides",
     "goneUnknown": "Ja no hi és · causa desconeguda",
     "letGoTitle": "Vols alliberar {name}?",
     "letGoBody": "{name} pot morir allà.",

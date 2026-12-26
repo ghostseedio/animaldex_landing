@@ -11,6 +11,7 @@
     "asleep": "Sover",
     "asleepUntil": "Sover til {time}",
     "hearts": "Hjerter",
+    "wound": "Et alvorlig sår koster et halvt hjerte.",
     "credits": "Kreditter",
     "today": "I dag",
     "total": "Totalt",
@@ -49,7 +50,6 @@
     },
     "free": "Gratis",
     "talk": "Snakk",
-    "releaseNow": "Slipp fri nå",
     "releaseIn": "Slippes fri om {n} dager",
     "blocked": {
       "soon": "Den kan ikke ut i naturen akkurat nå",
@@ -131,6 +131,7 @@
     "farmPlace": "Gård: trygt. Det tjener de dagene du gjør en prøve.",
     "cantMove": "Det kan ikke flytte akkurat nå",
     "causeUnknown": "Årsaken er ikke kjent.",
+    "causeWounds": "Døde av sårene sine",
     "goneUnknown": "Borte · ukjent årsak",
     "letGoTitle": "Slippe {name} fri?",
     "letGoBody": "{name} kan dø der ute.",

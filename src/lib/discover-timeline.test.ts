@@ -616,3 +616,15 @@ test("the owner's own card: every photo with what it takes to manage it, the cov
     instead = ({name}) => name === "capture_images" ? timedOut() : undefined;
     assert.deepEqual(await discover.getOwnedCaptureMediaAssets(uuid(1)), []);
 });
+
+test("somebody else's card: what they added comes as the server gives it, with their session, marked; and without that function nothing does", async () => {
+    viewer = uuid(900);
+    assert.deepEqual([await discover.getAddedCaptureMediaAssets(uuid(1)), await discover.getAddedCaptureMediaAssets(" ")], [[], []]);
+    const film = {id: uuid(6002), capture_id: uuid(1), storage_bucket: "capture-media", storage_path: "o/c/extra-2.mp4", mime_type: "video/mp4", media_kind: "video", duration_ms: 4000, sort_order: 1002};
+    db.functions.card_added_media_v1 = ({p_capture_id}) => p_capture_id === uuid(1) ? [photo(1, {id: uuid(6001), storage_path: "o/c/extra-1.jpg", sort_order: 1001}), film] : [];
+    const added = await discover.getAddedCaptureMediaAssets(uuid(1));
+    assert.deepEqual(added.map((asset) => [asset.id, asset.kind, asset.sortOrder, asset.addedByOwner]), [[uuid(6001), "photo", 1001, true], [uuid(6002), "video", 1002, true]]);
+    assert.equal(added[1].posterUrl, null, "another file is never its still");
+    assert.ok(!added.some((asset) => asset.mediaRowId || asset.hasIndependentAnalysis), "nothing here can be managed");
+    assert.equal(asked("card_added_media_v1").at(-1)?.as, `Bearer token of ${viewer}`);
+});

@@ -2,6 +2,7 @@
 
 import {useEffect, useRef} from "react";
 import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
 import {useSpeciesTraining} from "@/components/animal-detail/species-training/use-species-training";
 import {LEVEL_NEON} from "@/lib/card-level";
 import type {SpeciesTraining} from "@/lib/species-training";
@@ -23,12 +24,14 @@ export function resolveLessonCheckStatus(training: SpeciesTraining | null | unde
     return training.unlocked ? "notTaken" : "hidden";
 }
 
-export default function CardLessonCheckBand({speciesProfileId, reloadToken = 0, onTake}: {
+export default function CardLessonCheckBand({speciesProfileId, reloadToken = 0, onTake, after = null}: {
     speciesProfileId: string;
     /** Changes when the quiz may have moved (its sheet opened or closed): the status is read again. */
     reloadToken?: number;
     /** "Take it": the card opens its lesson check. */
     onTake: () => void;
+    /** The animal waits in the zoo: when its lesson can be learned. */
+    after?: string | null;
 }) {
     const words = useMatchWords();
     const {training, didLoad, reload} = useSpeciesTraining(speciesProfileId);
@@ -59,13 +62,15 @@ export default function CardLessonCheckBand({speciesProfileId, reloadToken = 0, 
                 <button
                     type="button"
                     onClick={onTake}
-                    className="mt-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-bold transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
+                    disabled={Boolean(after)}
+                    className="mt-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-bold transition-colors hover:bg-white/5 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300"
                     style={{color: LEVEL_NEON, borderColor: "rgba(167,244,50,0.45)"}}
                     data-testid="card-lesson-check-take"
                 >
                     {words.lessonCheckTake}
                 </button>
             )}
+            {passed ? null : <ZooWaitAfter after={after} className="text-center" />}
         </section>
     );
 }

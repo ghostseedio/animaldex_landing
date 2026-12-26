@@ -13,7 +13,7 @@
  * read's @handle, while the server names founders), never a Voyager label or a display name.
  */
 
-import {heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
+import {heartFill, heartsAria, knownHeartNumbers} from "@/lib/heart-numbers";
 import type {LiteStageEnd} from "@/ark-scene/lite/arrival-stage";
 import {meetPicture, meetPlace, meetRetryMs, meetTryMs, meetsAsItself} from "@/ark-scene/lite/meet-look";
 import {displayLength} from "@/ark-scene/sizes";
@@ -145,7 +145,9 @@ const CSS = `
 .arkl-name{font:700 14px/1.25 ${FONT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arkl-meta{color:rgba(255,252,244,.66);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arkl-hearts{color:#ff6b7a;font-size:12px;letter-spacing:1px}
-.arkl-hearts .off{color:rgba(255,255,255,.25)}
+.arkl-hearts .off,.arkl-hearts .half{color:rgba(255,255,255,.25)}
+.arkl-hearts .half{position:relative;display:inline-block}
+.arkl-hearts .half::before{content:"♥";position:absolute;inset-block:0;inset-inline-start:0;width:50%;overflow:hidden;color:#ff6b7a}
 .arkl-tl{margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
 .arkl-tl .agb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline;text-decoration-color:rgba(255,252,244,.3);text-underline-offset:3px}
 .arkl-tl .agb:focus-visible{outline:2px solid #a7f432;outline-offset:2px}
@@ -705,7 +707,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         const row = el("span", "arkl-hearts");
         row.setAttribute("role", "img");
         row.setAttribute("aria-label", heartsAria(str(sub(words, "hearts").label, "{n} of {max} hearts"), count, knownHeartNumbers().max));
-        for (let i = 0; i < Math.max(knownHeartNumbers().max ?? 3, count); i++) row.appendChild(el("span", i < count ? undefined : "off", "♥"));
+        for (let i = 0; i < Math.max(knownHeartNumbers().max ?? 3, count); i++) {
+            const fill = heartFill(i, count);
+            row.appendChild(el("span", fill === "full" ? undefined : fill === "half" ? "half" : "off", "♥"));
+        }
         return row;
     }
 

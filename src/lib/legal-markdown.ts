@@ -3,9 +3,11 @@
  * "no h1, h2 then h4"): the document's first heading becomes the page's one
  * h1, an "Effective …" / "Version …" heading right under it becomes a plain
  * line, and the remaining headings move up so the highest of them is h2.
- * The words are unchanged.
+ * An address written as `code` becomes a link that opens an email: the page's
+ * typography printed it with the backticks. The words are unchanged.
  */
-export function legalMarkdownForPage(markdown: string): string {
+export function legalMarkdownForPage(source: string): string {
+    const markdown = source.replace(/`([\w.+-]+@[\w-]+(?:\.[\w-]+)+)`/g, "[$1](mailto:$1)");
     const lines = markdown.split("\n");
     const heading = /^(#{1,6})\s+(.*)$/;
     const first = lines.findIndex((line) => heading.test(line));

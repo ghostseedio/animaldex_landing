@@ -14,6 +14,7 @@ import {SHOWCASE_VISUAL} from "@/lib/ask-animaldex/data-chart";
 import {ORDER_CHIP_VISUAL} from "@/lib/ask-animaldex/next";
 import {ARK_AROUND_VISUAL} from "@/lib/ask-animaldex/ark-around-prompt";
 import {TALK_CHAT_VISUAL} from "@/lib/ask-animaldex/talk-chat";
+import {ZOO_WAIT_VISUAL} from "@/lib/zoo-wait";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -69,6 +70,8 @@ export function askTurnVisuals(params: {
     voiceCards?: boolean;
     /** The new Talk (`talk-chat.ts`): the owner's own card chat draws the animals a reply sends them on to and the lesson's new part; on a call too. */
     talk?: boolean;
+    /** The zoo wait (`lib/zoo-wait.ts`): the owner's own card chat draws how long until its release in place of the message bar; on a call too. */
+    zooWait?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -89,6 +92,7 @@ export function askTurnVisuals(params: {
     if (params.showcase && params.nextChip && !params.call && !visuals.includes(ORDER_CHIP_VISUAL)) visuals.push(ORDER_CHIP_VISUAL);
     if (params.around && !params.call && !visuals.includes(ARK_AROUND_VISUAL)) visuals.push(ARK_AROUND_VISUAL);
     if (params.talk && !visuals.includes(TALK_CHAT_VISUAL)) visuals.push(TALK_CHAT_VISUAL);
+    if (params.zooWait && !visuals.includes(ZOO_WAIT_VISUAL)) visuals.push(ZOO_WAIT_VISUAL);
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
     return {
