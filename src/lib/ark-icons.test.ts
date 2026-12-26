@@ -106,8 +106,8 @@ test("ark icons: the audit counts the animals drawn as the generic figure althou
 });
 
 test("ark icons: a drawing that was turned away is asked for again, twice at most, and is the neutral sign meanwhile", (context) => {
-    // @types/node here is 18, which does not yet know the test context's mock timers.
-    const {timers} = (context as unknown as {mock: {timers: {enable(options: {apis: string[]}): void; tick(ms: number): void}}}).mock;
+    // (Node has these clocks; the types this project builds with are older.)
+    const {timers} = (context as unknown as {mock: {timers: {enable: (what: {apis: string[]}) => void; tick: (ms: number) => void}}}).mock;
     timers.enable({apis: ["setTimeout"]});
     for (const [localName, name] of [["img", "src"], ["image", "href"]]) {
         const has = new Map([[name, "/api/species-artwork/domestic-cat?own=ark"]]);
