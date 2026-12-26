@@ -16,6 +16,7 @@ import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {nothingShows, showsAct} from "@/ark-control/order-seen";
+import {bedGround, inTank, livesOnBed, penGround, tankGround, tankMargin} from "@/ark-control/order-ground";
 import {swimY} from "@/ark-control/order-way";
 import {
     CLOSE,
@@ -68,7 +69,7 @@ import {allArrived, gatherInput, newGatherRun, ringRadius, slotPoint, type Gathe
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
-import {cellAllows, standingStart, type AnimalFacts, restingY} from "@/ark-control/rules";
+import {cellAllows, standingStart, swimBand, type AnimalFacts, restingY} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
@@ -192,6 +193,17 @@ export type AutopilotClaim = {intentId: string; intent: AutopilotIntent; userId:
 /** What `keptPlace` needs of a kept animal. */
 export type KeptAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null; enclosure: string | null; speciesProfileId: string | null; slot: number | null; slotRank: number | null; origin?: string; container?: string};
 
+/** An order's opening (`openAuto`): where it is drawn when only the page knows (`freePlace`), and, set by a start that failed, why, and whether a moment later may do better. */
+type OrderOpening = {freeAt?: (check: SessionCheck) => {x: number; y: number; z: number} | null; not?: {why: string; later: boolean}};
+/** A place an order may find its animal at, its home there; `guess`: nobody knows where it is, the middle of its zone. */
+type OrderPlaceAt = {at: {x: number; y?: number; z: number}; home: HomeDisc; guess?: true};
+/** An order that could not begin just now is tried again this often (ms) and this many times: its ticket lives two minutes. */
+export const ORDER_AGAIN_MS = 2_500;
+export const ORDER_AGAIN_MOST = 16;
+/** Round a place its kind can't be at itself, the nearest it can is looked for this far out (m), on this many bearings. */
+const NEAR_M = [0.4, 0.8, 1.5, 2.5, 4, 6, 9, 13, 18, 25];
+const NEAR_BEARINGS = 12;
+
 /** A claimed order's times (epoch ms), for the one log line that says how long it took to be seen. */
 type OrderTiming = {orderId: string; asked: number; claimed: number; from: {x: number; z: number; yaw: number}; open?: number};
 
@@ -270,6 +282,8 @@ export type RoomOptions = {
     orderTargetAt?: (target: OrderClaimTarget) => {x: number; z: number} | null;
     /** Where a kept animal is drawn and what holds it (`kept-place.ts`), or null. Absent: kept animals act no order. */
     keptPlace?: (terrain: Terrain, animal: KeptAnimal) => KeptPlace | null;
+    /** Where the page draws an animal that lives free on the town's island (`kept-place.ts` townFreePlace), for an order to one with no atlas home there, or null. */
+    freePlace?: (terrain: Terrain, animal: KeptAnimal) => {x: number; y: number; z: number} | null;
     /** How often the order claim is asked (ms); absent: `AUTOPILOT_POLL_MS`. */
     orderPollMs?: number;
     /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
@@ -394,6 +408,8 @@ export type Session = {
     label: string;
     named: boolean;
     facts: AnimalFacts;
+    /** An order's own ground where the island's cells don't have it (its tank, the bed it lives on: `order-ground.ts`). */
+    ground?: Terrain;
     home: AnimalHome;
     a: Abilities;
     motion: Motion;
@@ -560,6 +576,8 @@ export class Room {
     private behaviourDownUntil = 0;
     /** Orders: when the store was last asked for claims, and whether a claim is out. */
     private orderPolledAt = 0;
+    /** Orders that could not begin just now (its person live elsewhere, the engine between two steps), each with its next try. */
+    private ordersAgain: Array<{c: OrderClaim; at: number; tried: number}> = [];
     private orderClaiming = false;
     /** Live gatherings: the claim's clock, a claim or state read out, and the gatherings being acted (by id). */
     private gatherPolledAt = 0;
@@ -823,7 +841,7 @@ export class Room {
     }
 
     private ctx(s: Session, now: number) {
-        return {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000), range: this.o.canopyRange?.(s) ?? null};
+        return {a: s.a, facts: s.facts, terrain: s.ground ?? this.o.terrain, sig: signals(s.meters, now / 1000), range: this.o.canopyRange?.(s) ?? null};
     }
 
     private correct(client: Client, s: Session, reason: CorrectionReason, seq: number): void {
@@ -1122,6 +1140,51 @@ export class Room {
         return {x: at.x, y, z: at.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
     }
 
+    /**
+     * Where an order finds its animal: at the first of these places it can be at, else at the nearest spot round them that it can.
+     * On its feet, afloat, on the wing over the water its home is in; in its tank, in the tank's water or on its bed; on the bed
+     * of the lake or the sea, for a kind that lives there. (A player's own start is `plausibleStart` alone.)
+     */
+    private orderStart(places: readonly OrderPlaceAt[], a: Abilities, facts: AnimalFacts, kept: {x: number; z: number} | null, penless: Terrain | null): {start: WirePose; ground: Terrain | null} | null {
+        const t = this.o.terrain;
+        const still = {yaw: 0, pitch: 0, roll: 0, clip: "idle" as const, speed: 0};
+        const at = (x: number, z: number, y: number, home: HomeDisc, drawn: boolean): {start: WirePose; ground: Terrain | null} | null => {
+            const tank = drawn ? t.tanks?.tankAt(x, z, y) ?? null : null;
+            if (tank && (a.canSwim || a.land)) {
+                const margin = tankMargin(tank, a.radius);
+                const p = inTank(tank, x, z, margin);
+                const ground = tankGround(t, tank, a.canSwim, margin, facts.pen ?? null);
+                const band = swimBand(a, tank.top, tank.top - tank.floor, tank.floor);
+                return {start: {...still, ...p, y: a.canSwim ? (band.floor + band.top) / 2 : tank.floor, mode: a.canSwim ? "swim" : "ground"}, ground};
+            }
+            const cell = t.cell(x, z);
+            if (penless) return a.land && cell ? {start: {...still, x, y: t.height(x, z), z, mode: "ground"}, ground: penless} : null;
+            if (drawn && cell && livesOnBed(a, cell.depth)) return {start: {...still, x, y: t.height(x, z), z, mode: "ground"}, ground: bedGround(t)};
+            const pose = this.plausibleStart({x, y, z, yaw: 0, mode: "ground"}, a, facts, home, kept);
+            if (!pose) return null;
+            // (As its first step is checked: the water where it is drawn at that point, not its whole metre's. By the shore the two differ.)
+            for (const mode of new Set<Mode>([pose.mode, "ground", "paddle", "swim", "wade"])) {
+                const {cell: here, ground} = standingCell(t, pose.x, pose.z, mode, pose.y);
+                if (!here) continue;
+                const level = mode === "swim" ? swimY(a, here) : mode === "ground" && pose.mode === "ground" ? pose.y : restingY(a, mode, here, ground, pose.y);
+                if (cellAllows(a, facts, mode, here, level, ground).ok) return {start: {...pose, y: level, mode}, ground: null};
+            }
+            return null;
+        };
+        for (const p of places) {
+            const found = at(p.at.x, p.at.z, p.at.y ?? t.height(p.at.x, p.at.z), p.home, !p.guess);
+            if (found) return found;
+        }
+        for (const p of places) for (const r of NEAR_M) for (let k = 0; k < NEAR_BEARINGS; k++) {
+            const x = p.at.x + Math.sin((k * 2 * Math.PI) / NEAR_BEARINGS) * r;
+            const z = p.at.z + Math.cos((k * 2 * Math.PI) / NEAR_BEARINGS) * r;
+            if (facts.keep && !facts.keep(x, z)) continue;
+            const found = at(x, z, facts.keep && p.at.y !== undefined ? p.at.y : t.height(x, z), p.home, false);
+            if (found) return found;
+        }
+        return null;
+    }
+
     /** End a session the room never ran (its socket gone during the start, or its animal changed meanwhile). */
     private async endQuietly(sessionId: string, reason: EndReason): Promise<void> {
         try {
@@ -1272,49 +1335,74 @@ export class Room {
     private async openAuto(
         c: Pick<AutopilotClaim, "userId" | "animalId" | "nonce" | "slot" | "slotRank" | "speciesProfileId">,
         sessionId: string,
-        make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc; kept: KeptPlace | null}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null,
+        make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc; kept: KeptPlace | null; terrain: Terrain}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null,
         /** An order for a kept animal (the claim's `kept`): where it is. Absent: kept animals are skipped. */
         keptAt?: (check: SessionCheck) => KeptPlace | null,
-        /** An order: it may begin in the water its home is in, or on the wing over it. */
-        afloat = false
+        /** An order: it may begin in the water its home is in, on the wing over it, in its tank or on the bed it lives on. `not`: why it did not open. */
+        order?: OrderOpening
     ): Promise<boolean> {
+        const no = (why: string, later = false): false => {
+            if (order) order.not = {why, later};
+            return false;
+        };
         let check: SessionCheck | EngineRefusal;
         try {
             check = await this.o.engine.sessionCheck({...this.envelope(c.userId, c.animalId), minutes: CHECK_MINUTES});
         } catch (error) {
             this.o.log?.(`autopilot session-check failed: ${(error as Error).message}`);
-            return false;
+            return no("the engine did not answer", true);
         }
-        if (!check.ok || check.move === "sessile" || !controllable(check.slug)) return false;
+        // (`not_now`: the engine is between two steps, or busy. A moment later it says yes.)
+        if (!check.ok) return no(`the engine says ${check.code}`, check.code === "not_now");
+        if (check.move === "sessile" || !controllable(check.slug)) return no(`${check.slug} goes nowhere`);
         // (A pen's or a farm's walls make most goals meaningless: only an order for a kept animal is acted, inside them.)
         const isKept = check.enclosure !== null || check.area !== null;
         const held = isKept ? keptAt?.(check) ?? null : null;
-        if (isKept && !held) return false;
+        if (isKept && !held) return no(`${check.slug} is kept (${check.area ?? check.enclosure}) and ${keptAt ? "its place is not known" : "the claim does not say so"}`);
         const a = abilitiesOf(check.slug);
         const facts: AnimalFacts = held ? {...this.factsOf(c.animalId, check, held), keep: held.keep} : this.factsOf(c.animalId, check, {x: 0, z: 0});
+        // (An order to one whose enclosure this ground has no pen for, opened since it was made: the floor it is drawn on, as far as its fence.)
+        let penless: Terrain | null = null;
+        if (order && held && facts.enclosure !== null && facts.pen === null) {
+            facts.pen = this.o.terrain.cell(held.x, held.z)?.pen ?? 0;
+            penless = penGround(this.o.terrain, held.keep, facts.pen);
+        }
         const home = held ? {x: held.x, z: held.z, r: held.reach} : (this.o.homeOf ?? defaultHomeOf)(facts, a);
         // (Where viewers draw it: where its last session here left it, else its atlas home, else its home disc's middle.)
         const kept = this.keptRest(c.animalId);
-        const candidates = held ? [kept && held.keep(kept.x, kept.z) ? kept : null, held] : [kept, this.o.autopilotHome?.(c, facts) ?? null, home];
+        const drawn = held ? null : this.o.autopilotHome?.(c, facts) ?? null;
         let start: WirePose | null = null;
-        for (const at of candidates) {
-            if (!at) continue;
-            const pose = this.plausibleStart({x: at.x, y: at === held ? held.y : this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
-            if (pose && pose.mode === "ground") {
-                start = pose;
-                break;
+        let own: Terrain | null = null;
+        if (order) {
+            const free = held || drawn ? null : order.freeAt?.(check) ?? null;
+            const at = held ?? drawn ?? free;
+            const disc = at && !held ? {x: at.x, z: at.z, r: home.r} : home;
+            // (Where it is drawn first; the middle of its zone, wherever that is, only for one nobody can place.)
+            const found = this.orderStart([
+                ...(kept && (!held || held.keep(kept.x, kept.z)) ? [{at: kept, home}] : []),
+                ...(at ? [{at, home: disc}] : []),
+                ...(at ? [] : [{at: home, home, guess: true as const}])
+            ], a, facts, kept, penless);
+            if (found) {
+                start = found.start;
+                own = found.ground;
             }
-            // (A duck's home is on the water, a fish's in it, a dragonfly's over it: an order finds it there and it does it from there.)
-            if (pose && afloat && !held) {
-                const cell = this.o.terrain.cell(pose.x, pose.z);
-                if (!cell) continue;
-                start = {...pose, y: pose.mode === "swim" ? swimY(a, cell) : restingY(a, pose.mode, cell, this.o.terrain.height(pose.x, pose.z), pose.y)};
-                break;
+            // (The town's own places: the zones' middles are the wild island's.)
+            if (this.island === "town" && at && !held) Object.assign(home, {x: at.x, z: at.z});
+        } else {
+            for (const at of held ? [kept && held.keep(kept.x, kept.z) ? kept : null, held] : [kept, drawn, home]) {
+                if (!at) continue;
+                const pose = this.plausibleStart({x: at.x, y: at === held ? held.y : this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
+                if (pose && pose.mode === "ground") {
+                    start = pose;
+                    break;
+                }
             }
         }
-        if (!start) return false;
-        const made = make({start, a, facts, home, kept: held});
-        if (!made) return false;
+        if (!start) return no(`no spot for ${check.slug} (${check.area ?? check.zone})`);
+        const terrain = own ?? this.o.terrain;
+        const made = make({start, a, facts, home, kept: held, terrain});
+        if (!made) return no(`nothing to see of it on ${check.slug} (${check.area ?? check.zone})`);
         start = {...start, yaw: made.yaw};
         const calledAt = this.o.now();
         let result: StartResult;
@@ -1322,22 +1410,23 @@ export class Room {
             result = await this.o.store.start({nonce: c.nonce, sessionId, userId: c.userId, animalId: c.animalId, island: this.island, client: null, appVersion: null, move: check.move});
         } catch (error) {
             this.o.log?.(`autopilot store.start failed: ${(error as Error).message}`);
-            return false;
+            return no("the store did not answer");
         }
         if (!result.ok) {
             this.o.log?.(`autopilot start refused: ${String(result.reason).slice(0, 40)}`);
-            return false;
+            return no(`its start was refused (${String(result.reason).slice(0, 40)})`);
         }
         const animal = result.animal;
         if (animal.id !== c.animalId || animal.slug !== facts.slug || animal.zone !== facts.zone || (animal.area ?? null) !== check.area || (animal.enclosure ?? null) !== check.enclosure) {
             await this.endQuietly(sessionId, "moved");
-            return false;
+            return no("it has moved");
         }
         const now = this.o.now();
         const idx = this.freeIdx.pop() ?? this.nextIdx++;
-        const ctx = {a, facts, terrain: this.o.terrain, sig: null};
+        const ctx = {a, facts, terrain, sig: null};
         const s: Session = {
             id: sessionId,
+            ...(own ? {ground: own} : {}),
             userId: c.userId,
             animalId: animal.id,
             slug: animal.slug,
@@ -1609,6 +1698,9 @@ export class Room {
     /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
     private pollOrders(now: number): void {
         const store = this.o.store;
+        const due = this.ordersAgain.filter((o) => now >= o.at);
+        if (due.length) this.ordersAgain = this.ordersAgain.filter((o) => now < o.at);
+        for (const o of due) void this.startOrder(o.c, o.tried).catch((error) => this.o.log?.(`order ${o.c.orderId} failed: ${(error as Error).message}`));
         if (!store.orderClaim || this.orderClaiming || now - this.orderPolledAt < (this.o.orderPollMs ?? AUTOPILOT_POLL_MS)) return;
         this.orderPolledAt = now;
         if (this.o.autopilotOpen && !this.o.autopilotOpen()) return;
@@ -1632,8 +1724,18 @@ export class Room {
      * left to finish: the claim leaves the new one for later). Never while a person steers it or its owner is live
      * elsewhere: live steering always wins. Answers whether it started.
      */
-    async startOrder(c: OrderClaim): Promise<boolean> {
+    async startOrder(c: OrderClaim, tried = 0): Promise<boolean> {
         if (c.island !== this.island) return false;
+        // (One that waited for another try gives way to a newer one on the same animal.)
+        for (const old of this.ordersAgain.filter((o) => o.c.animalId === c.animalId && o.c.orderId !== c.orderId)) this.unshown(old.c);
+        this.ordersAgain = this.ordersAgain.filter((o) => o.c.animalId !== c.animalId);
+        /** Tried again in a moment, a few times; answers whether it is. */
+        const again = (why: string): boolean => {
+            const more = tried < ORDER_AGAIN_MOST;
+            if (!tried || !more) this.o.log?.(`order ${c.orderId}: ${more ? "again in a moment" : "not shown"} (${why})`);
+            if (more) this.ordersAgain.push({c, at: this.o.now() + ORDER_AGAIN_MS, tried: tried + 1});
+            return more;
+        };
         const replaceable = (id: string | undefined) => {
             const s = id ? this.sessions.get(id) : undefined;
             return s?.auto?.order && (s.auto.order.layer === "scene" || s.auto.order.run.plan.kind === "none") ? s : null;
@@ -1645,21 +1747,24 @@ export class Room {
         }
         const claimed = this.o.now();
         if (this.userSessions.has(c.userId) || this.byAnimal.has(c.animalId) || this.isPending(c.animalId) || this.autoRoom() <= 0) {
-            this.o.log?.("order: skipped (its person or animal is live, or the room is full)");
-            this.unshown(c);
+            if (!again("its person or animal is live, or the room is full")) this.unshown(c);
             return false;
         }
         const sessionId = uuid();
         this.pending.set(sessionId, {user: c.userId, animal: c.animalId});
         this.userSessions.set(c.userId, {island: this.island, sessionId});
         let timing: OrderTiming | null = null;
+        const {freePlace} = this.o;
+        const opening: OrderOpening = freePlace
+            ? {freeAt: (check) => freePlace(this.o.terrain, {id: c.animalId, slug: check.slug, zone: check.zone, area: null, enclosure: null, speciesProfileId: c.speciesProfileId, slot: c.slot, slotRank: c.slotRank, ...(c.origin ? {origin: c.origin} : {})})}
+            : {};
         const keptAt = c.kept
             ? (check: SessionCheck) => this.o.keptPlace?.(this.o.terrain, {id: c.animalId, slug: check.slug, zone: check.zone, area: check.area, enclosure: check.enclosure, speciesProfileId: c.speciesProfileId, slot: c.slot, slotRank: c.slotRank, ...(c.origin ? {origin: c.origin} : {}), ...(c.container ? {container: c.container} : {})}) ?? null
             : undefined;
         try {
-            const opened = await this.openAuto(c, sessionId, ({start, a, facts, home, kept}) => {
+            const opened = await this.openAuto(c, sessionId, ({start, a, facts, home, kept, terrain}) => {
                 const toward = this.orderToward(c);
-                const context = {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, shows: (act: string) => showsAct(facts.slug, act), ...(toward ? {toward} : {})};
+                const context = {terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, shows: (act: string) => showsAct(facts.slug, act), ...(toward ? {toward} : {})};
                 const found = kept ? keptOrderSteps(c.plan, context, start.y, kept.bound) : orderScript(c.plan, context);
                 const can = found !== null && found.length > 0 && !(c.reportUnshown && nothingShows(facts.slug, found));
                 if (!can) this.o.log?.(`order: ${found?.length ? "nothing its rig can show" : "nothing to act"} (${c.plan.kind})`);
@@ -1673,9 +1778,13 @@ export class Room {
                 const yaw = first.do === "walk" ? facingGoal(start, first.via?.[0] ?? first.to) : first.do === "fly" ? facingGoal(start, first.to) : start.yaw;
                 if (c.askedMs !== undefined) timing = {orderId: c.orderId, asked: c.askedMs, claimed, from: {x: start.x, z: start.z, yaw}};
                 return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, cant?.plan ?? c.plan, steps, from, toward), ...(cant ? {cant: true as const} : {}), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {})}, layer: c.layer, at: 0}})};
-            }, keptAt, true);
-            if (!opened) this.unshown(c);
-            else {
+            }, keptAt, opening);
+            if (!opened) {
+                const {why, later} = opening.not ?? {why: "unknown", later: false};
+                if (later && again(why)) return false;
+                if (!later) this.o.log?.(`order ${c.orderId}: not shown (${why})`);
+                this.unshown(c);
+            } else {
                 const s = this.sessions.get(sessionId);
                 const t = timing as OrderTiming | null;
                 if (s?.auto && t) {
@@ -1749,7 +1858,7 @@ export class Room {
             }
         }
         // (In flight the page's own steering: a bird glides down onto the ground as a steered one does, never dropped onto it.)
-        const ctx = {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000), ...(auto.order && stepOf(auto.order.run)?.do === "fly" ? {smooth: true} : {})};
+        const ctx = {a: s.a, facts: s.facts, terrain: s.ground ?? this.o.terrain, sig: signals(s.meters, now / 1000), ...(auto.order && stepOf(auto.order.run)?.do === "fly" ? {smooth: true} : {})};
         const next = stepMover(auto.mover, input, AUTO_DT, ctx);
         auto.seq = (auto.seq + 1) & 0xffff;
         const wire = decodeBinary(encodePose({...next, seq: auto.seq, t: now - this.o.epochBase, flags: 0}, this.unit), this.unit);

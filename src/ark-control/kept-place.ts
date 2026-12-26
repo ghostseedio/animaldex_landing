@@ -5,6 +5,7 @@
  */
 import type {KeptPlace} from "@/ark-control/kept-orders";
 import type {KeptAnimal} from "@/ark-control/room";
+import {zooEnclosureFor} from "@/ark-control/zoo-pens";
 import type {Terrain} from "@/ark-control/terrain";
 import {townAreas} from "@/ark-scene/islands/town/areas";
 import {inBox} from "@/ark-scene/islands/town/geom";
@@ -20,10 +21,17 @@ export function buildTownSpots(): number {
     return townAreas().spots.length;
 }
 
+/** It as the page's list has it. */
+const listed = (k: KeptAnimal): ArkAnimal => ({id: k.id, species_profile_id: k.speciesProfileId ?? "", name: "", scientific_name: null, model_slug: k.slug, zone: k.zone, area: k.area, enclosure: k.enclosure, container: k.container ?? null, origin: k.origin ?? "arrived", slot: k.slot, slot_rank: k.slotRank}) as unknown as ArkAnimal;
+
 export function townKeptPlace(terrain: Terrain, k: KeptAnimal): KeptPlace | null {
     if (terrain.island !== "town" || k.area === null) return null;
-    const animal = {id: k.id, species_profile_id: k.speciesProfileId ?? "", name: "", scientific_name: null, model_slug: k.slug, zone: k.zone, area: k.area, enclosure: k.enclosure, container: k.container ?? null, origin: k.origin ?? "arrived", slot: k.slot, slot_rank: k.slotRank} as unknown as ArkAnimal;
-    const placed = placeTownAnimals([animal]);
+    // (A zoo resident among the enclosures the whole town has open, the ground's own: from its own enclosure alone the zoo is laid
+    // out otherwise, and a jaguar and the small geese stood on other plots than their pens, where no order could begin.)
+    // (Its own with them: one that opened after this ground was made is drawn all the same.)
+    const own = k.area === "zoo" && terrain.open?.length ? zooEnclosureFor(terrain, {model_slug: k.slug, enclosure: k.enclosure, area: k.area}) : null;
+    const open = own ? (terrain.open!.includes(own) ? terrain.open! : [...terrain.open!, own]) : undefined;
+    const placed = placeTownAnimals([listed(k)], open);
     const at = placed.places.get(k.id);
     const info = placed.town.get(k.id);
     if (!at || !info) return null;
@@ -45,4 +53,14 @@ export function townKeptPlace(terrain: Terrain, k: KeptAnimal): KeptPlace | null
     if (info.enclosure) return {x, y, z, reach: 60, bound: "enclosure", keep: () => true};
     const range = Math.max(info.range, 1);
     return {x, y, z, reach: range + 1, bound: "nearby", keep: disc(range)};
+}
+
+/**
+ * Where the page draws an animal that lives free on the town's island (a duck on its pond, a sparrow on a roof), or null.
+ * For an order to one the positions atlas has no home for there.
+ */
+export function townFreePlace(terrain: Terrain, k: KeptAnimal): {x: number; y: number; z: number} | null {
+    if (terrain.island !== "town" || k.area !== null) return null;
+    const at = placeTownAnimals([listed(k)]).places.get(k.id);
+    return at ? {x: at.x, y: at.ground, z: at.z} : null;
 }

@@ -156,6 +156,9 @@ export function runCover(slug: string, D: number, metres: number | null | undefi
 }
 /** PERF 12-04: how far a paddler swims across open water by measurement (m), cited per row (`paddle-reach.json`). */
 const PADDLE_REACH = (paddleReaches as unknown as {species: Record<string, [number, string]>}).species;
+/** Kinds that live on the water's surface, standing on it (Hu, Chan & Bush 2003, Nature 424:663), and how far they go over it (m). */
+const SKATES: ReadonlySet<string> = new Set(["water-strider"]);
+const SKATES_M = 1000;
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
 const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
@@ -405,7 +408,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const burrow = canBurrow ? walk * BURROW_SHARE : 0;
     const wade = walks ? walk * WADE_SHARE : 0;
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
-    const paddles = walks && !canSwim && body === "m";
+    // (And one that stands on the water where it lives, a water strider: no way across was found for it before.)
+    const skates = SKATES.has(slug);
+    const paddles = (walks && !canSwim && body === "m") || skates;
     // At the surface a swimmer goes at its own swimming pace; a paddler at half its walk (est., design §4.3).
     // (PC-FEEL: a swimmer with a measured cruise paddles at it: half a swan's walk had it paddling at 1.03 m/s, its
     // typical 0.7.)
@@ -484,9 +489,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         // and the sunbirds, which hover at a flower a moment (as before).)
         hover: canFly && (canHover(slug, plan) || /sunbird/.test(slug) || body === "i"),
         paddles,
-        paddleReach: paddles ? PADDLE_REACH[slug]?.[0] ?? PADDLE_LIMIT_M : 0,
+        paddleReach: skates ? SKATES_M : paddles ? PADDLE_REACH[slug]?.[0] ?? PADDLE_LIMIT_M : 0,
         wadeDepth: drawnWadeDepth(shape.height, profile.water),
-        floatSink: floatLine(profile.water ?? (body === "b" ? "bird" : "mammal")) * shape.height,
+        floatSink: skates ? 0 : floatLine(profile.water ?? (body === "b" ? "bird" : "mammal")) * shape.height,
         altitude,
         flightFloor: 0.3,
         flightCeiling,

@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/chip-order.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/chip-order.ts (app commit 5c5f9d122). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // AWARE-FIX (owner 2026-12-20, his Javan Pond Heron: tapped "Go and hide" under the animal's own warning and got a lesson speech and a
 // Trial card): a chip that IS an order says so. The app sends the chip's act with the message (`order_act` on the chat request: an
@@ -12,6 +12,7 @@
 //   "chip.flee" / "chip.hunt"         flee / hunt (ark-aware chips)
 //   "go_to:water"                     go_to that place (order-hints.ts OrderHint.act)
 //   "hide" / "bask_sun"               a bare act id (CHAT-TUNE `NEXT: order | <act id> | ...`)
+//   "defence.rear_threat"             a bare act id with a dot in it
 //
 // Anything else, or an act this animal does not have, is null: the turn then reads the words as before. Pure (the web carries it).
 
@@ -44,7 +45,8 @@ export function chipOrderOf(id: string | null, vocabulary: OrderVocabulary | nul
     if (!p) return null;
     act = "go_to";
     place = p;
-  } else if (id === "chip.flee") act = "flee";
+  } else if (actInVocabulary(id, vocabulary) !== "other") act = id; // (Its own act whose name has a dot: "defence.rear_threat".)
+  else if (id === "chip.flee") act = "flee";
   else if (id === "chip.hunt") act = "hunt";
   else if (id.startsWith("act.") || id.startsWith("own.")) act = id.slice(4);
   else if (id.includes(".") || id.includes(":")) return null;
