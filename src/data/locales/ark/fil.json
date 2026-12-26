@@ -2833,6 +2833,13 @@
                 "seeCard": "Tingnan ang card nito",
                 "message": "Mag-message kay {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Pakakawalan sa loob ng # araw} other {Pakakawalan sa loob ng # araw}}",
+                "tomorrow": "Pakakawalan bukas",
+                "today": "Pakakawalan ngayong araw",
+                "after": "Pagkatapos itong pakawalan",
+                "now": "{credits, plural, one {Pakawalan ngayon · # Credits} other {Pakawalan ngayon · # Credits}}"
+            },
             "post": {
                 "friendOf": "{kind} ni {owner}",
                 "friendKind": "Isang kaibigan: {kind}",

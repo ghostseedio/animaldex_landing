@@ -2833,6 +2833,13 @@
                 "seeCard": "Näytä sen kortti",
                 "message": "Viesti: {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Vapautetaan # päivän päästä} other {Vapautetaan # päivän päästä}}",
+                "tomorrow": "Vapautetaan huomenna",
+                "today": "Vapautetaan tänään",
+                "after": "Vapautuksen jälkeen",
+                "now": "{credits, plural, one {Päästä nyt · # krediitti} other {Päästä nyt · # krediittiä}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Ystävä: {kind}",

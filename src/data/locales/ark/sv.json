@@ -2833,6 +2833,13 @@
                 "seeCard": "Se dess kort",
                 "message": "Skriv till {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Släpps fri om # dag} other {Släpps fri om # dagar}}",
+                "tomorrow": "Släpps fri i morgon",
+                "today": "Släpps fri i dag",
+                "after": "När det har släppts fritt",
+                "now": "{credits, plural, one {Släpp fri nu · # kredit} other {Släpp fri nu · # krediter}}"
+            },
             "post": {
                 "friendOf": "{owner}s {kind}",
                 "friendKind": "En vän: {kind}",

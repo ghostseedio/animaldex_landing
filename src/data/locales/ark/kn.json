@@ -2833,6 +2833,13 @@
                 "seeCard": "ಅದರ ಕಾರ್ಡ್ ನೋಡಿ",
                 "message": "{name} ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {# ದಿನದಲ್ಲಿ ಬಿಡುಗಡೆ} other {# ದಿನಗಳಲ್ಲಿ ಬಿಡುಗಡೆ}}",
+                "tomorrow": "ನಾಳೆ ಬಿಡುಗಡೆ",
+                "today": "ಇಂದು ಬಿಡುಗಡೆ",
+                "after": "ಬಿಡುಗಡೆಯ ನಂತರ",
+                "now": "{credits, plural, one {ಈಗಲೇ ಬಿಡಿ · # ಕ್ರೆಡಿಟ್} other {ಈಗಲೇ ಬಿಡಿ · # ಕ್ರೆಡಿಟ್‌ಗಳು}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "ಸ್ನೇಹಿತ: {kind}",

@@ -599,7 +599,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 ) : null}
                             </div>
                         {/* Release to the Wild (P1-8, behind the server's switch) and carers (decision 418), then who is around it: what it eats, what could hunt it, its mates, as icons (lane ark-relation-lines; no fallback is React 18's null). */}
-                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense>
+                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} captureId={animal.mine ? lives?.entry.captureId ?? null : null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense>
                         {/* EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, or how it is fed; a kept animal's carers are said above. */}
                         {text?.soon && status?.eatSoon?.kind !== "kept" && !(status?.eatSoon?.kind === "hunting" && activity) ? (
                             <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 `}>

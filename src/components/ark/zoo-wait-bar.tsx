@@ -14,7 +14,7 @@ import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_compone
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {askZooWait, noteZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
 import type {ArkLifeWords} from "@/lib/ark-capture-lives";
-import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi} from "@/lib/ark-release";
+import {arkReleaseKey, arkReleaseQuoteFromApi, arkReleaseResultFromApi, type ArkReleaseResult} from "@/lib/ark-release";
 import {fillPluralWords} from "@/lib/plural-words";
 import {zooWaitLine, zooWaitShare, type ZooWait, type ZooWaitWords} from "@/lib/zoo-wait";
 
@@ -24,10 +24,10 @@ const FILLED = `${BUTTON} bg-primary-400 text-canvas-950 hover:bg-primary-300`;
 const PLAIN = `${BUTTON} border border-white/15 text-white hover:bg-white/[0.06]`;
 
 /**
- * Sends the release only when the server's quote is the price that was shown. Null: released. `noCredits`: too few. `notNow`: it cannot go
+ * Sends the release only when the server's quote is the price that was shown. Its answer: released. `noCredits`: too few. `notNow`: it cannot go
  * now, or not at that price. `failed`: no answer.
  */
-export async function releaseForPrice(animalId: string, price: number, clientKey: string): Promise<"noCredits" | "notNow" | "failed" | null> {
+export async function releaseForPrice(animalId: string, price: number, clientKey: string): Promise<ArkReleaseResult | "noCredits" | "notNow" | "failed"> {
     try {
         const asked = await fetch(`/api/ark/release?animal=${encodeURIComponent(animalId)}`, {credentials: "same-origin", cache: "no-store"});
         if (!asked.ok) return "failed";
@@ -36,16 +36,17 @@ export async function releaseForPrice(animalId: string, price: number, clientKey
         if (!quote.eligible || quote.credits !== price) return "notNow";
         const response = await fetch("/api/ark/release", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({animalId, clientKey})});
         const body = await response.json().catch(() => null) as {ok?: boolean; release?: unknown; code?: string} | null;
-        if (body?.ok === true && arkReleaseResultFromApi(body.release)) return null;
+        const release = body?.ok === true ? arkReleaseResultFromApi(body.release) : null;
+        if (release) return release;
         return body?.code === "insufficient_credits" ? "noCredits" : body?.code && body.code !== "failed" ? "notNow" : "failed";
     } catch {
         return "failed";
     }
 }
 
-type Problem = Exclude<Awaited<ReturnType<typeof releaseForPrice>>, null>;
+type Problem = Exclude<Awaited<ReturnType<typeof releaseForPrice>>, ArkReleaseResult>;
 
-function ReleaseNow({wait, price, captureId, name, words, lifeWords, locale, onReleased}: {wait: ZooWait; price: number; captureId: string; name: string; words: ZooWaitWords; lifeWords: ArkLifeWords; locale: string; onReleased?: () => void}) {
+function ReleaseNow({wait, price, captureId, name, words, lifeWords, locale, onReleased}: {wait: ZooWait; price: number; captureId: string; name: string; words: ZooWaitWords; lifeWords: ArkLifeWords; locale: string; onReleased?: (release: ArkReleaseResult) => void}) {
     const credits = useOptionalAppCredits();
     const [asking, setAsking] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -60,17 +61,16 @@ function ReleaseNow({wait, price, captureId, name, words, lifeWords, locale, onR
         if (busy) return;
         setBusy(true);
         setProblem(null);
-        void releaseForPrice(wait.animal_id, price, key).then((refused) => {
+        void releaseForPrice(wait.animal_id, price, key).then((answer) => {
             setBusy(false);
-            setProblem(refused);
-            if (refused === "noCredits") return;
-            if (refused) {
-                void askZooWait(captureId);
+            if (typeof answer === "string") {
+                setProblem(answer);
+                if (answer !== "noCredits") void askZooWait(captureId);
                 return;
             }
             credits?.applyDelta(-price);
             noteZooWait(captureId, null);
-            onReleased?.();
+            onReleased?.(answer);
         });
     };
     return (
@@ -93,7 +93,7 @@ function ReleaseNow({wait, price, captureId, name, words, lifeWords, locale, onR
     );
 }
 
-export default function ZooWaitBar({wait, captureId, name, locale, words: given, now = Date.now(), className = "", onReleased}: {
+export default function ZooWaitBar({wait, captureId, name, locale, words: given, lifeWords: givenLife, now = Date.now(), className = "", onReleased}: {
     wait: ZooWait;
     captureId: string;
     /** The animal's name, for the question before anything is spent. */
@@ -101,13 +101,16 @@ export default function ZooWaitBar({wait, captureId, name, locale, words: given,
     locale: string;
     /** The chat's own words; else the app's. */
     words?: ZooWaitWords;
+    /** With `words`, outside the app: the release's own words in the page's language. */
+    lifeWords?: ArkLifeWords;
     now?: number;
     className?: string;
     /** It was released here: whoever shows its place reads it again. */
-    onReleased?: () => void;
+    onReleased?: (release: ArkReleaseResult) => void;
 }) {
     const shell = useZooWaitWords();
-    const lifeWords = useArkLifeWords();
+    const shellLife = useArkLifeWords();
+    const lifeWords = givenLife ?? shellLife;
     const words = given ?? shell;
     const share = zooWaitShare(wait, now);
     const line = zooWaitLine(wait, words, locale, now);

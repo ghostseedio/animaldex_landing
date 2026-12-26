@@ -2833,6 +2833,13 @@
                 "seeCard": "Kartını gör",
                 "message": "{name} için mesaj yaz…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {# gün sonra salınacak} other {# gün sonra salınacak}}",
+                "tomorrow": "Yarın salınacak",
+                "today": "Bugün salınacak",
+                "after": "Salındıktan sonra",
+                "now": "{credits, plural, one {Şimdi sal · # Kredi} other {Şimdi sal · # Kredi}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Bir arkadaş: {kind}",

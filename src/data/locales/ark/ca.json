@@ -2833,6 +2833,13 @@
                 "seeCard": "Veure la seva carta",
                 "message": "Escriu a {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {S'alliberarà d'aquí a # dia} many {S'alliberarà d'aquí a # dies} other {S'alliberarà d'aquí a # dies}}",
+                "tomorrow": "S'alliberarà demà",
+                "today": "S'alliberarà avui",
+                "after": "Després de l'alliberament",
+                "now": "{credits, plural, one {Allibera'l ara · # crèdit} many {Allibera'l ara · # de crèdits} other {Allibera'l ara · # crèdits}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Un amic: {kind}",

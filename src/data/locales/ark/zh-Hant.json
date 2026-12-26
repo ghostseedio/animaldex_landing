@@ -2833,6 +2833,13 @@
                 "seeCard": "查看牠的卡片",
                 "message": "傳訊息給{name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, other {# 天後放歸}}",
+                "tomorrow": "明天放歸",
+                "today": "今天放歸",
+                "after": "放歸之後",
+                "now": "{credits, plural, other {現在放歸 · # 點數}}"
+            },
             "post": {
                 "friendOf": "{owner}的{kind}",
                 "friendKind": "朋友：{kind}",

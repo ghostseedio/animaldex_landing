@@ -2833,6 +2833,13 @@
                 "seeCard": "Lihat kadnya",
                 "message": "Hantar mesej kepada {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, other {Dilepaskan dalam # hari}}",
+                "tomorrow": "Dilepaskan esok",
+                "today": "Dilepaskan hari ini",
+                "after": "Selepas dilepaskan",
+                "now": "{credits, plural, other {Lepaskan sekarang · # Kredit}}"
+            },
             "post": {
                 "friendOf": "{kind} milik {owner}",
                 "friendKind": "Seorang kawan: {kind}",

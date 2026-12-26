@@ -2833,6 +2833,13 @@
                 "seeCard": "دیدن کارتش",
                 "message": "پیام به {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {# روز دیگر آزاد می‌شود} other {# روز دیگر آزاد می‌شود}}",
+                "tomorrow": "فردا آزاد می‌شود",
+                "today": "امروز آزاد می‌شود",
+                "after": "پس از آزادی",
+                "now": "{credits, plural, one {همین حالا آزاد کن · # اعتبار} other {همین حالا آزاد کن · # اعتبار}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "دوست: {kind}",

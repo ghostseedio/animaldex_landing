@@ -3,6 +3,8 @@
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
+import {useZooWait, useZooWaitWords} from "@/components/ark/use-zoo-wait";
+import ZooWaitAfter from "@/components/ark/zoo-wait-after";
 import {useCardLevelRead} from "@/components/card-level/use-card-level";
 import {getSessionWeights, loadCardXpWeights, readCardLevel} from "@/lib/card-level-client";
 import {LEVEL_NEON, levelProgress, levelSheetRows, type CardXpWeights, type LevelRow, type LevelRowId} from "@/lib/card-level";
@@ -44,22 +46,27 @@ function DoneMark({label}: {label: string}) {
     );
 }
 
-function Row({row, words, tappable, onTap}: {row: LevelRow; words: ArkLevelsWords; tappable: boolean; onTap: (id: LevelRowId) => void}) {
+/** Its lesson, from reading it to the Trial that earns its Power: what an animal that waits in the zoo cannot be taught from yet. */
+const LESSON_ROWS: ReadonlySet<LevelRowId> = new Set(["read", "video", "training", "trial", "power"]);
+
+export function LevelSheetRow({row, words, tappable, after = null, onTap}: {row: LevelRow; words: ArkLevelsWords; tappable: boolean; /** The animal waits in the zoo: when its lesson can be learned. */ after?: string | null; onTap: (id: LevelRowId) => void}) {
+    const waits = after !== null && !row.done && LESSON_ROWS.has(row.id);
     const inner: ReactNode = (
         <>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-400/15 text-primary-300"><RowIcon id={row.id} /></span>
             <span className="min-w-0 flex-1">
                 <span className={`block text-[16px] font-semibold leading-5 ${row.done ? "text-white/60" : "text-white"}`}>{row.title}</span>
                 {row.detail ? <span className="mt-0.5 block text-[13px] leading-[18px] text-white/60">{row.detail}</span> : null}
+                {waits ? <ZooWaitAfter after={after} className="mt-0.5" /> : null}
             </span>
-            {row.done ? <DoneMark label={words.done} /> : row.next ? (
+            {row.done ? <DoneMark label={words.done} /> : row.next && !waits ? (
                 <span className="shrink-0 rounded-full bg-primary-400 px-2 py-[3px] text-[11px] font-bold leading-4 text-black" data-testid="level-row-next">{words.next}</span>
             ) : row.note ? <span className="shrink-0 text-[13px] font-medium text-white/60">{row.note}</span> : null}
         </>
     );
     const look = "flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 text-left";
     return tappable ? (
-        <button type="button" onClick={() => onTap(row.id)} className={`${look} transition-colors hover:bg-white/[0.1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300`} data-testid="level-row" data-row={row.id} data-done={row.done ? "1" : "0"}>
+        <button type="button" onClick={() => onTap(row.id)} disabled={waits} className={`${look} transition-colors enabled:hover:bg-white/[0.1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300`} data-testid="level-row" data-row={row.id} data-done={row.done ? "1" : "0"}>
             {inner}
         </button>
     ) : (
@@ -87,6 +94,9 @@ export default function LevelSheet({captureId, own, name, xp, words, lifeWords, 
     const life = useArkCaptureLife(own ? captureId : null);
     const living = life?.status === "alive" || life?.status === "recovering";
     const place = useArkCapturePlace(own && living ? captureId : null);
+    // It waits in the zoo: its lesson stays in sight and says when.
+    const zooWait = useZooWait(place?.place === "zoo" && place.area === "zoo" ? captureId : null);
+    const zooAfter = useZooWaitWords().after;
 
     useEffect(() => {
         let live = true;
@@ -151,7 +161,7 @@ export default function LevelSheet({captureId, own, name, xp, words, lifeWords, 
 
                 <ul className="mt-5 flex flex-col gap-3" data-testid="level-rows">
                     {rows.map((row) => (
-                        <li key={row.id}><Row row={row} words={words} tappable={!general && Boolean(steps)} onTap={onRow} /></li>
+                        <li key={row.id}><LevelSheetRow row={row} words={words} tappable={!general && Boolean(steps)} after={zooWait ? zooAfter : null} onTap={onRow} /></li>
                     ))}
                 </ul>
 

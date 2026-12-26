@@ -2833,6 +2833,13 @@
                 "seeCard": "Tazama kadi yake",
                 "message": "Mtumie {name} ujumbe…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Ataachiliwa baada ya siku #} other {Ataachiliwa baada ya siku #}}",
+                "tomorrow": "Ataachiliwa kesho",
+                "today": "Ataachiliwa leo",
+                "after": "Baada ya kuachiliwa",
+                "now": "{credits, plural, one {Mwachie sasa · Credit #} other {Mwachie sasa · Credits #}}"
+            },
             "post": {
                 "friendOf": "{kind} wa {owner}",
                 "friendKind": "Rafiki: {kind}",

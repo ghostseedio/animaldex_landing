@@ -2833,6 +2833,13 @@
                 "seeCard": "त्याचे कार्ड पाहा",
                 "message": "{name} ला मेसेज करा…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {# दिवसात सोडले जाईल} other {# दिवसांत सोडले जाईल}}",
+                "tomorrow": "उद्या सोडले जाईल",
+                "today": "आज सोडले जाईल",
+                "after": "सोडल्यानंतर",
+                "now": "{credits, plural, one {आता सोडा · # क्रेडिट} other {आता सोडा · # क्रेडिट}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "मित्र: {kind}",

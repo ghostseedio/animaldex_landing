@@ -2833,6 +2833,13 @@
                 "seeCard": "Vezi-i cartea",
                 "message": "Mesaj către {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Va fi eliberat peste # zi} few {Va fi eliberat peste # zile} other {Va fi eliberat peste # de zile}}",
+                "tomorrow": "Va fi eliberat mâine",
+                "today": "Va fi eliberat azi",
+                "after": "După eliberare",
+                "now": "{credits, plural, one {Eliberează acum · # credit} few {Eliberează acum · # credite} other {Eliberează acum · # de credite}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Un prieten: {kind}",

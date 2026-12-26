@@ -1,13 +1,14 @@
 // The zoo wait (contract v2.3), against stand-in answers in the server's shape: who is locked, what is drawn, when it is asked, what is charged.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync} from "node:fs";
 import test from "node:test";
 import React, {createElement} from "react";
 import {createRoot} from "react-dom/client";
 import {renderToStaticMarkup} from "react-dom/server";
 import {AppRouterContext} from "next/dist/shared/lib/app-router-context.shared-runtime";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
-import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+import {COMPANION_WORDS_EN, companionWords} from "@/lib/companion-bond";
+import {fillPluralWords} from "@/lib/plural-words";
 import {decodeTalkRead} from "@/lib/talk-kinds";
 import {ZOO_WAIT_WORDS_EN, decodeZooWait, zooWaitLine, zooWaitOfRefusal, zooWaitShare, type ZooWait} from "@/lib/zoo-wait";
 
@@ -125,6 +126,52 @@ test("lesson and Trial buttons stay in sight and say when", async () => {
     assert.doesNotMatch(await step("talk"), /disabled=""/, "its chat says how long");
 });
 
+test("the level sheet: its lesson's rows wait, what is done and the rest do not", async () => {
+    const {LevelSheetRow} = await import("@/components/card-level/level-sheet");
+    const {ARK_LEVELS_WORDS_EN} = await import("@/lib/card-level-words");
+    const row = (id: string, after: string | null, done = false) => draw(createElement(LevelSheetRow, {row: {id, title: id, detail: null, note: null, done, next: !done} as never, words: ARK_LEVELS_WORDS_EN, tappable: true, after, onTap: () => undefined}));
+    for (const id of ["read", "video", "training", "trial", "power"]) {
+        const waits = await row(id, ZOO_WAIT_WORDS_EN.after);
+        assert.match(waits, /<button[^>]*disabled=""/, id);
+        assert.match(waits, /After its release/, id);
+        assert.doesNotMatch(waits, /level-row-next/, `${id}: not the next step yet`);
+        assert.doesNotMatch(await row(id, null), /disabled=""|After its release/, id);
+        assert.doesNotMatch(await row(id, ZOO_WAIT_WORDS_EN.after, true), /disabled=""|After its release/, `${id}: done`);
+    }
+    for (const id of ["ark", "catch"]) assert.doesNotMatch(await row(id, ZOO_WAIT_WORDS_EN.after), /disabled=""|After its release/, id);
+});
+
+test("the Ark's own card: the bar instead of the release, in the page's language", async () => {
+    // (The route itself is for the server only: what it answers is made here the same way.)
+    assert.match(readFileSync("src/app/api/ark/words/route.ts", "utf8"), /get\("wait"\) === "1" \? companionWords\(messages\.companions\)\.ark : null;[\s\S]*wait: \{zooWait: own\.zooWait, lives: own\.lives\}/);
+    const german = companionWords(JSON.parse(readFileSync("src/data/locales/ark/de.json", "utf8")).companions).ark;
+    const bar = await draw(createElement((await import("@/components/ark/zoo-wait-bar")).default, {wait: wait({price: 7}), captureId: CARD, name: "Luna", locale: "de", words: german.zooWait, lifeWords: german.lives, now: NOW}));
+    assert.match(bar, /Wird in 12 Tagen freigelassen/);
+    assert.match(bar, /Jetzt freilassen · 7 Credits/);
+    assert.equal(german.lives.releaseConfirm.startsWith("Entlassen"), true);
+    const card = readFileSync("src/app/[locale]/(composited)/ark/ark-release.tsx", "utf8");
+    const at = (text: string) => { assert.ok(card.includes(text), text); return card.indexOf(text); };
+    assert.ok(at("if (wait === undefined) return null;") < at("<ZooWaitBar"));
+    assert.ok(at("<ZooWaitBar") < at("<ArkReleaseOffer"), "the offer is only reached with no wait");
+    assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-time-left.tsx", "utf8"), /<ArkRelease [^>]*captureId=\{captureId\}/);
+    assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-animal-card.tsx", "utf8"), /release=\{Link\}[^\n]*captureId=\{animal\.mine \? lives\?\.entry\.captureId \?\? null : null\}/);
+});
+
+test("every language says it, with a number wherever one is meant", () => {
+    const files = [["id", "src/data/locales/id.json"], ...readdirSync("src/data/locales/ark").filter((file) => file.endsWith(".json")).map((file) => [file.slice(0, -5), `src/data/locales/ark/${file}`])];
+    assert.equal(files.length, 44);
+    for (const [language, file] of files) {
+        const words = JSON.parse(readFileSync(file, "utf8")).companions.ark.zooWait as typeof ZOO_WAIT_WORDS_EN;
+        assert.deepEqual(Object.keys(words), Object.keys(ZOO_WAIT_WORDS_EN), language);
+        for (const [key, said] of Object.entries(words)) assert.notEqual(said, ZOO_WAIT_WORDS_EN[key as keyof typeof ZOO_WAIT_WORDS_EN], `${language}: ${key}`);
+        for (const n of [3, 7, 14, 21, 30, 60, 90]) {
+            const number = new Intl.NumberFormat(language).format(n);
+            assert.ok(fillPluralWords(words.inDays, {days: n}, language).includes(number), `${language}: ${n} days`);
+            assert.ok(fillPluralWords(words.now, {credits: n}, language).includes(number), `${language}: ${n} Credits`);
+        }
+    }
+});
+
 /** Answers in turn; what was asked, in order. */
 async function answering<T>(answers: unknown[], run: (asked: {url: string; body: unknown}[]) => Promise<T>): Promise<T> {
     const before = globalThis.fetch;
@@ -165,7 +212,7 @@ test("a release is only sent at the price that was shown", async () => {
         assert.deepEqual(asked[1], {url: "/api/ark/release", body: {animalId: "a", clientKey: "key"}}, "the page names no price: the server does");
     });
     const release = {releaseId: "r", animalId: WAIT.animal_id, creditsSpent: 7, balance: 33, island: "wild", wildSkill: 0.2, rescue: false};
-    await answering([quote(7), {ok: true, release}], async () => assert.equal(await releaseForPrice("a", 7, "key"), null));
+    await answering([quote(7), {ok: true, release}], async () => assert.equal((await releaseForPrice("a", 7, "key") as {animalId?: string}).animalId, WAIT.animal_id));
 });
 
 test("asked as it opens and on every return; a failed read shows no lock, and an older read never undoes a newer word", async () => {
@@ -174,23 +221,27 @@ test("asked as it opens and on every return; a failed read shows no lock, and an
     const document = {nodeType: 9, nodeName: "#document", visibilityState: "visible", addEventListener: (name: string, heard: () => void) => { if (name === "visibilitychange") seenAgain = heard; }, removeEventListener: () => undefined, documentElement: node, activeElement: null, defaultView: null};
     node.ownerDocument = document;
     Object.assign(globalThis, {window: {document, setTimeout, clearTimeout, addEventListener: () => undefined, removeEventListener: () => undefined, event: undefined, HTMLIFrameElement: class {}}, document});
-    const {noteZooWait, useZooWait} = await import("@/components/ark/use-zoo-wait");
+    const {noteZooWait, useZooWait, useZooWaitRead} = await import("@/components/ark/use-zoo-wait");
     const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
     await answering([{wait: WAIT}, new Response("", {status: 502}), {wait: WAIT}, {wait: null}, {wait: WAIT}], async (asked) => {
         const seen: (ZooWait | null)[] = [];
+        const read: (ZooWait | null | undefined)[] = [];
         const Part = () => {
             seen.push(useZooWait(CARD));
+            read.push(useZooWaitRead(CARD));
             return null;
         };
         const app = createRoot(node as unknown as Element);
         app.render(createElement(React.Fragment, null, createElement(Part), createElement(Part)));
         await settle();
         assert.equal(seen[0], null, "nothing from before decides it");
+        assert.equal(read[0], undefined, "not known yet is not the same as no wait");
         assert.deepEqual(asked.map((one) => one.url), [`/api/ark/zoo-wait?capture=${CARD}`], "one read for both parts");
         assert.deepEqual(seen.at(-1), wait());
         seenAgain();
         await settle();
         assert.equal(seen.at(-1), null, "the read failed");
+        assert.equal(read.at(-1), null);
         // The chat is refused while a read is on its way that says otherwise.
         seenAgain();
         await settle();

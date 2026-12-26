@@ -2833,6 +2833,13 @@
                 "seeCard": "Zobrazit jeho kartu",
                 "message": "{name} čeká na vaši zprávu…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Vypuštění za # den} few {Vypuštění za # dny} many {Vypuštění za # dne} other {Vypuštění za # dní}}",
+                "tomorrow": "Vypuštění zítra",
+                "today": "Vypuštění dnes",
+                "after": "Po vypuštění",
+                "now": "{credits, plural, one {Pustit teď · # kredit} few {Pustit teď · # kredity} many {Pustit teď · # kreditu} other {Pustit teď · # kreditů}}"
+            },
             "post": {
                 "friendOf": "{kind} · {owner}",
                 "friendKind": "Přítel: {kind}",

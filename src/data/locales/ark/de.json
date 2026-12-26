@@ -2833,6 +2833,13 @@
                 "seeCard": "Seine Karte ansehen",
                 "message": "Nachricht an {name}…"
             },
+            "zooWait": {
+                "inDays": "{days, plural, one {Wird in # Tag freigelassen} other {Wird in # Tagen freigelassen}}",
+                "tomorrow": "Wird morgen freigelassen",
+                "today": "Wird heute freigelassen",
+                "after": "Nach der Freilassung",
+                "now": "{credits, plural, one {Jetzt freilassen · # Credit} other {Jetzt freilassen · # Credits}}"
+            },
             "post": {
                 "friendOf": "{kind} von {owner}",
                 "friendKind": "Ein Freund: {kind}",
