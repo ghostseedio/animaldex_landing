@@ -377,7 +377,7 @@ function Lesson({subject, band, lesson, life, stepSkill, bundle, locale, words, 
             <div className="flex flex-col gap-2.5">
                 {name ? (
                     <div className="flex items-baseline gap-2">
-                        <span className="grid h-[16px] w-4 shrink-0 translate-y-0.5 place-items-center" ><TalkSign kind="lesson" /></span>
+                        <span className="grid h-[16px] w-4 shrink-0 translate-y-0.5 place-items-center"><TalkSign kind="lesson" /></span>
                         <p className="min-w-0 flex-1 text-[15px] font-extrabold leading-5 text-white">{name}</p>
                         {band ? <WorkingChip band={band} words={words} /> : null}
                     </div>

@@ -286,8 +286,8 @@ function PrincipleFusionModal({
                                     if (!response.ok) { setError(typeof payload.error === "string" ? payload.error : words.fusionUnavailable); return; }
                                     setResult(payload as Record<string, any>);
                                 })(); });
-                            }} className="mt-4 w-full rounded-lg bg-primary-400 px-4 py-3.5 text-[15px] font-semibold text-black disabled:bg-white/20 disabled:text-white/40">
-                                {isPending ? words.fusing : <><TalkSign kind="lesson" filled /> {words.fusePrinciplesButton}</>}
+                            }} className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-400 px-4 py-3.5 text-[15px] font-semibold text-black disabled:bg-white/20 disabled:text-white/40">
+                                {isPending ? words.fusing : <><TalkSign kind="lesson" filled />{words.fusePrinciplesButton}</>}
                             </button>
                             {disabledReason && !canSubmit ? <p className="mt-2 text-xs font-medium text-white/40">{disabledReason}</p> : null}
                         </>

@@ -219,10 +219,10 @@ function EventRow({event, isLast, entry, words, locale, onOpenStep}: {
             <div className="flex flex-col items-center">
                 <span
                     className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full ${win ? "text-black/90" : "bg-white/[0.08] text-white"}`}
-                    style={win ? {backgroundColor: NEON} : undefined}
+                    style={win ? {backgroundColor: event.kind === "earned" ? "#FF9F0A" : NEON} : undefined}
                     aria-hidden="true"
                 >
-                    {event.kind === "earned" ? <TalkSign kind="lesson" /> : <Glyph name={eventGlyph(event)} />}
+                    {event.kind === "earned" ? <TalkSign kind="lesson" filled /> : <Glyph name={eventGlyph(event)} />}
                 </span>
                 {isLast ? null : <span className="w-0.5 flex-1 bg-white/[0.1]" aria-hidden="true" />}
             </div>
