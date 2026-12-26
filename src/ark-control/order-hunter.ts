@@ -52,6 +52,9 @@ export function huntsOnTheWing(a: Abilities): boolean {
 
 const contextOf = (terrain: Terrain, a: Abilities, h: Pick<OrderHunter, "animal" | "slug" | "zone">): WayContext => ({terrain, a, facts: {id: h.animal, slug: h.slug, zone: h.zone as AnimalFacts["zone"], area: null, enclosure: null, pen: null}});
 
+/** How much it may look for a hunter's way round (`remembered`). */
+const HUNTER_LOOKS = 1500;
+
 /**
  * Where its hunter is as the order begins: from the side the engine has it on, as far off as it measured, on ground (or water) its kind can
  * stand in with a way to the animal; a little round that side when nothing there will do. Null: nowhere, or no kind.
@@ -82,7 +85,8 @@ export function hunterStart(terrain: Terrain, from: Spot, prey: Abilities, c: Or
             if (found.length < 3) found.push(p);
         }
     }
-    const again = {...g, terrain: remembered(terrain)};
+    // (Between two steps of everybody the room steers: a short look for a way round, never a second plan's worth of it.)
+    const again = {...g, terrain: remembered(terrain, HUNTER_LOOKS)};
     for (const p of found) if (wayTo(again, p, {...from, r: Math.max(1, hunterGap(a, prey) * 0.8)})) return {...hunter, ...p};
     if (found[0]) return {...hunter, ...found[0], shut: true};
     const any = ringSearch(from, HUNTER_FAR_M, stands);

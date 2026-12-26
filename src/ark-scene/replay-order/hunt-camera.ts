@@ -88,7 +88,7 @@ export function huntBack(distance: number, prey: HuntPoint, hunter: HuntPoint, p
     const beside = (eye: HuntPoint) => Math.abs(wrap(Math.atan2(prey.x - eye.x, prey.z - eye.z) - Math.atan2(hunter.x - eye.x, hunter.z - eye.z)));
     const tilt = (eye: HuntPoint, p: HuntPoint) => Math.atan2(p.y - eye.y, Math.hypot(p.x - eye.x, p.z - eye.z));
     // (One that is well away already is no reason to go: the animal stays to be seen.)
-    if (Math.hypot(prey.x - hunter.x, prey.z - hunter.z) > distance * 6) return distance;
+    if (Math.hypot(prey.x - hunter.x, prey.z - hunter.z) > Math.max(distance * 6, 25)) return distance;
     let d = distance;
     for (; d < distance * (aside ? 3 : 2.5); d *= 1.12) {
         const eye = huntEye(prey, d, polar, azimuth, ground);

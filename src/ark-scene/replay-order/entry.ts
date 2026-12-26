@@ -993,7 +993,6 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
     let fresh = true;
     /** The angles still to be looked at (one a frame), and the best of those that were. */
     let scan: {left: HuntAngle[]; best: HuntAngle; cost: number; held: number} | null = null;
-    const clings = () => drawnPoseAt(plan, plan.subject, lastPlay + 600)?.mode === "climb" || drawnPoseAt(plan, plan.subject, lastPlay)?.mode === "climb";
     const farOff = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint) => huntBack(away, np, nh, huntPolar(angle, np, nh, away), huntAzimuth(angle, np, nh, away), ground, angle.aside);
     const cost = (angle: HuntAngle, np: HuntPoint, nh: HuntPoint): number => {
         const d = farOff(angle, np, nh);
@@ -1004,8 +1003,7 @@ function huntCamera(handle: ArkSceneHandle, plan: OrderReplayPlan, kit: ArkRepla
             const v = huntView(np, nh, eye, np.y - prey.height * 0.5, angle.aside);
             const own = huntPoints(np, prey), its = huntPoints(nh, other);
             const far = Math.hypot(eye.x - nh.x, eye.y - nh.y, eye.z - nh.z);
-            // (One on a trunk by the trunk too: seen through it, it is on nothing.)
-            const a = handle.sightOf(v.target, v, own, fresh, 0, clings());
+            const a = handle.sightOf(v.target, v, own, fresh);
             // (Its hunter by the leaves too: those are only dissolved in front of the animal.)
             const b = a > own.length ? 0 : !huntInside(v, eye, nh) ? its.length : handle.sightOf(nh, {distance: far, polar: Math.acos(Math.min(Math.max((eye.y - nh.y) / Math.max(far, 1e-3), -1), 1)), azimuth: Math.atan2(eye.x - nh.x, eye.z - nh.z)}, its, fresh, 0, true);
             fresh = false;
