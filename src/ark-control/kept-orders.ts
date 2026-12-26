@@ -42,8 +42,8 @@ function inside(t: Terrain, keep: NonNullable<AnimalFacts["keep"]>): Terrain {
 /** Where it stands, at its own height (a room's floor, a shelf). */
 const stand = (g: ScriptContext, y: number): Spot & {y: number} => ({x: g.from.x, y, z: g.from.z});
 
-/** Whether it can walk straight there, on its feet, without leaving its bound or passing through anything. */
-const clear = (g: ScriptContext, y: number, to: Spot): boolean => standable(g.a, g.facts, g.terrain.cell(to.x, to.z)) && clearLine(g, stand(g, y), to);
+/** Whether it can go straight there, on its feet (a fish in its tank: swimming), without leaving its bound or passing through anything. */
+const clear = (g: ScriptContext, y: number, to: Spot): boolean => (!g.a.land || standable(g.a, g.facts, g.terrain.cell(to.x, to.z))) && clearLine(g, stand(g, y), to);
 
 /** The farthest point on the way there it can walk to, or null when that is no walk at all. */
 function asFarAs(g: ScriptContext, y: number, to: {x: number; z: number; r: number}): {x: number; z: number; r: number} | null {

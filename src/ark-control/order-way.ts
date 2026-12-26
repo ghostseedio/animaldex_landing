@@ -116,7 +116,7 @@ export function footing(g: WayContext, cell: TerrainCell | null): Mode | null {
     if (cell.depth <= 0) return null;
     const mode = waterModeFor(g.a, cell);
     if (mode === "wade") return cellAllows(g.a, g.facts, "wade", cell, cell.height, cell.height).ok ? mode : null;
-    if (mode === "paddle" && g.a.canSwim) return cellAllows(g.a, g.facts, "paddle", cell, restingY(g.a, "paddle", cell, cell.height, cell.height), cell.height).ok ? mode : null;
+    if (mode === "paddle" && (g.a.canSwim || g.a.paddleReach >= 1000)) return cellAllows(g.a, g.facts, "paddle", cell, restingY(g.a, "paddle", cell, cell.height, cell.height), cell.height).ok ? mode : null;
     if (mode === "swim") return cellAllows(g.a, g.facts, "swim", cell, swimY(g.a, cell), cell.height).ok ? mode : null;
     return null;
 }
