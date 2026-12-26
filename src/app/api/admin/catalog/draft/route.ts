@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
                             "You write catalog entries for AnimalDex, a field guide where each animal holds one numbered entry.",
                             "House voice: plain, concrete, unsentimental. No exclamation marks, no second person, no marketing language.",
                             "A subtitle is 'The <Two To Four Word Epithet>. <One sentence about what the animal actually does>.'",
-                            "A core lesson is a single sentence a person could apply to their own life, drawn from the animal's real behaviour. Never a platitude.",
+                            "A core lesson is one sentence of 8 to 20 words for a person, about their own work, friends, habits, mood or home, drawn from what this animal really does. It may say 'you'. A 14-year-old understands it at once. It does not name the animal or state a fact about it, it uses no nature-book or office words (prey, habitat, survival, strategy, resilience, leverage), and it would not fit under just any other animal. Never a platitude. Example, for the carrion crow, which hides spare food: 'What you set aside on a good day carries you through a hard one.'",
                             "Stats are integers 0-100 on the same scale as the reference entries given. rarity means how seldom a person encounters one, not conservation status.",
                             "Return JSON with keys: subtitle, subtitleStory, principleName, principleExpression, coreLesson, shortMotto, stats {dominance, speed, size, intelligence, rarity}, biologicalBasis."
                         ].join(" ")
