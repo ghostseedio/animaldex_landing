@@ -106,7 +106,9 @@ test("ark icons: the audit counts the animals drawn as the generic figure althou
 });
 
 test("ark icons: a drawing that was turned away is asked for again, twice at most, and is the neutral sign meanwhile", (context) => {
-    context.mock.timers.enable({apis: ["setTimeout"]});
+    // (Node has these clocks; the types this project builds with are older.)
+    const {timers} = (context as unknown as {mock: {timers: {enable: (what: {apis: string[]}) => void; tick: (ms: number) => void}}}).mock;
+    timers.enable({apis: ["setTimeout"]});
     for (const [localName, name] of [["img", "src"], ["image", "href"]]) {
         const has = new Map([[name, "/api/species-artwork/domestic-cat?own=ark"]]);
         const node = {localName, isConnected: true, getAttribute: (key: string) => has.get(key) ?? null, setAttribute: (key: string, value: string) => void has.set(key, value)};
@@ -116,17 +118,17 @@ test("ark icons: a drawing that was turned away is asked for again, twice at mos
             assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
             // The sign itself never counts as a drawing that failed.
             fails();
-            context.mock.timers.tick(ARK_ICON_AGAIN_MS);
+            timers.tick(ARK_ICON_AGAIN_MS);
             assert.equal(has.get(name), "/api/species-artwork/domestic-cat?own=ark", `${localName}, round ${round}`);
         }
         fails();
-        context.mock.timers.tick(ARK_ICON_AGAIN_MS * 3);
+        timers.tick(ARK_ICON_AGAIN_MS * 3);
         assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
         // Another animal's drawing on the same element starts anew; one that is off the page is left alone.
         has.set(name, "/api/species-artwork/red-fox?own=ark");
         fails();
         node.isConnected = false;
-        context.mock.timers.tick(ARK_ICON_AGAIN_MS);
+        timers.tick(ARK_ICON_AGAIN_MS);
         assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
     }
 });
