@@ -3,7 +3,7 @@
 /**
  * The replay inside a card (lane WEB-CARDS, FLOWS 2.4, CONTRACT-CARDS §5 and "Replay player"): the slim
  * `public/ark/replay.html` (lane R2-VIEWER; it mounts only the cast, never the 2,400-animal world) in a frame the card
- * grows into, one player at a time. The page owns its controls (skip 5 s, 2x, captions on by default, full screen); this
+ * grows into, one player at a time. The page owns its controls (2x, captions on by default, full screen); this
  * frame adds a close button and a full-screen button, and never a blank box: when the page is not on this site yet, the
  * browser has no WebGL (the page then draws the words replay itself), the page says it failed (`replay:failed`), or it says
  * nothing for 15 s, the card shows what happened as a beat list instead. Reduced motion needs nothing from us: the page

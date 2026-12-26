@@ -13,6 +13,7 @@
     ?token=<uuid>        a shared replay (anyone)
     ?order=<id>          the owner's (web: its session; apps: post {type: "replay:auth", token} or {type: "replay:load", answer})
     ?lang=<app language> words; ?autoplay=0; ?captions=0; ?poster=1 (tell the host a still); ?view=text
+    ?frame=1             the film's own picture first: `replay:frame` {ms, image}, then it stands still, with no controls, until `replay:play`
 -->
 <style>
   html, body { margin: 0; height: 100%; background: #0e1f13; color: #fff; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif; }
@@ -52,6 +53,8 @@
   #rp-loading::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: #A7F432; animation: rp-spin 0.9s linear infinite; }
   :root:not([data-mode="loading"]) #rp-loading { display: none; }
   :root[data-mode="text"] #rp, :root[data-mode="none"] #rp, :root[data-mode="text"] #rp-labels { display: none; }
+  /* The film's picture: only the scene, until it plays (?frame=1). */
+  :root[data-frame] #rp, :root[data-frame] #rp-labels, :root[data-frame] #rp-caption, :root[data-frame] #rp-loading { display: none; }
   @keyframes rp-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { #rp-loading::before { animation: none; } }
 </style>
