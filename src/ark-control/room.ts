@@ -64,7 +64,8 @@ import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, ringSearch, standable, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {keptOrderSteps, type KeptPlace} from "@/ark-control/kept-orders";
-import {atALoss, newOrderRun, orderInput, orderScript, stepOf, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {hunterStart, type OrderHunter} from "@/ark-control/order-hunter";
+import {atALoss, dangerYaw, newOrderRun, orderInput, orderScript, stepOf, voidOrder, wireOrder, type OrderClaim, type OrderClaimHunter, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
 import {allArrived, gatherInput, newGatherRun, ringRadius, slotPoint, type GatherClaim, type GatherRun, type GatherWord} from "@/ark-control/gathering-live";
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
@@ -1697,6 +1698,21 @@ export class Room {
         return c.target && this.o.orderTargetAt ? this.o.orderTargetAt(c.target) : null;
     }
 
+    /**
+     * (Owner 2026-12-26) Its hunter as the order begins: where the engine measured it (`hunterStart`); one with a session of its own here,
+     * where that one really is. Null: nowhere to put it. A film's fault never stops an order.
+     */
+    private orderHunter(h: OrderClaimHunter, from: {x: number; z: number}, prey: Abilities, orderId: string): OrderHunter | null {
+        try {
+            const sid = this.byAnimal.get(h.animalId);
+            const live = sid ? this.sessions.get(sid)?.motion.last : undefined;
+            return hunterStart(this.o.terrain, from, prey, live ? {...h, x: live.x, z: live.z} : h, orderId);
+        } catch (error) {
+            this.o.log?.(`order ${orderId}: no hunter in its film (${(error as Error).message.slice(0, 80)})`);
+            return null;
+        }
+    }
+
     /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
     private pollOrders(now: number): void {
         const store = this.o.store;
@@ -1766,7 +1782,9 @@ export class Room {
         try {
             const opened = await this.openAuto(c, sessionId, ({start, a, facts, home, kept, terrain}) => {
                 const toward = this.orderToward(c);
-                const context = {terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, shows: (act: string) => showsAct(facts.slug, act), ...(toward ? {toward} : {})};
+                // (In an open danger: its hunter, where the engine has it. Never of a kept animal, nothing hunts in a house.)
+                const hunter = c.hunter && !kept ? this.orderHunter(c.hunter, start, a, c.orderId) : null;
+                const context = {terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, shows: (act: string) => showsAct(facts.slug, act), ...(toward ? {toward} : {}), ...(hunter ? {hunter} : {})};
                 const found = kept ? keptOrderSteps(c.plan, context, start.y, kept.bound) : orderScript(c.plan, context);
                 const can = found !== null && found.length > 0 && !(c.reportUnshown && nothingShows(facts.slug, found));
                 if (!can) this.o.log?.(`order: ${found?.length ? "nothing its rig can show" : "nothing to act"} (${c.plan.kind})`);
@@ -1777,9 +1795,9 @@ export class Room {
                 if (!steps) return null;
                 // (A walk or a flight starts facing where it goes; anything else turns from where it stands.)
                 const first = steps[0];
-                const yaw = first.do === "walk" ? facingGoal(start, first.via?.[0] ?? first.to) : first.do === "fly" ? facingGoal(start, first.to) : start.yaw;
+                const yaw = first.do === "walk" ? facingGoal(start, first.via?.[0] ?? first.to) : first.do === "fly" ? facingGoal(start, first.to) : (hunter && !cant ? dangerYaw(steps, start, hunter) : null) ?? start.yaw;
                 if (c.askedMs !== undefined) timing = {orderId: c.orderId, asked: c.askedMs, claimed, from: {x: start.x, z: start.z, yaw}};
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, cant?.plan ?? c.plan, steps, from, toward), ...(cant ? {cant: true as const} : {}), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {})}, layer: c.layer, at: 0}})};
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, cant?.plan ?? c.plan, steps, from, toward), ...(cant ? {cant: true as const} : {}), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {}), ...(hunter ? {hunter} : {})}, layer: c.layer, at: 0}})};
             }, keptAt, opening);
             if (!opened) {
                 const {why, later} = opening.not ?? {why: "unknown", later: false};

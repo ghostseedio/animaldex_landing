@@ -29,7 +29,10 @@
 import {CLIPS, MODES, type Clip, type Mode, type ReleaseReason} from "@/ark-control/protocol";
 import type {Accepted} from "@/ark-control/validate";
 import {AUTO_DT} from "@/ark-control/autopilot";
+import {hunterHow, hunterWay, type HunterHow, type HunterPose, type OrderHunter} from "@/ark-control/order-hunter";
 import {wireOrder, type OrderPlan, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {abilitiesOf} from "@/ark-control/species";
+import type {Terrain} from "@/ark-control/terrain";
 
 // MARK: The format
 
@@ -98,13 +101,19 @@ export type ReplayFile = {
      * live session (an NPC) where the subject walked to.
      */
     target?: {animal: string; slug?: string; x?: number; z?: number};
+    /**
+     * (Owner 2026-12-26, additive) Who hunted it, in an order given in an open danger: the engine's own hunter, how far off the engine measured
+     * it (`d`, m) and how it hunts here. `track`: its way set out from that danger (`order-hunter.ts`: its poses were never recorded, it has no
+     * session); null: it is live itself and its real poses are in `cast`. Absent: no danger, nobody is shown.
+     */
+    hunter?: {animal: string; slug: string; d: number | null; how: HunterHow; track: ReplayTrack | null};
 };
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 const finite = (v: number) => (Number.isFinite(v) ? v : 0);
 
-/** A track's columns from poses (each already the room's accepted pose), delta-coded without drift. */
-export function encodeTrack(poses: ReadonlyArray<{at: number; p: Accepted}>, t0: number): ReplayTrack {
+/** A track's columns from poses (each already the room's accepted pose; a hunter's, its way), delta-coded without drift. */
+export function encodeTrack(poses: ReadonlyArray<{at: number; p: Omit<HunterPose, "t">}>, t0: number): ReplayTrack {
     const tr: ReplayTrack = {t: [], x: [], y: [], z: [], yaw: [], pitch: [], roll: [], speed: [], mode: [], clip: []};
     let t = 0, x = 0, y = 0, z = 0, pitch = 0, roll = 0, speed = 0;
     // (Yaw: the delta is taken on the circle from what the reader will have, so a spin never drifts.)
@@ -161,14 +170,14 @@ export function decodeTrack(tr: unknown): ReplayPose[] | null {
 }
 
 /** A replay file's JSON checked and its tracks decoded, or null: not one this version reads. */
-export function decodeReplay(raw: unknown): (ReplayFile & {poses: ReplayPose[]; castPoses: Array<ReplayPose[] | null>}) | null {
+export function decodeReplay(raw: unknown): (ReplayFile & {poses: ReplayPose[]; castPoses: Array<ReplayPose[] | null>; hunterPoses?: ReplayPose[] | null}) | null {
     if (!raw || typeof raw !== "object") return null;
     const r = raw as ReplayFile;
     if (r.f !== REPLAY_FORMAT || r.v !== REPLAY_VERSION || typeof r.order !== "string" || !Number.isFinite(r.t0) || !Number.isFinite(r.t1) || !Array.isArray(r.beats) || !Array.isArray(r.cast) || !r.end) return null;
     const poses = decodeTrack(r.track);
     if (!poses) return null;
     const castPoses = r.cast.map((c) => (c && c.track ? decodeTrack(c.track) : null));
-    return {...r, poses, castPoses};
+    return {...r, poses, castPoses, ...(r.hunter && typeof r.hunter === "object" ? {hunterPoses: r.hunter.track ? decodeTrack(r.hunter.track) : null} : {})};
 }
 
 /**
@@ -357,6 +366,8 @@ export type OrderRecorderOptions = {
     sink: ReplaySink;
     /** The environment at a moment (the Ark day, the weather), or null: not known (no voyage start). */
     envAt?: (ms: number) => ReplayEnv | null;
+    /** The room's ground, for the way of a hunter (`order-hunter.ts`); absent: no hunter is written. */
+    terrain?: Terrain;
     log?: (line: string) => void;
     /** Tests: every file made, with its result, after it is sent. */
     onWritten?: (w: {file: ReplayFile | null; packed: {bytes: Uint8Array; sha256: string} | null; result: OrderResult; answer: SinkAnswer | null}) => void;
@@ -384,6 +395,8 @@ type Rec = {
     at: Accepted;
     /** (lane ORDER-DISTANCE) Where the animal the order is aimed at was at the start (the run's `toward`), or absent. */
     toward?: {x: number; z: number};
+    /** Who hunts it (the run's `hunter`), or absent. */
+    hunter?: OrderHunter;
 };
 
 const copy = (p: Accepted): Accepted => ({...p});
@@ -422,7 +435,8 @@ export class OrderRecorder implements OrderRecorderHooks {
             env: this.o.envAt?.(now) ?? null,
             superseded: false,
             at: copy(s.motion.last),
-            ...(order.run.toward ? {toward: {...order.run.toward}} : {})
+            ...(order.run.toward ? {toward: {...order.run.toward}} : {}),
+            ...(order.run.hunter ? {hunter: {...order.run.hunter}} : {})
         };
         this.recs.set(s.id, rec);
         this.counters.recorded++;
@@ -478,7 +492,7 @@ export class OrderRecorder implements OrderRecorderHooks {
     }
 
     /** The file of a finished recording (pure): with or without the cast's tracks, with or without the cast. */
-    private fileOf(rec: Rec, result: OrderResult, castTracks = true, cast = true): ReplayFile {
+    private fileOf(rec: Rec, result: OrderResult, castTracks = true, cast = true, hunt: ReplayFile["hunter"] | null = null): ReplayFile {
         const t1 = result.t1;
         const frames = [...rec.head, ...rec.tail];
         const long = t1 - rec.t0 > REPLAY_MAX_MS;
@@ -507,8 +521,29 @@ export class OrderRecorder implements OrderRecorderHooks {
             end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned},
             ...(plan.target_animal_id
                 ? {target: {animal: plan.target_animal_id, ...(plan.target ? {slug: plan.target} : {}), ...(rec.toward ? {x: Math.round(rec.toward.x * 100) / 100, z: Math.round(rec.toward.z * 100) / 100} : {})}}
-                : {})
+                : {}),
+            ...(hunt ? {hunter: hunt} : {})
         };
+    }
+
+    /** Who hunted it and its way (`order-hunter.ts`), over the poses this file keeps; null: no danger, or no ground to set it out on. Never throws. */
+    private huntOf(rec: Rec, result: OrderResult): ReplayFile["hunter"] | null {
+        const h = rec.hunter;
+        if (!h) return null;
+        const how = hunterHow(rec.plan);
+        // (One with a session here is filmed as it really went.)
+        if ([...rec.cast.values()].some((c) => c.animal === h.animal && c.frames.length > 1)) return {animal: h.animal, slug: h.slug, d: h.d, how, track: null};
+        if (!this.o.terrain) return null;
+        try {
+            const end = result.t1 - rec.t0;
+            const trail = [...rec.head, ...rec.tail].map((f) => ({t: f.at - rec.t0, x: f.p.x, y: f.p.y, z: f.p.z, mode: f.p.mode}));
+            const long = end > REPLAY_MAX_MS;
+            const way = hunterWay({terrain: this.o.terrain, hunter: h, how, prey: abilitiesOf(rec.slug), trail, end, reason: result.end}).filter((p) => !long || p.t <= REPLAY_HEAD_MS || p.t >= end - REPLAY_TAIL_MS);
+            return way.length ? {animal: h.animal, slug: h.slug, d: h.d, how, track: encodeTrack(way.map((p) => ({at: rec.t0 + p.t, p})), rec.t0)} : null;
+        } catch (error) {
+            this.o.log?.(`replay ${rec.orderId}: no hunter in it (${(error as Error).message.slice(0, 80)})`);
+            return null;
+        }
     }
 
     private addBeat(rec: Rec, wire: OrderWire, now: number): void {
@@ -561,8 +596,9 @@ export class OrderRecorder implements OrderRecorderHooks {
         let file: ReplayFile | null = null;
         let packed: {bytes: Uint8Array; sha256: string} | null = null;
         try {
+            const hunt = this.huntOf(rec, result);
             for (const [tracks, cast] of [[true, true], [false, true], [false, false]] as const) {
-                const f = this.fileOf(rec, result, tracks, cast);
+                const f = this.fileOf(rec, result, tracks, cast, hunt);
                 const p = await packReplay(f);
                 if (p.bytes.length <= REPLAY_MAX_BYTES) {
                     file = f;

@@ -5,6 +5,7 @@
  * controls as always. Pure (no DOM, no scene), so the order of things is tested on its own.
  */
 
+import {huntMoment} from "@/ark-scene/replay-order/hunt-camera";
 import type {OrderReplayPlan} from "@/ark-scene/replay-order/plan";
 import type {ReplayStory} from "@/ark-scene/replay-order/story";
 
@@ -16,11 +17,14 @@ export const FRAME_SHARE = 0.4;
 /** The scene has drawn this many frames at the moment before it is taken (its poses and the light at rest). */
 export const FRAME_SETTLE = 12;
 /** The film's own animal is waited for this long (none by then: no picture, never one without it), the others this long. */
-export const FRAME_WAIT_MS = {animal: 15_000, others: 2_000} as const;
+export const FRAME_WAIT_MS = {animal: 15_000, others: 2_000, hunter: 9_000} as const;
 
-/** The film's turning moment (play ms): its first key moment (the host's story names it, else its first marker), else 40% in. */
-export function turningMoment(plan: Pick<OrderReplayPlan, "duration" | "markers">, story: ReplayStory | null): number {
-    const at = story?.moment?.at ?? plan.markers[0]?.at ?? plan.duration * FRAME_SHARE;
+/**
+ * The film's turning moment (play ms): with a hunter in it, where that is nearest behind it (both in the picture); else its first key moment
+ * (the host's story names it, else its first marker), else 40% in.
+ */
+export function turningMoment(plan: Pick<OrderReplayPlan, "duration" | "markers"> & Partial<Pick<OrderReplayPlan, "cut" | "subject" | "hunter">>, story: ReplayStory | null): number {
+    const at = (plan.hunter && plan.subject ? huntMoment({...plan, cut: plan.cut ?? null, subject: plan.subject}) : null) ?? story?.moment?.at ?? plan.markers[0]?.at ?? plan.duration * FRAME_SHARE;
     return Math.round(Math.min(Math.max(at, 0), plan.duration));
 }
 
@@ -43,6 +47,8 @@ export type FilmFrameParts = {
     /** The film's own animal is there to be seen; the others too. */
     animal: () => boolean;
     others: () => boolean;
+    /** How long the others are waited for (ms; absent: `FRAME_WAIT_MS.others`): longer where one of them is the danger. */
+    patience?: number;
     /** Frames the scene has drawn so far. */
     drawn: () => number;
     /** The picture (a JPEG data URL); null: nothing was drawn. */
@@ -92,7 +98,7 @@ export function filmFrame(o: FilmFrameParts) {
             const waited = o.clock() - since;
             const late = waited > FRAME_WAIT_MS.animal;
             if (!late) {
-                if (!o.animal() || (!o.others() && waited < FRAME_WAIT_MS.others)) {
+                if (!o.animal() || (!o.others() && waited < (o.patience ?? FRAME_WAIT_MS.others))) {
                     first = o.drawn();
                     return;
                 }
