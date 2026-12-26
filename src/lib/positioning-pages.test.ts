@@ -100,7 +100,7 @@ test("a drawn flow keeps its boxes aligned, its arrows under each box, and its b
         if (main.trim()) assert.match(main, /^[┌│└].*[┐│┘├┤]$/, line);
     }
     const branchLine = lines.find((line) => line.includes("→"));
-    assert.ok(branchLine?.includes("├") && branchLine.includes("DEBATES"), "the branch leaves the last step with an arrow");
+    assert.ok(branchLine?.includes("├") && branchLine.includes("ON THE ARK"), "the branch leaves the last step with an arrow");
     // The steps alone fit a phone's panel; only the branch scrolls into view.
     assert.ok(boxWidth <= 40);
 });
@@ -178,7 +178,7 @@ test("copy rules: advice fatigue is ours, never 'deterministic', no competitor p
         ...["en", "id"].flatMap((locale) => {
             const how = getHowItWorksContent(locale);
             return [how.title, how.intro, how.pointsDescription, how.loopDescription, how.safetyBody, how.collectionBody, how.ctaBody,
-                ...how.details.flatMap((detail) => detail.paragraphs), ...how.debateModes.map((mode) => mode.body)];
+                ...how.details.flatMap((detail) => detail.paragraphs), ...how.arkModes.map((mode) => mode.body)];
         }),
         ...["en", "id"].flatMap((locale) => getAnimalsWorkPoints(locale).map((point) => point.text)),
         readRepo("public/llms.txt")
@@ -201,7 +201,7 @@ test("the six points are the spec's words, on Help and How it works, in English 
         "It answers from its own life. It takes a side and keeps it, even when it isn't what you hoped to hear.",
         "Different animals disagree. That's the point: ask two, and you see your problem from two sides.",
         "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its lesson is yours.",
-        "Debates: once its lesson is yours, it can bring other animals in to argue your problem, privately or in public.",
+        "On the Ark: tell your animal what to do and watch it, or send it into battle.",
         "Trials: each animal's own challenges, ready to become your Trial."
     ]);
     assert.deepEqual(getAnimalsWorkPoints("id").map((point) => point.id), getAnimalsWorkPoints("en").map((point) => point.id));
