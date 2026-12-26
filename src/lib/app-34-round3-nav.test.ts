@@ -110,6 +110,18 @@ test("R9: the hidden features have no way in", () => {
     }
 });
 
+test("the privacy policy's link to the Diary's switch opens the Diary, whose tab is hidden", () => {
+    const policy = read("src/data/privacy-policy.md");
+    assert.ok(policy.includes("The switch is on the Diary page of the profile on our website: [animaldex.app/app/profile?tab=diary](https://animaldex.app/app/profile?tab=diary)."));
+    assert.ok(policy.includes("Choose on our website whether others can see their Diary."));
+    const profile = read(`${PROFILE}/profile-content.tsx`);
+    assert.match(profile, /surface === "app" && viewer\.isOwner && \([^)]*requestedTab === "diary"\)/);
+    assert.match(profile, /drawerTab && !own\.includes\(drawerTab\) \? \[\.\.\.own, drawerTab\] : own/);
+    assert.match(profile, /activeTab === "diary" && viewer\.isOwner \? \([\s\S]{0,80}<ProfileDiaryTab/);
+    assert.match(read(`${PROFILE}/profile-diary.tsx`), /<DiaryVisibilityBand/);
+    assert.match(read(`${APP}/profile/page.tsx`), /ProfilePageBody\(\{locale: params\.locale, handle: username, surface: "app"\}\)/);
+});
+
 test("R8/R15 words: the English source and the bundle shape agree", () => {
     assert.deepEqual(COMPANION_WORDS_EN.ark.appNav, APP_NAV_WORDS_EN);
     const en = JSON.parse(read("src/data/locales/en.json")) as {companions: {ark: {appNav: Record<string, string>}}};
