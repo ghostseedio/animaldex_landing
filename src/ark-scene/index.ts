@@ -98,6 +98,7 @@ import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, 
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
+import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import {arkCourtsRecorded, setArkCourtTimes, applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setPlayWeather, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
 import {nestSites, nestStage} from "@/ark-scene/props/nest-growth";
 import {fishSchoolsNear} from "@/ark-scene/fish-schools";
@@ -698,6 +699,8 @@ const ROLLED_ON_CLIP: ReadonlySet<string> = new Set(["roll", "dust_bathe", "wall
 const TILT_OVER_CLIP: ReadonlySet<string> = new Set(["bathe"]);
 /** Lane SIG6: the clips a rolled body gets up by, held as it was (`rollHeld`). */
 const ROLL_GETS_UP: ReadonlySet<string> = new Set(["get_up", "lie_down", "lie"]);
+/** Orders: the clip one told to roll does it on, the first its rig has. */
+const TOLD_ROLL_CLIPS = ["roll", "dust_bathe", "wallow"] as const;
 /** Lane SIG6: the most a body turned over on its own clip is moved onto its back or side, either way (body lengths). */
 const ROLLED_REST_MOST = 0.5;
 /** Lane SIG5: how far a dabbler floats lower while up-ended on its own clip (body lengths): its front half under. */
@@ -8665,6 +8668,9 @@ const walkOf = (slug: string): number => {
                 let base = at.base ?? heightAt(at.x, at.z);
                 let pitch = at.pitch ?? 0;
                 let roll = (at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0) + (at.roll ?? 0);
+                // (Orders: told to roll, its body is turned over as the wild one's is, and only on the clip itself, as it fades in.)
+                const rollsOn = at.over && entry.rig && ROLLED_ON_CLIP.has(entry.rig.now.name) ? BLOCKS[entry.rig.now.name] : null;
+                if (rollsOn) roll += ((rollsOn.roll ?? 0) + (rollsOn.rollWave ?? 0) * Math.sin(at.over!.t * (rollsOn.rate ?? 1) * Math.PI * 2)) * at.over!.k * (entry.rig!.from ? Math.min(Math.max(entry.rig!.fade, 0), 1) : 1);
                 // (PC-FEEL 11: off a roof's edge, a wall or a rock, set down at once by its mover, drawn falling there under
                 // gravity, turned upright as it goes, landing on its feet: `drop-fall.ts`.)
                 const fall = (entry.dropFall ??= new DropFall());
@@ -11338,7 +11344,8 @@ const walkOf = (slug: string): number => {
                 // seat pass and rested on its back below: seated as "stand" it was put down by its soles, kicking up in the air, and
                 // the town's horses were thrown a body's height up and through the paddock rails; seated as "lie", its roll's own
                 // motion muted the seat, and the horse was left in the ground or over it after.)
-                const rolledAct = (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
+                const toldOver = entry.steered && Boolean(puppetFor(entry.animal.id)?.at()?.over);
+                const rolledAct = toldOver ? TOLD_ROLL_CLIPS.find((name) => rig?.clips[name]) ?? "" : (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
                 // (Held so through the getting up that follows it too: a fresh seat on its feet put the horse getting up from its
                 // roll in to the knees for a second and a half.)
                 const rolledNow = Boolean(rig && ((ROLLED_ON_CLIP.has(rolledAct) && rig.clips[rolledAct]) || (entry.rollHeld && state && ROLL_GETS_UP.has(state.now.name))));
@@ -11411,7 +11418,7 @@ const walkOf = (slug: string): number => {
                 if (rig && state && rolledNow && !reducedMotion) {
                     const clipNow = rig.clips[state.now.name];
                     if (clipNow) {
-                        const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST);
+                        const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST + (stand ? Math.abs(standLift(stand.ground, poseBase)) : 0));
                         if (move !== 0) {
                             position.y -= move;
                             matrix.setPosition(position);
@@ -11460,7 +11467,7 @@ const walkOf = (slug: string): number => {
                     const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
                     // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
                     // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
-                    const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
+                    const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? (toldOver ? rolledAct : null) ?? null;
                     // (Lane TB: one held in a cage, a vivarium or a zoo house keeps its clip's feet: its floor may be over another.)
                     // (On the ground only, by grounding's own test: a pose held up on something the drawn ground does not know, a
                     // rock's top, a log, a climb's ramp, is no ground for the feet; the legged driver would stand its body on the

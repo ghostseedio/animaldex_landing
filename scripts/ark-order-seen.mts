@@ -61,7 +61,7 @@ const NOT_HELD = new Set(["stay", "jump"]);
 // and said "I did it": 298 kinds rolled so, 537 stretched and yawned so, 578 kinds of birds took a bath by preening on dry ground.)
 const AROUND = new Set(["scan", "idle", "rest", "freeze", "perch", "incubate"]);
 const THE_ACT: Readonly<Record<string, readonly string[]>> = {
-    roll: ["roll", "dust_bathe"], pounce: ["leap"], bathe: ["bathe", "shake"], dust_bathe: ["dust_bathe"], root_dig: ["dig"]
+    roll: ["roll"], pounce: ["leap"], bathe: ["bathe", "shake"], dust_bathe: ["dust_bathe"], root_dig: ["dig"]
 };
 /** The movements that are the act itself, step by step; an act that is nothing but standing about: all it has. */
 function itself(slug: string, id: string): ReadonlyArray<readonly string[]> {

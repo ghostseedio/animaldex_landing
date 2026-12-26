@@ -19,7 +19,7 @@
 
 import {RiseLag} from "@/ark-scene/control/rise-lag";
 import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
-import {orderClipsAt, orderLeanAt, BUNCH_S, type OrderLean} from "@/ark-control/order-plans";
+import {orderClipsAt, orderLeanAt, orderOverAt, BUNCH_S, type OrderLean} from "@/ark-control/order-plans";
 import {ORDER_STEP_BEATS, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {onWallClip} from "@/ark-control/wall-cling";
@@ -224,7 +224,9 @@ export function orderWords(order: Pick<OrderWire, "beat" | "act" | "a">): string
  */
 export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {clips: readonly string[] | null; lean: OrderLean; bunch: boolean} {
     const age = (epochMs - order.at) / 1000;
-    return {clips: orderClipsAt(order, slug, Math.max(age, 0)), lean: orderLeanAt(order, Math.max(age, 0)), bunch: order.beat === "alarm_call" && age < BUNCH_S};
+    const lean = orderLeanAt(order, Math.max(age, 0));
+    const over = orderOverAt(order, slug, Math.max(age, 0));
+    return {clips: orderClipsAt(order, slug, Math.max(age, 0)), lean: over ? {...lean, over} : lean, bunch: order.beat === "alarm_call" && age < BUNCH_S};
 }
 
 /**
@@ -232,7 +234,7 @@ export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {cl
  * side (body lengths × `length`, to its left as +), and its head's look. Unchanged when the beat draws nothing. Pure.
  */
 export function withOrderLean<T extends {x: number; z: number; yaw: number; pitch?: number; roll?: number}>(at: T, lean: OrderLean, length: number): T {
-    if (!lean.roll && !lean.pitch && !lean.side && !lean.head && !lean.settle) return at;
+    if (!lean.roll && !lean.pitch && !lean.side && !lean.head && !lean.settle && !lean.over) return at;
     const side = lean.side * length;
     return {
         ...at,
@@ -242,7 +244,8 @@ export function withOrderLean<T extends {x: number; z: number; yaw: number; pitc
         ...(lean.roll ? {roll: (at.roll ?? 0) + lean.roll} : {}),
         ...(lean.pitch ? {pitch: (at.pitch ?? 0) + lean.pitch} : {}),
         ...(lean.head ? {head: lean.head} : {}),
-        ...(lean.settle ? {settle: lean.settle} : {})
+        ...(lean.settle ? {settle: lean.settle} : {}),
+        ...(lean.over ? {over: lean.over} : {})
     } as T;
 }
 
