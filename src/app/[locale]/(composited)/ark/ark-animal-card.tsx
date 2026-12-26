@@ -573,7 +573,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         ) : snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} survivalCaptureId={animal.mine ? lives?.entry.captureId ?? null : null} survivalAnimalId={animal.mine && lives?.entry.captureId ? null : animal.id} talkAnimal={onTalkAnimal} /></Suspense> : null}
                         {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
                     </div>
-                    {/* Its Animal Power: a bolt and its name; a tap opens its sentence. A tick when its survival Power is working. */}
+                    {/* Its Animal Power: the lesson's book and its name; a tap opens its sentence. A tick when its survival Power is working. */}
                     <div className="min-w-0 self-start md:self-center">
                         <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.itsPower ?? simple?.power} /></Suspense>
                     </div>

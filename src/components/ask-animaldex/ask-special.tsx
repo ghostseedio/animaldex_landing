@@ -28,6 +28,7 @@
  * is the SPEC's, in the reader's language.
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import type {StepOutcome} from "@/lib/ask-animaldex/companion-loop";
 import {useState, type CSSProperties, type ReactNode} from "react";
 import Image from "next/image";
@@ -390,7 +391,7 @@ export function AskEarnedSection({
             <ProofBonusLine bonus={proofBonus} words={words} />
             <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-[1.5px] border-primary-400/55 bg-primary-400/[0.14] text-primary-300">
-                    <AnimalPowerIcon speciesProfileId={speciesProfileId} size={30} gap={0} fallback={<BoltIcon />} />
+                    <AnimalPowerIcon speciesProfileId={speciesProfileId} size={30} gap={0} fallback={<TalkSign kind="lesson" />} />
                 </span>
                 <p role="heading" aria-level={3} className="min-w-0 font-display text-[28px] font-black leading-[1.1] text-white">
                     {fillWords(words.journey.earned.title, {power: powerName})}
@@ -537,7 +538,7 @@ export function AskWarmupOfferSection({
 }) {
     return (
         <section className="flex flex-col gap-2.5" aria-label={words.journey.warmup.title} data-testid="special-warmup-offer">
-            <AskSpecialLabel icon={<BoltIcon />}>{words.journey.warmup.title}</AskSpecialLabel>
+            <AskSpecialLabel icon={<TalkSign kind="lesson" />}>{words.journey.warmup.title}</AskSpecialLabel>
             {state === "loading" ? <Working /> : state === "passed" ? (
                 <p className="flex items-center gap-1.5 text-xs font-bold text-primary-300"><SealIcon /> {words.journey.warmup.passed}</p>
             ) : (
@@ -594,7 +595,7 @@ export function AskWarmupQuestion({
 }) {
     return (
         <AskSpecialBubble avatarUrl={avatarUrl} showsFace={showsFace} blended testId={`warmup-question-${item.index + 1}`}>
-            <AskSpecialLabel icon={<BoltIcon />}>{warmupQuestionLabel(item.index + 1, item.total, words)}</AskSpecialLabel>
+            <AskSpecialLabel icon={<TalkSign kind="lesson" />}>{warmupQuestionLabel(item.index + 1, item.total, words)}</AskSpecialLabel>
             <p role="heading" aria-level={3} className="text-[15px] font-semibold leading-6 text-white">{item.prompt}</p>
             <div className="flex flex-col gap-[7px]" role="group" aria-label={item.prompt}>
                 {item.choices.map((choice, index) => {
@@ -695,7 +696,6 @@ function icon(path: ReactNode, strokeWidth = 2) {
 
 const CheckIcon = () => icon(<path d="M4.5 10.5l3.5 3.5 7.5-8" />, 2.4);
 const SealIcon = () => icon(<path d="M10 2.8l1.7 1.3 2.1-.2.6 2 1.8 1.1-.7 2 .7 2-1.8 1.1-.6 2-2.1-.2L10 15.2l-1.7-1.3-2.1.2-.6-2-1.8-1.1.7-2-.7-2 1.8-1.1.6-2 2.1.2Zm-2.6 6.4 1.8 1.8 3.4-3.6" />, 1.8);
-const BoltIcon = () => icon(<path d="M11 2.5 4.5 11h5l-1 6.5L15.5 9h-5Z" />);
 const FlagIcon = () => icon(<path d="M5 17.5V3m0 1h9l-1.6 3.2L14 10.5H5" />);
 const GroupIcon = () => icon(<path d="M7 9a2.3 2.3 0 1 0 0-4.6A2.3 2.3 0 0 0 7 9Zm6.5-.6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM2.8 15.5a4.2 4.2 0 0 1 8.4 0m1-4.6a3.7 3.7 0 0 1 5 3.6" />);
 const ShareIcon = () => icon(<path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4.5 12v2.8A1.2 1.2 0 0 0 5.7 16h8.6a1.2 1.2 0 0 0 1.2-1.2V12" />);

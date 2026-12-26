@@ -20,6 +20,7 @@
  * Faces are species icon art, never a capture photo.
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useEffect, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace, AskSpecialLabel, AskWalkIcon} from "@/components/ask-animaldex/ask-messenger";
@@ -339,7 +340,7 @@ export function DebateSolutionSection({debate, solution, words, locale}: {
                             {used.note ? <span className="block text-[13px] leading-5 text-white">{used.note}</span> : null}
                             {earned ? (
                                 <span className="mt-0.5 flex items-center gap-1 text-[12px] font-bold leading-4 text-primary-300">
-                                    <BoltIcon />
+                                    <TalkSign kind="lesson" />
                                     {fillWords(words.debate.powerEarned, {power: earned.powerName})}
                                 </span>
                             ) : !used.caught ? (
@@ -555,7 +556,6 @@ export const DebatePlusIcon = () => icon(<path d="M10 6.5v7M6.5 10h7M3.5 10a6.5 
 const SealIcon = DebateSealIcon;
 const PlusIcon = DebatePlusIcon;
 const CheckIcon = () => icon(<path d="M3.5 10a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm3.5.2 2 2 4-4.2" />);
-const BoltIcon = () => icon(<path d="M11 2.5 4.5 11h5l-1 6.5L15.5 9h-5Z" />);
 const LeafIcon = () => (
     <svg viewBox="0 0 20 20" className="h-3 w-3 shrink-0" fill="currentColor" aria-hidden="true">
         <path d="M16.5 3.5C9 3.5 4 7.4 4 13c0 1.2.3 2.3.8 3.2L3.5 17.5l1 1 1.4-1.4c.9.5 1.9.7 3.1.7 5.4 0 8.5-5 7.5-14.3ZM8 14.5l5-5" />

@@ -1,5 +1,6 @@
 "use client";
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import LessonQualities, {type LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {useMemo, useState, useSyncExternalStore} from "react";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
@@ -143,7 +144,7 @@ export default function AnimalPowerBand({
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span className="flex items-center gap-2">
-                        <span aria-hidden="true" className="text-xs font-bold" style={{color: NEON}}>⚡</span>
+                        <TalkSign kind="lesson" />
                         <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-white">{words.animalPower}</h3>
                     </span>
                     {/* Earned state, as a quiet label beside the section title.
