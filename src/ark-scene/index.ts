@@ -210,6 +210,7 @@ import {requestNavGround, resetNavGround} from "@/ark-scene/nav-ground";
 import {navCellsPending} from "@/ark-scene/behaviour-nav";
 import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
+import {recoloured} from "@/ark-scene/pet-coat-colour";
 import {buildVegetation} from "@/ark-scene/vegetation";
 import {decodeVegetation, grassKey, type ArkVegetation} from "@/ark-scene/grass-grazed";
 // (The environment layer's chasers' length: the flames' (`wildfire-scene.ts` FIRE_AGENT_LENGTH), here so the chunk stays lazy.)
@@ -2598,6 +2599,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         weight: 0
     };
     let talkingModels: TalkingModelSource | null = null;
+    /**
+     * The talking model that stands in for an animal now, null for its own figure: everybody but the one talking, and a pet in a
+     * coat of its own (`pet-coat-colour.ts` recoloured). The model has only its kind's colours: a black cat turned ginger to talk.
+     */
+    const actorFor = (animal: ArkAnimal): TalkingActor | null => {
+        const actor = talking.actor;
+        if (!actor?.ready || talking.weight <= 0 || talking.target?.animalId !== animal.id || actor.slug !== animal.model_slug) return null;
+        return recoloured(animal.model_slug, animal.coat) ? null : actor;
+    };
     let mineOnly = Boolean(options.mineOnly);
     let selectedId: string | null = null;
     // Herds (A14): the snapshot as last given, every id aboard, and who must be drawn one by one.
@@ -11000,7 +11010,7 @@ const walkOf = (slug: string): number => {
                 let grow = 1;
                 if (entry.arrivedAt !== null) {
                     const meshesNow = species.get(model?.slug ?? animal.model_slug);
-                    const talkingNow = Boolean(talking.actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && talking.actor.slug === animal.model_slug);
+                    const talkingNow = Boolean(actorFor(animal));
                     // (An icon counts only when it is the icon because of the model cap, never while its model is loading:
                     // close by, the icon is a speck in the middle of the ring and the model pops in after it.)
                     const bodyNow = level === "token" ? tokens.loaded(animal.model_slug) && (Boolean(model?.far) || !library.has(animal.model_slug)) : Boolean(model && drawable(level === "near" ? (candidate.rig ? meshesNow?.rig : meshesNow?.near) : meshesNow?.far));
@@ -11034,8 +11044,8 @@ const walkOf = (slug: string): number => {
                 }
 
                 // The one talking: its full talking model stands in its place.
-                const actor = talking.actor;
-                if (actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && actor.slug === animal.model_slug) {
+                const actor = actorFor(animal);
+                if (actor) {
                     const as = (entry.length / Math.max(bodyAxisExtent(actor.slug, model?.behaviour?.plan, {x: actor.width, y: actor.height, z: actor.length}), 0.05)) * sizeUp;
                     const bob = talking.open * 0.06;
                     euler.set(where.pitch + bob, where.yaw + Math.sin(now * 1.1) * 0.05 * talking.weight, where.roll + Math.sin(now * 0.7) * 0.02 * talking.weight);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import test from "node:test";
-import {BLACK_FLOOR, arkCoatOf, coatDraw, coatUnvary, coatVary, drawnColour, hexToLab, isGinger, labToRgb} from "@/ark-scene/pet-coat-colour";
+import {BLACK_FLOOR, arkCoatOf, coatDraw, coatUnvary, coatVary, drawnColour, hexToLab, isGinger, labToRgb, recoloured} from "@/ark-scene/pet-coat-colour";
 import {COAT_MAPS, petCoatUniforms} from "@/ark-scene/pet-coat";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
@@ -116,6 +116,25 @@ test("a coat map is drawn on the model version it was made for only: the newest 
     assert.notEqual(worn("near", now.version), worn("near", before.version), "a map each");
     assert.equal(worn("near", "0123456789ab"), worn("near", null), "another version: the plain form, no map");
     assert.equal(petCoatUniforms("bengal-tiger", "near", now.version, "/ark/assets/v1"), null);
+});
+
+test("a pet in a coat of its own talks in its own figure: the talking model has only its kind's colours", () => {
+    const coat = (base: string, white = 0, second: string | null = null) => ({base, second, white});
+    for (const slug of ["domestic-cat", "domestic-dog"]) {
+        for (const worn of [coat("#28221c"), coat("#8b8d90"), coat("#c5c7c8"), coat("#28221c", 0.4)]) assert.equal(recoloured(slug, worn), true, `${slug} ${worn.base}`);
+        // A ginger is its kind's skin; its white is not.
+        assert.equal(recoloured(slug, coat("#a47041")), false);
+        assert.equal(recoloured(slug, coat("#a47041", 0.4)), true);
+        assert.equal(recoloured(slug, null), false);
+        assert.equal(recoloured(slug, undefined), false);
+    }
+    assert.equal(recoloured("domestic-cat-black", coat("#28221c")), false, "a look of its own keeps its own colours");
+    assert.equal(recoloured("bengal-tiger", coat("#28221c")), false);
+    // The scene asks in one place, and nowhere puts the talking model there without asking.
+    const scene = readFileSync(new URL("../ark-scene/index.ts", import.meta.url), "utf8");
+    assert.match(scene, /return recoloured\(animal\.model_slug, animal\.coat\) \? null : actor;/);
+    assert.match(scene, /const actor = actorFor\(animal\);\n\s+if \(actor\) \{[\s\S]{0,1200}?actor\.root\.visible = true;/);
+    assert.equal(scene.split("actor.root.visible = true").length, 2);
 });
 
 test("both renderers leave the painted eyes their own colour, and shut them with lids of the coat's", () => {
