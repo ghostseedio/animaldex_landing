@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/mentions.ts (app commit 2bb903909). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/mentions.ts (app commit f270bd226). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // @mention orders (lane SERVER-MENTIONS, 2026-12-18; ~/AnimalDex-work/audits/friendship/CONTRACT-MENTIONS.md): "make friends with @Duck",
 // "chase @KingTheLion", "run away from @Rex". The app sends, beside the message, the cards the person mentioned (`mentions`); this module
@@ -193,7 +193,8 @@ export async function loadMentionTargets(
 // Aiming the order
 
 /** The acts an order can aim at one animal (ark-will judge.ts TARGET_ACTS), and the ones a mention turns into them. */
-const AIMED = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge"]);
+const AIMED = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge", "court", "seek_mate"]);
+const MATING = new Set(["court", "seek_mate"]);
 const FOLLOWING = new Set(["come", "follow_group"]);
 
 
@@ -244,9 +245,11 @@ export function bindMention(
   if (!target) return { kind: "none" };
   let act = FOLLOWING.has(raw.act) ? "follow" : raw.act;
   if (!AIMED.has(act)) return { kind: "none" };
-  if (target.state !== "here" || !target.animalId) return { kind: "out_of_reach", target, act };
   const me = actorSlug ? speciesRow(actorSlug) : null;
   const it = target.slug ? speciesRow(target.slug) : null;
+  // (A mate is one of its own kind: "find a mate, not @Rex the fox" is the plain order, and the engine finds it one.)
+  if (MATING.has(act) && (!me || !it || me.slug !== it.slug)) return { kind: "none" };
+  if (target.state !== "here" || !target.animalId) return { kind: "out_of_reach", target, act };
   if ((act === "fight" || act === "challenge") && me && it && it.slug !== me.slug && eatsMe(me, it)) act = "hunt";
   const kind = target.slug ?? target.kindName ?? undefined;
   const { place: _place, ...rest } = raw;
