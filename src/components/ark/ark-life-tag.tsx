@@ -94,7 +94,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, pill = false, brokenHeart = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, word, pill = false, brokenHeart = false, levelActions, rightNow, seeInArk, aroundMention, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -106,6 +106,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     showHearts?: boolean;
     /** Someone else's grid tile (owner 2026-12-11): the Ark glyph alone, no words; the full line stays its label. */
     iconOnly?: boolean;
+    /** The owner's own profile tile, as on the phones: the Ark glyph and this one word (none: the glyph alone); the full line is its title. */
+    word?: string;
     /**
      * The chat's header (the owner, 2026-12-18): the Ark glyph and the hearts, no words (the full line, the age and the
      * upkeep warning stay its label), a small amber dot on the glyph when the upkeep is due within three days (`tile.warns`).
@@ -175,6 +177,11 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
         </>
     ) : iconOnly ? (
         glyph
+    ) : word !== undefined ? (
+        <>
+            <span className={`inline-flex shrink-0 ${tone === "alive" ? "text-primary-400" : ""}`}>{glyph}</span>
+            {word ? <span className="min-w-0 truncate" data-testid="ark-life-word">{word}</span> : null}
+        </>
     ) : (
         <>
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
@@ -185,7 +192,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const chrome = `relative inline-flex ${pill ? "h-8 min-w-8 justify-center" : "h-[24px]"} max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tone]} ${faded ? "opacity-70" : ""}`;
     if (!interactive) {
         return (
-            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} data-icon-only={iconOnly ? "1" : undefined} title={compact ? full : revived ?? undefined} role={iconOnly ? "img" : undefined} aria-label={iconOnly ? full : undefined}>
+            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} data-icon-only={iconOnly ? "1" : undefined} title={compact ? full : revived ?? undefined} role={iconOnly || word === "" ? "img" : undefined} aria-label={iconOnly || word === "" ? full : undefined}>
                 {body}
             </span>
         );
@@ -235,7 +242,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
 }
 
 /** The tag for a card by its capture id: nothing until answered, nothing without the read. */
-export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, iconOnly, name, kind, faded, withPlace = false, autoOpen = false, onAutoOpened}: {
+export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, iconOnly, tileWords, name, kind, faded, withPlace = false, autoOpen = false, onAutoOpened}: {
     captureId: string;
     words?: ArkLifeWords;
     locale?: string;
@@ -246,6 +253,8 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     showHearts?: boolean;
     /** The Ark glyph alone, no words (the side menu's recent chats, owner 2026-12-18); the whole line stays its label. */
     iconOnly?: boolean;
+    /** The profile's own tiles: the glyph and one of these words, as on the phones; an animal that is not aboard has the glyph alone. */
+    tileWords?: {alive: string; recovering: string; gone: string};
     name?: string;
     kind?: string;
     faded?: boolean;
@@ -262,5 +271,5 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     const shownLocale = locale ?? pathLocale;
     const place = useArkCapturePlace(withPlace && life?.status === "alive" ? captureId : null);
     const tile = withPlace && compact ? arkPlaceTile(place, life?.status, shownWords, shownLocale) : null;
-    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} iconOnly={iconOnly} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} autoOpen={autoOpen} onAutoOpened={onAutoOpened} /> : null;
+    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} iconOnly={iconOnly} word={tileWords ? (life.status === "not_aboard" ? "" : tileWords[life.status]) : undefined} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} autoOpen={autoOpen} onAutoOpened={onAutoOpened} /> : null;
 }

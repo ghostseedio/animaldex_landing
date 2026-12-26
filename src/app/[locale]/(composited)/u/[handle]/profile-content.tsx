@@ -515,7 +515,7 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
  * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
  */
-export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, first = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; first?: boolean; words: PageProfileWords}) {
+export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, first = false, words, tileWords}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; first?: boolean; words: PageProfileWords; tileWords: Pick<ProfileStatsInfoWords, "alive" | "recovering" | "gone">}) {
     const capture = item.representative;
     // Someone else's grid (owner, 2026-12-11): the Ark glyph alone (no "Alive" word; the full line is its label), from
     // the public aboard read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts
@@ -550,8 +550,9 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                     />
                 </span>
             ) : null}
-            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
-            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {/* (`!absolute`: the tag's own look is `relative`, which put it at the top, under the level.) Room for the stars on its right. */}
+            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} tileWords={tileWords} className={`!absolute bottom-1.5 left-1.5 ${capture.captureStars != null ? "!max-w-[calc(100%-3.25rem)]" : "!max-w-[calc(100%-0.75rem)]"} !h-[20px] !gap-1 !px-1.5 !text-[0.6rem]`} /> : null}
+            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="!absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             {/* The community stars on every tile, whatever the sort (owner 12-11; iOS `.compact`: "4 ★"). */}
             {capture.captureStars != null ? (
                 <span
@@ -1318,7 +1319,7 @@ export default function ProfileContent({
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
                             {gridItems.slice(0, historyLimit).map((item, index) => (
-                                <ProfileGridCell key={item.id} item={item} first={index < PROFILE_FIRST_PICTURES} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} />
+                                <ProfileGridCell key={item.id} item={item} first={index < PROFILE_FIRST_PICTURES} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} tileWords={infoWords} />
                             ))}
                         </div>
                     )}

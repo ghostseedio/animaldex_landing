@@ -106,6 +106,19 @@ test("the pill: the glyph and the hearts, no words; the full line is its label; 
     assert.doesNotMatch(gone, /♥/);
 });
 
+test("the profile's own tile, as on the phones: the glyph and one word at the bottom left; the age is only its title", () => {
+    const tile = (over: Record<string, unknown>, word: string) => renderToStaticMarkup(createElement(ArkLifeTagView, {life: life(over), words: ARK_LIFE_WORDS_EN, locale: "en", compact: true, interactive: false, showHearts: false, word}));
+    const alive = tile({}, "Alive");
+    assert.match(alive, /<svg /, "the Ark glyph");
+    assert.equal(text(alive).trim(), "Alive", "one word, no age: the level, the stars and it share a third of a phone");
+    assert.match(alive, /title="Alive in the Ark/, "the whole line stays its title");
+    const ashore = tile({status: "not_aboard"}, "");
+    assert.equal(text(ashore).trim(), "");
+    assert.match(ashore, /role="img" aria-label="[^"]+"/, "the glyph alone still says what it means");
+    const grid = readFileSync("src/app/[locale]/(composited)/u/[handle]/profile-content.tsx", "utf8");
+    assert.doesNotMatch(grid, /<ArkLifeTag(View)? [^\n]*className=[{"`]+absolute /, "the tag's own look is `relative`: without `!` it moves to the top, under the level");
+});
+
 test("the sheet the pill opens carries Right now, the level and the zoo / upkeep line (nothing lost from the bar)", () => {
     assert.match(SHEET, /chatRows\?: \{[^}]*levelActions\?: Partial<LevelActions>;/);
     assert.match(SHEET, /rightNow\?: \{card: ArkNeedsCard \| null; stale: boolean; words: ArkCardWords; title: string\}/);

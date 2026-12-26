@@ -3,6 +3,7 @@
 import {ProfileGridCell} from "@/app/[locale]/(composited)/u/[handle]/profile-content";
 import type {PublicProfileCapture} from "@/data/public-profiles";
 import {PAGE_PROFILE_WORDS_EN} from "@/lib/page-profile-words";
+import {PROFILE_STATS_INFO_EN} from "@/lib/profile-stats-info";
 import type {ProfileGridItem} from "@/lib/profile-capture-grid";
 import CollectionMyAnimals from "@/app/[locale]/(authenticated)/app/collection/collection-my-animals";
 
@@ -37,7 +38,7 @@ export default function ArkLifeTagsPreview() {
             </div>
             <h1 className="px-4 pb-3 font-display text-xl font-bold text-white">History (dev preview: the Ark tag)</h1>
             <div className="grid grid-cols-3 gap-[2px]">
-                {IMAGES.map((_, index) => <ProfileGridCell key={index} item={item(index)} isOwn arkLife words={PAGE_PROFILE_WORDS_EN} />)}
+                {IMAGES.map((_, index) => <ProfileGridCell key={index} item={item(index)} isOwn arkLife words={PAGE_PROFILE_WORDS_EN} tileWords={PROFILE_STATS_INFO_EN} />)}
             </div>
         </main>
     );
