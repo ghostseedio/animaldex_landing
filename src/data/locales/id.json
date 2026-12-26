@@ -9948,6 +9948,8 @@
     "comparePromptAction": "Bandingkan",
     "sightingsAria": "{count} penampakan",
     "starsAria": "{n} dari {max} bintang",
+    "levelShort": "Lvl {level}",
+    "levelAria": "Level {level}",
     "videoAria": "Video",
     "publicDebatesEmpty": "{name} belum bertanya ke publik. Debat privat tidak pernah tampil di sini.",
     "packLine": "{size} kartu · {price} kredit",

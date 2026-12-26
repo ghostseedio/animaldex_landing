@@ -66,6 +66,8 @@ import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import ArkLifeTag, {ArkLifeTagView, useAppLocale, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {LevelChipView} from "@/components/card-level/level-chip";
+import {levelProgress} from "@/lib/card-level";
 import {publicAliveLife, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import StatInfo from "@/components/ui/stat-info";
@@ -524,6 +526,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
     // C34-PROFILE (CONTRACT §2.6): square photo, only the alive tag chip bottom-leading; a gone animal's tile is faded.
     const life = useArkCaptureLife(arkLife ? capture.id : null);
     const gone = arkLife && life?.status === "gone";
+    const level = typeof capture.xp === "number" ? levelProgress(capture.xp) : null;
     return (
         <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black" data-own={isOwn ? "1" : undefined} data-gone={gone ? "1" : undefined}>
             <Image
@@ -534,6 +537,19 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 priority={first}
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
+            {/* Its level, top right, on everybody's profile (owner, 26 December 2026): the card's own, as in My animals, the chat and the Ark. */}
+            {level ? (
+                <span className={`pointer-events-none absolute right-1.5 top-1.5 inline-flex ${gone ? "opacity-60" : ""}`} data-testid="profile-grid-level">
+                    <LevelChipView
+                        level={level.level}
+                        fraction={level.fraction}
+                        label={fillProfileWords(words.levelShort, {level: level.level})}
+                        ariaLabel={fillProfileWords(words.levelAria, {level: level.level})}
+                        hint=""
+                        compact
+                    />
+                </span>
+            ) : null}
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             {/* The community stars on every tile, whatever the sort (owner 12-11; iOS `.compact`: "4 ★"). */}

@@ -22,7 +22,7 @@ function item(index: number): ProfileGridItem<PublicProfileCapture> {
     const representative = {
         id, animalName, speciesSlug: null, score: 0, capturedAt: "2026-11-20T09:00:00Z", contextLabel: null, href: "#",
         imageSrc, dominance: 0, speed: 0, size: 0, intelligence: 0, rarity: 0, isIndexed: false, identityKind: null,
-        animalDexNumber: null, isMovingMedia: false
+        animalDexNumber: null, isMovingMedia: false, xp: [31, 0, 2450][index % 3]
     } as unknown as PublicProfileCapture;
     return {id, representative, animalDexNumber: null, captureCount: index === 0 ? 2 : 1, level: 1, isMovingMedia: false};
 }
