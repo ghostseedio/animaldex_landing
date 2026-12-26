@@ -2530,6 +2530,8 @@
                 "mention": "กล่าวถึง",
                 "mentionWhich": "สัตว์ตัวไหนของคุณควรกล่าวถึง {name}?",
                 "mentionNone": "แคปเจอร์สัตว์ของคุณเองก่อน แล้วมันจะกล่าวถึงตัวนี้ได้",
+                "battle": "การต่อสู้",
+                "mentionAttackWhich": "สัตว์ตัวไหนของคุณควรโจมตี {name}?",
                 "mentionFriends": "ผูกมิตรกับ {token}",
                 "mentionFollow": "ตาม {token} ไป",
                 "mentionFlee": "วิ่งหนี {token}",

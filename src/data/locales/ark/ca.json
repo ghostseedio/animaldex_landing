@@ -2530,6 +2530,8 @@
                 "mention": "Menciona",
                 "mentionWhich": "Quin dels teus animals ha de mencionar {name}?",
                 "mentionNone": "Captura primer un animal propi i després podrà mencionar aquest.",
+                "battle": "Batalla",
+                "mentionAttackWhich": "Quin dels teus animals ha d'atacar {name}?",
                 "mentionFriends": "fes amistat amb {token}",
                 "mentionFollow": "segueix {token}",
                 "mentionFlee": "fuig de {token}",

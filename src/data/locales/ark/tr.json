@@ -2530,6 +2530,8 @@
                 "mention": "Bahset",
                 "mentionWhich": "Hayvanlarından hangisi {name} hakkında söz etmeli?",
                 "mentionNone": "Önce kendi hayvanını yakala, sonra bu hayvandan söz edebilir.",
+                "battle": "Mücadele",
+                "mentionAttackWhich": "Hayvanlarından hangisi {name} hedefine saldırmalı?",
                 "mentionFriends": "{token} ile arkadaş ol",
                 "mentionFollow": "takip et: {token}",
                 "mentionFlee": "kaç: {token}",

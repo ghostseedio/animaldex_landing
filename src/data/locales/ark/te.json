@@ -2530,6 +2530,8 @@
                 "mention": "ప్రస్తావించు",
                 "mentionWhich": "మీ ఏ జంతువు {name} ను ప్రస్తావించాలి?",
                 "mentionNone": "ముందుగా మీ సొంత జంతువును క్యాప్చర్ చేయండి, ఆ తర్వాత అది దీన్ని ప్రస్తావించగలదు.",
+                "battle": "బ్యాటిల్",
+                "mentionAttackWhich": "మీ ఏ జంతువు {name} పై దాడి చేయాలి?",
                 "mentionFriends": "{token}తో స్నేహం చెయ్యి",
                 "mentionFollow": "{token} ని అనుసరించు",
                 "mentionFlee": "{token} నుండి పారిపో",

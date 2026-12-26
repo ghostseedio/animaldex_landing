@@ -2530,6 +2530,8 @@
                 "mention": "إشارة",
                 "mentionWhich": "أي من حيواناتك يجب أن يشير إلى {name}؟",
                 "mentionNone": "التقط حيوانًا خاصًا بك أولًا، ثم يمكنه الإشارة إلى هذا الحيوان.",
+                "battle": "المعركة",
+                "mentionAttackWhich": "أي من حيواناتك يجب أن يهاجم {name}؟",
                 "mentionFriends": "كوّن صداقة مع {token}",
                 "mentionFollow": "اتبع {token}",
                 "mentionFlee": "اهرب من {token}",

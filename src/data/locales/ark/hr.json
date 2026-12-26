@@ -2530,6 +2530,8 @@
                 "mention": "Spomeni",
                 "mentionWhich": "Koja od tvojih životinja treba spomenuti {name}?",
                 "mentionNone": "Prvo ulovi vlastitu životinju, pa će ona moći spomenuti ovu.",
+                "battle": "Borba",
+                "mentionAttackWhich": "Koja od tvojih životinja treba napasti {name}?",
                 "mentionFriends": "sprijatelji se s {token}",
                 "mentionFollow": "prati {token}",
                 "mentionFlee": "bježi od {token}",

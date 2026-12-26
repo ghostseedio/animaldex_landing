@@ -2530,6 +2530,8 @@
                 "mention": "Mentionner",
                 "mentionWhich": "Lequel de tes animaux doit mentionner {name} ?",
                 "mentionNone": "Capture d'abord un animal à toi, il pourra ensuite mentionner celui-ci.",
+                "battle": "Combat",
+                "mentionAttackWhich": "Lequel de tes animaux doit attaquer {name} ?",
                 "mentionFriends": "deviens ami avec {token}",
                 "mentionFollow": "suis {token}",
                 "mentionFlee": "fuis {token}",

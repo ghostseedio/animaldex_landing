@@ -2530,6 +2530,8 @@
                 "mention": "Megemlítés",
                 "mentionWhich": "Melyik állatod említse meg ezt: {name}?",
                 "mentionNone": "Előbb kapj el egy saját állatot, utána ő megemlítheti ezt.",
+                "battle": "Csata",
+                "mentionAttackWhich": "Melyik állatod támadja meg ezt: {name}?",
                 "mentionFriends": "barátkozz össze vele: {token}",
                 "mentionFollow": "kövesd őt: {token}",
                 "mentionFlee": "menekülj el tőle: {token}",

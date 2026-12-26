@@ -2530,6 +2530,8 @@
                 "mention": "Vermelden",
                 "mentionWhich": "Welk van je dieren moet {name} vermelden?",
                 "mentionNone": "Leg eerst een eigen dier vast, dan kan het dit dier vermelden.",
+                "battle": "Gevecht",
+                "mentionAttackWhich": "Welk van je dieren moet {name} aanvallen?",
                 "mentionFriends": "word vrienden met {token}",
                 "mentionFollow": "volg {token}",
                 "mentionFlee": "ren weg van {token}",

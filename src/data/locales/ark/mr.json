@@ -2530,6 +2530,8 @@
                 "mention": "उल्लेख करा",
                 "mentionWhich": "तुमच्या कोणत्या प्राण्याने {name} चा उल्लेख करावा?",
                 "mentionNone": "आधी तुमचा स्वतःचा एक प्राणी कॅप्चर करा, मग तो याचा उल्लेख करू शकेल.",
+                "battle": "लढाई",
+                "mentionAttackWhich": "तुमच्या कोणत्या प्राण्याने {name} वर हल्ला करावा?",
                 "mentionFriends": "{token} शी मैत्री कर",
                 "mentionFollow": "{token} च्या मागे जा",
                 "mentionFlee": "{token} पासून पळ",

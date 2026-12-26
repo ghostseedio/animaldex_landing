@@ -2530,6 +2530,8 @@
                 "mention": "Erwähnen",
                 "mentionWhich": "Welches deiner Tiere soll {name} erwähnen?",
                 "mentionNone": "Fang zuerst ein eigenes Tier, dann kann es dieses hier erwähnen.",
+                "battle": "Kampf",
+                "mentionAttackWhich": "Welches deiner Tiere soll {name} angreifen?",
                 "mentionFriends": "freunde dich mit {token} an",
                 "mentionFollow": "folge {token}",
                 "mentionFlee": "lauf vor {token} weg",

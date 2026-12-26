@@ -2530,6 +2530,8 @@
                 "mention": "উল্লেখ",
                 "mentionWhich": "আপনার কোন প্রাণীটি {name}-কে উল্লেখ করবে?",
                 "mentionNone": "আগে নিজের একটি প্রাণী ক্যাপচার করুন, তারপর সেটি এটিকে উল্লেখ করতে পারবে।",
+                "battle": "ব্যাটল",
+                "mentionAttackWhich": "তোমার কোন প্রাণী {name} কে আক্রমণ করবে?",
                 "mentionFriends": "{token}-এর সাথে বন্ধুত্ব করো",
                 "mentionFollow": "{token}-কে অনুসরণ করো",
                 "mentionFlee": "{token} থেকে পালাও",

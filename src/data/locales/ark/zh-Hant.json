@@ -2530,6 +2530,8 @@
                 "mention": "提及",
                 "mentionWhich": "你的哪隻動物要提及{name}？",
                 "mentionNone": "先捕獲一隻你自己的動物，牠才能提及這一隻。",
+                "battle": "對戰",
+                "mentionAttackWhich": "你的哪隻動物要攻擊{name}？",
                 "mentionFriends": "和{token}交朋友",
                 "mentionFollow": "跟著{token}",
                 "mentionFlee": "從{token}身邊逃開",

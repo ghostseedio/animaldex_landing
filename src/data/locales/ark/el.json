@@ -2530,6 +2530,8 @@
                 "mention": "Αναφορά",
                 "mentionWhich": "Ποιο από τα ζώα σου να αναφέρει {name};",
                 "mentionNone": "Σύλλαβε πρώτα ένα δικό σου ζώο και μετά θα μπορεί να αναφέρει αυτό εδώ.",
+                "battle": "Μάχη",
+                "mentionAttackWhich": "Ποιο από τα ζώα σου να επιτεθεί στο {name};",
                 "mentionFriends": "γίνε φίλος με {token}",
                 "mentionFollow": "ακολούθησε {token}",
                 "mentionFlee": "φύγε μακριά από {token}",

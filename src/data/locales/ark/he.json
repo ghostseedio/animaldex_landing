@@ -2530,6 +2530,8 @@
                 "mention": "אזכור",
                 "mentionWhich": "איזו מהחיות שלך צריכה להזכיר את {name}?",
                 "mentionNone": "צלם קודם חיה משלך, ואז היא תוכל להזכיר את זו.",
+                "battle": "קרב",
+                "mentionAttackWhich": "איזו מהחיות שלך צריכה לתקוף את {name}?",
                 "mentionFriends": "תתיידד עם {token}",
                 "mentionFollow": "עקוב אחרי {token}",
                 "mentionFlee": "ברח מ־{token}",

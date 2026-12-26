@@ -2530,6 +2530,8 @@
                 "mention": "Nevn",
                 "mentionWhich": "Hvilket av dyrene dine skal nevne {name}?",
                 "mentionNone": "Fang et dyr selv først, så kan det nevne dette.",
+                "battle": "Kamp",
+                "mentionAttackWhich": "Hvilket av dyrene dine skal angripe {name}?",
                 "mentionFriends": "bli venn med {token}",
                 "mentionFollow": "følg {token}",
                 "mentionFlee": "løp bort fra {token}",

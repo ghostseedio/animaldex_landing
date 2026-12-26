@@ -2530,6 +2530,8 @@
                 "mention": "メンション",
                 "mentionWhich": "あなたのどの動物が{name}をメンションしますか？",
                 "mentionNone": "まず自分の動物をキャプチャすると、その動物がこの動物をメンションできます。",
+                "battle": "バトル",
+                "mentionAttackWhich": "どの動物に{name}を攻撃させますか？",
                 "mentionFriends": "{token}と友達になって",
                 "mentionFollow": "{token}についていって",
                 "mentionFlee": "{token}から逃げて",

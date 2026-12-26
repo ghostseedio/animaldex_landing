@@ -2530,6 +2530,8 @@
                 "mention": "Nämn",
                 "mentionWhich": "Vilket av dina djur ska nämna {name}?",
                 "mentionNone": "Fånga först ett eget djur, så kan det nämna det här.",
+                "battle": "Strid",
+                "mentionAttackWhich": "Vilket av dina djur ska anfalla {name}?",
                 "mentionFriends": "bli vän med {token}",
                 "mentionFollow": "följ {token}",
                 "mentionFlee": "spring bort från {token}",

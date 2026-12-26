@@ -2530,6 +2530,8 @@
                 "mention": "ذکر کریں",
                 "mentionWhich": "آپ کا کون سا جانور {name} کا ذکر کرے؟",
                 "mentionNone": "پہلے اپنا ایک جانور کیپچر کریں، پھر وہ اس کا ذکر کر سکے گا۔",
+                "battle": "جنگ",
+                "mentionAttackWhich": "آپ کا کون سا جانور {name} پر حملہ کرے؟",
                 "mentionFriends": "{token} سے دوستی کرو",
                 "mentionFollow": "{token} کے پیچھے چلو",
                 "mentionFlee": "{token} سے بھاگ جاؤ",

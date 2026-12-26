@@ -2530,6 +2530,8 @@
                 "mention": "Wspomnij",
                 "mentionWhich": "Które z twoich zwierząt ma wspomnieć o {name}?",
                 "mentionNone": "Najpierw sfotografuj własne zwierzę, a wtedy będzie mogło wspomnieć o tym.",
+                "battle": "Walka",
+                "mentionAttackWhich": "Które z twoich zwierząt ma zaatakować {name}?",
                 "mentionFriends": "zaprzyjaźnij się z {token}",
                 "mentionFollow": "podążaj za {token}",
                 "mentionFlee": "uciekaj przed {token}",

@@ -2530,6 +2530,8 @@
                 "mention": "Згадати",
                 "mentionWhich": "Яка з ваших тварин має згадати {name}?",
                 "mentionNone": "Спочатку зніміть власну тварину, і тоді вона зможе згадати цю.",
+                "battle": "Бій",
+                "mentionAttackWhich": "Яка з ваших тварин має напасти на {name}?",
                 "mentionFriends": "потоваришуй з {token}",
                 "mentionFollow": "іди за {token}",
                 "mentionFlee": "тікай від {token}",

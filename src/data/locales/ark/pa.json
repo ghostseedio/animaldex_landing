@@ -2530,6 +2530,8 @@
                 "mention": "ਜ਼ਿਕਰ ਕਰੋ",
                 "mentionWhich": "ਤੁਹਾਡਾ ਕਿਹੜਾ ਜਾਨਵਰ {name} ਦਾ ਜ਼ਿਕਰ ਕਰੇ?",
                 "mentionNone": "ਪਹਿਲਾਂ ਆਪਣਾ ਇੱਕ ਜਾਨਵਰ ਕੈਪਚਰ ਕਰੋ, ਫਿਰ ਉਹ ਇਸਦਾ ਜ਼ਿਕਰ ਕਰ ਸਕੇਗਾ।",
+                "battle": "ਲੜਾਈ",
+                "mentionAttackWhich": "ਤੁਹਾਡਾ ਕਿਹੜਾ ਜਾਨਵਰ {name} ਉੱਤੇ ਹਮਲਾ ਕਰੇ?",
                 "mentionFriends": "{token} ਨਾਲ ਦੋਸਤੀ ਕਰੋ",
                 "mentionFollow": "{token} ਦੇ ਪਿੱਛੇ ਚੱਲੋ",
                 "mentionFlee": "{token} ਤੋਂ ਭੱਜ ਜਾਓ",

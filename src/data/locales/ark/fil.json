@@ -2530,6 +2530,8 @@
                 "mention": "I-mention",
                 "mentionWhich": "Alin sa iyong mga hayop ang dapat mag-mention kay {name}?",
                 "mentionNone": "Kumuha muna ng sarili mong hayop, saka nito mababanggit ang isang ito.",
+                "battle": "Labanan",
+                "mentionAttackWhich": "Alin sa iyong mga hayop ang dapat sumugod kay {name}?",
                 "mentionFriends": "makipagkaibigan kay {token}",
                 "mentionFollow": "sundan si {token}",
                 "mentionFlee": "tumakbo palayo kay {token}",

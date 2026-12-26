@@ -2530,6 +2530,8 @@
                 "mention": "멘션",
                 "mentionWhich": "내 동물 중 어느 동물이 {name}을(를) 멘션할까요?",
                 "mentionNone": "먼저 내 동물을 캡처하면, 그 동물이 이 동물을 멘션할 수 있어요.",
+                "battle": "배틀",
+                "mentionAttackWhich": "어느 동물이 {name}을(를) 공격할까요?",
                 "mentionFriends": "{token}와(과) 친구가 돼",
                 "mentionFollow": "{token}을(를) 따라가",
                 "mentionFlee": "{token}에게서 도망쳐",

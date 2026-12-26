@@ -2530,6 +2530,8 @@
                 "mention": "Sebut",
                 "mentionWhich": "Haiwan anda yang mana patut menyebut {name}?",
                 "mentionNone": "Tangkap haiwan anda sendiri dahulu, kemudian ia boleh menyebut haiwan ini.",
+                "battle": "Pertarungan",
+                "mentionAttackWhich": "Haiwan anda yang mana patut menyerang {name}?",
                 "mentionFriends": "berkawan dengan {token}",
                 "mentionFollow": "ikut {token}",
                 "mentionFlee": "lari daripada {token}",

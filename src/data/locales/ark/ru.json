@@ -2530,6 +2530,8 @@
                 "mention": "Упомянуть",
                 "mentionWhich": "Какое из ваших животных должно упомянуть {name}?",
                 "mentionNone": "Сначала сфотографируйте своё животное, и тогда оно сможет упомянуть это.",
+                "battle": "Битва",
+                "mentionAttackWhich": "Какое из ваших животных должно напасть на {name}?",
                 "mentionFriends": "подружись с {token}",
                 "mentionFollow": "следуй за {token}",
                 "mentionFlee": "убегай от {token}",

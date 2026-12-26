@@ -2530,6 +2530,8 @@
                 "mention": "Zmínit",
                 "mentionWhich": "Které z tvých zvířat má zmínit {name}?",
                 "mentionNone": "Nejdřív ulov vlastní zvíře, pak bude moct zmínit toto.",
+                "battle": "Souboj",
+                "mentionAttackWhich": "Které z tvých zvířat má zaútočit na {name}?",
                 "mentionFriends": "skamarád se s {token}",
                 "mentionFollow": "následuj {token}",
                 "mentionFlee": "utíkej před {token}",

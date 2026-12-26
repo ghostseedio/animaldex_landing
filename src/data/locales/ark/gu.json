@@ -2530,6 +2530,8 @@
                 "mention": "ઉલ્લેખ",
                 "mentionWhich": "તમારા કયા પ્રાણીએ {name}નો ઉલ્લેખ કરવો જોઈએ?",
                 "mentionNone": "પહેલા તમારું પોતાનું પ્રાણી કેપ્ચર કરો, પછી તે આનો ઉલ્લેખ કરી શકશે.",
+                "battle": "બેટલ",
+                "mentionAttackWhich": "તમારા કયા પ્રાણીએ {name} પર હુમલો કરવો?",
                 "mentionFriends": "{token} સાથે મિત્રતા કરો",
                 "mentionFollow": "{token} ને અનુસરો",
                 "mentionFlee": "{token} થી દૂર ભાગો",

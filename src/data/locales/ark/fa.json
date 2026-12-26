@@ -2530,6 +2530,8 @@
                 "mention": "اشاره",
                 "mentionWhich": "کدام‌یک از حیوانات شما باید به {name} اشاره کند؟",
                 "mentionNone": "ابتدا یک حیوان از خودتان شکار کنید؛ بعد می‌تواند به این یکی اشاره کند.",
+                "battle": "نبرد",
+                "mentionAttackWhich": "کدام‌یک از حیوانات شما باید به {name} حمله کند؟",
                 "mentionFriends": "با {token} دوست شو",
                 "mentionFollow": "{token} را دنبال کن",
                 "mentionFlee": "از {token} فرار کن",

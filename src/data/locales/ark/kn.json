@@ -2530,6 +2530,8 @@
                 "mention": "ಉಲ್ಲೇಖಿಸಿ",
                 "mentionWhich": "ನಿಮ್ಮ ಯಾವ ಪ್ರಾಣಿ {name} ಅನ್ನು ಉಲ್ಲೇಖಿಸಬೇಕು?",
                 "mentionNone": "ಮೊದಲು ನಿಮ್ಮದೇ ಒಂದು ಪ್ರಾಣಿಯನ್ನು ಕ್ಯಾಪ್ಚರ್ ಮಾಡಿ, ನಂತರ ಅದು ಇದನ್ನು ಉಲ್ಲೇಖಿಸಬಹುದು.",
+                "battle": "ಬ್ಯಾಟಲ್",
+                "mentionAttackWhich": "ನಿಮ್ಮ ಯಾವ ಪ್ರಾಣಿ {name} ಮೇಲೆ ದಾಳಿ ಮಾಡಬೇಕು?",
                 "mentionFriends": "{token} ಜೊತೆ ಸ್ನೇಹ ಮಾಡು",
                 "mentionFollow": "{token} ಅನ್ನು ಹಿಂಬಾಲಿಸು",
                 "mentionFlee": "{token} ನಿಂದ ಓಡಿಹೋಗು",

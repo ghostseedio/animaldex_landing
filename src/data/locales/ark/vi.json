@@ -2530,6 +2530,8 @@
                 "mention": "Nhắc đến",
                 "mentionWhich": "Con vật nào của bạn nên nhắc đến {name}?",
                 "mentionNone": "Hãy chụp một con vật của riêng bạn trước, rồi nó có thể nhắc đến con này.",
+                "battle": "Chiến đấu",
+                "mentionAttackWhich": "Con vật nào của bạn nên tấn công {name}?",
                 "mentionFriends": "kết bạn với {token}",
                 "mentionFollow": "đi theo {token}",
                 "mentionFlee": "chạy trốn khỏi {token}",

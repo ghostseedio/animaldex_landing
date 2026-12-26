@@ -2530,6 +2530,8 @@
                 "mention": "Menționează",
                 "mentionWhich": "Care dintre animalele tale ar trebui să menționeze {name}?",
                 "mentionNone": "Capturează mai întâi un animal al tău, apoi va putea să-l menționeze pe acesta.",
+                "battle": "Luptă",
+                "mentionAttackWhich": "Care dintre animalele tale ar trebui să atace {name}?",
                 "mentionFriends": "împrietenește-te cu {token}",
                 "mentionFollow": "urmează-l pe {token}",
                 "mentionFlee": "fugi de {token}",

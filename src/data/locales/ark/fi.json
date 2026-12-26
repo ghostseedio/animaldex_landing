@@ -2530,6 +2530,8 @@
                 "mention": "Mainitse",
                 "mentionWhich": "Minkä eläimistäsi pitäisi mainita {name}?",
                 "mentionNone": "Kuvaa ensin oma eläin, niin se voi mainita tämän.",
+                "battle": "Taistelu",
+                "mentionAttackWhich": "Minkä eläimistäsi pitäisi hyökätä kohteeseen {name}?",
                 "mentionFriends": "ystävysty tämän kanssa: {token}",
                 "mentionFollow": "seuraa tätä: {token}",
                 "mentionFlee": "juokse karkuun: {token}",

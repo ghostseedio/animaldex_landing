@@ -3758,6 +3758,8 @@
         "mention": "Sebut",
         "mentionWhich": "Hewan mana milikmu yang harus menyebut {name}?",
         "mentionNone": "Tangkap hewanmu sendiri dulu, lalu dia bisa menyebut hewan ini.",
+        "battle": "Pertarungan",
+        "mentionAttackWhich": "Hewan mana milikmu yang harus menyerang {name}?",
         "mentionFriends": "berteman dengan {token}",
         "mentionFollow": "ikuti {token}",
         "mentionFlee": "lari dari {token}",

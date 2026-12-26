@@ -27,6 +27,8 @@ export const MATCH_WORDS_EN = {
     mention: "Mention",
     mentionWhich: "Which of your animals should mention {name}?",
     mentionNone: "Capture an animal of your own first, then it can mention this one.",
+    battle: "Battle",
+    mentionAttackWhich: "Which of your animals should attack {name}?",
     mentionFriends: "make friends with {token}",
     mentionFollow: "follow {token}",
     mentionFlee: "run away from {token}",

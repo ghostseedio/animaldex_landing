@@ -2530,6 +2530,8 @@
                 "mention": "Taja",
                 "mentionWhich": "Ni mnyama yupi kati ya wanyama wako anapaswa kumtaja {name}?",
                 "mentionNone": "Kwanza mpige picha mnyama wako mwenyewe, kisha ataweza kumtaja huyu.",
+                "battle": "Pambano",
+                "mentionAttackWhich": "Ni mnyama yupi kati ya wanyama wako anapaswa kumshambulia {name}?",
                 "mentionFriends": "fanya urafiki na {token}",
                 "mentionFollow": "mfuate {token}",
                 "mentionFlee": "kimbia kutoka kwa {token}",

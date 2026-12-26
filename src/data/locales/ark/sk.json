@@ -2530,6 +2530,8 @@
                 "mention": "Spomenúť",
                 "mentionWhich": "Ktoré z tvojich zvierat má spomenúť {name}?",
                 "mentionNone": "Najprv odfoť vlastné zviera, potom bude môcť spomenúť toto.",
+                "battle": "Súboj",
+                "mentionAttackWhich": "Ktoré z tvojich zvierat má zaútočiť na {name}?",
                 "mentionFriends": "skamarát sa s {token}",
                 "mentionFollow": "nasleduj {token}",
                 "mentionFlee": "uteč pred {token}",
