@@ -74,7 +74,7 @@ type FeatureDeepDive = {
     table?: {headers: string[]; rows: string[][]};
 };
 
-const featureDeepDiveIds = ["video-analysis", "capture-grading", "stats-and-debates", "animal-tracking", "species-depth", "credits-and-limits"];
+const featureDeepDiveIds = ["video-analysis", "capture-grading", "stats-and-the-ark", "animal-tracking", "species-depth", "credits-and-limits"];
 
 /** The apps of the credits-and-limits table, in row order (names, not translated). */
 const costTableApps = ["AnimalDex", "iNaturalist", "Seek", "Merlin Bird ID", "Google Lens", "PictureThis", "Gotcha"];

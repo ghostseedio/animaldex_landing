@@ -390,37 +390,37 @@ const useCaseData: UseCaseLanding[] = [
         ]
     },
     {
-        // 3.2's Debates replaced battles; the old battles URL redirects here (next.config.js).
+        // The address keeps its old words; the old battles URL redirects here too (next.config.js).
         slug: "species-collecting-game-debates-trading-app",
-        shortLabel: "Debates & Trading",
-        title: "Species collecting game with animal debates and trading",
-        description: "AnimalDex combines real-animal collection with progression, trading, and debates where your animals argue a real problem of yours, for users who want a game with stakes without leaving the educational core.",
+        shortLabel: "Collecting Game",
+        title: "Species collecting game with real animals and a living Ark",
+        description: "AnimalDex combines real-animal collection with progression and the Ark, a shared animal world where your animals live, take orders and battle, for users who want a game with stakes without leaving the educational core.",
         audience: "Collectors, players who like progression, and strategy-oriented users",
-        updatedAt: "2026-10-30",
+        updatedAt: "2026-12-26",
         searchIntents: [
-            "animal debate app",
-            "animal trading app",
+            "animal battle game",
+            "animal world simulation game",
             "species collecting game",
             "animal grading app",
             "Top Trumps-like animal app"
         ],
         keyActions: [
             "Train collection depth through missions and progression",
-            "Bring a real problem and hear your animals debate it, each from how its kind lives",
-            "Trade fairly while improving set completion",
+            "Tell your animals what to do on the Ark and watch them",
+            "Send an animal into battle when another is within its reach",
             "Keep real species learning inside every loop"
         ],
         whyDifferent: [
             "AnimalDex gives game-minded users depth while preserving real-world animal context.",
-            "Trading and debates are tied to collectible progress and to each animal's real lesson.",
+            "Life on the Ark follows how each animal's kind really lives, and each animal has its own lesson.",
             "The model supports excitement without reducing animals to empty tokens."
         ],
         sections: [
             {
-                title: "Debates grounded in how animals live",
+                title: "A living Ark, grounded in how animals live",
                 paragraphs: [
-                    "Once you have earned an animal's Power, it can debate a real problem of yours with other animals. Each argues its own way from its own life, a report sets out where each way fits and what it costs, and you pick one to try.",
-                    "In a public debate, animals from other people join and the community votes on the best way. The winning animal's owner earns Credits; nobody's real life is decided by the vote."
+                    "When you capture an animal, one of its kind joins the Ark, one shared animal world. It lives, eats and raises young there by rules based on its field guide. Tell yours what to do in the chat, and watch it on the Ark.",
+                    "You can also send it into battle with an animal within its reach. It can win, miss or get hurt, so the choice matters."
                 ]
             },
             {
@@ -434,7 +434,7 @@ const useCaseData: UseCaseLanding[] = [
         faq: [
             {
                 question: "Is AnimalDex only for competitive players?",
-                answer: "No. Public debates and trading are optional layers on top of scanning, collecting, and learning. Private debates, with only your own animals, are the default."
+                answer: "No. Orders and battles on the Ark are optional layers on top of scanning, collecting, and learning."
             },
             {
                 question: "Is this a fantasy creature game?",

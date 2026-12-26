@@ -232,7 +232,6 @@ const en: AdviceFatigueContent = {
                 {kind: "p", text: "Across five animals and four problems, replies that hedged (\"you don't have to decide yet\") fell from 9 of 20 to 1. When we put one of those problems to general-purpose assistants, they gave the cautious middle answer."},
                 {kind: "h3", id: "animals-disagree", text: "Different animals disagree, on purpose"},
                 {kind: "p", text: "Animals that live differently reach different verdicts, so asking two is a quick way to see your problem from two sides. Sometimes they agree, because their lives agree, and that's worth knowing too."},
-                {kind: "p", text: "Once an animal's lesson is yours, it can go further and bring other animals into a **debate**. They argue your problem turn by turn, and a report sets their ways side by side: where each one fits and what each one costs. A debate can be private, with your own animals, or public, where the community votes."},
                 {kind: "h3", id: "safety-first", text: "Safety comes before any nature"},
                 {kind: "p", text: "Some animals' instincts would be dangerous advice. A dog's kind stays with a hand that hurts it, and no animal is meant to tell you to. When someone is controlling, threatening or hurting you, every animal is told to put your safety first: its move becomes how you get safe and who you turn to."},
                 {kind: "p", text: "Where the stakes are real (a job, money, a home, a relationship, your health), an animal still says which way it would go, but the Trial it gives you today is one you can take back. And because an animal knows its own life, not human facts, on health, money or the law it tells you to ask a person who knows."},
@@ -249,7 +248,7 @@ const en: AdviceFatigueContent = {
             blocks: [
                 {kind: "p", text: "The whole loop fits in one picture."},
                 {kind: "panel", panel: "flow"},
-                {kind: "p", text: "You can start without any of it. On the web, anyone can [talk to an animal](/talk), with no account. Your Trial, lessons and debates need an account and an animal you've caught in the app, because they're about your own animals and your own life. [How it works](/how-it-works) walks through each part."}
+                {kind: "p", text: "You can start without any of it. On the web, anyone can [talk to an animal](/talk), with no account. Your Trial and its lessons need an account and an animal you've caught in the app, because they're about your own animals and your own life. [How it works](/how-it-works) walks through each part."}
             ]
         },
         {
@@ -259,7 +258,7 @@ const en: AdviceFatigueContent = {
                 {kind: "p", text: "Here is the dilemma from our tests, put to two animals in two separate chats. She's a designer who has been offered a management role, leading the team she's on now. She dreads presenting, she hates conflict, and she's leaning towards no."},
                 {kind: "example"},
                 {kind: "p", text: "Notice what neither animal did. Neither said there was no wrong answer. Neither listed considerations on both sides and handed the decision back. The hedgehog argued against her lean, because its lesson says go out defended. The groundhog went with her lean, but for its own reason, and it named what staying would cost."},
-                {kind: "p", text: "She now has two clear sides instead of one soft one, and a Trial she can do this week. Once a lesson is hers, she can start a debate and have animals argue it out: her own animals in private, or in public, where other people's animals can join and the community votes."}
+                {kind: "p", text: "She now has two clear sides instead of one soft one, and a Trial she can do this week."}
             ]
         },
         {
@@ -306,8 +305,8 @@ const en: AdviceFatigueContent = {
         ]
     },
     flow: {
-        label: "The AnimalDex user flow: capture, bring a real problem, the animal takes a side, your Trial, lesson learned, with debates as the branch. The same steps follow as a list.",
-        caption: "From a photo to a lesson, with debates as the branch.",
+        label: "The AnimalDex user flow: capture, bring a real problem, the animal takes a side, your Trial, lesson learned, with the Ark as the branch. The same steps follow as a list.",
+        caption: "From a photo to a lesson, with the Ark as the branch.",
         listLabel: "Read it as a list"
     },
     example: {
@@ -348,7 +347,7 @@ const en: AdviceFatigueContent = {
         {question: "Does the same animal always give the same answer?", answer: "The words change every time; the side shouldn't. In AnimalDex's own tests on a designer offered a management role, a hedgehog said take it 10 times out of 10 and a groundhog said stay 9 times out of 10. Within a conversation, an animal is told to change its mind only for a new fact."},
         {question: "Is it a replacement for therapy or professional advice?", answer: "No. The animals know their own lives, not human facts. On health, money or the law they'll tell you to ask a person who knows. If you're in danger or thinking about harming yourself, contact local emergency services or a crisis line first."},
         {question: "What is a lesson?", answer: "Every animal has a lesson: one thing its kind does well to survive, put into words for your own life, like the Common Octopus's Flexible Intelligence: change the method when the environment changes. The animal answers from its lesson, and you learn it by finishing one step it gives you."},
-        {question: "Do I need the app to try it?", answer: "No. You can talk to an animal on the web at animaldex.app/talk without an account. To get Your Trial, learn lessons and start debates, catch the animal in the AnimalDex app."}
+        {question: "Do I need the app to try it?", answer: "No. You can talk to an animal on the web at animaldex.app/talk without an account. To get Your Trial and learn lessons, catch the animal in the AnimalDex app."}
     ],
     referencesTitle: "References",
     references: REFERENCES,
@@ -462,7 +461,6 @@ const id: AdviceFatigueContent = {
                 {kind: "p", text: "Di lima hewan dan empat masalah, jawaban yang mengambang (\"kamu tidak harus memutuskan sekarang\") turun dari 9 dari 20 menjadi 1. Saat kami mengajukan salah satu masalah itu ke asisten serba guna, mereka memberi jawaban jalan tengah yang hati-hati."},
                 {kind: "h3", id: "animals-disagree", text: "Hewan yang berbeda tidak sepakat, dengan sengaja"},
                 {kind: "p", text: "Hewan yang hidup dengan cara berbeda sampai pada putusan yang berbeda, jadi bertanya pada dua hewan adalah cara cepat melihat masalahmu dari dua sisi. Kadang mereka sepakat, karena hidup mereka memang sejalan, dan itu juga patut diketahui."},
-                {kind: "p", text: "Setelah pelajaran seekor hewan jadi milikmu, ia bisa melangkah lebih jauh dan mengajak hewan lain ke dalam **debat**. Mereka memperdebatkan masalahmu bergiliran, dan sebuah laporan menyandingkan cara mereka: di mana masing-masing cocok dan apa harganya. Debat bisa privat, dengan hewan-hewanmu sendiri, atau publik, tempat komunitas memberi suara."},
                 {kind: "h3", id: "safety-first", text: "Keselamatan lebih dulu dari sifat apa pun"},
                 {kind: "p", text: "Naluri sebagian hewan akan jadi nasihat yang berbahaya. Jenis anjing tetap bertahan dengan tangan yang menyakitinya, dan tidak ada hewan yang seharusnya menyuruhmu begitu. Saat seseorang mengendalikan, mengancam, atau menyakitimu, setiap hewan diminta mendahulukan keselamatanmu: langkahnya menjadi bagaimana kamu bisa aman dan kepada siapa kamu meminta bantuan."},
                 {kind: "p", text: "Saat taruhannya nyata (pekerjaan, uang, tempat tinggal, hubungan, kesehatanmu), seekor hewan tetap mengatakan ke arah mana ia akan pergi, tetapi langkah yang ia berikan hari ini adalah langkah yang masih bisa kamu tarik kembali. Dan karena seekor hewan mengenal hidupnya sendiri, bukan fakta-fakta manusia, untuk urusan kesehatan, uang, atau hukum ia akan memintamu bertanya kepada orang yang paham."},
@@ -479,7 +477,7 @@ const id: AdviceFatigueContent = {
             blocks: [
                 {kind: "p", text: "Seluruh alurnya muat dalam satu gambar."},
                 {kind: "panel", panel: "flow"},
-                {kind: "p", text: "Kamu bisa mulai tanpa semua itu. Di web, siapa pun bisa [bicara dengan seekor hewan](/talk), tanpa akun. Langkahmu, pelajaran, dan debat membutuhkan akun dan hewan yang sudah kamu tangkap di aplikasi, karena semuanya tentang hewan-hewanmu dan hidupmu sendiri. [Cara kerjanya](/how-it-works) menjelaskan setiap bagiannya."}
+                {kind: "p", text: "Kamu bisa mulai tanpa semua itu. Di web, siapa pun bisa [bicara dengan seekor hewan](/talk), tanpa akun. Langkahmu dan pelajarannya membutuhkan akun dan hewan yang sudah kamu tangkap di aplikasi, karena semuanya tentang hewan-hewanmu dan hidupmu sendiri. [Cara kerjanya](/how-it-works) menjelaskan setiap bagiannya."}
             ]
         },
         {
@@ -489,7 +487,7 @@ const id: AdviceFatigueContent = {
                 {kind: "p", text: "Inilah dilema dari pengujian kami, diajukan ke dua hewan di dua obrolan terpisah. Ia seorang desainer yang ditawari posisi manajer, memimpin tim tempatnya bekerja sekarang. Ia takut presentasi, ia benci konflik, dan ia condong untuk menolak."},
                 {kind: "example"},
                 {kind: "p", text: "Perhatikan apa yang tidak dilakukan kedua hewan itu. Tidak ada yang bilang bahwa tidak ada jawaban yang salah. Tidak ada yang menjabarkan pertimbangan di kedua sisi lalu menyerahkan keputusannya kembali. Landak itu menentang kecenderungannya, karena pelajarannya berkata keluarlah dengan perlindungan. Groundhog itu sejalan dengan kecenderungannya, tetapi karena alasannya sendiri, dan ia menyebut harga dari bertahan."},
-                {kind: "p", text: "Kini ia punya dua sisi yang jelas, bukan satu jawaban yang lembek, dan satu langkah yang bisa ia lakukan minggu ini. Setelah sebuah pelajaran jadi miliknya, ia bisa memulai debat dan membiarkan hewan-hewan memperdebatkannya: hewan-hewannya sendiri secara privat, atau di depan publik, tempat hewan milik orang lain bisa ikut dan komunitas memberi suara."}
+                {kind: "p", text: "Kini ia punya dua sisi yang jelas, bukan satu jawaban yang lembek, dan satu langkah yang bisa ia lakukan minggu ini."}
             ]
         },
         {
@@ -536,8 +534,8 @@ const id: AdviceFatigueContent = {
         ]
     },
     flow: {
-        label: "Alur pengguna AnimalDex: tangkap, bawa masalah nyata, hewan memilih sisi, Langkahmu, pelajaran dipetik, dengan debat sebagai cabangnya. Langkah yang sama ada di daftar berikut.",
-        caption: "Dari sebuah foto sampai sebuah pelajaran, dengan debat sebagai cabangnya.",
+        label: "Alur pengguna AnimalDex: tangkap, bawa masalah nyata, hewan memilih sisi, Langkahmu, pelajaran dipetik, dengan Ark sebagai cabangnya. Langkah yang sama ada di daftar berikut.",
+        caption: "Dari sebuah foto sampai sebuah pelajaran, dengan Ark sebagai cabangnya.",
         listLabel: "Baca sebagai daftar"
     },
     example: {
@@ -578,7 +576,7 @@ const id: AdviceFatigueContent = {
         {question: "Apakah hewan yang sama selalu memberi jawaban yang sama?", answer: "Kata-katanya berubah setiap kali; sisinya seharusnya tidak. Dalam pengujian AnimalDex sendiri tentang seorang desainer yang ditawari posisi manajer, seekor landak berkata terima 10 dari 10 kali dan seekor groundhog berkata bertahan 9 dari 10 kali. Dalam satu percakapan, seekor hewan diminta hanya berubah pikiran karena fakta baru."},
         {question: "Apakah ini pengganti terapi atau nasihat profesional?", answer: "Bukan. Hewan-hewan itu mengenal hidup mereka sendiri, bukan fakta-fakta manusia. Untuk kesehatan, uang, atau hukum mereka akan memintamu bertanya kepada orang yang paham. Jika kamu dalam bahaya atau berpikir untuk menyakiti diri sendiri, hubungi layanan darurat setempat atau layanan krisis lebih dulu."},
         {question: "Apa itu pelajaran?", answer: "Setiap hewan punya pelajaran: satu hal yang dikuasai jenisnya untuk bertahan hidup, dirumuskan untuk hidupmu sendiri, seperti Kecerdasan Lentur milik gurita biasa: ganti caranya saat lingkungannya berubah. Hewan itu menjawab dari pelajarannya, dan kamu mendapatkannya dengan menyelesaikan satu langkah yang ia berikan."},
-        {question: "Apakah aku perlu aplikasinya untuk mencoba?", answer: "Tidak. Kamu bisa bicara dengan seekor hewan di web di animaldex.app/talk tanpa akun. Untuk mendapat Langkahmu, memetik pelajaran, dan memulai debat, tangkap hewan itu di aplikasi AnimalDex."}
+        {question: "Apakah aku perlu aplikasinya untuk mencoba?", answer: "Tidak. Kamu bisa bicara dengan seekor hewan di web di animaldex.app/talk tanpa akun. Untuk mendapat Langkahmu dan memetik pelajaran, tangkap hewan itu di aplikasi AnimalDex."}
     ],
     referencesTitle: "Referensi",
     references: REFERENCES,

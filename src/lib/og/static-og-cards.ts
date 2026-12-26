@@ -161,8 +161,8 @@ export const STATIC_OG_CARDS: Record<string, OgCardSpec> = {
         tiles: [art("german-shepherd", "German Shepherd"), art("siamese-cat", "Siamese Cat"), art("border-collie", "Border Collie")]
     },
     "use-cases/species-collecting-game-debates-trading-app": {
-        kicker: "Use case · Debates",
-        title: "Collect species, debate and trade",
+        kicker: "Use case · Collecting",
+        title: "Collect species, meet them on the Ark",
         joiner: "vs",
         tiles: [art("african-lion", "Lion"), art("bengal-tiger", "Tiger")]
     },

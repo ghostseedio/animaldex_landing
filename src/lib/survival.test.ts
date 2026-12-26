@@ -126,12 +126,13 @@ test("3.6: a pet's Home or Wild switch, and a cause the engine does not know", (
     assert.equal(decodeSurvivalCard({place: "gone", death: {cause: "unknown"}})!.death!.cause, "unknown");
 });
 
-test("3.6: with Survival on, Help drops the old heart and debate rules; off, it is as before", () => {
+test("3.6: with Survival on, Help drops the old heart rules; off, it keeps them; debates are in neither", () => {
     for (const locale of ["en", "id"]) {
         const off = getSupportContent(locale);
         const on = getSupportContent(locale, true);
         const text = (content: typeof on) => JSON.stringify([content.metaTitle, content.metaDescription, content.sections.flatMap((section) => section.items.map((item) => item.answer))]);
-        assert.match(text(off), /debat/i);
+        assert.match(text(off), /heal|sembuh|pulih/i);
+        assert.doesNotMatch(text(off), /debat/i);
         assert.doesNotMatch(text(on), /debat|healing an animal/i);
         assert.equal(on.sections.find((section) => section.id === "getting-started")!.items[0].slug, "how-does-surviving-work");
     }
