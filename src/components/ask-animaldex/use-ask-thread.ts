@@ -53,6 +53,7 @@ import {
     type AskCompanionEvent,
     type AskCompanionUpdate
 } from "@/lib/ask-animaldex/companion-loop";
+import {decodeAdviceDone, type AdviceDone} from "@/lib/ask-animaldex/advice-done";
 
 /**
  * The animal's pace and tagline per thread, for the life of the tab: the
@@ -286,6 +287,8 @@ type StreamEvent = {
     bond?: unknown;
     /** The new Talk: this reply told the animal's story to the end, and that part of its lesson now counts. */
     lesson_done?: unknown;
+    /** Their advice was paid XP just now: `{xp, level, level_before, ask, kind}` (`advice-done.ts`). */
+    advice_done?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
@@ -373,6 +376,8 @@ export function useAskThread(params: {
     ownerChat?: boolean;
     /** The companion loop after a reply or a greeting. */
     onCompanion?: (update: AskCompanionUpdate) => void;
+    /** `done.advice_done` on the owner's own chat, when it paid something. */
+    onAdviceDone?: (advice: AdviceDone) => void;
     /** `done.bond` on the owner's own chat, raw (the drawer decodes it). */
     onBond?: (raw: unknown) => void;
     /**
@@ -490,6 +495,12 @@ export function useAskThread(params: {
         if (update) callbacks.current.onCompanion?.(update);
         const event: AskCompanionEvent = {...update?.event, ...(lessonDone && typeof lessonDone === "object" ? {lessonTold: true as const} : {})};
         return isEmptyCompanionEvent(event) ? undefined : event;
+    }, []);
+
+    /** `advice_done` on a reply's closing frame or whole answer; without it, nothing. */
+    const takeAdvice = useCallback((raw: unknown) => {
+        const advice = callbacks.current.ownerChat ? decodeAdviceDone(raw) : null;
+        if (advice) callbacks.current.onAdviceDone?.(advice);
     }, []);
 
     // Set as the drawer closes, so a hello still on its way when it does is
@@ -763,6 +774,7 @@ export function useAskThread(params: {
             quiet = whole.talk_quiet === true;
             aboutArk = whole.about === "ark";
             const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
+            takeAdvice(whole.advice_done);
             answer = whole.answer ?? "";
             settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                 decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
@@ -875,6 +887,7 @@ export function useAskThread(params: {
                 }
                 if (event.done) {
                     didFinish = true;
+                    takeAdvice(event.advice_done);
                     emergency = event.turn_kind === "crisis";
                     quiet = event.talk_quiet === true;
                     aboutArk = event.about === "ark";
@@ -1066,7 +1079,7 @@ export function useAskThread(params: {
             }
         }
         return controller.signal.aborted ? null : answered;
-    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp, turnVisuals]);
+    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeAdvice, takeCompanion, takeFollowUp, turnVisuals]);
 
     /**
      * The animal speaks first: an empty species thread opens on its greeting,

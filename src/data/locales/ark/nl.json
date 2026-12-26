@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Leer hem en krijg",
             "youGained": "Je kreeg",
-            "qualitiesFrom": "Van {1}"
+            "qualitiesFrom": "Van {1}",
+            "adviceFits": "Je advies past bij zijn les"
         }
     },
     "home": {

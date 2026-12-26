@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "ಕಲಿತರೆ ಸಿಗುತ್ತದೆ",
             "youGained": "ನಿಮಗೆ ಸಿಕ್ಕಿದೆ",
-            "qualitiesFrom": "{1} ಇಂದ"
+            "qualitiesFrom": "{1} ಇಂದ",
+            "adviceFits": "ನಿಮ್ಮ ಸಲಹೆ ಅದರ ಪಾಠಕ್ಕೆ ಹೊಂದುತ್ತದೆ"
         }
     },
     "home": {

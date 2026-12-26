@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "學會即可獲得",
             "youGained": "你已獲得",
-            "qualitiesFrom": "來自{1}"
+            "qualitiesFrom": "來自{1}",
+            "adviceFits": "你的建議符合牠的啟示"
         }
     },
     "home": {

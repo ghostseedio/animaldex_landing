@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "배우면 얻는 자질",
             "youGained": "얻은 자질",
-            "qualitiesFrom": "{1}에게서"
+            "qualitiesFrom": "{1}에게서",
+            "adviceFits": "조언이 교훈과 잘 맞아요"
         }
     },
     "home": {

@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "నేర్చుకుంటే వస్తాయి",
             "youGained": "మీకు వచ్చాయి",
-            "qualitiesFrom": "{1} నుండి"
+            "qualitiesFrom": "{1} నుండి",
+            "adviceFits": "మీ సలహా దాని పాఠానికి సరిపోతుంది"
         }
     },
     "home": {

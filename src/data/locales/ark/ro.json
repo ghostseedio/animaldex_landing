@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Învaț-o și câștigi",
             "youGained": "Ai câștigat",
-            "qualitiesFrom": "De la: {1}"
+            "qualitiesFrom": "De la: {1}",
+            "adviceFits": "Sfatul tău se potrivește cu lecția lui"
         }
     },
     "home": {

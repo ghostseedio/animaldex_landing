@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Nauč sa ju a získaš",
             "youGained": "Získavaš",
-            "qualitiesFrom": "Od: {1}"
+            "qualitiesFrom": "Od: {1}",
+            "adviceFits": "Tvoja rada sedí s jeho lekciou"
         }
     },
     "home": {

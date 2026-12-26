@@ -4108,7 +4108,8 @@
       },
       "learnToGain": "Learn it to gain",
       "youGained": "You gained",
-      "qualitiesFrom": "From {1}"
+      "qualitiesFrom": "From {1}",
+      "adviceFits": "Your advice fits its lesson"
     },
     "displayName": "{nickname} the {animal}",
     "card": {

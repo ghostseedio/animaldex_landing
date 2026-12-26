@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "इसे सीखकर पाएँ",
             "youGained": "आपको मिला",
-            "qualitiesFrom": "{1} से"
+            "qualitiesFrom": "{1} से",
+            "adviceFits": "आपकी सलाह इसके सबक से मेल खाती है"
         }
     },
     "home": {

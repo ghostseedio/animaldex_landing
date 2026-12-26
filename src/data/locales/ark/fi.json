@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Opi se, niin saat",
             "youGained": "Sait",
-            "qualitiesFrom": "Opetti: {1}"
+            "qualitiesFrom": "Opetti: {1}",
+            "adviceFits": "Neuvosi sopii sen opetukseen"
         }
     },
     "home": {

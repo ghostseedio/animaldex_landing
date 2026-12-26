@@ -70,6 +70,9 @@
  * while the server's switch is off.
  */
 
+import {noteAdviceDone} from "@/lib/ask-animaldex/advice-done";
+import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {fillPluralWords} from "@/lib/plural-words";
 import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
 import {Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
@@ -270,7 +273,7 @@ import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-
 import ToLatestButton from "@/components/ask-animaldex/to-latest-button";
 import {scrollThreadToLatest, threadPlace} from "@/lib/chat-to-latest";
 import {askFieldAlone} from "@/lib/ask-animaldex/field-alone";
-import {talkGrowth} from "@/lib/talk-growth";
+import {atLeastLevel, talkGrowth} from "@/lib/talk-growth";
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import {useSurvivalCard} from "@/components/survival/use-survival-card";
 import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
@@ -967,7 +970,12 @@ function AskConversation({
         setChatBond(null);
         setShowingBond(false);
     }, [companionSpeciesProfileId]);
-    const chipBond = chatBond ?? animalBond.bond;
+    // Advice that paid moves the card's level here before the bond is read again.
+    const [advised, setAdvised] = useState<{captureId: string; level: number} | null>(null);
+    const advisedLevel = advised && advised.captureId === lifeCaptureId ? advised.level : null;
+    const readBond = chatBond ?? animalBond.bond;
+    const chipBond = readBond && readBond.level !== null && advisedLevel !== null && advisedLevel > readBond.level ? {...readBond, level: advisedLevel} : readBond;
+    const levelWords = useArkPhase2Words().levels;
 
     const {
         messages,
@@ -1040,6 +1048,12 @@ function AskConversation({
         // A call that ended on yes to a debate: set up once the call is over (Private, "From your call").
         onDebateRequest: (request) => {
             callDebateRef.current = request;
+        },
+        onAdviceDone: (advice) => {
+            if (!lifeCaptureId) return;
+            noteAdviceDone(lifeCaptureId, advice, {lead: fillPluralWords(levelWords.toastXp, {xp: advice.xp}, locale), text: words.ark.adviceFits});
+            if (advice.level !== null) setAdvised({captureId: lifeCaptureId, level: advice.level});
+            void animalBond.reload();
         },
         onBond: (raw) => {
             const next = decodeChatBond(raw);
@@ -3560,7 +3574,7 @@ function AskConversation({
             <TalkStatus
                 key={`talk-status-${status.at}`}
                 status={status}
-                growth={talkGrowth(survivalCard, chipBond?.level)}
+                growth={atLeastLevel(talkGrowth(survivalCard, chipBond?.level), advisedLevel)}
                 words={words.ark}
                 locale={locale}
                 lessonLine={lessonTopic ? (content, className) => (

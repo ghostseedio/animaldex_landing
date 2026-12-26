@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Aprèn-la per guanyar",
             "youGained": "Has guanyat",
-            "qualitiesFrom": "De {1}"
+            "qualitiesFrom": "De {1}",
+            "adviceFits": "El teu consell encaixa amb la seva lliçó"
         }
     },
     "home": {

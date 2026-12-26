@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Pelajari untuk mendapat",
             "youGained": "Anda mendapat",
-            "qualitiesFrom": "Daripada {1}"
+            "qualitiesFrom": "Daripada {1}",
+            "adviceFits": "Nasihat anda sesuai dengan pengajarannya"
         }
     },
     "home": {

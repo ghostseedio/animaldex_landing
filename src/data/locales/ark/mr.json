@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "शिका आणि मिळवा",
             "youGained": "तुम्हाला मिळाले",
-            "qualitiesFrom": "{1} कडून"
+            "qualitiesFrom": "{1} कडून",
+            "adviceFits": "तुमचा सल्ला त्याच्या धड्याशी जुळतो"
         }
     },
     "home": {

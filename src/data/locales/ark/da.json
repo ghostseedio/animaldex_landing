@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Lær den og få",
             "youGained": "Du fik",
-            "qualitiesFrom": "Fra {1}"
+            "qualitiesFrom": "Fra {1}",
+            "adviceFits": "Dit råd passer til dens lektion"
         }
     },
     "home": {

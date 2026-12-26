@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Jifunze upate",
             "youGained": "Umepata",
-            "qualitiesFrom": "Kutoka kwa {1}"
+            "qualitiesFrom": "Kutoka kwa {1}",
+            "adviceFits": "Ushauri wako unaendana na somo lake"
         }
     },
     "home": {

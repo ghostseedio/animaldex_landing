@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "ਸਿੱਖੋ ਅਤੇ ਪਾਓ",
             "youGained": "ਤੁਹਾਨੂੰ ਮਿਲਿਆ",
-            "qualitiesFrom": "{1} ਤੋਂ"
+            "qualitiesFrom": "{1} ਤੋਂ",
+            "adviceFits": "ਤੁਹਾਡੀ ਸਲਾਹ ਇਸ ਦੇ ਸਬਕ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ"
         }
     },
     "home": {

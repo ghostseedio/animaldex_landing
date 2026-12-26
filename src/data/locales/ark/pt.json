@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Aprenda e ganhe",
             "youGained": "Você ganhou",
-            "qualitiesFrom": "De {1}"
+            "qualitiesFrom": "De {1}",
+            "adviceFits": "Seu conselho combina com a lição dele"
         }
     },
     "home": {

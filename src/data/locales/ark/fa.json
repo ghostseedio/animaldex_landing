@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "یادش بگیر تا به دست بیاوری",
             "youGained": "به دست آوردی",
-            "qualitiesFrom": "از {1}"
+            "qualitiesFrom": "از {1}",
+            "adviceFits": "توصیه‌ات با درسش جور است"
         }
     },
     "home": {

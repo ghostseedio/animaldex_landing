@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "تعلّمه لتكسب",
             "youGained": "لقد كسبت",
-            "qualitiesFrom": "من {1}"
+            "qualitiesFrom": "من {1}",
+            "adviceFits": "نصيحتك تناسب درسه"
         }
     },
     "home": {

@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "শিখলে পাবেন",
             "youGained": "আপনি পেয়েছেন",
-            "qualitiesFrom": "{1} থেকে"
+            "qualitiesFrom": "{1} থেকে",
+            "adviceFits": "আপনার পরামর্শ এর পাঠের সঙ্গে মেলে"
         }
     },
     "home": {

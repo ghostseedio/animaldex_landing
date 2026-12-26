@@ -2882,7 +2882,8 @@
             },
             "learnToGain": "Öğren ve kazan",
             "youGained": "Kazandın",
-            "qualitiesFrom": "Öğreten: {1}"
+            "qualitiesFrom": "Öğreten: {1}",
+            "adviceFits": "Tavsiyen onun dersine uyuyor"
         }
     },
     "home": {
