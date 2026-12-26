@@ -349,7 +349,7 @@ import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import {trunkFace, trunkGap} from "@/ark-scene/control/trunk-face";
 import {roomFrame, wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
-import {lieOnGround} from "@/ark-scene/grounding/stand";
+import {lieOnGround, standLift} from "@/ark-scene/grounding/stand";
 import {pushesPerMetre, slopeDeg, tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {sandUnder, sidewindNow} from "@/ark-scene/locomotion/sidewind"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
@@ -11212,6 +11212,8 @@ const walkOf = (slug: string): number => {
                     if (stand) {
                         where.pitch += stand.pitch;
                         where.roll += stand.roll;
+                        // (In a house: drawn on the room's floor, and its middle with it, for its label and the camera, `standLift`.)
+                        if (entry.middle) entry.middle.y += standLift(stand.ground, poseBase);
                     }
                     // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
                     const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
