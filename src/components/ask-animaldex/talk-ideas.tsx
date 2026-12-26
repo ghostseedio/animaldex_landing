@@ -2,7 +2,8 @@
 
 /**
  * What the person could say next to their own animal, in the conversation under its last words (TALK-WEB; the rules are `talk-kinds.ts`).
- * Orange with the book is its lesson, the quiet one with the ship is the Ark; a screen reader hears the word before the idea.
+ * Orange with the book is its lesson, the quiet one with the ship is the Ark; a screen reader hears the word before the idea. The one
+ * recommended is filled, orange for the lesson and the site's green for the Ark, with dark words.
  * While the person types the row is out of sight and out of reach, and keeps its place.
  */
 
@@ -13,6 +14,11 @@ import type {TalkIdea, TalkKind, TalkKindsWords, TalkRowItem} from "@/lib/talk-k
 const LOOK: Record<TalkKind, string> = {
     lesson: "bg-[#FF9F0A]/[0.14] text-[#FF9F0A] group-hover/idea:bg-[#FF9F0A]/[0.22]",
     ark: "bg-white/[0.05] text-white group-hover/idea:bg-white/10 group-active/idea:bg-white/[0.14]"
+};
+
+const FILLED: Record<TalkKind, string> = {
+    lesson: "bg-[#FF9F0A] text-canvas-950 group-hover/idea:bg-[#FF9F0A]/90 group-active/idea:bg-[#FF9F0A]/80",
+    ark: "bg-primary-400 text-canvas-950 group-hover/idea:bg-primary-300 group-active/idea:bg-primary-500"
 };
 
 export default function TalkIdeas({items, held, words, onIdea, onNext, className = ""}: {
@@ -37,9 +43,10 @@ export default function TalkIdeas({items, held, words, onIdea, onNext, className
                         className="group/idea inline-flex min-h-[44px] max-w-full items-center rounded-chip text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
                         data-testid={"idea" in item ? "talk-idea" : "chat-next-chip"}
                         data-kind={item.kind}
+                        data-recommended={item.recommended ? "1" : undefined}
                     >
-                        <span className={`inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-chip px-3 py-2 text-[14px] font-semibold leading-5 transition-colors ${LOOK[item.kind]}`}>
-                            <TalkSign kind={item.kind} />
+                        <span className={`inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-chip px-3 py-2 text-[14px] font-semibold leading-5 transition-colors ${(item.recommended ? FILLED : LOOK)[item.kind]}`}>
+                            <TalkSign kind={item.kind} filled={item.recommended} />
                             <span className="min-w-0 break-words"><span className="sr-only">{words[item.kind]}: </span>{text}</span>
                             {"next" in item && askNextOpensPlace(item.next.type) ? <span aria-hidden="true" className="rtl:-scale-x-100">↗</span> : null}
                         </span>

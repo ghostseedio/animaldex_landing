@@ -10,7 +10,7 @@
  *   owner      the header's "Yours" / "By @ada" (iOS `ArkFocusPanel.ownerLine`)
  */
 
-import type {ArkAroundBrood, ArkOldAge, ArkRhythmSync, ArkSyncHard} from "@/lib/ark-around-me";
+import type {ArkAroundBrood, ArkOldAge, ArkRhythmSync, ArkSurvival, ArkSyncHard} from "@/lib/ark-around-me";
 import type {ArkBroodCardLine} from "@/lib/ark-broods";
 import type {ArkLineage} from "@/lib/ark-thrive";
 import {arkCareSpan} from "@/lib/ark-care-gifts";
@@ -91,6 +91,32 @@ export function arkOldAgeStateTone(old: Pick<ArkOldAge, "state" | "now">): "good
 /** A habit, not a one-tap gain: shown only where it would make a whole point of difference (its own animal's only). */
 export function arkOldAgeShowsHabit(old: Pick<ArkOldAge, "now" | "habit">): boolean {
     return old.now !== null && old.habit !== null && old.habit - old.now >= 0.01;
+}
+
+/** What the state's colour looks like: green, amber, red, and quiet with no lifespan on record. */
+export const ARK_OLD_AGE_TINT: Record<"good" | "caution" | "bad" | "quiet", string> = {good: "#A7F432", caution: "#FFD36B", bad: "#FF6B5E", quiet: "rgba(255,255,255,0.6)"};
+
+export type ArkTrialReason = {
+    /** The server's own words for the button: "Do a Trial · 29% safer". */
+    button: string;
+    /** "Chance of reaching old age: around 21%" over "Keep doing Trials: around 76%"; null when Trials would not make 2 points of difference. */
+    lines: {now: string; habit: string; tone: "good" | "caution" | "bad" | "quiet"} | null;
+};
+
+/** Less than this between now and with Trials is no reason worth giving on an order's card (0.02: 2 points; the sum's own rounding let through). */
+const TRIAL_REASON_LEAST = 0.02 - 1e-9;
+
+/** Why to do a Trial, above an open order's "Do a Trial"; null when there is nothing true to say: no survival read, or a Trial today no longer counts. */
+export function arkTrialReason(survival: ArkSurvival | null | undefined, words: ArkOldAgeWords & Pick<MatchWords, "oldAgeTitle">, locale: string): ArkTrialReason | null {
+    if (!survival || !survival.trialCounts) return null;
+    const old = survival.oldAge;
+    if (!old || old.state !== "chance" || old.now === null || old.habit === null || old.habit - old.now < TRIAL_REASON_LEAST) return {button: survival.button, lines: null};
+    // The language's own colon, as its line for the Trials has it.
+    const colon = /\s?[:\uFF1A]\s?(?=\{percent\})/.exec(words.oldAgeHabit)?.[0] ?? ": ";
+    return {
+        button: survival.button,
+        lines: {now: `${words.oldAgeTitle}${colon}${arkOldAgePercent(old.now, words, locale)}`, habit: arkOldAgeHabit(old.habit, words, locale), tone: arkOldAgeTone(old.now)}
+    };
 }
 
 // -- In sync with its kind's rhythm -----------------------------------------------------------------------------------------------

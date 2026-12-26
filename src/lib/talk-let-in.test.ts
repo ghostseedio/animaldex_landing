@@ -6,7 +6,7 @@ import React, {createElement} from "react";
 import {createRoot} from "react-dom/client";
 import {forgetTalkLetIn, keepTalkLetIn, talkAnswerSays, wasLetIntoTalk, type TalkLetInStore} from "@/lib/talk-let-in";
 import {decodeOrderHints} from "@/lib/ark-order-hints";
-import {talkReadDue} from "@/lib/talk-kinds";
+import {TALK_IDEAS_WAIT_MS, type TalkAsk} from "@/lib/talk-kinds";
 import type {TalkKindsState} from "@/components/ask-animaldex/use-talk-kinds";
 
 (globalThis as {React?: typeof React}).React = React;
@@ -59,7 +59,7 @@ async function open(store: TalkLetInStore, viewerId: string, answer: unknown, la
     const {useTalkKinds} = await import("@/components/ask-animaldex/use-talk-kinds");
     const seen: TalkKindsState[] = [];
     function Chat({turn}: {turn: number}) {
-        seen.push(useTalkKinds({captureId: CARD, viewerId, speciesProfileId: null, enabled: true, turn, openedAt: 0}));
+        seen.push(useTalkKinds({captureId: CARD, viewerId, speciesProfileId: null, enabled: true, turn, ask: {said: [], next: []}, typing: false, openedAt: 0}));
         return null;
     }
     const app = createRoot(root);
@@ -156,12 +156,11 @@ test("the server could not read it this time, let in before: the new head and wh
     const first = await open(store, A, unread(A), [unread(A), new TypeError("Failed to fetch"), talk(A)]);
     all(first.heads, true);
     assert.equal(first.asked, 4);
-    assert.deepEqual(first.after.map((state) => [state.phase, state.readAt === null, state.today]), [["asking", true, undefined], ["asking", true, undefined], ["asking", true, undefined], ["on", false, undefined]]);
-    // In the middle: the lines that stood there stay, and it counts as not read, so that it is due with the next answer.
+    assert.deepEqual(first.after.map((state) => [state.phase, state.today]), [["asking", undefined], ["asking", undefined], ["asking", undefined], ["on", undefined]]);
+    // In the middle: the lines that stood there stay.
     const mid = await open(store, A, talk(A), [unread(A), talk(A)]);
     all(mid.heads, true);
-    assert.deepEqual(mid.after.map((state) => [state.phase, state.read?.ark?.state, state.statuses.length, state.readAt === null]), [["on", "weak", 1, false], ["on", "weak", 1, true], ["on", "weak", 1, false]]);
-    assert.equal(talkReadDue({partDone: false, trialTaken: false, orderGiven: false, readAt: mid.after[1].readAt, now: Date.now()}), true);
+    assert.deepEqual(mid.after.map((state) => [state.phase, state.read?.ark?.state, state.statuses.length]), Array(3).fill(["on", "weak", 1]));
     assert.equal(wasLetIntoTalk(A, store), true);
 });
 
@@ -173,6 +172,96 @@ test("the server could not read it this time, never let in: today's chat with to
     assert.equal(asked, 1);
     assert.deepEqual(decodeOrderHints(last.today)?.hints, [{id: "a", words: "Take a rest"}]);
     assert.deepEqual(store.keys(), []);
+});
+
+/** The open chat with its own clock, one answer of the server at a time. */
+async function chat() {
+    const store = browser();
+    const root = page(store);
+    let now = 0;
+    const timers = new Map<number, {at: number; run: () => void}>();
+    Object.assign((globalThis as unknown as {window: object}).window, {
+        setTimeout: (run: () => void, ms: number) => { timers.set(timers.size + 1, {at: now + ms, run}); return timers.size; },
+        clearTimeout: (id: number) => void timers.set(id, {at: Infinity, run: () => undefined})
+    });
+    const asked: {body: Record<string, unknown>; answer: (said: unknown) => void}[] = [];
+    const before = globalThis.fetch;
+    globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+        if (String(url).includes("/api/feature-flags")) return new Response(JSON.stringify({flags: {talk_two_kinds: true}}));
+        return new Promise<Response>((resolve, reject) => {
+            asked.push({body: JSON.parse(String(init?.body)) as Record<string, unknown>, answer: (said) => (said instanceof Error ? reject(said) : resolve(new Response(JSON.stringify(said))))});
+            init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+    }) as typeof fetch;
+    const {useTalkKinds} = await import("@/components/ask-animaldex/use-talk-kinds");
+    let state: TalkKindsState | null = null;
+    function Chat({turn, ask, typing}: {turn: number; ask: TalkAsk; typing: boolean}) {
+        state = useTalkKinds({captureId: CARD, viewerId: A, speciesProfileId: null, enabled: true, turn, ask, typing, openedAt: 0});
+        return null;
+    }
+    const app = createRoot(root);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
+    const draw = async (turn: number, more: {ask?: TalkAsk; typing?: boolean} = {}) => {
+        app.render(createElement(Chat, {turn, ask: more.ask ?? {said: [], next: []}, typing: more.typing ?? false}));
+        await settle();
+    };
+    return {
+        draw,
+        asked,
+        answer: async (said: unknown) => { asked.at(-1)?.answer(said); await settle(); },
+        pass: async (ms: number) => {
+            now += ms;
+            for (const [id, timer] of [...timers]) if (timer.at <= now) { timers.set(id, {at: Infinity, run: () => undefined}); timer.run(); }
+            await settle();
+        },
+        /** Whether what it holds is from before this answer, and the ideas it holds. */
+        holds: () => [state?.asking, state?.read?.ideas.map((idea) => idea.text).join(", ")],
+        close: () => { app.unmount(); globalThis.fetch = before; }
+    };
+}
+const offers = (...texts: string[]) => ({...talk(A), ideas: texts.map((text, index) => ({id: `idea.${index}`, kind: "ark", text}))});
+
+test("after an answer the ideas from before it wait out of sight, three seconds at most; late ones take their place unless the person types", async () => {
+    const open = await chat();
+    await open.draw(0);
+    assert.deepEqual(open.asked[0].body, {capture_id: CARD, species_profile_id: null, talk: true, said: [], next: []});
+    await open.answer(offers("Hide", "Rest"));
+    assert.deepEqual(open.holds(), [false, "Hide, Rest"]);
+    // An answer has ended: asked with what was said, and the old ones are known to be old until the new ones are there.
+    await open.draw(1, {ask: {said: ["Hide"], next: ["Why there?"], about: "ark"}});
+    assert.deepEqual([open.asked[1].body.said, open.asked[1].body.next, open.asked[1].body.about], [["Hide"], ["Why there?"], "ark"]);
+    assert.deepEqual(open.holds(), [true, "Hide, Rest"]);
+    await open.answer(offers("Why there?", "Rest"));
+    assert.deepEqual(open.holds(), [false, "Why there?, Rest"]);
+    // It fails: the old ones are back at once.
+    await open.draw(2);
+    assert.deepEqual(open.holds(), [true, "Why there?, Rest"]);
+    await open.answer(new TypeError("Failed to fetch"));
+    assert.deepEqual(open.holds(), [false, "Why there?, Rest"]);
+    // It takes long: back after three seconds, and the late ones still take their place.
+    await open.draw(3);
+    await open.pass(TALK_IDEAS_WAIT_MS - 1);
+    assert.equal(open.holds()[0], true);
+    await open.pass(1);
+    assert.deepEqual(open.holds(), [false, "Why there?, Rest"]);
+    await open.answer(offers("Drink"));
+    assert.deepEqual(open.holds(), [false, "Drink"]);
+    // Late, and the person has started typing: they stay.
+    await open.draw(4);
+    await open.pass(TALK_IDEAS_WAIT_MS);
+    await open.draw(4, {typing: true});
+    await open.answer(offers("Swim"));
+    assert.deepEqual(open.holds(), [false, "Drink"]);
+    // Never answered: given up, and the next answer asks again.
+    await open.draw(5);
+    await open.pass(TALK_IDEAS_WAIT_MS);
+    await open.pass(60_000);
+    assert.deepEqual(open.holds(), [false, "Drink"]);
+    await open.draw(6);
+    await open.answer(offers("Climb"));
+    assert.deepEqual(open.holds(), [false, "Climb"]);
+    assert.equal(open.asked.length, 7);
+    open.close();
 });
 
 test("signing out forgets every account, wherever it is done, and nothing else in the browser", () => {
