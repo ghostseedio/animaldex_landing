@@ -33,7 +33,7 @@ for (const on of [false, true]) {
             if (at === null) continue;
             for (const newcomer of [group.leader, group.members[0]]) {
                 const items = wire((a) => (a.id === plain[newcomer].a.id ? {arrived_at: iso(at), origin: "arrived"} : {}));
-                for (let t = at + 60; t < at + 2 * HOUR; t += 23 * 60) {
+                for (let t: number = at + 60; t < at + 2 * HOUR; t += 23 * 60) {
                     for (const k of [group.leader, ...group.members]) {
                         const trip = tripOf(world, items[k], t);
                         if (k === newcomer) {
