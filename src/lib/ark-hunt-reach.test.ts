@@ -182,5 +182,6 @@ test("stage B: a scrambler's climb stops at its climbTopM, in the mover and in t
 
 test("stage B: a scrambler never climbs by running into a trunk (a sprinting cheetah braking by a tree stays on the ground); asked, it does", () => {
     const mover = readFileSync("src/ark-control/movement.ts", "utf8");
-    assert.match(mover, /input\.climb \? holdAt\(ctx, s\.x, s\.z\) : a\.climbTopM === undefined && input\.amount > AUTO_CLIMB_PUSH && holdAhead\(/);
+    // (Nor does an order's walk of any kind, which keeps to its feet: `input.feet`.)
+    assert.match(mover, /input\.climb \? holdAt\(ctx, s\.x, s\.z\) : !input\.feet && a\.climbTopM === undefined && input\.amount > AUTO_CLIMB_PUSH && holdAhead\(/);
 });

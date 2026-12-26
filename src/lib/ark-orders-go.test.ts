@@ -145,7 +145,7 @@ test("round the wall in the live room: it gets to the animal it was sent to", as
     const a = abilitiesOf("red-fox");
     const facts: AnimalFacts = {id: ID, slug: "red-fox", zone: "grassland", area: null, enclosure: null, pen: null};
     const steps = orderScript(plan({kind: "goto", act: "approach", target: "plains-zebra", target_animal_id: "00000000-0000-4000-8000-0000000000d2"} as OrderPlan), {
-        terrain, a, facts, from: {x: -4, y: 0.5, z: 5, yaw: 0, mode: "ground"}, home: {x: -4, z: 5, r: 20}, slug: "red-fox", orderId: "4242", decision: "accept", yaw: 0, toward: {x: 8, z: 5}
+        terrain, a, facts, from: {x: -4, y: 0.5, z: 5, mode: "ground"}, home: {x: -4, z: 5, r: 20}, slug: "red-fox", orderId: "4242", decision: "accept", yaw: 0, toward: {x: 8, z: 5}
     });
     assert.ok(steps && steps[0].do === "walk" && (steps[0].via?.length ?? 0) > 0, JSON.stringify(steps));
 });
@@ -211,7 +211,7 @@ test("too slow to get there: it never sets out for what it can't reach, and what
     const far = await told({slug: "banana-slug", plan: go("go_to", "water"), at: {x: -10, z: -36}});
     assert.deepEqual([far.result?.by, far.result?.did, far.result?.ran_to_end], ["cant", 0, false]);
     // A walk with a place to arrive at (`must`) that is not over in time is "it took too long".
-    const steps = orderScript(go("go_to", "water"), {terrain: new GridTerrain("wild"), a: abilitiesOf("red-fox"), facts: {id: ID, slug: "red-fox", zone: "grassland", area: null, enclosure: null, pen: null}, from: {x: -20, y: 0.5, z: -40, yaw: 0, mode: "ground"}, home: {x: -20, z: -40, r: 1}, slug: "red-fox", orderId: "4242", decision: "accept", yaw: 0});
+    const steps = orderScript(go("go_to", "water"), {terrain: new GridTerrain("wild"), a: abilitiesOf("red-fox"), facts: {id: ID, slug: "red-fox", zone: "grassland", area: null, enclosure: null, pen: null}, from: {x: -20, y: 0.5, z: -40, mode: "ground"}, home: {x: -20, z: -40, r: 1}, slug: "red-fox", orderId: "4242", decision: "accept", yaw: 0});
     assert.ok(steps && steps[0].do === "walk" && steps[0].must && steps[0].most <= 120);
     assert.ok(orderPace(abilitiesOf("red-fox")) < abilitiesOf("red-fox").walk, "an order's walk is a calm one");
 });
