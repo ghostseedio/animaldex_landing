@@ -35,6 +35,9 @@ Difficulty, credits and frequency did not change. Trials that somebody had alrea
 
 ## How it was applied
 
+All files are applied and were read back afterwards: 326 lessons and 3,010 Trials are identical to the files, and each of the 3,154
+Trials has its captions in all 44 languages, matching its animation.
+
 As in the folder before: the scripts read a data file from this repository, compare its checksum, check that every row is still the
 one that was reviewed, copy the old rows to `public.species_fix_backup_20261225` and only then write. Each was run as a rehearsal
 first (`rehearse := true` raises an error at the end, so nothing is saved).
@@ -44,3 +47,10 @@ all its languages (`{"frequency": ..., "rows": {"de": [source captions, captions
 
 Titles, instructions and lessons are translated on demand by the app, which looks a translation up by the text itself. Captions are
 not, which is why they are delivered here in all languages.
+
+## The website's copies
+
+`src/data/published-animal-trials.json` (the list behind /animal-trials) was brought in line with the same files. It also got the 129
+newer Trials that its snapshot of October did not have yet, and lost two of animals that are hidden in the app, so it now holds
+what `scripts/refreshAnimalBehaviourSnapshots.mts` would write: 3,144 Trials, sorted by title. The lessons were renewed in
+`published-seo-lesson-pages.json`, `published-species-powers.json` and `ark-species-cards.json`. No address changed.

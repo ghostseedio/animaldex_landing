@@ -60,7 +60,7 @@
     "african-clawed-frog": {
       "name": "Tactile Hunting",
       "expression": "Clawed Underwater Sensing",
-      "lesson": "Unusual tools become intelligence when they read the world by touch.",
+      "lesson": "Before you fight something new, put your hands in and feel how it moves.",
       "motto": "Feel the water."
     },
     "african-fish-eagle": {
@@ -144,7 +144,7 @@
     "alpine-ibex": {
       "name": "Cliff Balance",
       "expression": "Hoof-Gripped Rock Climbing",
-      "lesson": "Danger becomes ordinary ground when balance is absolute.",
+      "lesson": "A scary place becomes ordinary ground once you have stood there calmly a few times.",
       "motto": "Stand on the cliff."
     },
     "alpine-newt": {
@@ -162,7 +162,7 @@
     "amazon-milk-frog": {
       "name": "Canopy Vigilance",
       "expression": "Tree-Hole Water Watching",
-      "lesson": "Awareness deepens when the watcher knows where hidden water lives.",
+      "lesson": "Know the small hidden places that fill you up again, and visit one before you run dry.",
       "motto": "Watch the hidden water."
     },
     "american-alligator": {
@@ -258,7 +258,7 @@
     "arabian-sand-boa": {
       "name": "Sand Concealment",
       "expression": "Sand-Buried Ambush",
-      "lesson": "The quietest place can become the strongest trap.",
+      "lesson": "You see the most when nobody is looking at you.",
       "motto": "Hide under sand."
     },
     "arapaima": {
@@ -396,7 +396,7 @@
     "bali-myna": {
       "name": "Protected Beauty",
       "expression": "White-Crest Island Display",
-      "lesson": "Rare beauty becomes sacred when it can disappear from the world.",
+      "lesson": "What only a few people still know is precious. Learn it before it is gone.",
       "motto": "Guard the white jewel."
     },
     "banded-linsang": {
@@ -408,7 +408,7 @@
     "banded-palm-civet": {
       "name": "Striped Nightwork",
       "expression": "Forest-Floor Scent Foraging",
-      "lesson": "Quiet hunger finds its way through the dark by following what the nose knows.",
+      "lesson": "When you do not know what you want, follow what draws you, one small step at a time.",
       "motto": "Follow the stripe at night."
     },
     "barbary-macaque": {
@@ -468,7 +468,7 @@
     "bateleur": {
       "name": "Sky Scouting",
       "expression": "Tilting Low-Tail Glide",
-      "lesson": "A wide search becomes easier when the body rides the air with intent.",
+      "lesson": "Fly over the whole thing once before you decide where to land.",
       "motto": "Rock through sky."
     },
     "bawean-deer": {
@@ -522,7 +522,7 @@
     "beluga-sturgeon": {
       "name": "Ancient Magnitude",
       "expression": "Armored Anadromous Giant",
-      "lesson": "Some old designs carry immensity because they have crossed ages and waters.",
+      "lesson": "Something very old may still be here for a good reason. Look closely before you replace it.",
       "motto": "Cruise like a relic."
     },
     "beluga-whale": {
@@ -540,7 +540,7 @@
     "bharal": {
       "name": "Blue-Sheep Surefooting",
       "expression": "Blue-Sheep Cliff Climbing",
-      "lesson": "When you are built for the place, fear becomes terrain.",
+      "lesson": "Fear gets smaller when you treat it like a steep path, one sure step after the other.",
       "motto": "Hold the high slope."
     },
     "binturong": {
@@ -582,7 +582,7 @@
     "black-caiman": {
       "name": "Dark Timing",
       "expression": "Amazon River Ambush",
-      "lesson": "Power waits best where shadow and water hide the clock.",
+      "lesson": "Waiting takes less out of you when no clock is in sight.",
       "motto": "Wait in black water."
     },
     "black-crowned-night-heron": {
@@ -660,7 +660,7 @@
     "black-rhinoceros": {
       "name": "Thorn Browsing",
       "expression": "Hooked-Lip Branch Feeding",
-      "lesson": "The right mouth can turn roughness into nourishment.",
+      "lesson": "Rough things can still feed you if you pick out the leaves and leave the thorns.",
       "motto": "Grip the thorn."
     },
     "black-shouldered-kite": {
@@ -792,7 +792,7 @@
     "bongo": {
       "name": "Broken Outline",
       "expression": "Forest-Stripe Concealment",
-      "lesson": "A bright mark can hide a large body when it breaks the shape.",
+      "lesson": "When you feel too visible, give people one bright thing to look at.",
       "motto": "Break the shape."
     },
     "bonobo": {
@@ -900,7 +900,7 @@
     "burrowing-parakeet": {
       "name": "Colonial Home",
       "expression": "Cliff-Tunnel Nesting",
-      "lesson": "A home becomes stronger when many doors open into the same wall.",
+      "lesson": "The more doors a place has, the more people can feel at home in it.",
       "motto": "Dig the cliff."
     },
     "bush-dog": {
@@ -1080,7 +1080,7 @@
     "chinese-giant-salamander": {
       "name": "River Hidden Magnitude",
       "expression": "Wrinkled River Ambush",
-      "lesson": "Great size can disappear when it learns the shape of the river.",
+      "lesson": "Big does not have to mean loud. You can be great at something and lie quietly on the riverbed.",
       "motto": "Hide like a river log."
     },
     "chinese-softshell-turtle": {
@@ -1260,7 +1260,7 @@
     "coscoroba-swan": {
       "name": "Simple Elegance",
       "expression": "White-Lake Calling Presence",
-      "lesson": "A clean signal can make quiet water feel ceremonial.",
+      "lesson": "A few clear words in a quiet moment can sound like a celebration.",
       "motto": "Call across white water."
     },
     "cotton-top-tamarin": {
@@ -1272,7 +1272,7 @@
     "cougar": {
       "name": "Range Stealth",
       "expression": "Wide-Habitat Silent Leap",
-      "lesson": "A broad life opens when silence and flexibility move together.",
+      "lesson": "When you need space to think, get up quietly and go somewhere else before you decide.",
       "motto": "Leap from silence."
     },
     "coyote": {
@@ -1290,7 +1290,7 @@
     "crested-oropendola": {
       "name": "Weaving",
       "expression": "Hanging Canopy Nest",
-      "lesson": "Beauty becomes shelter when patience learns to braid the air.",
+      "lesson": "Three thin strands hold little alone. Braided with patience, they carry more than you think.",
       "motto": "Weave above ground."
     },
     "crested-pigeon": {
@@ -1332,7 +1332,7 @@
     "cuban-rock-iguana": {
       "name": "Basking Authority",
       "expression": "Rock-Sun Territory",
-      "lesson": "A tough body can rest openly when it belongs to the stone.",
+      "lesson": "You can be strong and still rest in plain sight, without saying sorry for it.",
       "motto": "Claim the sun rock."
     },
     "de-brazzas-monkey": {
@@ -1362,7 +1362,7 @@
     "desert-horned-viper": {
       "name": "Concealment",
       "expression": "Sand-Buried Sidewinding",
-      "lesson": "Power can wait beneath the surface until the desert moves close.",
+      "lesson": "Strength that rests is still strength. It lies under the sand until you need it.",
       "motto": "Hide in the sand."
     },
     "desert-rain-frog": {
@@ -1464,7 +1464,7 @@
     "dusky-gopher-frog": {
       "name": "Dual Refuge",
       "expression": "Burrow-And-Pond Life Cycle",
-      "lesson": "Some lives survive because they know which home to use in each season.",
+      "lesson": "Have one place to be quiet and one to be with others, and know which one you need today.",
       "motto": "Keep two homes."
     },
     "dusky-leaf-monkey": {
@@ -1476,7 +1476,7 @@
     "dusky-pademelon": {
       "name": "Edge Discretion",
       "expression": "Dusky Forest-Edge Hopping",
-      "lesson": "Move quietly where attention is expensive.",
+      "lesson": "You can stay at the quiet edge and still be part of things.",
       "motto": "Hop the edge."
     },
     "dwarf-caiman": {
@@ -1674,7 +1674,7 @@
     "eyelash-viper": {
       "name": "Eyelash Disguise",
       "expression": "Leaf-Brow Branch Ambush",
-      "lesson": "Decoration can become concealment.",
+      "lesson": "Look behind the pretty part before you reach for it.",
       "motto": "Hide in lashes."
     },
     "fallow-deer": {
@@ -1806,7 +1806,7 @@
     "gemsbok": {
       "name": "Desert Poise",
       "expression": "Long-Horn Heat Endurance",
-      "lesson": "Protection lets grace survive pressure.",
+      "lesson": "Keep your head cool first, and the rest of you can take a lot of heat.",
       "motto": "Stay graceful in heat."
     },
     "gentoo-penguin": {
@@ -1818,7 +1818,7 @@
     "geometric-tortoise": {
       "name": "Geometric Armor",
       "expression": "Line-Pattern Shell Camouflage",
-      "lesson": "A precise pattern can protect while looking like art.",
+      "lesson": "A clear pattern can protect you and still look like a piece of art.",
       "motto": "Carry the pattern map."
     },
     "gerenuk": {
@@ -1908,7 +1908,7 @@
     "giant-water-bug": {
       "name": "Ambush Grip",
       "expression": "Underwater Raptorial Strike",
-      "lesson": "Patience turns to advantage when the grip is ready before the prey arrives.",
+      "lesson": "When the yes comes, close your hands around it and stop explaining.",
       "motto": "Grip from below."
     },
     "giant-waxy-monkey-frog": {
@@ -1998,7 +1998,7 @@
     "golden-pheasant": {
       "name": "Radiance",
       "expression": "Plumage Courtship Display",
-      "lesson": "Your colours show all the time, so make the moments you truly display count.",
+      "lesson": "Your colors show all the time, so make the moments you truly display count.",
       "motto": "Show when it matters."
     },
     "golden-poison-frog": {
@@ -2118,7 +2118,7 @@
     "great-hornbill": {
       "name": "Casque Fidelity",
       "expression": "Sealed-Nest Provisioning",
-      "lesson": "Trust becomes architecture when one life guards the opening and another feeds through it.",
+      "lesson": "Trust grows when you keep coming back with something small.",
       "motto": "Feed through the wall."
     },
     "great-horned-owl": {
@@ -2142,7 +2142,7 @@
     "great-skua": {
       "name": "Kleptoparasitism",
       "expression": "Seabird Meal-Raiding",
-      "lesson": "Boldness can become a feeding strategy.",
+      "lesson": "Go straight to the one who can say yes, even if they are much bigger than you.",
       "motto": "Raid the sky."
     },
     "great-white-pelican": {
@@ -2448,7 +2448,7 @@
     "horseshoe-crab": {
       "name": "Ancient Return",
       "expression": "Moon-Tide Spawning",
-      "lesson": "Some lives keep time with rhythms older than memory.",
+      "lesson": "There are older clocks than the one on your phone. Live by one of them for an evening.",
       "motto": "Return with the tide."
     },
     "hummingbird-hawk-moth": {
@@ -2484,7 +2484,7 @@
     "iberian-lynx": {
       "name": "Specialist Focus",
       "expression": "Rabbit-Centered Hunting",
-      "lesson": "Deep skill grows around the prey you learn better than anything else.",
+      "lesson": "Learn one thing better than anything else, and your skill will grow around it.",
       "motto": "Know the rabbit."
     },
     "ibisbill": {
@@ -2544,7 +2544,7 @@
     "indri": {
       "name": "Songbound Motion",
       "expression": "Leaping Territorial Song",
-      "lesson": "Movement becomes memory when the forest can hear it.",
+      "lesson": "Give a shared habit its own sound, and people will remember to come.",
       "motto": "Leap with song."
     },
     "indus-river-dolphin": {
@@ -2760,7 +2760,7 @@
     "largetooth-sawfish": {
       "name": "Heavy Saw",
       "expression": "Large-Tooth Rostrum Strike",
-      "lesson": "When one tool leads the body, the whole strategy follows its edge.",
+      "lesson": "One sharp question in front does more than a long speech behind it.",
       "motto": "Swing the big saw."
     },
     "laughing-kookaburra": {
@@ -2814,7 +2814,7 @@
     "lesser-kudu": {
       "name": "Pattern Breaking",
       "expression": "Stripe-Body Scrub Concealment",
-      "lesson": "A strong pattern can hide a large shape by breaking it apart.",
+      "lesson": "Big ears and a quiet mouth: hear the gossip, and let it end with you.",
       "motto": "Freeze among the stems."
     },
     "lilac-breasted-roller": {
@@ -2970,7 +2970,7 @@
     "malayan-tapir": {
       "name": "Contrast Camouflage",
       "expression": "Black-White Forest Disruption",
-      "lesson": "A bold contrast can hide a body when the shadows already speak in patches.",
+      "lesson": "Show both sides, the dark and the light, and keep your own opinion in the shade for now.",
       "motto": "Hide in contrast."
     },
     "malayan-tiger": {
@@ -3012,7 +3012,7 @@
     "mangrove-monitor": {
       "name": "Edge Versatility",
       "expression": "Mangrove Swim-Climb Hunt",
-      "lesson": "Many paths open for the body fluent in mud, water, and bark.",
+      "lesson": "Match your step to the ground, and you get through almost everywhere.",
       "motto": "Work every edge."
     },
     "mangrove-snake": {
@@ -3096,7 +3096,7 @@
     "marsh-mongoose": {
       "name": "Niche",
       "expression": "Mud-Edge Crab Hunting",
-      "lesson": "Work becomes clean when the body knows exactly which edge it belongs to.",
+      "lesson": "You do not have to be everywhere. Choose one small strip and know it well.",
       "motto": "Hunt the edge."
     },
     "martial-eagle": {
@@ -3120,7 +3120,7 @@
     "mata-mata": {
       "name": "Leaf Illusion",
       "expression": "Vacuum-Suction Ambush",
-      "lesson": "The perfect disguise lets the meal come close enough for the water to vanish.",
+      "lesson": "Set it up well once, keep still, and let the good things come to you.",
       "motto": "Become the leaf trap."
     },
     "matschies-tree-kangaroo": {
@@ -3288,7 +3288,7 @@
     "naked-mole-rat": {
       "name": "Eusociality",
       "expression": "Queen-Led Tunnel Colony",
-      "lesson": "A strange society can build an entire world underground.",
+      "lesson": "Say who does which job, and nobody has to dig the whole tunnel alone.",
       "motto": "Build the colony below."
     },
     "napoleon-wrasse": {
@@ -3306,7 +3306,7 @@
     "nene": {
       "name": "Landscape Shaping",
       "expression": "Lava-Land Walking Feet",
-      "lesson": "When the ground changes, the body must learn a new promise.",
+      "lesson": "When the ground under you changes, learn to walk on it instead of waiting for the old one.",
       "motto": "Walk the lava."
     },
     "new-zealand-fur-seal": {
@@ -3420,7 +3420,7 @@
     "numbat": {
       "name": "Termite Focus",
       "expression": "Daytime Sticky-Tongue Feeding",
-      "lesson": "A specific hunger becomes enough when the whole body is shaped around it.",
+      "lesson": "Tiny bites can fill you up, if you stay with one kind until it is all gone.",
       "motto": "Follow the termites."
     },
     "nurse-shark": {
@@ -3552,7 +3552,7 @@
     "owl-butterfly": {
       "name": "False Gaze",
       "expression": "Owl-Eye Wing Startle",
-      "lesson": "A painted eye can buy the second needed to live.",
+      "lesson": "Much of what scares you is only painted on. Look one second longer before you run.",
       "motto": "Flash the owl-eyes."
     },
     "paca": {
@@ -3600,13 +3600,13 @@
     "pancake-tortoise": {
       "name": "Flexible Shelter",
       "expression": "Crevice-Wedging Shell",
-      "lesson": "Protection is strongest when it can bend into the only opening available.",
+      "lesson": "Make what keeps you well small enough to fit the gap you really have.",
       "motto": "Wedge into stone."
     },
     "panther-chameleon": {
       "name": "Chameleon Aim",
       "expression": "Independent-Eye Tongue Strike",
-      "lesson": "Careful aim beats frantic motion.",
+      "lesson": "Taking careful aim beats frantic motion.",
       "motto": "Aim before motion."
     },
     "paradise-flying-snake": {
@@ -3624,7 +3624,7 @@
     "parma-wallaby": {
       "name": "Gentle Distance",
       "expression": "Dusk-Forest Hopping",
-      "lesson": "Soft movement still carries you far when it follows the cover.",
+      "lesson": "Small, quiet hops take you a long way when there is always a safe spot close by.",
       "motto": "Hop through shadow."
     },
     "patagonian-hog-nosed-skunk": {
@@ -3642,31 +3642,31 @@
     "patas-monkey": {
       "name": "Ground Speed",
       "expression": "Savanna Running Monkey",
-      "lesson": "A new landscape rewards the body willing to change how it moves.",
+      "lesson": "When you come to new ground, try a new way of moving instead of the old one.",
       "motto": "Run the grassland."
     },
     "peacock-spider": {
       "name": "Tiny Spectacle",
       "expression": "Color-Fan Courtship Dance",
-      "lesson": "A small stage can still hold a whole universe of display.",
+      "lesson": "You do not need a big stage. Make your small one shine.",
       "motto": "Dance the color."
     },
     "peregrine-falcon": {
       "name": "Altitude",
       "expression": "High-Speed Hunting Stoops",
-      "lesson": "Empires fall from a height by accident; the falcon falls from a height on purpose.",
+      "lesson": "If something has to fall, you decide what it is and when.",
       "motto": "Fall like an arrow."
     },
     "perentie": {
       "name": "Desert Tracking",
       "expression": "Forked-Tongue Ground Search",
-      "lesson": "Purpose crosses heat by reading the invisible trail.",
+      "lesson": "Follow small signs step by step, and you find your way even where no path can be seen.",
       "motto": "Read the desert."
     },
     "philippine-crocodile": {
       "name": "Small Stronghold",
       "expression": "Freshwater Territory Holding",
-      "lesson": "A small stronghold can matter deeply when few safe waters remain.",
+      "lesson": "When safe places are rare, guard the small one you have.",
       "motto": "Hold the small river."
     },
     "philippine-eagle": {
@@ -3678,7 +3678,7 @@
     "philippine-sailfin-lizard": {
       "name": "Functional Display",
       "expression": "Sail Display, River Escape",
-      "lesson": "A bold look can do its own job, while strong feet and tail do the work of getting you to safety.",
+      "lesson": "A bold look is fun, but it is your feet that carry you home.",
       "motto": "Let the sail work."
     },
     "pied-avocet": {
@@ -3702,13 +3702,13 @@
     "pig-nosed-turtle": {
       "name": "Aquatic Uniqueness",
       "expression": "Flippered Freshwater Swimming",
-      "lesson": "A strange shape can become fluent in a world others enter awkwardly.",
+      "lesson": "What makes you clumsy in one place can make you graceful in another.",
       "motto": "Swim your own shape."
     },
     "pika": {
       "name": "Haypiling",
       "expression": "Mountain Winter Stores",
-      "lesson": "Store value before the season closes.",
+      "lesson": "Gather what is good while its season lasts, and you will still have it in winter.",
       "motto": "Stack the season."
     },
     "pileated-woodpecker": {
@@ -3738,7 +3738,7 @@
     "piping-plover": {
       "name": "Beach Discretion",
       "expression": "Pale Sand Stop-Start Running",
-      "lesson": "In exposed places, survival comes from moving lightly and disappearing quickly.",
+      "lesson": "When everyone can see you, keep it quick and short, and then step back out of sight.",
       "motto": "Vanish on sand."
     },
     "plains-vizcacha": {
@@ -3750,7 +3750,7 @@
     "plains-zebra": {
       "name": "Stripe Confusion",
       "expression": "Herd-Blur Defense",
-      "lesson": "Togetherness can turn visibility into a shield.",
+      "lesson": "Being seen is less scary when you stand out together.",
       "motto": "Blur as one."
     },
     "platypus": {
@@ -3768,7 +3768,7 @@
     "polar-bear": {
       "name": "Endurance",
       "expression": "Cross the harsh distance by conserving strength and enduring scarcity.",
-      "lesson": "Conditions don't determine outcomes.",
+      "lesson": "You cannot choose the winter, but you can choose how you walk through it.",
       "motto": "Endure the winter."
     },
     "polyphemus-moth": {
@@ -3786,19 +3786,19 @@
     "porcupinefish": {
       "name": "Spiked Expansion",
       "expression": "Inflated Spine Defense",
-      "lesson": "Make the warning too large and too sharp to ignore.",
+      "lesson": "If something matters to you, make your warning so big and sharp that nobody can miss it.",
       "motto": "Raise the spines."
     },
     "portuguese-man-o-war": {
       "name": "Collective Drift",
       "expression": "Wind-Sailed Colony Hunting",
-      "lesson": "Many bodies can become one strange vessel when each part accepts its role.",
+      "lesson": "A mixed bunch of people can sail like one strange ship when each of them takes a different part.",
       "motto": "Sail as one."
     },
     "potto": {
       "name": "Deliberate Slowness",
       "expression": "Careful Branch Grip",
-      "lesson": "Slow movement can be intelligence when falling is costly.",
+      "lesson": "When a fall would cost a lot, going slowly is the clever way.",
       "motto": "Move slow on purpose."
     },
     "prairie-dog": {
@@ -3816,13 +3816,13 @@
     "proboscis-monkey": {
       "name": "Odd Utility",
       "expression": "River-Nose Swimming",
-      "lesson": "Unusual features become perfect when the whole habitat uses them.",
+      "lesson": "What sticks out about you can be exactly what helps the others.",
       "motto": "Use the strange tool."
     },
     "pronghorn": {
       "name": "Open-Plain Speed",
       "expression": "Distance-Running Vision",
-      "lesson": "Freedom belongs to the body built to see far and run farther.",
+      "lesson": "When someone keeps pushing, do not move closer. Take one more step away each time.",
       "motto": "Run the horizon."
     },
     "pufferfish": {
@@ -3834,7 +3834,7 @@
     "puku": {
       "name": "Wetland Alertness",
       "expression": "Marsh-Grass Bounding",
-      "lesson": "Soft places feel safer when the body is ready to move early.",
+      "lesson": "Enjoy the soft place, and get up again before it swallows you.",
       "motto": "Bound before danger."
     },
     "purple-frog": {
@@ -3852,19 +3852,19 @@
     "pygmy-hippopotamus": {
       "name": "Quiet Bulk",
       "expression": "Forest-Pool Seclusion",
-      "lesson": "Power does not need open display when it owns the hidden pool.",
+      "lesson": "You do not have to show all you know. It is still there, under the water.",
       "motto": "Keep the hidden pool."
     },
     "pygmy-marmoset": {
       "name": "Sap Access",
       "expression": "Bark-Gouged Gum Feeding",
-      "lesson": "Smallness can open a hidden source.",
+      "lesson": "Get small now and then, and you find the good things that big people walk past.",
       "motto": "Open the bark."
     },
     "pygmy-seahorse": {
       "name": "Perfect Fit",
       "expression": "Coral-Knob Camouflage",
-      "lesson": "Belong so precisely that the world cannot tell where you end.",
+      "lesson": "The longer and closer you look, the better you can make things fit.",
       "motto": "Become the coral."
     },
     "pygmy-slow-loris": {
@@ -4038,7 +4038,7 @@
     "red-river-hog": {
       "name": "Rooting Confidence",
       "expression": "Thicket-Snout Foraging",
-      "lesson": "Confidence grows when the body trusts its own way of finding what is hidden.",
+      "lesson": "Everyone has their own way of finding things. Trust yours, and dig in.",
       "motto": "Root the thicket."
     },
     "red-salamander": {
@@ -4056,7 +4056,7 @@
     "red-sided-garter-snake": {
       "name": "Ribbon Motion",
       "expression": "Striped Marsh Movement",
-      "lesson": "Confidence follows the body that knows how to move through edges.",
+      "lesson": "You do not have to go straight at a hard thing. Move along its edge first.",
       "motto": "Move like a ribbon."
     },
     "red-squirrel": {
@@ -4116,13 +4116,13 @@
     "rhinoceros-hornbill": {
       "name": "Casque Presence",
       "expression": "Helmet-Bill Rainforest Flight",
-      "lesson": "A dramatic form has purpose when it carries sound, fruit, and lineage through the forest.",
+      "lesson": "A big voice is worth the most when it carries something good for others.",
       "motto": "Carry the casque."
     },
     "rhinoceros-iguana": {
       "name": "Rugged Assertion",
       "expression": "Horned Rock Territory",
-      "lesson": "Armor becomes attitude when it belongs fully to the stone.",
+      "lesson": "A boundary holds when it is short, calm, and said the same way twice.",
       "motto": "Own the rock."
     },
     "rhinoceros-rat-snake": {
@@ -4278,7 +4278,7 @@
     "saiga-antelope": {
       "name": "Harsh-Air Filtering",
       "expression": "Inflated-Nose Steppe Breathing",
-      "lesson": "Odd features often exist because the world asked a harsh question.",
+      "lesson": "Before you laugh at something odd, ask which hard question it is the answer to.",
       "motto": "Breathe through the strange."
     },
     "saimaa-ringed-seal": {
@@ -4314,7 +4314,7 @@
     "satanic-leaf-tailed-gecko": {
       "name": "Broken Camouflage",
       "expression": "Dead-Leaf Tail Disguise",
-      "lesson": "A perfect disguise may look torn, fallen, and already forgotten.",
+      "lesson": "Torn edges and old spots are nothing to hide. They show that a thing is real.",
       "motto": "Look like the fallen leaf."
     },
     "satin-bowerbird": {
@@ -4368,7 +4368,7 @@
     "sedge-wren": {
       "name": "Grass Weaving",
       "expression": "Sedge-Nest Construction",
-      "lesson": "Small work becomes shelter when it is woven exactly where life bends.",
+      "lesson": "A little work in exactly the spot that bends can save the whole thing.",
       "motto": "Weave the sedge."
     },
     "senegal-bichir": {
@@ -4434,7 +4434,7 @@
     "siberian-crane": {
       "name": "Luminous Migration",
       "expression": "White-Wing Wetland Journey",
-      "lesson": "Grace becomes luminous when it keeps returning across impossible distances.",
+      "lesson": "A long way becomes possible when you keep coming back to it in small, steady steps.",
       "motto": "Carry white across marshes."
     },
     "sidewinder": {
@@ -4602,7 +4602,7 @@
     "spanish-ribbed-newt": {
       "name": "Internal Defense",
       "expression": "Rib-Spike Threat Response",
-      "lesson": "A flexible defender can turn its own frame into a warning.",
+      "lesson": "Your own body can say stop before you open your mouth.",
       "motto": "Raise the ribs."
     },
     "spectacled-owl": {
@@ -4968,7 +4968,7 @@
     "tiger-salamander": {
       "name": "Two-World Belonging",
       "expression": "Burrow-to-Pool Life Cycle",
-      "lesson": "Flexibility lets one life belong underground and in water.",
+      "lesson": "If you stay flexible, you can belong in two very different worlds.",
       "motto": "Belong in both."
     },
     "tiger-shark": {
@@ -4980,7 +4980,7 @@
     "titicaca-water-frog": {
       "name": "Folded-Skin Breathing",
       "expression": "Wrinkle-Fold Oxygen Exchange",
-      "lesson": "Unusual surfaces can solve what ordinary lungs cannot.",
+      "lesson": "When one small opening is not enough, do not push harder. Open up a second one.",
       "motto": "Breathe through the folds."
     },
     "toco-toucan": {
@@ -5016,7 +5016,7 @@
     "trap-jaw-ant": {
       "name": "Explosive Release",
       "expression": "Spring-Jaw Escape Strike",
-      "lesson": "A single sharp tool can become both weapon and escape.",
+      "lesson": "One sharp snap can free you from something that has hold of you.",
       "motto": "Snap and launch."
     },
     "trapdoor-spider": {
@@ -5430,7 +5430,7 @@
     "yacare-caiman": {
       "name": "Armored Waiting",
       "expression": "Marsh Armor Ambush",
-      "lesson": "Wait low, protected, and ready.",
+      "lesson": "Sit down low and safe first. From there, a calm answer is much easier.",
       "motto": "Wait in armor."
     },
     "yangtze-finless-porpoise": {
@@ -5472,7 +5472,7 @@
     "zander": {
       "name": "Dim-Light Patience",
       "expression": "Twilight Ambush Vision",
-      "lesson": "Preparation becomes real when the dark finally gives the signal.",
+      "lesson": "Get everything ready by day, and let the quiet evening show you the moment to begin.",
       "motto": "Wait in dim water."
     },
     "zebra-duiker": {
