@@ -1041,7 +1041,7 @@ function dangerSteps(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
 }
 
 /** The far side of its cover, with something solid (a rock, a trunk) between it and its hunter. Null: nothing solid there, or no way to it. */
-function behindCover(g: ScriptContext, h: Spot, cover: Spot, gait: WalkGait): {to: Spot & {r: number}; way: Way} | null {
+function behindCover(g: ScriptContext, h: Spot, cover: Spot, gait: "walk" | "run"): {to: Spot & {r: number}; way: Way} | null {
     if (g.wet) return null;
     const away = Math.atan2(cover.x - h.x, cover.z - h.z);
     for (const m of [0.8, 1.6, 2.6, 3.8]) {
