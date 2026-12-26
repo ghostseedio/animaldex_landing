@@ -16,7 +16,7 @@ export function generateStaticParams() {
 }
 
 const title = "AnimalDex AI and Safety";
-const description = "The animals on AnimalDex are AI. How conversations work, what happens to what you write, how we handle a crisis, and teen mode.";
+const description = "The animals on AnimalDex are AI. How conversations work, what happens to what you write, how we handle a crisis, and what is different under 18.";
 
 /** /<locale>/legal/ai-and-safety: the same page as /legal/ai-and-safety, in the site's frame (the footer links here). */
 export default async function AiAndSafety() {

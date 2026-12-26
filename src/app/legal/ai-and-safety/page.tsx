@@ -9,7 +9,7 @@ import {withOgCard} from "@/lib/og/og-image";
 // The yearly number comes from the database (`safety-report.ts`).
 export const revalidate = 3600;
 
-const description = "The animals on AnimalDex are AI. How conversations work, what happens to what you write, how we handle a crisis, and teen mode.";
+const description = "The animals on AnimalDex are AI. How conversations work, what happens to what you write, how we handle a crisis, and what is different under 18.";
 
 export const metadata: Metadata = withOgCard({
     title: "AnimalDex AI and Safety",
