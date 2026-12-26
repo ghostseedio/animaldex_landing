@@ -273,3 +273,16 @@ test("in the chat the bar takes the place of the message bar, and a refused mess
     assert.match(refused.slice(0, 700), /message\.id !== placeholderId && message\.id !== requestId[\s\S]*onAnimalWaiting\?\.\(error\.wait\)/);
     assert.equal((thread.match(/zooWait: callbacks\.current\.ownerChat && !subject\.ark/g) ?? []).length, 2, "a turn, a call and the hello say it");
 });
+
+test("the chat's stream stops only for a page that draws the wait, after an emergency, and gives the message back", () => {
+    const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
+    const asked = route.slice(route.indexOf("const zooWaitPending"), route.indexOf("if (availableAskProviders("));
+    assert.ok(asked.includes("body.supported_visuals.includes(ZOO_WAIT_VISUAL)") && asked.includes("!ASK_CRISIS_PATTERN.test(question ?? \"\")"));
+    assert.ok(asked.includes('service.rpc("zoo_wait_read", {p_user: viewer.userId, p_capture: subject.captureId})'));
+    // (A read that fails, or a wait this page could not draw, is no wait.)
+    assert.ok(asked.includes("error || !decodeZooWait(data) ? null : data") && asked.includes(", () => null)"));
+    const at = route.indexOf("const zooWait = await zooWaitPending;");
+    const stop = route.slice(at, route.indexOf("const sleepBlock = await", at));
+    const order = ["await crisisFor()", "return await crisisResponse(crisis)", "await refund();", 'return askJson({error: "animal_waiting", wait: zooWait}, 409);'].map((part) => stop.indexOf(part));
+    assert.ok(at > 0 && order.every((place, i) => place > 0 && (i === 0 || place > order[i - 1])), order.join(","));
+});

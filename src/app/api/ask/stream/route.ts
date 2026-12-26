@@ -214,6 +214,7 @@ import {
 import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
 import {mayBeOrder, preParseOrder, saysOnlyYes, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import {arkAsleepBody, arkSleepGateOn, readArkTalkBlock, type ArkTalkBlock} from "@/lib/ask-animaldex/ark-talk-block";
+import {ZOO_WAIT_VISUAL, decodeZooWait} from "@/lib/zoo-wait";
 import {CALL_ORDER_READ_FEATURE, CALL_ORDER_READ_MS, readCallOrder, type CallOrderRead} from "@/lib/ask-animaldex/call-order-read";
 import {asksTypedOrder, readTypedOrder, readWithTypedOrder, TYPED_ORDER_READ_FEATURE, TYPED_ORDER_READ_MS} from "@/lib/ask-animaldex/typed-order-read";
 import {orderActFromRequest} from "@/lib/ask-animaldex/ark-orders/chip-order";
@@ -531,6 +532,12 @@ export async function POST(request: Request) {
         ? readArkTalkBlock(service as unknown as Parameters<typeof readArkTalkBlock>[0], {userId: viewer.userId, captureId: subject.captureId, locale: typeof body.locale === "string" ? body.locale : null})
         : Promise.resolve(null);
     sleepBlockPending.catch(() => undefined);
+    // The zoo wait (the owner, 26 December; `zoo_wait_read`, the apps' _shared/zoo-wait.ts): the reader's own new zoo animal is not talked to
+    // before its release. Only a page that can draw how long is stopped, and what cannot be read or drawn is no wait: nobody is shut out by a fault.
+    const zooWaitPending: Promise<unknown> = !preparing && service && viewer.userId && subject.captureId && !ASK_CRISIS_PATTERN.test(question ?? "") &&
+            Array.isArray(body.supported_visuals) && body.supported_visuals.includes(ZOO_WAIT_VISUAL)
+        ? Promise.resolve(service.rpc("zoo_wait_read", {p_user: viewer.userId, p_capture: subject.captureId})).then(({data, error}) => (error || !decodeZooWait(data) ? null : data), () => null)
+        : Promise.resolve(null);
 
     if (availableAskProviders({animalVoice: true}).length === 0) {
         // No key configured is an outage, not an empty answer. Returning a
@@ -685,6 +692,14 @@ export async function POST(request: Request) {
             // (Nothing to buy so that the two can go on talking.)
             ...(young ? {canBuy: false} : rate.creditOverflow ? {creditOverflow: rate.creditOverflow} : {})
         }, 429);
+    }
+    // Still in the zoo's care: no model, the message goes back, the page shows how long. An emergency first.
+    const zooWait = await zooWaitPending;
+    if (zooWait) {
+        const crisis = safety.on.has("safety_crisis_check") ? await crisisFor() : null;
+        if (crisis?.crisis) return await crisisResponse(crisis);
+        await refund();
+        return askJson({error: "animal_waiting", wait: zooWait}, 409);
     }
     // VOICE-CONTROL: asleep (or dormant, or lying up): no model, the message goes back, the page says so.
     const sleepBlock = await sleepBlockPending.catch(() => null);
