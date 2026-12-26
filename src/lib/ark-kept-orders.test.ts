@@ -156,4 +156,12 @@ test("an act its rig has no clip for, done where it stands, is not shown; a walk
     assert.equal(nothingShows("atlantic-puffin", [hold("eat")]), false);
     assert.equal(nothingShows("grey-heron", [hold("drink")]), false);
     assert.equal(nothingShows("arctic-fox", [hold("sleep")]), false);
+    // (26 Dec 2026, a gecko told to roll over: it lay down, its film said "I did it". What stands around an act is not the act: the lying
+    // down after a roll or a yawn, a bird preening on dry ground for a bath, the look round before a pounce.)
+    for (const [slug, act] of [["common-house-gecko", "roll"], ["african-bush-elephant", "roll"], ["aardvark", "stretch_yawn"], ["american-robin", "bathe"], ["american-robin", "roll"], ["abyssinian-cat", "pounce"], ["agile-wallaby", "groom_self"]]) {
+        assert.equal(nothingShows(slug, [hold(act)]), true, `${slug}: ${act}`);
+    }
+    for (const [slug, act] of [["common-raccoon", "roll"], ["domestic-dog", "roll"], ["domestic-dog", "stretch_yawn"], ["domestic-cat", "pounce"], ["american-robin", "preen_stretch"]]) {
+        assert.equal(nothingShows(slug, [hold(act)]), false, `${slug}: ${act}`);
+    }
 });

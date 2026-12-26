@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ARK_PLACEHOLDER_ICON, arkIconUrl, arkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
+import {ARK_ICON_AGAIN_MS, ARK_ICON_TRIES, ARK_PLACEHOLDER_ICON, arkIconFallback, arkIconUrl, arkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
 import {buildArtworkIndex} from "@/data/species-artwork-resolution";
 import {arkIconAlias, arkIconKeys, arkIconlessSlugs, arkNoIcon, type ArkIconProfile} from "@/lib/ark-icons";
 import {arkIconAudit} from "@/lib/ark-icon-audit";
@@ -103,4 +103,30 @@ test("ark icons: the audit counts the animals drawn as the generic figure althou
     assert.deepEqual([audit.remainingAnimals, audit.remainingSpecies], [1, 1]);
     assert.deepEqual(audit.fixed, [{slug: "giant-oceanic-manta-ray", file: "manta-ray", animals: 2}]);
     assert.deepEqual(audit.remaining, [{slug: "axolotl", animals: 1, tried: ["axolotl"]}]);
+});
+
+test("ark icons: a drawing that was turned away is asked for again, twice at most, and is the neutral sign meanwhile", (context) => {
+    context.mock.timers.enable({apis: ["setTimeout"]});
+    for (const [localName, name] of [["img", "src"], ["image", "href"]]) {
+        const has = new Map([[name, "/api/species-artwork/domestic-cat?own=ark"]]);
+        const node = {localName, isConnected: true, getAttribute: (key: string) => has.get(key) ?? null, setAttribute: (key: string, value: string) => void has.set(key, value)};
+        const fails = () => arkIconFallback({currentTarget: node as unknown as EventTarget});
+        for (let round = 1; round <= ARK_ICON_TRIES; round++) {
+            fails();
+            assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
+            // The sign itself never counts as a drawing that failed.
+            fails();
+            context.mock.timers.tick(ARK_ICON_AGAIN_MS);
+            assert.equal(has.get(name), "/api/species-artwork/domestic-cat?own=ark", `${localName}, round ${round}`);
+        }
+        fails();
+        context.mock.timers.tick(ARK_ICON_AGAIN_MS * 3);
+        assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
+        // Another animal's drawing on the same element starts anew; one that is off the page is left alone.
+        has.set(name, "/api/species-artwork/red-fox?own=ark");
+        fails();
+        node.isConnected = false;
+        context.mock.timers.tick(ARK_ICON_AGAIN_MS);
+        assert.equal(has.get(name), ARK_PLACEHOLDER_ICON);
+    }
 });

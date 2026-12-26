@@ -32,6 +32,18 @@ export type Stand = {
 };
 
 /**
+ * How much higher a body standing on the drawn ground (`ground`) is drawn than its pose has it (`poseBase`; m, less than 0:
+ * lower). An animal steered in a house stands on the room's floor while its pose is at the lawn's height under the house: its
+ * middle, so its label, its ring and the camera at it, stayed down there, and a gecko of 7 cm was over the edge of its own
+ * film (26 Dec). Nothing within 3 cm (the drawn ground's own steps), all of it from 7 cm, without a jump between.
+ */
+export function standLift(ground: number, poseBase: number): number {
+    const up = ground - poseBase;
+    const k = Math.min(Math.max((Math.abs(up) - 0.03) / 0.04, 0), 1);
+    return up * k * k * (3 - 2 * k);
+}
+
+/**
  * The model's origin and lean so its contacts stand on the drawn ground (the scene's Euler order: yaw, then
  * pitch, then roll, `YXZ`). `base` is the level's true base, `footprint` its contacts' extent; both model units.
  * `extraPitch` and `extraRoll` are the pose's own (a recipe's lean, sleep's roll): the contacts are found with them.

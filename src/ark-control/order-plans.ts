@@ -159,7 +159,7 @@ const BUILTIN_CLIPS: Readonly<Record<string, ReadonlyArray<{clips: readonly stri
     look_out: [{clips: ["scan", "alert", "look"], seconds: 5}],
     dig: [{clips: ["dig"], seconds: 3}],
     call: [{clips: ["call", "alarm", "display"], seconds: 2.2}],
-    roll: [{clips: ["roll", "dust_bathe", "lie"], seconds: 2}],
+    roll: [{clips: ["roll", "dust_bathe", "lie"], seconds: 2.6}],
     jump: [{clips: ["leap", "hop"], seconds: 1.2}],
     stay: [{clips: ["idle"], seconds: 4}],
     stay_apart: [{clips: ["scan", "idle"], seconds: 4}],
@@ -169,6 +169,12 @@ const BUILTIN_CLIPS: Readonly<Record<string, ReadonlyArray<{clips: readonly stri
     hide: [{clips: ["crouch", "freeze", "rest"], seconds: 3}],
     hunt: [{clips: ["crouch", "scan"], seconds: 2.5}]
 };
+
+/**
+ * How long a builtin act takes to begin (s), once however often it is done: it has to lie down before it rolls. (26 Dec 2026: of a
+ * roll's 2 s the lying down took 1.2 and one roll takes 2.5, so no animal was ever seen to roll over.)
+ */
+const BUILTIN_LEAD: Readonly<Record<string, number | undefined>> = {roll: 1.4};
 
 /** The gait a builtin act goes at (absent: a walk). */
 export const BUILTIN_GAITS: Readonly<Record<string, "walk" | "run" | "stalk" | undefined>> = Object.fromEntries(Object.entries(BUILTIN).map(([act, b]) => [act, b.gait]));
@@ -185,12 +191,12 @@ export function catalogAct(slug: string, id: string): KindBehaviour | null {
     return behavioursOf(slug).find((b) => b.id === id) ?? null;
 }
 
-/** An act's steps where it stands: its kind's own (catalog) first, then the builtin table; null: none known. */
-export function actSteps(slug: string, act: string): {steps: ReadonlyArray<{clips: readonly string[]; seconds: number}>; seconds: number} | null {
+/** An act's steps where it stands: its kind's own (catalog) first, then the builtin table; null: none known. `lead`: what it takes to begin. */
+export function actSteps(slug: string, act: string): {steps: ReadonlyArray<{clips: readonly string[]; seconds: number}>; seconds: number; lead: number} | null {
     const own = catalogAct(slug, act) ?? (act === "play" ? catalogAct(slug, PLAY_ID) : null);
-    if (own) return {steps: own.steps, seconds: own.seconds};
+    if (own) return {steps: own.steps, seconds: own.seconds, lead: 0};
     const steps = BUILTIN_CLIPS[act];
-    return steps ? {steps, seconds: steps.reduce((sum, s) => sum + s.seconds, 0)} : null;
+    return steps ? {steps, seconds: steps.reduce((sum, s) => sum + s.seconds, 0), lead: BUILTIN_LEAD[act] ?? 0} : null;
 }
 
 /** Its threat display: its defence move where its data has one, else its kind's contest display (today's clips). */
@@ -574,9 +580,9 @@ const WANDER_TRIES = 4;
 export function holdAct(slug: string, act: string, reps: number): OrderStep | null {
     const steps = actSteps(slug, act);
     if (!steps || !(steps.seconds > 0)) return null;
-    const most = Math.max(1, Math.floor(ORDER_ROUTINE_MOST_S / steps.seconds));
+    const most = Math.max(1, Math.floor((ORDER_ROUTINE_MOST_S - steps.lead) / steps.seconds));
     const n = Math.max(1, Math.min(reps, most));
-    return {do: "hold", s: steps.seconds, reps: n, beat: "acts", act};
+    return {do: "hold", s: steps.seconds + steps.lead / n, reps: n, beat: "acts", act};
 }
 
 /** An act where it stands that its rig can show, or null. */
@@ -1481,7 +1487,7 @@ export function orderClipsAt(w: Pick<OrderWire, "beat" | "act" | "s" | "n" | "a"
     switch (w.beat) {
         case "acts": {
             const steps = actSteps(slug, w.a ?? w.act);
-            if (!steps || age >= steps.seconds * n) return null;
+            if (!steps || age >= steps.seconds * n + steps.lead) return null;
             return cycle(steps.steps, steps.seconds, age);
         }
         case "threat": {
@@ -1528,7 +1534,41 @@ export type OrderHead = {yaw: number; pitch: number; weight: number; camera?: bo
  * a drawn sway to its side (body lengths, + its left), and its head's look (null: its own).
  */
 /** `settle`: ordered to sleep, it takes its sleep posture though it is awake to the hour (`sleep.ts`). */
-export type OrderLean = {roll: number; pitch: number; side: number; head: OrderHead | null; settle?: "sleep"};
+export type OrderLean = {roll: number; pitch: number; side: number; head: OrderHead | null; settle?: "sleep"; over?: OrderOver};
+
+/**
+ * It rolls on the ground: how far its body is turned over (`k`, 0 to 1) and for how long it has been at it (`t`, s). Its rig's clip
+ * only pedals the legs as it lies; the scene turns the body over by the wild one's own numbers (`behaviour-blocks.ts` roll,
+ * dust_bathe, wallow), and only on that clip, never on its feet. (26 Dec 2026: told to roll over, an animal lay down and got up again.)
+ */
+export type OrderOver = {k: number; t: number};
+
+/** The clips a body turns over on. */
+const ROLLS: ReadonlySet<string> = new Set(["roll", "dust_bathe", "wallow"]);
+/** Lying first (s), then over in this long, and back on its belly before it gets up. */
+const OVER_AFTER_S = 1.4;
+const OVER_IN_S = 0.7;
+const OVER_OUT_S = 0.5;
+
+/** How far over it is `age` seconds into its beat; null: nothing it does now rolls. Pure, as `orderClipsAt`. */
+export function orderOverAt(w: Pick<OrderWire, "beat" | "act" | "n" | "a">, slug: string, age: number): OrderOver | null {
+    if (w.beat !== "acts" || age < 0) return null;
+    const act = actSteps(slug, w.a ?? w.act);
+    if (!act || !act.steps.some((step) => ROLLS.has(step.clips[0]))) return null;
+    const end = act.seconds * Math.max(1, w.n ?? 1) + act.lead;
+    if (age >= end) return null;
+    // (One that only rolls goes on from one time to the next; with more to do, each roll by itself.)
+    let from = 0;
+    let to = end;
+    if (act.steps.length > 1) {
+        from = Math.floor(age / act.seconds) * act.seconds;
+        const step = act.steps.find((s) => age < from + s.seconds || ((from += s.seconds), false));
+        if (!step || !ROLLS.has(step.clips[0])) return null;
+        to = Math.min(from + step.seconds, end);
+    }
+    const t = age - from - OVER_AFTER_S;
+    return {k: ease(t / OVER_IN_S) * ease((to - age) / OVER_OUT_S), t: Math.max(t, 0)};
+}
 
 /** A look out, where it stands: its head sweeps from side to side (rad, and seconds a sweep there and back). */
 export const LOOK_OUT_YAW = 1;

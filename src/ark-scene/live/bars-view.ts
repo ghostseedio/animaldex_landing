@@ -10,7 +10,7 @@
  * the animal shows. Plain DOM; the whole Ark (both islands), as the apps' panel shows one world.
  */
 
-import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON, arkIconFallback, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkBarCeiling, arkBarShare} from "@/lib/ark-live-bars";
 import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, readArkPopulationThen, type ArkChange, type ArkPopulationThen} from "@/lib/ark-population-change";
 import {arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
@@ -349,9 +349,7 @@ export class ArkBarsView {
             icon.height = 24;
             icon.loading = "lazy";
             Object.assign(icon.style, {width: "84%", height: "84%", objectFit: "contain"});
-            icon.addEventListener("error", () => {
-                if (!icon.src.endsWith(ARK_PLACEHOLDER_ICON)) icon.src = ARK_PLACEHOLDER_ICON;
-            });
+            icon.addEventListener("error", arkIconFallback);
             icon.src = this.options.iconUrl && one.modelSlug && !isArkPlaceholderSlug(one.modelSlug) ? this.options.iconUrl(one.modelSlug) : ARK_PLACEHOLDER_ICON;
             badge.appendChild(icon);
             const middle = document.createElement("span");

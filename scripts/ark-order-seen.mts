@@ -3,7 +3,7 @@
 // (`ark-orders/first-choice.ts`). From the behaviour catalogue and the published rig sets' manifests (public files).
 // usage: npx tsx scripts/ark-order-seen.mts   (writes src/ark-control/order-seen.json, copied byte for byte to AnimalDex
 // supabase/functions/_shared/ark-orders/order-seen.json; run again when a rig set or order-acts.json changes)
-import {readFileSync, writeFileSync} from "node:fs";
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {actSteps, BUILTIN_ACTS} from "@/ark-control/order-plans";
 import {rigBasesFrom, rigClip, type RigEntry, type RigManifest} from "@/ark-scene/rig-clips";
 import {recipeClip} from "@/ark-scene/rig-player";
@@ -17,8 +17,17 @@ for (const base of rigBasesFrom(models)) {
 }
 if (!listed.length) throw new Error("no rig manifest");
 
+// RIGS=<file>: what each rig file said is kept there (an address carries its version, so it never changes), and read from there next time.
+const kept: Record<string, RigEntry | null> = process.env.RIGS && existsSync(process.env.RIGS) ? JSON.parse(readFileSync(process.env.RIGS, "utf8")) : {};
+
 /** A rig file's own entry, from its JSON chunk alone (the manifest only names its version). */
 async function entryOf(url: string): Promise<RigEntry | null> {
+    if (url in kept) return kept[url];
+    const entry = await entryFrom(url);
+    kept[url] = entry;
+    return entry;
+}
+async function entryFrom(url: string): Promise<RigEntry | null> {
     for (let tries = 0; ; tries++) {
         try {
             const head = await fetch(url, {headers: {range: "bytes=0-19"}});
@@ -48,16 +57,30 @@ async function rigSet(slug: string): Promise<RigManifest | null> {
 // Standing there, however it is named, shows nothing was done. (A jump, a turn and a walk are the body moving: no clip asked.)
 const STILL = new Set(["idle", "rest", "freeze", "perch"]);
 const NOT_HELD = new Set(["stay", "jump"]);
+// An act is seen when it itself is: not the look round before it, nor the lying down after it. (26 Dec 2026, a gecko told to roll over lay down
+// and said "I did it": 298 kinds rolled so, 537 stretched and yawned so, 578 kinds of birds took a bath by preening on dry ground.)
+const AROUND = new Set(["scan", "idle", "rest", "freeze", "perch", "incubate"]);
+const THE_ACT: Readonly<Record<string, readonly string[]>> = {
+    roll: ["roll"], pounce: ["leap"], bathe: ["bathe", "shake"], dust_bathe: ["dust_bathe"], root_dig: ["dig"]
+};
+/** The movements that are the act itself, step by step; an act that is nothing but standing about: all it has. */
+function itself(slug: string, id: string): ReadonlyArray<readonly string[]> {
+    const steps = (actSteps(slug, id)?.steps ?? []).map((step) => step.clips);
+    const named = THE_ACT[id];
+    const real = named ? steps.map((clips) => clips.filter((c) => named.includes(c))).filter((clips) => clips.length) : steps.filter((clips) => !clips.every((c) => AROUND.has(c)));
+    return real.length ? real : steps;
+}
 const own = (JSON.parse(readFileSync("src/ark-control/order-acts.json", "utf8")) as {species: Record<string, string>}).species;
 const slugs = Array.from(new Set([...Object.keys(own), ...listed.flatMap((s) => Object.keys(s.species))])).sort();
 const rigs = new Map<string, RigManifest | null>();
 let next = 0;
-await Promise.all(Array.from({length: 16}, async () => {
+await Promise.all(Array.from({length: 12}, async () => {
     while (next < slugs.length) {
         const slug = slugs[next++];
         rigs.set(slug, await rigSet(slug));
     }
 }));
+if (process.env.RIGS) writeFileSync(process.env.RIGS, JSON.stringify(kept));
 // The clips the 3D page adds to a rig after it loads (`act-clips.ts`), by species.
 const added: Record<string, {act_clips?: Array<{name: string}>}> = ((await (await fetch(`${rigBasesFrom(models).find((b) => /\/v3$/.test(b))}/act-clips.json`)).json()) as {species: Record<string, {act_clips?: Array<{name: string}>}>}).species;
 if (!Object.keys(added).length) throw new Error("no act clips");
@@ -76,7 +99,7 @@ for (const slug of slugs) {
     // load (whether it passes its check is only known once loaded: counted, so nothing is wrongly said not to show).
     const clips3d = new Set((added[slug]?.act_clips ?? []).map((c) => c.name).concat(set && plan === "quadruped" ? ["lie", "lie_down"] : []));
     const any = (name: string) => filed(name) || clips3d.has(name);
-    const moves = (has: (name: string) => boolean) => ids.filter((id) => actSteps(slug, id)?.steps.some((step) => step.clips.some((clip) => {
+    const moves = (has: (name: string) => boolean) => ids.filter((id) => itself(slug, id).some((clips) => clips.some((clip) => {
         const found = has(clip) ? clip : recipeClip(clip, has, plan)?.name;
         return found !== undefined && !STILL.has(found);
     })));

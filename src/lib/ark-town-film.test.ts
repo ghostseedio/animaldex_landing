@@ -21,6 +21,7 @@ import {peckDepth, peckOf, TIP_MOST} from "@/ark-scene/replay-order/pecks";
 import {planInWorld, recordedWay, replayShow} from "@/ark-scene/replay-order/town";
 import {leavesBefore, lineMeets, sideOn, standsIn, stillParts, stillView, TOWN_POLAR, townBearings, townDistance, townEye} from "@/ark-scene/replay-order/town-camera";
 import {decodeReplay, readReplayFile} from "@/ark-control/order-recorder";
+import {standLift} from "@/ark-scene/grounding/stand";
 import type {Geo} from "@/ark-scene/islands/town/render/kit";
 import {replayFacts} from "@/lib/ark-order-replay-ids";
 
@@ -409,6 +410,18 @@ test("the camera knows where a plot's grass, ferns and reeds are drawn, and thos
             for (let i = 0; i < xyz.count; i++) if (Math.hypot(xyz.getX(i) - g.x, xyz.getZ(i) - g.z) < g.r * 2.2) tall = Math.max(tall, xyz.getY(i));
             assert.ok(tall > g.top - 0.15, `a clump at ${g.x.toFixed(1)}, ${g.z.toFixed(1)}`);
         }
+    }
+});
+
+test("on a room's floor the camera looks at the animal, not at the lawn under the house: its middle goes up with the drawn body, with no jump", () => {
+    // (Order 198, 26 Dec: a gecko of 7 cm on a floor 15 cm over the lawn was not in its own film.)
+    assert.ok(Math.abs(standLift(2.75, 2.6) - 0.15) < 1e-9 && Math.abs(standLift(2.6, 2.75) + 0.15) < 1e-9);
+    assert.equal(standLift(2.62, 2.6), 0, "the ground's own steps move nothing");
+    let before = 0;
+    for (let up = 0; up <= 0.2; up += 0.001) {
+        const lift = standLift(up, 0);
+        assert.ok(lift >= before && lift <= up + 1e-9 && lift - before < 0.004, `${up.toFixed(3)}: ${lift}`);
+        before = lift;
     }
 });
 

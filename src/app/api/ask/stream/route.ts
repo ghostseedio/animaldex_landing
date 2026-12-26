@@ -1812,6 +1812,8 @@ export async function POST(request: Request) {
             name: card?.nickname?.trim() || verdictSpecies?.name || "it",
             ordersReady: await ordersAllowed(service, viewer.userId),
             speciesSlug: showcaseSpeciesId ? await loadOrderSpeciesSlug(service as unknown as OrderSlugAdmin, showcaseSpeciesId, verdictSpecies?.slug ?? null) : verdictSpecies?.slug ?? null,
+            home: arkSelfFacts?.place.area,
+            zone: arkSelfFacts?.place.zone,
             bestFriend: arkSelfFacts?.bestFriend ?? null,
             viewPossible: Boolean(arkSnapAllowed.pov),
             seedKey: `${subject.captureId}:${new Date(askedAt.getTime() + (resolveUtcOffset(body.utc_offset_minutes) ?? 0) * 60_000).toISOString().slice(0, 10)}`
