@@ -35,6 +35,7 @@ import type {PetHomes} from "@/ark-scene/islands/town/render/pet-homes";
 import {splitTwoSided} from "@/ark-scene/runtime/two-sided";
 import {bodyShape} from "@/ark-scene/collide/bodies"; // p3 (solid)
 import {displayLength} from "@/ark-scene/sizes"; // p3 (solid)
+import {newcomerHoursOf} from "@/ark-scene/sleep-hours";
 import type {CameraObstacle} from "@/ark-scene/runtime/camera";
 import type {MovingCar} from "@/ark-scene/islands/town/render/vehicles"; // p5 (humans)
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand"; // ARK-JUNGLE
@@ -905,7 +906,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             if (!info || !e || e.type !== "primate_house" || info.where !== "indoor") return null;
             // (Lane ark-sleep: asleep, a climber sleeps up on the frames' beams, `zooSleepFrame`. ZOO-FIX: a lemur up the hall's
             // tree, a huddler beside its kind, and climbing there before it sleeps and down after it wakes: its bedtime.)
-            const bedtime = {limbs: hallLimbs(e), mates: huddleMates(animal.model_slug, e.id), beds: treeBeds(e.id), length, spot: {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, epoch, activity: animal.activity ?? townAnimals.get(animal.id)?.activity};
+            const bedtime = {limbs: hallLimbs(e), mates: huddleMates(animal.model_slug, e.id), beds: treeBeds(e.id), length, spot: {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, epoch, activity: animal.activity ?? townAnimals.get(animal.id)?.activity, newcomer: newcomerHoursOf(townAnimals.get(animal.id) ?? {})};
             const f: ReturnType<typeof zooSwingFrame> = zooSleepFrame(animal, hallClimbs(e), awake, behaviourProfile(animal.model_slug).roost, bedtime) ?? zooSwingFrame(animal, length, {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, hallClimbs(e), epoch, awake);
             if (!f) return null;
             // (ARK-CANOPY: its hands' holds into the world's frame too; a sleeper on a beam holds none.)

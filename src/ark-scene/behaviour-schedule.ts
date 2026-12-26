@@ -50,7 +50,7 @@ import {DEN_DRY, SURF_REACH} from "@/ark-scene/map/points";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
 import {once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
 import {isAwake} from "@/lib/ark-daylight";
-import {arkAwakeAtHour, type Sleep} from "@/ark-scene/sleep-hours";
+import {arkAwakeAtHour, newcomerAwake, type NewcomerHours, type Sleep} from "@/ark-scene/sleep-hours";
 import {animalPersonality} from "@/lib/ark-clock";
 import {arkWildWorld, hashString} from "@/ark-scene/world";
 import {craterAt} from "@/ark-scene/islands/wild/crater";
@@ -277,6 +277,8 @@ export type ScheduleAnimal = {
     roost?: Spot | null;
     /** Its own sleep, when it is active at any hour (`sleep-hours.ts` arkSleepOf): it sleeps in bouts of its own. */
     sleep?: Sleep | null;
+    /** Its first two hours aboard (`sleep-hours.ts` newcomerHoursOf): up in them whatever its hours say. Its own alone: never its group's. */
+    newcomer?: NewcomerHours | null;
 };
 
 /** A predator as its prey sees it: its own schedule animal, profile and activity. */
@@ -296,6 +298,14 @@ export function sunElevationAt(hours: number): number {
 export function awakeAt(profile: ArkBehaviourProfile, activity: ArkBehaviourProfile["activity"] | null | undefined, hours: number, sleep?: Sleep | null): boolean {
     const act = activity ?? profile.activity;
     return act === "any" && sleep ? arkAwakeAtHour(act, hours, sleep) : isAwake(act, sunElevationAt(hours));
+}
+
+/**
+ * Awake in the slot that starts at `start`: in its first two hours aboard whatever the hour (`ScheduleAnimal.newcomer`; the
+ * slot it arrives in too), else by its hours (`awakeAt`). The slot after its two hours is an ordinary one going to its roost.
+ */
+export function awakeIn(profile: ArkBehaviourProfile, activity: ArkBehaviourProfile["activity"] | null | undefined, animal: Pick<ScheduleAnimal, "sleep" | "newcomer">, start: number, hoursAt: HoursAt): boolean {
+    return newcomerAwake(animal.newcomer, start, SLOT_SECONDS) || awakeAt(profile, activity, hoursAt(start), animal.sleep);
 }
 
 // MARK: Seeded choices
@@ -2096,7 +2106,7 @@ function keepInWater(world: ScheduleWorld, profile: ArkBehaviourProfile, animal:
 function plannedIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
     // A sitter with eggs in its nest (the props lane's nests: `behaviour-recipes.ts` sitterIntent) sits on it, awake or asleep.
     const start = slotStart(animal, slot);
-    const sitting = sitterIntent({world, profile, animal, start, awake: awakeAt(profile, activity, hoursAt(start), animal.sleep), kit: KIT});
+    const sitting = sitterIntent({world, profile, animal, start, awake: awakeIn(profile, activity, animal, start, hoursAt), kit: KIT});
     if (sitting) return {doing: sitting.doing as ArkDoing, to: sitting.to, mode: sitting.mode, stay: [], recipe: sitting.recipe};
     const raw = rawIntent(world, profile, animal, activity, slot, hoursAt);
     // (Decision 202: a goal on foot further than it can walk in a slot, at the most its pace cap allows, isn't taken: a
@@ -2193,8 +2203,8 @@ function creepIntent(profile: ArkBehaviourProfile, animal: ScheduleAnimal, slot:
 function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
     const start = slotStart(animal, slot);
     const hours = hoursAt(start);
-    const awake = awakeAt(profile, activity, hours, animal.sleep);
-    const wasAwake = awakeAt(profile, activity, hoursAt(start - SLOT_SECONDS), animal.sleep);
+    const awake = awakeIn(profile, activity, animal, start, hoursAt);
+    const wasAwake = awakeIn(profile, activity, animal, start - SLOT_SECONDS, hoursAt);
     const flyer = flies(profile);
     const random = rng(hashString(`${animal.id}#${slot}`));
     const group = animal.group;
@@ -2759,10 +2769,13 @@ function findFinish(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
 }
 
 /** The trip an animal is on at a world time (pure: the same for every viewer). */
-/** Its behaviour flow's subject (pilot, `flows/scene-adapter.ts`): a flock's member wakes by its leader's hours and sleep. */
+/**
+ * Its behaviour flow's subject (pilot, `flows/scene-adapter.ts`): a flock's member wakes by its leader's hours and sleep, and
+ * is up through its own first two hours aboard (never through its leader's: one just arrived wakes nobody else).
+ */
 function flowSubjectFor(profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, hoursAt: HoursAt) {
     const flock = animal.group && flowParamsFor(profile.slug)?.flock ? animal.group : null;
-    const awake = flock ? (e: number) => awakeAt(flock.profile, flock.activity, hoursAt(e), flock.leader.sleep) : (e: number) => awakeAt(profile, activity, hoursAt(e), animal.sleep);
+    const awake = flock ? (e: number) => newcomerAwake(animal.newcomer, e, SLOT_SECONDS) || awakeAt(flock.profile, flock.activity, hoursAt(e), flock.leader.sleep) : (e: number) => awakeIn(profile, activity, animal, e, hoursAt);
     return flowSubjectOf(animal, profile.slug, hoursAt, awake);
 }
 
@@ -4145,7 +4158,7 @@ export function drawnRecipeAt(world: ScheduleWorld, trip: Trip, epochSeconds: nu
 
 /** The pair meetings it has that start between two world times, as its pose plays them (`behaviour-recipes.ts` pairMeetings). */
 export function pairMeetingsAt(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, from: number, to: number, hoursAt: HoursAt, activity?: ArkBehaviourProfile["activity"] | null): DrawnRecipe[] {
-    return pairMeetings(world, {animal, profile, slug: profile.slug, activity, hoursAt}, KIT, from, to, (t) => !awakeAt(profile, activity, hoursAt(slotStart(animal, slotOf(animal, t))), animal.sleep));
+    return pairMeetings(world, {animal, profile, slug: profile.slug, activity, hoursAt}, KIT, from, to, (t) => !awakeIn(profile, activity, animal, slotStart(animal, slotOf(animal, t)), hoursAt));
 }
 
 /** Lane SIG5 (the behaviours harness): the pair meeting's episode it plays at a world time, with its keys, or null. */

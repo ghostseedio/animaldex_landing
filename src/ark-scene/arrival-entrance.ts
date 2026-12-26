@@ -9,7 +9,7 @@
  * is sent anywhere and nobody else's Ark changes.
  *
  * It plays again its coming aboard, which really happened, and ends in its true state: one asleep now comes in too, then
- * lies down where it really sleeps (the owner, 2026-12-22). An animal already on its way somewhere is simply watched coming
+ * lies down where it really sleeps (the owner, 2026-12-22; in its first two hours aboard it is up: `sleep-hours.ts`). An animal already on its way somewhere is simply watched coming
  * (`own`), and one that is housed, tiny, fixed, up a wall, in a real event, or with no clear way in has no entrance here
  * (`reason`): the scene then uses the plain one (`arrival-wait.ts`).
  *
