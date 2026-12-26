@@ -10,7 +10,7 @@
  */
 
 import type {ArkSnapshot} from "@/ark-scene/types";
-import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON, arkIconFallback, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {
     arkRippleChoices,
     arkRippleKindOf,
@@ -252,9 +252,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         img.alt = "";
         img.decoding = "async";
         img.loading = "lazy";
-        img.onerror = () => {
-            if (!img.src.endsWith(ARK_PLACEHOLDER_ICON)) img.src = ARK_PLACEHOLDER_ICON;
-        };
+        img.addEventListener("error", arkIconFallback);
         img.src = slug && !isArkPlaceholderSlug(slug) ? options.iconUrl(slug) || ARK_PLACEHOLDER_ICON : ARK_PLACEHOLDER_ICON;
         box.appendChild(img);
         return box;
@@ -351,7 +349,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
                 const node = svg("g", {transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`});
                 node.appendChild(svg("circle", {r: 17, fill: "#f6f1e7", stroke: REL_COLOR[rel], "stroke-width": 2.5}));
                 const image = svg("image", {x: -13, y: -13, width: 26, height: 26, href: link.slug && !isArkPlaceholderSlug(link.slug) ? options.iconUrl(link.slug) : ARK_PLACEHOLDER_ICON});
-                image.addEventListener("error", () => image.setAttribute("href", ARK_PLACEHOLDER_ICON));
+                image.addEventListener("error", arkIconFallback);
                 node.appendChild(image);
                 // (Hunters' names above them, so their line to the centre never runs through a name.)
                 const label = svg("text", {y: rel === "huntedBy" ? -23 : 29, "text-anchor": "middle"});
@@ -364,7 +362,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         const center = svg("g", {transform: `translate(${CX} ${CY})`});
         center.appendChild(svg("circle", {r: 30, fill: "#f6f1e7", stroke: "#c8fa63", "stroke-width": 3}));
         const image = svg("image", {x: -24, y: -24, width: 48, height: 48, href: choice.slug && !isArkPlaceholderSlug(choice.slug) ? options.iconUrl(choice.slug) : ARK_PLACEHOLDER_ICON});
-        image.addEventListener("error", () => image.setAttribute("href", ARK_PLACEHOLDER_ICON));
+        image.addEventListener("error", arkIconFallback);
         center.appendChild(image);
         nodes.appendChild(center);
         return root;
