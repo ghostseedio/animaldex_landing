@@ -34,12 +34,12 @@ import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import {arkAroundAnimal, arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
 import {type ArkOldAge, type ArkSurvival} from "@/lib/ark-around-me";
 import {arkChatRequestsAccepted, emitArkChatRequest, watchArkChatRequests} from "@/lib/ark-focus";
-import {arkOldAgeHabit, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone} from "@/lib/ark-panel-lines";
+import {ARK_OLD_AGE_TINT, arkOldAgeHabit, arkOldAgeRightNow, arkOldAgeShowsHabit, arkOldAgeStateHeadline, arkOldAgeStateTone} from "@/lib/ark-panel-lines";
 import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
 import {trackEvent} from "@/lib/analytics";
 
 type Tone = "good" | "caution" | "bad" | "quiet";
-const TINT: Record<Tone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E", quiet: "rgba(255,255,255,0.6)"};
+const TINT: Record<Tone, string> = ARK_OLD_AGE_TINT;
 const WARM = "#FFB454";
 
 /** True while a chat is listening for requests (a button that needs it is drawn only then). */

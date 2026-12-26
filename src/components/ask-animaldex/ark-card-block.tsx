@@ -16,17 +16,17 @@ import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-
 import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
 import ArkStoryCardView from "@/components/ask-animaldex/ark-story-card";
 import OrderCard from "@/components/ask-animaldex/order-card";
-import OrderAroundToggle, {orderShowsAround} from "@/components/ask-animaldex/order-around-toggle";
+import OrderAroundToggle, {orderNamesHunter, orderShowsAround} from "@/components/ask-animaldex/order-around-toggle";
+import OrderOpenActions from "@/components/ask-animaldex/order-open-actions";
 import {ArkCircleLink} from "@/components/ark/ark-circle";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Link from "@/app/[locale]/_components/link";
-import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {browserCardRpc, createOrderReader, setOrderNotify, type OrderRead} from "@/lib/ark-cards/reads";
 import {dismissArkCard, isArkCardDismissed} from "@/lib/ark-cards/dismissals";
 import {decodeArkCard} from "@/lib/ark-cards/decode";
 import {guardPerilTap, perilIsQuiet, readPerilCards, requestPerilRefresh, supportPeril} from "@/lib/ark-cards/peril";
-import type {ArkCard, ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
+import type {ArkCard, ArkCardAction, ArkOrderCard, ArkStoryCard} from "@/lib/ark-cards/types";
 
 /**
  * An Ark address for a card's button: `open_animal` its animal; ARK-PERIL's `open_ark` with `guide` ("Guide it live") the Ark on the
@@ -47,8 +47,6 @@ export function arkCardHref(action: ArkCardAction, ownAnimalId: string | null | 
     }
     return null;
 }
-
-const ORDER_ACTION = "inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export default function ArkCardBlock({card}: {card: ArkCard}) {
     const context = useContext(AnimalChatBlockContext);
@@ -124,22 +122,9 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
 
     switch (shown.variant) {
         case "order": {
-            // An open order's own buttons ("Watch live", "Do a Trial"): what this chat can do of them, as iOS (`order.actions.filter(canDo)`).
-            const openActions = (actions: ArkCardAction[]) => {
-                const drawn = actions.map((action) => {
-                    const label = `${action.label}`;
-                    if (action.type === "send_message") {
-                        return send && action.text ? <button key={action.label} type="button" className={ORDER_ACTION} onClick={() => send(action.text!)} data-testid="order-open-action">{label}<ArkIcon.chevron size={12} /></button> : null;
-                    }
-                    if (action.type === "open_ark" || action.type === "open_animal") {
-                        const href = arkCardHref(action, context.arkAnimalId);
-                        return href ? <Link key={action.label} href={href} className={ORDER_ACTION} data-testid="order-open-action">{label}<ArkIcon.chevron size={12} /></Link> : null;
-                    }
-                    return null;
-                }).filter(Boolean);
-                return drawn.length ? <div className="flex flex-wrap items-center justify-end gap-x-4 border-t border-white/10 pt-1" data-testid="order-open-actions">{drawn}</div> : null;
-            };
-            return <OrderCard initial={shown} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={orderShowsAround(shown.order) ? <OrderAroundToggle /> : null} openActions={openActions} />;
+            const openActions = (actions: ArkCardAction[]) => <OrderOpenActions actions={actions} onSend={send} hrefOf={(action) => arkCardHref(action, context.arkAnimalId)} />;
+            const around = (order: ArkOrderCard["order"]) => (orderShowsAround(order) ? <OrderAroundToggle orderId={order.orderId} hunter={orderNamesHunter(order)} /> : null);
+            return <OrderCard initial={shown} words={words} match={match} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} onNotify={notify} photoWords={photoWords} aroundSlot={around} openActions={openActions} />;
         }
         case "circle_link":
             return circleOn ? <ArkCircleLink card={shown} onOpen={context.openCircle ?? null} /> : null;

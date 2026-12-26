@@ -92,8 +92,8 @@ export type OrderCardViewProps = {
     /** The second step of an earlier deal whose first step is this card, offered right here. */
     followUp?: {label: string} | null;
     onFollowUp?: (() => void) | null;
-    /** Where "Who's around" (the chat's around-me toggle) sits on an open card: under the chips, above the time row. */
-    aroundSlot?: ReactNode;
+    /** Where "Who's around" (the chat's around-me toggle) sits on an open card: under the chips, above the time row. A function is told the order as it stands. */
+    aroundSlot?: ReactNode | ((order: ArkOrderCard["order"]) => ReactNode);
     /** The buttons an open order carries ("Watch live", "Do a Trial"; iOS draws `order.actions` the chat can do): drawn under the time row. */
     openActions?: ((actions: ArkCardAction[]) => ReactNode) | null;
 };
@@ -189,7 +189,7 @@ export function OrderCardView({
                     {!started && status ? <p className="m-0 text-[12px] leading-4 text-ink-400" data-testid="order-status">{status}</p> : null}
                     {/* (Story) what is around it now: a hunter near, its kind close by, tired, hungry. */}
                     {card.order.stakes ? <StoryChips chips={card.order.stakes} /> : null}
-                    {aroundSlot}
+                    {typeof aroundSlot === "function" ? aroundSlot(card.order) : aroundSlot}
                     {/* (Order ETA) when it should be done, counted down, how far it walks, and the Notify me bell. */}
                     <EtaRow card={card} words={match} locale={locale} pinnedNow={pinnedNow} notifyChoice={notifyChoice} notifyWorking={notifyWorking} onNotify={onNotify} />
                     {openActions ? openActions(card.actions) : null}
@@ -334,8 +334,8 @@ export default function OrderCard({
     onNotify?: ((orderId: string, on: boolean) => Promise<boolean>) | null;
     /** The chat's own words for its photos (the caption, "Taking a photo…"). */
     photoWords?: OrderPhotoChatWords | null;
-    /** The chat's "Who's around" toggle for an open card (it sits under the chips, above the time row). */
-    aroundSlot?: ReactNode;
+    /** The chat's "Who's around" toggle for an open card (see `OrderCardViewProps.aroundSlot`). */
+    aroundSlot?: OrderCardViewProps["aroundSlot"];
     /** The buttons of an open order (see `OrderCardViewProps.openActions`). */
     openActions?: ((actions: ArkCardAction[]) => ReactNode) | null;
 }) {
