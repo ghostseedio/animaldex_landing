@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 22e2d9339). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 4fab58b8f). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -151,6 +151,9 @@ export function voiceDecisionOf(decision: Decision, put: PutResult): VoiceDecisi
   return { decision: "refuse", why: ["not_now"], plan: none, notTaken: "too_soon" };
 }
 
+/// The acts that are about a partner of its own kind ("mate with @Duck" was answered "not for pairing up with you": 26 December 2026).
+const PAIRING: ReadonlySet<string> = new Set(["court", "seek_mate"]);
+
 /// The user-turn lines for a judged order (replaces `ark_no_acting` for this turn): the decision as data and the rules for
 /// speaking it. No sentence is fixed: the model words everything, in the chat's language.
 export function arkOrderPromptLines(params: {
@@ -229,6 +232,14 @@ export function arkOrderPromptLines(params: {
             ? " that_animal also says how far away it really is (how_far) and where it lives (lives_by: its part of the land and the ground there). If you_go_over_there_first is set and you will do it, say plainly that you will head over to it where it lives and then do it (for example, I'll head over to the duck by the river), in your own words, never a distance in numbers. If too_far_for_you_to_get_to is set, it is farther than you can get to now: say so honestly in your own terms from how far it is and how your kind gets about, and do not promise to go later."
             : "")
         : ""
+    }${
+      PAIRING.has(order.act)
+        ? ` They want you to pair up with another animal of your own kind on the Ark${
+          raw.target_animal ? " (that_animal: another one, also when its name is the same as yours)" : ""
+        }. The person is never the partner and never asks for themselves: speak about that animal, and never say that you will or won't pair up with the person.`
+        : ""
+    }${
+      voice.why.includes("too_young") ? ' "too_young" means that you are not grown up yet: that is the reason, so say it.' : ""
     }${
       params.temper
         ? " Let your_temperament show in HOW you say it, never in what you decide: bold is sure of itself and a little cheeky, steady is plain and calm, shy is a little hesitant but willing. If their_orders_to_you_today is there, you may notice it lightly (not a complaint). Never promise how it will turn out: you do not know yet."

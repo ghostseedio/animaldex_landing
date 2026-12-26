@@ -114,6 +114,23 @@ test("after: scared and declined -> 'I'll guide you round it'; a soft refusal ke
   assert.deepEqual((a.writes.at(-1) as { deal: { act: string } }).deal.act, "swim");
 });
 
+test("after: a hunter near is no reason to be guided round it when it is too young, only when it could be talked round", async () => {
+  const a = admin();
+  const prep = awareChatPrepare(a as never, { userId: ME, captureId: CAP, query: {}, ordersGate: Promise.resolve(true), nowMs: NOW })!;
+  const after = async (act: string, decision: string, reasons: string[]) => {
+    const r: RawOrder = { act, verb: act, tone: "neutral", from: "read" };
+    const d = { decision, reasons, plan: {} } as unknown as Decision;
+    return await awareChatAfter({
+      admin: a as never, userId: ME, captureId: CAP, animalId: MINE, prep, aim: { raw: r, lines: [], done: null, coax: null, target: null, note: null },
+      raw: r, decision: d, judgeAlso: () => d, trust: 0.6, huntersHere: true, texts: {}, nowMs: NOW,
+    });
+  };
+  const young = await after("court", "cannot", ["too_young"]);
+  assert.deepEqual([young.done, young.lines], [null, []]);
+  assert.deepEqual((await after("swim", "refuse", ["not_now"])).done?.chips[0].id, "guide_round");
+  assert.deepEqual((await after("swim", "refuse", ["judged_dangerous"])).done?.chips[0].id, "guide_round");
+});
+
 test("AWARE-FIX: what it said on its own lately is context for the next turn (30 min, newest 3)", () => {
   const at = (s: number) => new Date(NOW - s * 1000).toISOString();
   const kept = saidAfter([{ text: "old", topic: "need.hungry", at: at(3600) }, { text: "a", topic: "need.tired", at: at(300) }],

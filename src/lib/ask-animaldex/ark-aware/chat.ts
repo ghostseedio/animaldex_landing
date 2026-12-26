@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit 457b76144). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-aware/chat.ts (app commit 4fab58b8f). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // ARK-AWARE in the chat turn (generate-applied-insight; the web's /api/ask/stream carries the same file): what the person points at on
 // their screen, and negotiation. Three steps the chat calls:
@@ -252,8 +252,9 @@ export async function awareChatAfter(p: {
         chips.push({ id: "alt", kind: "send", label: `${p.raw.verb ?? p.raw.act} · ${kind}`, send: `${p.raw.verb ?? p.raw.act} ${kind}`, tapped_animal_id: alt.target.animalId! });
       }
     }
-    // Scared of a danger near it: "only if you guide me round it" (the person can say it back: the next turn is a coax).
-    if (chips.length === 0 && (p.huntersHere || reasons.includes("danger_near") || reasons.includes("senses_danger") || reasons.includes("judged_dangerous") || reasons.includes("lost_nerve"))) {
+    // Scared of a danger near it: "only if you guide me round it" (the person can say it back: the next turn is a coax). A hunter somewhere
+    // near is only a reason where it could be talked round: too young, or no body for it, stays so however well it is guided.
+    if (chips.length === 0 && (p.huntersHere && soft || reasons.includes("danger_near") || reasons.includes("senses_danger") || reasons.includes("judged_dangerous") || reasons.includes("lost_nerve"))) {
       const text = label(p.texts, "aware.chip.guide_round");
       lines.push(...counterLines({ why: "a danger near you", offer: { only_if: "they guide you round it" }, chips: [] }));
       chips.push({ id: "guide_round", kind: "send", label: text, send: text });
