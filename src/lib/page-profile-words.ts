@@ -219,7 +219,7 @@ export const PAGE_PROFILE_WORDS_EN = {
 
     /** Power Fusion on a species page (species-growth-interactive). */
     fusePrinciplesTitle: "Fuse Principles",
-    fusePrinciplesButton: "⚡  Fuse Principles",
+    fusePrinciplesButton: "Fuse Principles",
     fuse: "Fuse",
     fusing: "Fusing...",
     fusionEarnToUnlock: "Learn {power} to unlock Fusion for this animal.",

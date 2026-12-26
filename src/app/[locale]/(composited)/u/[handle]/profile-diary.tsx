@@ -10,6 +10,7 @@
  * else's Diary tab lists the debates they asked in public.
  */
 
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {useCallback, useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
@@ -79,7 +80,7 @@ function formatDate(raw: string | null, locale: string, options: Intl.DateTimeFo
     }
 }
 
-function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk" | "seal" | "check" | "half" | "retry" | "bolt" | "photo" | "warning" | "book" | "paw"; className?: string}) {
+function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk" | "seal" | "check" | "half" | "retry" | "photo" | "warning" | "book" | "paw"; className?: string}) {
     const common = {viewBox: "0 0 24 24", className, "aria-hidden": true} as const;
     switch (name) {
         case "people": return <svg {...common} fill="currentColor"><circle cx="12" cy="7" r="3.2" /><circle cx="5" cy="9" r="2.4" /><circle cx="19" cy="9" r="2.4" /><path d="M6 20c0-3.6 2.7-6.2 6-6.2s6 2.6 6 6.2H6Zm-5 0c0-2.6 1.6-4.5 4-4.7a7.7 7.7 0 0 0-1.4 4.7H1Zm22 0h-2.6a7.7 7.7 0 0 0-1.4-4.7c2.4.2 4 2.1 4 4.7Z" /></svg>;
@@ -89,7 +90,6 @@ function Glyph({name, className = "h-3 w-3"}: {name: "people" | "bubble" | "walk
         case "check": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
         case "half": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" /></svg>;
         case "retry": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4" /></svg>;
-        case "bolt": return <svg {...common} fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.5L13.5 2Z" /></svg>;
         case "photo": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" fill="currentColor" stroke="none" /><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17" /></svg>;
         case "warning": return <svg {...common} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 3.5 2.5 20h19L12 3.5Z" /><path d="M12 10v4.5" strokeLinecap="round" /><circle cx="12" cy="17.2" r="1.1" fill="currentColor" stroke="none" /></svg>;
         case "book": return <svg {...common} fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19v16H7a2 2 0 0 0-2 2V3.5ZM7 20h12v2H7a2 2 0 0 1 0-4" /></svg>;
@@ -195,7 +195,7 @@ function eventGlyph(event: ProblemDiaryEvent) {
         case "stepSet": return "walk" as const;
         case "solved": return "seal" as const;
         case "stepDone": return event.step.outcome === "partly" ? "half" as const : event.step.outcome === "didnt_work" ? "retry" as const : "check" as const;
-        case "earned": return "bolt" as const;
+        default: return "seal" as const;
     }
 }
 
@@ -222,7 +222,7 @@ function EventRow({event, isLast, entry, words, locale, onOpenStep}: {
                     style={win ? {backgroundColor: NEON} : undefined}
                     aria-hidden="true"
                 >
-                    <Glyph name={eventGlyph(event)} />
+                    {event.kind === "earned" ? <TalkSign kind="lesson" /> : <Glyph name={eventGlyph(event)} />}
                 </span>
                 {isLast ? null : <span className="w-0.5 flex-1 bg-white/[0.1]" aria-hidden="true" />}
             </div>

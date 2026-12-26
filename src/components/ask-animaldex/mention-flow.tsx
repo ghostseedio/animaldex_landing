@@ -15,15 +15,18 @@ import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import Link from "@/app/[locale]/_components/link";
+import {useCompanionCards} from "@/components/companions/use-companions";
 import {COMPANIONS_SWITCH_EVENT, useCompanionRoster, type CompanionRosterEntry} from "@/components/companions/use-companion-roster";
-import {mentionFallbackHints, type ArkMention} from "@/lib/ark-mention";
-import {setPendingMention} from "@/lib/ark-mention-handoff";
+import {attackOnly, attackReachLine, battleLead, decodeAttackRoster, mentionFallbackHints, type ArkMention, type AttackAnimal, type AttackRoster} from "@/lib/ark-mention";
+import {exactCardChatPath, setPendingMention} from "@/lib/ark-mention-handoff";
 import {CHAT_LIST_LIMIT, chatSearchEntries, rankChatSearch} from "@/lib/chat-list-order";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import {rememberCompanion} from "@/lib/companions-opening";
 import {getLocalePath} from "@/lib/site";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {trackEvent} from "@/lib/analytics";
+
+export type MentionMode = "mention" | "battle";
 
 /** The animal on the card or post a mention started on. */
 export type MentionSubject = {
@@ -52,26 +55,10 @@ function Glyph() {
     );
 }
 
-/** How many animals a search shows (iOS `matchLimit`): the picker holds every animal the person has, not ten rows. */
-const MENTION_MATCH_LIMIT = 60;
-
-type Candidate = {entry: CompanionRosterEntry; aboard: boolean};
-
-function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSubject; entries: CompanionRosterEntry[]; onPick: (entry: CompanionRosterEntry) => void; onClose: () => void}) {
+/** The list's own window: a sheet at the foot of a phone, a box in the middle of a wide screen; the focus stays in it. */
+function PickerPanel({title, testId, onClose, children}: {title: string; testId: string; onClose: () => void; children: ReactNode}) {
     const words = useMatchWords();
-    const chrome = useAppShellChrome();
     const panelRef = useRef<HTMLDivElement | null>(null);
-    const [query, setQuery] = useState("");
-    const needle = query.trim();
-    const mine = useMemo(() => entries.filter(({row}) => row.captureId && row.captureId.toLowerCase() !== subject.mention.captureId.toLowerCase()), [entries, subject.mention.captureId]);
-    const status = useArkLifeStatuses(useMemo(() => mine.map(({row}) => row.captureId), [mine]));
-    // The animals aboard the Ark first (alive, or lying up), then the roster's order; the roster is folded once for the search.
-    const candidates = useMemo<Candidate[]>(() => {
-        const all = mine.map((entry) => ({entry, aboard: ["alive", "recovering"].includes(status(entry.row.captureId) ?? "")}));
-        return [...all.filter((candidate) => candidate.aboard), ...all.filter((candidate) => !candidate.aboard)];
-    }, [mine, status]);
-    const index = useMemo(() => chatSearchEntries(candidates, ({entry}) => ({displayName: entry.row.displayName, animal: entry.row.animal, line: null})), [candidates]);
-    const shown = useMemo(() => (needle ? rankChatSearch(index, needle, MENTION_MATCH_LIMIT) : candidates.slice(0, 30)), [needle, index, candidates]);
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         panelRef.current?.focus();
@@ -100,7 +87,6 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
             first.focus();
         }
     };
-    const title = words.mentionWhich.replace("{name}", subject.displayName);
     return (
         <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 sm:items-center" onClick={onClose} role="presentation">
             <div
@@ -112,7 +98,7 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
                 onKeyDown={onKeyDown}
                 onClick={(event) => event.stopPropagation()}
                 className="flex max-h-[84svh] w-full max-w-md flex-col border-t border-white/12 bg-[#0b0b0b] pb-[env(safe-area-inset-bottom,0px)] font-sans outline-none sm:border"
-                data-testid="mention-picker"
+                data-testid={testId}
             >
                 <div className="flex shrink-0 items-start gap-3 px-5 pb-2 pt-4">
                     <h2 className="min-w-0 flex-1 font-display text-[18px] font-bold leading-6 text-white">{title}</h2>
@@ -120,6 +106,43 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
                         <AppIcon name="close" className="h-4 w-4" />
                     </button>
                 </div>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/** The sign for "Battle": three claw marks. */
+export function BattleIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+            <path d="M 20.94 2.8 C 22 9.35 19.52 16.42 15.1 21.2 C 15.27 15.01 16.69 7.22 20.94 2.8 Z M 14.39 2.8 C 15.45 9.35 12.97 16.42 8.55 21.2 C 8.73 15.01 10.14 7.22 14.39 2.8 Z M 7.84 2.8 C 8.9 9.35 6.42 16.42 2 21.2 C 2.18 15.01 3.59 7.22 7.84 2.8 Z" />
+        </svg>
+    );
+}
+
+/** How many animals a search shows (iOS `matchLimit`): the picker holds every animal the person has, not ten rows. */
+const MENTION_MATCH_LIMIT = 60;
+
+type Candidate = {entry: CompanionRosterEntry; aboard: boolean};
+
+function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSubject; entries: CompanionRosterEntry[]; onPick: (entry: CompanionRosterEntry) => void; onClose: () => void}) {
+    const words = useMatchWords();
+    const chrome = useAppShellChrome();
+    const [query, setQuery] = useState("");
+    const needle = query.trim();
+    const mine = useMemo(() => entries.filter(({row}) => row.captureId && row.captureId.toLowerCase() !== subject.mention.captureId.toLowerCase()), [entries, subject.mention.captureId]);
+    const status = useArkLifeStatuses(useMemo(() => mine.map(({row}) => row.captureId), [mine]));
+    // The animals aboard the Ark first (alive, or lying up), then the roster's order; the roster is folded once for the search.
+    const candidates = useMemo<Candidate[]>(() => {
+        const all = mine.map((entry) => ({entry, aboard: ["alive", "recovering"].includes(status(entry.row.captureId) ?? "")}));
+        return [...all.filter((candidate) => candidate.aboard), ...all.filter((candidate) => !candidate.aboard)];
+    }, [mine, status]);
+    const index = useMemo(() => chatSearchEntries(candidates, ({entry}) => ({displayName: entry.row.displayName, animal: entry.row.animal, line: null})), [candidates]);
+    const shown = useMemo(() => (needle ? rankChatSearch(index, needle, MENTION_MATCH_LIMIT) : candidates.slice(0, 30)), [needle, index, candidates]);
+    const title = words.mentionWhich.replace("{name}", subject.displayName);
+    return (
+        <PickerPanel title={title} testId="mention-picker" onClose={onClose}>
                 {mine.length > 0 ? (
                     <div className="shrink-0 px-4 pb-2">
                         <input
@@ -169,8 +192,7 @@ function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSub
                         </ul>
                     )}
                 </div>
-            </div>
-        </div>
+        </PickerPanel>
     );
 }
 
@@ -215,16 +237,169 @@ function MentionHost({subject, onClose}: {subject: MentionSubject; onClose: () =
     return only ? null : <MentionPicker subject={subject} entries={entries} onPick={open} onClose={onClose} />;
 }
 
+/** The server's list is waited for this long; then the reader's own animals on the Ark stand in for it. */
+const ROSTER_PATIENCE_MS = 2500;
+
+/** One more read that must not hold the list up. */
+function useWaited(ms: number): boolean {
+    const [waited, setWaited] = useState(false);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setWaited(true), ms);
+        return () => window.clearTimeout(timer);
+    }, [ms]);
+    return waited;
+}
+
+/** The reader's own animals that are on the Ark, as "@ Mention" lists them: no metres, because nobody measured. Null while it is not known. */
+function useAnimalsOnTheArk(subject: MentionSubject, enabled: boolean): AttackAnimal[] | null {
+    const chrome = useAppShellChrome();
+    const {entries, didLoad} = useCompanionRoster(chrome.companionWords ?? COMPANION_WORDS_EN, enabled);
+    const mine = useMemo(() => (enabled ? entries.filter(({row}) => row.captureId && row.captureId.toLowerCase() !== subject.mention.captureId.toLowerCase()) : []), [enabled, entries, subject.mention.captureId]);
+    const status = useArkLifeStatuses(useMemo(() => mine.map(({row}) => row.captureId), [mine]));
+    const waited = useWaited(2 * ROSTER_PATIENCE_MS);
+    return useMemo(() => {
+        const settled = didLoad && mine.every(({row}) => status(row.captureId) !== undefined);
+        if (!enabled || (!settled && !waited)) return null;
+        return mine.flatMap(({row}): AttackAnimal[] => (row.captureId && ["alive", "recovering"].includes(status(row.captureId) ?? "")
+            ? [{captureId: row.captureId, name: row.displayName, kindName: row.animal, speciesProfileId: row.speciesProfileId, distanceM: null, reach: null}]
+            : []));
+    }, [enabled, didLoad, mine, status, waited]);
+}
+
+/**
+ * "Battle" on somebody else's animal: which of their own should go. The rows and their order are the server's; choosing one opens that
+ * exact card's chat with the order written in the message bar, not sent.
+ */
+function BattleHost({subject, onClose}: {subject: MentionSubject; onClose: () => void}) {
+    const router = useRouter();
+    const locale = useShellLocale();
+    const words = useMatchWords();
+    const chrome = useAppShellChrome();
+    const {cards, didLoad: cardsLoaded} = useCompanionCards(true);
+    const slugOf = useCallback((captureId: string) => {
+        const card = cards.find((entry) => entry.captureId.toLowerCase() === captureId.toLowerCase());
+        return {chat: card?.talkSlug ?? card?.slug ?? null, face: card?.slug ?? null};
+    }, [cards]);
+
+    // Undefined: on its way. Null: no answer that can be used.
+    const [roster, setRoster] = useState<AttackRoster | null | undefined>(undefined);
+    useEffect(() => {
+        const abort = new AbortController();
+        let done = false;
+        const settle = (next: AttackRoster | null) => {
+            if (done) return;
+            done = true;
+            setRoster(next);
+        };
+        const timer = window.setTimeout(() => {
+            settle(null);
+            abort.abort();
+        }, ROSTER_PATIENCE_MS);
+        void fetch("/api/ask/mention-suggestions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({target_capture_id: subject.mention.captureId, roster: true}),
+            signal: abort.signal
+        })
+            .then((response) => (response.ok ? response.json() as Promise<unknown> : null))
+            .then((payload) => settle(decodeAttackRoster(payload)))
+            .catch(() => settle(null));
+        return () => {
+            done = true;
+            window.clearTimeout(timer);
+            abort.abort();
+        };
+    }, [subject.mention.captureId]);
+    const own = useAnimalsOnTheArk(subject, roster === null);
+    const animals = roster ? roster.animals : roster === null ? own : null;
+
+    // Which chat opens is known with the reader's cards; they are read already, or are a moment later.
+    const waited = useWaited(2 * ROSTER_PATIENCE_MS);
+    const [chosen, setChosen] = useState<AttackAnimal | null>(null);
+    const only = useMemo(() => (animals ? attackOnly(animals) : null), [animals]);
+    const going = chosen ?? only;
+    const opened = useRef(false);
+    useEffect(() => {
+        if (!going || opened.current || !(cardsLoaded || waited)) return;
+        opened.current = true;
+        trackEvent("battle_animal_picked", {surface: "web"});
+        setPendingMention({
+            speciesProfileId: going.speciesProfileId,
+            captureId: going.captureId,
+            exactCard: true,
+            opening: {mention: subject.mention, hints: [], lead: battleLead(subject.mention.token, words.aroundHunt)}
+        });
+        router.push(getLocalePath(locale, exactCardChatPath(going.captureId, slugOf(going.captureId).chat)));
+        onClose();
+    }, [going, cardsLoaded, waited, subject.mention, words.aroundHunt, router, locale, slugOf, onClose]);
+    if (only) return null;
+
+    const title = words.mentionAttackWhich.replace("{name}", subject.displayName);
+    return (
+        <PickerPanel title={title} testId="battle-picker" onClose={onClose}>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2" aria-busy={animals === null}>
+                {animals === null ? (
+                    <div aria-hidden="true" data-testid="battle-waiting">
+                        {[0, 1, 2].map((row) => (
+                            <div key={row} className="flex min-h-[56px] items-center gap-3 px-5 py-2 motion-safe:animate-pulse">
+                                <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" />
+                                <span className="h-4 w-36 rounded-card bg-white/10" />
+                            </div>
+                        ))}
+                    </div>
+                ) : animals.length === 0 ? (
+                    <div className="flex flex-col items-center gap-4 px-7 py-8" data-testid="battle-none">
+                        {roster?.note ? <p className="text-center text-[15px] leading-6 text-white/65">{roster.note}</p> : null}
+                        {!roster || roster.state === "here" ? (
+                            <Link href="/app/capture" onClick={onClose} className="inline-flex min-h-11 items-center rounded-card bg-primary-400 px-6 text-[15px] font-black text-black transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                                {chrome.navWords?.capture ?? "Capture"}
+                            </Link>
+                        ) : null}
+                    </div>
+                ) : (
+                    <ul className="m-0 list-none p-0" aria-label={title}>
+                        {animals.map((animal) => {
+                            const far = attackReachLine(animal, {near: words.mentionReachNear, tooFar: words.mentionReachTooFar});
+                            const face = slugOf(animal.captureId).face;
+                            return (
+                                <li key={animal.captureId}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setChosen(animal)}
+                                        className="flex min-h-[56px] w-full items-center gap-3 px-5 py-2 text-left transition-colors hover:bg-white/[0.05] active:bg-white/[0.08] rtl:text-right"
+                                        data-testid="battle-candidate"
+                                    >
+                                        <AskAnimalFace url={face ? getSpeciesImageRoute(face) : null} size={32} />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[16px] font-semibold leading-5 text-white">{animal.name}</span>
+                                            {far?.tooFar
+                                                ? <span className="block text-[13px] leading-[18px] text-white/55">{far.text}</span>
+                                                : animal.kindName && animal.kindName !== animal.name ? <span className="block truncate text-[13px] leading-[18px] text-white/55">{animal.kindName}</span> : null}
+                                        </span>
+                                        {far && !far.tooFar ? <span className="shrink-0 text-[13px] tabular-nums text-white/65">{far.text}</span> : null}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </div>
+        </PickerPanel>
+    );
+}
+
 /**
  * The flow for a card or a post: `begin(subject)` is the tap; `picker` is what to render (nothing until it is needed). With one animal of
- * their own it opens that chat at once; with none, the picker says to capture one first.
+ * their own it opens that chat at once; with none, the picker says to capture one first. `begin(subject, "battle")` is "Battle".
  */
-export function useMentionFlow(): {begin: (subject: MentionSubject) => void; picker: ReactNode} {
-    const [subject, setSubject] = useState<MentionSubject | null>(null);
-    const begin = useCallback((next: MentionSubject) => {
-        trackEvent("mention_tapped", {surface: "web", owner: next.mention.owner});
-        setSubject(next);
+export function useMentionFlow(): {begin: (subject: MentionSubject, mode?: MentionMode) => void; picker: ReactNode} {
+    const [started, setStarted] = useState<{subject: MentionSubject; mode: MentionMode} | null>(null);
+    const begin = useCallback((subject: MentionSubject, mode: MentionMode = "mention") => {
+        trackEvent(mode === "battle" ? "battle_tapped" : "mention_tapped", {surface: "web", owner: subject.mention.owner});
+        setStarted({subject, mode});
     }, []);
-    const close = useCallback(() => setSubject(null), []);
-    return {begin, picker: subject ? <MentionHost key={subject.mention.captureId} subject={subject} onClose={close} /> : null};
+    const close = useCallback(() => setStarted(null), []);
+    if (!started) return {begin, picker: null};
+    const Host = started.mode === "battle" ? BattleHost : MentionHost;
+    return {begin, picker: <Host key={started.subject.mention.captureId} subject={started.subject} onClose={close} />};
 }

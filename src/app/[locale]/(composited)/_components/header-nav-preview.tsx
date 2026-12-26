@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import TalkSign from "@/components/ask-animaldex/talk-sign";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {NavPreviewId} from "@/data/public-navigation";
 
@@ -166,8 +167,8 @@ const scenes: Record<NavPreviewId, () => ReactNode> = {
     powers: () => (
         <div className="absolute inset-0 grid place-items-center">
             <Cutout slug="peacock-mantis-shrimp" className="h-36 w-36" />
-            <span className="absolute right-6 top-6 grid h-11 w-11 place-items-center rounded-full bg-primary-400 text-canvas-950">
-                <Icon className="h-6 w-6"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></Icon>
+            <span className="absolute right-6 top-6 grid h-11 w-11 place-items-center rounded-full bg-[#FF9F0A] text-canvas-950">
+                <TalkSign kind="lesson" filled />
             </span>
         </div>
     ),

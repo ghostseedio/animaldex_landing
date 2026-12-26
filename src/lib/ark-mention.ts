@@ -36,8 +36,21 @@ export function mentionWire(mention: ArkMention): ArkMentionWire {
 /** One tap-to-insert idea under the message bar: the words are already in the reader's language and already carry the token. */
 export type ArkMentionHint = {id: string; words: string};
 
-/** What a chat opened from "@ Mention" starts with: the mention, and the ideas under the bar. */
-export type ArkMentionOpening = {mention: ArkMention; hints: ArkMentionHint[]};
+/** An order already written for the message bar, and the act it is (`order_act`), as long as its words are sent as they stand. */
+export type ArkMentionLead = {words: string; orderAct: string};
+
+/** What a chat opened from "@ Mention" starts with: the mention, the ideas under the bar, and from "Battle" the order itself. */
+export type ArkMentionOpening = {mention: ArkMention; hints: ArkMentionHint[]; lead?: ArkMentionLead};
+
+/** The order "Battle" writes: the website's own sentence for it (`aroundHunt`, "hunt @Duck"). Never sent by itself. */
+export function battleLead(token: string, hunt: string): ArkMentionLead {
+    return {words: hunt.replace("{token}", token), orderAct: "fight"};
+}
+
+/** What stands in the message bar when the chat opens: the written order, else the token alone. */
+export function mentionOpeningText(opening: ArkMentionOpening): string {
+    return `${opening.lead?.words ?? opening.mention.token} `;
+}
 
 /** What the server's `mention-suggestions` read says for one pair of animals: example orders, or, when the two cannot meet now, why. */
 export type ArkMentionSuggestions = {hints: ArkMentionHint[]; note: string | null};
@@ -274,4 +287,64 @@ export function decodeMentionSuggestions(raw: unknown): ArkMentionSuggestions | 
     const note = typeof reason === "string" && reason.trim() ? reason.trim() : null;
     if (hints.length === 0 && !note) return null;
     return {hints: hints.slice(0, 6), note};
+}
+
+// MARK: The list "Battle" opens
+
+/** Where the animal of the post is; `unknown` also for a word this page does not know. */
+export type AttackState = "here" | "not_aboard" | "gone" | "resting" | "kept" | "unknown";
+const ATTACK_STATES: readonly AttackState[] = ["here", "not_aboard", "gone", "resting", "kept", "unknown"];
+
+/** One of the reader's own animals. `distanceM` or `reach` null: not known, so neither metres nor "too far" is said. */
+export type AttackAnimal = {captureId: string; name: string; kindName: string | null; speciesProfileId: string; distanceM: number | null; reach: boolean | null};
+export type AttackRoster = {state: AttackState; note: string | null; animals: AttackAnimal[]};
+
+const CARD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `mention-suggestions` asked with `roster: true`, in the server's order. A row it cannot read is left out; null when the answer cannot be used. */
+export function decodeAttackRoster(raw: unknown): AttackRoster | null {
+    const answer = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+    if (!answer || answer.ok !== true || !Array.isArray(answer.animals)) return null;
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const seen = new Set<string>();
+    const animals = answer.animals.flatMap((item): AttackAnimal[] => {
+        const row = item && typeof item === "object" ? item as Record<string, unknown> : null;
+        const captureId = text(row?.capture_id).toLowerCase();
+        const speciesProfileId = text(row?.species_profile_id).toLowerCase();
+        const kindName = text(row?.kind_name) || null;
+        const name = text(row?.name) || kindName;
+        if (!row || !CARD_ID.test(captureId) || !speciesProfileId || !name || seen.has(captureId)) return [];
+        seen.add(captureId);
+        const distance = row.distance_m;
+        return [{
+            captureId,
+            name,
+            kindName,
+            speciesProfileId,
+            distanceM: typeof distance === "number" && Number.isFinite(distance) && distance >= 0 ? Math.round(distance) : null,
+            reach: typeof row.reach === "boolean" ? row.reach : null
+        }];
+    });
+    return {state: ATTACK_STATES.find((known) => known === answer.state) ?? "unknown", note: text(answer.note) || null, animals};
+}
+
+/** The same answer as the page's own route passes it on. */
+export function attackRosterWire(roster: AttackRoster) {
+    return {
+        ok: true,
+        state: roster.state,
+        note: roster.note,
+        animals: roster.animals.map((row) => ({capture_id: row.captureId, name: row.name, kind_name: row.kindName, species_profile_id: row.speciesProfileId, distance_m: row.distanceM, reach: row.reach}))
+    };
+}
+
+/** How far a row's animal is, in the reader's words; null where it is not known. */
+export function attackReachLine(row: Pick<AttackAnimal, "distanceM" | "reach">, words: {near: string; tooFar: string}): {text: string; tooFar: boolean} | null {
+    if (row.distanceM === null || row.reach === null) return null;
+    return {text: (row.reach ? words.near : words.tooFar).replace("{m}", String(row.distanceM)), tooFar: !row.reach};
+}
+
+/** The one animal whose chat opens with no question asked: the only one in the list, unless it is too far away. */
+export function attackOnly(animals: readonly AttackAnimal[]): AttackAnimal | null {
+    return animals.length === 1 && animals[0].reach !== false ? animals[0] : null;
 }
