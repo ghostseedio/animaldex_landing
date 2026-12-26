@@ -1936,7 +1936,7 @@
                 "muted": "Némítva",
                 "connecting": "Kapcsolódás…",
                 "reconnecting": "Újrakapcsolódás…",
-                "listening": "Hallgatózás",
+                "listening": "Hallgatlak",
                 "tapToSend": "Koppints a küldéshez",
                 "thinking": "{animal} gondolkodik",
                 "tapToInterrupt": "Koppints a közbeszóláshoz",
@@ -2199,7 +2199,7 @@
                 "tileLeavesIn": "{n, plural, one {# nap múlva távozik} other {# nap múlva távozik}}",
                 "tileAlive": "Él",
                 "tileZoo": "Állatkert",
-                "tilePet": "Kedvenc",
+                "tilePet": "Háziállat",
                 "tileFarm": "Farm",
                 "tileWild": "Vadon",
                 "zooToWild": "Állatkert → Vadon",
@@ -2305,7 +2305,7 @@
                 "settingsRow": "Vadon · Állatkert · Kedvenc · Farm",
                 "wild": "Vadon",
                 "zoo": "Állatkert",
-                "pet": "Kedvenc",
+                "pet": "Háziállat",
                 "farm": "Farm",
                 "inTheArk": "Az Arkban",
                 "alive": "Élő",
@@ -2393,8 +2393,8 @@
                 "catchOne": "Kapj el egyet"
             },
             "levels": {
-                "lv": "Szint {level}",
-                "level": "Szint {level}",
+                "lv": "{level}. szint",
+                "level": "{level}. szint",
                 "levelHint": "Megmutatja, hogyan lép szintet",
                 "title": "Hogyan lép szintet {name}",
                 "titleGeneral": "Hogyan lépnek szintet az állatok",
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "Kapcsolatra várunk",
-                    "error": "Nem érhető el a Bárka. A parancsod el van mentve; később újra megnézem.",
+                    "error": "Nem érhető el az Ark. A parancsod el van mentve; később újra megnézem.",
                     "retry": "Újra ellenőrzés"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "Bezárás"
                 },
                 "stack": {
-                    "label": "Amíg {name} a Bárkán volt",
+                    "label": "Amíg {name} az Arkon volt",
                     "card": "{n}. pillanat / {total}",
                     "next": "Tovább",
                     "previous": "Vissza",
@@ -2672,7 +2672,7 @@
                 "perkAloneTitle": "Gondoskodik magáról",
                 "perkAloneDetail": "Minél magasabb a szintje, annál kevesebb segítség kell neki veszélyben. A(z) {level}. szinttől csak akkor beszél a veszélyről, ha megkérdezed.",
                 "statusEarned": "Megszerezve",
-                "perkArkTitle": "Ügyesebb a Bárkában",
+                "perkArkTitle": "Ügyesebb az Arkban",
                 "perkArkDetail": "Minden szint gyakorlást ad, 10 szintenként egy Próbányit: kicsit jobban vadászik, menekül és talál élelmet.",
                 "perkReachTitle": "Nagyobb hatótáv a kérésekhez",
                 "perkReachDetail": "Minden 10. szinttel 5%-kal messzebbre megy el a kéréseidért.",
@@ -2772,8 +2772,8 @@
                 "oldAgeUnder": "kevesebb, mint {percent}",
                 "oldAgeOver": "több mint {percent}",
                 "oldAgeHabit": "Folytasd a Próbákat: {percent}",
-                "oldAgeNowReachRisk": "Éppen most elérhető közelben van: {who} · kockázat: 1 / {oneIn}",
-                "oldAgeNowReach": "Éppen most elérhető közelben van: {who}",
+                "oldAgeNowReachRisk": "Éppen most elérheti: {who} · kockázat: 1 / {oneIn}",
+                "oldAgeNowReach": "Éppen most elérheti: {who}",
                 "oldAgeNobody": "Éppen most egyetlen vadász sem érheti el",
                 "oldAgeHow": "Az Ark vadászok által elvitt állatokról szóló feljegyzéseiből és ennek az állatnak a gyakorlásából számolva, a Próbák soránál pedig heti három Próba alapján (többet nem veszünk figyelembe). Iránymutatás, nem ígéret.",
                 "oldAgeBorrowed": "Kölcsönidőn él",
@@ -2792,7 +2792,7 @@
                 "syncTrialHelps": "Egy Próba segít neki elkerülni a bajt, jobban elmenekülni és jobban élelmet szerezni.",
                 "focusBy": "Szerző: {who}",
                 "syncNotEnough": "Még nincs elég feljegyzés ahhoz, hogy megmondjuk, mennyire volt összhangban a ritmusával",
-                "syncLevelOnly": "Szint {level}",
+                "syncLevelOnly": "{level}. szint",
                 "syncFightWith": "Verekedésbe keveredett vele: {name}",
                 "syncFight": "Verekedésbe keveredett",
                 "syncHurt": "Megsérült",
@@ -3005,7 +3005,7 @@
         "decline_feared": "{species} távol marad, mert fél ettől: {other}.",
         "decline_rival": "{species} nem jön, amíg ott van {other}.",
         "decline_hungry": "{species} inkább élelmet keres.",
-        "decline_danger_near": "{species} nem jön: úgy gondolja, ragadozó van a hely közelében.",
+        "decline_danger_near": "{species} nem jön: úgy gondolja, vadász van a hely közelében.",
         "decline_not_now": "{species} most nem akar jönni."
     },
     "arkDialogue": {

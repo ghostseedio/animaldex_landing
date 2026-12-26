@@ -866,7 +866,7 @@
             "livesOne": "Ark-এ ১টি জীবন",
             "livesOther": "Ark-এ {n}টি জীবন",
             "livesNone": "Ark-এ আর কোনো জীবন নেই",
-            "label": "{max}টির মধ্যে {n}টি হৃদয়",
+            "label": "{max}টির মধ্যে {n}টি হার্ট",
             "recovering": "সেরে উঠছে · ফিরবে {when}",
             "whenHour": "এক ঘণ্টার মধ্যে",
             "whenHours": "প্রায় {n} ঘণ্টা পরে",
@@ -1009,9 +1009,9 @@
             "openArk": "Ark খুলুন",
             "yourYoung": "{species}: আপনার প্রাণীর ছানা হয়েছে",
             "yourFirstAboard": "{species}: আপনার প্রাণীটি Ark-এ নিজের প্রজাতির প্রথম",
-            "battleHunt": "{a} {b} কে ধরে ফেলল",
-            "battleEscape": "{b} {a} এর হাত থেকে পালাল",
-            "battleFight": "{a} আর {b} এর লড়াই হল",
+            "battleHunt": "{a} {b}-কে ধরে ফেলল",
+            "battleEscape": "{b} {a}-এর হাত থেকে পালাল",
+            "battleFight": "{a} আর {b}-এর লড়াই হল",
             "yourLine": "{species}: আপনার প্রাণীর বংশধারা প্রজন্ম {generation}-এ পৌঁছেছে",
             "firstYoungHatched": "{species}: Ark-এ প্রথম ছানারা ডিম ফুটে বেরিয়েছে",
             "firstYoungBorn": "{species}: Ark-এ প্রথম ছানারা জন্মেছে",
@@ -2112,7 +2112,7 @@
                 "goneStarved": "আর নেই · না খেয়ে মারা গেছে, {ago}",
                 "goneSwatted": "আর নেই · চাপড়ে মারা হয়েছে, {ago}",
                 "goneDeforested": "আর নেই · ঘর হারিয়েছে, {ago}",
-                "heartsLabel": "{max}টির মধ্যে {n}টি হৃদয়",
+                "heartsLabel": "{max}টির মধ্যে {n}টি হার্ট",
                 "revivedRecatch": "আপনার {date}-এর ছবিতে ফিরে এসেছে",
                 "revivedHeart": "একটি হৃদয় দিয়ে ফিরে এসেছে",
                 "deadTitle": "{name} আর নেই।",
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "সংযোগের অপেক্ষায়",
-                    "error": "আর্কে পৌঁছানো যায়নি। আপনার নির্দেশ সংরক্ষিত আছে; আমি আবার দেখব।",
+                    "error": "Ark-এ পৌঁছানো যায়নি। আপনার আদেশ সংরক্ষিত আছে; আমি আবার দেখব।",
                     "retry": "আবার দেখুন"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "বন্ধ করুন"
                 },
                 "stack": {
-                    "label": "{name} যখন আর্কে ছিল",
+                    "label": "{name} যখন Ark-এ ছিল",
                     "card": "মুহূর্ত {n}/{total}",
                     "next": "পরবর্তী",
                     "previous": "পিছনে",

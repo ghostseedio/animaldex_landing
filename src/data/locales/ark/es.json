@@ -1922,7 +1922,7 @@
                 "aiNotice": "Las respuestas las genera una IA. No estás hablando con una persona.",
                 "talkTo": "Habla con {animal}",
                 "endCall": "Colgar",
-                "live": "En directo · {clock}",
+                "live": "En vivo · {clock}",
                 "hideCaptions": "Ocultar subtítulos",
                 "showCaptions": "Mostrar subtítulos",
                 "cantBeShown": "No se puede mostrar a {animal} ahora mismo.",
@@ -1962,7 +1962,7 @@
             "guiding": "Guiando a {name}"
         },
         "gatheringLive": {
-            "logLine": "En directo · {names} se reúnen para hablar",
+            "logLine": "En vivo · {names} se reúnen para hablar",
             "and": "y"
         },
         "tv": {
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "Esperando conexión",
-                    "error": "No se pudo llegar al Arca. Tu orden está guardada; volveré a mirar.",
+                    "error": "No se pudo llegar al Ark. Tu orden está guardada; volveré a mirar.",
                     "retry": "Comprobar de nuevo"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "Cerrar"
                 },
                 "stack": {
-                    "label": "Mientras {name} estaba en el Arca",
+                    "label": "Mientras {name} estaba en el Ark",
                     "card": "Momento {n} de {total}",
                     "next": "Siguiente",
                     "previous": "Atrás",
@@ -2575,7 +2575,7 @@
                 "aroundDirSW": "suroeste",
                 "aroundDirW": "oeste",
                 "aroundDirNW": "noroeste",
-                "aroundNamed": "{name}, el {kind}",
+                "aroundNamed": "{name}, {kind}",
                 "aroundAnimal": "Un animal",
                 "aroundMakeFriends": "Hacer amigos",
                 "aroundRunAway": "Huir",

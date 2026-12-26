@@ -1925,7 +1925,7 @@
                 "live": "Käynnissä · {clock}",
                 "hideCaptions": "Piilota tekstitys",
                 "showCaptions": "Näytä tekstitys",
-                "cantBeShown": "{animal} ei voi näkyä juuri nyt.",
+                "cantBeShown": "Eläintä {animal} ei voida näyttää juuri nyt.",
                 "you": "Sinä",
                 "sayHello": "Tervehdi: {animal}",
                 "mute": "Mykistä",
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "Odotetaan yhteyttä",
-                    "error": "Arkkiin ei saatu yhteyttä. Käskysi on tallessa; katson uudelleen.",
+                    "error": "Arkiin ei saatu yhteyttä. Käskysi on tallessa; tarkistan uudelleen.",
                     "retry": "Tarkista uudelleen"
                 },
                 "circle": {
@@ -2740,7 +2740,7 @@
                 "focusAsleepAllDay": "Nukkui koko päivän",
                 "focusLiveNote": "Uni ja valve sen oman sisäisen kellon mukaan; huiput ovat sitä, mitä sen kirjaukset kertovat sen tehneen. Systeemidynamiikan viiva on sen lajin muoto, ei kello.",
                 "focusKindStateNote": "Rytmissä vai ei: yksi sen lajista esimerkkipäivänä, tämän eläimen kunnossa.",
-                "focusAwakeShare": "Hereillä {share} päivästä",
+                "focusAwakeShare": "Hereillä {share} vuorokaudesta",
                 "focusCycleCount": "{index} / {count}",
                 "focusPrevious": "Edellinen samaa lajia",
                 "focusNext": "Seuraava samaa lajia",
@@ -3000,7 +3000,7 @@
         "decline_too_far": "{species} on liian kaukana.",
         "decline_across_water": "{species} on veden toisella puolella.",
         "decline_on_land": "{species} ei voi lähteä vedestä päästäkseen sinne.",
-        "decline_hunter_in_circle": "{species} ei tule: ympyrässä on {other}.",
+        "decline_hunter_in_circle": "{species} ei tule: piirissä on {other}.",
         "decline_would_hunt": "{species} ei päässyt mukaan: se metsästäisi eläintä {other}.",
         "decline_feared": "{species} pysyy poissa: pelkää eläintä {other}.",
         "decline_rival": "{species} ei tule, kun {other} on siellä.",

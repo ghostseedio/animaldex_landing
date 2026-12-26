@@ -2009,7 +2009,7 @@
             "theirAnimals": "Con vật của họ trên Ark",
             "notInArk": "Chưa có trên Ark",
             "explainTitle": "Điểm Ark của bạn tăng thế nào",
-            "explainBody": "Mỗi Thử nghiệm thành công với một con vật đều mang lại điểm: nhiều hơn khi Ark cần con vật đó (một con đơn lẻ, hoặc một loài đang suy giảm hay gặp nguy), ít hơn khi đã có nhiều con trên tàu.",
+            "explainBody": "Mỗi Thử thách thành công với một con vật đều mang lại điểm: nhiều hơn khi Ark cần con vật đó (một con đơn lẻ, hoặc một loài đang suy giảm hay gặp nguy), ít hơn khi đã có nhiều con trên tàu.",
             "explainThrive": "Những Thử nghiệm thành công giúp các con vật của bạn phát triển tốt: đẻ nhiều con hơn, và bị săn sau cùng.",
             "explainDismiss": "Đã hiểu",
             "arrival": "Một con {species} đã lên Ark",
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "Đang chờ kết nối",
-                    "error": "Không liên lạc được với Con tàu. Lệnh của bạn đã được lưu; mình sẽ kiểm tra lại.",
+                    "error": "Không liên lạc được với Ark. Lệnh của bạn đã được lưu; mình sẽ kiểm tra lại.",
                     "retry": "Kiểm tra lại"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "Đóng"
                 },
                 "stack": {
-                    "label": "Trong lúc {name} ở trên Con tàu",
+                    "label": "Trong lúc {name} ở trên Ark",
                     "card": "Khoảnh khắc {n}/{total}",
                     "next": "Tiếp",
                     "previous": "Quay lại",
@@ -2631,7 +2631,7 @@
                 "lifeUnderADay": "Còn chưa đến một ngày thật",
                 "lifeLeftOne": "Còn khoảng {n} ngày thật",
                 "lifeLeftRange": "Còn khoảng {low}–{high} ngày thật",
-                "lifeAge": "{n} ngày thật tuổi",
+                "lifeAge": "{n} ngày tuổi (thời gian thật)",
                 "lifeAgeUnder": "Chưa được một ngày thật tuổi",
                 "lifeEstimate": "Ước tính theo tuổi thọ của loài nó.",
                 "lifeWildNote": "Ước tính theo tuổi thọ của loài nó. Ngoài tự nhiên, kẻ săn mồi hay cơn đói có thể khiến nó kết thúc sớm hơn.",
@@ -2771,7 +2771,7 @@
                 "oldAgeAround": "khoảng {percent}",
                 "oldAgeUnder": "dưới {percent}",
                 "oldAgeOver": "trên {percent}",
-                "oldAgeHabit": "Cứ tiếp tục làm Thử nghiệm: {percent}",
+                "oldAgeHabit": "Cứ tiếp tục làm Thử thách: {percent}",
                 "oldAgeNowReachRisk": "Ngay lúc này: {who} có thể tiếp cận nó · rủi ro 1 trên {oneIn}",
                 "oldAgeNowReach": "Ngay lúc này: {who} có thể tiếp cận nó",
                 "oldAgeNobody": "Ngay lúc này: không có kẻ săn mồi nào tiếp cận được nó",
@@ -2837,7 +2837,7 @@
                 "tomorrow": "Được thả vào ngày mai",
                 "today": "Được thả hôm nay",
                 "after": "Sau khi được thả",
-                "now": "{credits, plural, other {Thả ngay · # Credits}}"
+                "now": "{credits, plural, other {Thả ngay · # Credit}}"
             },
             "post": {
                 "friendOf": "{kind} của {owner}",

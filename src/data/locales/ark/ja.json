@@ -1757,11 +1757,11 @@
                 "close": "閉じる",
                 "controls": "プレイヤー操作",
                 "tryAny": "近くにいる動物を、好きなように操作してみましょう。見えるのはあなただけで、送信も記録もされません。",
-                "mine": "練習：あなたの動物を1匹操作します。ここでの操作は、みんなで使うArkには影響しません。",
-                "noneNow": "いま操作できるあなたの動物はいません。それぞれ理由が表示されます。画面の外にいる動物をタップすると、飛んでいきます。",
+                "mine": "練習：自分の動物を1匹操作します。ここでの操作は、みんなで使うArkには影響しません。",
+                "noneNow": "いま操作できる自分の動物はいません。それぞれ理由が表示されます。画面の外にいる動物をタップすると、飛んでいきます。",
                 "noneNear": "カメラの近くに陸の動物がいません。もう少し近づいてみてください。",
                 "yours": "あなたの動物",
-                "nearby": "あなたの近く"
+                "nearby": "近く"
             }
         },
         "ripple": {
@@ -1831,7 +1831,7 @@
             "markerWarning": "警告",
             "markerEscape": "逃走",
             "markerCatch": "捕まった",
-            "you": "{animal}(あなた)",
+            "you": "{animal}（自分）",
             "friend": "友だち",
             "rival": "ライバル",
             "predator": "捕食者",
@@ -1958,7 +1958,7 @@
             "order": "命令を実行中",
             "back": "あなたの番に戻りました",
             "talk": "話すか命令する",
-            "othersOnly": "練習のみ：あなたの動物ではありません",
+            "othersOnly": "練習のみ：自分の動物ではありません",
             "guiding": "{name}を導いています"
         },
         "gatheringLive": {
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "接続を待っています",
-                    "error": "箱舟につながりませんでした。命令は保存されています。もう一度確認します。",
+                    "error": "Arkにつながりませんでした。命令は保存されています。もう一度確認します。",
                     "retry": "もう一度確認"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "閉じる"
                 },
                 "stack": {
-                    "label": "{name}が箱舟にいる間",
+                    "label": "{name}がArkにいる間",
                     "card": "{total}件中{n}件目",
                     "next": "次へ",
                     "previous": "戻る",
@@ -2528,7 +2528,7 @@
                 "somethingWrong": "問題が発生しました。もう一度お試しください。",
                 "indexed": "{count}登録済み",
                 "mention": "メンション",
-                "mentionWhich": "あなたのどの動物が{name}をメンションしますか？",
+                "mentionWhich": "どの動物に{name}のことを話してもらいますか？",
                 "mentionNone": "まず自分の動物をキャプチャすると、その動物がこの動物をメンションできます。",
                 "battle": "バトル",
                 "mentionAttackWhich": "どの動物に{name}を攻撃させますか？",
@@ -2681,15 +2681,15 @@
                 "perkPhotosTitle": "1日の写真",
                 "perkPhotosDetail": "10レベルごとに、毎日送れる新しい写真が2枚ふえます。",
                 "perkStartsSoon": "近日開始",
-                "perkToday": "今日:残り {left} / {total}",
-                "perkNext": "レベル{level}:{value}",
+                "perkToday": "今日：残り {left} / {total}",
+                "perkNext": "レベル{level}：{value}",
                 "framesTitle": "カードフレーム",
-                "framesNext": "次のフレーム:レベル{level}で{frame}",
+                "framesNext": "次のフレーム：レベル{level}で{frame}",
                 "framesAll": "すべてのフレームを解放済み",
                 "frameUnlocked": "{frame}、解放済み",
                 "frameLocked": "{frame}、ロック中、レベル{level}で解放",
                 "levelUpTitle": "レベル{level}!",
-                "levelUpFrame": "新しいカードフレーム:{frame}",
+                "levelUpFrame": "新しいカードフレーム：{frame}",
                 "frameWildClassic": "ワイルドクラシック",
                 "frameBronze": "ブロンズ",
                 "frameSilver": "シルバー",
@@ -2852,7 +2852,7 @@
                 "sending": "送っています…",
                 "cancel": "キャンセル",
                 "close": "閉じる",
-                "sent": "出発しました！{name}があなたのメッセージを持って飛んでいきました。",
+                "sent": "出発しました！{name}がメッセージを持って飛んでいきました。",
                 "directTitle": "友だちの動物の飼い主さんが、あなたに直接メッセージを送れるようにしますか？",
                 "directBody": "この動物の飼い主さんには、メッセージで自分から書くこともできます。相手も許可しているときだけ、相手からも書けます。",
                 "directAllow": "許可する",
@@ -2864,7 +2864,7 @@
                 "waiting": "最後のメッセージが読まれるのを待っています",
                 "waitingNote": "あなたの最後のメッセージはまだ読まれていません。",
                 "noFriends": "{name}の友だちはまだだれもメッセージを受け取れません。",
-                "leftToday": "今日はあと{n}回",
+                "leftToday": "今日はあと{n}件",
                 "enableTitle": "動物が私のメッセージを運んでもいい",
                 "enableDetail": "Arkにいるあなたの動物の友だちが、飼い主さんからのメモを、動物たち自身のことばで届けます。",
                 "directSettingTitle": "友だちの飼い主さんから直接メッセージを受け取る",
@@ -3042,8 +3042,8 @@
         "intro": "Arkですれちがった2匹の動物が、このあとお互いに何を言うかもしれません。出来事は本物で、ことばは想像です。どの動物にも学びがあります。",
         "metaTitle": "Arkで聞こえてきた会話：動物たちのおしゃべり",
         "metaDescription": "AnimalDexのArkにいる動物どうしの、短い想像の会話です。どれも本当にあった出来事、または本当のご近所さん2匹をもとにしていて、それぞれに学びがあります。",
-        "yours": "あなたの{kind}",
-        "yoursOther": "あなたのもう1匹の{kind}",
+        "yours": "自分の{kind}",
+        "yoursOther": "自分のもう1匹の{kind}",
         "another": "別の{kind}",
         "wild": "野生の{kind}",
         "anotherWild": "別の野生の{kind}",

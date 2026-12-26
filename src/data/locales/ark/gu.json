@@ -530,10 +530,10 @@
             "fireBurned": "{aAnimal} આગમાં ફસાઈ ગયું",
             "fireWarning": "{zone}: પવનમાં ધુમાડો, જંગલની આગ આવી રહી છે",
             "fireLived": "{aAnimal} આગમાંથી બચી ગયું",
-            "mastBegan": "{zone}: ફળદ્રુપ વર્ષ, વૃક્ષો બદામથી લચી પડ્યાં",
+            "mastBegan": "{zone}: ભરપૂર ફળનું વર્ષ, વૃક્ષો ફળોથી લચી પડ્યાં",
             "bloomBegan": "{zone}: આખું જંગલ એકસાથે ખીલ્યું છે",
             "superbloomBegan": "{zone}: મહાફૂલવણી, રણ ફૂલોની જાજમથી છવાયું",
-            "mastEnded": "{zone}: ફળદ્રુપ વર્ષ પૂરું થયું",
+            "mastEnded": "{zone}: ભરપૂર ફળનું વર્ષ પૂરું થયું",
             "bloomEnded": "{zone}: જંગલનો ફૂલ અને ફળનો સમય પૂરો થયો",
             "superbloomEnded": "{zone}: મહાફૂલવણી કરમાઈ ગઈ",
             "alatesFlew": "{zone}: પાંખવાળી ઊધઈ ઝુંડમાં ઊડે છે, પક્ષીઓ મિજબાની કરે છે",
@@ -866,7 +866,7 @@
             "livesOne": "Ark માં 1 જીવન",
             "livesOther": "Ark માં {n} જીવન",
             "livesNone": "Ark માં કોઈ જીવન બાકી નથી",
-            "label": "{max} માંથી {n} હૃદય",
+            "label": "{max} માંથી {n} હાર્ટ",
             "recovering": "સાજું થઈ રહ્યું છે · {when} પાછું આવશે",
             "whenHour": "એક કલાકમાં",
             "whenHours": "લગભગ {n} કલાકમાં",
@@ -1958,7 +1958,7 @@
             "order": "તમારો આદેશ પાળે છે",
             "back": "ફરી તમારી પાસે",
             "talk": "વાત કરો અથવા આદેશ આપો",
-            "othersOnly": "ફક્ત અભ્યાસ: તે તમારું નથી",
+            "othersOnly": "ફક્ત પ્રેક્ટિસ: તે તમારું નથી",
             "guiding": "{name}ને માર્ગ બતાવો છો"
         },
         "gatheringLive": {
@@ -2112,7 +2112,7 @@
                 "goneStarved": "હવે નથી · ભૂખથી મૃત્યુ, {ago}",
                 "goneSwatted": "હવે નથી · થપ્પડથી મૃત્યુ, {ago}",
                 "goneDeforested": "હવે નથી · ઘર ગુમાવ્યું, {ago}",
-                "heartsLabel": "{max} માંથી {n} હૃદય",
+                "heartsLabel": "{max} માંથી {n} હાર્ટ",
                 "revivedRecatch": "તમારા {date}ના ફોટાથી પાછું આવ્યું",
                 "revivedHeart": "એક હૃદયથી પાછું આવ્યું",
                 "deadTitle": "{name} હવે નથી.",
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "કનેક્શનની રાહ જોઈ રહ્યા છીએ",
-                    "error": "આર્ક સુધી પહોંચી શકાયું નથી. તમારો ઓર્ડર સાચવેલો છે; હું ફરી તપાસીશ.",
+                    "error": "Ark સુધી પહોંચી શકાયું નથી. તમારો આદેશ સાચવેલો છે; હું ફરી તપાસીશ.",
                     "retry": "ફરી તપાસો"
                 },
                 "circle": {
@@ -2492,7 +2492,7 @@
                     "close": "બંધ કરો"
                 },
                 "stack": {
-                    "label": "{name} આર્ક પર હતું ત્યારે",
+                    "label": "{name} Ark પર હતું ત્યારે",
                     "card": "ક્ષણ {n}/{total}",
                     "next": "આગળ",
                     "previous": "પાછળ",
@@ -2582,7 +2582,7 @@
                 "aroundMate": "જોડી બનાવો",
                 "aroundAttack": "હુમલો કરો",
                 "aroundMateWith": "{token} સાથે જોડી બનાવો",
-                "aroundHunt": "{token} નો શિકાર કર",
+                "aroundHunt": "{token} નો શિકાર કરો",
                 "aroundFindMate": "સાથી શોધો",
                 "aroundFriendsHelp": "મિત્રો એકબીજાને શિકારીઓ વિશે ચેતવે છે, તેથી બંનેને પકડવા અઘરા છે.",
                 "aroundClose": "બંધ કરો",
@@ -2740,7 +2740,7 @@
                 "focusAsleepAllDay": "આખો દિવસ ઊંઘ્યું",
                 "focusLiveNote": "પોતાની અંદરની ઘડિયાળ પ્રમાણે ઊંઘ અને જાગવું; શિખરો એ છે જે તેનો રેકોર્ડ કહે છે કે તેણે કર્યું. સિસ્ટમ ડાયનેમિક્સની રેખા તેની જાતનો આકાર છે, ઘડિયાળ નહીં.",
                 "focusKindStateNote": "લયમાં કે નહીં: તેની જાતનું એક પ્રાણી એક નમૂનાના દિવસે, આ પ્રાણીની હાલતમાં.",
-                "focusAwakeShare": "દિવસનો {share} જાગ્યું",
+                "focusAwakeShare": "દિવસનો {share} ભાગ જાગતું",
                 "focusCycleCount": "{count} માંથી {index}",
                 "focusPrevious": "તેની જાતનું આગલું",
                 "focusNext": "તેની જાતનું પછીનું",
@@ -2813,7 +2813,7 @@
                 "broodNestFailed": "માળો નિષ્ફળ ગયો",
                 "broodFailed": "બચ્ચાં બચ્યાં નહીં",
                 "broodParentLost": "તેના માતાપિતા સાથે ખોવાયું",
-                "familyGrand": "પૌત્રો: {count}",
+                "familyGrand": "પૌત્ર-પૌત્રીઓ: {count}",
                 "familyLater": "પછીની પેઢીઓ: {count}",
                 "familyLiving": "હમણાં જીવિત: {count}",
                 "familyNoYoung": "હજુ કોઈ બચ્ચું નથી"
@@ -3001,7 +3001,7 @@
         "decline_across_water": "{species} પાણીની પેલે પાર છે.",
         "decline_on_land": "{species} પાણી છોડીને ત્યાં આવી શકતું નથી.",
         "decline_hunter_in_circle": "{species} નહીં આવે: કૂંડાળામાં {other} છે.",
-        "decline_would_hunt": "{species} ને અંદર આવવા ન દીધું: તે {other} નો શિકાર કરે.",
+        "decline_would_hunt": "{species} ને અંદર આવવા ન દીધું: તે {other} નો શિકાર કરત.",
         "decline_feared": "{species} દૂર રહે છે: તેને {other} નો ડર લાગે છે.",
         "decline_rival": "જ્યાં સુધી {other} ત્યાં છે, ત્યાં સુધી {species} નહીં આવે.",
         "decline_hungry": "{species} ને ખોરાક શોધવો વધુ ગમે છે.",

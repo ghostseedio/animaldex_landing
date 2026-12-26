@@ -1836,10 +1836,10 @@
             "rival": "rivaal",
             "predator": "roofdier",
             "otherPlayer": "van een andere speler",
-            "pageTitle": "{animal} op de Ark",
-            "pageDescription": "Een herhaling van een {animal} op de AnimalDex Ark, opgenomen zoals het gebeurde.",
+            "pageTitle": "{animal} in de Ark",
+            "pageDescription": "Een herhaling van een {animal} in de AnimalDex Ark, opgenomen zoals het gebeurde.",
             "pageCta": "Open de Ark",
-            "frameTitle": "Herhaling van een {animal} op de Ark",
+            "frameTitle": "Herhaling van een {animal} in de Ark",
             "ownerLabel": "{label} · {owner}",
             "beats": {
                 "walk": "Onderweg",
@@ -1946,7 +1946,7 @@
                 "call": "{animal} bellen",
                 "allowMicrophone": "Sta de microfoon voor deze site toe om te praten.",
                 "typeInstead": "Typ in plaats daarvan",
-                "micOffTypeNote": "De microfoon staat uit voor deze site, dus de spraakmodus kan je niet horen. Je kunt {animal} in plaats daarvan typen."
+                "micOffTypeNote": "De microfoon staat uit voor deze site, dus de spraakmodus kan je niet horen. Je kunt {animal} in plaats daarvan een bericht typen."
             }
         },
         "guide": {
@@ -2492,7 +2492,7 @@
                     "close": "Sluiten"
                 },
                 "stack": {
-                    "label": "Terwijl {name} op de Ark was",
+                    "label": "Terwijl {name} in de Ark was",
                     "card": "Moment {n} van {total}",
                     "next": "Volgende",
                     "previous": "Terug",
@@ -2575,7 +2575,7 @@
                 "aroundDirSW": "zuidwest",
                 "aroundDirW": "west",
                 "aroundDirNW": "noordwest",
-                "aroundNamed": "{name} de {kind}",
+                "aroundNamed": "{name}, {kind}",
                 "aroundAnimal": "Een dier",
                 "aroundMakeFriends": "Vrienden maken",
                 "aroundRunAway": "Wegrennen",
@@ -2753,8 +2753,8 @@
                 "focusCameWithCapture": "Kwam aan boord met een vangst",
                 "focusCameAfterTrial": "Kwam aan boord na een Proef die werkte",
                 "focusHowAboard": "Hoe het aan boord kwam",
-                "focusGeneration": "Generatie {n} op de Ark",
-                "focusLine": "Zijn lijn kwam aan boord met {who}",
+                "focusGeneration": "Generatie {n} in de Ark",
+                "focusLine": "Zijn stamlijn kwam aan boord met {who}",
                 "focusFamilyTitle": "Zijn familie",
                 "aroundTrip": "Zijn tocht",
                 "chatAroundDay": "Zijn dag op de Ark",
@@ -2780,7 +2780,7 @@
                 "oldAgeUnknown": "Levensduur nog niet vastgelegd",
                 "oldAgeHowKind": "Berekend uit het overzicht van de Ark over dieren van zijn soort die door jagers zijn gepakt. Een richtlijn, geen belofte.",
                 "syncIn": "In ritme {percent}",
-                "syncLevelIn": "Niveau {level} · in ritme {percent}",
+                "syncLevelIn": "Level {level} · in ritme {percent}",
                 "syncKind": "Het ritme van zijn soort",
                 "syncOff": "Uit zijn ritme",
                 "syncCalm": "Een rustige dag: niets verstoorde zijn ritme.",
@@ -2962,7 +2962,7 @@
         "askPlaceholder": "Vraag ze iets…",
         "startGather": "Verzamel ze",
         "startAsk": "Vraag het ze",
-        "liveIntro": "Dieren in de buurt van {name} worden uitgenodigd om te komen. Wie ja zegt, loopt erheen en praat in een kring op de Ark, waar iedereen kan meekijken.",
+        "liveIntro": "Dieren in de buurt van {name} worden uitgenodigd om te komen. Wie ja zegt, loopt erheen en praat in een kring in de Ark, waar iedereen kan meekijken.",
         "liveStart": "Verzamelen · tot {n} credits",
         "liveStartOne": "Verzamelen · tot 1 credit",
         "liveStartFree": "Verzamelen",

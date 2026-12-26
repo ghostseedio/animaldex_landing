@@ -315,7 +315,7 @@
             }
         },
         "replay": {
-            "title": "Pendant votre absence",
+            "title": "Pendant ton absence",
             "skip": "Ignorer",
             "progress": "{n} sur {total}",
             "arrival": "{aAnimal} est monté à bord",
@@ -1756,12 +1756,12 @@
                 "tag": "Exercice",
                 "close": "Fermer",
                 "controls": "Commandes du joueur",
-                "tryAny": "Essayez de diriger un animal près de vous. Vous seul le voyez : rien n'est envoyé ni enregistré.",
-                "mine": "Exercice : dirigez l'un de vos animaux. Rien ici n'a d'effet sur l'Ark que tout le monde partage.",
-                "noneNow": "Aucun des vôtres ne peut être dirigé pour le moment : chacun dit pourquoi. Touchez un animal hors écran pour voler jusqu'à lui.",
-                "noneNear": "Aucun animal terrestre près de la caméra : rapprochez-vous de quelques-uns.",
+                "tryAny": "Essaie de diriger un animal près de toi. Il n'y a que toi qui le vois : rien n'est envoyé ni enregistré.",
+                "mine": "Exercice : dirige l'un de tes animaux. Rien ici n'a d'effet sur l'Ark que tout le monde partage.",
+                "noneNow": "Aucun des tiens ne peut être dirigé pour le moment : chacun dit pourquoi. Touche un animal hors écran pour voler jusqu'à lui.",
+                "noneNear": "Aucun animal terrestre près de la caméra : rapproche-toi de quelques-uns.",
                 "yours": "À vous",
-                "nearby": "Près de vous"
+                "nearby": "Près de toi"
             }
         },
         "ripple": {
@@ -1836,10 +1836,10 @@
             "rival": "adversaire",
             "predator": "prédateur",
             "otherPlayer": "d'un autre joueur",
-            "pageTitle": "{animal} sur l'Ark",
-            "pageDescription": "Replay d'un {animal} sur l'Ark d'AnimalDex, enregistré tel qu'il s'est passé.",
+            "pageTitle": "{animal} dans l'Ark",
+            "pageDescription": "Replay d'un {animal} dans l'Ark d'AnimalDex, enregistré tel qu'il s'est passé.",
             "pageCta": "Ouvrir l'Ark",
-            "frameTitle": "Replay d'un {animal} sur l'Ark",
+            "frameTitle": "Replay d'un {animal} dans l'Ark",
             "ownerLabel": "{label} · {owner}",
             "beats": {
                 "walk": "En route",
@@ -1944,9 +1944,9 @@
                 "microphoneUnavailable": "Le microphone n'est pas disponible pour le moment.",
                 "recognitionStopped": "La reconnaissance vocale s'est arrêtée. Essayez de rappeler.",
                 "call": "Appeler {animal}",
-                "allowMicrophone": "Autorisez le micro pour ce site afin de parler.",
+                "allowMicrophone": "Autorise le micro pour ce site afin de parler.",
                 "typeInstead": "Écrire plutôt",
-                "micOffTypeNote": "Le micro est désactivé pour ce site, donc le mode vocal ne peut pas vous entendre. Vous pouvez écrire à {animal} à la place."
+                "micOffTypeNote": "Le micro est désactivé pour ce site, le mode vocal ne peut donc pas t'entendre. Tu peux écrire à {animal} à la place."
             }
         },
         "guide": {
@@ -2472,7 +2472,7 @@
                 },
                 "state": {
                     "offline": "En attente de connexion",
-                    "error": "Impossible de joindre l'Arche. Ton ordre est enregistré ; je vérifierai à nouveau.",
+                    "error": "Impossible de joindre l'Ark. Ton ordre est enregistré ; je vérifierai à nouveau.",
                     "retry": "Vérifier à nouveau"
                 },
                 "circle": {
@@ -2492,13 +2492,13 @@
                     "close": "Fermer"
                 },
                 "stack": {
-                    "label": "Pendant que {name} était sur l'Arche",
+                    "label": "Pendant que {name} était dans l'Ark",
                     "card": "Moment {n} sur {total}",
                     "next": "Suivant",
                     "previous": "Retour",
                     "close": "Fermer",
                     "talkTo": "Parler à {name}",
-                    "away": "Pendant votre absence"
+                    "away": "Pendant ton absence"
                 },
                 "peril": {
                     "timeLeft": "Plus que {time} pour aider",
@@ -2575,7 +2575,7 @@
                 "aroundDirSW": "sud-ouest",
                 "aroundDirW": "ouest",
                 "aroundDirNW": "nord-ouest",
-                "aroundNamed": "{name}, le {kind}",
+                "aroundNamed": "{name}, {kind}",
                 "aroundAnimal": "Un animal",
                 "aroundMakeFriends": "Se faire des amis",
                 "aroundRunAway": "S'enfuir",
@@ -2876,7 +2876,7 @@
                 "friendUnavailable": "Cet ami ne peut pas recevoir de messages pour le moment.",
                 "empty": "Écris d'abord quelques mots.",
                 "tooLong": "C'est un peu long. Fais court.",
-                "dailyLimit": "Ce sont les messages d'aujourd'hui. Réessaie demain.",
+                "dailyLimit": "C'est tout pour les messages d'aujourd'hui. Reviens demain.",
                 "refused": "Celui-là, je ne peux pas le porter. Essaie quelque chose de gentil.",
                 "personal": "Je ne peux pas porter de noms, d'âges, de lieux ni de contacts. Essaie juste un bonjour !",
                 "care": "Ça a l'air lourd. Je suis là pour t'écouter, et une personne de confiance peut t'aider.",
@@ -2962,7 +2962,7 @@
         "askPlaceholder": "Demandez-leur quelque chose…",
         "startGather": "Les réunir",
         "startAsk": "Leur demander",
-        "liveIntro": "Les animaux près de {name} sont invités à venir. Ceux qui acceptent s’y rendent à pied et discutent en cercle sur l’Ark, où tout le monde peut regarder.",
+        "liveIntro": "Les animaux près de {name} sont invités à venir. Ceux qui acceptent s’y rendent à pied et discutent en cercle dans l’Ark, où tout le monde peut regarder.",
         "liveStart": "Réunir · jusqu’à {n} crédits",
         "liveStartOne": "Réunir · jusqu’à 1 crédit",
         "liveStartFree": "Réunir",
