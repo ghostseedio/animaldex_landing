@@ -33,6 +33,9 @@ const CALL_OUTPUT_FORMAT = "pcm_24000";
 const ELEVENLABS_TIMEOUT_MS = 20_000;
 /** Nothing heard of a streamed sentence by now: it is asked for whole. */
 const FIRST_SOUND_MS = 1_500;
+// An answer starts with this much sound in hand: Google's first piece holds a tenth of a second and the next may take three, which was a
+// hole in the middle of the first word.
+const OPENING_SOUND_S = 0.25;
 
 /** Google's voice as it is spoken, and whether it is in working order in this process. */
 export type CallVoiceStreaming = {stream: typeof streamGoogleVoice; health: VoiceStreamHealth; firstSoundMs?: number};
@@ -171,6 +174,18 @@ export class CallVoiceStream {
         const late = new AbortController();
         const first = setTimeout(() => late.abort(), streamed.firstSoundMs ?? FIRST_SOUND_MS);
         let given = 0;
+        // The answer's first sound, held until there is enough to play on while the next comes.
+        let held: Uint8Array[] = [];
+        let ready = 0;
+        const giveOn = () => {
+            clearTimeout(first);
+            for (const pcm of held) {
+                given += pcm.length;
+                utterance.chunks.push(pcm);
+            }
+            held = [];
+            utterance.wake?.();
+        };
         try {
             await streamed.stream({
                 text,
@@ -182,14 +197,14 @@ export class CallVoiceStream {
                 apiKey: this.apiKey,
                 signal: eitherSignal(this.abort.signal, eitherSignal(late.signal, AbortSignal.timeout(ELEVENLABS_TIMEOUT_MS))),
                 onSound: (sound) => {
-                    clearTimeout(first);
-                    const pcm = utterance.opens && given === 0 ? withoutQuietStart(sound) : sound;
+                    const pcm = utterance.opens && ready === 0 ? withoutQuietStart(sound) : sound;
                     if (pcm.length === 0) return;
-                    given += pcm.length;
-                    utterance.chunks.push(pcm);
-                    utterance.wake?.();
+                    ready += pcm.length;
+                    held.push(pcm.slice());
+                    if (!utterance.opens || ready >= OPENING_SOUND_S * CALL_SAMPLE_RATE * 2) giveOn();
                 }
             });
+            giveOn();
             if (given === 0) throw new Error("google_voice_stream_quiet");
             streamed.health.worked();
         } catch (error) {

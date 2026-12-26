@@ -255,16 +255,51 @@ test("streamed: its sound goes out; nothing heard in time, a refusal or a break 
     }), {whole: 1, bytes: 480});
 });
 
+// A quarter of a second.
+const QUARTER = 12_000;
+
+test("an answer starts with a quarter of a second in hand: less, broken off, was never heard", async () => {
+    let heard = 0;
+    let release: () => void = () => undefined;
+    let more: (sound: Uint8Array) => void = () => undefined;
+    const events: unknown[] = [];
+    const voice = new CallVoiceStream(VOICE, "k", (event) => {
+        if (typeof event.audio === "string") events.push(event);
+    }, (async () => new Response("")) as unknown as typeof fetch, {
+        health: new VoiceStreamHealth(), firstSoundMs: 1_000,
+        stream: (_, options) => new Promise((resolve) => {
+            more = options.onSound;
+            release = () => resolve(0);
+        })
+    });
+    voice.say("Hello there.");
+    const tick = () => new Promise((done) => setTimeout(done, 5));
+    await tick();
+    more(new Uint8Array(960).fill(9));
+    await tick();
+    heard = events.length;
+    assert.equal(heard, 0, "too little to play on while the next piece comes");
+    more(new Uint8Array(QUARTER).fill(9));
+    await tick();
+    assert.equal(events.length, 2, "heard before the piece is finished");
+    release();
+    await voice.finish();
+    assert.deepEqual(await said(async (_, options) => {
+        options.onSound(new Uint8Array(960).fill(9));
+        throw new Error("google_voice_stream_cut");
+    }), {whole: 1, bytes: 480}, "broken off before that: the whole piece");
+});
+
 test("cut off halfway is not said twice; after two failures in a row it is left alone; CALL_VOICE_STREAM=off", async () => {
     let tried = 0;
     const cut: CallVoiceStreaming["stream"] = async (_, options) => {
         tried += 1;
-        options.onSound(new Uint8Array(960).fill(9));
+        options.onSound(new Uint8Array(QUARTER).fill(9));
         throw new Error("google_voice_stream_cut");
     };
     const health = new VoiceStreamHealth();
-    assert.deepEqual(await said(cut, health), {whole: 0, bytes: 960});
-    assert.deepEqual(await said(cut, health), {whole: 0, bytes: 960});
+    assert.deepEqual(await said(cut, health), {whole: 0, bytes: QUARTER});
+    assert.deepEqual(await said(cut, health), {whole: 0, bytes: QUARTER});
     assert.deepEqual(await said(cut, health), {whole: 1, bytes: 480});
     assert.equal(tried, 2);
     process.env.CALL_VOICE_STREAM = "off";
