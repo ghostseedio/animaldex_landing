@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Тварина",
                 "aroundMakeFriends": "Подружитися",
                 "aroundRunAway": "Утекти",
+                "aroundMate": "Спаруватися",
+                "aroundAttack": "Напасти",
+                "aroundMateWith": "спаруйся з {token}",
+                "aroundHunt": "полюй на {token}",
+                "aroundFindMate": "Знайти пару",
+                "aroundFriendsHelp": "Друзі попереджають один одного про мисливців, тому обох важче впіймати.",
                 "aroundClose": "Закрити",
                 "aroundLoading": "Перевірка…",
                 "dayTitle": "Його день",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Вивчи й отримай",
             "youGained": "Тепер у тебе є",
-            "qualitiesFrom": "Від: {1}"
+            "qualitiesFrom": "Від: {1}",
+            "adviceFits": "Твоя порада пасує до її уроку"
         }
     },
     "home": {

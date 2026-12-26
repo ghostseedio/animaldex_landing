@@ -70,6 +70,9 @@
  * while the server's switch is off.
  */
 
+import {noteAdviceDone} from "@/lib/ask-animaldex/advice-done";
+import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {fillPluralWords} from "@/lib/plural-words";
 import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
 import {Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
@@ -83,7 +86,7 @@ import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
 import PastConversationsSheet, {usePastConversations} from "@/components/ask-animaldex/past-conversations";
 import {addMentionIdea, mentionToken, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
-import type {ArkAroundMentionRequest} from "@/lib/ark-around-me";
+import {aroundAskWords, type ArkAroundMentionRequest} from "@/lib/ark-around-me";
 import {takePendingMention} from "@/lib/ark-mention-handoff";
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
@@ -270,7 +273,7 @@ import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-
 import ToLatestButton from "@/components/ask-animaldex/to-latest-button";
 import {scrollThreadToLatest, threadPlace} from "@/lib/chat-to-latest";
 import {askFieldAlone} from "@/lib/ask-animaldex/field-alone";
-import {talkGrowth} from "@/lib/talk-growth";
+import {atLeastLevel, talkGrowth} from "@/lib/talk-growth";
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import {useSurvivalCard} from "@/components/survival/use-survival-card";
 import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
@@ -967,7 +970,12 @@ function AskConversation({
         setChatBond(null);
         setShowingBond(false);
     }, [companionSpeciesProfileId]);
-    const chipBond = chatBond ?? animalBond.bond;
+    // Advice that paid moves the card's level here before the bond is read again.
+    const [advised, setAdvised] = useState<{captureId: string; level: number} | null>(null);
+    const advisedLevel = advised && advised.captureId === lifeCaptureId ? advised.level : null;
+    const readBond = chatBond ?? animalBond.bond;
+    const chipBond = readBond && readBond.level !== null && advisedLevel !== null && advisedLevel > readBond.level ? {...readBond, level: advisedLevel} : readBond;
+    const levelWords = useArkPhase2Words().levels;
 
     const {
         messages,
@@ -1040,6 +1048,12 @@ function AskConversation({
         // A call that ended on yes to a debate: set up once the call is over (Private, "From your call").
         onDebateRequest: (request) => {
             callDebateRef.current = request;
+        },
+        onAdviceDone: (advice) => {
+            if (!lifeCaptureId) return;
+            noteAdviceDone(lifeCaptureId, advice, {lead: fillPluralWords(levelWords.toastXp, {xp: advice.xp}, locale), text: words.ark.adviceFits});
+            if (advice.level !== null) setAdvised({captureId: lifeCaptureId, level: advice.level});
+            void animalBond.reload();
         },
         onBond: (raw) => {
             const next = decodeChatBond(raw);
@@ -1175,6 +1189,8 @@ function AskConversation({
     const [mentions, setMentions] = useState<ArkMention[]>([]);
     const [mentionHints, setMentionHints] = useState<ArkMentionHint[]>([]);
     const [mentionNote, setMentionNote] = useState<string | null>(null);
+    /** The words a button of the Ark's map put in the message bar, and the order they are. */
+    const aroundOrderRef = useRef<{words: string; act: string} | null>(null);
     const [mentionTick, setMentionTick] = useState(0);
     useEffect(() => {
         const onSwitch = () => setMentionTick((value) => value + 1);
@@ -1223,7 +1239,8 @@ function AskConversation({
         // Never into a chat with someone else's Ark animal: it was meant for another one.
         if (!context || subject.ark) return;
         const pending = takePendingQuestion();
-        if (pending) void send(pending);
+        // (Only a tapped suggestion opens the chat with a question.)
+        if (pending) void send(pending, {tapped: true});
         // `questionRequest`: a question asked while the drawer is already open.
     }, [context, subject.ark, questionRequest, takePendingQuestion, send]);
     // The Talk front door (docs/talk-front-door/SPEC.md, section 4.4): what
@@ -1863,9 +1880,13 @@ function AskConversation({
             setMentionHints([]);
             setMentionNote(null);
         }
+        // The Ark map's words sent as they stand: the order they are goes with them (`order_act`), as in the apps.
+        const mapOrder = aroundOrderRef.current;
+        aroundOrderRef.current = null;
+        if (source === "form" && mapOrder && question.trim() === mapOrder.words) noteAwareOrder(mapOrder.act);
         // (SPEECH-BUBBLES: the Ark beside this chat shows it rising from the foot while the chat is hidden.)
         if (messenger) emitAnimalVoice({kind: "said", text: question, ...voiceSubject});
-        void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
+        void send(question, {...(tagged.length > 0 ? {mentions: tagged} : {}), ...(source === "form" ? {} : {tapped: true})});
     }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions, messenger, voiceSubject, zooWait]);
     gatedSubmitRef.current = submit;
     // SPEECH-BUBBLES: the Ark's collapsed chat bar says something here (this chat is hidden, not gone).
@@ -3559,7 +3580,7 @@ function AskConversation({
             <TalkStatus
                 key={`talk-status-${status.at}`}
                 status={status}
-                growth={talkGrowth(survivalCard, chipBond?.level)}
+                growth={atLeastLevel(talkGrowth(survivalCard, chipBond?.level), advisedLevel)}
                 words={words.ark}
                 locale={locale}
                 lessonLine={lessonTopic ? (content, className) => (
@@ -3725,17 +3746,21 @@ function AskConversation({
      */
     const attachAroundMention = (request: ArkAroundMentionRequest) => {
         if (!ownerChat || composer.trim() !== "") return;
-        const token = mentionToken(request.name, request.kindName ?? request.name ?? "Animal");
-        const mention: ArkMention = {token, captureId: request.captureId, arkAnimalId: null, speciesProfileId: request.speciesProfileId, owner: request.isOwn ? "own" : "other"};
-        const lead = fillWords(request.action === "flee" ? words.ark.match.mentionFlee : words.ark.match.mentionFriends, {token});
-        setMentions([mention]);
+        const token = request.captureId ? mentionToken(request.name, request.kindName ?? request.name ?? "Animal") : null;
+        const lead = aroundAskWords(request.action, token, request.kindName, words.ark.match);
+        if (lead === null) return;
+        const mention: ArkMention | null = token && request.captureId
+            ? {token, captureId: request.captureId, arkAnimalId: null, speciesProfileId: request.speciesProfileId, owner: request.isOwn ? "own" : "other"}
+            : null;
+        aroundOrderRef.current = request.orderAct ? {words: lead, act: request.orderAct} : null;
+        setMentions(mention ? [mention] : []);
         setMentionHints([]);
         setMentionNote(null);
         setComposer(`${lead} `);
         requestAnimationFrame(() => composerRef.current?.focus());
         trackEvent("around_mention_filled");
         const actor = resolvedSubject.captureId ?? null;
-        if (!actor) return;
+        if (!actor || !mention) return;
         void fetch("/api/ask/mention-suggestions", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -3924,7 +3949,7 @@ function AskConversation({
                                             type="button"
                                             onClick={() => {
                                                 speech.prime();
-                                                void send(opener);
+                                                void send(opener, {tapped: true});
                                             }}
                                             className="border border-white/12 px-3 py-2 text-[13px] font-semibold text-ink-100 transition-colors hover:border-primary-300/50 hover:text-white active:bg-white/8"
                                         >

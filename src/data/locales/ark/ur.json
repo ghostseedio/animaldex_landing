@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "ایک جانور",
                 "aroundMakeFriends": "دوستی کرو",
                 "aroundRunAway": "بھاگ جاؤ",
+                "aroundMate": "جوڑی بناؤ",
+                "aroundAttack": "حملہ کرو",
+                "aroundMateWith": "{token} سے جوڑی بناؤ",
+                "aroundHunt": "{token} کا شکار کرو",
+                "aroundFindMate": "ساتھی ڈھونڈو",
+                "aroundFriendsHelp": "دوست ایک دوسرے کو شکاریوں سے خبردار کرتے ہیں، اس لیے دونوں کو پکڑنا مشکل ہوتا ہے۔",
                 "aroundClose": "بند کریں",
                 "aroundLoading": "چیک کیا جا رہا ہے…",
                 "dayTitle": "اس کا دن",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "سیکھیں اور پائیں",
             "youGained": "آپ کو ملا",
-            "qualitiesFrom": "{1} سے"
+            "qualitiesFrom": "{1} سے",
+            "adviceFits": "آپ کا مشورہ اس کے سبق سے میل کھاتا ہے"
         }
     },
     "home": {

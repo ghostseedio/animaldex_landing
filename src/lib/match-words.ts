@@ -116,6 +116,13 @@ export const MATCH_WORDS_EN = {
     aroundAnimal: "An animal",
     aroundMakeFriends: "Make friends",
     aroundRunAway: "Run away",
+    /** The map card (owner, 2026-12-26): what the person may ask of their animal about a tapped one, and what a friendship does. */
+    aroundMate: "Mate",
+    aroundAttack: "Attack",
+    aroundMateWith: "mate with {token}",
+    aroundHunt: "hunt {token}",
+    aroundFindMate: "Find a mate",
+    aroundFriendsHelp: "Friends warn each other of hunters, so both are harder to catch.",
     aroundClose: "Close",
     aroundLoading: "Checking…",
     dayTitle: "Its day",

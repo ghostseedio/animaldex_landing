@@ -18,6 +18,11 @@ export function talkGrowth(card: Pick<SurvivalCard, "level" | "earned"> | null, 
     return {level: card?.level ?? bondLevel ?? null, earned: earned && (earned.total > 0 || earned.perDay > 0) ? earned.total : null};
 }
 
+/** [advised] (advice just paid) when it is the higher level; none appears where none was. */
+export function atLeastLevel(growth: TalkGrowth, advised: number | null): TalkGrowth {
+    return advised !== null && growth.level !== null && advised > growth.level ? {...growth, level: advised} : growth;
+}
+
 /** What a level is for: the first sentence of "Looks after itself" (`perkAloneDetail`). Thai has no full stop: its first two parts. */
 export function levelMeans(detail: string): string {
     return /^[^.。।۔]+[.。।۔]/.exec(detail)?.[0] ?? detail.split(" ").slice(0, 2).join(" ");

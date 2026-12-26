@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Bir hayvan",
                 "aroundMakeFriends": "Arkadaş edin",
                 "aroundRunAway": "Kaç",
+                "aroundMate": "Çiftleş",
+                "aroundAttack": "Saldır",
+                "aroundMateWith": "{token} ile çiftleş",
+                "aroundHunt": "{token} hayvanını avla",
+                "aroundFindMate": "Eş bul",
+                "aroundFriendsHelp": "Arkadaşlar birbirini avcılara karşı uyarır, böylece ikisini de yakalamak zorlaşır.",
                 "aroundClose": "Kapat",
                 "aroundLoading": "Kontrol ediliyor…",
                 "dayTitle": "Günü",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Öğren ve kazan",
             "youGained": "Kazandın",
-            "qualitiesFrom": "Öğreten: {1}"
+            "qualitiesFrom": "Öğreten: {1}",
+            "adviceFits": "Tavsiyen onun dersine uyuyor"
         }
     },
     "home": {

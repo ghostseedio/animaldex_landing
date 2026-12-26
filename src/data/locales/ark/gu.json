@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "એક પ્રાણી",
                 "aroundMakeFriends": "મિત્ર બનો",
                 "aroundRunAway": "ભાગી જાઓ",
+                "aroundMate": "જોડી બનાવો",
+                "aroundAttack": "હુમલો કરો",
+                "aroundMateWith": "{token} સાથે જોડી બનાવો",
+                "aroundHunt": "{token} નો શિકાર કર",
+                "aroundFindMate": "સાથી શોધો",
+                "aroundFriendsHelp": "મિત્રો એકબીજાને શિકારીઓ વિશે ચેતવે છે, તેથી બંનેને પકડવા અઘરા છે.",
                 "aroundClose": "બંધ કરો",
                 "aroundLoading": "તપાસી રહ્યા છીએ…",
                 "dayTitle": "તેનો દિવસ",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "શીખો અને મેળવો",
             "youGained": "તમે મેળવ્યું",
-            "qualitiesFrom": "{1} પાસેથી"
+            "qualitiesFrom": "{1} પાસેથી",
+            "adviceFits": "તમારી સલાહ તેના પાઠ સાથે બંધબેસે છે"
         }
     },
     "home": {

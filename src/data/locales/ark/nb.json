@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Et dyr",
                 "aroundMakeFriends": "Få venner",
                 "aroundRunAway": "Løp vekk",
+                "aroundMate": "Par deg",
+                "aroundAttack": "Angrip",
+                "aroundMateWith": "par deg med {token}",
+                "aroundHunt": "gå på jakt etter {token}",
+                "aroundFindMate": "Finn en make",
+                "aroundFriendsHelp": "Venner advarer hverandre om jegere, så begge er vanskeligere å fange.",
                 "aroundClose": "Lukk",
                 "aroundLoading": "Sjekker…",
                 "dayTitle": "Dagen dens",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Lær den og få",
             "youGained": "Du fikk",
-            "qualitiesFrom": "Fra {1}"
+            "qualitiesFrom": "Fra {1}",
+            "adviceFits": "Rådet ditt passer til leksjonen"
         }
     },
     "home": {

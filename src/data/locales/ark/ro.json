@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Un animal",
                 "aroundMakeFriends": "Fă-ți prieteni",
                 "aroundRunAway": "Fugi",
+                "aroundMate": "Împerechează-te",
+                "aroundAttack": "Atacă",
+                "aroundMateWith": "împerechează-te cu {token}",
+                "aroundHunt": "vânează {token}",
+                "aroundFindMate": "Caută pereche",
+                "aroundFriendsHelp": "Prietenii se avertizează unul pe altul despre vânători, așa că amândoi sunt mai greu de prins.",
                 "aroundClose": "Închide",
                 "aroundLoading": "Se verifică…",
                 "dayTitle": "Ziua lui",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Învaț-o și câștigi",
             "youGained": "Ai câștigat",
-            "qualitiesFrom": "De la: {1}"
+            "qualitiesFrom": "De la: {1}",
+            "adviceFits": "Sfatul tău se potrivește cu lecția lui"
         }
     },
     "home": {

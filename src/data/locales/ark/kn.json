@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "ಒಂದು ಪ್ರಾಣಿ",
                 "aroundMakeFriends": "ಸ್ನೇಹ ಮಾಡು",
                 "aroundRunAway": "ಓಡಿಹೋಗು",
+                "aroundMate": "ಜೋಡಿಯಾಗು",
+                "aroundAttack": "ದಾಳಿ ಮಾಡು",
+                "aroundMateWith": "{token} ಜೊತೆ ಜೋಡಿಯಾಗು",
+                "aroundHunt": "{token} ಅನ್ನು ಬೇಟೆಯಾಡು",
+                "aroundFindMate": "ಜೊತೆಗಾರನನ್ನು ಹುಡುಕು",
+                "aroundFriendsHelp": "ಸ್ನೇಹಿತರು ಬೇಟೆಗಾರರ ಬಗ್ಗೆ ಪರಸ್ಪರ ಎಚ್ಚರಿಸುತ್ತಾರೆ, ಆದ್ದರಿಂದ ಇಬ್ಬರನ್ನೂ ಹಿಡಿಯುವುದು ಕಷ್ಟ.",
                 "aroundClose": "ಮುಚ್ಚಿ",
                 "aroundLoading": "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
                 "dayTitle": "ಇದರ ದಿನ",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "ಕಲಿತರೆ ಸಿಗುತ್ತದೆ",
             "youGained": "ನಿಮಗೆ ಸಿಕ್ಕಿದೆ",
-            "qualitiesFrom": "{1} ಇಂದ"
+            "qualitiesFrom": "{1} ಇಂದ",
+            "adviceFits": "ನಿಮ್ಮ ಸಲಹೆ ಅದರ ಪಾಠಕ್ಕೆ ಹೊಂದುತ್ತದೆ"
         }
     },
     "home": {

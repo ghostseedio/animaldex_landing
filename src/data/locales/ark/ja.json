@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "ある動物",
                 "aroundMakeFriends": "仲良くなる",
                 "aroundRunAway": "逃げる",
+                "aroundMate": "つがいになる",
+                "aroundAttack": "攻撃する",
+                "aroundMateWith": "{token}とつがいになって",
+                "aroundHunt": "{token}を狩って",
+                "aroundFindMate": "相手をさがす",
+                "aroundFriendsHelp": "友だちどうしはハンターを知らせ合うので、どちらもつかまりにくくなります。",
                 "aroundClose": "閉じる",
                 "aroundLoading": "確認中…",
                 "dayTitle": "この子の一日",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "学ぶと身につく資質",
             "youGained": "身についた資質",
-            "qualitiesFrom": "{1}から"
+            "qualitiesFrom": "{1}から",
+            "adviceFits": "アドバイスが教訓に合っています"
         }
     },
     "home": {

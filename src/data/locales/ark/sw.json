@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Mnyama fulani",
                 "aroundMakeFriends": "Kuwa marafiki",
                 "aroundRunAway": "Kimbia",
+                "aroundMate": "Pata mwenzi",
+                "aroundAttack": "Shambulia",
+                "aroundMateWith": "mfanye {token} awe mwenzi wako",
+                "aroundHunt": "mwinde {token}",
+                "aroundFindMate": "Tafuta mwenzi",
+                "aroundFriendsHelp": "Marafiki huonyana kuhusu wawindaji, kwa hiyo wote wawili ni vigumu zaidi kuwakamata.",
                 "aroundClose": "Funga",
                 "aroundLoading": "Inakagua…",
                 "dayTitle": "Siku yake",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Jifunze upate",
             "youGained": "Umepata",
-            "qualitiesFrom": "Kutoka kwa {1}"
+            "qualitiesFrom": "Kutoka kwa {1}",
+            "adviceFits": "Ushauri wako unaendana na somo lake"
         }
     },
     "home": {

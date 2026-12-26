@@ -126,6 +126,24 @@ import {
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
 import {startTurnReads} from "@/lib/ask-animaldex/turn-reads";
+import {
+    adviceTurnRead,
+    HELP_ADVICE_FEATURE,
+    HELP_ADVICE_MS,
+    HELP_ADVICE_TOKENS,
+    helpAdviceDone,
+    helpAdviceLines,
+    helpCallLines,
+    helpNow,
+    type HelpCall,
+    type HelpTurn,
+    loadHelpCall,
+    mayHoldAdvice,
+    payHelpAdvice,
+    qualityLabels,
+    startHelpTurn,
+    wordsWereTapped
+} from "@/lib/ask-animaldex/help-advice";
 import {loadSurvivalTalk, planReadLines, survivalPlainReadOn, type SurvivalTalk} from "@/lib/ask-animaldex/ark-orders/survival-talk";
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
@@ -237,7 +255,7 @@ import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-order
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
 import {loadMentionTargets as loadMentionRead, reachEnds as orderReachEnds, type MentionRead, type MentionTarget as OrderMentionTarget} from "@/lib/ask-animaldex/ark-orders/mentions";
-import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
+import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskSmallJSON, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
 import {isDeepTurn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
 import {
@@ -374,6 +392,19 @@ function withPlanLines<T extends {extra?: readonly string[]}>(order: T, planLine
     return planLines.length > 0 ? {...order, extra: [...(order.extra ?? []), ...planLines]} : order;
 }
 
+/** The three qualities a kind's lesson builds (`species_top_qualities`), for the judge of advice. The same for everyone: kept ten minutes. */
+const keptQualities = new Map<string, {at: number; value: Promise<string[]>}>();
+function lessonQualities(service: NonNullable<ReturnType<typeof createSupabaseServiceClient>>, speciesProfileId: string): Promise<string[]> {
+    const kept = keptQualities.get(speciesProfileId);
+    if (kept && Date.now() - kept.at < 600_000) return kept.value;
+    const value = Promise.resolve(service.rpc("species_top_qualities", {p_species_profile_id: speciesProfileId, p_limit: 3}))
+        .then(({data}) => qualityLabels(data), () => [] as string[]);
+    keptQualities.set(speciesProfileId, {at: Date.now(), value});
+    // (None, or unreadable: asked again next time.)
+    void value.then((labels) => labels.length > 0 || keptQualities.delete(speciesProfileId));
+    return value;
+}
+
 export async function POST(request: Request) {
     // When the message arrived: it is kept in their history at this time.
     const askedAt = new Date();
@@ -454,6 +485,15 @@ export async function POST(request: Request) {
     /** Once a turn was answered: what it changed is read anew by the next one. */
     const dropShelf = () => callShelves.drop(shelfKey, shelf);
     const service = createSupabaseServiceClient();
+    // The animal may have asked them for help (`help-advice.ts`): its open call, read from the first moment (the database checks the card is
+    // theirs and the switch), and the three qualities its lesson builds. Never for a hello, a Trial or an emergency by its words.
+    const helpCallPending: Promise<HelpCall | null> = service && viewer.userId && subject.captureId && !isGreeting && !subject.trialContext &&
+            !ASK_CRISIS_PATTERN.test(question ?? "")
+        ? reads("help_open", () => loadHelpCall(service, {userId: viewer.userId!, captureId: subject.captureId!}))
+        : Promise.resolve(null);
+    const helpQualitiesPending: Promise<string[]> = service && viewer.userId && subject.captureId && !isGreeting && !subject.trialContext
+        ? reads("help_qualities", () => companionEarly.then((companion) => (companion?.speciesProfileId ? lessonQualities(service, companion.speciesProfileId) : []), () => []))
+        : Promise.resolve([]);
     // Our own line above the first answer, the newer parts of the emergency check and reply, and what an animal keeps to with this reader
     // (`chat-safety.ts`): the database answers, for the apps and the website alike.
     const safetyChat = safetyChatKey({captureId: subject.captureId, slug: subject.slug, call: body.call === true});
@@ -979,6 +1019,27 @@ export async function POST(request: Request) {
             }
         )
         : firstRead;
+    // With a call that can still earn something, the small model is asked beside the turn read whether these words are advice from the animal's
+    // lesson: only words of their own, never a tap, a report, small talk or a bare order nobody reads first.
+    const helpTurn: HelpTurn | null = ownsCapture && speaksAsAnimal && verdictSpecies && question && !preparing
+        ? startHelpTurn({
+            call: helpCallPending,
+            lesson: helpQualitiesPending.then((qualities) => (verdictSpecies.power
+                ? {
+                    animal: verdictSpecies.name,
+                    title: verdictSpecies.power.principleName ?? null,
+                    lesson: verdictSpecies.power.coreLesson ?? null,
+                    motto: verdictSpecies.power.shortMotto ?? null,
+                    principles: [verdictSpecies.power.principleExpression, verdictSpecies.power.biologicalBasis].flatMap((one) => one ?? []),
+                    qualities
+                }
+                : null)),
+            message: question,
+            history,
+            judged: mayHoldAdvice(question, !stepReportId && !smallTalk && !skipsRead && !wordsWereTapped(body)),
+            ask: (prompt) => (verdictKey ? requestAskSmallJSON({key: verdictKey, prompt, feature: HELP_ADVICE_FEATURE, timeoutMs: HELP_ADVICE_MS, maxTokens: HELP_ADVICE_TOKENS}) : Promise.resolve(null))
+        })
+        : null;
     // A Trial question is grounded on that Trial and kept there.
     const aboutTrial = Boolean(subject.trialContext);
     // The owner's turn: the bond, and (personalisation on, not a Trial) the
@@ -1264,7 +1325,19 @@ export async function POST(request: Request) {
     // What the turn is (`turn-kind.ts`): the verdict's read; none when it failed.
     // Its kind's verdict is used only when nobody is hurting them. Small talk
     // by its words does not wait: it is chat, with no side to take.
-    const turnRead = smallTalk ? null : await kindVerdict;
+    const messageRead = smallTalk ? null : await kindVerdict;
+    // Advice for an animal that asked for help: what the judge has said by now, and not a moment longer. It fits: paid at once, beside the
+    // reply, and the turn is a short answer about the animal itself.
+    const helpQuiet = messageRead?.safety === true || messageRead?.sensitive === true ||
+        (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true;
+    const help = await helpNow(helpTurn, helpQuiet);
+    const helpPaying = help.advice && help.call && !isCall && service && viewer.userId
+        ? payHelpAdvice(service, {userId: viewer.userId, call: help.call})
+        : null;
+    const adviceDone = async (): Promise<Record<string, unknown>> => service && viewer.userId
+        ? helpAdviceDone(service, {userId: viewer.userId, turn: helpTurn, paying: helpPaying, call: isCall, quiet: helpQuiet}).catch(() => ({}))
+        : {};
+    const turnRead = help.advice ? adviceTurnRead(messageRead) : messageRead;
     // 3.4 C34-TALK: the read's own words, never a word list's guess. Its kind is only the take's shape and an
     // admin label; the model is picked by its depth (light: a line back; full, or no read: the deep model).
     const turnKind: TurnKind | null = isGreeting ? null : smallTalk ? "chat" : turnRead?.kind ?? null;
@@ -1377,7 +1450,8 @@ export async function POST(request: Request) {
         ...(typedOrderNote ? {typed_order: typedOrderNote} : {}),
         ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {}),
         ...(talk ? {talk: {story_untold: talk.lesson?.story === false, wild: talkWild.length}} : {}),
-        ...(warmupMissed.length > 0 ? {warmup_missed: warmupMissed.length} : {})
+        ...(warmupMissed.length > 0 ? {warmup_missed: warmupMissed.length} : {}),
+        ...(help.said !== "none" ? {help: {kind: help.call?.kind ?? null, said: help.said}} : {})
     };
     const orderTimingFields = Object.keys(orderTimingNotes).length > 0 ? {notes: orderTimingNotes} : {};
     const talkPrompt: TalkPrompt | null = talk ? {trialWord: trialWord(languageName), storyUntold: talk.lesson?.story === false} : null;
@@ -1491,7 +1565,7 @@ export async function POST(request: Request) {
                     asksForOther: !isGreeting && asksForOtherTrial(question ?? ""),
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
-                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
+                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...(arkChat?.orderTurn || help.advice ? [] : helpCallLines(help.call)), ...voiceLines]
             }
             : {})
     };
@@ -1738,7 +1812,8 @@ export async function POST(request: Request) {
     const arkSelfFacts = arkReads ? await arkReads.self : null;
     // Asked about itself on the Ark, or told to do something there: the Ark, and nothing of their life or its lesson (`ark-chat-self.ts`
     // arkOnlyTurn, the apps' rule). What asks for more is left out below: its kind of question, a chart of its lesson, any other chip.
-    const arkOnly = arkOnlyTurn({greeting: isGreeting, self: arkChat?.noted.self === "self", ordered: arkChat?.orderTurn === true, read: turnRead});
+    // (Advice for its call for help is about the animal itself too: `help-advice.ts`.)
+    const arkOnly = Boolean(help.advice) || arkOnlyTurn({greeting: isGreeting, self: arkChat?.noted.self === "self", ordered: arkChat?.orderTurn === true, read: turnRead});
     // (An order's answer and a refusal being talked over keep their question; a call's is spoken as it comes.)
     const cutsQuestion = arkOnly && !isCall && !arkChat?.orderTurn && !arkChat?.awareDone;
     // In the days after its card's animal died, that thread's hello carries no Ark news.
@@ -1916,7 +1991,7 @@ export async function POST(request: Request) {
     const safetyLines = safetyPromptLines(safety, {teenMode: isGreeting || !speaksAsAnimal});
     const arkOnlyGuide = arkOnly ? arkOnlyLines(arkSelfFacts, askedAt, arkChat?.orderTurn === true, arkSnapLines.length > 0) : [];
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines, ...arkOnlyGuide, ...safetyLines];
+        const extra = [...mindLines, ...arkStoryLines, ...guidedLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...chartLines, ...aroundLines, ...mentionLines, ...(help.advice ? helpAdviceLines(help.advice.part, arkChat?.orderTurn === true) : arkOnlyGuide), ...safetyLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({
@@ -2098,7 +2173,7 @@ export async function POST(request: Request) {
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
                 rememberStory(cleanAskOwnStory(whole.ownStory));
-                return askJson({answer: aiLine.above(shownWhole(whole.answer)), follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
+                return askJson({answer: aiLine.above(shownWhole(whole.answer)), follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {}), ...await adviceDone()});
             }
         } catch (error) {
             console.error("[ask-animaldex] one-piece answer failed", askFailureLine(error));
@@ -2359,11 +2434,12 @@ export async function POST(request: Request) {
                 await speaker?.finish();
                 // The new Talk: this reply brought the animal's story to its end, and all of it went out (on a call: was spoken).
                 const lessonDone = reply.lines.lessonTold && again === null && !closed && !request.signal.aborted ? await tellStory(answer).catch(() => ({})) : {};
+                const paidAdvice = answer.trim() && !closed && !request.signal.aborted ? await adviceDone() : {};
                 const offered = answer.trim() && again === null ? reply.next : null;
                 // (One button for one thing: what the reply's own card already does is not offered a second time under it.)
                 const next = offered && offerOnCard(offered.type, {answer, ownTrial: reply.lines.trial !== null}) ? null : offered;
                 const intentChip = answer.trim() && again === null ? bondChipFor(reply.intent) : null;
-                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
+                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...paidAdvice, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
                 ended(Boolean(answer.trim()));
                 if (answer.trim()) dropShelf();
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
@@ -2446,7 +2522,7 @@ export async function POST(request: Request) {
                 if (whole && !(ownGuard && !whole.answer.trim())) {
                     show(shownWhole(whole.answer));
                     await speaker?.finish();
-                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
+                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {}), ...await adviceDone()});
                     ended(Boolean(whole.answer.trim()));
                     if (whole.answer.trim()) dropShelf();
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));

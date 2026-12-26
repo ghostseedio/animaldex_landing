@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "ఒక జంతువు",
                 "aroundMakeFriends": "స్నేహం చేయి",
                 "aroundRunAway": "పారిపో",
+                "aroundMate": "జతకట్టు",
+                "aroundAttack": "దాడి చేయి",
+                "aroundMateWith": "{token}తో జతకట్టు",
+                "aroundHunt": "{token} ని వేటాడు",
+                "aroundFindMate": "తోడును వెతుకు",
+                "aroundFriendsHelp": "స్నేహితులు వేటగాళ్ల గురించి ఒకరినొకరు హెచ్చరించుకుంటారు, అందుకే ఇద్దరినీ పట్టుకోవడం కష్టం.",
                 "aroundClose": "మూసివేయండి",
                 "aroundLoading": "తనిఖీ చేస్తోంది…",
                 "dayTitle": "దీని రోజు",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "నేర్చుకుంటే వస్తాయి",
             "youGained": "మీకు వచ్చాయి",
-            "qualitiesFrom": "{1} నుండి"
+            "qualitiesFrom": "{1} నుండి",
+            "adviceFits": "మీ సలహా దాని పాఠానికి సరిపోతుంది"
         }
     },
     "home": {

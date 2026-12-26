@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Ένα ζώο",
                 "aroundMakeFriends": "Κάνε φίλους",
                 "aroundRunAway": "Τρέξε μακριά",
+                "aroundMate": "Ζευγάρωσε",
+                "aroundAttack": "Κάνε επίθεση",
+                "aroundMateWith": "ζευγάρωσε με {token}",
+                "aroundHunt": "κυνήγησε {token}",
+                "aroundFindMate": "Βρες ταίρι",
+                "aroundFriendsHelp": "Οι φίλοι προειδοποιούν ο ένας τον άλλον για κυνηγούς, οπότε και οι δύο πιάνονται πιο δύσκολα.",
                 "aroundClose": "Κλείσιμο",
                 "aroundLoading": "Έλεγχος…",
                 "dayTitle": "Η μέρα του",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Μάθε το και κερδίζεις",
             "youGained": "Κέρδισες",
-            "qualitiesFrom": "Από: {1}"
+            "qualitiesFrom": "Από: {1}",
+            "adviceFits": "Η συμβουλή σου ταιριάζει στο μάθημά του"
         }
     },
     "home": {

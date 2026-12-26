@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "حيوان",
                 "aroundMakeFriends": "كوّن صداقات",
                 "aroundRunAway": "اهرب",
+                "aroundMate": "تزاوج",
+                "aroundAttack": "هاجم",
+                "aroundMateWith": "تزاوج مع {token}",
+                "aroundHunt": "اصطد {token}",
+                "aroundFindMate": "ابحث عن شريك",
+                "aroundFriendsHelp": "يحذّر الأصدقاء بعضهم بعضًا من الصيادين، فيصعب الإمساك بكليهما.",
                 "aroundClose": "إغلاق",
                 "aroundLoading": "جارٍ التحقق…",
                 "dayTitle": "يومه",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "تعلّمه لتكسب",
             "youGained": "لقد كسبت",
-            "qualitiesFrom": "من {1}"
+            "qualitiesFrom": "من {1}",
+            "adviceFits": "نصيحتك تناسب درسه"
         }
     },
     "home": {

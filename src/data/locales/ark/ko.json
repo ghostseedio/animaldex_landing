@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "어떤 동물",
                 "aroundMakeFriends": "친구 되기",
                 "aroundRunAway": "도망가기",
+                "aroundMate": "짝짓기",
+                "aroundAttack": "공격하기",
+                "aroundMateWith": "{token}와(과) 짝짓기해",
+                "aroundHunt": "{token} 사냥해",
+                "aroundFindMate": "짝 찾기",
+                "aroundFriendsHelp": "친구끼리는 사냥꾼을 서로 알려 줘서 둘 다 잡기 더 어려워요.",
                 "aroundClose": "닫기",
                 "aroundLoading": "확인 중…",
                 "dayTitle": "하루",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "배우면 얻는 자질",
             "youGained": "얻은 자질",
-            "qualitiesFrom": "{1}에게서"
+            "qualitiesFrom": "{1}에게서",
+            "adviceFits": "조언이 교훈과 잘 맞아요"
         }
     },
     "home": {

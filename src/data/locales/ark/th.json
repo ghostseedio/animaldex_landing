@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "สัตว์ตัวหนึ่ง",
                 "aroundMakeFriends": "ผูกมิตร",
                 "aroundRunAway": "หนี",
+                "aroundMate": "จับคู่",
+                "aroundAttack": "โจมตี",
+                "aroundMateWith": "จับคู่กับ {token}",
+                "aroundHunt": "ล่า {token}",
+                "aroundFindMate": "หาคู่",
+                "aroundFriendsHelp": "เพื่อนเตือนกันเมื่อมีนักล่า ทั้งคู่จึงถูกจับได้ยากขึ้น",
                 "aroundClose": "ปิด",
                 "aroundLoading": "กำลังตรวจสอบ…",
                 "dayTitle": "วันของมัน",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "เรียนแล้วจะได้",
             "youGained": "คุณได้รับ",
-            "qualitiesFrom": "จาก {1}"
+            "qualitiesFrom": "จาก {1}",
+            "adviceFits": "คำแนะนำของคุณตรงกับบทเรียนของมัน"
         }
     },
     "home": {

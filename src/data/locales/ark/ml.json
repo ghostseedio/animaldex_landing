@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "ഒരു മൃഗം",
                 "aroundMakeFriends": "കൂട്ടുകൂടൂ",
                 "aroundRunAway": "ഓടിപ്പോകൂ",
+                "aroundMate": "ഇണചേരൂ",
+                "aroundAttack": "ആക്രമിക്കൂ",
+                "aroundMateWith": "{token}-മായി ഇണചേരൂ",
+                "aroundHunt": "{token}-നെ വേട്ടയാടൂ",
+                "aroundFindMate": "ഇണയെ തേടൂ",
+                "aroundFriendsHelp": "ചങ്ങാതിമാർ വേട്ടക്കാരെക്കുറിച്ച് പരസ്പരം മുന്നറിയിപ്പ് നൽകും, അതിനാൽ രണ്ടുപേരെയും പിടിക്കാൻ പ്രയാസമാണ്.",
                 "aroundClose": "അടയ്ക്കുക",
                 "aroundLoading": "പരിശോധിക്കുന്നു…",
                 "dayTitle": "ഇതിന്റെ ദിവസം",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "പഠിച്ചാൽ കിട്ടും",
             "youGained": "നിങ്ങൾക്ക് കിട്ടി",
-            "qualitiesFrom": "{1} പഠിപ്പിച്ചത്"
+            "qualitiesFrom": "{1} പഠിപ്പിച്ചത്",
+            "adviceFits": "നിങ്ങളുടെ ഉപദേശം അതിന്റെ പാഠത്തിന് ചേരുന്നു"
         }
     },
     "home": {

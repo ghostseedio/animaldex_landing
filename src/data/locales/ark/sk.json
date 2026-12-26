@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Zviera",
                 "aroundMakeFriends": "Spriateliť sa",
                 "aroundRunAway": "Utiecť",
+                "aroundMate": "Spáriť sa",
+                "aroundAttack": "Zaútočiť",
+                "aroundMateWith": "spár sa s {token}",
+                "aroundHunt": "ulov {token}",
+                "aroundFindMate": "Nájsť partnera",
+                "aroundFriendsHelp": "Kamaráti sa navzájom varujú pred lovcami, takže oboch je ťažšie chytiť.",
                 "aroundClose": "Zavrieť",
                 "aroundLoading": "Kontroluje sa…",
                 "dayTitle": "Jeho deň",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Nauč sa ju a získaš",
             "youGained": "Získavaš",
-            "qualitiesFrom": "Od: {1}"
+            "qualitiesFrom": "Od: {1}",
+            "adviceFits": "Tvoja rada sedí s jeho lekciou"
         }
     },
     "home": {

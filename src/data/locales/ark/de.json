@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Ein Tier",
                 "aroundMakeFriends": "Anfreunden",
                 "aroundRunAway": "Weglaufen",
+                "aroundMate": "Paaren",
+                "aroundAttack": "Angreifen",
+                "aroundMateWith": "paar dich mit {token}",
+                "aroundHunt": "jage {token}",
+                "aroundFindMate": "Partner suchen",
+                "aroundFriendsHelp": "Freunde warnen sich vor Jägern, so sind beide schwerer zu fangen.",
                 "aroundClose": "Schließen",
                 "aroundLoading": "Wird geprüft…",
                 "dayTitle": "Sein Tag",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Lerne sie und gewinne",
             "youGained": "Du hast gewonnen",
-            "qualitiesFrom": "Von {1}"
+            "qualitiesFrom": "Von {1}",
+            "adviceFits": "Dein Rat passt zu seiner Lektion"
         }
     },
     "home": {

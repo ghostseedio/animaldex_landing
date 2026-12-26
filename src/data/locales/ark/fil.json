@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Isang hayop",
                 "aroundMakeFriends": "Makipagkaibigan",
                 "aroundRunAway": "Tumakbo palayo",
+                "aroundMate": "Makipagpares",
+                "aroundAttack": "Sumugod",
+                "aroundMateWith": "makipagpares kay {token}",
+                "aroundHunt": "hulihin mo si {token}",
+                "aroundFindMate": "Maghanap ng kapares",
+                "aroundFriendsHelp": "Nagbababalaan ang magkaibigan tungkol sa mga mangangaso, kaya mas mahirap hulihin ang dalawa.",
                 "aroundClose": "Isara",
                 "aroundLoading": "Sinusuri…",
                 "dayTitle": "Araw nito",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Pag-aralan ito para makuha",
             "youGained": "Nakuha mo",
-            "qualitiesFrom": "Mula kay {1}"
+            "qualitiesFrom": "Mula kay {1}",
+            "adviceFits": "Tugma ang payo mo sa aral nito"
         }
     },
     "home": {

@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Een dier",
                 "aroundMakeFriends": "Vrienden maken",
                 "aroundRunAway": "Wegrennen",
+                "aroundMate": "Paren",
+                "aroundAttack": "Aanvallen",
+                "aroundMateWith": "paar met {token}",
+                "aroundHunt": "jaag op {token}",
+                "aroundFindMate": "Zoek een partner",
+                "aroundFriendsHelp": "Vrienden waarschuwen elkaar voor jagers, dus beide zijn moeilijker te vangen.",
                 "aroundClose": "Sluit",
                 "aroundLoading": "Controleren…",
                 "dayTitle": "Zijn dag",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Leer hem en krijg",
             "youGained": "Je kreeg",
-            "qualitiesFrom": "Van {1}"
+            "qualitiesFrom": "Van {1}",
+            "adviceFits": "Je advies past bij zijn les"
         }
     },
     "home": {

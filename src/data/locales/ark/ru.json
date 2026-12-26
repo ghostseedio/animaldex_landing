@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Животное",
                 "aroundMakeFriends": "Подружиться",
                 "aroundRunAway": "Убежать",
+                "aroundMate": "Спариться",
+                "aroundAttack": "Напасть",
+                "aroundMateWith": "спарься с {token}",
+                "aroundHunt": "охоться на {token}",
+                "aroundFindMate": "Найти пару",
+                "aroundFriendsHelp": "Друзья предупреждают друг друга об охотниках, поэтому обоих труднее поймать.",
                 "aroundClose": "Закрыть",
                 "aroundLoading": "Проверка…",
                 "dayTitle": "Его день",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Изучи и получи",
             "youGained": "Теперь у тебя есть",
-            "qualitiesFrom": "От: {1}"
+            "qualitiesFrom": "От: {1}",
+            "adviceFits": "Твой совет подходит к его уроку"
         }
     },
     "home": {

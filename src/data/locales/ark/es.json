@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Un animal",
                 "aroundMakeFriends": "Hacer amigos",
                 "aroundRunAway": "Huir",
+                "aroundMate": "Aparearse",
+                "aroundAttack": "Atacar",
+                "aroundMateWith": "aparéate con {token}",
+                "aroundHunt": "caza a {token}",
+                "aroundFindMate": "Buscar pareja",
+                "aroundFriendsHelp": "Los amigos se avisan de los cazadores, así es más difícil atrapar a los dos.",
                 "aroundClose": "Cerrar",
                 "aroundLoading": "Comprobando…",
                 "dayTitle": "Su día",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Apréndela y ganas",
             "youGained": "Has ganado",
-            "qualitiesFrom": "De {1}"
+            "qualitiesFrom": "De {1}",
+            "adviceFits": "Tu consejo encaja con su lección"
         }
     },
     "home": {

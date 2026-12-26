@@ -3805,6 +3805,12 @@
         "aroundAnimal": "Seekor hewan",
         "aroundMakeFriends": "Berteman",
         "aroundRunAway": "Kabur",
+        "aroundMate": "Kawin",
+        "aroundAttack": "Serang",
+        "aroundMateWith": "kawin dengan {token}",
+        "aroundHunt": "buru {token}",
+        "aroundFindMate": "Cari pasangan",
+        "aroundFriendsHelp": "Teman saling memperingatkan soal pemburu, jadi keduanya lebih sulit ditangkap.",
         "aroundClose": "Tutup",
         "aroundLoading": "Memeriksa…",
         "dayTitle": "Harinya",
@@ -4110,7 +4116,8 @@
       },
       "learnToGain": "Pelajari untuk mendapat",
       "youGained": "Kamu mendapat",
-      "qualitiesFrom": "Dari {1}"
+      "qualitiesFrom": "Dari {1}",
+      "adviceFits": "Saranmu cocok dengan pelajarannya"
     },
     "displayName": "{nickname} sang {animal}",
     "card": {

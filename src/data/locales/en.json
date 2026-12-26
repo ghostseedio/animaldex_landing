@@ -3803,6 +3803,12 @@
         "aroundAnimal": "An animal",
         "aroundMakeFriends": "Make friends",
         "aroundRunAway": "Run away",
+        "aroundMate": "Mate",
+        "aroundAttack": "Attack",
+        "aroundMateWith": "mate with {token}",
+        "aroundHunt": "hunt {token}",
+        "aroundFindMate": "Find a mate",
+        "aroundFriendsHelp": "Friends warn each other of hunters, so both are harder to catch.",
         "aroundClose": "Close",
         "aroundLoading": "Checking…",
         "dayTitle": "Its day",
@@ -4108,7 +4114,8 @@
       },
       "learnToGain": "Learn it to gain",
       "youGained": "You gained",
-      "qualitiesFrom": "From {1}"
+      "qualitiesFrom": "From {1}",
+      "adviceFits": "Your advice fits its lesson"
     },
     "displayName": "{nickname} the {animal}",
     "card": {

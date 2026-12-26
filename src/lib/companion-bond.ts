@@ -374,6 +374,8 @@ export const ARK_COPY = {
     learnToGain: "Learn it to gain",
     youGained: "You gained",
     qualitiesFrom: "From {1}",
+    /** The XP note for advice that fitted its lesson. */
+    adviceFits: "Your advice fits its lesson",
     /**
      * Captures + thrive (2026-11-11; one line whatever the band, owner
      * 2026-11-15): under a live step card, what a step that works does for the

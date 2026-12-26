@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "एक जानवर",
                 "aroundMakeFriends": "दोस्ती करो",
                 "aroundRunAway": "भाग जाओ",
+                "aroundMate": "जोड़ी बनाओ",
+                "aroundAttack": "हमला करो",
+                "aroundMateWith": "{token} से जोड़ी बनाओ",
+                "aroundHunt": "{token} का शिकार करो",
+                "aroundFindMate": "साथी ढूँढो",
+                "aroundFriendsHelp": "दोस्त एक-दूसरे को शिकारियों से चेताते हैं, इसलिए दोनों को पकड़ना मुश्किल होता है।",
                 "aroundClose": "बंद करें",
                 "aroundLoading": "जाँच हो रही है…",
                 "dayTitle": "इसका दिन",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "इसे सीखकर पाएँ",
             "youGained": "आपको मिला",
-            "qualitiesFrom": "{1} से"
+            "qualitiesFrom": "{1} से",
+            "adviceFits": "आपकी सलाह इसके सबक से मेल खाती है"
         }
     },
     "home": {

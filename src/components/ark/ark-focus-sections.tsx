@@ -244,7 +244,7 @@ function DangerRow({dot, read, words, locale, onMention, reaches}: {dot: ArkArou
             {canRun ? (
                 <button
                     type="button"
-                    onClick={() => dot.captureId && onMention?.({action: "flee", captureId: dot.captureId, speciesProfileId: dot.speciesProfileId, kindName: dot.kindName, name: dot.name, isOwn: dot.isOwn})}
+                    onClick={() => dot.captureId && onMention?.({action: "flee", orderAct: "act.flee", captureId: dot.captureId, speciesProfileId: dot.speciesProfileId, kindName: dot.kindName, name: dot.name, isOwn: dot.isOwn})}
                     className="inline-flex min-h-11 shrink-0 items-center rounded-full px-1 text-[12.5px] font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
                     data-testid="ark-focus-run-away"
                 >

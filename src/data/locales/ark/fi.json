@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Eläin",
                 "aroundMakeFriends": "Ystävysty",
                 "aroundRunAway": "Pakene",
+                "aroundMate": "Parittele",
+                "aroundAttack": "Hyökkää",
+                "aroundMateWith": "parittele tämän kanssa: {token}",
+                "aroundHunt": "metsästä eläintä {token}",
+                "aroundFindMate": "Etsi kumppani",
+                "aroundFriendsHelp": "Ystävät varoittavat toisiaan saalistajista, joten kumpaakin on vaikeampi saada kiinni.",
                 "aroundClose": "Sulje",
                 "aroundLoading": "Tarkistetaan…",
                 "dayTitle": "Sen päivä",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Opi se, niin saat",
             "youGained": "Sait",
-            "qualitiesFrom": "Opetti: {1}"
+            "qualitiesFrom": "Opetti: {1}",
+            "adviceFits": "Neuvosi sopii sen opetukseen"
         }
     },
     "home": {

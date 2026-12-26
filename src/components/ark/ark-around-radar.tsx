@@ -5,8 +5,8 @@
  * reader's animal at the centre, the real animals around its home on the Ark plotted by their real distance and direction (north up),
  * each as its species art in a ring of what it is to it. Rings for distance (a square-root scale, so the near ones are not crowded), a
  * dashed ring for how far it can go for an order. A tap on a dot says who it is, what it is to it and how far, and, where the reader can
- * @mention that card, offers "Make friends" / "Run away", which only hand the choice to the chat (nothing is sent here). The picture is
- * one SVG; each dot is a keyboard button. Colour is never the only signal: each ring has its legend word, the spoken label says it all,
+ * ask something of their animal about it, at most two buttons ("Mate", "Attack", "Run away", "Make friends"), which only hand the choice to
+ * the chat (nothing is sent here). The picture is one SVG; each dot is a keyboard button. Colour is never the only signal: each ring has its legend word, the spoken label says it all,
  * and a friend, a rival and a feared one carry a badge. Fed an `ArkAround` only. The layout rules are `lib/ark-around-me.ts`.
  */
 
@@ -15,7 +15,7 @@ import {ARK_PLACEHOLDER_ICON} from "@/ark-scene/placeholder-icon";
 import {arkNamedIconUrl} from "@/lib/ark-named-icon";
 import {
     arkAroundAllFar, arkAroundArtSlug, arkAroundClock, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundMetres, arkAroundPlace,
-    arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, type ArkAround, type ArkAroundAction, type ArkAroundDot, type ArkAroundRelation, type ArkAroundTie
+    arkAroundAsks, arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, type ArkAround, type ArkAroundAct, type ArkAroundAction, type ArkAroundDot, type ArkAroundRelation, type ArkAroundTie
 } from "@/lib/ark-around-me";
 import type {MatchWords} from "@/lib/match-words";
 
@@ -348,10 +348,21 @@ function Legend({dots, focus, onFocus, words, hurtWord}: {dots: ArkAroundDot[]; 
     );
 }
 
-function Detail({dot, words, locale, canMention, onAction, onClose, hurtWord}: {dot: ArkAroundDot; words: Words; locale: string; canMention: boolean; onAction?: (dot: ArkAroundDot, action: ArkAroundAction) => void; onClose: () => void; hurtWord: string | null}) {
+/** The button's word (iOS `ArkAroundCopy.button`). */
+function askWord(action: ArkAroundAction, words: Words): string {
+    switch (action) {
+        case "mate": return words.aroundMate;
+        case "attack": return words.aroundAttack;
+        case "flee": return words.aroundRunAway;
+        default: return words.aroundMakeFriends;
+    }
+}
+
+/** A tapped dot: who it is, and what the person may ask of their animal about it, two buttons at most, the recommended one filled. */
+function Detail({dot, words, locale, canMention, onAction, onClose, hurtWord}: {dot: ArkAroundDot; words: Words; locale: string; canMention: boolean; onAction?: (dot: ArkAroundDot, ask: ArkAroundAct) => void; onClose: () => void; hurtWord: string | null}) {
     const tint = ARK_AROUND_TINT[dot.relation];
-    const showButtons = canMention && Boolean(dot.captureId) && dot.count === 1 && Boolean(onAction);
-    const button = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-[12.5px] font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
+    const asks = canMention && onAction ? arkAroundAsks(dot) : [];
+    const notes = [...asks.flatMap((ask) => ask.note ?? []), ...(dot.tie === "friend" || asks.some((ask) => ask.action === "befriend") ? [words.aroundFriendsHelp] : [])];
     return (
         <div className="border border-white/10 bg-white/[0.06] p-3" data-testid="ark-around-detail" role="group" aria-label={arkAroundDisplayName(dot, {named: words.aroundNamed, animal: words.aroundAnimal})}>
             <div className="flex items-center gap-2.5">
@@ -372,20 +383,22 @@ function Detail({dot, words, locale, canMention, onAction, onClose, hurtWord}: {
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
             </div>
-            {showButtons ? (
+            {asks.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onAction?.(dot, "befriend")} className={button} data-testid="ark-around-befriend">
-                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
-                        {words.aroundMakeFriends}
-                    </button>
-                    {dot.relation === "predator" || dot.tie === "rival" || dot.tie === "feared" ? (
-                        <button type="button" onClick={() => onAction?.(dot, "flee")} className={button} data-testid="ark-around-flee">
-                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5a1.6 1.6 0 1 0 0-.01M8 21l3-6 3 2v4M9 11l3-3 3 2 3 1M6 12l3-1" /></svg>
-                            {words.aroundRunAway}
+                    {asks.map((ask, index) => (
+                        <button
+                            key={ask.action}
+                            type="button"
+                            onClick={() => onAction?.(dot, ask)}
+                            className={`inline-flex min-h-[40px] items-center rounded-chip px-3.5 py-2 text-[14px] font-semibold leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 ${index === 0 ? "bg-primary-400 text-canvas-950 hover:bg-primary-300 active:bg-primary-500" : "bg-white/[0.08] text-white hover:bg-white/[0.14]"}`}
+                            data-testid={`ark-around-${ask.action}`}
+                        >
+                            {askWord(ask.action, words)}
                         </button>
-                    ) : null}
+                    ))}
                 </div>
             ) : null}
+            {notes.map((note) => <p key={note} className="mt-2 text-[12.5px] leading-4 text-white/65">{note}</p>)}
         </div>
     );
 }
@@ -401,8 +414,8 @@ export function ArkAroundRadar({around, centreName = "", centreArt = null, asOf 
     compact?: boolean;
     /** The reader may @mention: a dot's buttons are offered on a card they can mention. */
     canMention?: boolean;
-    /** A tap on "Make friends" / "Run away". Undefined: no buttons. */
-    onAction?: (dot: ArkAroundDot, action: ArkAroundAction) => void;
+    /** A tap on one of a dot's buttons ("Mate", "Attack", "Run away", "Make friends"). Undefined: no buttons. */
+    onAction?: (dot: ArkAroundDot, ask: ArkAroundAct) => void;
     words: Words;
     locale: string;
     /** INJURIES: the server's word for a hurt animal (`injuries.radar_word`): the legend's entry and the spoken label. The plaster is drawn either way. */

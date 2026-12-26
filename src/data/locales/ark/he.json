@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "חיה",
                 "aroundMakeFriends": "להתיידד",
                 "aroundRunAway": "לברוח",
+                "aroundMate": "להזדווג",
+                "aroundAttack": "לתקוף",
+                "aroundMateWith": "תזדווג עם {token}",
+                "aroundHunt": "צוד את {token}",
+                "aroundFindMate": "מציאת בן זוג",
+                "aroundFriendsHelp": "חברים מזהירים זה את זה מפני טורפים, ולכן קשה יותר לתפוס את שניהם.",
                 "aroundClose": "סגור",
                 "aroundLoading": "בודק…",
                 "dayTitle": "היום שלו",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "כדאי ללמוד ולקבל",
             "youGained": "קיבלת",
-            "qualitiesFrom": "מאת: {1}"
+            "qualitiesFrom": "מאת: {1}",
+            "adviceFits": "העצה שלך מתאימה ללקח שלו"
         }
     },
     "home": {

@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "एक प्राणी",
                 "aroundMakeFriends": "मैत्री कर",
                 "aroundRunAway": "पळून जा",
+                "aroundMate": "जोडी जमव",
+                "aroundAttack": "हल्ला कर",
+                "aroundMateWith": "{token} शी जोडी जमव",
+                "aroundHunt": "{token} ची शिकार कर",
+                "aroundFindMate": "जोडीदार शोधा",
+                "aroundFriendsHelp": "मित्र एकमेकांना शिकाऱ्यांबद्दल सावध करतात, म्हणून दोघांनाही पकडणं अवघड होतं.",
                 "aroundClose": "बंद करा",
                 "aroundLoading": "तपासत आहे…",
                 "dayTitle": "याचा दिवस",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "शिका आणि मिळवा",
             "youGained": "तुम्हाला मिळाले",
-            "qualitiesFrom": "{1} कडून"
+            "qualitiesFrom": "{1} कडून",
+            "adviceFits": "तुमचा सल्ला त्याच्या धड्याशी जुळतो"
         }
     },
     "home": {

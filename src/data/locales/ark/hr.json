@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Životinja",
                 "aroundMakeFriends": "Sprijatelji se",
                 "aroundRunAway": "Bježi",
+                "aroundMate": "Pari se",
+                "aroundAttack": "Napadni",
+                "aroundMateWith": "pari se s {token}",
+                "aroundHunt": "lovi {token}",
+                "aroundFindMate": "Nađi partnera",
+                "aroundFriendsHelp": "Prijatelji upozoravaju jedan drugoga na lovce pa je oba teže uloviti.",
                 "aroundClose": "Zatvori",
                 "aroundLoading": "Provjera…",
                 "dayTitle": "Njegov dan",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Nauči je i dobivaš",
             "youGained": "Dobivaš",
-            "qualitiesFrom": "Od: {1}"
+            "qualitiesFrom": "Od: {1}",
+            "adviceFits": "Tvoj savjet odgovara njezinoj lekciji"
         }
     },
     "home": {

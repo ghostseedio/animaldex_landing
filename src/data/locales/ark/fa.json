@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "یک جانور",
                 "aroundMakeFriends": "دوست شو",
                 "aroundRunAway": "فرار کن",
+                "aroundMate": "جفت‌گیری کن",
+                "aroundAttack": "حمله کن",
+                "aroundMateWith": "با {token} جفت‌گیری کن",
+                "aroundHunt": "{token} را شکار کن",
+                "aroundFindMate": "جفت پیدا کن",
+                "aroundFriendsHelp": "دوستان یکدیگر را از شکارچیان باخبر می‌کنند، پس گرفتن هر دو سخت‌تر است.",
                 "aroundClose": "بستن",
                 "aroundLoading": "در حال بررسی…",
                 "dayTitle": "روزش",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "یادش بگیر تا به دست بیاوری",
             "youGained": "به دست آوردی",
-            "qualitiesFrom": "از {1}"
+            "qualitiesFrom": "از {1}",
+            "adviceFits": "توصیه‌ات با درسش جور است"
         }
     },
     "home": {

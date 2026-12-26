@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Egy állat",
                 "aroundMakeFriends": "Barátkozz",
                 "aroundRunAway": "Menekülj",
+                "aroundMate": "Párosodj",
+                "aroundAttack": "Támadj",
+                "aroundMateWith": "párosodj vele: {token}",
+                "aroundHunt": "vadászd le {token} nevű állatot",
+                "aroundFindMate": "Keress párt",
+                "aroundFriendsHelp": "A barátok figyelmeztetik egymást a vadászokra, így mindkettőt nehezebb elkapni.",
                 "aroundClose": "Bezárás",
                 "aroundLoading": "Ellenőrzés…",
                 "dayTitle": "A napja",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Tanuld meg, és tiéd",
             "youGained": "Megszerezted",
-            "qualitiesFrom": "Tőle: {1}"
+            "qualitiesFrom": "Tőle: {1}",
+            "adviceFits": "A tanácsod illik a leckéjéhez"
         }
     },
     "home": {

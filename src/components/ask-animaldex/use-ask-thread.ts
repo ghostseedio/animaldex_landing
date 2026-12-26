@@ -53,6 +53,7 @@ import {
     type AskCompanionEvent,
     type AskCompanionUpdate
 } from "@/lib/ask-animaldex/companion-loop";
+import {decodeAdviceDone, type AdviceDone} from "@/lib/ask-animaldex/advice-done";
 
 /**
  * The animal's pace and tagline per thread, for the life of the tab: the
@@ -209,9 +210,9 @@ function writePayingUntil(until: number | null) {
  */
 const OWNER_CHAT_VISUALS = ["step", "card", "debate"] as const;
 
-/** A report asked again is the same report: its step, and the thumbnail its bubble shows. */
+/** Asked again, a message is what it was: a report with its step and the thumbnail its bubble shows, or words that came from a tap. */
 function reportOptions(asked: AskMessage) {
-    return {joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
+    return {tapped: asked.tapped, joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
 }
 
 /** Minutes ahead of UTC where the reader is (the apps send the same). */
@@ -286,6 +287,8 @@ type StreamEvent = {
     bond?: unknown;
     /** The new Talk: this reply told the animal's story to the end, and that part of its lesson now counts. */
     lesson_done?: unknown;
+    /** Their advice was paid XP just now: `{xp, level, level_before, ask, kind}` (`advice-done.ts`). */
+    advice_done?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
@@ -373,6 +376,8 @@ export function useAskThread(params: {
     ownerChat?: boolean;
     /** The companion loop after a reply or a greeting. */
     onCompanion?: (update: AskCompanionUpdate) => void;
+    /** `done.advice_done` on the owner's own chat, when it paid something. */
+    onAdviceDone?: (advice: AdviceDone) => void;
     /** `done.bond` on the owner's own chat, raw (the drawer decodes it). */
     onBond?: (raw: unknown) => void;
     /**
@@ -492,6 +497,12 @@ export function useAskThread(params: {
         return isEmptyCompanionEvent(event) ? undefined : event;
     }, []);
 
+    /** `advice_done` on a reply's closing frame or whole answer; without it, nothing. */
+    const takeAdvice = useCallback((raw: unknown) => {
+        const advice = callbacks.current.ownerChat ? decodeAdviceDone(raw) : null;
+        if (advice) callbacks.current.onAdviceDone?.(advice);
+    }, []);
+
     // Set as the drawer closes, so a hello still on its way when it does is
     // taken back whole: the chat opened again is greeted again (AnimalDex
     // 5f0e752b), rather than left with nothing.
@@ -550,6 +561,8 @@ export function useAskThread(params: {
             /** The report's photo or video as its bubble's thumbnail (docs/your-step/INLINE.md). */
             stepReportThumb?: string | null;
             stepReportKind?: "photo" | "video" | null;
+            /** The words came from a tap (a follow-up, an idea, a chip): never judged as advice of their own (`help-advice.ts`). */
+            tapped?: boolean;
             /**
              * Which door this message came in by: the Talk front door, or the
              * first message in a chat opened from a referral (talk front door
@@ -584,6 +597,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true} : {}),
             ...(options.joins?.length ? {joins: [...options.joins]} : {}),
             ...(options.stepReportId ? {stepReportId: options.stepReportId} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             ...(options.stepReportId && options.stepReportThumb
                 ? {stepReportThumb: options.stepReportThumb, stepReportKind: options.stepReportKind ?? "photo"}
                 : {})
@@ -720,6 +734,7 @@ export function useAskThread(params: {
             ...(isCall ? {call: true, keeps_call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            ...(options.tapped ? {tapped: true} : {}),
             // How long this chat was left alone: whether our line above the answer is due again (`ai-line.ts`).
             ...(current.length > 0 ? {quiet_minutes: Math.floor((Date.now() - Date.parse(current[current.length - 1].createdAt)) / 60_000)} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
@@ -759,6 +774,7 @@ export function useAskThread(params: {
             quiet = whole.talk_quiet === true;
             aboutArk = whole.about === "ark";
             const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
+            takeAdvice(whole.advice_done);
             answer = whole.answer ?? "";
             settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
                 decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
@@ -871,6 +887,7 @@ export function useAskThread(params: {
                 }
                 if (event.done) {
                     didFinish = true;
+                    takeAdvice(event.advice_done);
                     emergency = event.turn_kind === "crisis";
                     quiet = event.talk_quiet === true;
                     aboutArk = event.about === "ark";
@@ -1062,7 +1079,7 @@ export function useAskThread(params: {
             }
         }
         return controller.signal.aborted ? null : answered;
-    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp, turnVisuals]);
+    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeAdvice, takeCompanion, takeFollowUp, turnVisuals]);
 
     /**
      * The animal speaks first: an empty species thread opens on its greeting,

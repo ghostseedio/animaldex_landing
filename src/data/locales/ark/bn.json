@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "একটি প্রাণী",
                 "aroundMakeFriends": "বন্ধু হও",
                 "aroundRunAway": "পালাও",
+                "aroundMate": "জোড়া বাঁধো",
+                "aroundAttack": "আক্রমণ করো",
+                "aroundMateWith": "{token}-এর সাথে জোড়া বাঁধো",
+                "aroundHunt": "{token}-কে শিকার করো",
+                "aroundFindMate": "সঙ্গী খোঁজো",
+                "aroundFriendsHelp": "বন্ধুরা শিকারির ব্যাপারে একে অন্যকে সাবধান করে, তাই দুজনকেই ধরা কঠিন।",
                 "aroundClose": "বন্ধ",
                 "aroundLoading": "যাচাই করা হচ্ছে…",
                 "dayTitle": "এর দিন",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "শিখলে পাবেন",
             "youGained": "আপনি পেয়েছেন",
-            "qualitiesFrom": "{1} থেকে"
+            "qualitiesFrom": "{1} থেকে",
+            "adviceFits": "আপনার পরামর্শ এর পাঠের সঙ্গে মেলে"
         }
     },
     "home": {

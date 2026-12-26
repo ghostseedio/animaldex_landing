@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "一隻動物",
                 "aroundMakeFriends": "交朋友",
                 "aroundRunAway": "逃跑",
+                "aroundMate": "配對",
+                "aroundAttack": "攻擊",
+                "aroundMateWith": "和{token}配對",
+                "aroundHunt": "獵捕{token}",
+                "aroundFindMate": "找伴侶",
+                "aroundFriendsHelp": "朋友會互相提醒有捕食者，所以兩隻都更難被抓住。",
                 "aroundClose": "關閉",
                 "aroundLoading": "檢查中…",
                 "dayTitle": "牠的一天",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "學會即可獲得",
             "youGained": "你已獲得",
-            "qualitiesFrom": "來自{1}"
+            "qualitiesFrom": "來自{1}",
+            "adviceFits": "你的建議符合牠的啟示"
         }
     },
     "home": {

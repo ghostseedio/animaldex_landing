@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Một con vật",
                 "aroundMakeFriends": "Kết bạn",
                 "aroundRunAway": "Bỏ chạy",
+                "aroundMate": "Kết đôi",
+                "aroundAttack": "Tấn công",
+                "aroundMateWith": "kết đôi với {token}",
+                "aroundHunt": "săn {token}",
+                "aroundFindMate": "Tìm bạn đời",
+                "aroundFriendsHelp": "Bạn bè báo cho nhau khi có kẻ săn mồi, nên cả hai khó bị bắt hơn.",
                 "aroundClose": "Đóng",
                 "aroundLoading": "Đang kiểm tra…",
                 "dayTitle": "Ngày của nó",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Học để nhận được",
             "youGained": "Bạn đã nhận được",
-            "qualitiesFrom": "Từ {1}"
+            "qualitiesFrom": "Từ {1}",
+            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó"
         }
     },
     "home": {

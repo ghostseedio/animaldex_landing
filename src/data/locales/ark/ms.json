@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Seekor haiwan",
                 "aroundMakeFriends": "Berkawan",
                 "aroundRunAway": "Lari",
+                "aroundMate": "Mengawan",
+                "aroundAttack": "Serang",
+                "aroundMateWith": "mengawan dengan {token}",
+                "aroundHunt": "buru {token}",
+                "aroundFindMate": "Cari pasangan",
+                "aroundFriendsHelp": "Kawan saling memberi amaran tentang pemburu, jadi kedua-duanya lebih sukar ditangkap.",
                 "aroundClose": "Tutup",
                 "aroundLoading": "Menyemak…",
                 "dayTitle": "Harinya",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Pelajari untuk mendapat",
             "youGained": "Anda mendapat",
-            "qualitiesFrom": "Daripada {1}"
+            "qualitiesFrom": "Daripada {1}",
+            "adviceFits": "Nasihat anda sesuai dengan pengajarannya"
         }
     },
     "home": {

@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Ett djur",
                 "aroundMakeFriends": "Bli vänner",
                 "aroundRunAway": "Fly",
+                "aroundMate": "Para dig",
+                "aroundAttack": "Anfall",
+                "aroundMateWith": "para dig med {token}",
+                "aroundHunt": "jaga {token}",
+                "aroundFindMate": "Hitta en partner",
+                "aroundFriendsHelp": "Vänner varnar varandra för jägare, så båda är svårare att fånga.",
                 "aroundClose": "Stäng",
                 "aroundLoading": "Kontrollerar…",
                 "dayTitle": "Dess dag",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Lär dig den och få",
             "youGained": "Du fick",
-            "qualitiesFrom": "Från {1}"
+            "qualitiesFrom": "Från {1}",
+            "adviceFits": "Ditt råd passar dess lärdom"
         }
     },
     "home": {

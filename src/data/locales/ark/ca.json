@@ -2577,6 +2577,12 @@
                 "aroundAnimal": "Un animal",
                 "aroundMakeFriends": "Fer amics",
                 "aroundRunAway": "Fugir",
+                "aroundMate": "Aparellar-se",
+                "aroundAttack": "Atacar",
+                "aroundMateWith": "aparella't amb {token}",
+                "aroundHunt": "caça {token}",
+                "aroundFindMate": "Busca parella",
+                "aroundFriendsHelp": "Els amics s'avisen dels caçadors, així que costa més atrapar-los tots dos.",
                 "aroundClose": "Tanca",
                 "aroundLoading": "Comprovant…",
                 "dayTitle": "El seu dia",
@@ -2882,7 +2888,8 @@
             },
             "learnToGain": "Aprèn-la per guanyar",
             "youGained": "Has guanyat",
-            "qualitiesFrom": "De {1}"
+            "qualitiesFrom": "De {1}",
+            "adviceFits": "El teu consell encaixa amb la seva lliçó"
         }
     },
     "home": {
