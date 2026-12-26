@@ -39,6 +39,7 @@ import {callOrderOf, type CallOrderRead} from "@/lib/ask-animaldex/call-order-re
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
 import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse";
+import {trialNotOrder} from "@/lib/ask-animaldex/trial-ask";
 import {bindMention, mentionOutOfReachLines, type MentionRead, type MentionTarget} from "@/lib/ask-animaldex/ark-orders/mentions";
 import type {MentionReach} from "@/lib/ask-animaldex/ark-orders/reach";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
@@ -428,6 +429,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                 orderNotes = {...orderNotes, call_order: {from: callOrder.from, order: callOrder.order?.act ?? null, words: fromWords?.order.act ?? null, read: callRead ? (callRead.order?.act ?? "talk") : null}};
             }
             let raw: RawOrder | null = fromChip ?? fromRead ?? (callOrder ? callOrder.order : typedAlone?.order ?? fromWords?.order) ?? null;
+            // "Let's do a Trial together" (the survival card's button) is a wish for its lesson, never an act on the Ark (`trial-ask.ts`).
+            if (raw && !fromChip && trialNotOrder(turn.orders.message, raw.act)) raw = null;
             // @mention orders (`ark-orders/mentions.ts`; the edge does the same, in the same order): an order aimed at a mentioned animal is
             // aimed at THAT animal; one the asker cannot reach now (not aboard, gone, the other island, a fence) makes no order, and the
             // animal says so honestly. Only the card's own Ark animal's read counts.
@@ -458,7 +461,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                 awareTexts = await awareTextsFor(admin, turn.userId);
                 awareAim = await awareChatAim({
                     prep: awareHere.prep, raw, mentionAimed: false, readOrder: turn.read?.order ?? null, readCoax: turn.read?.coax ?? null,
-                    actorSlug: vocabulary.species.slug, atlas: awareHere.atlas, level: awareHere.level, texts: awareTexts
+                    actorSlug: vocabulary.species.slug, atlas: awareHere.atlas, level: awareHere.level, texts: awareTexts, message: turn.orders.message
                 });
                 raw = awareAim.raw;
                 lines.push(...awareAim.lines);

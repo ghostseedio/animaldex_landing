@@ -72,6 +72,7 @@ ALIASES = [
     (re.compile(r"^ark-ecology/injury-effects\.ts$"), lambda m: "@/lib/ask-animaldex/ark-injury-effects"),
     (re.compile(r"^safe-log\.ts$"), lambda m: "@/lib/ask-animaldex/safe-log"),
     (re.compile(r"^call-order-read\.ts$"), lambda m: "@/lib/ask-animaldex/call-order-read"),
+    (re.compile(r"^trial-ask\.ts$"), lambda m: "@/lib/ask-animaldex/trial-ask"),
 ]
 
 
@@ -139,6 +140,8 @@ lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.t
 lib_files["call-order-read.ts"] = "src/lib/ask-animaldex/call-order-read.ts"
 # The owner, 26 December: a typed message is asked the same small question beside its turn read, and both answers are put together there.
 lib_files["typed-order-read.ts"] = "src/lib/ask-animaldex/typed-order-read.ts"
+# "Let's do a Trial together" is no order (both reads and the chat ask it).
+lib_files["trial-ask.ts"] = "src/lib/ask-animaldex/trial-ask.ts"
 # The same day: what a model hangs on its answer in a shape of its own (raw code under an answer) is never shown.
 lib_files["reply-shape.ts"] = "src/lib/ask-animaldex/reply-shape.ts"
 for f in sorted(os.listdir(SRC)):

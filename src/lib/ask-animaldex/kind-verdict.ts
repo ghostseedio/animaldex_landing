@@ -379,7 +379,7 @@ export function askOrderPromptLines(order: AskKindVerdictOrder): string[] {
         "others, rest, go somewhere), add \"order\": {\"act\": an id from ACTS or \"other\", \"verb\": their words (4 at most), \"count\":",
         "the number if given, \"place\": one of PLACES if named, \"biome\": the habitat if named, \"target\": the animal kind if named,",
         "\"danger\": the predator's name or true if they warn of a danger, \"tone\": kind, neutral, harmful (it would hurt or",
-        "endanger the animal) or testing (probing or joking)}. Questions, hellos and ideas are not orders: no \"order\" key.",
+        "endanger the animal) or testing (probing or joking)}. Questions, hellos, ideas and wishes to do a Trial (its lesson) are not orders: no \"order\" key.",
         `ACTS: ${clip(order.acts, 1400)}`,
         `PLACES: ${order.places.join(", ")}`,
         ...(order.mentions && order.mentions.length > 0

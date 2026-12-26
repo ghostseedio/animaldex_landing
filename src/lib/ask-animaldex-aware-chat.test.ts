@@ -141,3 +141,39 @@ test("AWARE-FIX: what it said on its own lately is context for the next turn (30
   assert.ok(lines[0].includes("burmese python") && lines[0].includes("ark_aware_said"));
   assert.deepEqual(saidContextLines([], NOW), []);
 });
+
+test("\"I'll guide you round it\": answers the open order it was offered for, and is never an order of its own (26 December)", async () => {
+  const guide = { act: "other", verb: "guide you round it", place: "water", tone: "kind", from: "read" } as RawOrder;
+  const aimWith = (deal: unknown, message: string, raw: RawOrder | null, texts: Record<string, string> = {}) => {
+    const prep = awareChatPrepare(admin({ deal }) as never, { userId: ME, captureId: CAP, query: {}, ordersGate: Promise.resolve(true), nowMs: NOW })!;
+    return awareChatAim({ prep, raw, mentionAimed: false, readOrder: null, readCoax: null, actorSlug: "red-fox", atlas: null, level: null, texts, message });
+  };
+  const swim = { act: "swim", verb: "swim", tone: "neutral", from: "read" };
+  const deal = { raw: swim, act: "swim", reasons: ["danger_near"], at: new Date(NOW - 60_000).toISOString() };
+  // The order it was offered for is judged again, guided.
+  const again = await aimWith(deal, "I'll guide you round it", guide);
+  assert.deepEqual([again.raw?.act, again.coax?.guide], ["swim", true]);
+  // Nothing open: only talk, in their language too. (The same act and button came back for ever.)
+  assert.deepEqual((await aimWith(null, "I’ll guide you round it.", guide)).raw, null);
+  assert.deepEqual((await aimWith(null, "Ich führe dich drumherum", guide, { "aware.chip.guide_round": "Ich führe dich drumherum" })).raw, null);
+  // Any other sentence is what it was.
+  assert.deepEqual((await aimWith(null, "Swim round it", guide)).raw, guide);
+});
+
+test("whenever it offers to be guided round a danger, the order stays open for the answer", async () => {
+  const a = admin();
+  const prep = awareChatPrepare(a as never, { userId: ME, captureId: CAP, query: {}, ordersGate: Promise.resolve(true), nowMs: NOW })!;
+  const raw = { act: "swim", verb: "swim", tone: "neutral", from: "read" } as RawOrder;
+  const run = async (reasons: string[]) => {
+    const decision = { decision: "refuse", reasons, plan: { kind: "none", act: "swim", asked: 1, count: 0, give_up_at: null, engine: false } } as unknown as Decision;
+    const out = await awareChatAfter({
+      admin: a as never, userId: ME, captureId: CAP, animalId: MINE, prep, aim: { raw, lines: [], done: null, coax: null, target: null, note: null },
+      raw, decision, judgeAlso: () => decision, trust: 0.6, huntersHere: true, texts: {}, nowMs: NOW,
+    });
+    return [out.done?.chips[0]?.id ?? null, (a.writes.at(-1) as { deal: { act: string } | null }).deal?.act ?? null];
+  };
+  assert.deepEqual(await run(["danger_near"]), ["guide_round", "swim"]);
+  assert.deepEqual(await run(["senses_danger"]), ["guide_round", "swim"]);
+  // An act it does not have: no such offer, nothing left open.
+  assert.deepEqual(await run(["no_such_act"]), [null, null]);
+});

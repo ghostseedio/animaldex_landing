@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/call-order-read.ts (app commit 532b078b5). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/call-order-read.ts (app commit b00c80064). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 /// VOICE-CONTROL (owner 2026-12-22: "voice mode and controlling ... audit and improve and fill gaps").
 ///
@@ -67,7 +67,8 @@ export function callOrderReadPrompt(input: CallOrderReadInput): string {
     "\"I think you should...\", \"go and...\", \"let's see you...\", a yes to something the animal just offered to do).",
     "Not an order: a question about the animal or its life (\"do you like to hide?\", \"what do you eat?\", \"how do you sleep?\"),",
     "a wish or goodbye (\"sleep well\", \"take care\"), talk about the person's own life, a hello, a story, an idea, or asking",
-    "for a photo, a lesson or advice.",
+    "for a photo, a lesson or advice. \"Let's do a Trial together\" asks for its lesson's Trial (something the person does in their own",
+    "life): never an order.",
     ...(input.typed
       ? [
         "Who is to do it decides: \"hide in the reeds\" is an order; \"I want to hide from everyone\", \"should I go for a walk?\" and",

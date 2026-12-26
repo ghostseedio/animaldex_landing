@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/typed-order-read.ts (app commit b38200213). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/typed-order-read.ts (app commit b00c80064). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 /// The owner, 26 December 2026, on orders: "keep getting failures, need to make this 100% robust".
 ///
@@ -24,6 +24,7 @@
 /// Pure but for the injected model call: the web chat carries the same file.
 
 import { type CallOrderRead, type CallOrderReadDeps, type CallOrderReadInput, readCallOrder } from "@/lib/ask-animaldex/call-order-read";
+import { trialNotOrder } from "@/lib/ask-animaldex/trial-ask";
 
 /// The small question runs beside the first one, which may take five seconds.
 export const TYPED_ORDER_READ_MS = 4_000;
@@ -78,7 +79,12 @@ export function withTypedOrder<T extends TurnReadLike>(
   message: string,
   mayOrder: boolean,
 ): { read: T | null; from: TypedOrderFrom } {
-  const found = second?.order ?? null;
+  // (A wish for a Trial is their lesson, not an order: whatever a read made of it, the turn stays what it was read as.)
+  const found = second?.order && !trialNotOrder(message, second.order.act) ? second.order : null;
+  if (first?.order && trialNotOrder(message, first.order.act)) {
+    const { order: _trial, ...talk } = first;
+    first = talk as T;
+  }
   if (!first) {
     if (!found) return { read: null, from: "none" };
     const alone = { kind: "chat", depth: "light", open_to_action: false, sensitive: false, safety: false, app: false, order: { ...found }, verdict: null };
