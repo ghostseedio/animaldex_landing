@@ -324,6 +324,10 @@ test("signatureMoveFor: stable within a day, the kind's rarer moves first, never
   // A kind with only the plain moves still gets one of its own (not nothing, not an invented one).
   assert(["groom_self", "stretch_yawn"].includes(signatureMoveFor("aardwolf", "x")!.id));
   assertEquals(signatureMoveFor(null, "x"), null);
+  // Only what it can show where it lives: a robin has no bath of its own, a cat at home no burrow.
+  const over = (slug: string, home?: string) => new Set(Array.from({ length: 60 }, (_, i) => signatureMoveFor(slug, `card:day${i}`, { home })?.id));
+  assert(!over("american-robin").has("bathe") && over("american-robin").size > 1);
+  assert(!over("domestic-cat", "house").has("dig_burrow") && over("domestic-cat", "house").has("pounce"));
 });
 
 test("showcaseChipLines: data for the animal to word in their language, and English seeds if it writes none", () => {

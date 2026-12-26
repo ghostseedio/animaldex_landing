@@ -57,7 +57,7 @@ export const CONTACT_RECENT_MS = 2_000;
 export const REPLAY_Q = {xz: 100, y: 100, yaw: 1000, tilt: 100, speed: 100} as const;
 
 /** Why an order session stopped short (null: it ran to its end). */
-export const INTERRUPT_CAUSES = ["predator", "other_animal", "steered", "superseded", "quota", "timeout", "engine", "gone", "server", "weather"] as const;
+export const INTERRUPT_CAUSES = ["predator", "other_animal", "steered", "superseded", "quota", "timeout", "engine", "gone", "server", "weather", "cant"] as const;
 export type InterruptCause = (typeof INTERRUPT_CAUSES)[number];
 
 /** One pose of a track, decoded (the room's accepted pose, at its quantisation). */
@@ -287,6 +287,7 @@ export function realDid(run: OrderRun): number {
  * steered animal is another owner's animal; else the wild's predator.
  */
 export function interruptCause(run: OrderRun, reason: ReleaseReason, o: {superseded: boolean; steeredNear: boolean}): InterruptCause | null {
+    if (run.cant) return "cant";
     if (run.outcome === "done") return null;
     if (run.outcome === "void") return "engine";
     if (run.outcome === "timeout") return "timeout";
@@ -472,7 +473,7 @@ export class OrderRecorder implements OrderRecorderHooks {
         if (!run) return;
         const steeredNear = [...rec.cast.values()].some((c) => c.steered && now - c.lastAt <= CONTACT_RECENT_MS && c.frames.length > 0 && Math.hypot(c.frames[c.frames.length - 1].p.x - rec.at.x, c.frames[c.frames.length - 1].p.z - rec.at.z) <= CONTACT_M);
         const by = interruptCause(run, reason, {superseded: rec.superseded, steeredNear});
-        const result: OrderResult = {did: realDid(run), planned: Math.max(0, Math.min(50, run.plan.count)), ran_to_end: run.outcome === "done", end: reason, by, t0: rec.t0, t1: now};
+        const result: OrderResult = {did: realDid(run), planned: Math.max(0, Math.min(50, run.plan.count)), ran_to_end: by === null, end: reason, by, t0: rec.t0, t1: now};
         void this.write(rec, result);
     }
 

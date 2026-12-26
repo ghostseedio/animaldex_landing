@@ -16,6 +16,7 @@ import {hashString} from "@/ark-scene/world";
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand";
 import {canHang, travelKind, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 import {isAwake, sunElevation, type ArkActivity} from "@/lib/ark-daylight";
+import {newcomerAwake, type NewcomerHours} from "@/ark-scene/sleep-hours";
 import {islandHours} from "@/lib/ark-clock";
 
 type Vec = {x: number; y: number; z: number};
@@ -174,9 +175,10 @@ export type ZooLimb = {foot: V3; fork: V3; tip: V3};
 /**
  * ZOO-FIX: what its bedtime needs besides the frames: the hall's tree's limbs, its hall's residents of its kind that
  * sleep huddled (their ids, itself among them; empty for one that sleeps apart), its length, its spot on the floor,
- * the shared clock's time and its activity (the sun's rule for when it sleeps: `ark-daylight.ts` isAwake).
+ * the shared clock's time and its activity (the sun's rule for when it sleeps: `ark-daylight.ts` isAwake), and its first
+ * two hours aboard (`sleep-hours.ts` newcomerAwake: up in them, whatever the sun).
  */
-export type ZooBedtime = {limbs: readonly ZooLimb[]; mates: readonly string[]; beds?: readonly string[]; length: number; spot: Vec; epoch: number; activity: ArkActivity | null | undefined};
+export type ZooBedtime = {limbs: readonly ZooLimb[]; mates: readonly string[]; beds?: readonly string[]; length: number; spot: Vec; epoch: number; activity: ArkActivity | null | undefined; newcomer?: NewcomerHours | null};
 
 /**
  * ZOO-FIX: the bed on its hall's tree a lemur shares: its kind's when its kind sleeps huddled, else its own. Its hall's
@@ -271,18 +273,18 @@ function bedOf(animal: {id: string; model_slug: string}, climbs: readonly ZooCli
 }
 
 /** Awake by the sun at a moment of the shared clock: the scene's own rule for one held in a hall (`stateOf`, `isAwake`). */
-function awakeBySun(activity: ArkActivity | null | undefined, epoch: number): boolean {
-    return isAwake(activity, sunElevation(islandHours(epoch * 1000, 0)));
+function awakeBySun(activity: ArkActivity | null | undefined, epoch: number, newcomer?: NewcomerHours | null): boolean {
+    return newcomerAwake(newcomer, epoch) || isAwake(activity, sunElevation(islandHours(epoch * 1000, 0)));
 }
 
 /** How long until (dir 1) or since (dir -1) it was last asleep, within `span` s of `epoch`, to a tenth of a second; null: not. */
-function sunChangeWithin(activity: ArkActivity | null | undefined, epoch: number, dir: 1 | -1, span: number): number | null {
-    if (awakeBySun(activity, epoch + dir * span)) return null;
+function sunChangeWithin(activity: ArkActivity | null | undefined, epoch: number, dir: 1 | -1, span: number, newcomer?: NewcomerHours | null): number | null {
+    if (awakeBySun(activity, epoch + dir * span, newcomer)) return null;
     let lo = 0;
     let hi = span;
     while (hi - lo > 0.1) {
         const mid = (lo + hi) / 2;
-        if (awakeBySun(activity, epoch + dir * mid)) lo = mid;
+        if (awakeBySun(activity, epoch + dir * mid, newcomer)) lo = mid;
         else hi = mid;
     }
     return hi;
@@ -343,8 +345,8 @@ export function zooSleepFrame(
         return {x: bed.seat.x, y: bed.seat.y, z: bed.seat.z, nx: 0, ny: 1, nz: 0, tx: f.x, ty: 0, tz: f.z, air: false, phase: "sleep"};
     }
     if (!bedtime || !bed.legs.length) return null;
-    const until = sunChangeWithin(bedtime.activity, bedtime.epoch, 1, bed.seconds);
+    const until = sunChangeWithin(bedtime.activity, bedtime.epoch, 1, bed.seconds, bedtime.newcomer);
     if (until !== null) return onWay(bed, bed.seconds - until, false);
-    const since = sunChangeWithin(bedtime.activity, bedtime.epoch, -1, bed.seconds);
+    const since = sunChangeWithin(bedtime.activity, bedtime.epoch, -1, bed.seconds, bedtime.newcomer);
     return since !== null ? onWay(bed, bed.seconds - since, true) : null;
 }

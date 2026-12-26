@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mostra el meu nom als meus animals de l'Ark",
-                "note": "El teu nom, el teu @handle i la teva foto apareixen als animals que portes a l'Ark. Desactiva-ho per aparèixer com un número Voyager.",
-                "under18": "Apareixes com un número Voyager mentre tinguis menys de 18 anys.",
+                "note": "El teu nom, el teu @handle i la teva foto apareixen als animals que portes a l'Ark. Si ho desactives, els teus animals deixaran l'Ark.",
+                "under18": "Apareixes com un número Voyager mentre tinguis menys de 13 anys.",
                 "noHandle": "Afegeix un @handle al teu perfil per mostrar el teu nom."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Any de naixement",
             "continue": "Continua",
             "notNow": "Ara no",
-            "note": "Només es pregunta un cop. Si tens menys de 18 anys, els teus animals es mostren amb un número de Voyager en lloc del teu @username.",
+            "note": "Només es pregunta un cop.",
             "failed": "No s'ha pogut fer. Torna-ho a provar d'aquí un moment."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Et mira",
                 "look_back": "Mira enrere",
                 "wander_off": "Se'n va"
+            },
+            "acts": {
+                "sleep": "Dorm",
+                "rest": "Descansa",
+                "eat": "Menja",
+                "drink": "Beu",
+                "groom": "S'empolaina",
+                "watch": "Fa guàrdia",
+                "call": "Crida",
+                "dig": "Cava",
+                "bury": "S'enterra",
+                "roll": "Es rebolca",
+                "jump": "Salta",
+                "stay": "Es queda al seu lloc",
+                "apart": "Manté la distància",
+                "greet": "Saluda",
+                "decline": "Rebutja una parella",
+                "nest": "Construeix el niu",
+                "hide": "S'amaga",
+                "hunt": "Caça",
+                "fish": "Pesca",
+                "food": "Busca menjar",
+                "store": "Amaga menjar per a més tard",
+                "play": "Juga",
+                "stretch": "S'estira",
+                "bathe": "Es banya",
+                "dust": "Es banya en la pols",
+                "mud": "Es rebolca en el fang",
+                "court": "Festeja",
+                "challenge": "Desafia un rival",
+                "bask": "Pren el sol",
+                "display": "Es llueix",
+                "mark": "Deixa la seva olor",
+                "scent": "Segueix un rastre",
+                "lay": "Pon ous",
+                "dry": "S'eixuga les ales",
+                "cosy": "Es posa còmode",
+                "wait": "Espera la presa",
+                "defend": "Es protegeix",
+                "warn": "Dona l'alarma",
+                "drum": "Pica l'escorça",
+                "other": "Està ocupat"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Micròfon",
                 "muted": "Silenciat",
                 "connecting": "Connectant…",
+                "reconnecting": "Reconnectant…",
                 "listening": "Escoltant",
                 "tapToSend": "Toca per enviar",
                 "thinking": "{animal} està pensant",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Se'n va d'aquí a # dia} many {Se'n va d'aquí a # dies} other {Se'n va d'aquí a # dies}}",
                 "tileAlive": "Viu",
                 "tileZoo": "Zoo",
+                "tilePet": "Mascota",
+                "tileFarm": "Granja",
                 "tileWild": "Salvatge",
                 "zooToWild": "Zoo → Salvatge",
                 "releasedOn": "Alliberat a la natura el {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Generacions posteriors: {count}",
                 "familyLiving": "Vius ara: {count}",
                 "familyNoYoung": "Encara sense cries"
+            },
+            "talk": {
+                "lesson": "Lliçó",
+                "ark": "Ark",
+                "itsLesson": "La seva lliçó",
+                "partsDone": "{done} de {total}",
+                "mastered": "Dominada",
+                "arkWeak": "Feble a l'Ark",
+                "arkGrowing": "Guanyant força a l'Ark",
+                "arkStrong": "Fort a l'Ark",
+                "arkOwn": "Autònom",
+                "arkSafe": "Fora de perill",
+                "seeCard": "Veure la seva carta",
+                "message": "Escriu a {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

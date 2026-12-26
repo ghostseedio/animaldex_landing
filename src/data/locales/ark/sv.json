@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Visa mitt namn på mina djur i Ark",
-                "note": "Ditt namn, @handle och foto visas på djuren du tar med till Ark. Stäng av det för att visas som ett Voyager-nummer.",
-                "under18": "Du visas som ett Voyager-nummer så länge du är under 18.",
+                "note": "Ditt namn, @handle och foto visas på djuren du tar med till Ark. Stänger du av det lämnar dina djur Ark.",
+                "under18": "Du visas som ett Voyager-nummer så länge du är under 13.",
                 "noHandle": "Lägg till ett @handle i din profil för att visa ditt namn."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Födelseår",
             "continue": "Fortsätt",
             "notNow": "Inte nu",
-            "note": "Frågas bara en gång. Är du under 18 visas dina djur med ett Voyager-nummer i stället för ditt @username.",
+            "note": "Frågas bara en gång.",
             "failed": "Det gick inte igenom. Försök igen om en stund."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Tittar på dig",
                 "look_back": "Tittar bakåt",
                 "wander_off": "Går iväg"
+            },
+            "acts": {
+                "sleep": "Sover",
+                "rest": "Vilar",
+                "eat": "Äter",
+                "drink": "Dricker",
+                "groom": "Putsar sig",
+                "watch": "Håller vakt",
+                "call": "Ropar",
+                "dig": "Gräver",
+                "bury": "Gräver ner sig",
+                "roll": "Rullar runt",
+                "jump": "Hoppar",
+                "stay": "Stannar kvar",
+                "apart": "Håller avstånd",
+                "greet": "Säger hej",
+                "decline": "Avvisar en partner",
+                "nest": "Bygger sitt bo",
+                "hide": "Gömmer sig",
+                "hunt": "Jagar",
+                "fish": "Fiskar",
+                "food": "Letar efter mat",
+                "store": "Gömmer mat till senare",
+                "play": "Leker",
+                "stretch": "Sträcker på sig",
+                "bathe": "Badar",
+                "dust": "Badar i damm",
+                "mud": "Rullar sig i lera",
+                "court": "Uppvaktar",
+                "challenge": "Utmanar en rival",
+                "bask": "Solar sig",
+                "display": "Visar upp sig",
+                "mark": "Lämnar sin doft",
+                "scent": "Följer ett doftspår",
+                "lay": "Lägger ägg",
+                "dry": "Torkar sina vingar",
+                "cosy": "Gör det bekvämt för sig",
+                "wait": "Ligger på lur",
+                "defend": "Skyddar sig",
+                "warn": "Slår larm",
+                "drum": "Hackar på barken",
+                "other": "Är upptagen"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Tystad",
                 "connecting": "Ansluter…",
+                "reconnecting": "Återansluter…",
                 "listening": "Lyssnar",
                 "tapToSend": "Tryck för att skicka",
                 "thinking": "{animal} tänker",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lämnar om # dag} other {Lämnar om # dagar}}",
                 "tileAlive": "Vid liv",
                 "tileZoo": "Zoo",
+                "tilePet": "Husdjur",
+                "tileFarm": "Gård",
                 "tileWild": "Vild",
                 "zooToWild": "Zoo → Vild",
                 "releasedOn": "Släppt ut i det vilda {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Senare generationer: {count}",
                 "familyLiving": "Vid liv nu: {count}",
                 "familyNoYoung": "Inga ungar än"
+            },
+            "talk": {
+                "lesson": "Lärdom",
+                "ark": "Ark",
+                "itsLesson": "Dess lärdom",
+                "partsDone": "{done} av {total}",
+                "mastered": "Bemästrad",
+                "arkWeak": "Ännu svag i Ark",
+                "arkGrowing": "Blir starkare i Ark",
+                "arkStrong": "Stark i Ark",
+                "arkOwn": "Klarar sig själv",
+                "arkSafe": "Trygg",
+                "seeCard": "Se dess kort",
+                "message": "Skriv till {name}…"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

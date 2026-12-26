@@ -45,6 +45,8 @@ export type CompanionTabRow = {
     displayName: string;
     /** The species' icon-art slug: the animal is drawn as its art, never a photo. */
     slug: string | null;
+    /** Its chat's slug in the Talk catalog, when the server knows it (companion-cards.ts). */
+    talkSlug?: string | null;
     /** Its Power's name, when the bond has it: the line of a row never talked to. */
     powerName: string | null;
     /** The open step's words, while one is open. */
@@ -127,7 +129,7 @@ function lastMessageOf(conversation: AnimalConversation | undefined, words: Comp
     return text && at !== null ? {text, at} : text ? {text, at: 0} : null;
 }
 
-type Seed = {speciesProfileId: string; captureId: string; animal: string; nickname: string | null; slug: string | null; capturedAt: string | null};
+type Seed = {speciesProfileId: string; captureId: string; animal: string; nickname: string | null; slug: string | null; talkSlug?: string | null; capturedAt: string | null};
 
 export function buildCompanionRows({
     companions,
@@ -142,9 +144,15 @@ export function buildCompanionRows({
 }): CompanionTabRow[] {
     const conversationOf = new Map(conversations.map((conversation) => [conversation.speciesProfileId, conversation]));
     const slugOf = new Map<string, string>();
+    const talkSlugOf = new Map<string, string>();
     for (const card of cards) {
         if (card.slug && !slugOf.has(card.speciesProfileId)) slugOf.set(card.speciesProfileId, card.slug);
+        if (card.talkSlug && !talkSlugOf.has(card.speciesProfileId)) talkSlugOf.set(card.speciesProfileId, card.talkSlug);
     }
+    const talkSlug = (own: string | null | undefined, species: string) => {
+        const slug = own ?? talkSlugOf.get(species);
+        return slug ? {talkSlug: slug} : {};
+    };
     const seen = new Set<string>();
 
     const bonded = companions.flatMap((companion): CompanionTabRow[] => {
@@ -164,6 +172,7 @@ export function buildCompanionRows({
                 ? companionSummaryName(companion, words)
                 : companionDisplayName(conversation?.nickname, animal, words.displayName),
             slug: companion.slug ?? slugOf.get(species) ?? null,
+            ...talkSlug(companion.talkSlug, species),
             powerName: companion.powerName,
             openStep: companion.openTrial,
             lastMessage: lastMessageOf(conversation, words),
@@ -207,6 +216,7 @@ export function buildCompanionRows({
             animal: seed.animal,
             displayName: companionDisplayName(conversation?.nickname ?? seed.nickname, seed.animal, words.displayName),
             slug: seed.slug ?? slugOf.get(seed.speciesProfileId) ?? null,
+            ...talkSlug(seed.talkSlug, seed.speciesProfileId),
             powerName: null,
             openStep: null,
             lastMessage: lastMessageOf(conversation, words),

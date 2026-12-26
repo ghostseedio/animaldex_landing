@@ -52,6 +52,8 @@ export type AskMessage = {
     aiLine?: string;
     /** The fixed reply to an emergency: shown whole, never typed out word by word. */
     atOnce?: boolean;
+    /** No ideas for what to say next under this reply (`talk_quiet`): its words were for something that hurts. Kept with the thread. */
+    quiet?: boolean;
     /**
      * What the animal did in this reply in the companion loop: a step of
      * theirs completed, or another of their animals it sent them to.
@@ -98,6 +100,12 @@ export type AskMessage = {
      * Decoded when drawn (`ark-cards/decode.ts`); one this build cannot read is dropped there, never the thread.
      */
     arkCards?: unknown[];
+    /** The person said it on a voice call: a retry sends it as the call's turn again. */
+    call?: boolean;
+    /** Said on a call in halves (they went on after a pause): the ids of the halves this message holds, never read back from their history. */
+    joins?: string[];
+    /** On a call's failed reply only: what the animal had said before it broke off; it stands above the reason. */
+    saidSoFar?: string;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -157,7 +165,9 @@ export type AskWarmupItem = {
 /** Why a reply failed, when it was not the day's limit. */
 export type AskFailureKind = "unavailable" | "empty" | "offline" | "timeout" | "network" | "generic"
     // VOICE-CONTROL (2026-12-22): its Ark animal is asleep (the server's 409 `animal_asleep`): the reply's text is the Ark's own word for it.
-    | "asleep";
+    | "asleep"
+    // TALK-WEB-CALLS: the call was closed before the animal spoke: nothing went wrong, so only "Try again" is drawn.
+    | "unanswered";
 
 /** The three answers to a check-in: done, not now, or stop asking. */
 export type AskFollowUpResolution = "done" | "not_now" | "stopped";
@@ -221,6 +231,7 @@ export function createAskMessage(
         followUpPrompts: overrides.followUpPrompts ?? [],
         createdAt: overrides.createdAt ?? new Date().toISOString(),
         ...(overrides.isGreeting ? {isGreeting: true} : {}),
+        ...(overrides.quiet ? {quiet: true} : {}),
         ...aiLineField(overrides.aiLine),
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
@@ -233,7 +244,9 @@ export function createAskMessage(
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
-        ...warmupField(overrides.warmup)
+        ...warmupField(overrides.warmup),
+        ...callFields(overrides),
+        ...(overrides.failureKind ? {failureKind: overrides.failureKind} : {})
     };
 }
 
@@ -294,6 +307,24 @@ function warmupField(raw: unknown): {warmup?: AskWarmupItem} {
     };
 }
 
+/** What a message said on a call keeps, as stored. */
+function callFields(row: {call?: unknown; joins?: unknown}): Pick<AskMessage, "call" | "joins"> {
+    const joins = Array.isArray(row.joins) ? row.joins.filter((id): id is string => typeof id === "string" && id.length > 0).slice(-20) : [];
+    return {...(row.call === true ? {call: true} : {}), ...(joins.length > 0 ? {joins} : {})};
+}
+
+const FAILURE_KINDS: readonly AskFailureKind[] = ["unavailable", "empty", "offline", "timeout", "network", "generic", "asleep", "unanswered"];
+const LIMIT_NOTICES: readonly AskLimitNotice[] = ["anon", "free", "pro", "credits"];
+
+/** Why a call's last reply failed, and what was said of it, as stored. */
+function failedFields(row: Record<string, unknown>): Pick<AskMessage, "saidSoFar" | "failureKind" | "limitNotice"> {
+    return {
+        ...(typeof row.saidSoFar === "string" && row.saidSoFar ? {saidSoFar: row.saidSoFar} : {}),
+        ...(FAILURE_KINDS.includes(row.failureKind as AskFailureKind) ? {failureKind: row.failureKind as AskFailureKind} : {}),
+        ...(LIMIT_NOTICES.includes(row.limitNotice as AskLimitNotice) ? {limitNotice: row.limitNotice as AskLimitNotice} : {})
+    };
+}
+
 /** The thumbnail and its kind travel together, on a report only. */
 function stepReportMediaFields(row: {stepReportThumb?: unknown; stepReportKind?: unknown}): Pick<AskMessage, "stepReportThumb" | "stepReportKind"> {
     const thumb = askStepReportThumb(row.stepReportThumb);
@@ -310,10 +341,13 @@ export function newAskMessageId(): string {
 /**
  * In-flight and failed turns are session-scoped, and a question whose answer
  * was never persisted goes with it — otherwise a reopened thread ends on a
- * question nothing ever answered.
+ * question nothing ever answered. The last thing said on a call is the exception.
  */
 export function persistableAskMessages(messages: AskMessage[]): AskMessage[] {
     const kept = messages.filter((message) => message.status === "complete");
+    // Said on a call and not answered: it stays, with its "Try again".
+    const [asked, failed] = messages.slice(-2);
+    if (asked?.role === "user" && asked.call && failed?.role === "assistant" && failed.status === "failed") return [...kept, failed];
     while (kept.length > 0 && kept[kept.length - 1].role === "user") {
         kept.pop();
     }
@@ -365,6 +399,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
             : [],
         createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString(),
         ...(row.isGreeting === true ? {isGreeting: true} : {}),
+        ...(row.quiet === true ? {quiet: true} : {}),
         ...aiLineField(row.aiLine),
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),
@@ -376,7 +411,9 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),
-        ...warmupField(row.warmup)
+        ...warmupField(row.warmup),
+        ...callFields(row),
+        ...(status === "failed" ? failedFields(row) : {})
     };
 }
 

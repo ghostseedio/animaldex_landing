@@ -801,6 +801,7 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     --r-panel: 14px;
     --r-card: 16px;
     --r-inline: 10px;
+    --r-chip: 8px;
     /* The state-change curve (DECISIONS section 3): 200–280 ms, never linear. */
     --ease-spring: cubic-bezier(.2, .8, .2, 1);
 }

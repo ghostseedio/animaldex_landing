@@ -33,6 +33,7 @@
 
 import {ASK_FOLLOW_UP_SENTINEL} from "@/lib/ask-animaldex/prompt";
 import type {StepProofStatus} from "@/lib/ask-animaldex/step-proof";
+import {LESSON_TOLD_PREFIX, parseTalkRefer, saysLessonTold, type TalkRefer} from "@/lib/ask-animaldex/talk-chat";
 
 /** `sensitive`: the life sim's flag (docs/life-sim/CONTRACT.md section 5), when animal_companion_state carries it; sticky once set. */
 export type CompanionFocus = {id: string; focus: string; since?: string | null; sensitive?: boolean};
@@ -99,6 +100,9 @@ export type CompanionLines = {
     debate: {problem: string; keys: string[]} | null;
     /** A call: the animal just offered a debate by voice (noted, so it is made once for a problem). */
     debateOffered: boolean;
+    /** The new Talk (`talk-chat.ts`) only: this reply brought its story to the end, and up to two animals to go to, each with a reason. */
+    lessonTold?: true;
+    refers?: TalkRefer[];
 };
 
 /** The bond as `animal_companion_bond` returns it; only what the client is sent is typed. */
@@ -135,15 +139,20 @@ function text(value: unknown, max: number): string | null {
 
 /**
  * Takes the companion lines out of a streamed reply (after the follow-ups
- * sentinel only), so they are neither shown nor turned into chips.
+ * sentinel only), so they are neither shown nor turned into chips. `talk`: the
+ * new Talk's lines are read too (its REFER has a reason).
  */
-export function extractCompanionLines(raw: string): {raw: string; lines: CompanionLines} {
+export function extractCompanionLines(raw: string, talk = false): {raw: string; lines: CompanionLines} {
     const lines: CompanionLines = {focus: null, trial: null, done: null, doneOutcome: null, refer: null, debate: null, debateOffered: false};
     const at = raw.indexOf(ASK_FOLLOW_UP_SENTINEL);
     if (at < 0) return {raw, lines};
     const head = raw.slice(0, at + ASK_FOLLOW_UP_SENTINEL.length);
     const kept = raw.slice(at + ASK_FOLLOW_UP_SENTINEL.length).split("\n").filter((line) => {
         const trimmed = line.replace(/^[-*\s]+/, "").trim();
+        if (talk && trimmed.toUpperCase().startsWith(LESSON_TOLD_PREFIX)) {
+            if (saysLessonTold(trimmed.slice(LESSON_TOLD_PREFIX.length).trim())) lines.lessonTold = true;
+            return false;
+        }
         const prefix = PREFIXES.find((p) => trimmed.toUpperCase().startsWith(p));
         if (!prefix) return true;
         const body = trimmed.slice(prefix.length).trim();
@@ -171,6 +180,9 @@ export function extractCompanionLines(raw: string): {raw: string; lines: Compani
             if (cleaned && !lines.trial) {
                 lines.trial = {step: cleaned, checkInAfterDays: Number.isFinite(n) ? Math.max(1, Math.min(14, n)) : 3};
             }
+        } else if (talk) {
+            const refer = parseTalkRefer(body);
+            if (refer) (lines.refers ??= []).push(refer);
         } else {
             const bar = body.indexOf("|");
             const key = (bar >= 0 ? body.slice(0, bar) : body).trim().toLowerCase();
@@ -549,6 +561,12 @@ export function stepReportMediaLine(report: CompanionStepReport): string {
     return ` They also added ${report.media} to their record of it; nobody could look at it this time, so say nothing about what it shows.`;
 }
 
+/** This turn asks for a different Trial (`companionPromptLines`, asksForOther). Verbatim from the apps' OTHER_TRIAL_LINE. */
+export const OTHER_TRIAL_LINE =
+    "other_trial — they ask for a different Trial than companion.open_trial. If that is what their message wants, set them " +
+    "another one in this reply, as yourself: a different act of your lesson in their own life, never the old one in other " +
+    "words, with its TRIAL line. Never tell them to stay with the old one.";
+
 /** The loop as it stands, and who else they could be sent to. Per turn. Verbatim from the apps' `companionPromptLines`. */
 export function companionPromptLines(params: {
     state: CompanionState | null;
@@ -563,12 +581,16 @@ export function companionPromptLines(params: {
     debateHandOver?: boolean;
     /** This turn is an idea or a decision: the debate offer is a second opinion ("Hear two more of your animals"). */
     secondOpinion?: boolean;
+    /** Their message asks for a different Trial than the open one (`other-trial.ts`). */
+    asksForOther?: boolean;
     /** For set_today: one new step on a problem a day. */
     now?: Date;
 }): string[] {
     const {state} = params;
     const open = state?.open_trial ?? null;
-    const setToday = open?.set_at ? (params.now ?? new Date()).getTime() - Date.parse(open.set_at) < 24 * 60 * 60 * 1000 : false;
+    // Asked for another one, it is not kept to the one it set today, and is told so.
+    const other = Boolean(params.asksForOther && open && !params.stepReport);
+    const setToday = !other && open?.set_at ? (params.now ?? new Date()).getTime() - Date.parse(open.set_at) < 24 * 60 * 60 * 1000 : false;
     const companion = state
         ? {
             focus: state.focus?.focus ?? null,
@@ -614,6 +636,7 @@ export function companionPromptLines(params: {
     return [
         companion ? `companion — what you and your owner are working on:\n${JSON.stringify(companion)}` : "",
         report,
+        other ? OTHER_TRIAL_LINE : "",
         params.roster.length > 0
             ? `other_animals — your owner's other animals and their lessons, for a referral or a debate offer only:\n${
                 JSON.stringify(params.roster.map((entry) => ({

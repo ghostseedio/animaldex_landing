@@ -9,14 +9,17 @@ import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townAreas} from "@/ark-scene/islands/town/areas";
 import {townBuildData} from "@/ark-scene/islands/town/render/index";
 import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
-import {townSamplerData} from "@/ark-scene/islands/town/sampler";
+import {emptyTownSampler, townSamplerData} from "@/ark-scene/islands/town/sampler";
 import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {townBuildingCamera} from "@/ark-scene/islands/town/render/building-parts";
 import {townControlWalkTris} from "@/ark-scene/islands/town/walk-sources";
 import {pavementGraph} from "@/ark-scene/humans/pavements";
-import {packTownBuild, type TownPrebuild, type TownPrebuildRequest, type TownWalkRequest} from "@/ark-scene/islands/town/prebuild";
+import {packTownBuild, type TownFilmBuild, type TownPrebuild, type TownPrebuildRequest, type TownWalkRequest} from "@/ark-scene/islands/town/prebuild";
+import {townWorldOrigin} from "@/ark-scene/islands";
+import {townFilmPlan} from "@/ark-scene/islands/town/film-plan";
+import {setTownPiece} from "@/ark-scene/islands/town/piece";
 
-const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | {type: "send"} | TownWalkRequest>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
+const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | TownFilmBuild | {type: "send"} | TownWalkRequest>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
 
 // (A held answer, `hold`: worked out at once, posted when the page asks for it (`send`), after its first frame.)
 let ready: {answer: unknown; transfer: Transferable[]} | null = null;
@@ -42,6 +45,10 @@ scope.onmessage = (event) => {
         } catch (error) {
             scope.postMessage({type: "walk", open, error: String(error)});
         }
+        return;
+    }
+    if ("film" in event.data) {
+        film(event.data);
         return;
     }
     const request = event.data as TownPrebuildRequest;
@@ -105,3 +112,53 @@ scope.onmessage = (event) => {
         scope.postMessage({error: String(error)});
     }
 };
+
+/**
+ * TOWN-FILM: an order's replay (`film.ts`): the piece of the town round its animals' way, built by the same steps as the
+ * whole town above, each leaving out what the piece does not reach (`piece.ts`); posted as soon as it is done.
+ */
+function film(request: TownFilmBuild): void {
+    try {
+        const started = performance.now();
+        const steps: Record<string, number> = {};
+        let mark = started;
+        const took = (name: string) => {
+            const now = performance.now();
+            steps[name] = Math.round(now - mark);
+            mark = now;
+        };
+        const origin = townWorldOrigin();
+        const plan = townPlan();
+        took("plan");
+        const chosen = townFilmPlan(request.film, plan);
+        setTownPiece(chosen.piece);
+        took("film");
+        const areas = townAreas();
+        took("areas");
+        const built = townBuildData(chosen.zoo, steps);
+        mark = performance.now();
+        const colliders = townColliderList(chosen.zoo, origin);
+        took("colliders");
+        const cameraParts = townBuildingCamera();
+        took("cameraParts");
+        const sampler = emptyTownSampler();
+        const transfer = packTownBuild(built);
+        transfer.push(sampler.solid.buffer as ArrayBuffer);
+        took("pack");
+        const answer: TownPrebuild = {
+            plan,
+            areas,
+            built,
+            placed: {places: [], town: [], open: chosen.zoo},
+            sampler,
+            colliders,
+            cameraParts,
+            film: chosen,
+            ms: Math.round(performance.now() - started),
+            steps
+        };
+        scope.postMessage(answer, transfer);
+    } catch (error) {
+        scope.postMessage({error: String(error)});
+    }
+}

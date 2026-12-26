@@ -16,14 +16,25 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {awareResend, type AwareChip, type AwareLine} from "@/lib/ark-aware";
-import {awareHear, awareSkip, awareTalk, runAwareChip} from "@/components/ark/ark-aware-actions";
+import {awareHear, awareKeep, awareSkip, awareTalk, runAwareChip} from "@/components/ark/ark-aware-actions";
 import {awareNow, noteAwareTap, setAwareChat, takeAwarePendingAsk, type AwareChatSink} from "@/components/ark/ark-aware-store";
 import {createAskMessage, type AskMessage} from "@/lib/ask-animaldex/thread";
 import type {AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
+import type {CallHear} from "@/components/ask-animaldex/voice-call/call-turns";
 import {readCardLevel} from "@/lib/card-level-client";
 import {arkTalkCollapsedNow} from "@/components/ark/ark-talk-bubbles";
 
 type OpenWarmup = {messageId: string; prompt: string; choices: string[]} | null;
+
+/** What a Warmup's answer brings on a call: the next question, or the result as the message that goes to the animal. */
+export type WarmupNext = {question: true} | {result: string} | {problem: string} | null;
+
+/** The longest a call waits to be told whether the words are an answer; then they are an ordinary message. */
+const HEAR_WAIT_MS = 6_000;
+
+/** A question with its choices, to be said. */
+const aloudOf = (open: {prompt: string; choices: string[]}) => [open.prompt, ...open.choices]
+    .map((line) => (/[.!?…。！？؟।]$/.test(line.trim()) ? line.trim() : `${line.trim()}.`)).join(" ");
 
 export type UseAwareChatParams = {
     /** Their own plain chat with an alive, aboard animal (no visit, Trial, dead animal). */
@@ -50,7 +61,10 @@ export type UseAwareChatParams = {
     startWarmup: () => boolean;
     /** The Warmup question waiting for an answer, if one is open. */
     openWarmup: OpenWarmup;
-    answerWarmup: (messageId: string, choice: number) => void;
+    /** `onCall`: the next question comes at once, and the result is handed back rather than sent. */
+    answerWarmup: (messageId: string, choice: number, onCall?: boolean) => Promise<WarmupNext>;
+    /** The question waiting for an answer at this very moment. */
+    questionNow: () => OpenWarmup;
     /** Starts guiding the animal toward another (the Ark page's guide, else the Ark page opened on it). */
     guideTo: (animalId: string) => void;
 };
@@ -182,10 +196,10 @@ export function useAwareChat(params: UseAwareChatParams) {
     const onChip = useCallback((message: AskMessage, chip: AwareChip) => {
         const p = ref.current;
         const row = message.aware;
-        if (!p.captureId) return;
+        if (!p.captureId) return Promise.resolve();
         // (A skip, an insist or a lesson's chip goes; a send's is gone too: the reply is what comes next.)
         again.current = row?.line?.quizWords?.again ?? null;
-        void runAwareChip({
+        return runAwareChip({
             captureId: p.captureId,
             line: row?.line ? {id: row.line.id, topic: row.line.topic, ...(row.line.insist ? {insist: row.line.insist} : {})} : null,
             sink,
@@ -200,6 +214,8 @@ export function useAwareChat(params: UseAwareChatParams) {
             guideTo: p.guideTo
         }, chip);
     }, [sink]);
+    const onChipRef = useRef(onChip);
+    onChipRef.current = onChip;
 
     const onSeen = useCallback((message: AskMessage, choice: AwareSeenChoice) => {
         const p = ref.current;
@@ -216,15 +232,94 @@ export function useAwareChat(params: UseAwareChatParams) {
         const open = p.openWarmup;
         if (!aloud.current || !open || !p.captureId || !said.trim()) return false;
         const captureId = p.captureId;
+        // Their words stand in the thread like any other, and go with the question to their history.
+        const words: AskMessage = createAskMessage("user", said.trim());
+        p.transformThread((current) => [...current, words]);
+        const kept = [
+            {id: open.messageId, who: "animal" as const, text: open.prompt, at: p.messages.find((message) => message.id === open.messageId)?.createdAt},
+            {id: words.id, who: "person" as const, text: words.text, at: words.createdAt}
+        ];
         void awareHear(captureId, said, open.choices, open.prompt).then((pick) => {
-            if (pick === null) {
-                if (again.current) sink?.say(again.current);
+            if (pick === null && again.current) {
+                const line = append(again.current);
+                awareTalk(ref.current.slug, ref.current.speciesProfileId, line.text);
+                void awareKeep(captureId, [...kept, {id: line.id, who: "animal", text: line.text, at: line.createdAt}]);
                 return;
             }
-            ref.current.answerWarmup(open.messageId, pick);
+            void awareKeep(captureId, kept);
+            if (pick === null) return;
+            void ref.current.answerWarmup(open.messageId, pick);
         });
         return true;
-    }, [sink]);
+    }, [append]);
+
+    /**
+     * The same on a call: an answer to the Warmup question that waits (whoever began it), or a yes or no to what the animal offered. Null:
+     * no answer to anything, so an ordinary message.
+     */
+    const hearOnCall = useCallback<CallHear>(async (said, turn) => {
+        const captureId = ref.current.captureId;
+        const text = said.trim();
+        if (!captureId || !text) return null;
+        const pickOf = (choices: string[], question: string) => new Promise<number | null>((resolve) => {
+            const timer = setTimeout(() => resolve(null), HEAR_WAIT_MS);
+            void awareHear(captureId, text, choices, question).then((pick) => {
+                clearTimeout(timer);
+                resolve(pick);
+            });
+        });
+        const words: AskMessage = createAskMessage("user", text, {joins: turn.joins});
+        const wordsKept = {id: words.id, who: "person" as const, text: words.text, at: words.createdAt};
+
+        const open = ref.current.questionNow();
+        if (open) {
+            const pick = await pickOf(open.choices, open.prompt);
+            const askAgain = aloud.current ? again.current : null;
+            if (!turn.alive() || (pick === null && !askAgain)) return null;
+            turn.taken();
+            ref.current.transformThread((current) => [...current, words]);
+            const kept = [{id: open.messageId, who: "animal" as const, text: open.prompt, at: ref.current.messages.find((message) => message.id === open.messageId)?.createdAt}, wordsKept];
+            if (pick === null) {
+                const line = append(askAgain ?? "");
+                void awareKeep(captureId, [...kept, {id: line.id, who: "animal", text: line.text, at: line.createdAt}]);
+                return {say: line.text};
+            }
+            void awareKeep(captureId, kept);
+            const next = await ref.current.answerWarmup(open.messageId, pick, true);
+            if (!next) return {say: ""};
+            if ("result" in next) return {send: next.result};
+            if ("problem" in next) return next;
+            const question = ref.current.questionNow();
+            return {say: question ? aloudOf(question) : ""};
+        }
+
+        const newest = ref.current.messages[ref.current.messages.length - 1];
+        const row = newest?.role === "assistant" && newest.status === "complete" ? newest.aware : undefined;
+        const yes = row?.line?.lesson ? row.chips.find((chip) => chip.kind === "lesson") : undefined;
+        const no = row?.chips.find((chip) => chip.kind === "skip");
+        if (!newest || !row || !yes || !no) return null;
+        const pick = await pickOf([yes.label, no.label], newest.text);
+        if (!turn.alive() || pick === null) return null;
+        if (pick === 0 && yes.kind === "lesson" && yes.lesson === "warmup") {
+            again.current = row.line?.quizWords?.again ?? null;
+            const started = ref.current.startWarmup();
+            const question = started ? ref.current.questionNow() : null;
+            if (question) {
+                aloud.current = true;
+                turn.taken();
+                // Their yes stands before the question it brought.
+                ref.current.transformThread((current) => current.flatMap((message) => (message.id === question.messageId ? [words, message]
+                    : [message.id === newest.id ? {...message, aware: undefined} : message])));
+                void awareKeep(captureId, [{id: newest.id, who: "animal", text: newest.text, at: newest.createdAt}, wordsKept]);
+                return {say: aloudOf(question)};
+            }
+            ref.current.updateMessage(newest.id, {aware: undefined});
+            return null;
+        }
+        // Accepted or put off as with a tap; the words themselves go to the animal, which answers them.
+        await onChipRef.current(newest, pick === 0 ? yes : no);
+        return null;
+    }, [append]);
 
     // The Warmup is over (no question waits): what is said is chat again.
     const waiting = params.openWarmup !== null;
@@ -232,5 +327,5 @@ export function useAwareChat(params: UseAwareChatParams) {
         if (!waiting) aloud.current = false;
     }, [waiting]);
 
-    return {onChip, onSeen, hear, celebration, celebrate: () => sink?.celebrate()};
+    return {onChip, onSeen, hear, hearOnCall, celebration, celebrate: () => sink?.celebrate()};
 }

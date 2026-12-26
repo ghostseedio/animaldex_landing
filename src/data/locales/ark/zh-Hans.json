@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "在我的 Ark 动物上显示我的名字",
-                "note": "你的名字、@handle 和照片会显示在你带到 Ark 的动物上。关闭后将显示为 Voyager 编号。",
-                "under18": "你未满 18 岁期间，会显示为 Voyager 编号。",
+                "note": "你的名字、@handle 和照片会显示在你带到 Ark 的动物上。关闭后，你的动物将离开 Ark。",
+                "under18": "你未满 13 岁期间，会显示为 Voyager 编号。",
                 "noHandle": "在个人资料中添加 @handle 即可显示你的名字。"
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "出生年份",
             "continue": "继续",
             "notNow": "暂不",
-            "note": "只问一次。未满 18 岁时，你的动物会显示 Voyager 编号，而不是你的 @username。",
+            "note": "只问一次。",
             "failed": "没有成功。请稍后再试。"
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "看着你",
                 "look_back": "回头看",
                 "wander_off": "走开"
+            },
+            "acts": {
+                "sleep": "正在睡觉",
+                "rest": "正在休息",
+                "eat": "正在进食",
+                "drink": "正在喝水",
+                "groom": "正在梳理",
+                "watch": "正在放哨",
+                "call": "正在鸣叫",
+                "dig": "正在挖掘",
+                "bury": "正在把自己埋起来",
+                "roll": "正在打滚",
+                "jump": "正在跳跃",
+                "stay": "待在原地",
+                "apart": "保持距离",
+                "greet": "正在打招呼",
+                "decline": "正在拒绝求偶者",
+                "nest": "正在筑巢",
+                "hide": "正在躲藏",
+                "hunt": "正在捕猎",
+                "fish": "正在捕鱼",
+                "food": "正在寻找食物",
+                "store": "正在把食物藏起来",
+                "play": "正在玩耍",
+                "stretch": "正在伸懒腰",
+                "bathe": "正在洗澡",
+                "dust": "正在沙浴",
+                "mud": "正在泥里打滚",
+                "court": "正在求偶",
+                "challenge": "正在挑战对手",
+                "bask": "正在晒太阳",
+                "display": "正在炫耀",
+                "mark": "正在留下气味",
+                "scent": "正在循着气味追踪",
+                "lay": "正在产卵",
+                "dry": "正在晾翅膀",
+                "cosy": "正在舒服地安顿下来",
+                "wait": "正在埋伏",
+                "defend": "正在保护自己",
+                "warn": "正在发出警报",
+                "drum": "正在啄树皮",
+                "other": "正忙着"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "麦克风",
                 "muted": "已静音",
                 "connecting": "正在连接…",
+                "reconnecting": "正在重新连接…",
                 "listening": "正在聆听",
                 "tapToSend": "点按发送",
                 "thinking": "{animal}正在思考",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {# 天后离开}}",
                 "tileAlive": "活着",
                 "tileZoo": "动物园",
+                "tilePet": "宠物",
+                "tileFarm": "农场",
                 "tileWild": "野生",
                 "zooToWild": "动物园 → 野生",
                 "releasedOn": "{date} 已放归野外",
@@ -2773,6 +2818,20 @@
                 "familyLater": "之后的世代：{count}",
                 "familyLiving": "现在活着：{count}",
                 "familyNoYoung": "还没有幼崽"
+            },
+            "talk": {
+                "lesson": "启示",
+                "ark": "Ark",
+                "itsLesson": "它的启示",
+                "partsDone": "{done} / {total}",
+                "mastered": "已掌握",
+                "arkWeak": "在 Ark 上还很弱",
+                "arkGrowing": "在 Ark 上成长中",
+                "arkStrong": "在 Ark 上很强",
+                "arkOwn": "已能独立",
+                "arkSafe": "安全",
+                "seeCard": "查看它的卡片",
+                "message": "给{name}发消息…"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",

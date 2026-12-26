@@ -1,5 +1,6 @@
 "use client";
 
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {useRouter} from "next/navigation";
 
 type AccountSignOutButtonProps = {
@@ -11,6 +12,7 @@ export default function AccountSignOutButton({label}: AccountSignOutButtonProps)
 
     async function handleSignOut() {
         await fetch("/api/auth/logout", {method: "POST"});
+        forgetTalkLetIn();
         router.push("/account");
         router.refresh();
     }

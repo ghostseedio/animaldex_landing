@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 6882fb048). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 2bb903909). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -23,6 +23,7 @@ import { arkZoneName } from "@/lib/ask-animaldex/ark-kin-activity";
 // (Friends together: the help chain's words. A cycle with ark-together-chain.ts, which takes safeLabel from here: neither uses the
 // other at module load, only inside functions.)
 import { parseTogetherChain, TOGETHER_CHAT_RULE, type TogetherChain, togetherChainFacts } from "@/lib/ask-animaldex/ark-together-chain";
+import { safeError } from "@/lib/ask-animaldex/safe-log";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Switches (app_feature_flags; CONTRACT "Switches")
@@ -184,6 +185,8 @@ export type BondDiaryRow = {
   peril?: BondPeril;
   brood?: BondBrood;
   back?: BondBack;
+  /// DIARY-EGGS (voyage_animal_diary_v1 20270294900000): this meal was a nest's eggs, so nothing was caught.
+  ate?: "eggs";
   /// The window held more rows of this kind and side than the read gave (it gives the newest 10): a count of them is "or more".
   capped?: boolean;
 };
@@ -468,6 +471,7 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
       ...(!derived && kind === "peril_end" && parseBondPeril(row.peril) ? { peril: parseBondPeril(row.peril)! } : {}),
       ...(!derived && BROOD_KINDS.has(kind) && parseBondBrood(row.brood) ? { brood: parseBondBrood(row.brood)! } : {}),
       ...(!derived && kind === "revived" && parseBondBack(row.back) ? { back: parseBondBack(row.back)! } : {}),
+      ...(!derived && kind === "meal" && row.ate === "eggs" ? { ate: "eggs" as const } : {}),
       ...(!derived && row.capped === true ? { capped: true } : {}),
       ...(derived && kind === "place"
         ? {
@@ -524,7 +528,7 @@ function pronoun(sex: BondSex): { subj: string; obj: string; pos: string } {
 }
 
 /// What happened, from the reader's own side: the row's kind, turned around when the reader was the other animal.
-export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney; injury?: BondInjury; peril?: BondPeril; brood?: BondBrood }): string {
+export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts; journey?: BondJourney; injury?: BondInjury; peril?: BondPeril; brood?: BondBrood; ate?: "eggs" }): string {
   const mine = row.role === "actor";
   // FABLE-AWARENESS: the engine's life events, each from the side the ROW gives the reader (never a species list).
   const life = lifeDiaryWhat(row.kind, mine, row);
@@ -571,7 +575,7 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
     case "mate_found":
       return "found_a_partner";
     case "meal":
-      return mine ? "caught_food" : "was_caught";
+      return mine ? row.ate === "eggs" ? "found_eggs_and_ate" : "caught_food" : "was_caught";
     case "place":
       return "where_i_live_now";
     case "slept":
@@ -672,7 +676,7 @@ const CHATTER_WHATS: ReadonlySet<string> = new Set([
   "my_prey_raised_the_alarm", "i_gave_up_my_prey_was_warned", "my_call_saved_a_friend_the_hunter_gave_up",
   "my_alarm_call_made_the_hunter_give_up", "i_tried_other_prey", "the_hunter_left_me_alone", "hunted_but_it_got_away",
   "the_hunter_gave_up", "i_gave_up_the_herd_was_alert", "i_gave_up_my_prey_had_a_friend_standing_guard", "i_went_hungry",
-  "i_found_food_again", "caught_food", "your_warning_was_checked",
+  "i_found_food_again", "caught_food", "found_eggs_and_ate", "your_warning_was_checked",
 ]);
 const EVERYDAY_WHATS: ReadonlySet<string> = new Set([
   "slept", "where_i_live_now", "made_a_friend", "another_animal_took_to_me", "i_stood_guard_for_my_friend",
@@ -1262,14 +1266,14 @@ export async function loadBondDiary(
       p_since: new Date(params.now.getTime() - 24 * 3_600_000).toISOString(),
     });
     if (error) {
-      console.warn("voyage_animal_diary_v1 failed", error.message);
+      console.warn("voyage_animal_diary_v1 failed", safeError(error));
       return null;
     }
     const rows = parseBondDiary(data, params.now);
     const practice = await practicePending;
     return practice.length ? bondDiaryWithSleep(rows, practice) : rows;
   } catch (error) {
-    console.warn("bond diary unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("bond diary unavailable", safeError(error));
     return null;
   }
 }

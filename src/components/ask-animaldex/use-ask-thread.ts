@@ -33,6 +33,8 @@ import type {AskSubject} from "@/lib/ask-animaldex/subject";
 import {decorateFollowUps} from "@/lib/ask-animaldex/wild-profile";
 import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/persona";
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
+import type {CallPrepare, CallPrepareReply} from "@/lib/ask-animaldex/call-prepare";
+import {CALL_STALL_MS, CALL_STALL_WHOLE_MS, callRetryPause, callRetryWait, type CallTrouble} from "@/lib/ask-animaldex/call-retry";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {decodeMentionChoices, type MentionChoices} from "@/lib/ark-mention-choices";
@@ -129,9 +131,19 @@ export function askFailureKind(error: unknown): AskFailureKind {
     if (error instanceof AskEmptyError) return "empty";
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
     if (error instanceof DOMException && error.name === "TimeoutError") return "timeout";
-    if (error instanceof TypeError) return "network";
+    if (error instanceof TypeError || error instanceof AskDroppedError) return "network";
     return "generic";
 }
+
+/** Whether a call asks again by itself after this (`call-retry.ts`). */
+function callTrouble(error: unknown): CallTrouble {
+    if (error instanceof AskLimitError || error instanceof AskAnimalGoneError || error instanceof AskArkUnavailableError || error instanceof AskAsleepError) return "final";
+    if (error instanceof TypeError || error instanceof AskDroppedError || (typeof navigator !== "undefined" && navigator.onLine === false)) return "dropped";
+    return "failed";
+}
+
+/** What a call hears about its turn's connection: away or back, and whether the answer starts over (nothing of it was heard yet). */
+export type CallConnection = {reconnecting: boolean; startsOver: boolean};
 
 export class AskLimitError extends Error {
     constructor(
@@ -198,7 +210,7 @@ const OWNER_CHAT_VISUALS = ["step", "card", "debate"] as const;
 
 /** A report asked again is the same report: its step, and the thumbnail its bubble shows. */
 function reportOptions(asked: AskMessage) {
-    return {stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
+    return {joins: asked.joins, stepReportId: asked.stepReportId, stepReportThumb: asked.stepReportThumb, stepReportKind: asked.stepReportKind};
 }
 
 /** Minutes ahead of UTC where the reader is (the apps send the same). */
@@ -221,6 +233,8 @@ export class AskArkUnavailableError extends Error {
     }
 }
 export class AskEmptyError extends Error {}
+/** A call turn's answer stopped coming before it was whole: the connection, not the answer. */
+export class AskDroppedError extends Error {}
 /**
  * VOICE-CONTROL (2026-12-22): the reader's own card's Ark animal is asleep, dormant or lying up (the chat route's 409 `animal_asleep`,
  * as the apps): no turn was taken. Its message is the Ark's own word for it in the reader's language ("Asleep").
@@ -234,6 +248,8 @@ type StreamEvent = {
     greeting?: boolean;
     /** "crisis": a fixed text, not the animal's. */
     turn_kind?: string;
+    /** No ideas are drawn under this answer. */
+    talk_quiet?: boolean;
     /** An emergency on a call: the reply as the chat keeps it, with its links (what is read aloud has none). */
     chat_answer?: string;
     delta?: string;
@@ -259,6 +275,8 @@ type StreamEvent = {
     companion?: unknown;
     /** The bond on the owner's own chat: the stage, the level, its strands. */
     bond?: unknown;
+    /** The new Talk: this reply told the animal's story to the end, and that part of its lesson now counts. */
+    lesson_done?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
     /** SHOWCASE: the choices under the reply to a bare @mention (`ark-mention-choices.ts`). */
@@ -399,6 +417,8 @@ export function useAskThread(params: {
     const greetingRef = useRef<AbortController | null>(null);
     // What to keep when the reader stops a reply part-way: what they saw.
     const keepOnStopRef = useRef<string | null>(null);
+    // The call was closed before the animal spoke: its question stays, with "Try again".
+    const unansweredRef = useRef(false);
 
     const [persona, setPersonaState] = useState<AskPersonaFrame | null>(() => personaByThread.get(threadKey) ?? null);
     const [greetingState, setGreetingState] = useState<"idle" | "loading" | "done" | "failed">("idle");
@@ -448,7 +468,7 @@ export function useAskThread(params: {
         return typeof raw.id === "string" && topic ? {id: raw.id, topic} : undefined;
     }, []);
 
-    const takeCompanion = useCallback((raw: unknown, bond?: unknown): AskCompanionEvent | undefined => {
+    const takeCompanion = useCallback((raw: unknown, bond?: unknown, lessonDone?: unknown): AskCompanionEvent | undefined => {
         if (!callbacks.current.ownerChat) {
             // A public chat keeps only the step it was shown (web only): it has no loop.
             const preview = parseCompanionUpdate(raw)?.event.stepPreview;
@@ -456,9 +476,9 @@ export function useAskThread(params: {
         }
         if (bond !== undefined) callbacks.current.onBond?.(bond);
         const update = parseCompanionUpdate(raw);
-        if (!update) return undefined;
-        callbacks.current.onCompanion?.(update);
-        return isEmptyCompanionEvent(update.event) ? undefined : update.event;
+        if (update) callbacks.current.onCompanion?.(update);
+        const event: AskCompanionEvent = {...update?.event, ...(lessonDone && typeof lessonDone === "object" ? {lessonTold: true as const} : {})};
+        return isEmptyCompanionEvent(event) ? undefined : event;
     }, []);
 
     // Set as the drawer closes, so a hello still on its way when it does is
@@ -477,6 +497,26 @@ export function useAskThread(params: {
         askSessionStore.replace(threadKey, next);
     }, [threadKey]);
 
+    /** What this page says it draws, on a turn and on a call's `call_prepare`. */
+    const turnVisuals = useCallback((isCall: boolean) => askTurnVisuals({
+        ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
+        richColumns: callbacks.current.richColumns,
+        call: isCall,
+        chatBlocks: callbacks.current.chatBlocks,
+        snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+        // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
+        // AROUND-ME: the radar block (the owner's own card chat).
+        showcase: callbacks.current.chatBlocks,
+        around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
+        intent: callbacks.current.ownerChat,
+        arkCard: callbacks.current.ownerChat,
+        // The new Talk: this chat draws whom a reply sends them on to, and the lesson's new part.
+        talk: callbacks.current.ownerChat && !subject.ark,
+        nextChip: callbacks.current.nextChip,
+        // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
+        voiceCards: isCall && callbacks.current.ownerChat && !subject.ark
+    }), [subject.ark]);
+
     /**
      * `onCallEvent`: a voice call turn (`call: true`). Its voice frames go
      * there as they arrive, never into the thread, and the finished answer's
@@ -487,6 +527,12 @@ export function useAskThread(params: {
         options: {
             requestId?: string;
             onCallEvent?: (frame: Record<string, unknown>) => void;
+            /** A call's turn asked again from the chat ("Try again"): sent as the call sent it, answered in one piece (nothing is spoken). */
+            call?: boolean;
+            /** Said on a call: a dropped connection and a failed answer are asked again by themselves, and the call hears of it here. */
+            onCallConnection?: (state: CallConnection) => void;
+            /** The ids of the halves this message holds (they went on after a pause). */
+            joins?: readonly string[];
             /** "I did it" (3.2): this message is their report on the step, already attached. */
             stepReportId?: string | null;
             /** The report's photo or video as its bubble's thumbnail (docs/your-step/INLINE.md). */
@@ -515,12 +561,16 @@ export function useAskThread(params: {
         }
         if (abortRef.current) return null;
 
+        const isCall = Boolean(options.onCallEvent) || options.call === true;
+        unansweredRef.current = false;
         const current = askSessionStore.messages(threadKey);
         // The question's own id is the request id: one per message, and the
         // same one when that message is retried, so a retry is never charged
         // twice.
         const userMessage = createAskMessage("user", question, {
             ...(options.requestId ? {id: options.requestId} : {}),
+            ...(isCall ? {call: true} : {}),
+            ...(options.joins?.length ? {joins: [...options.joins]} : {}),
             ...(options.stepReportId ? {stepReportId: options.stepReportId} : {}),
             ...(options.stepReportId && options.stepReportThumb
                 ? {stepReportThumb: options.stepReportThumb, stepReportKind: options.stepReportKind ?? "photo"}
@@ -581,6 +631,9 @@ export function useAskThread(params: {
 
         // The answer is the fixed reply to an emergency (`turn_kind`).
         let emergency = false;
+        let quiet = false;
+        // A call's reply that never came whole: what was said of it.
+        let saidSoFar = "";
         const settle = (
             text: string,
             followUps: string[],
@@ -606,6 +659,7 @@ export function useAskThread(params: {
                 ...next[index],
                 ...(line ? {aiLine: line} : {}),
                 ...(emergency ? {atOnce: true} : {}),
+                ...(!failed && quiet ? {quiet: true} : {}),
                 text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
@@ -621,6 +675,7 @@ export function useAskThread(params: {
                 ...(!failed && mentionChoices ? {mentionChoices} : {}),
                 // ARK-AWARE: the chips under this reply (not kept past the page).
                 ...(!failed && aware ? {aware} : {}),
+                ...(failed && saidSoFar ? {saidSoFar} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -647,34 +702,20 @@ export function useAskThread(params: {
             // The reader's clock, for the animal's sense of its day.
             utc_offset_minutes: readerUtcOffset(),
             ...(payWithCredits ? {payWithCredits: true} : {}),
-            ...(options.onCallEvent ? {call: true} : {}),
+            // (`keeps_call`: this page draws a call's words in the thread, so they may be kept with it.)
+            ...(isCall ? {call: true, keeps_call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
             // How long this chat was left alone: whether our line above the answer is due again (`ai-line.ts`).
             ...(current.length > 0 ? {quiet_minutes: Math.floor((Date.now() - Date.parse(current[current.length - 1].createdAt)) / 60_000)} : {}),
             ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
             // ARK-AWARE: the animals on the Ark screen (nearest first) and the one just tapped, for the owner's own card chat only (never a call).
-            ...(callbacks.current.ownerChat && !subject.ark && !options.onCallEvent ? awareRequestFields() : {}),
+            ...(callbacks.current.ownerChat && !subject.ark && !isCall ? awareRequestFields() : {}),
             // GUIDE-MERGE: its person is guiding this card's own Ark animal right now (the Ark page's guide mode): the animal knows.
             ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
-            ...askTurnVisuals({
-                ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
-                richColumns: callbacks.current.richColumns,
-                call: Boolean(options.onCallEvent),
-                chatBlocks: callbacks.current.chatBlocks,
-                snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
-                // SHOWCASE: real charts, the lesson / domain / chart chips and the choices under a bare @mention (typed chat only);
-                // AROUND-ME: the radar block (the owner's own card chat).
-                showcase: callbacks.current.chatBlocks,
-                around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
-                intent: callbacks.current.ownerChat,
-                arkCard: callbacks.current.ownerChat,
-                nextChip: callbacks.current.nextChip,
-                // VOICE-PARITY: the voice screen draws steps, Trials, the Warmup and the Ark's cards (the owner's own card chat).
-                voiceCards: Boolean(options.onCallEvent) && callbacks.current.ownerChat && !subject.ark
-            }),
+            ...turnVisuals(isCall),
             // VOICE-PARITY: the Warmup by voice's answers so far, on a call (lib/ask-animaldex/voice-warmup.ts).
-            ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(Boolean(options.onCallEvent)) : {}),
+            ...(callbacks.current.ownerChat && !subject.ark ? voiceWarmup.requestField(isCall) : {}),
             subject: {
                 scope: subject.scope,
                 slug: subject.slug,
@@ -698,13 +739,42 @@ export function useAskThread(params: {
             }
         );
 
-        try {
+        /** The answer in one piece, put in the placeholder's place. */
+        const settleWhole = (whole: CompleteAnswer) => {
+            emergency = whole.turn_kind === "crisis";
+            quiet = whole.talk_quiet === true;
+            const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
+            answer = whole.answer ?? "";
+            settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
+                decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
+            if (typeof whole.remaining === "number") {
+                const paying = isPaying();
+                setQuota({
+                    remaining: whole.remaining,
+                    limit: whole.limit ?? null,
+                    reached: whole.remaining <= 0 && !paying,
+                    paying,
+                    creditCost: whole.credit_cost ?? null,
+                    creditBalance: whole.credit_balance ?? null,
+                    ...(whole.can_buy === false ? {canBuy: false} : {})
+                });
+            }
+            callbacks.current.onAnswered?.({question, followUps: offers.length});
+        };
+
+        // Said on a call: asked again by itself. Some of the animal's voice was heard: the rest is not streamed over it.
+        const asksAgain = Boolean(options.onCallConnection);
+        let heard = false;
+        // The most that had arrived before the connection went: it stays when that does not come back.
+        let arrived = "";
+        const attempt = async (signal: AbortSignal, onePiece: boolean, alive: () => void) => {
             const response = await fetch("/api/ask/stream", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                signal: controller.signal,
-                body: JSON.stringify(requestBody)
+                signal,
+                body: JSON.stringify(onePiece ? {...requestBody, mode: "complete"} : requestBody)
             });
+            alive();
 
             if (subject.ark && (response.status === 409 || response.status === 403 || response.status === 401)) {
                 const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown; wakes_in_minutes?: unknown};
@@ -756,9 +826,23 @@ export function useAskThread(params: {
                 throw new AskUnavailableError();
             }
 
+            options.onCallConnection?.({reconnecting: false, startsOver: false});
+
+            if (onePiece) {
+                const whole = await response.json() as CompleteAnswer;
+                if (!whole?.answer?.trim()) throw new AskEmptyError();
+                didFinish = true;
+                settleWhole(whole);
+                options.onCallEvent?.({...whole, done: true});
+                return;
+            }
+
+            answer = "";
             let streamError: string | null = null;
             await consumeAskStream(response.body, (event) => {
+                alive();
                 if (options.onCallEvent && isCallFrame(event as Record<string, unknown>)) {
+                    if (typeof (event as {audio?: unknown}).audio === "string") heard = true;
                     options.onCallEvent(event as Record<string, unknown>);
                     return;
                 }
@@ -771,6 +855,7 @@ export function useAskThread(params: {
                 if (event.done) {
                     didFinish = true;
                     emergency = event.turn_kind === "crisis";
+                    quiet = event.talk_quiet === true;
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
                     const split = splitStreamedReply(splitAiLine(answer).said);
@@ -784,7 +869,7 @@ export function useAskThread(params: {
                         written ?? split.answer,
                         offers,
                         false,
-                        takeCompanion(event.companion, event.bond),
+                        takeCompanion(event.companion, event.bond, event.lesson_done),
                         undefined,
                         takeFollowUp(event.follow_up),
                         undefined,
@@ -823,6 +908,7 @@ export function useAskThread(params: {
                 if (event.error) streamError = event.error;
             });
 
+            if (!didFinish && asksAgain && !streamError) throw new AskDroppedError();
             if (!didFinish) {
                 const partial = splitStreamedReply(splitAiLine(answer).said);
 
@@ -852,31 +938,59 @@ export function useAskThread(params: {
                 }
 
                 if (whole?.answer?.trim()) {
-                    emergency = whole.turn_kind === "crisis";
-                    const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
-                    answer = whole.answer;
-                    settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
-                        decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
-                    if (typeof whole.remaining === "number") {
-                        const paying = isPaying();
-                        setQuota({
-                            remaining: whole.remaining,
-                            limit: whole.limit ?? null,
-                            reached: whole.remaining <= 0 && !paying,
-                            paying,
-                            creditCost: whole.credit_cost ?? null,
-                            creditBalance: whole.credit_balance ?? null,
-                            ...(whole.can_buy === false ? {canBuy: false} : {})
-                        });
-                    }
-                    callbacks.current.onAnswered?.({question, followUps: offers.length});
-                } else if (partial.answer.trim()) {
+                    settleWhole(whole);
+                } else if (partial.answer.trim() && !asksAgain) {
                     // The whole answer could not be had either. What arrived is
                     // still an answer to the question that was asked, so it is
                     // kept rather than replaced with an error.
                     settle(partial.answer, offersFor(partial.followUps, {}), false);
                 } else {
                     throw streamError ? new AskUnavailableError() : new AskEmptyError();
+                }
+            }
+        };
+
+        /** One try on its own connection: silence for too long is a dropped one. */
+        const connect = async (onePiece: boolean) => {
+            const link = new AbortController();
+            const close = () => link.abort();
+            controller.signal.addEventListener("abort", close);
+            let stall: ReturnType<typeof setTimeout> | undefined;
+            const alive = () => {
+                clearTimeout(stall);
+                if (asksAgain) stall = setTimeout(close, options.onCallEvent && !onePiece ? CALL_STALL_MS : CALL_STALL_WHOLE_MS);
+            };
+            alive();
+            try {
+                await attempt(link.signal, onePiece, alive);
+            } catch (error) {
+                throw link.signal.aborted && !controller.signal.aborted ? new AskDroppedError() : error;
+            } finally {
+                clearTimeout(stall);
+                controller.signal.removeEventListener("abort", close);
+            }
+        };
+
+        try {
+            // (An Ark animal's turn is the chat function's, which streams or nothing.)
+            let onePiece = options.call === true && !options.onCallEvent && !subject.ark;
+            const tries = {dropped: 0, failed: 0};
+            for (;;) {
+                try {
+                    await connect(onePiece);
+                    break;
+                } catch (error) {
+                    // The answer was all here when the connection went.
+                    if (didFinish) break;
+                    if (answer.length > arrived.length) arrived = answer;
+                    const trouble = callTrouble(error);
+                    const wait = asksAgain && !controller.signal.aborted && !(heard && subject.ark) ? callRetryWait(trouble, tries) : null;
+                    if (wait === null || trouble === "final") throw error;
+                    tries[trouble] += 1;
+                    onePiece = onePiece || heard;
+                    options.onCallConnection?.({reconnecting: trouble === "dropped", startsOver: !heard});
+                    await callRetryPause(wait, controller.signal);
+                    if (controller.signal.aborted) throw error;
                 }
             }
         } catch (error) {
@@ -901,9 +1015,12 @@ export function useAskThread(params: {
                 // Leaving the chat mid-reply keeps what had arrived (`askStoppedReplyText`), as the hello does.
                 const kept = askStoppedReplyText({kept: keepOnStopRef.current, closing: closingRef.current, received: splitStreamedReply(splitAiLine(answer).said).answer});
                 keepOnStopRef.current = null;
-                if (kept) settle(kept, [], false);
+                if (kept && !unansweredRef.current) settle(kept, [], false);
+                else if (unansweredRef.current) settle("", [], true, undefined, undefined, undefined, "unanswered");
                 else drop();
             } else {
+                // The connection did not come back: what the animal had said on the call stays, with the reason and "Try again" under it.
+                if (asksAgain) saidSoFar = splitStreamedReply(splitAiLine(arrived).said).answer.trim();
                 settle(
                     error instanceof AskAsleepError ? error.message : askErrorMessage(error),
                     [],
@@ -922,7 +1039,7 @@ export function useAskThread(params: {
             }
         }
         return controller.signal.aborted ? null : answered;
-    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp]);
+    }, [threadKey, subject, locale, principleName, replace, isPaying, stopPaying, takePersona, takeCompanion, takeFollowUp, turnVisuals]);
 
     /**
      * The animal speaks first: an empty species thread opens on its greeting,
@@ -991,7 +1108,8 @@ export function useAskThread(params: {
                         showcase: callbacks.current.chatBlocks,
                         around: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
-                        nextChip: callbacks.current.nextChip
+                        nextChip: callbacks.current.nextChip,
+                        talk: callbacks.current.ownerChat && !subject.ark
                     }),
                     locale,
                     utc_offset_minutes: readerUtcOffset(),
@@ -1024,7 +1142,7 @@ export function useAskThread(params: {
                     return;
                 }
                 if (event.done) {
-                    const companionEvent = takeCompanion(event.companion, event.bond);
+                    const companionEvent = takeCompanion(event.companion, event.bond, event.lesson_done);
                     const {line, said} = splitAiLine(answer);
                     const split = splitStreamedReply(said);
                     if (!split.answer.trim()) return;
@@ -1079,9 +1197,12 @@ export function useAskThread(params: {
 
     /**
      * Stops the reply in flight. `keepText` is what the reader already saw of
-     * it; that much stays in the thread as the animal's answer.
+     * it; that much stays in the thread as the animal's answer. `unanswered`:
+     * a call closed before the animal spoke: the question stays, to be asked
+     * again.
      */
-    const stop = useCallback((keepText?: string) => {
+    const stop = useCallback((keepText?: string, unanswered = false) => {
+        unansweredRef.current = unanswered;
         keepOnStopRef.current = keepText?.trim() ? keepText : null;
         abortRef.current?.abort();
         abortRef.current = null;
@@ -1098,7 +1219,7 @@ export function useAskThread(params: {
         if (index <= 0 || thread[index - 1].role !== "user") return;
         const asked = thread[index - 1];
         replace([...thread.slice(0, index - 1), ...thread.slice(index + 1)]);
-        void send(asked.text, {requestId: asked.id, ...reportOptions(asked)});
+        void send(asked.text, {requestId: asked.id, call: asked.call, ...reportOptions(asked)});
     }, [threadKey, replace, send]);
 
     /**
@@ -1159,8 +1280,45 @@ export function useAskThread(params: {
 
     const paying = payingUntil !== null && payingUntil > Date.now();
 
+    /**
+     * CALL-FAST: a call opened, or heard the first word of a turn. The server looks up what that turn needs while they talk: no message is
+     * taken, nothing lands in the thread, and a failure is silence.
+     */
+    const prepareCall = useCallback<CallPrepare>(async (wantsHum, signal) => {
+        if (subject.ark || subject.scope !== "species") return null;
+        const response = await fetch("/api/ask/stream", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            signal,
+            body: JSON.stringify({
+                action: "call_prepare",
+                ...(wantsHum ? {wants_hum: true} : {}),
+                locale,
+                history: askConversationHistory(askSessionStore.messages(threadKey)),
+                utc_offset_minutes: readerUtcOffset(),
+                call: true,
+                ...(callbacks.current.ownerChat ? arkGuidedWire(subject.captureId) : {}),
+                ...turnVisuals(true),
+                subject: {
+                    scope: subject.scope,
+                    slug: subject.slug,
+                    name: subject.name,
+                    captureId: subject.captureId,
+                    hasReaderPhoto: subject.hasReaderPhoto,
+                    title: subject.title,
+                    summary: subject.summary,
+                    path: subject.path,
+                    trialContext: subject.trialContext,
+                    trialKey: subject.trialKey
+                }
+            })
+        });
+        return response.ok ? await response.json() as CallPrepareReply : null;
+    }, [threadKey, subject, locale, turnVisuals]);
+
     return {
         messages,
+        prepareCall,
         hasConversation,
         isSending,
         quota: {...quota, paying},

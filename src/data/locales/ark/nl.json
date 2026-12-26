@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mijn naam tonen bij mijn Ark-dieren",
-                "note": "Je naam, @handle en foto staan bij de dieren die je naar de Ark brengt. Zet dit uit om als Voyager-nummer te verschijnen.",
-                "under18": "Je verschijnt als Voyager-nummer zolang je jonger bent dan 18.",
+                "note": "Je naam, @handle en foto staan bij de dieren die je naar de Ark brengt. Zet je dit uit, dan verlaten je dieren de Ark.",
+                "under18": "Je verschijnt als Voyager-nummer zolang je jonger bent dan 13.",
                 "noHandle": "Voeg een @handle toe aan je profiel om je naam te tonen."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Geboortejaar",
             "continue": "Doorgaan",
             "notNow": "Niet nu",
-            "note": "Wordt maar één keer gevraagd. Onder de 18 tonen je dieren een Voyager-nummer in plaats van je @username.",
+            "note": "Wordt maar één keer gevraagd.",
             "failed": "Dat is niet gelukt. Probeer het zo opnieuw."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Kijkt naar je",
                 "look_back": "Kijkt om",
                 "wander_off": "Loopt weg"
+            },
+            "acts": {
+                "sleep": "Slaapt",
+                "rest": "Rust",
+                "eat": "Eet",
+                "drink": "Drinkt",
+                "groom": "Poetst zich",
+                "watch": "Houdt de wacht",
+                "call": "Roept",
+                "dig": "Graaft",
+                "bury": "Graaft zich in",
+                "roll": "Rolt over de grond",
+                "jump": "Springt",
+                "stay": "Blijft waar hij is",
+                "apart": "Houdt afstand",
+                "greet": "Zegt hallo",
+                "decline": "Wijst een partner af",
+                "nest": "Bouwt zijn nest",
+                "hide": "Verstopt zich",
+                "hunt": "Jaagt",
+                "fish": "Vist",
+                "food": "Zoekt naar voedsel",
+                "store": "Verstopt voedsel voor later",
+                "play": "Speelt",
+                "stretch": "Rekt zich uit",
+                "bathe": "Neemt een bad",
+                "dust": "Neemt een stofbad",
+                "mud": "Rolt in de modder",
+                "court": "Maakt het hof",
+                "challenge": "Daagt een rivaal uit",
+                "bask": "Ligt te zonnen",
+                "display": "Pronkt",
+                "mark": "Laat zijn geur achter",
+                "scent": "Volgt een geurspoor",
+                "lay": "Legt eieren",
+                "dry": "Droogt zijn vleugels",
+                "cosy": "Maakt het zich gemakkelijk",
+                "wait": "Ligt op de loer",
+                "defend": "Beschermt zich",
+                "warn": "Slaat alarm",
+                "drum": "Tikt op de schors",
+                "other": "Is bezig"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Microfoon",
                 "muted": "Gedempt",
                 "connecting": "Verbinden…",
+                "reconnecting": "Opnieuw verbinden…",
                 "listening": "Luisteren",
                 "tapToSend": "Tik om te versturen",
                 "thinking": "{animal} denkt na",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Vertrekt over # dag} other {Vertrekt over # dagen}}",
                 "tileAlive": "Leeft",
                 "tileZoo": "Zoo",
+                "tilePet": "Huisdier",
+                "tileFarm": "Boerderij",
                 "tileWild": "Wild",
                 "zooToWild": "Zoo → Wild",
                 "releasedOn": "Op {date} vrijgelaten in het wild",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Latere generaties: {count}",
                 "familyLiving": "Nu in leven: {count}",
                 "familyNoYoung": "Nog geen jongen"
+            },
+            "talk": {
+                "lesson": "Les",
+                "ark": "Ark",
+                "itsLesson": "Zijn les",
+                "partsDone": "{done} van {total}",
+                "mastered": "Beheerst",
+                "arkWeak": "Nog zwak in de Ark",
+                "arkGrowing": "Wordt sterker in de Ark",
+                "arkStrong": "Sterk in de Ark",
+                "arkOwn": "Zelfstandig",
+                "arkSafe": "Veilig",
+                "seeCard": "Bekijk zijn kaart",
+                "message": "Bericht aan {name}…"
             },
             "post": {
                 "friendOf": "{kind} van {owner}",

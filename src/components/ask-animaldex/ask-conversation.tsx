@@ -77,6 +77,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {usePathname, useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import {noteArkWayBack, onTakeArkWayBack, type ArkWayBackTrial} from "@/lib/ark-way-back";
 import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
@@ -155,6 +156,7 @@ import {notingTrainingResult, trainingCanStart} from "@/lib/species-training";
 import {submitSpeciesTraining, useSpeciesTraining} from "@/components/animal-detail/species-training/use-species-training";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {
+    refreshCompanionLoop,
     attachStepReport,
     dropStep,
     noteOpenStep,
@@ -264,13 +266,22 @@ import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
+import ToLatestButton from "@/components/ask-animaldex/to-latest-button";
+import {scrollThreadToLatest, threadPlace} from "@/lib/chat-to-latest";
 import NextChipIcon from "@/components/ask-animaldex/next-chip-icon";
 import MentionChoicesRow from "@/components/ask-animaldex/mention-choices-row";
 import OrderHintsRow from "@/components/ask-animaldex/order-hints-row";
 import {useOrderHints} from "@/components/ask-animaldex/use-order-hints";
+import TalkIdeas from "@/components/ask-animaldex/talk-ideas";
+import TalkReferrals from "@/components/ask-animaldex/talk-referrals";
+import TalkStatus from "@/components/ask-animaldex/talk-status";
+import TalkHead from "@/components/ask-animaldex/talk-head";
+import {useTalkKinds} from "@/components/ask-animaldex/use-talk-kinds";
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
+import {historyReadDue, isTalkReport, lastMessageSentAt, talkIdeasMode, talkKindOfNext, talkOfferable, talkQuiet, talkReadDue, talkRow, talkStatusPlaces, type TalkKind} from "@/lib/talk-kinds";
 // ARK-AWARE (the apps' lane ARK-AWARE): the animal speaks up in its own chat and points at what is on the Ark screen; its chips, the Warmup it offers,
 // the sink the lazy look shows its lines through (`use-aware-chat.ts`, `ark-aware-host.tsx`).
-import {useAwareChat} from "@/components/ask-animaldex/use-aware-chat";
+import {useAwareChat, type WarmupNext} from "@/components/ask-animaldex/use-aware-chat";
 import AwareChipsRow, {type AwareSeenChoice} from "@/components/ask-animaldex/aware-chips-row";
 import {noteAwareOrder} from "@/components/ark/ark-aware-store";
 import type {AwareChip} from "@/lib/ark-aware";
@@ -286,6 +297,7 @@ import {debateSeedProblem, type Debate, type DebateNamedAnimal, type DebateReque
 import {ASK_DIAGRAM_ADVANCE_PX, askCopyText, askReplyIsRealProblem, askTextColumns} from "@/lib/ask-animaldex/rich";
 import {talkAskAnotherOffered, talkChatPath, type TalkCapabilityWords, type TalkWords} from "@/lib/ask-animaldex/talk";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import {CREDITS_HREF} from "@/lib/ask-animaldex/call-retry";
 import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
 import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
@@ -684,6 +696,8 @@ type AskContextPayload = {
     suggestions: AskSuggestion[];
     limit: number;
     signedIn: boolean;
+    /** The account signed in, to itself. */
+    viewerId?: string | null;
     isPro: boolean;
     hasWildProfile?: boolean;
     available: boolean;
@@ -702,9 +716,6 @@ type AskContextPayload = {
 };
 
 const THINKING_PHASE_MS = 2200;
-
-/** The website's Credits page, at the packs. */
-const CREDITS_HREF = "/app/credits#credits";
 
 /** Sign in, then back to the page the reader was on (`Link` adds the locale). */
 function signInHrefFor(pathname: string | null) {
@@ -957,6 +968,7 @@ function AskConversation({
         greetingState,
         greet,
         send: rawSend,
+        prepareCall,
         stop,
         retry,
         regenerate,
@@ -1001,6 +1013,8 @@ function AskConversation({
             if (update.event.stepDone && outcome) trackArk("step_completed", {outcome});
             // The reply itself shows it: "Done together", or the Power earned, in its bubble.
             if (update.event.stepDone) void reloadCompanions();
+            // A finished Trial can bring it back.
+            if (update.event.stepDone) noteArkWayBack(lifeCaptureId);
             // A debate's way that did not work: the debate is open again, its
             // other ways there to try, in this thread and on its page.
             const reopened = update.event.stepDone?.reopenedDebateId;
@@ -1109,6 +1123,11 @@ function AskConversation({
             cancelled = true;
         };
     }, [subject, locale]);
+    // Signed out some other way than by the button: nobody is remembered as let into the new Talk.
+    const signedOut = context?.signedIn === false;
+    useEffect(() => {
+        if (signedOut) forgetTalkLetIn();
+    }, [signedOut]);
 
     /**
      * Chat history on every device (docs/chat-sync/SPEC.md, section 3): a
@@ -1551,13 +1570,23 @@ function AskConversation({
     // once it is answered, so the question and the reply arrive together.
     const animalTalkingRef = useRef(animalTalking);
     animalTalkingRef.current = animalTalking;
+    const historyCalmRef = useRef(false);
+    const historyReadAtRef = useRef(0);
+    const lastSentAtRef = useRef(0);
+    lastSentAtRef.current = lastMessageSentAt(messages);
     useEffect(() => {
         if (!historyKey) return;
         const tick = () => {
             if (document.visibilityState !== "visible" || animalTalkingRef.current) return;
+            historyReadAtRef.current = Date.now();
             setHistorySyncTick((value) => value + 1);
         };
-        const timer = window.setInterval(tick, LIVE_HISTORY_INTERVAL_MS);
+        // TALK-WEB: that often only just after a message was sent; else more seldom (`historyReadDue`).
+        const timed = () => {
+            if (historyCalmRef.current && !historyReadDue({sentAt: lastSentAtRef.current, readAt: historyReadAtRef.current, now: Date.now()})) return;
+            tick();
+        };
+        const timer = window.setInterval(timed, LIVE_HISTORY_INTERVAL_MS);
         document.addEventListener("visibilitychange", tick);
         window.addEventListener("focus", tick);
         return () => {
@@ -1651,19 +1680,20 @@ function AskConversation({
     /**
      * The messenger rests on the composer, as a message thread does: it
      * follows the animal's words to the bottom while the reader is there, and
-     * leaves them alone once they scroll back ("Latest messages" brings them
+     * leaves them alone once they scroll back (the round arrow brings them
      * down again). A message the reader sends always goes to the bottom.
      */
     const sticksToBottom = useRef(true);
     const showingMemoryRef = useRef(false);
     showingMemoryRef.current = showingMemory || showingBond || showingSoundCredits;
     const [showsLatest, setShowsLatest] = useState(false);
+    const showsLatestRef = useRef(false);
+    const threadTopRef = useRef(0);
     const scrollToLatest = useCallback((behavior: ScrollBehavior = "auto") => {
         const scroller = scrollRef.current;
         if (!scroller) return;
         sticksToBottom.current = true;
-        setShowsLatest(false);
-        scroller.scrollTo({top: scroller.scrollHeight, behavior});
+        scrollThreadToLatest(scroller, behavior);
     }, []);
     /** Something opened in the thread (the public chat's Trials): it is shown, and the thread stops following the newest message. */
     const followHeldUntilRef = useRef(0);
@@ -1677,9 +1707,11 @@ function AskConversation({
         const scroller = scrollRef.current;
         if (!scroller) return;
         if (!messenger) return;
-        const distance = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-        sticksToBottom.current = distance < 72;
-        setShowsLatest(distance > 160);
+        const place = threadPlace({follows: sticksToBottom.current, shows: showsLatestRef.current, top: threadTopRef.current}, scroller);
+        sticksToBottom.current = place.follows;
+        threadTopRef.current = place.top;
+        showsLatestRef.current = place.shows;
+        setShowsLatest(place.shows);
     }, [messenger]);
     // Pinned when what the thread shows changes, not on every draw: reading scrollHeight lays out
     // the whole thread, and a keystroke in the composer drew this again (perf pass, 2026-11-06).
@@ -1707,6 +1739,8 @@ function AskConversation({
                 sticksToBottom.current = true;
             }
             lastHeight = scroller.scrollHeight;
+            // Longer or shorter without a scroll: the arrow comes and goes with it.
+            if (!showingMemoryRef.current) onThreadScroll();
         };
         // The thread's own box: a composer growing a line shortens it, and the newest words stay in view.
         let lastClient = scroller.clientHeight;
@@ -1738,7 +1772,7 @@ function AskConversation({
             resize?.disconnect();
             mutations?.disconnect();
         };
-    }, [messenger, onPage]);
+    }, [messenger, onPage, onThreadScroll]);
 
     /**
      * Dictation (DECISIONS section 9): the mic beside Send puts what they say
@@ -2016,19 +2050,75 @@ function AskConversation({
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
     // "Try asking" (lane ORDER-HINTS 2026-12-19, `ark-order-hints.ts`): the person's own aboard animal's plain chat asks the server once
     // for 2-3 orders its kind could be given; while Orders are open for it the bar says it can be asked, and the ideas sit by the bar.
+    /**
+     * When this chat opened: what was written before it is the history it
+     * opened on, and the open step a reply here does not carry goes after
+     * that, as a message of its own (`askThreadStep`).
+     */
+    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
+    useEffect(() => {
+        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
+    }, [threadKey]);
+    // TALK-WEB (`talk-kinds.ts`): with `talk_two_kinds` on and a server that knows it, the ideas for its lesson and for the Ark stand in
+    // the conversation instead. They are asked for as the chat opens, then when something of theirs may have changed, never while typing.
+    const [talkTurn, setTalkTurn] = useState(0);
+    const [talkWanted, setTalkWanted] = useState(false);
+    const talk = useTalkKinds({
+        captureId: lifeCaptureId,
+        viewerId: context?.viewerId ?? null,
+        speciesProfileId: companionSpeciesProfileId ?? null,
+        enabled: ownerChat && messenger && !subject.ark && !aboutTrial,
+        turn: talkTurn,
+        openedAt: visit.openedAt
+    });
     const orderHints = useOrderHints({
         captureId: lifeCaptureId,
         speciesProfileId: companionSpeciesProfileId ?? null,
         enabled: ownerChat && !subject.ark && !aboutTrial && arkLife?.status === "alive" && !deadChat && !onCall,
-        sentCount: messages.filter((message) => message.role === "user").length
+        sentCount: messages.filter((message) => message.role === "user").length,
+        held: talk.phase !== "off",
+        given: talk.today
     });
+    historyCalmRef.current = talk.phase === "on";
+    const talkReadAtRef = useRef<number | null>(null);
+    talkReadAtRef.current = talk.readAt;
+    useEffect(() => {
+        if (!talkWanted || composer.length > 0 || isSending) return;
+        setTalkWanted(false);
+        setTalkTurn((value) => value + 1);
+    }, [talkWanted, composer, isSending]);
+    const wasTalkingRef = useRef(false);
+    useEffect(() => {
+        const ended = wasTalkingRef.current && !animalTalking;
+        wasTalkingRef.current = animalTalking;
+        const last = messagesRef.current[messagesRef.current.length - 1];
+        if (!ended || last?.role !== "assistant" || last.isGreeting) return;
+        if (talkReadDue({
+            partDone: Boolean(last.companionEvent?.stepDone || last.companionEvent?.lessonTold),
+            trialTaken: Boolean(last.companionEvent?.stepSet),
+            orderGiven: threadArkCards(last.arkCards ?? []).some((card) => card.variant === "order"),
+            readAt: talkReadAtRef.current,
+            now: Date.now()
+        })) setTalkWanted(true);
+    }, [animalTalking]);
+    // A Trial taken on a card or done elsewhere, not in an answer.
+    const talkStepRef = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (!loopLoaded) return;
+        const step = openStep?.id ?? null;
+        if (talkStepRef.current !== undefined && talkStepRef.current !== step) setTalkWanted(true);
+        talkStepRef.current = step;
+    }, [loopLoaded, openStep]);
     // An order's card has come back in this chat: the person knows how to ask.
     const orderGiven = useMemo(
         () => messages.some((message) => message.role === "assistant" && Boolean(message.arkCards?.length) && threadArkCards(message.arkCards ?? []).some((card) => card.variant === "order")),
         [messages]
     );
-    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna".
-    const placeholder = orderHints && animalName && !aboutTrial
+    // Concise (the owner, 2026-11-06): "Say 'hey' to Luna". With the two kinds of Talk on: "Message Luna…", as on the phones, because
+    // "Ask Luna to do something…" names the Ark alone.
+    const placeholder = talk.phase === "on" && animalName
+        ? fillWords(words.ark.talk.message, {name: nickname ?? animalName})
+        : orderHints && animalName && !aboutTrial
         ? fillWords(words.ark.match.askToDoSomething, {name: nickname ?? animalName})
         : messenger && animalName && !(aboutTrial && !hasConversation)
         ? labels.sayHey.replace("{name}", nickname ?? animalName)
@@ -2225,15 +2315,6 @@ function AskConversation({
     /** Why the last step button did not go through, in words. */
     const [stepProblem, setStepProblem] = useState<string | null>(null);
     /**
-     * When this chat opened: what was written before it is the history it
-     * opened on, and the open step a reply here does not carry goes after
-     * that, as a message of its own (`askThreadStep`).
-     */
-    const [visit, setVisit] = useState(() => ({threadKey, openedAt: Date.now()}));
-    useEffect(() => {
-        setVisit((current) => (current.threadKey === threadKey ? current : {threadKey, openedAt: Date.now()}));
-    }, [threadKey]);
-    /**
      * The step that message shows this visit: the open one while no reply
      * carries it, then as it resolves. A cleared thread starts it again.
      */
@@ -2424,7 +2505,8 @@ function AskConversation({
      * went as a step report (owner, 2026-11-10; iOS 33c7b656).
      */
     const stepPrimary = useCallback((step: AnimalStep) => {
-        if (step.hasReport) {
+        // (In a dead animal's chat only the report brings the message bar back.)
+        if (step.hasReport && !deadChat) {
             setShowingBond(false);
             setShowingMemory(false);
             setShowingSoundCredits(false);
@@ -2436,7 +2518,7 @@ function AskConversation({
             return;
         }
         startReport();
-    }, [startReport, leaveReportMode, speech]);
+    }, [startReport, leaveReportMode, speech, deadChat]);
     /** "A different step": the step is dropped, then they ask for a different one, as their own message. */
     const stepOther = useCallback((step: AnimalStep) => {
         if (isSending && greetingState !== "loading") return;
@@ -2477,9 +2559,9 @@ function AskConversation({
             stepReportId: openStep.id,
             stepReportThumb: thumb,
             stepReportKind: draft.file ? (isStepVideoFile(draft.file) ? "video" : "photo") : null
-        });
+        }).then(() => { if (deadChat) noteArkWayBack(lifeCaptureId); });
         return null;
-    }, [openStep, companionSpeciesProfileId, isSending, greetingState, setOpenStep, speech, send, words]);
+    }, [openStep, companionSpeciesProfileId, isSending, greetingState, setOpenStep, speech, send, words, deadChat, lifeCaptureId]);
     /** Send in report mode: at least three characters; a problem stays in the strip, with their words. */
     const sendReportFromBar = useCallback(async () => {
         if (!reporting || reporting.sending || !stepReportReady(composer)) return;
@@ -2547,7 +2629,7 @@ function AskConversation({
      * result line shows on the last, and a beat later the result goes to the
      * animal as their own message, which reacts in character.
      */
-    const checkWarmup = useCallback(async (runId: string, answers: number[], speciesProfileId: string) => {
+    const checkWarmup = useCallback(async (runId: string, answers: number[], speciesProfileId: string, onCall = false): Promise<WarmupNext> => {
         setWarmupChecking((current) => new Set(current).add(runId));
         setWarmupErrors((current) => {
             const next = {...current};
@@ -2561,45 +2643,52 @@ function AskConversation({
             return next;
         });
         if (!outcome.ok) {
-            setWarmupErrors((current) => ({...current, [runId]: stepProblemText(/not_authenticated/i.test(outcome.code) ? "not_authenticated" : null, words)}));
-            return;
+            const problem = stepProblemText(/not_authenticated/i.test(outcome.code) ? "not_authenticated" : null, words);
+            setWarmupErrors((current) => ({...current, [runId]: problem}));
+            return {problem};
         }
         transformThread((current) => current.map((message) => (message.warmup?.runId === runId
             ? {...message, warmup: applyWarmupResult(outcome.result, message.warmup)}
             : message)));
         if (outcome.result.passed && training) setTraining(notingTrainingResult(training, outcome.result));
+        if (outcome.result.passed) setTalkWanted(true);
         // ARK-AWARE: a passed Warmup shows in the card's level at once, with a small celebration.
         if (outcome.result.passed && lifeCaptureId) {
             if (outcome.result.rewardXP > 0) addCardXp(lifeCaptureId, outcome.result.rewardXP);
             awareCelebrateRef.current?.();
         }
         sticksToBottom.current = true;
-        warmupTimers.current.push(window.setTimeout(() => submitRef.current(warmupResultMessage(outcome.result, words), "chip"), 600));
+        const result = warmupResultMessage(outcome.result, words);
+        // (On a call it goes as the call's own turn.)
+        if (!onCall) warmupTimers.current.push(window.setTimeout(() => submitRef.current(result, "chip"), 600));
+        return {result};
     }, [transformThread, training, setTraining, words, lifeCaptureId]);
     /** A choice tapped: kept on the question, and after a beat the next question appears; the last one sends the answers. */
-    const answerWarmup = useCallback((messageId: string, choice: number) => {
+    const answerWarmup = useCallback(async (messageId: string, choice: number, onCall = false): Promise<WarmupNext> => {
         const item = messages.find((message) => message.id === messageId)?.warmup;
-        if (!item || warmupChecking.has(item.runId)) return;
+        if (!item || warmupChecking.has(item.runId)) return null;
         const answered = answerAskWarmupItem(item, choice);
-        if (answered === item) return;
+        if (answered === item) return null;
         updateMessage(messageId, {warmup: answered});
         sticksToBottom.current = true;
         const asked = askWarmupItems(messages, item.runId).map((entry) => (entry.index === item.index ? answered : entry));
         const next = askWarmupNextIndex(answered, asked);
         if (next !== null) {
             // A beat, the way the next question would come in a chat.
-            warmupTimers.current.push(window.setTimeout(() => {
+            const showNext = () => {
                 const question = training ? askWarmupItem(training, next, item.runId) : null;
                 if (!question) return;
                 transformThread((current) => (current.some((message) => message.warmup?.runId === item.runId && message.warmup.index === next)
                     ? current
                     : [...current, createAskMessage("assistant", "", {warmup: question})]));
                 sticksToBottom.current = true;
-            }, 350));
-            return;
+            };
+            if (onCall) showNext();
+            else warmupTimers.current.push(window.setTimeout(showNext, 350));
+            return {question: true};
         }
         const answers = askWarmupAnswers(asked);
-        if (answers) void checkWarmup(item.runId, answers, item.speciesProfileId);
+        return answers ? checkWarmup(item.runId, answers, item.speciesProfileId, onCall) : null;
     }, [messages, warmupChecking, updateMessage, training, transformThread, checkWarmup]);
     /** Try again, with the same answers, when they never reached the grader. */
     const retryWarmup = useCallback((runId: string) => {
@@ -2677,6 +2766,10 @@ function AskConversation({
         },
         openWarmup: openWarmupItem ? {messageId: messages.find((message) => message.warmup === openWarmupItem)?.id ?? "", prompt: openWarmupItem.prompt, choices: openWarmupItem.choices} : null,
         answerWarmup,
+        questionNow: () => {
+            const asked = [...askSessionStore.messages(threadKey)].reverse().find((message) => message.warmup);
+            return asked?.warmup && typeof asked.warmup.chosen !== "number" ? {messageId: asked.id, prompt: asked.warmup.prompt, choices: asked.warmup.choices} : null;
+        },
         guideTo: () => {
             const own = arkLife?.animalId;
             if (!own) return;
@@ -2748,6 +2841,27 @@ function AskConversation({
             if (message) submit(message, "chip");
         });
     }, [companionSpeciesProfileId, setOpenStep, submit, words, updateMessage, messages]);
+
+    // MARK: The way back with a Trial (`lib/ark-way-back.ts`), in a dead animal's chat
+    const [takesWayBack, setTakesWayBack] = useState(false);
+    useEffect(() => (lifeCaptureId && deadChat ? onTakeArkWayBack(lifeCaptureId, () => setTakesWayBack(true)) : undefined), [lifeCaptureId, deadChat]);
+    const wayBackChat = {
+        /** Made their step as any Trial is; its card comes at the end of the chat, no message with it. */
+        takeTrial: async (trial: ArkWayBackTrial): Promise<string | null> => {
+            const result = await stepFromTrial(trial.speciesProfileId, trial.frequency);
+            if (!result.ok) return stepProblemText(result.code, words);
+            setStepLetGo(null);
+            setOpenStep({...result.value, trialFrequency: result.value.trialFrequency ?? trial.frequency});
+            sticksToBottom.current = true;
+            return null;
+        },
+        showStep: (stepId: string) => {
+            setStepLetGo(null);
+            if (loopLoaded && openStep?.id !== stepId) void refreshCompanionLoop(companionSpeciesProfileId);
+        },
+        takeNow: takesWayBack,
+        onTaken: () => setTakesWayBack(false)
+    };
 
     // MARK: Debates (3.2)
 
@@ -2892,7 +3006,7 @@ function AskConversation({
     // Opened from the card's Bond tab with "I did it", the Warmup or a debate:
     // settled once the loop (the quiz, the debates) has been read. With no step
     // open, nothing happens; with Debates off or the Power not earned, no setup.
-    const pendingActionRef = useRef<"report" | "warmup" | "debate" | null>(null);
+    const pendingActionRef = useRef<"report" | "warmup" | "debate" | "wayBack" | null>(null);
     useEffect(() => {
         const action = takePendingAction();
         if (action) pendingActionRef.current = action.kind;
@@ -2904,6 +3018,9 @@ function AskConversation({
             pendingActionRef.current = null;
             // A step already reported opens the plain bar, as "Tell {name} more" does (iOS a4e6ea7f).
             if (openStep) stepPrimary(openStep);
+        } else if (pending === "wayBack") {
+            pendingActionRef.current = null;
+            setTakesWayBack(true);
         } else if (pending === "warmup" && training?.speciesProfileId) {
             // Only once this animal's quiz has been read, never on a read for no animal.
             pendingActionRef.current = null;
@@ -3188,7 +3305,7 @@ function AskConversation({
                 onPrimary={() => {
                     if (resolution.kind === "live") stepPrimary(resolution.step);
                 }}
-                onOther={() => {
+                onOther={deadChat ? undefined : () => {
                     if (resolution.kind === "live") stepOther(resolution.step);
                 }}
             />
@@ -3386,6 +3503,13 @@ function AskConversation({
     const latestStepPreviewId = publicChat
         ? [...messages].reverse().find((message) => message.role === "assistant" && message.companionEvent?.stepPreview)?.id ?? null
         : null;
+    const replySpecials = (message: AskMessage) => askReplySpecials({
+        message,
+        warmupUnavailable: warmupOfferState === "hidden",
+        warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
+        trialsUnavailable: trials !== null && trials.length === 0,
+        debatesOffered
+    });
     const replySpecial = (message: AskMessage) => {
         if (message.role !== "assistant" || message.status !== "complete") return null;
         if (pacer.messageId === message.id && pacer.revealing) return null;
@@ -3395,15 +3519,78 @@ function AskConversation({
             const previews = askPublicReplySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
             return previews.length > 0 ? <>{previews}</> : null;
         }
-        const sections = askReplySpecials({
-            message,
-            warmupUnavailable: warmupOfferState === "hidden",
-            warmupStarted: messages.some((entry) => entry.warmup?.runId === message.id),
-            trialsUnavailable: trials !== null && trials.length === 0,
-            debatesOffered
-        }).map((special) => specialSection(message, special)).filter(Boolean);
+        const sections = replySpecials(message).map((special) => specialSection(message, special)).filter(Boolean);
         return sections.length > 0 ? <>{sections}</> : null;
     };
+    // TALK-WEB: the row under its last words. What a reply offers of its own hides the ideas of the same kind, and its
+    // next chip of either kind stands in their place.
+    const talkLast = messages[messages.length - 1] ?? null;
+    const talkNext = talk.phase === "on" && talkLast && talkLast.id === nextChipId && !talkLast.aware && talkLast.next && talkKindOfNext(talkLast.next.type) ? talkLast.next : null;
+    const talkMode = talk.phase !== "on" ? "none" : talkIdeasMode({
+        last: talkLast,
+        awaitingHello: awaitingGreeting,
+        talking: animalTalking,
+        readAloud: speech.isPlaying || voiceWaiting,
+        typing: composer.length > 0 || mentions.length > 0,
+        asleep: Boolean(asleepLine),
+        gone: deadChat,
+        busy: onCall || quota.reached || aiGate.blocked || Boolean(reporting) || Boolean(debateEdit) || reportSheet || Boolean(debateSheet)
+    });
+    // The status: where the chat opened, and where a part of the lesson was done; never under words still being written.
+    const talkPlaces = useMemo(() => talkStatusPlaces(talk.statuses, messages), [talk.statuses, messages]);
+    const talkStatusAt = (index: number) => {
+        const status = talkPlaces.get(index);
+        if (!status || (index > 0 && index === messages.length && animalTalking)) return null;
+        return (
+            <TalkStatus
+                key={`talk-status-${status.at}`}
+                status={status}
+                words={words.ark.talk}
+                locale={locale}
+                lessonLine={lessonTopic ? (content, className) => (
+                    <ChatLessonInfo
+                        topic={lessonTopic}
+                        label={fillWords(words.ark.match.aboutLesson, {name: lessonTopic.name})}
+                        closeLabel={labels.close}
+                        moreLabel={labels.openOnCard}
+                        aiNotice={labels.aiNotice}
+                        line={{content, className}}
+                    />
+                ) : null}
+                onArk={() => {
+                    const action = askNextTapAction({type: "ark", label: ""}, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
+                    if (action.kind !== "ark") return;
+                    if (action.panel && arkPanel) arkPanel.openPanel();
+                    else if (action.href) router.push(getLocalePath(locale, action.href));
+                }}
+            />
+        );
+    };
+    const talkOffered: TalkKind[] = talkLast === null || talkMode === "none" ? [] : [
+        ...(replySpecials(talkLast).some((special) => special.kind === "warmup" || special.kind === "trials" || special.kind === "step") || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind === "lesson")) ? ["lesson" as const] : []),
+        ...(mentionChoicesId || (awareChipsId && talkLast.aware?.chips.some((chip) => chip.kind !== "lesson" && chip.kind !== "skip")) ? ["ark" as const] : [])
+    ];
+    const talkIdeas = talkMode === "none" ? null : (
+        <TalkIdeas
+            items={talkRow(talkQuiet(talkLast, visit.openedAt) ? [] : talkOfferable(talk.read?.ideas ?? [], openStep !== null), talkNext, talkOffered)}
+            held={talkMode === "held"}
+            words={words.ark.talk}
+            className={messages.length === 0 ? "mt-3 justify-center" : "pt-1.5"}
+            onIdea={(idea) => {
+                trackEvent("talk_idea_tapped", {idea: idea.id, kind: idea.kind, surface: "web"});
+                if (isTalkReport(idea)) {
+                    startReport();
+                    return;
+                }
+                // Its act goes with its words as `order_act`; without one they are a plain message.
+                noteAwareOrder(idea.act ?? null);
+                submit(idea.text, "chip");
+            }}
+            onNext={() => {
+                if (talkLast) openNext(talkLast);
+            }}
+        />
+    );
     /** A Warmup question in the thread: only the run's last question carries its check, its problem and Try again. */
     const warmupProps = (message: AskMessage) => {
         const item = message.warmup;
@@ -3585,7 +3772,7 @@ function AskConversation({
                                 onDidIt={() => {
                                     if (openStep) stepPrimary(openStep);
                                 }}
-                                onDropped={() => {
+                                onDropped={deadChat ? undefined : () => {
                                     setShowingBond(false);
                                     submit(words.journey.step.otherMessage, "chip");
                                 }}
@@ -3729,6 +3916,8 @@ function AskConversation({
                                     ))}
                                 </div>
                             ) : null}
+                            {messages.length === 0 && talk.statuses.length > 0 ? <div className="mt-2 flex justify-center">{talkStatusAt(0)}</div> : null}
+                            {messages.length === 0 ? talkIdeas : null}
                             {/* ANIMAL-POST (iOS ArkAnimalPostEntry): "Send a message through <Name>", once a friend on the Ark can get one. */}
                             {messages.length === 0 && animalPost.friends && lifeCaptureId ? (
                                 <AnimalPostEntryCard data={animalPost.friends} name={speakerName} words={words.ark.post} onOpen={() => setShowingAnimalPost(true)} />
@@ -3766,6 +3955,7 @@ function AskConversation({
                                                 text={askTimeLabel(new Date(message.createdAt), {locale, today: labels.today, yesterday: labels.yesterday})}
                                             />
                                         ) : null}
+                                        {talkStatusAt(index)}
                                         <AiLine message={message} className="px-4 pb-2" />
                                         {message.role === "assistant" && message.arkMessage ? (
                                             message.arkMessage.kind === "ark_post" ? (
@@ -3796,7 +3986,7 @@ function AskConversation({
                                             warmup={warmupProps(message)}
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
-                                            nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            nextOffer={message.id === nextChipId && !talkNext ? message.next ?? null : null}
                                             mentionChoices={message.id === mentionChoicesId ? message.mentionChoices ?? null : null}
                                             aware={message.id === awareChipsId ? message.aware ?? null : null}
                                             intent={shownIntent(message)}
@@ -3836,6 +4026,8 @@ function AskConversation({
                                 {threadStepAt === messages.length ? threadStepMessage : null}
                                 {arkThread?.atEnd.map(arkReveal)}
                                 {debateSetupMessage}
+                                {messages.length > 0 ? talkStatusAt(messages.length) : null}
+                                {messages.length > 0 ? talkIdeas : null}
                                 {messages.length === 0 && awaitingGreeting ? (
                                     <AskTypingBubble plain avatarUrl={faceUrl} label={labels.typing} />
                                 ) : null}
@@ -4024,6 +4216,7 @@ function AskConversation({
                 });
         }
         clear();
+        setTalkWanted(true);
         if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
         // The open step's card does not come back with the new hello (it is still the server's step: the bar's own button keeps it).
         setStepLetGo(openStep?.id ?? null);
@@ -4063,18 +4256,66 @@ function AskConversation({
         setPastReload((value) => value + 1);
         sticksToBottom.current = true;
     };
+    // The new Talk's menu, and its head (`talk-head.tsx`) where the chat is not the tab's root: for those the server lets in, and while it is
+    // asked only for those it let in last time.
+    const talkMenu = talk.head;
+    // TALK-WEB: the rows both menus share, today's and the one of the two kinds (four rows, the rest under Settings).
+    const askAnotherItems: AskMenuItem[] = askAnotherAnimal && page ? [{
+        label: page.words.askAnother,
+        icon: <ReferralIcon />,
+        onSelect: () => askAnotherAnimal(askAnotherProblem())
+    }] : [];
+    const nameItems: AskMenuItem[] = nameTitle ? [{
+        label: nameTitle,
+        icon: <PencilIcon />,
+        onSelect: () => setShowingNameSheet(true)
+    }] : [];
+    const newConversationItems: AskMenuItem[] = rootSwitcher || talkMenu ? [] : [{
+        label: labels.newConversation,
+        icon: <PencilIcon />,
+        // A chat holding only the hello can start over too, and the
+        // fresh hello brings the animal's call again (AnimalDex 46809a93).
+        disabled: messages.length === 0,
+        onSelect: () => setConfirmingClear(true)
+    }];
+    // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
+    const animalPostItems: AskMenuItem[] = animalPost.friends && lifeCaptureId ? [{
+        label: fillWords(words.ark.post.menuSend, {name: speakerName}),
+        icon: <MailIcon />,
+        onSelect: () => setShowingAnimalPost(true)
+    }] : [];
+    // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
+    const voiceItems: AskMenuItem[] = (rootSwitcher || talkMenu) && voicesOn ? [{
+        label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
+        icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
+        onSelect: () => speech.setAutoplay(!speech.autoplay),
+        keepsOpen: true
+    }] : [];
     // The chat's menu: four things a newcomer understands at the top (name it, a debate, a gathering, ask another animal), the
     // rest under Settings. At the tab's root it is the side menu's top rows (New conversation is its own button there);
     // anywhere else the ••• dropdown, with New conversation as its row.
-    const chatExtraItems: AskMenuItem[] = [
+    const talkMenuRows: AskMenuItem[] = [
+        ...(resolvedSubject.captureId ? [{
+            label: words.ark.talk.seeCard,
+            icon: <CardIcon />,
+            onSelect: () => router.push(getLocalePath(locale, `/app/capture/${encodeURIComponent(resolvedSubject.captureId ?? "")}`))
+        }] : []),
+        // Not on a server without the feature (the count is then unknown); with none yet, its sheet says so.
+        ...(past.countForMenu !== null ? [{
+            label: words.ark.match.pastConversations,
+            icon: <PastIcon />,
+            onSelect: () => setShowingPast(true)
+        }] : []),
+        ...askAnotherItems
+    ];
+    // Name it, the voice, then the sounds; a new conversation (where the bar has no button for it) and the note through a friend's
+    // animal have no other place of their own, so they stay within reach here.
+    const talkSettingsLead: AskMenuItem[] = talkMenu ? [...nameItems, ...voiceItems, ...newConversationItems, ...animalPostItems] : [];
+    const chatExtraItems: AskMenuItem[] = talkMenu ? talkMenuRows : [
         // The top of the menu: four things a newcomer understands at a glance
         // (design pass, 2026-11-06, as iOS). Each shows only once it applies.
         // "Name your Gray Wolf" while it has no name.
-        ...(nameTitle ? [{
-            label: nameTitle,
-            icon: <PencilIcon />,
-            onSelect: () => setShowingNameSheet(true)
-        }] : []),
+        ...nameItems,
         // "See its card" (the owner, 2026-12-18, as iOS): the animal's own card, from the tab's ⋯.
         ...(rootSwitcher && ownerChat && resolvedSubject.captureId ? [{
             label: labels.openOnCard,
@@ -4088,14 +4329,7 @@ function AskConversation({
             icon: <PastIcon />,
             onSelect: () => setShowingPast(true)
         }] : []),
-        ...(rootSwitcher ? [] : [{
-            label: labels.newConversation,
-            icon: <PencilIcon />,
-            // A chat holding only the hello can start over too, and the
-            // fresh hello brings the animal's call again (AnimalDex 46809a93).
-            disabled: messages.length === 0,
-            onSelect: () => setConfirmingClear(true)
-        }]),
+        ...newConversationItems,
         // 3.2 Debates: once its Power is earned, and while the server has them on.
         ...(debatesOffered ? [{
             label: words.debate.start,
@@ -4113,26 +4347,23 @@ function AskConversation({
             }
         }] : []),
         // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
-        ...(askAnotherAnimal && page ? [{
-            label: page.words.askAnother,
-            icon: <ReferralIcon />,
-            onSelect: () => askAnotherAnimal(askAnotherProblem())
-        }] : []),
-        // ANIMAL-POST: "Send a message through Luna", only when friends' people can get one (the server says so).
-        ...(animalPost.friends && lifeCaptureId ? [{
-            label: fillWords(words.ark.post.menuSend, {name: speakerName}),
-            icon: <MailIcon />,
-            onSelect: () => setShowingAnimalPost(true)
-        }] : [])
+        ...askAnotherItems,
+        ...animalPostItems
     ];
+    const goFullScreen = () => {
+        if (!fullScreenHref) return;
+        speech.stop();
+        sounds.stop();
+        // The Talk page files it under the catalog's slug: the same conversation goes with it.
+        if (fullScreenSlug && !resolvedSubject.captureId && fullScreenSlug !== resolvedSubject.slug) {
+            askSessionStore.move(threadKey, askThreadKey({scope: "species", slug: fullScreenSlug}));
+        }
+        // The drawer stays up until the Talk page is on screen (the surface closes it
+        // there): the thread never leaves the screen on the way to full screen.
+        router.push(getLocalePath(locale, fullScreenHref));
+    };
     const chatSettingsItems: AskMenuItem[] = [
-        // The tab's bar has no speaker any more (the owner, 2026-12-18, as iOS): the voice is the first row of Settings.
-        ...(rootSwitcher && voicesOn ? [{
-            label: speech.autoplay ? labels.voiceOff : labels.voiceOn,
-            icon: speech.autoplay ? <SpeakerOnIcon /> : <SpeakerOffMenuIcon />,
-            onSelect: () => speech.setAutoplay(!speech.autoplay),
-            keepsOpen: true
-        }] : []),
+        ...(talkMenu ? [] : voiceItems),
         // Under Settings: its messages, what it remembers, what you are working on.
         // "Mute messages from Luna" / "Let Luna message you" (AnimalDex 51293f02).
         ...(animalMuted === null ? [] : [{
@@ -4155,7 +4386,9 @@ function AskConversation({
             detail: labels.workingOn.replace("{focus}", companionLoop.focus),
             icon: <CloseIcon />,
             onSelect: clearCompanionFocus
-        }] : [])
+        }] : []),
+        // The drawer's way to the same chat on its own page: the new Talk's head has no button for it.
+        ...(talkMenu && fullScreenHref ? [{label: labels.fullScreen, icon: <ExpandIcon />, onSelect: goFullScreen}] : [])
     ];
     const chatMenuHandlers = {
         onHearCall: () => {
@@ -4170,8 +4403,8 @@ function AskConversation({
     };
     // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
     // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
-    const rootMenu = rootSwitcher && messenger
-        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, ...chatMenuHandlers})
+    const rootMenu = (rootSwitcher || talkMenu) && messenger
+        ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, settingsLead: talkSettingsLead, ...chatMenuHandlers})
         : null;
     const rootMenuItems: AskMenuItem[] = rootMenu
         ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
@@ -4254,6 +4487,35 @@ function AskConversation({
                             ) : null}
                         </div>
                     </header>
+                ) : talkMenu ? (
+                    // The new Talk's head stands only where a chat has a head with a line: never at the tab's root, whose bar floats.
+                    <TalkHead
+                        back={onPage && page
+                            ? {
+                                label: page.dockClose?.label ?? page.words.openChats,
+                                onClick: page.onMenu,
+                                icon: page.dockClose ? "close" : "back",
+                                narrowOnly: !page.dockClose
+                            }
+                            : {label: labels.close, onClick: close, icon: "close"}}
+                        name={speakerName}
+                        lesson={lessonName}
+                        // SPEC 3.1: the AI tag, always visible in the chat's header.
+                        tag={<AiTag label={labels.aiTagLabel} linksToSafety />}
+                        sign={deadChat && arkLife ? (
+                            <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} compact pill brokenHeart name={speakerName} kind={animalName ?? speakerName} />
+                        ) : null}
+                        extra={(
+                            <>
+                                {page?.dockClose ? <ArkTalkHideButton /> : null}
+                                {/* The status line is the way to the Ark; a chat whose answer has none (gone, or not said) keeps the button. */}
+                                {onPage && (talk.phase !== "asking" || talk.unread) && !talk.read?.ark ? page?.headerAccessory ?? null : null}
+                            </>
+                        )}
+                        fresh={{label: labels.newConversation, onClick: () => setConfirmingClear(true), disabled: messages.length === 0, icon: <NewConversationIcon />}}
+                        menu={{label: labels.chatOptions, items: rootMenuItems}}
+                        sheet={!onPage}
+                    />
                 ) : (
                 <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
                     {(arkTalk || page?.dockClose) && page ? (
@@ -4418,6 +4680,7 @@ function AskConversation({
                             onCredits={chatMenuHandlers.onCredits}
                             extraItems={chatExtraItems}
                             settingsItems={chatSettingsItems}
+                            settingsLead={talkSettingsLead}
                         />
                         </span>
                     ) : null}
@@ -4435,17 +4698,7 @@ function AskConversation({
                         // The same conversation on the Talk page (SPEC section 4.2).
                         <button
                             type="button"
-                            onClick={() => {
-                                speech.stop();
-                                sounds.stop();
-                                // The Talk page files it under the catalog's slug: the same conversation goes with it.
-                                if (fullScreenSlug && !resolvedSubject.captureId && fullScreenSlug !== resolvedSubject.slug) {
-                                    askSessionStore.move(threadKey, askThreadKey({scope: "species", slug: fullScreenSlug}));
-                                }
-                                // The drawer stays up until the Talk page is on screen (the surface closes it
-                                // there): the thread never leaves the screen on the way to full screen.
-                                router.push(getLocalePath(locale, fullScreenHref));
-                            }}
+                            onClick={goFullScreen}
                             // Intent on the button fetches the Talk page, so the switch is ready when tapped.
                             onPointerEnter={() => router.prefetch(getLocalePath(locale, fullScreenHref))}
                             onPointerDown={() => router.prefetch(getLocalePath(locale, fullScreenHref))}
@@ -4508,17 +4761,11 @@ function AskConversation({
                 <div className={`relative shrink-0 border-t border-white/10 ${onPage ? "pb-4 pt-3" : "px-4 pb-4 pt-3"}`}>
                     <div className={onPage ? `${column} relative px-4` : "contents"}>
                     {messenger && showsLatest && !showingMemory && !showingBond ? (
-                        <button
-                            type="button"
-                            onClick={() => scrollToLatest("smooth")}
-                            className="absolute -top-11 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/12 bg-canvas-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-canvas-850"
-                        >
-                            {labels.latestMessages}
-                            <ArrowDownIcon />
-                        </button>
+                        // 8 px above the message field: in the drawer the field stands 12 px below this box's edge.
+                        <ToLatestButton label={labels.latestMessages} onClick={() => scrollToLatest("smooth")} className={`right-4 rtl:left-4 rtl:right-auto ${onPage ? "bottom-[calc(100%+8px)]" : "bottom-[calc(100%-4px)]"}`} />
                     ) : null}
                     {/* No chips above the bar (the owner, 2026-11-06): a step, a debate or a Trial keeps its own card in the thread. */}
-                    {deadChat && lifeCaptureId && !showingMemory && !showingBond ? (
+                    {deadChat && !reporting && lifeCaptureId && !showingMemory && !showingBond ? (
                         // 3.4 D4: gone in the Ark, the chat is read-only: the revive bar in the composer's place.
                         <div className="pb-1">
                             <ArkDeadChatBar
@@ -4528,9 +4775,11 @@ function AskConversation({
                                 kind={animalName ?? speakerName}
                                 words={lifeWords}
                                 onRevived={() => setGoneRefused(null)}
+                                chat={wayBackChat}
                             />
                         </div>
-                    ) : messenger && quota.reached && !showingMemory ? (
+                    ) : messenger && quota.reached && !showingMemory && !onCall ? (
+                        // (Not under a call: its screen lives in the message line, and says why it stopped itself.)
                         <div className="pb-1">{limitNoticeContent}</div>
                     ) : (
                         <>
@@ -4805,6 +5054,7 @@ function AskConversation({
                                         disabled={isSending}
                                         send={send}
                                         stop={stop}
+                                        prepare={prepareCall}
                                         onOpen={() => {
                                             speech.stop();
                                             sounds.stop();
@@ -4818,6 +5068,10 @@ function AskConversation({
                                         arkFocus={Boolean(arkTalk || page?.dockClose)}
                                         // GUIDE (owner 2026-12-21: "voice control as well, giving orders and seeing them act on them live"): while this
                                         // card's animal is guided, what is said is an order (the typed path) and its live line is shown on the call.
+                                        // An answer to a Warmup question or to what the animal offered is taken as a typed one is.
+                                        hear={awareChat.hearOnCall}
+                                        chatLabels={labels}
+                                        voiceOffer={quota.signedIn && quota.isPro === false && quota.canBuy !== false ? {label: labels.limitCtaSignedIn, href: labels.limitHrefSignedIn} : null}
                                         asText={() => Boolean(arkGuidedWire(resolvedSubject.captureId ?? null).guided)}
                                         status={() => arkGuidedWire(resolvedSubject.captureId ?? null).guided?.doing ?? null}
                                         // A photo, view or film the animal sends on the call shows over it (SNAP-FIX 2026-12-19), and the "i" by its name
@@ -5262,7 +5516,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     className="min-w-0 rounded-bubble border px-3.5 py-2.5"
                     style={{borderColor: ASK_BUBBLE_INCOMING}}
                 >
-                    <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p>
+                    {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
+                    {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                         {limit?.link ? (
                             <Link href={limit.link.href} className="text-xs font-semibold text-primary-200 underline underline-offset-2 transition-colors hover:text-primary-100">
@@ -5271,6 +5526,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         ) : null}
                         <button
                             type="button"
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={onRetry}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                         >
@@ -5316,8 +5572,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
         ? <AskCheckInChips topic={message.followUp.topic} labels={labels} onResolve={onResolveFollowUp} />
         : null;
     // A step done is the reply's special message; another of their animals it sent them to stays under it.
-    const event = !isLive && companionEvent?.referral
-        ? <CompanionEventBlock event={{referral: companionEvent.referral}} name={speakerName} labels={labels} onOpen={actions.onOpenReferral} />
+    const event = !isLive && (companionEvent?.referral || companionEvent?.referrals)
+        ? <CompanionEventBlock event={{referral: companionEvent.referral, referrals: companionEvent.referrals}} name={speakerName} labels={labels} onOpen={actions.onOpenReferral} />
         : null;
     return (
         <div className="group/reply">
@@ -5613,7 +5869,8 @@ const MessageBlock = memo(function MessageBlock({
         const limit = message.limitNotice ? limitFailure(message.limitNotice, labels, signInHref) : null;
         return (
             <div className="border border-white/10 bg-white/[0.035] p-3.5">
-                <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p>
+                {message.saidSoFar ? <p className="mb-1.5 text-[15px] leading-6 text-ink-100">{askMarkdownPlainText(message.saidSoFar)}</p> : null}
+                    {limit || failureText(message, labels) ? <p className="text-sm leading-6 text-ink-200">{limit?.text ?? failureText(message, labels)}</p> : null}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     {limit?.link ? (
                         <Link
@@ -5625,6 +5882,7 @@ const MessageBlock = memo(function MessageBlock({
                     ) : null}
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 transition-colors hover:text-primary-100"
                     >
@@ -5678,7 +5936,7 @@ const MessageBlock = memo(function MessageBlock({
                 </div>
             ) : null}
 
-            {finished && companionEvent && (companionEvent.stepDone || companionEvent.referral) ? (
+            {finished && companionEvent && (companionEvent.stepDone || companionEvent.referral || companionEvent.referrals) ? (
                 <CompanionEventBlock event={companionEvent} name={labels.title} labels={labels} />
             ) : null}
 
@@ -5758,7 +6016,9 @@ function CompanionEventBlock({event, name, labels, onOpen}: {event: AskCompanion
                     <p className="text-[11px] leading-4 text-ink-300">{done.step}</p>
                 </div>
             ) : null}
-            {referral && referralHref ? (
+            {event.referrals ? (
+                <TalkReferrals referrals={event.referrals} words={{talkTo: labels.talkTo, displayName: labels.companions.displayName}} onOpen={onOpen} />
+            ) : referral && referralHref ? (
                 <Link
                     href={referralHref}
                     title={labels.talkToHint}
@@ -5957,6 +6217,7 @@ function AskMemoryPanel({
                     <p className="text-sm text-ink-300">{labels.memoryFailed}</p>
                     <button
                         type="button"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={onRetry}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-200 hover:text-primary-100"
                     >
@@ -6251,7 +6512,6 @@ const CloseIcon = () => icon(<path d="M5.5 5.5l9 9m0-9l-9 9" />);
 const PencilIcon = () => icon(<path d="M4 16h3.5l8-8a2.1 2.1 0 0 0-3-3l-8 8V16Z" />);
 const MemoryIcon = () => icon(<path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v1.2A3.3 3.3 0 0 0 7 14.6V17h6v-2.4a3.3 3.3 0 0 0 1.5-5.9V7.5A4.5 4.5 0 0 0 10 3Zm-2 14h4" />);
 const ArrowUpIcon = () => icon(<path d="M10 16V5m0 0-4.5 4.5M10 5l4.5 4.5" />, 2.4);
-const ArrowDownIcon = () => icon(<path d="M10 4v11m0 0-4.5-4.5M10 15l4.5-4.5" />, 2.4);
 const StopIcon = () => (
     <svg viewBox="0 0 20 20" className="h-3 w-3" fill="currentColor" aria-hidden="true">
         <rect x="5.5" y="5.5" width="9" height="9" rx="1.6" />

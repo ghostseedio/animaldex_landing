@@ -26,10 +26,21 @@ import {
     type SpeechSettings
 } from "@/lib/ask-animaldex/call-speech";
 import type {CallSpokenWord} from "@/lib/ask-animaldex/call-events";
-import {synthesiseGoogleSentence, type CallGoogleVoice} from "@/lib/ask-animaldex/call-voice-google";
+import {modelledWords, synthesiseGoogleSentence, type CallGoogleVoice} from "@/lib/ask-animaldex/call-voice-google";
+import {streamGoogleVoice, VoiceStreamHealth} from "@/lib/ask-animaldex/google-voice-stream";
 
 const CALL_OUTPUT_FORMAT = "pcm_24000";
 const ELEVENLABS_TIMEOUT_MS = 20_000;
+/** Nothing heard of a streamed sentence by now: it is asked for whole. */
+const FIRST_SOUND_MS = 1_500;
+// An answer starts with this much sound in hand: Google's first piece holds a tenth of a second and the next may take three, which was a
+// hole in the middle of the first word.
+const OPENING_SOUND_S = 0.25;
+
+/** Google's voice as it is spoken, and whether it is in working order in this process. */
+export type CallVoiceStreaming = {stream: typeof streamGoogleVoice; health: VoiceStreamHealth; firstSoundMs?: number};
+
+const streaming: CallVoiceStreaming = {stream: streamGoogleVoice, health: new VoiceStreamHealth()};
 
 export type CallVoice = {
     voiceKey: string;
@@ -48,6 +59,8 @@ export type CallEventSink = (event: Record<string, unknown>) => void;
 
 /** One sentence's audio, arriving from ElevenLabs. */
 type Utterance = {
+    /** The answer begins with it. */
+    opens: boolean;
     chunks: Uint8Array[];
     /** Every character's timing, from the start of this sentence's audio. */
     alignment: SpeechAlignment;
@@ -73,7 +86,9 @@ export class CallVoiceStream {
         private readonly voice: CallVoice,
         private readonly apiKey: string,
         private readonly send: CallEventSink,
-        private readonly fetchImpl: typeof fetch = fetch
+        private readonly fetchImpl: typeof fetch = fetch,
+        // (A stand-in `fetch` stands in for Google: no stream beside it.)
+        private readonly streamed: CallVoiceStreaming | null = fetchImpl === fetch ? streaming : null
     ) {}
 
     /** True once some audio went out (the spoken reply was used). */
@@ -84,6 +99,7 @@ export class CallVoiceStream {
     say(sentence: string): void {
         if (this.aborted || !sentence.trim()) return;
         const utterance: Utterance = {
+            opens: this.previous === "",
             chunks: [],
             alignment: {characters: [], character_start_times_seconds: [], character_end_times_seconds: []},
             done: false,
@@ -143,14 +159,72 @@ export class CallVoiceStream {
     }
 
     private sendAudio(chunk: Uint8Array): void {
+        // Stopped (they talked over it, or left): nothing more goes out.
+        if (this.aborted) return;
         this.send({audio: Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength).toString("base64"), sample_rate: CALL_SAMPLE_RATE});
         this.sentBytes += chunk.length;
         this.sentAny = true;
     }
 
+    /**
+     * The same sentence as it is being made, its first sound first. False when nothing of it went out: then it is asked for whole. Cut off
+     * halfway, what was heard stands and nothing is said twice.
+     */
+    private async streamedGoogle(text: string, google: CallGoogleVoice, utterance: Utterance, streamed: CallVoiceStreaming): Promise<boolean> {
+        const late = new AbortController();
+        const first = setTimeout(() => late.abort(), streamed.firstSoundMs ?? FIRST_SOUND_MS);
+        let given = 0;
+        // The answer's first sound, held until there is enough to play on while the next comes.
+        let held: Uint8Array[] = [];
+        let ready = 0;
+        const giveOn = () => {
+            clearTimeout(first);
+            for (const pcm of held) {
+                given += pcm.length;
+                utterance.chunks.push(pcm);
+            }
+            held = [];
+            utterance.wake?.();
+        };
+        try {
+            await streamed.stream({
+                text,
+                voice: google.name,
+                locale: google.locale,
+                speed: Math.min(2, Math.max(0.5, this.voice.settings.speed || 1)),
+                sampleRate: CALL_SAMPLE_RATE
+            }, {
+                apiKey: this.apiKey,
+                signal: eitherSignal(this.abort.signal, eitherSignal(late.signal, AbortSignal.timeout(ELEVENLABS_TIMEOUT_MS))),
+                onSound: (sound) => {
+                    const pcm = utterance.opens && ready === 0 ? withoutQuietStart(sound) : sound;
+                    if (pcm.length === 0) return;
+                    ready += pcm.length;
+                    held.push(pcm.slice());
+                    if (!utterance.opens || ready >= OPENING_SOUND_S * CALL_SAMPLE_RATE * 2) giveOn();
+                }
+            });
+            giveOn();
+            if (given === 0) throw new Error("google_voice_stream_quiet");
+            streamed.health.worked();
+        } catch (error) {
+            if (this.aborted) return given > 0;
+            streamed.health.failed();
+            console.warn("[ask-animaldex] call voice (google stream)", error instanceof Error ? error.message : String(error), given > 0 ? "cut" : "nothing");
+            if (given === 0) return false;
+        } finally {
+            clearTimeout(first);
+        }
+        utterance.words = modelledWords(text, Math.round((given / (CALL_SAMPLE_RATE * 2)) * 1000));
+        return true;
+    }
+
     /** VOICE-CONTROL: one sentence from Google Chirp 3 HD, handed on in tenth-of-a-second pieces (the first half as long, so the voice starts sooner). */
     private async synthesiseGoogle(text: string, google: CallGoogleVoice, utterance: Utterance): Promise<void> {
         try {
+            const streamed = this.streamed;
+            if (streamed?.health.usable(process.env.CALL_VOICE_STREAM) && await this.streamedGoogle(text, google, utterance, streamed)) return;
+            if (this.aborted) return;
             const spoken = await synthesiseGoogleSentence({
                 text, voice: google, apiKey: this.apiKey, speakingRate: this.voice.settings.speed || 1, signal: this.abort.signal, fetchImpl: this.fetchImpl
             });
@@ -158,13 +232,19 @@ export class CallVoiceStream {
                 utterance.failed = true;
                 return;
             }
-            utterance.words = spoken.words;
+            const pcm = utterance.opens ? withoutQuietStart(spoken.pcm) : spoken.pcm;
+            if (pcm.length === 0) {
+                utterance.failed = true;
+                return;
+            }
+            // (The words are timed over the length that is left.)
+            utterance.words = utterance.opens ? modelledWords(text, Math.round((pcm.length / (CALL_SAMPLE_RATE * 2)) * 1000)) : spoken.words;
             const piece = CALL_SAMPLE_RATE * 2 / 10;
             let at = 0;
             let size = piece / 2;
-            while (at < spoken.pcm.length) {
-                const end = Math.min(spoken.pcm.length, at + size);
-                utterance.chunks.push(spoken.pcm.slice(at, end));
+            while (at < pcm.length) {
+                const end = Math.min(pcm.length, at + size);
+                utterance.chunks.push(pcm.slice(at, end));
                 at = end;
                 size = piece;
             }
@@ -251,6 +331,18 @@ export class CallVoiceStream {
             wake();
         }
     }
+}
+
+/**
+ * Some answers of the voice open with up to 0.4 s of silence: waited for in vain at the start of an answer. From just before the first
+ * thing to be heard; empty when nothing is.
+ */
+export function withoutQuietStart(pcm: Uint8Array): Uint8Array {
+    const sound = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+    for (let at = 0; at + 1 < pcm.length; at += 2) {
+        if (Math.abs(sound.getInt16(at, true)) > 300) return pcm.subarray(Math.max(0, at - CALL_SAMPLE_RATE * 2 / 50));
+    }
+    return pcm.subarray(0, 0);
 }
 
 /** Aborts when either does (`AbortSignal.any`, which this TypeScript's DOM types predate). */

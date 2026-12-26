@@ -465,7 +465,7 @@
       "sceneLabel": "The Ark: a shared 3D world of animal species, live",
       "real": "A real Komodo dragon, Komodo Island, Komodo National Park",
       "replay": "Play the opening again",
-      "sub": "Photograph any animal. AnimalDex names it, makes it your card, and teaches you its lesson.",
+      "sub": "Photograph any animal. Its instinct is a little bit in us too: learn its lesson, and you steer.",
       "seeArk": "See the Ark"
     },
     "taglines": {
@@ -511,7 +511,7 @@
       "aboardBody": "It joins the Ark and lives where its kind lives, by its field guide.",
       "aboardLabel": "Wild island, grassland. Aboard since {date}",
       "aboardAlt": "A Komodo dragon in the Ark, ringed, in the wild island's grassland",
-      "talkTitle": "Hear its side",
+      "talkTitle": "Know your animals. Steer yourself.",
       "talkBody": "Ask it anything. It answers from its own life.",
       "talkCta": "Talk to one now",
       "howItWorks": "How AnimalDex works",
@@ -2675,7 +2675,7 @@
   "meta": {
     "fullTitle": "Photograph Any Animal. It Lives On and Tells You Its Story | AnimalDex",
     "title": "AnimalDex",
-    "description": "Photograph any animal. It lives on in the Ark, a live 3D world shared by everyone, and tells you its story. Every animal has a lesson.",
+    "description": "Photograph any animal. It lives on in the Ark. Its instinct is in us too: learn to steer. Every animal has a lesson.",
     "privacyTitle": "AnimalDex Privacy Policy",
     "privacyDescription": "Read how AnimalDex handles privacy for AI animal scanning, wildlife collection features, and account support.",
     "termsTitle": "AnimalDex Terms of Use",
@@ -3436,6 +3436,8 @@
         "tileLeavesIn": "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
         "tileAlive": "Alive",
         "tileZoo": "Zoo",
+        "tilePet": "Pet",
+        "tileFarm": "Farm",
         "tileWild": "Wild",
         "zooToWild": "Zoo → Wild",
         "releasedOn": "Released to the wild on {date}",
@@ -4043,6 +4045,20 @@
         "familyLiving": "Alive now: {count}",
         "familyNoYoung": "No young yet"
       },
+      "talk": {
+        "lesson": "Lesson",
+        "ark": "Ark",
+        "itsLesson": "Its lesson",
+        "partsDone": "{done} of {total}",
+        "mastered": "Mastered",
+        "arkWeak": "Weak on the Ark",
+        "arkGrowing": "Growing on the Ark",
+        "arkStrong": "Strong on the Ark",
+        "arkOwn": "On its own",
+        "arkSafe": "Safe",
+        "seeCard": "See its card",
+        "message": "Message {name}…"
+      },
       "post": {
         "friendOf": "{owner}'s {kind}",
         "friendKind": "a {kind} friend",
@@ -4537,7 +4553,7 @@
     "closeChats": "Close",
     "home": "AnimalDex home",
     "pickerTitle": "Who do you want to talk to?",
-    "pickerHint": "Every animal answers from its own lesson, so each one sees your problem its own way.",
+    "pickerHint": "Every animal's instinct is a little bit in us too. Learn its lesson, and you steer.",
     "searchPlaceholder": "Search every animal",
     "searchLabel": "Search animals by name",
     "searchEmpty": "No animal by that name yet.",
@@ -6101,8 +6117,8 @@
     "founders": {
       "settings": {
         "title": "Show my name on my Ark animals",
-        "note": "Your name, @handle and photo show on the animals you bring to the Ark. Turn this off to show as a Voyager number.",
-        "under18": "You show as a Voyager number while you're under 18.",
+        "note": "Your name, @handle and photo show on the animals you bring to the Ark. Turn this off and your animals leave the Ark.",
+        "under18": "You show as a Voyager number while you're under 13.",
         "noHandle": "Add an @handle to your profile to show your name."
       },
       "share": {
@@ -6139,7 +6155,7 @@
       "yearLabel": "Year of birth",
       "continue": "Continue",
       "notNow": "Not now",
-      "note": "Asked once. Under 18, your animals show as a Voyager number instead of your @username.",
+      "note": "Asked once, and kept private.",
       "failed": "That didn't go through. Try again in a moment."
     },
     "lost": {
@@ -7198,6 +7214,48 @@
         "face": "Looks at you",
         "look_back": "Looks back",
         "wander_off": "Wanders off"
+      },
+      "acts": {
+        "sleep": "Sleeping",
+        "rest": "Resting",
+        "eat": "Eating",
+        "drink": "Drinking",
+        "groom": "Grooming",
+        "watch": "Keeping watch",
+        "call": "Calling",
+        "dig": "Digging",
+        "bury": "Burying itself",
+        "roll": "Rolling about",
+        "jump": "Jumping",
+        "stay": "Staying put",
+        "apart": "Keeping its distance",
+        "greet": "Saying hello",
+        "decline": "Turning a mate away",
+        "nest": "Building its nest",
+        "hide": "Hiding",
+        "hunt": "Hunting",
+        "fish": "Fishing",
+        "food": "Looking for food",
+        "store": "Hiding food for later",
+        "play": "Playing",
+        "stretch": "Stretching",
+        "bathe": "Bathing",
+        "dust": "Bathing in dust",
+        "mud": "Wallowing in mud",
+        "court": "Courting",
+        "challenge": "Challenging a rival",
+        "bask": "Basking in the sun",
+        "display": "Showing off",
+        "mark": "Leaving its scent",
+        "scent": "Following a scent",
+        "lay": "Laying eggs",
+        "dry": "Drying its wings",
+        "cosy": "Getting comfortable",
+        "wait": "Lying in wait",
+        "defend": "Protecting itself",
+        "warn": "Raising the alarm",
+        "drum": "Pecking at the bark",
+        "other": "Busy"
       }
     },
     "bubbles": {
@@ -7228,6 +7286,7 @@
         "microphone": "Microphone",
         "muted": "Muted",
         "connecting": "Connecting…",
+        "reconnecting": "Reconnecting…",
         "listening": "Listening",
         "tapToSend": "Tap to send",
         "thinking": "{animal} is thinking",
@@ -7302,7 +7361,7 @@
         "title": "Captures bring animals aboard",
         "p1": "When you photograph a real animal with AnimalDex and the capture identifies its species, one of its kind comes aboard the Ark. Each person can have up to two living animals of a species aboard: a pair. Capturing the same species again adds nothing while both are alive. If one dies, your next capture of that species brings a replacement.",
         "p2": "Only species with a 3D model can come aboard. A capture of a species whose model isn't ready yet waits, and boards when it is.",
-        "p3": "Each animal shows who brought it, by @username, or as a Voyager when the person is under 18 or has no username. Where an animal was captured is never shown."
+        "p3": "Each animal shows who brought it, by @username, or as a Voyager when the person has no username. Where an animal was captured is never shown."
       },
       "islands": {
         "title": "Two islands: the wild and the town",
@@ -7444,7 +7503,7 @@
       },
       "privacy": {
         "title": "What the Ark shows, and what it doesn't",
-        "p1": "The Ark shows species, counts, life stories and who brought each animal, by @username. People under 18 and accounts without a username appear as Voyagers. Where anyone captured an animal, and what anyone talks about with their companions, is never shown."
+        "p1": "The Ark shows species, counts, life stories and who brought each animal, by @username. Accounts without a username appear as Voyagers. Where anyone captured an animal, and what anyone talks about with their companions, is never shown."
       },
       "who": {
         "title": "Who makes AnimalDex",

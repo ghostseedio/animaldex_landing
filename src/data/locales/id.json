@@ -465,7 +465,7 @@
       "sceneLabel": "Bahtera: dunia 3D bersama berisi spesies hewan, langsung",
       "real": "Komodo sungguhan, Pulau Komodo, Taman Nasional Komodo",
       "replay": "Putar ulang pembukaan",
-      "sub": "Foto hewan apa saja. AnimalDex menyebutkan namanya, menjadikannya kartumu, dan mengajarkan pelajarannya padamu.",
+      "sub": "Foto hewan apa saja. Nalurinya juga sedikit ada di diri kita: petik pelajarannya, dan kamu yang pegang kendali.",
       "seeArk": "Lihat Bahtera"
     },
     "taglines": {
@@ -511,7 +511,7 @@
       "aboardBody": "Ia bergabung dengan Bahtera dan hidup di tempat jenisnya hidup, menurut panduan lapangannya.",
       "aboardLabel": "Pulau liar, padang rumput. Di Bahtera sejak {date}",
       "aboardAlt": "Seekor komodo di Bahtera, dilingkari, di padang rumput pulau liar",
-      "talkTitle": "Dengar sisinya",
+      "talkTitle": "Kenali hewanmu. Arahkan dirimu.",
       "talkBody": "Tanyakan apa saja. Ia menjawab dari hidupnya sendiri.",
       "talkCta": "Ajak bicara sekarang",
       "howItWorks": "Cara kerja AnimalDex",
@@ -2681,7 +2681,7 @@
   "meta": {
     "fullTitle": "Foto Hewan Apa Saja. Ia Terus Hidup dan Menceritakan Kisahnya | AnimalDex",
     "title": "AnimalDex",
-    "description": "Foto hewan apa saja. Ia terus hidup di Ark, dunia 3D hidup milik semua orang, dan menceritakan kisahnya padamu. Setiap hewan punya pelajaran.",
+    "description": "Foto hewan apa saja. Ia hidup di Ark. Nalurinya ada di diri kita juga: belajar pegang kendali. Setiap hewan punya pelajaran.",
     "privacyTitle": "Kebijakan Privasi AnimalDex",
     "privacyDescription": "Pelajari cara AnimalDex menangani privasi untuk pemindaian hewan AI, fitur koleksi satwa liar, dan dukungan akun.",
     "termsTitle": "Ketentuan Penggunaan AnimalDex",
@@ -3438,6 +3438,8 @@
         "tileLeavesIn": "{n, plural, other {Pergi dalam # hari}}",
         "tileAlive": "Hidup",
         "tileZoo": "Kebun Binatang",
+        "tilePet": "Peliharaan",
+        "tileFarm": "Peternakan",
         "tileWild": "Liar",
         "zooToWild": "Kebun Binatang → Liar",
         "releasedOn": "Dilepas ke alam liar pada {date}",
@@ -4045,6 +4047,20 @@
         "familyLiving": "Masih hidup: {count}",
         "familyNoYoung": "Belum punya anak"
       },
+      "talk": {
+        "lesson": "Pelajaran",
+        "ark": "Ark",
+        "itsLesson": "Pelajarannya",
+        "partsDone": "{done} dari {total}",
+        "mastered": "Dikuasai",
+        "arkWeak": "Lemah di Ark",
+        "arkGrowing": "Semakin kuat di Ark",
+        "arkStrong": "Kuat di Ark",
+        "arkOwn": "Mandiri",
+        "arkSafe": "Aman",
+        "seeCard": "Lihat kartunya",
+        "message": "Kirim pesan ke {name}…"
+      },
       "post": {
         "friendOf": "{kind} milik {owner}",
         "friendKind": "Teman: {kind}",
@@ -4539,7 +4555,7 @@
     "closeChats": "Tutup",
     "home": "Beranda AnimalDex",
     "pickerTitle": "Kamu ingin bicara dengan siapa?",
-    "pickerHint": "Setiap hewan menjawab dari pelajarannya sendiri, jadi masing-masing melihat masalahmu dengan caranya sendiri.",
+    "pickerHint": "Naluri setiap hewan juga sedikit ada di diri kita. Petik pelajarannya, dan kamu yang pegang kendali.",
     "searchPlaceholder": "Cari semua hewan",
     "searchLabel": "Cari hewan berdasarkan nama",
     "searchEmpty": "Belum ada hewan dengan nama itu.",
@@ -6103,8 +6119,8 @@
     "founders": {
       "settings": {
         "title": "Tampilkan namaku di hewan Ark-ku",
-        "note": "Nama, @handle, dan fotomu tampil di hewan yang kamu bawa ke Ark. Matikan ini untuk tampil sebagai nomor Voyager.",
-        "under18": "Kamu tampil sebagai nomor Voyager selama usiamu di bawah 18 tahun.",
+        "note": "Nama, @handle, dan fotomu tampil di hewan yang kamu bawa ke Ark. Jika ini dimatikan, hewanmu akan meninggalkan Ark.",
+        "under18": "Kamu tampil sebagai nomor Voyager selama usiamu di bawah 13 tahun.",
         "noHandle": "Tambahkan @handle ke profilmu untuk menampilkan namamu."
       },
       "share": {
@@ -6141,7 +6157,7 @@
       "yearLabel": "Tahun lahir",
       "continue": "Lanjutkan",
       "notNow": "Nanti saja",
-      "note": "Ditanyakan sekali. Jika di bawah 18 tahun, hewanmu tampil dengan nomor Voyager, bukan @username-mu.",
+      "note": "Ditanyakan sekali, dan tetap pribadi.",
       "failed": "Belum berhasil. Coba lagi sebentar lagi."
     },
     "lost": {
@@ -7200,6 +7216,48 @@
         "face": "Menatapmu",
         "look_back": "Menoleh ke belakang",
         "wander_off": "Pergi sendiri"
+      },
+      "acts": {
+        "sleep": "Tidur",
+        "rest": "Beristirahat",
+        "eat": "Makan",
+        "drink": "Minum",
+        "groom": "Merapikan diri",
+        "watch": "Berjaga",
+        "call": "Bersuara",
+        "dig": "Menggali",
+        "bury": "Mengubur diri",
+        "roll": "Berguling",
+        "jump": "Melompat",
+        "stay": "Tetap di tempat",
+        "apart": "Menjaga jarak",
+        "greet": "Menyapa",
+        "decline": "Menolak pasangan",
+        "nest": "Membangun sarang",
+        "hide": "Bersembunyi",
+        "hunt": "Berburu",
+        "fish": "Menangkap ikan",
+        "food": "Mencari makanan",
+        "store": "Menyembunyikan makanan untuk nanti",
+        "play": "Bermain",
+        "stretch": "Meregangkan badan",
+        "bathe": "Mandi",
+        "dust": "Mandi debu",
+        "mud": "Berkubang di lumpur",
+        "court": "Merayu",
+        "challenge": "Menantang saingan",
+        "bask": "Berjemur di bawah matahari",
+        "display": "Memamerkan diri",
+        "mark": "Meninggalkan bau",
+        "scent": "Mengikuti jejak bau",
+        "lay": "Bertelur",
+        "dry": "Mengeringkan sayap",
+        "cosy": "Mencari posisi nyaman",
+        "wait": "Menunggu mangsa",
+        "defend": "Melindungi diri",
+        "warn": "Memberi tanda bahaya",
+        "drum": "Mematuk kulit pohon",
+        "other": "Sibuk"
       }
     },
     "bubbles": {
@@ -7230,6 +7288,7 @@
         "microphone": "Mikrofon",
         "muted": "Dibisukan",
         "connecting": "Menghubungkan…",
+        "reconnecting": "Menghubungkan ulang…",
         "listening": "Mendengarkan",
         "tapToSend": "Ketuk untuk mengirim",
         "thinking": "{animal} sedang berpikir",
@@ -7304,7 +7363,7 @@
         "title": "Tangkapan membawa hewan naik ke Ark",
         "p1": "Saat kamu memotret hewan sungguhan dengan AnimalDex dan tangkapan itu mengenali spesiesnya, satu dari jenisnya naik ke Ark. Setiap orang bisa punya hingga dua hewan hidup dari satu spesies di Ark: sepasang. Menangkap spesies yang sama lagi tidak menambah apa pun selama keduanya masih hidup. Jika satu mati, tangkapanmu berikutnya dari spesies itu membawa penggantinya.",
         "p2": "Hanya spesies yang punya model 3D yang bisa naik ke Ark. Tangkapan dari spesies yang modelnya belum siap akan menunggu, lalu naik saat modelnya siap.",
-        "p3": "Setiap hewan menunjukkan siapa yang membawanya, dengan @nama pengguna, atau sebagai Voyager jika orang itu berusia di bawah 18 tahun atau tidak punya nama pengguna. Tempat hewan itu ditangkap tidak pernah ditampilkan."
+        "p3": "Setiap hewan menunjukkan siapa yang membawanya, dengan @nama pengguna, atau sebagai Voyager jika orang itu tidak punya nama pengguna. Tempat hewan itu ditangkap tidak pernah ditampilkan."
       },
       "islands": {
         "title": "Dua pulau: alam liar dan kota",
@@ -7446,7 +7505,7 @@
       },
       "privacy": {
         "title": "Apa yang ditampilkan Ark, dan apa yang tidak",
-        "p1": "Ark menampilkan spesies, jumlah, kisah hidup, dan siapa yang membawa setiap hewan, dengan @nama pengguna. Orang di bawah 18 tahun dan akun tanpa nama pengguna muncul sebagai Voyager. Tempat siapa pun menangkap seekor hewan, dan apa yang dibicarakan siapa pun dengan teman-temannya, tidak pernah ditampilkan."
+        "p1": "Ark menampilkan spesies, jumlah, kisah hidup, dan siapa yang membawa setiap hewan, dengan @nama pengguna. Akun tanpa nama pengguna muncul sebagai Voyager. Tempat siapa pun menangkap seekor hewan, dan apa yang dibicarakan siapa pun dengan teman-temannya, tidak pernah ditampilkan."
       },
       "who": {
         "title": "Siapa yang membuat AnimalDex",

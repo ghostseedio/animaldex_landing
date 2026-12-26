@@ -615,8 +615,10 @@ test("wiring: the server builds a recorder only with ARK_CONTROL_ORDER_REPLAYS=1
     const room = readFileSync(new URL("../ark-control/room.ts", import.meta.url), "utf8");
     const hooks = room.match(/\borderRecorder\b/g) ?? [];
     const optional = room.match(/\borderRecorder\?\./g) ?? [];
-    // (One mention is the option's declaration; every other is a call through `?.`, so no recorder, no call.)
-    assert.equal(hooks.length, optional.length + 1, "the room never calls the recorder without `?.`");
+    // (One mention is the option's declaration, one asks whether there is one at all: without a film nothing is acted for an order
+    // it can't do. Every other is a call through `?.`, so no recorder, no call.)
+    assert.equal((room.match(/\bthis\.o\.orderRecorder \? atALoss\(/g) ?? []).length, 1);
+    assert.equal(hooks.length, optional.length + 2, "the room never calls the recorder without `?.`");
     const recorder = readFileSync(new URL("../ark-control/order-recorder.ts", import.meta.url), "utf8");
     for (const banned of [/\bfetch\(/, /\bsetTimeout\(/, /\bsetInterval\(/, /\.send\(/, /Math\.random/, /process\.env/]) assert.doesNotMatch(recorder, banned, String(banned));
     // The Ark page's static bundle never imports it (page weight budget; it is the live server's).

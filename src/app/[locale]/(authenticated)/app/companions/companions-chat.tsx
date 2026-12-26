@@ -26,7 +26,7 @@ import {chatCaptureIdFor} from "@/components/companions/use-companions";
 import {askDeclaredSubject} from "@/lib/ask-animaldex/subject";
 import type {TalkWords} from "@/lib/ask-animaldex/talk";
 import type {CompanionWords} from "@/lib/companion-bond";
-import type {CompanionCard} from "@/lib/companion-cards";
+import type {CompanionCard, CompanionSetting} from "@/lib/companion-cards";
 import type {rosterLine} from "@/lib/companion-roster";
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import {pickCompanionToOpen, rememberCompanion, rememberedCompanion, type CompanionsOpeningMemory} from "@/lib/companions-opening";
@@ -37,7 +37,7 @@ import ChatSideMenu from "./chat-side-menu";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
 
-export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null; /** The Wild or Zoo chip in the side menu's Recents. */ setting?: "wild" | "zoo" | null};
+export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null; /** The Wild, Zoo, Pet or Farm chip in the side menu's Recents. */ setting?: CompanionSetting | null};
 
 /** With more animals than fit a screen, a field to find one. */
 const SEARCH_FROM = 9;

@@ -99,6 +99,7 @@ import {loadAskStatQuantiles} from "@/data/ask-stat-quantiles";
 import {loadAskCaptureContext} from "@/data/ask-capture-context";
 import {loadAskRecordExtras} from "@/data/ask-animal-record";
 import {loadAskChatSettings, loadAskMemory, rememberAskTurn} from "@/lib/ask-animaldex/memory";
+import {asksForOtherTrial} from "@/lib/ask-animaldex/other-trial";
 import {type ChatMind, individualVoiceLines, loadChatMind, personMindLines} from "@/lib/ask-animaldex/chat-mind";
 import {askFastJSON} from "@/lib/ask-animaldex/ark-server";
 import {askFailureLine} from "@/lib/ask-animaldex/failure-line";
@@ -129,6 +130,27 @@ import {loadSurvivalTalk, planReadLines, survivalPlainReadOn, type SurvivalTalk}
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
 import {BondReplyGuard} from "@/lib/ask-animaldex/reply-guards";
+import {
+    loadTalkChat,
+    loadTalkWild,
+    saysTalkChat,
+    showsTrialCard,
+    TALK_CALL_REPLY_LINE,
+    TALK_STORY_ROOM_LINE,
+    TALK_WILD_ROSTER_MAX,
+    TALK_WORDS_ONLY_LINE,
+    type TalkChat,
+    talkLessonLines,
+    type TalkPrompt,
+    talkTrialCardLines,
+    type TalkWildAnimal,
+    talkWildLines,
+    tellLesson,
+    withoutDrawings
+} from "@/lib/ask-animaldex/talk-chat";
+import {trialWord} from "@/lib/ask-animaldex/trial-words";
+import {fitSketches, sketchFittedSource} from "@/lib/ask-animaldex/sketch-lines";
+import {loadWarmupMisses, type WarmupMiss, warmupMissedLines} from "@/lib/ask-animaldex/warmup-missed";
 import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
 import {
     arkFirstness,
@@ -155,6 +177,7 @@ import {
 import {
     ASK_RESPONSE_HEADERS,
     askLanguageName,
+    endAskTurn,
     refundAskTurn,
     takeAskGreeting,
     takeAskTurn,
@@ -220,6 +243,7 @@ import {
     type ArkDangerOffer,
     extractNextLine,
     nextOptionsLines,
+    offerOnCard,
     ORDER_CHIP_VISUAL,
     type NextOffer,
     type NextOption,
@@ -242,8 +266,10 @@ import {
     debateSurfaces,
     deepModelFor,
     loadChatRoutingConfig,
+    quickSensitive,
     routeChatTurn
 } from "@/lib/ask-animaldex/chat-routing";
+import {settingIncludes} from "@/lib/ask-animaldex/tester-setting";
 import {withoutAiLines} from "@/lib/ask-animaldex/ai-line";
 import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey, safetySoon, type SafetyTurn} from "@/lib/ask-animaldex/chat-safety";
 import {logSafetyEvent, type CrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
@@ -274,6 +300,10 @@ import {askChatBlockVisuals, askSupportedVisuals} from "@/lib/ask-animaldex/visu
 import {askCallTurn, resolveAskCallQuestion} from "@/lib/ask-animaldex/call-voice";
 import {CALL_REPLY_LINE} from "@/lib/ask-animaldex/call-speech";
 import {askCallsOffered} from "@/lib/ask-animaldex/call-gate";
+// CALL-FAST: a call's reads made while the person is still talking (`call-shelf.ts`).
+import {CallShelf, callPrepareOn, callShelfKey, callShelves, callSignIns} from "@/lib/ask-animaldex/call-shelf";
+import {callAccessToken, callPrepareAnswer, callPrepareGate} from "@/lib/ask-animaldex/call-prepare-server";
+import {callVoiceKeys, loadCallVoiceRows} from "@/lib/ask-animaldex/call-voice";
 import {resolveStepReport} from "@/lib/your-step";
 import {
     bondForClient,
@@ -352,14 +382,22 @@ export async function POST(request: Request) {
     } catch {
         return askJson({error: "invalid_request"}, 400);
     }
+    // CALL-FAST: the page heard a call open, or the first word of a turn. The reads below that do not depend on the words are made now and
+    // kept for that turn. No message is taken, no model asked, nothing written.
+    const preparing = body.action === "call_prepare";
+    if (preparing) {
+        const early = await callPrepareGate(request, body);
+        if (early) return askJson(early, 200);
+        body = {...body, call: true, greeting: false, question: ""};
+    }
     // A visitor talking to another person's animal on the Ark: that turn is the
     // chat function's (`data/ark-talk.ts`), and nothing below runs for it.
     if (body.ark_animal_id !== undefined) return arkTalkTurn(request, body);
 
     // The animal's opening line: it speaks before the reader has said anything.
     const isGreeting = body.greeting === true;
-    const question = isGreeting ? "" : body.call === true ? resolveAskCallQuestion(body.question) : resolveAskQuestion(body.question);
-    if (!isGreeting && !question) return askJson({error: "invalid_question"}, 400);
+    const question = isGreeting || preparing ? "" : body.call === true ? resolveAskCallQuestion(body.question) : resolveAskQuestion(body.question);
+    if (!isGreeting && !preparing && !question) return askJson({error: "invalid_question"}, 400);
     // Which door the message came in by (talk front door SPEC 6.3): kept on it in their history, nothing else.
     const origin = isGreeting ? null : chatMessageOrigin(body.origin);
 
@@ -367,7 +405,16 @@ export async function POST(request: Request) {
     // The animal's record is keyed by the subject alone: it loads while the
     // reader is resolved, instead of after (the apps' function starts its
     // reads beside the sign-in check the same way).
-    const basePacketPending = buildAskPacket({subject, question: question ?? ""});
+    // CALL-FAST: a call's turn takes what was read while they were talking. Before the sign-in is checked, only for a token this process
+    // checked moments ago. Other turns have no shelf and read as always.
+    const calling = !isGreeting && body.call === true && callPrepareOn(process.env.CALL_PREPARE);
+    const callToken = calling ? await callAccessToken(request) : null;
+    const knownCaller = callToken ? callSignIns.find(callToken) : null;
+    const shelfKeyFor = (userId: string) => callShelfKey({userId, captureId: subject.captureId, slug: subject.slug, language: body.locale});
+    let shelf: CallShelf | null = knownCaller ? callShelves.find(shelfKeyFor(knownCaller.userId)) ?? new CallShelf() : null;
+    /** A read by name: the one kept for this turn, or one started now. */
+    const reads = <T, >(name: string, load: () => Promise<T>): Promise<T> => shelf ? shelf.read(name, load) : load();
+    const basePacketPending = reads("packet", () => buildAskPacket({subject, question: question ?? ""}));
     basePacketPending.catch(() => undefined);
     // How this animal talks (its voice card) and the stances it already holds
     // key off the record alone, so they start as soon as it is in, beside the
@@ -376,7 +423,7 @@ export async function POST(request: Request) {
     // docs/perf-2026-11-06/reply-speed.md in the app repo). Read for a visit,
     // a call or a Trial too, where they go unused: two small reads.
     const companionEarly: Promise<AskCompanion | null> = basePacketPending.then(
-        (packet) => (packet.scope === "species" && packet.species ? loadAskCompanion(packet.species) : null)
+        (packet) => (packet.scope === "species" && packet.species ? reads("companion", () => loadAskCompanion(packet.species!)) : null)
     );
     companionEarly.catch(() => undefined);
     const stanceMemoryEarly = askStanceMemoryConfig();
@@ -387,12 +434,28 @@ export async function POST(request: Request) {
         )
         : null;
     heldStancesEarly?.catch(() => undefined);
-    const viewer = await resolveAskViewer(request);
+    const viewer = await resolveAskViewer(request, knownCaller);
+    // Kept only now that the sign-in is checked.
+    const shelfKey = calling && viewer.userId ? shelfKeyFor(viewer.userId) : null;
+    // A typed turn: what a call read before it is out of date. (A call's own hello keeps what was read as it opened.)
+    if (body.call !== true && viewer.userId) callShelves.forget(shelfKeyFor(viewer.userId));
+    if (!shelfKey) shelf = null;
+    else {
+        if (!shelf) {
+            shelf = callShelves.find(shelfKey) ?? new CallShelf();
+            shelf.keepStarted("packet", basePacketPending);
+        }
+        callShelves.keep(shelfKey, shelf);
+        if (callToken && !knownCaller) callSignIns.note(callToken, viewer.userId!, viewer.isPro);
+    }
+    /** Once a turn was answered: what it changed is read anew by the next one. */
+    const dropShelf = () => callShelves.drop(shelfKey, shelf);
     const service = createSupabaseServiceClient();
     // Our own line above the first answer, the newer parts of the emergency check and reply, and what an animal keeps to with this reader
     // (`chat-safety.ts`): the database answers, for the apps and the website alike.
     const safetyChat = safetyChatKey({captureId: subject.captureId, slug: subject.slug, call: body.call === true});
-    const safetyPending = !service
+    // (Never kept, and no `call_prepare` reads them: the safety rules, the age, gone, asleep, today's messages.)
+    const safetyPending = !service || preparing
         ? Promise.resolve(SAFETY_OFF)
         : viewer.userId ? loadSafetyTurn(service, viewer.userId, safetyChat) : loadGuestSafety(service);
     // The history must not carry the message being sent; an older client
@@ -408,7 +471,7 @@ export async function POST(request: Request) {
     // server's own 409 `{code: "animal_gone"}`, before any allowance is taken; behind app_feature_flags
     // `ark_chat_death_lock` (off: as today). Greetings and an emergency are never refused: the crisis word list says so, and
     // (safety_crisis_check) the check, asked first; an emergency then gets its reply below, like any other.
-    if (viewer.signedIn && !isGreeting && subject.captureId && await arkTurnRefused({
+    if (viewer.signedIn && !isGreeting && !preparing && subject.captureId && await arkTurnRefused({
         isGreeting,
         isEmergency: ASK_CRISIS_PATTERN.test(question ?? ""),
         captureId: subject.captureId,
@@ -427,10 +490,10 @@ export async function POST(request: Request) {
     // a miss is read here, beside everything, not after the verdict.
     const routingConfigPending = service ? loadChatRoutingConfig(service) : null;
     routingConfigPending?.catch(() => undefined);
-    const ageBandPending: Promise<AgeBand> = viewer.userId && service ? loadAgeBand(service, viewer.userId) : Promise.resolve("unknown");
+    const ageBandPending: Promise<AgeBand> = viewer.userId && service && !preparing ? loadAgeBand(service, viewer.userId) : Promise.resolve("unknown");
     ageBandPending.catch(() => undefined);
     // Whether the animal chats are closed for this reader (`closed-chats.ts`), account or not: asked beside everything, answered below.
-    const closedPending = service
+    const closedPending = service && !preparing
         ? chatsClosed(service, viewer.userId, {clock: resolveUtcOffset(body.utc_offset_minutes), country: request.headers.get("cf-ipcountry")})
         : Promise.resolve(false);
 
@@ -440,7 +503,7 @@ export async function POST(request: Request) {
     // by the one-piece retry below), so the same message is never charged twice.
     // Taken beside the first reads rather than before them; the reply waits
     // for it only where it decides something.
-    const ratePending = isGreeting
+    const ratePending = isGreeting || preparing
         ? null
         : takeAskTurn(request, viewer, {
             requestId: resolveAskRequestId(body.requestId),
@@ -453,11 +516,15 @@ export async function POST(request: Request) {
         const taken = ratePending ? await ratePending.catch(() => null) : null;
         if (taken?.allowed) await refundAskTurn(viewer, taken);
     };
+    // How this run of the message ended, where nothing is refunded: answered, or over with nothing in it.
+    const ended = (answered: boolean) => {
+        void ratePending?.then((taken) => (taken.allowed ? endAskTurn(viewer, taken, answered) : undefined)).catch(() => undefined);
+    };
     // VOICE-CONTROL (2026-12-22, `ark-talk-block.ts`; the apps' VOICE-LIVE sleep gate, owner 2026-12-21: "if animals are sleeping, they
     // shouldn't allow talking"): the reader's own card's Ark animal asleep, dormant or lying up takes no turn, typed or by voice, here as
     // in the apps. Read from the first moment beside the others (the read itself checks the card is theirs); an emergency is never
     // stopped by it. A species chat with no card is not asked; Talk to another's animal went to the edge above, which has its own gate.
-    const sleepBlockPending: Promise<ArkTalkBlock | null> = service && viewer.userId && subject.captureId && arkSleepGateOn() &&
+    const sleepBlockPending: Promise<ArkTalkBlock | null> = !preparing && service && viewer.userId && subject.captureId && arkSleepGateOn() &&
             !ASK_CRISIS_PATTERN.test(question ?? "")
         ? readArkTalkBlock(service as unknown as Parameters<typeof readArkTalkBlock>[0], {userId: viewer.userId, captureId: subject.captureId, locale: typeof body.locale === "string" ? body.locale : null})
         : Promise.resolve(null);
@@ -488,12 +555,12 @@ export async function POST(request: Request) {
         .filter((turn): turn is {role?: string | null; content?: string | null} => Boolean(turn) && typeof turn === "object");
     const [basePacket, wildProfile, settings, card, rate] = await Promise.all([
         basePacketPending,
-        getAskWildProfile(viewer.userId),
-        loadAskChatSettings(viewer.userId),
+        reads("wild_profile", () => getAskWildProfile(viewer.userId)),
+        reads("settings", () => loadAskChatSettings(viewer.userId)),
         // The card the chat is about: whose it is, its name, how they met.
         // Only for a signed-in reader; a signed-out one is never anyone's
         // owner or visitor.
-        viewer.signedIn ? loadAskCaptureContext(subject.captureId) : Promise.resolve(null),
+        viewer.signedIn ? reads("capture", () => loadAskCaptureContext(subject.captureId)) : Promise.resolve(null),
         ratePending ?? Promise.resolve(null)
     ]);
     const ageBand = await ageBandPending;
@@ -563,6 +630,7 @@ export async function POST(request: Request) {
             angle: null,
             signed_in: viewer.signedIn,
             conversation_mode: "auto",
+            talk_quiet: true,
             ...(onCall ? {chat_answer: written} : {})
         });
     };
@@ -648,6 +716,8 @@ export async function POST(request: Request) {
         ? companionEarly
         : Promise.resolve(null as AskCompanion | null);
     companionPending.catch(() => undefined);
+    // (Kept here if it started before the sign-in was checked: by now it has started, so it cannot wait on itself.)
+    if (speaksAsAnimal) shelf?.keepStarted("companion", companionPending);
     // The canonical species, as the companion read resolves it.
     const speciesIdPending = companionPending.then(
         (companion) => (speaksAsAnimal ? companion?.speciesProfileId ?? null : null),
@@ -941,19 +1011,19 @@ export async function POST(request: Request) {
     // others, no model call.
     const arkSnapPending: Promise<ArkSnapOffer | null> = speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId &&
             viewer.userId && service && advertised.includes(ARK_SNAP_VISUAL)
-        ? loadArkSnapOffer(service, {userId: viewer.userId, captureId: subject.captureId})
+        ? reads("ark_snap", () => loadArkSnapOffer(service, {userId: viewer.userId!, captureId: subject.captureId!}))
         : Promise.resolve(null);
     arkSnapPending.catch(() => undefined);
     // SURVIVAL-ODDS: hunters can reach its own animal now and a Trial today would count: the Trial is then the one next thing, with the
     // real numbers (`voyage_danger_offer_v1`, service role). One read beside the others, no model call; a failure is no offer.
-    const arkDangerPending: Promise<ArkDangerOffer | null> = speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId && viewer.userId && service
+    const arkDangerPending: Promise<ArkDangerOffer | null> = !preparing && speaksAsAnimal && ownsCapture && !aboutTrial && subject.captureId && viewer.userId && service
         ? loadArkDangerOffer(service as unknown as Parameters<typeof loadArkDangerOffer>[0], {userId: viewer.userId, captureId: subject.captureId})
         : Promise.resolve(null);
     arkDangerPending.catch(() => undefined);
     // A fresh still at the chat's start (a hello, or the first reply) when the newest is over 30 min old: never waited
     // on (the SQL keeps it to one per animal per 30 min).
     void arkSnapPending.then((offer) => {
-        if (service && viewer.userId && subject.captureId && arkSnapAutoRequest(offer, {greeting: isGreeting, history: sentHistory.map((turn) => ({role: String(turn.role ?? "")}))})) {
+        if (service && !preparing && viewer.userId && subject.captureId && arkSnapAutoRequest(offer, {greeting: isGreeting, history: sentHistory.map((turn) => ({role: String(turn.role ?? "")}))})) {
             return requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, source: "chat"});
         }
     }).catch(() => undefined);
@@ -961,7 +1031,7 @@ export async function POST(request: Request) {
     // last 3 hours. The thread the server keeps says whether one went out; a small model reads whether their message is a
     // hello, in any language (the app's own hello needs no read). Both start with the offer, only when there is one.
     const arkThreadPending: Promise<ArkThreadFacts | null> = service && viewer.userId && subject.captureId
-        ? arkSnapPending.then((offer) => (offer ? loadArkThreadFacts(service, {userId: viewer.userId!, captureId: subject.captureId!, now: askedAt}) : null)).catch(() => null)
+        ? arkSnapPending.then((offer) => (offer ? reads("ark_thread", () => loadArkThreadFacts(service, {userId: viewer.userId!, captureId: subject.captureId!, now: askedAt})) : null)).catch(() => null)
         : Promise.resolve(null);
     const arkSentHistory = sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}));
     const arkHelloPending: Promise<boolean | null> = Promise.all([arkSnapPending, arkThreadPending]).then(async ([offer, thread]) => {
@@ -984,52 +1054,79 @@ export async function POST(request: Request) {
                 speciesProfileId: ownerSpeciesId,
                 captureId: subject.captureId ?? null,
                 greeting: isGreeting,
-                call: isCall && !callSaysOrder
+                call: isCall && !callSaysOrder,
+                ...(shelf ? {keep: reads} : {})
             }, smallTalk ? null : kindVerdict, ordersGate)
             : null
     );
+    const ownerPending: Promise<OwnerCompanion | null> = ownerSpeciesIdPending.then((ownerSpeciesId) =>
+        ownerSpeciesId && viewer.userId
+            ? reads(`owner:${stepReportId}:${debateStateAsked}`, () => loadOwnerCompanion({
+                userId: viewer.userId!,
+                speciesProfileId: ownerSpeciesId,
+                loopOn: personalise && !aboutTrial,
+                // "I did it": the report on the open step, already attached.
+                stepReportId,
+                debateState: debateStateAsked
+            }))
+                .catch(() => null as OwnerCompanion | null)
+            : (null as OwnerCompanion | null)
+    );
+    // The new Talk (`talk-chat.ts`), for a page that says it draws it, on their own card, never in a Trial thread: whether they are let in,
+    // and where they are with this lesson. Null for everybody else: the prompt and the answer are then what they were.
+    const talkReader = viewer.client;
+    const talkPending: Promise<TalkChat | null> = service && talkReader && viewer.userId && ownsCapture && subject.captureId && speaksAsAnimal && !aboutTrial &&
+            saysTalkChat(body.supported_visuals)
+        ? reads("talk", () => loadTalkChat(service, () => talkReader, {userId: viewer.userId!, captureId: subject.captureId!}))
+        : Promise.resolve(null);
+    // They tell their Warmup's result and missed something: which question, and what is right (`warmup-missed.ts`), for the animal alone.
+    // Read with the server's own key, beside the other reads, only for a line that reads like the page's result.
+    const warmupMissedPending: Promise<WarmupMiss[]> = service && personalise && !aboutTrial && !isGreeting && !isCall && !stepReportId
+        ? ownerSpeciesIdPending.then((ownerSpeciesId) =>
+            ownerSpeciesId && viewer.userId
+                ? loadWarmupMisses(service, {userId: viewer.userId, speciesProfileId: ownerSpeciesId, message: question ?? "", now: askedAt})
+                : []
+        ).catch(() => [])
+        : Promise.resolve([]);
+    // Wild kinds it may send them to when none of theirs fits: only for something real they brought, with few animals of their own.
+    const talkWildPending: Promise<TalkWildAnimal[]> = personalise && !isGreeting && !isCall
+        ? Promise.all([talkPending, ownerPending, kindVerdict, speciesIdPending]).then(([talk, owner, read, speciesId]) =>
+            talk && service && viewer.userId && owner?.loop && owner.loop.roster.length <= TALK_WILD_ROSTER_MAX &&
+                isDeepTurn(read?.kind ?? null) && !read?.safety && !read?.sensitive
+                ? loadTalkWild(service, {userId: viewer.userId, words: question ?? "", exclude: speciesId})
+                : []
+        ).catch(() => [])
+        : Promise.resolve([]);
     const [memory, companion, quantiles, owner, extras, ownerContext, dueFollowUp, visitorNotes, ownStories, holdsSpecies, greetingTaken, arkRevisions] =
         await Promise.all([
-            speaksAsAnimal && personalise ? loadAskMemory(viewer.userId) : Promise.resolve([]),
+            speaksAsAnimal && personalise ? reads("memory", () => loadAskMemory(viewer.userId)) : Promise.resolve([]),
             companionPending,
             // The persona's bands are cut on the live catalogue's spread.
             speaksAsAnimal ? loadAskStatQuantiles() : Promise.resolve(null),
-            ownerSpeciesIdPending.then((ownerSpeciesId) =>
-                ownerSpeciesId && viewer.userId
-                    ? loadOwnerCompanion({
-                        userId: viewer.userId,
-                        speciesProfileId: ownerSpeciesId,
-                        loopOn: personalise && !aboutTrial,
-                        // "I did it": the report on the open step, already attached.
-                        stepReportId,
-                        debateState: debateStateAsked
-                    })
-                        .catch(() => null as OwnerCompanion | null)
-                    : (null as OwnerCompanion | null)
-            ),
-            speciesIdPending.then((speciesId) => (speciesId ? loadAskRecordExtras(speciesId) : null)),
+            ownerPending,
+            speciesIdPending.then((speciesId) => (speciesId ? reads("extras", () => loadAskRecordExtras(speciesId)) : null)),
             speciesIdPending.then((speciesId) =>
                 isVisit && speciesId && card && viewer.userId
-                    ? loadAskOwnerContext({viewerId: viewer.userId, ownerId: card.ownerId, speciesProfileId: speciesId})
+                    ? reads("owner_context", () => loadAskOwnerContext({viewerId: viewer.userId!, ownerId: card.ownerId, speciesProfileId: speciesId}))
                     : null
             ),
             ownerSpeciesIdPending.then((ownerSpeciesId) =>
                 ownerSpeciesId && viewer.userId && followUpsOn && !history.some((turn) => turn.role === "user") && !aboutTrial
-                    ? loadAskDueFollowUp(viewer.userId, ownerSpeciesId)
+                    ? reads("follow_up", () => loadAskDueFollowUp(viewer.userId!, ownerSpeciesId))
                     : null
             ),
             ownerSpeciesIdPending.then((ownerSpeciesId) =>
                 ownerSpeciesId && viewer.userId && askVisitorNotesEnabled() && ownerTalksFirst
-                    ? loadAskPendingVisitorNotes(viewer.userId, ownerSpeciesId)
+                    ? reads("visitor_notes", () => loadAskPendingVisitorNotes(viewer.userId!, ownerSpeciesId))
                     : []
             ),
-            speciesIdPending.then((speciesId) => (speciesId && animalOwnerId ? loadAskOwnStories(animalOwnerId, speciesId) : [])),
+            speciesIdPending.then((speciesId) => (speciesId && animalOwnerId ? reads("own_stories", () => loadAskOwnStories(animalOwnerId, speciesId)) : [])),
             // A species with no card: whether they hold a live card of it (a public chat when not).
             !speaksAsAnimal || subject.captureId || aboutTrial
                 ? Promise.resolve(null as boolean | null)
                 : !viewer.userId
                 ? Promise.resolve(false as boolean | null)
-                : speciesIdPending.then((speciesId) => (speciesId ? holdsLiveCard(viewer.userId!, speciesId) : null)),
+                : speciesIdPending.then((speciesId) => (speciesId ? reads("holds", () => holdsLiveCard(viewer.userId!, speciesId)) : null)),
             isGreeting && !referralRequested ? takeAskGreeting(request, viewer) : Promise.resolve(null as boolean | null),
             // Life sim (docs/life-sim/CONTRACT.md section 4; the apps' edge 5a1ff095): what
             // changed since this animal last spoke, for it to mention once. Read beside the
@@ -1052,6 +1149,31 @@ export async function POST(request: Request) {
     const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting && process.env.ASK_PUBLIC_STEPS !== "off"
         && (!viewer.signedIn || settings.suggestSteps !== false);
     const loop = owner?.loop ?? null;
+    const talk = await talkPending;
+    const talkWild = loop && talk ? await talkWildPending : [];
+    const warmupMissed = loop ? await warmupMissedPending : [];
+    const mayOfferWarmup = () => settings.suggestSteps !== false && companionWarmup({
+        ownerProgress: owner?.progress ?? {},
+        daysTalked: 0,
+        offeredInConversation: conversationOffersWarmup(sentHistory)
+    }).may_offer;
+    // The Warmup's questions, read as the reader (get_species_training: never the answers).
+    const readVoiceQuiz = (reader: NonNullable<typeof viewer.client>, id: string) =>
+        reads("voice_quiz", () => Promise.resolve(reader.rpc("get_species_training", {p_species_profile_id: id}))).catch(() => null);
+    // CALL-FAST: `call_prepare` ends here. Nothing above asked a model, took a message or wrote anything.
+    if (preparing) {
+        if (!isCall || !shelf) return askJson({prepared: false}, 200);
+        if (callCards && loop && ownerSpeciesId && viewer.client && mayOfferWarmup()) void readVoiceQuiz(viewer.client, ownerSpeciesId);
+        const voiceRows = callVoiceKeys() && service && companion?.speciesProfileId
+            ? reads("voice", () => loadCallVoiceRows(service, {speciesProfileId: companion.speciesProfileId!, animalName: basePacket.species?.name ?? "", stats: companion.stats ?? null})).catch(() => null)
+            : null;
+        await Promise.all([arkReadsPending, arkThreadPending]).catch(() => undefined);
+        await Promise.race([shelf.settled(), new Promise((resolve) => setTimeout(resolve, 6_000))]);
+        return askJson(await callPrepareAnswer({voiceKey: (await voiceRows)?.voiceKey ?? null, locale: body.locale, wantsHum: body.wants_hum === true}), 200);
+    }
+    if (shelf) console.info("[ask-animaldex] call shelf", JSON.stringify({found: shelf.found, of: shelf.size, age_ms: shelf.age}));
+    // An answer to its Warmup changes what was read, however the turn ends; a turn answered in one piece takes the reads with it.
+    if (body.mode === "complete" || parseWarmupVoice(body.warmup_voice)) dropShelf();
     // 3.2 Debates: whether the offer may be made in this reply, and on a call whether a yes may be handed over.
     const debate = owner?.debate ?? NO_DEBATE;
     // Another of their animals sent them here about something not yet taken up.
@@ -1181,7 +1303,7 @@ export async function POST(request: Request) {
     const rightNow = nature
         ? askRightNowLine({nature, utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes), latitude: card?.latitude ?? null})
         : null;
-    const howYouMet = card ? askHowYouMetLine(card.moment, {forVisitor: isVisit}) : null;
+    const howYouMet = card ? askHowYouMetLine(card.moment, {forVisitor: isVisit, utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes)}) : null;
 
     // The stats and System Dynamics rhythm as conversational dials: how hard
     // it thinks, who steers, how fast it types.
@@ -1201,18 +1323,22 @@ export async function POST(request: Request) {
     // Orders: what the turn's timing line keeps (the order, its decision, how big the read's order question was).
     const orderTimingNotes: Record<string, unknown> = {
         ...(arkChat?.orderNotes ?? {}),
-        ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {})
+        ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {}),
+        ...(talk ? {talk: {story_untold: talk.lesson?.story === false, wild: talkWild.length}} : {}),
+        ...(warmupMissed.length > 0 ? {warmup_missed: warmupMissed.length} : {})
     };
     const orderTimingFields = Object.keys(orderTimingNotes).length > 0 ? {notes: orderTimingNotes} : {};
+    const talkPrompt: TalkPrompt | null = talk ? {trialWord: trialWord(languageName), storyUntold: talk.lesson?.story === false} : null;
     const lengthTier = askReplyLengthFor({message: question ?? "", mode, history, turnKind, depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})});
     const thisReply = isGreeting
         ? null
         : isCall
-        ? [CALL_REPLY_LINE]
+        ? [talk ? TALK_CALL_REPLY_LINE : CALL_REPLY_LINE]
         : !nature
         ? null
         : [
             askReplyLengthLine(lengthTier),
+            ...(talkPrompt?.storyUntold ? [TALK_STORY_ROOM_LINE] : []),
             askStorytellingLine({
                 tells: nature.tells,
                 stories: ownStories,
@@ -1242,13 +1368,8 @@ export async function POST(request: Request) {
     if (callCards && loop && ownerSpeciesId && viewer.client) {
         const reader = viewer.client;
         const warmupVoice = parseWarmupVoice(body.warmup_voice);
-        const mayOffer = settings.suggestSteps !== false && companionWarmup({
-            ownerProgress: owner?.progress ?? {},
-            daysTalked: 0,
-            offeredInConversation: conversationOffersWarmup(sentHistory)
-        }).may_offer;
-        if (warmupVoice || mayOffer) {
-            const read = await Promise.resolve(reader.rpc("get_species_training", {p_species_profile_id: ownerSpeciesId})).catch(() => null);
+        if (warmupVoice || mayOfferWarmup()) {
+            const read = await readVoiceQuiz(reader, ownerSpeciesId);
             voiceQuiz = read && !read.error ? parseVoiceQuiz(read.data) : null;
         }
         if (warmupVoice && voiceQuiz) {
@@ -1315,9 +1436,10 @@ export async function POST(request: Request) {
                     stepReport: loop.stepReport ? {media: loop.stepReport.media, proof: loop.stepReport.proof ?? null} : null,
                     debateOffer: debate.offer,
                     secondOpinion,
+                    asksForOther: !isGreeting && asksForOtherTrial(question ?? ""),
                     // On a call: whether a yes may hand the debate over now.
                     ...(callDebates ? {debateHandOver: debate.handOver} : {})
-                }), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
+                }), ...(talk ? [...talkLessonLines(talk.lesson), ...talkWildLines(talkWild), ...(cards && !isGreeting && settings.suggestSteps !== false ? talkTrialCardLines(extras?.trials ?? []) : [])] : []), ...warmupMissedLines(warmupMissed), ...arkRevisionPromptLines({revisions: arkRevisions, focus: loop.state?.focus ?? null}), ...(arkChat?.lines ?? []), ...voiceLines]
             }
             : {})
     };
@@ -1468,6 +1590,7 @@ export async function POST(request: Request) {
     // apps' routing): a hello and small talk on Haiku, a real turn on the deep
     // model at medium or more whatever the animal's stats. A call keeps its own
     // model and the animal's capped effort; the site-wide assistant is unrouted.
+    const sensitiveFocus = (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true;
     const route = speaksAsAnimal && !isCall && service
         ? routeChatTurn({
             depth: turnDepth,
@@ -1481,6 +1604,7 @@ export async function POST(request: Request) {
             isPro: (rate?.deepPro ?? rate?.isPro) === true,
             personaEffort: persona?.effort ?? "low",
             maxEffort: askChatMaxEffort(),
+            quick: !isGreeting && await quickSensitive((name) => process.env[name], turnRead, sensitiveFocus, (setting) => settingIncludes(service, viewer.userId, setting)),
             config: await (routingConfigPending ?? loadChatRoutingConfig(service)),
             chatModel: resolveClaudeAskModel(),
             callModel: resolveClaudeAskModel()
@@ -1496,7 +1620,10 @@ export async function POST(request: Request) {
             dials: persona,
             pace: companion?.voice.pace ?? null,
             locale: typeof body.locale === "string" ? body.locale : null,
-            signal: request.signal
+            signal: request.signal,
+            ...(shelf && service && companion?.speciesProfileId
+                ? {rows: () => reads("voice", () => loadCallVoiceRows(service, {speciesProfileId: companion.speciesProfileId!, animalName: packet.species?.name ?? "", stats: companion.stats ?? null}))}
+                : {})
         })
         : null;
 
@@ -1512,12 +1639,15 @@ export async function POST(request: Request) {
     // SHOWCASE (owner 2026-12-19, `data-chart.ts`, `ark-mention-bare.ts`): a build that says "showcase" draws real charts (animaldex-datachart),
     // the feature chips (lesson, domain, chart) and the choices under a bare @mention. Typed chat only.
     const drawsShowcase = showcaseAsked && Boolean(speciesId);
+    // The new Talk: a typed turn that touches something sensitive is answered in words alone (`talk-chat.ts`).
+    const wordsOnly = Boolean(talkPrompt) && !isGreeting && !isCall && (turnRead?.sensitive === true || turnRead?.safety === true || sensitiveFocus);
+    const drawable = wordsOnly ? withoutDrawings(supportedVisuals) : supportedVisuals;
     const promptOptions = {
         scope: packet.scope,
         // A build that draws real charts is no longer told how to sketch a made-up one (animaldex-chart): its charts come only from
         // its record (`chart_options`, data-chart.ts).
         // (AWARE-FIX: an order turn's reply is the animal saying it will (or won't) and the order card: no block of any kind.)
-        supportedVisuals: arkChat?.orderTurn ? [] : drawsShowcase ? supportedVisuals.filter((name) => name !== "chart") : supportedVisuals,
+        supportedVisuals: arkChat?.orderTurn ? [] : drawsShowcase ? drawable.filter((name) => name !== "chart") : drawable,
         languageName,
         languageScript,
         languageFromMessage,
@@ -1542,11 +1672,12 @@ export async function POST(request: Request) {
         // VOICE-PARITY: a call that draws cards runs the loop too (its spoken rules: prompt.ts).
         companionLoop: loop && (!isCall || callCards) ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
         call: isCall,
-        rich,
+        rich: wordsOnly ? null : rich,
         // The build draws the one "what's next" chip (`next.ts`): its rule and the hidden NEXT line.
         next: drawsNext,
         // A call that takes debates: the spoken offer and the hand-over (SPEC section 6).
-        callDebates: isCall && callDebates && Boolean(loop) && settings.suggestSteps !== false
+        callDebates: isCall && callDebates && Boolean(loop) && settings.suggestSteps !== false,
+        ...(talkPrompt ? {talk: talkPrompt} : {})
     };
     // The animal sees the conversation as real turns (its own replies as its
     // own), as in the apps; the site-wide assistant keeps it in the text.
@@ -1681,6 +1812,8 @@ export async function POST(request: Request) {
             name: card?.nickname?.trim() || verdictSpecies?.name || "it",
             ordersReady: await ordersAllowed(service, viewer.userId),
             speciesSlug: showcaseSpeciesId ? await loadOrderSpeciesSlug(service as unknown as OrderSlugAdmin, showcaseSpeciesId, verdictSpecies?.slug ?? null) : verdictSpecies?.slug ?? null,
+            home: arkSelfFacts?.place.area,
+            zone: arkSelfFacts?.place.zone,
             bestFriend: arkSelfFacts?.bestFriend ?? null,
             viewPossible: Boolean(arkSnapAllowed.pov),
             seedKey: `${subject.captureId}:${new Date(askedAt.getTime() + (resolveUtcOffset(body.utc_offset_minutes) ?? 0) * 60_000).toISOString().slice(0, 10)}`
@@ -1695,7 +1828,7 @@ export async function POST(request: Request) {
     const mentionLines = bareMention ? bareMention.lines : await mentionLinesPending.catch(() => [] as string[]);
     // SHOWCASE: the real charts it may draw (the stream fills in the numbers), and AROUND-ME: who is around it and its day, drawn by the
     // chat from the Ark's own read when they ask (no extra read or model call here).
-    const chartLines = animalCharts && !isGreeting ? chartPromptLines(animalCharts) : [];
+    const chartLines = animalCharts && !isGreeting && !wordsOnly ? chartPromptLines(animalCharts) : [];
     const aroundLines = arkAroundOffered({
         supportedVisuals: advertised.filter((name): name is string => typeof name === "string"),
         ownerCardChat: speaksAsAnimal && ownsCapture && !isVisit && Boolean(subject.captureId) && !aboutTrial,
@@ -1762,11 +1895,11 @@ export async function POST(request: Request) {
                             : null,
                         teenLines: teen ? TEEN_MODE_LINES : null,
                         // Drawn rich: an idea may be sketched (as the apps' function).
-                        rich: Boolean(rich),
+                        rich: Boolean(rich) && !wordsOnly,
                         // A sensitive topic: the sketch line asks the animal to check they are calm first. Their width, so its lines fit.
                         sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
                         columns: rich?.columns
-                    }), ...extra]
+                    }), ...(wordsOnly ? [TALK_WORDS_ONLY_LINE] : []), ...extra]
                     : safetyLines.length > 0 ? safetyLines : null
             });
     };
@@ -1806,6 +1939,8 @@ export async function POST(request: Request) {
             ...bondFrame,
             // What the turn was, and the behaviour its take was built on (SPEC 3.3).
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {}),
+            // Answered in words alone: the page draws no ideas under it.
+            ...(wordsOnly ? {talk_quiet: true} : {}),
             // VOICE-PARITY: where the Warmup by voice stands after this answer (the next question, the grade, or stopped).
             ...(warmupVoiceDone ? {warmup_voice: warmupVoiceDone} : {})
         };
@@ -1845,7 +1980,7 @@ export async function POST(request: Request) {
     // owner's card thread. All off: no guard, the stream is as it was.
     // In every chat where more is left out for this person (`under-18.ts`).
     const ownGuard = safetyGuard(safety);
-    const bondGuard = ownGuard ?? (arkChat?.bondGuard ? new BondReplyGuard() : null);
+    const bondGuard = ownGuard ?? (arkChat?.bondGuard ? new BondReplyGuard(talk ? {offeredWords: true} : {}) : null);
     /** The one-piece answer with its INTENT line taken out and the guard applied (unchanged when Bond is off). */
     const withBondIntent = <T extends {answer: string; followUps: string[]} | null>(whole: T): T & {intentChip?: BondIntentChip | null} => {
         if (!whole || (bondIntents.length === 0 && !bondGuard)) return whole as T & {intentChip?: BondIntentChip | null};
@@ -1858,7 +1993,12 @@ export async function POST(request: Request) {
             intentChip: bondChipFor(got.intent)
         };
     };
-    const oneShot = async () => withBondIntent(await requestAskAnswerJSON({
+    const sketchColumns = askRichColumns(body.text_columns);
+    const oneShot = async () => {
+        const whole = withBondIntent(await oneShotAnswer());
+        return whole ? {...whole, answer: fitSketches(whole.answer, sketchColumns)} : whole;
+    };
+    const oneShotAnswer = async () => requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
         // The one-piece answer draws no chip: its prompt carries no next options.
         userPrompt: userPromptWith(false),
@@ -1869,7 +2009,7 @@ export async function POST(request: Request) {
         // one for verified Pro only (DECISIONS 618).
         model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), (rate?.deepPro ?? rate?.isPro) === true) : undefined,
         signal: request.signal
-    }));
+    });
     /** A one-piece answer, with the notice the stream would have led with. */
     // (SHOWCASE: its chart fences are filled with the real data first; data-chart.ts.)
     const shownWhole = (answer: string) => {
@@ -1889,6 +2029,8 @@ export async function POST(request: Request) {
         try {
             const whole = await oneShot();
             if (whole?.answer.trim()) {
+                ended(true);
+                dropShelf();
                 aiLine.answered();
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
@@ -1936,6 +2078,7 @@ export async function POST(request: Request) {
                 lines,
                 userMessage: question ?? "",
                 chatMessageRef: await chatMessageRefPending,
+                wild: talkWild,
                 // Life sim (section 5): a step set in this reply is tagged now, after the
                 // reply, so its reveal can carry its story.
                 onStepSet: (step) => {
@@ -2002,13 +2145,19 @@ export async function POST(request: Request) {
         : publicSteps
         ? async (lines: CompanionLines) => (lines.trial ? {companion: {trial_preview: {step: lines.trial.step}}} : {})
         : callDebateHandOver;
+    /** The story counts once a kind, on their own card, never in a hello or an order's few words. */
+    const tellStory = async (answer: string): Promise<Record<string, unknown>> =>
+        talkPrompt?.storyUntold && service && viewer.userId && subject.captureId && !isGreeting && !arkChat?.orderTurn
+            ? tellLesson(service, {userId: viewer.userId, captureId: subject.captureId, answer})
+            : {};
     // The shared rules first, then the animal's own block: each cached on its own.
     const streamingSystemBlocks = buildAskStreamingSystemBlocks(promptOptions);
     const modelSource = (provider: AskProviderName, signal: AbortSignal, prompt = userPrompt): AnswerDeltaSource | null => {
         const params = {systemPrompt: streamingSystemBlocks, userPrompt: prompt, history: historyTurns, effort, signal, route};
-        return call
-            ? call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")})
-            : askAnswerSource(provider, params);
+        if (call) return call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")});
+        // (A sketch's line too wide for a small phone is broken at its arrows: `sketch-lines.ts`.)
+        const answering = askAnswerSource(provider, params);
+        return answering ? sketchFittedSource(answering, sketchColumns) : null;
     };
     const sourceFor = (provider: AskProviderName, signal: AbortSignal = request.signal): AnswerDeltaSource | null => {
         const source = modelSource(provider, signal);
@@ -2036,7 +2185,13 @@ export async function POST(request: Request) {
         const nexted: {raw: string; next: NextOffer | null} = drawsNext
             ? extractNextLine(intented.raw, nextOptions)
             : {raw: intented.raw, next: null};
-        const hidden = extractCompanionLines(nexted.raw);
+        const hidden = extractCompanionLines(nexted.raw, Boolean(talk));
+        // (The reason of a referral is shown to them: what the filter leaves out of an answer it leaves out of it too.)
+        for (const refer of hidden.lines.refers ?? []) {
+            if (refer.reason && bondGuard && bondGuard.followUps([refer.reason]).length === 0) refer.reason = null;
+        }
+        // (One Trial in a reply: with one of its ready-made ones on a card, none of their own is set.)
+        if (talk && hidden.lines.trial && showsTrialCard(hidden.raw)) hidden.lines.trial = null;
         return {story: told.story, intent: intented.intent, next: nexted.next, lines: hidden.lines, split: splitStreamedReply(hidden.raw)};
     };
     // Nothing of the animal's own words may be shown to this person: it is asked for once more, and only the new words count then.
@@ -2137,9 +2292,15 @@ export async function POST(request: Request) {
                 };
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
-                const next = answer.trim() && again === null ? reply.next : null;
+                // The new Talk: this reply brought the animal's story to its end, and all of it went out (on a call: was spoken).
+                const lessonDone = reply.lines.lessonTold && again === null && !closed && !request.signal.aborted ? await tellStory(answer).catch(() => ({})) : {};
+                const offered = answer.trim() && again === null ? reply.next : null;
+                // (One button for one thing: what the reply's own card already does is not offered a second time under it.)
+                const next = offered && offerOnCard(offered.type, {answer, ownTrial: reply.lines.trial !== null}) ? null : offered;
                 const intentChip = answer.trim() && again === null ? bondChipFor(reply.intent) : null;
-                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
+                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});
+                ended(Boolean(answer.trim()));
+                if (answer.trim()) dropShelf();
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {
@@ -2186,6 +2347,7 @@ export async function POST(request: Request) {
                     if (request.signal.aborted) {
                         // The reader pressed stop. Whatever arrived is already
                         // on their screen and is theirs to keep.
+                        ended(emitted > 0);
                         controller.close();
                         return;
                     }
@@ -2220,6 +2382,8 @@ export async function POST(request: Request) {
                     show(shownWhole(whole.answer));
                     await speaker?.finish();
                     send({done: true, follow_up_prompts: whole.followUps, ...closing, ...showcaseDone, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
+                    ended(Boolean(whole.answer.trim()));
+                    if (whole.answer.trim()) dropShelf();
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                     aiLine.answered();
                     afterAnswer(whole.answer);

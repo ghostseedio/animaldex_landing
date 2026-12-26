@@ -21,7 +21,9 @@ import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townObstacles} from "@/ark-scene/islands/town/obstacles";
 import {townBuildingParts} from "@/ark-scene/islands/town/building-parts";
-import {zooLayout, zooSpotsOf} from "@/ark-scene/islands/town/areas";
+import {layoutInPiece, zooLayout, zooSpotsOf} from "@/ark-scene/islands/town/areas";
+import {townChunkOf} from "@/ark-scene/islands/town/chunks";
+import {inTownPiece, townPiece} from "@/ark-scene/islands/town/piece";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {HABITAT_ITEMS, paddockItems} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {BUSH_GAP, townSolids, type SolidKind, type TownSolid} from "@/ark-scene/islands/town/solids";
@@ -123,7 +125,7 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
     // 2.6 m over every boulder and a metre past the drawn pile (the census: an eland "0.6 m inside" the safari's
     // rockwork, standing beside it on the grass), so a resident could neither stand beside a rock nor step up on a low one.
     // The soft ones (burrows, plants, the waterholes) stay: paths go round them.
-    for (const e of zooLayout(open, plan).enclosures) {
+    for (const e of layoutInPiece(zooLayout(open, plan)).enclosures) {
         if (e.shared || (ZOO_TYPES[e.type].form !== "paddock" && ZOO_TYPES[e.type].form !== "aviary")) continue;
         for (const item of paddockItems(e, zooSpotsOf(e))) {
             const spec = HABITAT_ITEMS[item.what];
@@ -135,7 +137,8 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
     // p3 (solid): the scenery drawn solid (rockwork, logs and stumps, posts, climbing trees, shelters, racks, troughs, mounds,
     // waterholes, bushes and brambles, flower beds, garden rooms): `solids.ts`.
     for (const s of townSolids(open)) out.push(solidCollider(s, ox, oz));
-    return out;
+    // (TOWN-FILM: a replay's piece of the town has its own solids alone, `piece.ts`.)
+    return townPiece() ? out.filter((c) => inTownPiece(townChunkOf(c.cx - ox, c.cz - oz))) : out;
 }
 
 const KIND: Record<SolidKind, Collider["kind"]> = {rock: "rock", mound: "rock", log: "log", stump: "log", post: "post", trunk: "trunk", pond: "pond", hay: "hay", trough: "building", shelter: "building", garden_room: "building", bush: "shrub", bramble: "shrub", bed: "shrub", deck: "log", rail: "post"};

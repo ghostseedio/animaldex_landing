@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 045cc8f05). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit b1c5096a1). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -26,6 +26,7 @@ import type {
   Zone,
 } from "@/ark-scene/will/types";
 import { type OrderVocabulary } from "@/lib/ask-animaldex/ark-orders/acts";
+import { outsideItsHome } from "@/lib/ask-animaldex/ark-orders/can-be-seen";
 import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
 import type { RawOrder } from "@/lib/ask-animaldex/ark-orders/parse";
 import { resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
@@ -295,7 +296,12 @@ export async function runOrderTurn(params: {
   if (!facts.animalId || facts.status !== "alive") return null;
   const profile: AnimalProfile = { ...vocabulary.profile, animalId: facts.animalId };
   const animal = animalStateOf(facts, profile.species.zone, params.awake, params.now);
-  const order: Order = params.coax ? { ...buildOrder(raw, animal.zone), coax: params.coax } : buildOrder(raw, animal.zone);
+  const orderOf = (asked: RawOrder): Order => {
+    const built = buildOrder(asked, animal.zone);
+    const outside = outsideItsHome({ slug: profile.species.slug, home: facts.place.area }, built.place ? `${built.act}:${built.place}` : built.act);
+    return outside ? { ...built, outside_home: true } : built;
+  };
+  const order: Order = params.coax ? { ...orderOf(raw), coax: params.coax } : orderOf(raw);
   const decision = judgeOrder(order, profile, animal, state.trust, state.recent, state.arkDay);
   const requestId = await orderRequestId(params.turnRequestId);
   const put = await Promise.race<PutResult>([
@@ -334,7 +340,7 @@ export async function runOrderTurn(params: {
       engine: voice.plan.engine === true,
       put: put.ok ? (put.replay ? "replay" : "ok") : `${put.code}/${put.reason}`,
     },
-    judgeAlso: (other: RawOrder) => judgeOrder(buildOrder(other, animal.zone), profile, animal, state.trust, state.recent, state.arkDay),
+    judgeAlso: (other: RawOrder) => judgeOrder(orderOf(other), profile, animal, state.trust, state.recent, state.arkDay),
     commit: async () => {
       if (put.ok && !put.replay) {
         await applyJudgeTrust(params.admin, {

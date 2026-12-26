@@ -15,6 +15,7 @@ import {AskAnimalFace, AskWalkIcon} from "@/components/ask-animaldex/ask-messeng
 import {talkRelativeTime} from "@/lib/ask-animaldex/talk";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {rosterNeed, type rosterLine} from "@/lib/companion-roster";
+import type {CompanionSetting} from "@/lib/companion-cards";
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import ArkLifeTag from "@/components/ark/ark-life-tag";
@@ -30,8 +31,8 @@ export function yesterdayWord(locale: string): string {
     }
 }
 
-/** Wild in neon, Zoo quiet (only wild is coloured: wild-vs-captive; iOS `settingChip`): 11 bold in a 20 tall capsule. */
-function SettingChip({setting, text}: {setting: "wild" | "zoo"; text: string}) {
+/** Wild in neon, the others quiet (only wild is coloured: wild-vs-captive; iOS `settingChip`): 11 bold in a 20 tall capsule. */
+function SettingChip({setting, text}: {setting: CompanionSetting; text: string}) {
     const wild = setting === "wild";
     return (
         <span
@@ -67,8 +68,8 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
      * card whose life it shows (the one they talk through); none while the server has not answered or has no read.
      */
     lifeCaptureId?: string | null;
-    /** Where the card was captured (owner 2026-12-21, iOS `CompanionRowView.setting`): a small Wild or Zoo chip after the name in the side menu's Recents; null draws none. */
-    setting?: "wild" | "zoo" | null;
+    /** Where the card was captured (owner 2026-12-21, iOS `CompanionRowView.setting`): a small Wild, Zoo, Pet or Farm chip after the name in the side menu's Recents; null draws none. */
+    setting?: CompanionSetting | null;
 }) {
     const lifeWords = useArkLifeWords();
     const unread = row.unreadCount > 0;
@@ -89,7 +90,7 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
                     {row.displayName}
                     {unread ? <span className="sr-only">{`, ${fillWords(words.tab.unread, {n: row.unreadCount})}`}</span> : null}
                 </span>
-                {setting ? <SettingChip setting={setting} text={setting === "wild" ? lifeWords.tileWild : lifeWords.tileZoo} /> : null}
+                {setting ? <SettingChip setting={setting} text={{wild: lifeWords.tileWild, zoo: lifeWords.tileZoo, pet: lifeWords.tilePet, farm: lifeWords.tileFarm}[setting]} /> : null}
                 {setting ? <span aria-hidden="true" className="min-w-0 flex-1" /> : null}
                 {lifeCaptureId ? <ArkLifeTag captureId={lifeCaptureId} locale={locale} compact iconOnly interactive={false} showHearts={false} /> : null}
                 {unread ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: row.muted ? "rgb(255 255 255 / 0.35)" : NEON}} /> : null}

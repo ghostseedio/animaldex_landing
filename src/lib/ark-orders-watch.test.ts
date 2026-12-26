@@ -10,6 +10,7 @@ import {applyRemoteWords, orderDrawn, orderWords, remoteLine, REMOTE_WORDS, with
 import type {OrderWire} from "@/ark-control/order-wire";
 import type {Drawn} from "@/ark-control/interp";
 import {BUNCH_S} from "@/ark-control/order-plans";
+import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 
 const pose = (over: Partial<Drawn> = {}): Drawn => ({x: 0, y: 0.5, z: 0, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "walk", speed: 0.1, flags: 0, ...over}) as Drawn;
 const AT = 1_765_000_000_000;
@@ -37,6 +38,25 @@ test("orders watch: the reader's words replace the English per beat; a bad one i
     } finally {
         Object.assign(REMOTE_WORDS.orders, before);
     }
+});
+
+test("orders watch: told to roll over, it is turned over once it lies, and back before it gets up", () => {
+    // (Its rig's clip only pedals the legs: without this it lay down and got up again, seen in a film of 26 Dec 2026.)
+    const over = (act: string, slug: string, s: number, n = 1) => orderDrawn(w({beat: "acts", act, n}), slug, AT + s * 1000).lean.over;
+    assert.deepEqual(over("roll", "common-raccoon", 1), {k: 0, t: 0}, "still lying down");
+    assert.equal(over("roll", "common-raccoon", 2.4)!.k, 1, "over");
+    assert.ok(over("roll", "common-raccoon", 3.98)!.k < 0.02, "back on its belly");
+    assert.equal(over("roll", "common-raccoon", 4.1), undefined, "then it gets up");
+    assert.equal(over("roll", "common-raccoon", 5.2, 3)!.k, 1, "three times: it goes on without lying flat in between");
+    // (A dog's own act: a roll, a shake, a rest. Only the roll turns it.)
+    assert.equal(over("roll", "domestic-dog", 3)!.k, 1);
+    assert.equal(over("roll", "domestic-dog", 5), undefined);
+    assert.equal(over("groom", "domestic-cat", 1), undefined);
+    // (The scene turns it by the wild one's numbers: on its back, legs up, at the height of the rocking.)
+    const {roll = 0, rollWave = 0} = BLOCKS.roll;
+    assert.ok(roll + rollWave > 2.2 && roll + rollWave < Math.PI, "belly up");
+    const lying = {x: 0, z: 0, yaw: 0, moving: false};
+    assert.deepEqual((withOrderLean(lying, orderDrawn(w({beat: "acts", act: "roll"}), "common-raccoon", AT + 2_400).lean, 0.6) as {over?: {k: number}}).over?.k, 1, "handed to the scene");
 });
 
 test("orders watch: the same beat at the same shared moment draws the same on every page", () => {

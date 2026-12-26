@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Prikaži moje ime na mojim životinjama u Arku",
-                "note": "Tvoje ime, @handle i fotografija prikazuju se na životinjama koje dovedeš u Ark. Isključi to i prikazivat ćeš se kao broj Voyager.",
-                "under18": "Dok ne napuniš 18 godina, prikazuješ se kao broj Voyager.",
+                "note": "Tvoje ime, @handle i fotografija prikazuju se na životinjama koje dovedeš u Ark. Ako to isključiš, tvoje životinje napuštaju Ark.",
+                "under18": "Dok ne napuniš 13 godina, prikazuješ se kao broj Voyager.",
                 "noHandle": "Dodaj @handle u svoj profil kako bi se prikazalo tvoje ime."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Godina rođenja",
             "continue": "Nastavi",
             "notNow": "Ne sada",
-            "note": "Pitamo samo jednom. Ako imaš manje od 18 godina, tvoje se životinje prikazuju s Voyager brojem, a ne s tvojim @username.",
+            "note": "Pitamo samo jednom.",
             "failed": "To nije prošlo. Pokušaj ponovno za trenutak."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Gleda te",
                 "look_back": "Osvrće se",
                 "wander_off": "Odlazi"
+            },
+            "acts": {
+                "sleep": "Spava",
+                "rest": "Odmara",
+                "eat": "Jede",
+                "drink": "Pije",
+                "groom": "Timari se",
+                "watch": "Čuva stražu",
+                "call": "Doziva",
+                "dig": "Kopa",
+                "bury": "Zakopava se",
+                "roll": "Valja se",
+                "jump": "Skače",
+                "stay": "Ostaje na mjestu",
+                "apart": "Drži se podalje",
+                "greet": "Pozdravlja",
+                "decline": "Odbija partnera",
+                "nest": "Gradi gnijezdo",
+                "hide": "Skriva se",
+                "hunt": "Lovi",
+                "fish": "Lovi ribu",
+                "food": "Traži hranu",
+                "store": "Skriva hranu za kasnije",
+                "play": "Igra se",
+                "stretch": "Proteže se",
+                "bathe": "Kupa se",
+                "dust": "Kupa se u prašini",
+                "mud": "Valja se u blatu",
+                "court": "Udvara se",
+                "challenge": "Izaziva suparnika",
+                "bask": "Sunča se",
+                "display": "Pokazuje se",
+                "mark": "Ostavlja svoj miris",
+                "scent": "Prati trag mirisa",
+                "lay": "Nese jaja",
+                "dry": "Suši krila",
+                "cosy": "Udobno se smješta",
+                "wait": "Vreba",
+                "defend": "Štiti se",
+                "warn": "Diže uzbunu",
+                "drum": "Kucka po kori",
+                "other": "Ima posla"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Utišano",
                 "connecting": "Povezivanje…",
+                "reconnecting": "Ponovno povezivanje…",
                 "listening": "Slušanje",
                 "tapToSend": "Dodirni za slanje",
                 "thinking": "{animal} razmišlja",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odlazi za # dan} few {Odlazi za # dana} other {Odlazi za # dana}}",
                 "tileAlive": "Živ",
                 "tileZoo": "Zoo",
+                "tilePet": "Ljubimac",
+                "tileFarm": "Farma",
                 "tileWild": "Divlje",
                 "zooToWild": "Zoo → Divlje",
                 "releasedOn": "Puštena u divljinu: {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Kasnije generacije: {count}",
                 "familyLiving": "Sada živi: {count}",
                 "familyNoYoung": "Još nema mladunaca"
+            },
+            "talk": {
+                "lesson": "Lekcija",
+                "ark": "Ark",
+                "itsLesson": "Njezina lekcija",
+                "partsDone": "{done} od {total}",
+                "mastered": "Svladano",
+                "arkWeak": "Slaba na Arku",
+                "arkGrowing": "Jača na Arku",
+                "arkStrong": "Snažna na Arku",
+                "arkOwn": "Samostalna",
+                "arkSafe": "Na sigurnom",
+                "seeCard": "Pogledaj njezinu karticu",
+                "message": "Poruka: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

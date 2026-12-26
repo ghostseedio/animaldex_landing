@@ -22,7 +22,7 @@ import {survival36Words} from "@/lib/survival-36-words";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useAppShellChrome, useArkPhase2Words, useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkReleaseRefusalLine} from "@/lib/ark-release-refusal";
-import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkPlaceLine, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkPlaceLine, arkPlaceWord, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
 import {arkCanOfferZooReturn, arkZooReturnCredits, arkZooReturnOutcome, arkZooReturnUnavailable, markArkZooReturnUnavailable} from "@/lib/ark-zoo-return";
@@ -265,7 +265,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const matchWords = useMatchWords();
     const shellCardWords = useAppShellChrome().companionWords?.ark.cards ?? ARK_CARD_WORDS_EN;
     const rightNow = chatRows?.rightNow ?? {card: ownNeeds.card, stale: ownNeeds.stale, words: shellCardWords, title: matchWords.rightNow};
-    const rightNowPlace = [zoneLabel, place ? (arkIsReleased(place) ? words.zooToWild : place.place === "wild" ? words.tileWild : place.place === "zoo" ? words.tileZoo : null) : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
+    const rightNowPlace = [zoneLabel, arkPlaceWord(place, words)].filter((part): part is string => Boolean(part)).join(" · ") || null;
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const refusalLine = place && place.releaseAvailable === false
@@ -544,7 +544,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         {life.status === "gone" ? (
                             <div className="mt-4">
                                 {who ? (
-                                    <ArkDeadChatBar captureId={life.captureId} life={life} name={who} kind={kind || who} words={words} onRevived={() => onChanged()} />
+                                    <ArkDeadChatBar captureId={life.captureId} life={life} name={who} kind={kind || who} words={words} onRevived={() => onChanged()} onOpenChat={onClose} />
                                 ) : (
                                     <Link href={`/app/capture?recatch=${encodeURIComponent(life.captureId)}`} className={SECONDARY}>{words.recatchButton}</Link>
                                 )}

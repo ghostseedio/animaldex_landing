@@ -286,6 +286,9 @@ export type ArkLifeWords = {
     /** The tile's "Alive · Zoo" / "Alive · Wild". */
     tileAlive: string;
     tileZoo: string;
+    /** Kept in a house or on a farm (the companions list's and Stats' words). */
+    tilePet: string;
+    tileFarm: string;
     tileWild: string;
     /** C34-LEVELS: a released animal's tag says "Alive · Zoo → Wild", its sheet "Released to the wild on {date}". */
     zooToWild: string;
@@ -433,6 +436,8 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     tileLeavesIn: "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
     tileAlive: "Alive",
     tileZoo: "Zoo",
+    tilePet: "Pet",
+    tileFarm: "Farm",
     tileWild: "Wild",
     zooToWild: "Zoo → Wild",
     releasedOn: "Released to the wild on {date}",

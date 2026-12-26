@@ -8,7 +8,8 @@ import test from "node:test";
 // route that wires them for the guest Talk API and the signed-in chat.
 import {heuristicTurnKind, shorthandIn} from "@/lib/ask-animaldex/turn-kind";
 import {angleForClient, askRecordFacets, chooseAngle, parseAngleCandidates} from "@/lib/ask-animaldex/angle";
-import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, quickSensitive, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {settingIncludes} from "@/lib/ask-animaldex/tester-setting";
 import {crisisDecision, parseCrisisCheck} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageBandFor, ageRestrictedBody, teenMemoryAllowed} from "@/lib/ask-animaldex/age-band";
@@ -111,6 +112,37 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
     assert.deepEqual(routeChatTurn({...base, depth: "light", liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
 });
 
+test("a sensitive turn thinks at low for whom the setting names; never where someone may be in danger, nor unread", async () => {
+    const env = (extra: Record<string, string> = {}) => (name: string) => ({ANIMAL_CHAT_QUICK_SENSITIVE: "testers", ...extra} as Record<string, string>)[name];
+    const askedFor: Array<string | undefined> = [];
+    const isTester = (setting: string | undefined) => (askedFor.push(setting), Promise.resolve(true));
+    const sensitive = {depth: "full" as const, sensitive: true, safety: false};
+    assert.equal(await quickSensitive(env(), sensitive, false, isTester), true);
+    // What they are working on is sensitive, though these words are not.
+    assert.equal(await quickSensitive(env(), {...sensitive, sensitive: false}, true, isTester), true);
+    assert.equal(await quickSensitive(env(), sensitive, false, () => Promise.resolve(false)), false);
+    assert.deepEqual(askedFor, ["testers", "testers"]);
+    // Nobody is even looked up for the rest: not sensitive, in danger, unread, or Claude answers.
+    for (const [read, focus] of [[{...sensitive, sensitive: false}, false], [{...sensitive, safety: true}, true], [{}, true], [null, true], [undefined, true]] as const) {
+        assert.equal(await quickSensitive(env(), read, focus, isTester), false);
+    }
+    assert.equal(await quickSensitive(env({LLM_PROVIDER: "anthropic"}), sensitive, false, isTester), false);
+    assert.equal(askedFor.length, 2);
+    // A report on their step and a Trial question keep their longer think; every other turn is as it was.
+    const base = {depth: "full" as const, greeting: false, call: false, isPro: false, personaEffort: "low" as const, maxEffort: "medium", config: DEFAULT_CHAT_ROUTING, chatModel: "claude-opus-5-5", callModel: "claude-haiku-5-5"};
+    assert.deepEqual(routeChatTurn({...base, quick: true}), {...routeChatTurn(base), effort: "low"});
+    assert.equal(routeChatTurn({...base, quick: true, forceDeep: true}).effort, "medium");
+    assert.deepEqual(routeChatTurn({...base, quick: false}), routeChatTurn(base));
+    // The setting itself: read only for "testers", and a failed read means no.
+    let reads = 0;
+    const profiles = (row: unknown) => ({from: () => ({select: () => ({eq: () => ({maybeSingle: () => (reads++, row instanceof Error ? Promise.reject(row) : Promise.resolve({data: row}))})})})});
+    for (const [setting, row, on] of [["true", null, true], [" Testers ", {is_dev_tester: true}, true], ["testers", {is_dev_tester: false}, false], ["testers", null, false], ["testers", new Error("down"), false], [undefined, {is_dev_tester: true}, false], ["yes", {is_dev_tester: true}, false]] as const) {
+        assert.equal(await settingIncludes(profiles(row), "someone", setting), on, String(setting));
+    }
+    assert.equal(reads, 4);
+    assert.equal(await settingIncludes(profiles({is_dev_tester: true}), null, "testers"), false, "nobody signed in");
+});
+
 test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
     const base = {
         depth: "full" as "full" | "light" | null, greeting: false, call: false, isPro: false, personaEffort: "low" as const,
@@ -168,6 +200,12 @@ test("reply guards: a repeated picture, a step a day, the turn's guide", () => {
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "a different step please", now}), true);
     // A debate's chosen way waiting for its step (AnimalDex e9d0e246) always gets through, even over a same-day step.
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "ok", chosenWay: true, now}), true);
+    // The button "A different Trial" sends its sentence in the page's language: another Trial the same day.
+    for (const lang of ["en", "id"]) {
+        const said = /"otherMessage": "([^"]+)"/.exec(readFileSync(new URL(`../data/locales/${lang}.json`, import.meta.url), "utf8"))?.[1];
+        assert.ok(said, lang);
+        assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: said, now}), true, said);
+    }
     const guide = turnGuideLines({kind: "chat", hasTake: false, message: "hru", replies: [], depth: "light"});
     assert.ok(guide[0].startsWith("this_turn — small talk."));
     assert.ok(guide.some((line) => line.includes("hru = how are you")));
@@ -213,8 +251,8 @@ test("the stream route wires it: age gate, crisis before the limit, routing, the
     // turn_kind and angle ride in `closing`, spread into the done event itself (top level, as the apps read them).
     // (SHOWCASE: the choices under a bare @mention ride in `done` as `mention_choices`, via `showcaseDone`.)
     // (Animal Bond: the follow-ups are the guarded ones, the same as split.followUps while every Bond switch is off,
-    // and an intent_chip rides along only when one was offered.)
-    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
+    // and an intent_chip rides along only when one was offered. The new Talk: `lesson_done` once a story was told to the end.)
+    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
     assert.ok(route.includes("const followUps = again !== null ? [] : bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;"));
     assert.ok(/return fixedResponse\(text, \{\s+turn_kind: "crisis" as TurnKind,\s+angle: null,\s+signed_in: viewer\.signedIn,\s+conversation_mode: "auto",/.test(route));
     // A public chat's step only for a client that draws it.

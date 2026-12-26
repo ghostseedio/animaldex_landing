@@ -11,6 +11,7 @@
  * round it, mute beside it and the red end button. Always dark, as the app's.
  */
 
+import Link from "next/link";
 import {useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
 import {AiNoticePassing} from "@/components/ai-gate/ai-notices";
 import TalkingModelView from "@/components/ask-animaldex/voice-call/talking-model-view";
@@ -18,11 +19,15 @@ import VoiceCallCards from "@/components/ask-animaldex/voice-call/voice-call-car
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import type {CompanionWords} from "@/lib/companion-bond";
 import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
-import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState} from "@/components/ask-animaldex/voice-call/voice-call-controller";
+import {CallTurnFailure, VoiceCallController, type CallAsk, type CallSpeak, type CallState, type CallStop} from "@/components/ask-animaldex/voice-call/voice-call-controller";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
+import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
 import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
+import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {callTurnFailureOf, failedTurnSince} from "@/lib/ask-animaldex/call-turn-failure";
 import {callAudioContext} from "@/components/ask-animaldex/voice-call/call-audio";
+import {keepCallHum, loadCallHum} from "@/components/ask-animaldex/voice-call/call-hum-store";
+import type {CallPrepare} from "@/lib/ask-animaldex/call-prepare";
 import {transcribeOnServer} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import {CaptionsIcon, ChevronDownIcon, EllipsisIcon, HandIcon, MicIcon, MicSlashIcon, XMarkIcon} from "@/components/ask-animaldex/voice-call/call-icons";
 import {callClock, callSpokenIndex, type CallSpokenWord} from "@/lib/ask-animaldex/call-events";
@@ -39,7 +44,9 @@ const END_RED = "#FF453A";
 const IDLE_STATE: CallState = {
     phase: "starting",
     failure: null,
+    offer: null,
     notice: null,
+    reconnecting: false,
     heard: "",
     said: "",
     spokenWords: [],
@@ -74,7 +81,11 @@ export default function VoiceCallScreen({
     focus = false,
     status: statusLine = null,
     onTypeInstead = null,
+    voiceOffer = null,
+    chatLabels = null,
     cardWords = null,
+    prepare = null,
+    humKey = null,
     onClose
 }: {
     animalName: string;
@@ -82,7 +93,7 @@ export default function VoiceCallScreen({
     asset: TalkingModelAsset;
     locale: string;
     ask: CallAsk;
-    cancelAsk: () => void;
+    cancelAsk: (stop: CallStop) => void;
     /** The whole reply's clip, for a turn whose voice did not stream. */
     speak?: CallSpeak;
     /** The server's recognizer may hear them (a signed-in reader): Firefox's turns, and talking over the animal where the browser's recognizer cannot. */
@@ -107,6 +118,13 @@ export default function VoiceCallScreen({
     status?: (() => string | null) | null;
     /** "Type instead": the call ends and the text bar takes over (`note` says why when it was not asked for: the microphone is off). */
     onTypeInstead?: ((note: string | null) => void) | null;
+    /** Today's voice used up: what gives more of it (Pro); null where nothing is offered. */
+    voiceOffer?: CallOffer | null;
+    /** The chat's own words, so a failed turn is told in them at once. */
+    chatLabels?: AskDrawerLabels | null;
+    /** `call_prepare`, and where this animal's "Hmm" is kept: its card or species, and the language. */
+    prepare?: CallPrepare | null;
+    humKey?: string | null;
     /** VOICE-PARITY: the chat's companion words, for the cards beside the call (a step, the Warmup, a Trial offer). */
     cardWords?: CompanionWords | null;
     onClose: () => void;
@@ -121,13 +139,19 @@ export default function VoiceCallScreen({
     const askRef = useRef(ask);
     askRef.current = ask;
     // The chat's words (the drawer's labels, where the site gave them): what a failed turn says on the call.
-    const labels = useAskDrawerLabels();
+    const kept = useAskDrawerLabels(!chatLabels);
+    const labels = chatLabels ?? kept;
     const labelsRef = useRef(labels);
     labelsRef.current = labels;
     const cancelRef = useRef(cancelAsk);
     cancelRef.current = cancelAsk;
     const speakRef = useRef(speak);
     speakRef.current = speak;
+    const prepareRef = useRef(prepare);
+    prepareRef.current = prepare;
+    // (A ref: the species arriving late must not start the call over.)
+    const humKeyRef = useRef(humKey);
+    humKeyRef.current = humKey;
 
     // One controller per opening (made in the effect, so a remount gets a fresh one).
     useEffect(() => {
@@ -139,20 +163,25 @@ export default function VoiceCallScreen({
             hints: [animalName],
             copy: copyRef.current,
             // VOICE-CONTROL: a turn that failed says why on the call (the chat's own words for it), instead of a silent "Listening".
-            ask: async (said, onEvent) => {
+            ask: async (said, onEvent, turn) => {
                 const asked = Date.now();
-                const reply = await askRef.current(said, onEvent);
+                const reply = await askRef.current(said, onEvent, turn);
                 if (reply === null) {
                     const failed = failedTurnSince(askSessionStore.all(), asked);
                     if (failed) {
                         const failure = callTurnFailureOf(failed, labelsRef.current);
-                        throw new CallTurnFailure(failure.message, failure.ends);
+                        throw new CallTurnFailure(failure.message, failure.ends, failure.offer);
                     }
                 }
                 return reply;
             },
-            cancelAsk: () => cancelRef.current(),
+            cancelAsk: (stop) => cancelRef.current(stop),
             speak: (reply, signal) => speakRef.current?.(reply, signal) ?? Promise.resolve({kind: "none"}),
+            prepare: (wantsHum, signal) => prepareRef.current?.(wantsHum, signal) ?? Promise.resolve(null),
+            hum: {
+                load: () => (humKeyRef.current ? loadCallHum(humKeyRef.current) : Promise.resolve(null)),
+                keep: (hum) => (humKeyRef.current ? keepCallHum(humKeyRef.current, hum) : Promise.resolve())
+            },
             transcribe: serverHearing ? transcribeOnServer : null,
             script: developmentCallScript()
         });
@@ -229,6 +258,7 @@ export default function VoiceCallScreen({
 
     const status = (() => {
         if (state.isMuted) return copy.muted;
+        if (state.reconnecting) return copy.reconnecting;
         switch (state.phase) {
             case "starting":
                 return copy.connecting;
@@ -254,6 +284,7 @@ export default function VoiceCallScreen({
     const reminder = typeof state.finished?.done?.ai_line === "string" ? state.finished.done.ai_line : null;
     // An emergency: the whole reply with its numbers to tap, also with the captions off. The animal steps aside and their own words go, to make room.
     const help = state.finished?.done?.turn_kind === "crisis" && typeof state.finished.done.chat_answer === "string" ? state.finished.done.chat_answer : null;
+    const offer = state.phase === "failed" ? state.offer : state.phase === "voiceUsedUp" ? voiceOffer : null;
     const microphoneLabel = state.phase === "speaking" ? copy.interrupt : state.phase === "listening" ? copy.sendNow : copy.microphone;
 
     return (
@@ -367,6 +398,11 @@ export default function VoiceCallScreen({
                         {status}
                     </p>
                     {live ? <p className="max-w-[80%] truncate text-[13px] font-medium text-white/70" data-testid="animal-voice-call-live">{live}</p> : null}
+                    {offer ? (
+                        <Link href={offer.href} data-testid="animal-voice-call-offer" className="mb-0.5 rounded-card px-4 py-1.5 text-[13px] font-semibold text-black" style={{backgroundColor: LIME}}>
+                            {offer.label}
+                        </Link>
+                    ) : null}
                     {onTypeInstead ? (
                         <button
                             type="button"

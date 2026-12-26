@@ -57,8 +57,8 @@ const replayShims = {
         pluginBuild.onResolve({filter: /^@\/ark-control\/order-recorder$/}, () => ({path: path.join(root, "src/ark-scene/replay-order/recorder-kit.ts")}));
     }
 };
-/** The replay page's own bundle stays small (its budget; ark-scene.js holds the rest). */
-const REPLAY_BUNDLE_MAX = 64 * 1024;
+/** The replay page's own bundle stays small (its budget; ark-scene.js holds the rest). Not minified, the same code is about twice as long. */
+const REPLAY_BUNDLE_MAX = (minify ? 64 : 128) * 1024;
 
 // The UI bundle's Next pieces, without Next: the site's Link as a plain anchor the host can take, and next/navigation's hooks.
 const embedShims = {

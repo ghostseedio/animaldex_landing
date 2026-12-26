@@ -45,7 +45,8 @@ test("EN and ID carry the same landing keys, and the motto is the hero's one tag
     }
     assert.equal(en.hero.slogan, "Every animal has a lesson.");
     assert.equal(id.hero.slogan, "Setiap hewan punya pelajaran.");
-    assert.match(en.hero.sub, /teaches you its lesson\.$/);
+    assert.match(en.hero.sub, /^Photograph any animal\..*learn its lesson, and you steer\.$/);
+    assert.equal(en.steps.talkTitle, "Know your animals. Steer yourself.");
     assert.equal(en.steps.s3Title, "Learn its lesson");
     // The user-facing word is Lesson, never Power.
     for (const key of ["hero", "wall", "steps", "lesson", "roblox", "ark"]) assert.doesNotMatch(JSON.stringify(en[key]), /\bPower\b/i, key);

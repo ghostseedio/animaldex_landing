@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Ark의 내 동물에 내 이름 표시",
-                "note": "내 이름, @handle, 사진이 Ark에 데려온 동물에 표시돼요. 끄면 Voyager 번호로 표시돼요.",
-                "under18": "18세 미만인 동안에는 Voyager 번호로 표시돼요.",
+                "note": "내 이름, @handle, 사진이 Ark에 데려온 동물에 표시돼요. 끄면 내 동물들이 Ark를 떠나요.",
+                "under18": "13세 미만인 동안에는 Voyager 번호로 표시돼요.",
                 "noHandle": "이름을 표시하려면 프로필에 @handle을 추가하세요."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "출생 연도",
             "continue": "계속",
             "notNow": "나중에",
-            "note": "한 번만 물어봐요. 만 18세 미만이면 내 동물에 @username 대신 Voyager 번호가 표시돼요.",
+            "note": "한 번만 물어봐요.",
             "failed": "전송되지 않았어요. 잠시 후 다시 시도해 주세요."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "당신을 봐요",
                 "look_back": "뒤돌아봐요",
                 "wander_off": "떠나요"
+            },
+            "acts": {
+                "sleep": "자는 중",
+                "rest": "쉬는 중",
+                "eat": "먹는 중",
+                "drink": "물 마시는 중",
+                "groom": "몸단장하는 중",
+                "watch": "망을 보는 중",
+                "call": "우는 중",
+                "dig": "땅 파는 중",
+                "bury": "몸을 파묻는 중",
+                "roll": "뒹구는 중",
+                "jump": "점프하는 중",
+                "stay": "제자리에 머무는 중",
+                "apart": "거리를 두는 중",
+                "greet": "인사하는 중",
+                "decline": "짝을 거절하는 중",
+                "nest": "둥지를 짓는 중",
+                "hide": "숨는 중",
+                "hunt": "사냥하는 중",
+                "fish": "물고기를 잡는 중",
+                "food": "먹이를 찾는 중",
+                "store": "나중을 위해 먹이를 숨기는 중",
+                "play": "노는 중",
+                "stretch": "기지개를 켜는 중",
+                "bathe": "목욕하는 중",
+                "dust": "흙 목욕하는 중",
+                "mud": "진흙에서 뒹구는 중",
+                "court": "구애하는 중",
+                "challenge": "경쟁자에게 도전하는 중",
+                "bask": "햇볕을 쬐는 중",
+                "display": "뽐내는 중",
+                "mark": "냄새를 남기는 중",
+                "scent": "냄새를 따라가는 중",
+                "lay": "알을 낳는 중",
+                "dry": "날개를 말리는 중",
+                "cosy": "편하게 자리 잡는 중",
+                "wait": "숨어서 기다리는 중",
+                "defend": "몸을 지키는 중",
+                "warn": "경보를 울리는 중",
+                "drum": "나무껍질을 쪼는 중",
+                "other": "바쁜 중"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "마이크",
                 "muted": "알림 꺼짐",
                 "connecting": "연결 중…",
+                "reconnecting": "다시 연결 중…",
                 "listening": "듣는 중",
                 "tapToSend": "탭하여 보내기",
                 "thinking": "{animal}이(가) 생각하는 중",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {#일 후 떠나요}}",
                 "tileAlive": "살아 있음",
                 "tileZoo": "동물원",
+                "tilePet": "반려동물",
+                "tileFarm": "농장",
                 "tileWild": "야생",
                 "zooToWild": "동물원 → 야생",
                 "releasedOn": "{date}에 야생으로 보냈어요",
@@ -2773,6 +2818,20 @@
                 "familyLater": "그다음 세대: {count}",
                 "familyLiving": "지금 살아 있음: {count}",
                 "familyNoYoung": "아직 새끼가 없어요"
+            },
+            "talk": {
+                "lesson": "교훈",
+                "ark": "Ark",
+                "itsLesson": "이 동물의 교훈",
+                "partsDone": "{done} / {total}",
+                "mastered": "마스터함",
+                "arkWeak": "Ark에서 약함",
+                "arkGrowing": "Ark에서 성장 중",
+                "arkStrong": "Ark에서 강함",
+                "arkOwn": "자립",
+                "arkSafe": "안전",
+                "seeCard": "카드 보기",
+                "message": "{name}에게 메시지…"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

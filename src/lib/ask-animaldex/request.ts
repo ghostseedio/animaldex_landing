@@ -33,7 +33,7 @@ export type AskViewer = {
 
 const SIGNED_OUT: AskViewer = {signedIn: false, isPro: false, userId: null, client: null};
 
-export async function resolveAskViewer(request: Request): Promise<AskViewer> {
+export async function resolveAskViewer(request: Request, known: {userId: string; isPro: boolean} | null = null): Promise<AskViewer> {
     const authHeader = request.headers.get("authorization");
     const jwt = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length).trim() : null;
     if (!hasAuthCookie() && !jwt) {
@@ -45,6 +45,8 @@ export async function resolveAskViewer(request: Request): Promise<AskViewer> {
     // already does.
     const supabase = jwt ? bearerClient(jwt) : createSupabaseServerClient();
     if (!supabase) return SIGNED_OUT;
+    // CALL-FAST (`call-shelf.ts`): this very token was checked moments ago, for this call.
+    if (known) return {signedIn: true, isPro: known.isPro, userId: known.userId, client: supabase};
 
     const {data: {user}} = jwt
         ? await supabase.auth.getUser(jwt)
@@ -92,6 +94,8 @@ export type AskAllowance = {
     creditOverflow: AskCreditOverflow | null;
     /** Whether this message gets the Pro model: false for Pro past the day's window. Absent: as `isPro`. */
     deepPro?: boolean;
+    /** Which run of this message this is, for the word on how it ended (`endAskTurn`). Absent: a database that asks for none. */
+    take?: number;
 };
 
 type AllowanceRow = {
@@ -107,6 +111,7 @@ type AllowanceRow = {
     credit_balance?: number | null;
     credit_overflow?: unknown;
     deep_pro?: boolean;
+    take?: number;
 };
 
 function allowanceFromRow(row: AllowanceRow, meter: AskAllowance["meter"]): AskAllowance {
@@ -129,7 +134,8 @@ function allowanceFromRow(row: AllowanceRow, meter: AskAllowance["meter"]): AskA
         creditCost: typeof row.credit_cost === "number" ? row.credit_cost : null,
         creditBalance: typeof row.credit_balance === "number" ? row.credit_balance : null,
         creditOverflow: askCreditOverflow(row.credit_overflow),
-        ...(typeof row.deep_pro === "boolean" ? {deepPro: row.deep_pro} : {})
+        ...(typeof row.deep_pro === "boolean" ? {deepPro: row.deep_pro} : {}),
+        ...(typeof row.take === "number" ? {take: row.take} : {})
     };
 }
 
@@ -164,6 +170,9 @@ function isMissingFunction(error: {code?: string; message?: string} | null): boo
     if (error.code === "PGRST202" || error.code === "42883") return true;
     return /could not find the function|function .* does not exist/i.test(error.message ?? "");
 }
+
+/** When the database last did not know `p_marks_answers` (migration 20270298800000 not applied): not said again for ten minutes. */
+let marksUnknownAt = 0;
 
 /**
  * Takes one message from today's budget, or one credit past it.
@@ -200,7 +209,14 @@ export async function takeAskTurn(
         // questions sent with one id used to cost one message. A database before migration 20270285400000 has no
         // such argument and says so; the turn is then taken the old way.
         const fingerprint = options.message ? await askMessageFingerprint(options.message).catch(() => null) : null;
-        let {data, error} = await service.rpc("take_animal_chat_turn_v2", fingerprint ? {...args, p_fingerprint: fingerprint} : args);
+        const withPrint = fingerprint ? {...args, p_fingerprint: fingerprint} : args;
+        // This caller says how each run of a message ended (`endAskTurn`, `refundAskTurn`).
+        const marks = fingerprint !== null && Date.now() - marksUnknownAt > 10 * 60_000;
+        let {data, error} = await service.rpc("take_animal_chat_turn_v2", marks ? {...withPrint, p_marks_answers: true} : withPrint);
+        if (marks && isMissingFunction(error)) {
+            marksUnknownAt = Date.now();
+            ({data, error} = await service.rpc("take_animal_chat_turn_v2", withPrint));
+        }
         if (error && fingerprint) {
             ({data, error} = await service.rpc("take_animal_chat_turn_v2", args));
         }
@@ -244,7 +260,11 @@ export async function refundAskTurn(viewer: AskViewer, allowance: AskAllowance):
         if (allowance.meter === "v2" && allowance.requestId) {
             const service = createSupabaseServiceClient();
             if (!service) return;
-            await service.rpc("refund_animal_chat_turn_v2", {p_user_id: viewer.userId, p_request_id: allowance.requestId});
+            await service.rpc("refund_animal_chat_turn_v2", {
+                p_user_id: viewer.userId,
+                p_request_id: allowance.requestId,
+                ...(allowance.take === undefined ? {} : {p_take: allowance.take})
+            });
             return;
         }
         if (allowance.meter === "v1") {
@@ -252,6 +272,24 @@ export async function refundAskTurn(viewer: AskViewer, allowance: AskAllowance):
         }
     } catch {
         // The refund is a courtesy; the failure itself is what matters.
+    }
+}
+
+/**
+ * How a message's run ended, where `refundAskTurn` was not called for: an answer was given (all of it, or stopped after its first words,
+ * which stands), or it came to its end with nothing in it. Best effort; nothing to say where the turn has no number.
+ */
+export async function endAskTurn(viewer: AskViewer, allowance: AskAllowance, answered: boolean): Promise<void> {
+    if (allowance.take === undefined || !allowance.requestId || !viewer.userId) return;
+    if (!answered) return refundAskTurn(viewer, allowance);
+    const service = createSupabaseServiceClient();
+    if (!service) return;
+    const args = {p_user_id: viewer.userId, p_request_id: allowance.requestId, p_take: allowance.take};
+    try {
+        const {error} = await service.rpc("animal_chat_turn_answered_v1", args);
+        if (error) await service.rpc("animal_chat_turn_answered_v1", args);
+    } catch {
+        // The answer is theirs either way.
     }
 }
 

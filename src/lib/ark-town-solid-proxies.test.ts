@@ -57,7 +57,7 @@ test("a ground-cover patch (and a grass tuft) drawn in the zoo's solids is groun
     const {patch} = await import("@/ark-scene/islands/town/render/zoo-habitat");
     const {TriGrid} = await import("@/ark-scene/seat/trigrid");
     const {MeshBasicMaterial} = await import("three");
-    const plot = {p: (x: number, z: number, lift = 0) => [x, lift, z] as [number, number, number]} as unknown as Parameters<typeof patch>[1];
+    const plot = {p: (x: number, z: number, lift = 0) => [x, lift, z] as [number, number, number], grown: []} as unknown as Parameters<typeof patch>[1];
     // A box under a patch, in one Geo as the zoo draws them: the box is a solid, the patch (12 cm up) ground.
     const geo = new Geo();
     geo.sheets = [];

@@ -26,6 +26,8 @@ import {clearForItem, houseDoorU, terraceDoorU} from "@/ark-scene/islands/town/d
 import {deadwoodFoot, townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {CANAL, CANAL_LEVEL, CANAL_WIDTH, millpondAt, townPlan, type Building, type Parcel, type TownPlan, type ZooSlot} from "@/ark-scene/islands/town/plan";
 import {ZOO_ENCLOSURE_TYPES, ZOO_TYPES, type ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
+import {townChunkOf} from "@/ark-scene/islands/town/chunks";
+import {inTownPiece, townPiece} from "@/ark-scene/islands/town/piece";
 import {SAFARI_KOPJES, SAFARI_TERMITES, SAFARI_WATERS, safariArea, safariWaterNorm} from "@/ark-scene/islands/town/safari";
 import {DOME_FEEDERS, DOME_ID, DOME_LAGOON, domeSpots} from "@/ark-scene/islands/town/dome";
 import {annexBox, takenPlots, zooAnnex, zooEnclosureOf, zooHomeOf} from "@/ark-scene/islands/town/zoo-homes";
@@ -497,6 +499,16 @@ export type ZooEnclosure = {
 
 export type ZooLayout = {enclosures: ZooEnclosure[]; /** Plots with nothing open on them: landscaped (plan §3.5). */ closed: Array<{id: string; at: Box}>};
 
+/**
+ * TOWN-FILM: the plots a replay's piece of the town builds (`piece.ts`; every one without a piece): a plot is drawn whole
+ * into the chunk of its middle (`render/scenery.ts` enclosure), so it goes by that chunk, its solids with it.
+ */
+export function layoutInPiece(layout: ZooLayout): ZooLayout {
+    if (!townPiece()) return layout;
+    const here = (at: Box) => inTownPiece(townChunkOf(at.x, at.z));
+    return {enclosures: layout.enclosures.filter((e) => here(e.slot.at)), closed: layout.closed.filter((p) => here(p.at))};
+}
+
 /** The enclosures open at launch with no snapshot: each type's first `launch` (the plan's 26). */
 export function launchEnclosures(): string[] {
     return ZOO_ENCLOSURE_TYPES.flatMap((type) => Array.from({length: ZOO_TYPES[type].launch}, (_, i) => `${type}-${i + 1}`));
@@ -517,7 +529,7 @@ export function enclosuresIn(animals: ReadonlyArray<{area?: string | null; enclo
     return Array.from(names).sort();
 }
 
-function parseEnclosure(id: string): {type: ZooEnclosureType; n: number} | null {
+export function parseEnclosure(id: string): {type: ZooEnclosureType; n: number} | null {
     // p4 (safari): a safari area takes its plan slot's own spec type.
     const area = safariArea(id);
     if (area) return {type: area.type, n: 1};

@@ -55,6 +55,7 @@ import {
     parseBondSelfExtras,
 } from "@/lib/ask-animaldex/ark-bond";
 import { bondAwakeAt } from "@/lib/ask-animaldex/ark-bond-sleep";
+import { newcomerAwake } from "@/lib/ask-animaldex/ark-newcomer";
 
 export type ArkSelfAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -453,7 +454,9 @@ export function arkHowAmI(facts: ArkSelfFacts, now: Date): ArkHowAmI | null {
     if (facts.status === "gone" || !facts.state) return null;
     const s = facts.state;
     const hours = arkIslandHours(now);
-    const awake = facts.activity ? arkKindAwake(facts.activity, hours) : null;
+    // (Just come aboard it is up, whatever its kind does at this hour or in this season.)
+    const newcomer = newcomerAwake(facts.aboardSince, now.getTime());
+    const awake = facts.activity ? newcomer || arkKindAwake(facts.activity, hours) : null;
     const needs: Record<string, string> = {};
     // (FABLE-AWARENESS: "not_tracked" read to a model as "nobody knows", and it guessed ("A little, yes"). The engine writes a hungry
     // row whenever an animal goes hungry, so none on record is the record saying it has not gone hungry.)
@@ -468,7 +471,7 @@ export function arkHowAmI(facts: ArkSelfFacts, now: Date): ArkHowAmI | null {
         : s.youngRecent > 0 || s.eggsWaiting > 0 ? "raising_young" : "not_now";
     if (facts.age.stage) needs.age = facts.age.stage;
     if (s.health) needs.health = s.health;
-    if (s.season) needs.season = s.season;
+    if (s.season && !(newcomer && s.season === "dormant")) needs.season = s.season;
     if (s.thrive) needs.thrive = s.thrive;
 
     const because: string[] = [];
@@ -476,7 +479,7 @@ export function arkHowAmI(facts: ArkSelfFacts, now: Date): ArkHowAmI | null {
     if (facts.status === "recovering" || s.health === "recovering") {
         mood = "resting";
         because.push("lost_a_heart_and_resting_away_from_the_ark");
-    } else if (s.season === "dormant") {
+    } else if (s.season === "dormant" && !newcomer) {
         mood = "sleeping_the_season";
         because.push("my_kind_is_sleeping_the_season");
     } else if (s.hunger === "hungry") {
@@ -514,7 +517,7 @@ const AREAS: Record<string, string> = { house: "a home", farm: "a farm", zoo: "t
 /// Where it lives, in the Ark's own words. Never a spot: the scene's spot is not in the record.
 export function arkWhereAmI(facts: ArkSelfFacts, now: Date): Record<string, unknown> {
     const hours = arkIslandHours(now);
-    const awake = facts.activity ? arkKindAwake(facts.activity, hours) : null;
+    const awake = facts.activity ? newcomerAwake(facts.aboardSince, now.getTime()) || arkKindAwake(facts.activity, hours) : null;
     const place = arkZoneName(facts.place.zone);
     return {
         ...(facts.place.island && ISLANDS[facts.place.island] ? { island: ISLANDS[facts.place.island] } : {}),
@@ -678,7 +681,7 @@ export function arkSelfBondFor(
     if (flags.bond_diary && diary && facts?.enabled) {
         // The sleep lines are derived here from the animal's own awake rule (the read's place row gives its activity).
         const activity = diary.find((row) => row.kind === "place")?.activity ?? facts.activity ?? null;
-        const awake = bondAwakeAt({ activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId });
+        const awake = bondAwakeAt({ activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId, aboardSince: facts.aboardSince });
         const rows = awake ? bondDiaryWithSleep(diary, bondSleepRows(awake, now)) : diary;
         diaryLines = bondDiaryPromptLines(rows, { species: facts.species ?? "animal", now });
     }

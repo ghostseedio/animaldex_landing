@@ -13,6 +13,9 @@ import "server-only";
 
 import {applyStepRevision, outcomeAlreadyRevised, recordStepOutcome, reportRevisionDirection} from "@/lib/ask-animaldex/ark-sim";
 import {newStepAllowed} from "@/lib/ask-animaldex/reply-guards";
+import {applyTalkReferrals, type TalkWildAnimal} from "@/lib/ask-animaldex/talk-chat";
+import {debateSpeciesSlugs} from "@/data/debates";
+import {talkSlugsForSpecies} from "@/data/talk-animals";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 import {invokeAuthenticatedSupabaseFunctionResponse} from "@/lib/supabase/app-functions";
 import {STEP_PROOF_WAIT_MS, decodeStepProofResponse, type StepProof} from "@/lib/ask-animaldex/step-proof";
@@ -355,6 +358,8 @@ export async function applyCompanionLines(params: {
     onStepSet?: (step: {id: string; step: string; problem: string | null}) => void;
     /** Life sim (section 4): the message this turn answers, which a report's revision card sits under. */
     chatMessageRef?: string | null;
+    /** The new Talk's referrals (`talk-chat.ts`): the wild kinds this turn named. */
+    wild?: TalkWildAnimal[];
 }): Promise<Record<string, unknown>> {
     const {service, userId, speciesProfileId, lines} = params;
     const base = {p_user_id: userId, p_species_profile_id: speciesProfileId};
@@ -480,6 +485,30 @@ export async function applyCompanionLines(params: {
                         nickname: target.nickname
                     };
                 }
+            }
+        }
+        // The new Talk: up to two animals, each with its reason. The first of their own also stands where a referral always stood.
+        if (lines.refers) {
+            const referrals = await applyTalkReferrals(service, {
+                userId,
+                fromSpecies: speciesProfileId,
+                refers: lines.refers,
+                roster: params.roster,
+                wild: params.wild ?? []
+            });
+            const first = referrals.find((entry) => !entry.wild);
+            if (first) {
+                const {reason: _reason, wild: _wild, ...referral} = first;
+                event.referral = referral;
+            }
+            // (The website's own two fields, as `/api/app/companions` has them: a face is drawn by its icon art's slug, a chat opened by its own.)
+            if (referrals.length > 0) {
+                const ids = referrals.map((entry) => entry.species_profile_id);
+                const [icons, chats] = await Promise.all([debateSpeciesSlugs(ids), talkSlugsForSpecies(ids)]);
+                event.referrals = referrals.map((entry) => {
+                    const id = entry.species_profile_id.toLowerCase();
+                    return {...entry, slug: icons.get(id) ?? null, talk_slug: chats.get(id) ?? null};
+                });
             }
         }
     } catch (error) {

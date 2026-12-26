@@ -92,7 +92,7 @@ for (const [name, k] of [["zoo", ZOO], ["farm", FARM], ["house", HOUSE]] as cons
 
     test(`a ${name} animal with no water inside is not walked to any: said not shown`, async () => {
         const w = world(k);
-        w.order(plan({kind: "goto", act: "drink", place: "water"}));
+        w.order(plan({kind: "goto", act: "go_to", place: "water"}));
         await w.launch();
         assert.equal(w.room.sessionCount(), 0);
         assert.deepEqual(w.store.ordersUnshown, ["9001"]);
@@ -141,14 +141,27 @@ test("the quick join keeps a whole turn: the offset eases away on top of the roo
 
 test("an act its rig has no clip for, done where it stands, is not shown; a walk, a turn, a jump or a clip is", () => {
     const hold = (act: string) => ({do: "hold" as const, s: 8, reps: 1, beat: "acts" as const, act});
-    assert.equal(nothingShows("meerkat", [hold("look_out")]), true);
+    // (A look out turns the head of any rig, told to sleep any body takes its sleep posture: drawn without a clip.)
+    assert.equal(nothingShows("meerkat", [hold("look_out")]), false);
+    assert.equal(nothingShows("meerkat", [hold("wag_tail")]), true);
+    assert.equal(nothingShows("meerkat", [hold("sleep")]), false);
     assert.equal(nothingShows("domestic-cat", [hold("stretch_yawn")]), false);
     assert.equal(nothingShows("meerkat", [{do: "spin", turns: 1, dir: 1, rate: 3, amount: 1, beat: "spin"}]), false);
     assert.equal(nothingShows("meerkat", [{do: "jump", beat: "jump"} as never, hold("roll")]), false);
     assert.equal(nothingShows("meerkat", [hold("stay")]), false);
-    assert.equal(nothingShows("a-kind-not-listed", [hold("roll")]), false);
+    // (A kind in no list has no clips to show, nor a head to turn.)
+    assert.equal(nothingShows("a-kind-not-listed", [hold("roll")]), true);
+    assert.equal(nothingShows("a-kind-not-listed", [hold("look_out")]), true);
     // (Seen in the real scene: a puffin's graze added after loading, a heron's drink as its graze, a fox's posed lie.)
     assert.equal(nothingShows("atlantic-puffin", [hold("eat")]), false);
     assert.equal(nothingShows("grey-heron", [hold("drink")]), false);
     assert.equal(nothingShows("arctic-fox", [hold("sleep")]), false);
+    // (26 Dec 2026, a gecko told to roll over: it lay down, its film said "I did it". What stands around an act is not the act: the lying
+    // down after a roll or a yawn, a bird preening on dry ground for a bath, the look round before a pounce.)
+    for (const [slug, act] of [["common-house-gecko", "roll"], ["african-bush-elephant", "roll"], ["aardvark", "stretch_yawn"], ["american-robin", "bathe"], ["american-robin", "roll"], ["abyssinian-cat", "pounce"], ["agile-wallaby", "groom_self"]]) {
+        assert.equal(nothingShows(slug, [hold(act)]), true, `${slug}: ${act}`);
+    }
+    for (const [slug, act] of [["common-raccoon", "roll"], ["domestic-dog", "roll"], ["domestic-dog", "stretch_yawn"], ["domestic-cat", "pounce"], ["american-robin", "preen_stretch"]]) {
+        assert.equal(nothingShows(slug, [hold(act)]), false, `${slug}: ${act}`);
+    }
 });

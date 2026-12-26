@@ -18,7 +18,8 @@ import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, TOWN_SURFACES, townHeight, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {TOWN_CHUNK_COUNT, TOWN_GRID, townChunkOf, type TownChunkSpan} from "@/ark-scene/islands/town/chunks";
-import {binSpots, launchEnclosures, zooLayout} from "@/ark-scene/islands/town/areas";
+import {inTownPiece, townPiece} from "@/ark-scene/islands/town/piece";
+import {binSpots, launchEnclosures, layoutInPiece, zooLayout} from "@/ark-scene/islands/town/areas";
 import {DOME_ID} from "@/ark-scene/islands/town/dome";
 import {domeFallsMesh} from "@/ark-scene/islands/town/render/dome-falls";
 import {binsOut, boatIn, clockHands, lampsLevel, marketDay, washingOut, type TownClock} from "@/ark-scene/islands/town/people";
@@ -155,7 +156,76 @@ export type TownGroundRange = {col0: number; col1: number; row0: number; row1: n
 /** The ground's heights and colours at every vertex of the 1.1 m grid (433 × 433). */
 export function groundGrid(): GroundGrid {
     const size = TOWN_SEGMENTS + 1;
-    return {...groundRegion(0, size - 1, 0, size - 1), size};
+    const piece = townPiece();
+    return piece ? pieceGrid(piece) : {...groundRegion(0, size - 1, 0, size - 1), size};
+}
+
+/**
+ * TOWN-FILM: the ground outside a replay's piece of the town (`piece.ts`): one vertex in this many each way, drawn so and
+ * never close to (the piece reaches past where its camera comes).
+ */
+export const PIECE_FAR_STRIDE = 4;
+
+/**
+ * TOWN-FILM: the whole grid for a piece: the piece's chunks sampled at every vertex, to the bit as the whole grid has them
+ * (`townGroundBlock`), the rest at one vertex in `PIECE_FAR_STRIDE` and its heights straight between those, so whoever
+ * reads a height (the sea's depth, the walls' feet) finds the land where it is.
+ */
+function pieceGrid(piece: ReadonlySet<number>): GroundGrid {
+    const size = TOWN_SEGMENTS + 1;
+    const step = PIECE_FAR_STRIDE;
+    const heights = new Float32Array(size * size);
+    const colours = new Float32Array(size * size * 3);
+    const surfaces = new Uint8Array(size * size * 8);
+    const far = groundRegion(0, TOWN_SEGMENTS, 0, TOWN_SEGMENTS, step);
+    const n = far.size;
+    for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+            const from = r * n + c;
+            const to = r * step * size + c * step;
+            for (let k = 0; k < 3; k++) colours[to * 3 + k] = far.colours[from * 3 + k];
+            for (let k = 0; k < 8; k++) surfaces[to * 8 + k] = far.surfaces[from * 8 + k];
+            if (r === n - 1 || c === n - 1) {
+                heights[to] = far.heights[from];
+                // (The grid's last column and row, between their own samples.)
+                if (c < n - 1) for (let j = 1; j < step; j++) heights[to + j] = far.heights[from] + ((far.heights[from + 1] - far.heights[from]) * j) / step;
+                if (r < n - 1) for (let i = 1; i < step; i++) heights[to + i * size] = far.heights[from] + ((far.heights[from + n] - far.heights[from]) * i) / step;
+                continue;
+            }
+            const [a, b, d, e] = [far.heights[from], far.heights[from + 1], far.heights[from + n], far.heights[from + n + 1]];
+            for (let i = 0; i < step; i++) {
+                const left = a + ((d - a) * i) / step;
+                const right = b + ((e - b) * i) / step;
+                for (let j = 0; j < step; j++) heights[to + i * size + j] = left + ((right - left) * j) / step;
+            }
+        }
+    }
+    const per = TOWN_GRID.segments;
+    for (let row = 0; row < TOWN_GRID.rows; row++) {
+        for (let column = 0; column < TOWN_GRID.columns; column++) {
+            if (!piece.has(row * TOWN_GRID.columns + column)) continue;
+            // (A run of the piece's chunks along the row at once.)
+            let last = column;
+            while (last + 1 < TOWN_GRID.columns && piece.has(row * TOWN_GRID.columns + last + 1)) last++;
+            const block = townGroundBlock({col0: column * per, col1: (last + 1) * per, row0: row * per, row1: (row + 1) * per});
+            const across = block.columns!;
+            for (let r = 0; r < block.heights.length / across; r++) {
+                for (let c = 0; c < across; c++) {
+                    const x = block.col0! + c;
+                    const z = block.row0! + r;
+                    const to = z * size + x;
+                    const from = r * across + c;
+                    heights[to] = block.heights[from];
+                    // (Its border vertex is there for the normals; its colours are its own chunk's.)
+                    if (x < column * per || x > (last + 1) * per || z < row * per || z > (row + 1) * per) continue;
+                    for (let k = 0; k < 3; k++) colours[to * 3 + k] = block.colours[from * 3 + k];
+                    for (let k = 0; k < 8; k++) surfaces[to * 8 + k] = block.surfaces[from * 8 + k];
+                }
+            }
+            column = last;
+        }
+    }
+    return {size, heights, colours, surfaces};
 }
 
 /**
@@ -169,22 +239,22 @@ export function townGroundBlock(range: TownGroundRange): GroundGrid {
     return groundRegion(Math.max(range.col0 - 1, 0), Math.min(range.col1 + 1, last), Math.max(range.row0 - 1, 0), Math.min(range.row1 + 1, last));
 }
 
-/** The ground's vertices in columns `c0…c1`, rows `r0…r1` (both ends in), sampled as the whole grid samples them. */
-function groundRegion(c0: number, c1: number, r0: number, r1: number): GroundGrid {
-    const columns = c1 - c0 + 1;
-    const rows = r1 - r0 + 1;
+/** The ground's vertices in columns `c0…c1`, rows `r0…r1` (both ends in), sampled as the whole grid samples them (`every`: one in so many, TOWN-FILM's far ground). */
+function groundRegion(c0: number, c1: number, r0: number, r1: number, every = 1): GroundGrid {
+    const columns = Math.floor((c1 - c0) / every) + 1;
+    const rows = Math.floor((r1 - r0) / every) + 1;
     const step = (TOWN_HALF * 2) / TOWN_SEGMENTS;
     const heights = new Float32Array(columns * rows);
     const colours = new Float32Array(columns * rows * 3);
     const surfaceIndex = new Uint8Array(columns * rows);
     // (Each surface's colour parsed once, not at every vertex: the same numbers.)
     const parsed = new Map<TownSurface, Color>();
-    for (let row = r0; row <= r1; row++) {
+    for (let row = r0; row <= r1; row += every) {
         const z = -TOWN_HALF + row * step;
-        for (let column = c0; column <= c1; column++) {
+        for (let column = c0; column <= c1; column += every) {
             const x = -TOWN_HALF + column * step;
             const g = sampleTownGround(x, z);
-            const i = (row - r0) * columns + (column - c0);
+            const i = ((row - r0) / every) * columns + (column - c0) / every;
             heights[i] = g.height;
             let c = parsed.get(g.surface);
             if (!c) parsed.set(g.surface, (c = new Color().set(SURFACE_COLOUR[g.surface])));
@@ -424,10 +494,11 @@ export function townBuildData(zooOpen: readonly string[] = launchEnclosures(), s
         buildBuilding(c, b);
     }
     took("buildings");
-    const zoo = buildZooScenery(zooLayout(zooOpen, plan));
+    const zoo = buildZooScenery(layoutInPiece(zooLayout(zooOpen, plan)));
     took("zoo");
     // ARK-SLOW-3: each chunk's solid in order of its pieces' size, for the far view (`far-pieces.ts`), here in the worker.
-    orderSolids([...perChunk.values()].map((c) => c.solid), [...scenery.chunks.values()].map((c) => c.solid), [...zoo.chunks.values()].map((c) => c.solid));
+    // (TOWN-FILM: a replay's piece of the town is never seen from afar.)
+    if (!townPiece()) orderSolids([...perChunk.values()].map((c) => c.solid), [...scenery.chunks.values()].map((c) => c.solid), [...zoo.chunks.values()].map((c) => c.solid));
     took("farOrder");
     return {grid, scenery, perChunk, zoo, zooOpen: [...zooOpen], trees: townTrees(plan)};
 }
@@ -566,12 +637,12 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         const stones = scenery.stones?.get(key);
         if (stones?.triangles) group.add(triangleProxy(stones.pos, `town:solid-proxy:stones:${key}`));
         let has = false;
-        const tile = groundTile(grid, key);
+        const tile = groundTile(grid, key, inTownPiece(key) ? 1 : PIECE_FAR_STRIDE);
         let minY = 0;
         let maxY = 0;
         if (tile) {
             bandParts.add("ground", key, tile);
-            const farTile = groundTile(grid, key, 2);
+            const farTile = townPiece() ? null : groundTile(grid, key, 2);
             if (farTile) bandParts.add("groundFar", key, farTile);
             has = true;
             tile.computeBoundingBox();
@@ -586,7 +657,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         const add = (geo: Geo | undefined, layer: ChunkLayer | null, extra = false) => {
             if (!geo || geo.triangles === 0) return null;
             // (ARK-SLOW-3: the far view's order, `far-pieces.ts`: done in the worker already when it built the town.)
-            if (layer === "solid") orderBySize(geo);
+            if (layer === "solid" && !townPiece()) orderBySize(geo);
             const geometry = geo.toGeometry(extra);
             if (layer === "solid" && geo.farSizes) geometry.userData.farSizes = geo.farSizes;
             if (layer) bandParts.add(layer, key, geometry);
@@ -677,7 +748,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             }
         }
     }
-    if (!groundBox.isEmpty()) {
+    if (!groundBox.isEmpty() && !townPiece()) {
         const farSwitch = new FarSwitch(groundBox, TOWN_GROUND_FAR, TOWN_GROUND_NEAR, (far) => {
             groundNear.visible = !far;
             groundFar.visible = far;
@@ -753,7 +824,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
         const fromBuilt = Boolean(built && built.zoo.chunks.size && built.zooOpen.join(",") === open.join(","));
-        const zoo = fromBuilt ? built!.zoo : buildZooScenery(zooLayout(open, plan));
+        const zoo = fromBuilt ? built!.zoo : buildZooScenery(layoutInPiece(zooLayout(open, plan)));
         // p3 (zoofix): the prebuild's zoo arrays let go once made into meshes (~11 MB of the phone's heap held for good):
         // the zoo is worked out afresh if this set of enclosures opens again.
         if (fromBuilt) built!.zoo = {chunks: new Map(), fresh: new Geo(), trees: [], lamps: [], bridges: []};
@@ -764,7 +835,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             for (const [geo, name] of list) {
                 if (!geo.triangles) continue;
                 // (ARK-SLOW-3: the far view's order, `far-pieces.ts`: done in the worker for the launch set.)
-                if (name === "solid") orderBySize(geo);
+                if (name === "solid" && !townPiece()) orderBySize(geo);
                 const geometry = geo.toGeometry(name === "decal" || name === "foliage" || name === "net");
                 if (name === "solid" && geo.farSizes) geometry.userData.farSizes = geo.farSizes;
                 // (SIG4: the solid's ground-cover patches, ground to the seat pass: `TownBatch`, `seat/trigrid.ts`.)

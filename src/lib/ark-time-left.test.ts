@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
+import Module, {createRequire} from "node:module";
 import os from "node:os";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
@@ -1118,6 +1119,20 @@ const ENGINE_FILES = [
 const ENGINE_ROOT = [process.env.ARK_ENGINE_DIR, path.join(os.homedir(), "AnimalDex")].find((dir): dir is string => Boolean(dir) && ENGINE_FILES.every((file) => existsSync(path.join(dir!, file))));
 const ENGINE = ENGINE_ROOT ? path.join(ENGINE_ROOT, "supabase/functions/_shared/ark-ecology") : null;
 const engineTest = (name: string, run: () => Promise<void> | void) => test(`engine: ${name}${ENGINE ? "" : " (skipped: set ARK_ENGINE_DIR to an AnimalDex checkout)"}`, {skip: !ENGINE}, run);
+
+/** The engine names its two packages as Deno does ("npm:…", "jsr:…"): here they are this project's own. */
+function engineTakesOurPackages() {
+    const loader = Module as unknown as {_load(this: unknown, request: string, ...rest: unknown[]): unknown};
+    const load = loader._load;
+    const fflate = createRequire(path.join(process.cwd(), "package.json")).resolve("fflate");
+    loader._load = function (request, ...rest) {
+        if (request.startsWith("jsr:@std/encoding@")) {
+            return {decodeBase64: (text: string) => new Uint8Array(Buffer.from(text, "base64")), encodeBase64: (bytes: Uint8Array) => Buffer.from(bytes).toString("base64")};
+        }
+        return load.call(this, request.startsWith("npm:fflate@") ? fflate : request, ...rest);
+    };
+}
+if (ENGINE) engineTakesOurPackages();
 
 async function engine() {
     const rules = await import(pathToFileURL(path.join(ENGINE!, "rules.ts")).href);

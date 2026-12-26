@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/survival-talk.ts. Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/survival-talk.ts (app commit 55af0c200). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Survival world (lane SURVIVAL-SERVER, owner 2026-12-23): the talk path. What a person tells their animal that should last
 // ("avoid dogs", "hunt mice first", "stay home", "stop hiding") becomes its standing plan (survival_plan_put_v1) or where a

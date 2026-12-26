@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Zobrazovat mé jméno u mých zvířat v Ark",
-                "note": "Tvoje jméno, @handle a fotka se zobrazují u zvířat, která přivedeš do Ark. Vypni to a zobrazíš se jako číslo Voyager.",
-                "under18": "Dokud ti není 18, zobrazuješ se jako číslo Voyager.",
+                "note": "Tvoje jméno, @handle a fotka se zobrazují u zvířat, která přivedeš do Ark. Když to vypneš, tvoje zvířata opustí Ark.",
+                "under18": "Dokud ti není 13, zobrazuješ se jako číslo Voyager.",
                 "noHandle": "Přidej si do profilu @handle, aby se zobrazilo tvoje jméno."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Rok narození",
             "continue": "Pokračovat",
             "notNow": "Teď ne",
-            "note": "Ptáme se jen jednou. Pokud ti ještě není 18, tvá zvířata se ukážou s číslem Voyager místo tvého @username.",
+            "note": "Ptáme se jen jednou.",
             "failed": "Nepodařilo se. Zkus to za chvíli znovu."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Dívá se na tebe",
                 "look_back": "Ohlíží se",
                 "wander_off": "Odchází"
+            },
+            "acts": {
+                "sleep": "Spí",
+                "rest": "Odpočívá",
+                "eat": "Žere",
+                "drink": "Pije",
+                "groom": "Čistí se",
+                "watch": "Drží hlídku",
+                "call": "Volá",
+                "dig": "Hrabe",
+                "bury": "Zahrabává se",
+                "roll": "Válí se",
+                "jump": "Skáče",
+                "stay": "Zůstává na místě",
+                "apart": "Drží si odstup",
+                "greet": "Zdraví",
+                "decline": "Odmítá partnera",
+                "nest": "Staví hnízdo",
+                "hide": "Schovává se",
+                "hunt": "Loví",
+                "fish": "Loví ryby",
+                "food": "Hledá potravu",
+                "store": "Schovává potravu na později",
+                "play": "Hraje si",
+                "stretch": "Protahuje se",
+                "bathe": "Koupe se",
+                "dust": "Koupe se v prachu",
+                "mud": "Válí se v bahně",
+                "court": "Namlouvá si",
+                "challenge": "Vyzývá soupeře",
+                "bask": "Vyhřívá se na slunci",
+                "display": "Předvádí se",
+                "mark": "Zanechává svůj pach",
+                "scent": "Sleduje pach",
+                "lay": "Klade vejce",
+                "dry": "Suší si křídla",
+                "cosy": "Dělá si pohodlí",
+                "wait": "Číhá",
+                "defend": "Chrání se",
+                "warn": "Spouští poplach",
+                "drum": "Klove do kůry",
+                "other": "Má napilno"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Ztlumeno",
                 "connecting": "Připojování…",
+                "reconnecting": "Obnovování připojení…",
                 "listening": "Poslouchám",
                 "tapToSend": "Klepnutím odešlete",
                 "thinking": "{animal} přemýšlí",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odejde za # den} few {Odejde za # dny} many {Odejde za # dne} other {Odejde za # dní}}",
                 "tileAlive": "Žije",
                 "tileZoo": "Zoo",
+                "tilePet": "Mazlíček",
+                "tileFarm": "Farma",
                 "tileWild": "Divoké",
                 "zooToWild": "Zoo → Divoké",
                 "releasedOn": "Vypuštěno do divočiny: {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Další generace: {count}",
                 "familyLiving": "Teď naživu: {count}",
                 "familyNoYoung": "Zatím žádná mláďata"
+            },
+            "talk": {
+                "lesson": "Poučení",
+                "ark": "Ark",
+                "itsLesson": "Jeho poučení",
+                "partsDone": "{done} z {total}",
+                "mastered": "Zvládnuto",
+                "arkWeak": "Ještě slabé v Ark",
+                "arkGrowing": "Sílí v Ark",
+                "arkStrong": "Silné v Ark",
+                "arkOwn": "Samostatné",
+                "arkSafe": "V bezpečí",
+                "seeCard": "Zobrazit jeho kartu",
+                "message": "{name} čeká na vaši zprávu…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

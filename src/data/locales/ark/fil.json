@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Ipakita ang pangalan ko sa mga hayop ko sa Ark",
-                "note": "Lumalabas ang pangalan, @handle at larawan mo sa mga hayop na dinadala mo sa Ark. I-off ito para lumabas bilang numero ng Voyager.",
-                "under18": "Lumalabas ka bilang numero ng Voyager habang wala ka pang 18.",
+                "note": "Lumalabas ang pangalan, @handle at larawan mo sa mga hayop na dinadala mo sa Ark. Kapag in-off mo ito, aalis sa Ark ang mga hayop mo.",
+                "under18": "Lumalabas ka bilang numero ng Voyager habang wala ka pang 13.",
                 "noHandle": "Magdagdag ng @handle sa profile mo para maipakita ang pangalan mo."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Taon ng kapanganakan",
             "continue": "Magpatuloy",
             "notNow": "Huwag muna",
-            "note": "Isang beses lang itatanong. Kung wala ka pang 18, numero ng Voyager ang ipapakita sa mga hayop mo sa halip na ang @username mo.",
+            "note": "Isang beses lang itatanong.",
             "failed": "Hindi iyon naipadala. Subukan ulit maya-maya."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Tumitingin sa iyo",
                 "look_back": "Lumilingon",
                 "wander_off": "Lumalayo"
+            },
+            "acts": {
+                "sleep": "Natutulog",
+                "rest": "Nagpapahinga",
+                "eat": "Kumakain",
+                "drink": "Umiinom",
+                "groom": "Naglilinis ng sarili",
+                "watch": "Nagbabantay",
+                "call": "Tumatawag",
+                "dig": "Naghuhukay",
+                "bury": "Ibinabaon ang sarili",
+                "roll": "Gumugulong",
+                "jump": "Tumatalon",
+                "stay": "Nananatili sa puwesto",
+                "apart": "Dumidistansya",
+                "greet": "Bumabati",
+                "decline": "Tinatanggihan ang kapareha",
+                "nest": "Gumagawa ng pugad",
+                "hide": "Nagtatago",
+                "hunt": "Nangangaso",
+                "fish": "Nangingisda",
+                "food": "Naghahanap ng pagkain",
+                "store": "Itinatago ang pagkain para mamaya",
+                "play": "Naglalaro",
+                "stretch": "Nag-iinat",
+                "bathe": "Naliligo",
+                "dust": "Naliligo sa alikabok",
+                "mud": "Naglulublob sa putik",
+                "court": "Nanliligaw",
+                "challenge": "Hinahamon ang karibal",
+                "bask": "Nagpapainit sa araw",
+                "display": "Nagpapasikat",
+                "mark": "Nag-iiwan ng amoy",
+                "scent": "Sinusundan ang isang amoy",
+                "lay": "Nangingitlog",
+                "dry": "Nagpapatuyo ng pakpak",
+                "cosy": "Nagpapakomportable",
+                "wait": "Nag-aabang ng biktima",
+                "defend": "Pinoprotektahan ang sarili",
+                "warn": "Nagbababala",
+                "drum": "Tumutuka sa balat ng puno",
+                "other": "Abala"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikropono",
                 "muted": "Naka-mute",
                 "connecting": "Kumokonekta…",
+                "reconnecting": "Muling kumokonekta…",
                 "listening": "Nakikinig",
                 "tapToSend": "I-tap para ipadala",
                 "thinking": "Nag-iisip ang {animal}",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Aalis sa loob ng # araw} other {Aalis sa loob ng # araw}}",
                 "tileAlive": "Buhay",
                 "tileZoo": "Zoo",
+                "tilePet": "Alaga",
+                "tileFarm": "Bukid",
                 "tileWild": "Ligaw",
                 "zooToWild": "Zoo → Ligaw",
                 "releasedOn": "Pinakawalan sa ligaw noong {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Mga susunod na henerasyon: {count}",
                 "familyLiving": "Buhay ngayon: {count}",
                 "familyNoYoung": "Wala pang anak"
+            },
+            "talk": {
+                "lesson": "Aral",
+                "ark": "Ark",
+                "itsLesson": "Ang aral nito",
+                "partsDone": "{done} ng {total}",
+                "mastered": "Natutunan na",
+                "arkWeak": "Mahina pa sa Ark",
+                "arkGrowing": "Lumalakas sa Ark",
+                "arkStrong": "Malakas sa Ark",
+                "arkOwn": "Kaya na ang sarili",
+                "arkSafe": "Ligtas",
+                "seeCard": "Tingnan ang card nito",
+                "message": "Mag-message kay {name}…"
             },
             "post": {
                 "friendOf": "{kind} ni {owner}",

@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit df2502311). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 2bb903909). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -10,6 +10,7 @@
 
 import type { Decision, Order, RecentOrders, TrustState } from "@/ark-scene/will/types";
 import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
+import { safeError } from "@/lib/ask-animaldex/safe-log";
 
 export type OrdersState = {
   animalId: string;
@@ -92,12 +93,12 @@ export async function loadOrdersState(admin: OrdersAdmin, params: { userId: stri
   try {
     const { data, error } = await admin.rpc("voyage_animal_orders_state_v1", { p_user: params.userId, p_capture: params.captureId });
     if (error) {
-      console.warn("voyage_animal_orders_state_v1 failed", error.message);
+      console.warn("voyage_animal_orders_state_v1 failed", safeError(error));
       return null;
     }
     return parseOrdersState(data);
   } catch (error) {
-    console.warn("orders state unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("orders state unavailable", safeError(error));
     return null;
   }
 }
@@ -171,7 +172,7 @@ export async function putOrder(
       p_claim_true: order.claim ? decision.trust.pending_claim?.sensed ?? null : null,
     });
     if (error) {
-      console.warn("voyage_animal_order_put_v1 failed", error.message);
+      console.warn("voyage_animal_order_put_v1 failed", safeError(error));
       return { ok: false, code: "error", reason: "rpc" };
     }
     const row = obj(data);
@@ -186,7 +187,7 @@ export async function putOrder(
     }
     return { ok: false, code: str(row?.code) ?? "error", reason: str(row?.reason) ?? "unknown" };
   } catch (error) {
-    console.warn("order put unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("order put unavailable", safeError(error));
     return { ok: false, code: "error", reason: "exception" };
   }
 }
@@ -224,7 +225,7 @@ export async function putOrderMoment(
         p_request: params.requestId,
         p_moment: params.moment,
       })).then((answer) => {
-        if (answer?.error) console.warn("ark_order_moment_put_v1 failed", answer.error.message);
+        if (answer?.error) console.warn("ark_order_moment_put_v1 failed", safeError(answer.error));
         return (answer?.data as { ok?: unknown } | null)?.ok === true;
       }),
       new Promise<boolean>((resolve) => {
@@ -232,7 +233,7 @@ export async function putOrderMoment(
       }),
     ]);
   } catch (error) {
-    console.warn("order moment unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("order moment unavailable", safeError(error));
     return false;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
@@ -270,10 +271,10 @@ export async function applyJudgeTrust(
         ...scale,
       },
     });
-    if (error) console.warn("apply_animal_order_trust_v1 failed", error.message);
+    if (error) console.warn("apply_animal_order_trust_v1 failed", safeError(error));
     return !error;
   } catch (error) {
-    console.warn("order trust unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("order trust unavailable", safeError(error));
     return false;
   }
 }

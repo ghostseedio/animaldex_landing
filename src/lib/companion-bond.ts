@@ -17,6 +17,7 @@ import {ARK_SNAP_CAPTION_EN, ARK_SNAP_FILMING_EN, ARK_SNAP_SOUND_EN, ARK_SNAP_TA
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {ARK_POST_WORDS_EN} from "@/lib/ark-animal-post-words";
 import {MATCH_WORDS_EN} from "@/lib/match-words";
+import {TALK_KINDS_WORDS_EN} from "@/lib/talk-kinds";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -57,6 +58,8 @@ export type CompanionSummary = {
     captureId: string | null;
     /** The species' icon-art slug (added by /api/app/companions), when known. */
     slug: string | null;
+    /** Its chat's slug in the Talk catalog, when the server knows it (companion-cards.ts). */
+    talkSlug?: string | null;
     animal: string;
     nickname: string | null;
     level: number;
@@ -525,6 +528,8 @@ export const ARK_COPY = {
     cards: ARK_CARD_WORDS_EN,
     /** The web-match pass (2026-12-19): what the web chat, card and profile took from iOS (`lib/match-words.ts`). */
     match: MATCH_WORDS_EN,
+    /** TALK-WEB (2026-12-25): the two kinds of Talk, the lesson and the Ark (`lib/talk-kinds.ts`). */
+    talk: TALK_KINDS_WORDS_EN,
     /** ANIMAL-POST (2026-12-19): notes friends' animals carry between their people (`lib/ark-animal-post-words.ts`). */
     post: ARK_POST_WORDS_EN
 } as const;
@@ -942,6 +947,7 @@ export function decodeCompanionSummaries(raw: unknown): CompanionSummary[] {
             speciesProfileId,
             captureId: str(row.capture_id),
             slug: str(row.slug),
+            ...(str(row.talk_slug) ? {talkSlug: str(row.talk_slug)} : {}),
             animal: str(row.animal) ?? "",
             nickname: str(row.nickname),
             level: Math.max(1, int(row.level, 1)),

@@ -18,7 +18,7 @@ import {drawDeadwood, drawLeafPatch} from "@/ark-scene/islands/town/render/deadw
 import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, inland, MILLPOND, millpondAt, TOWN_HALF, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
-import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {at, Geo, tone, VoidGeo, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {buildingFrame, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {clipStreets, keptPieces, onAnyStreet} from "@/ark-scene/islands/town/street-clip";
 import {streetSurfaces} from "@/ark-scene/islands/town/render/streets";
@@ -28,6 +28,7 @@ import {streetFurniture, type FurnitureOut} from "@/ark-scene/islands/town/rende
 import {downtownScenery} from "@/ark-scene/islands/town/render/downtown";
 import {alongZ, SURF, tagged} from "@/ark-scene/islands/town/render/surface-tags";
 import {townChunkOf} from "@/ark-scene/islands/town/chunks";
+import {inTownPiece, townPieceReach} from "@/ark-scene/islands/town/piece";
 import {cropRows, farmProp, fiveBarGate, flowerBed, hedgeAlong} from "@/ark-scene/islands/town/render/nature";
 import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
@@ -79,8 +80,15 @@ const ZOO_GREEN = tone("#2f4a38");
 const BENCH_ENDS = tone("#26302a");
 const BENCH_WOOD = tone("#8a6644");
 
+/** TOWN-FILM: where a replay's piece of the town (`piece.ts`) does not reach: whatever is drawn into it is nothing. */
+let nowhere: SceneryChunk | null = null;
+function voidChunk(): SceneryChunk {
+    return (nowhere ??= {decal: new VoidGeo(), solid: new VoidGeo(), glass: new VoidGeo(), net: new VoidGeo(), foliage: new VoidGeo()});
+}
+
 function chunkFor(out: SceneryOut, x: number, z: number): SceneryChunk {
     const key = townChunkOf(x, z);
+    if (!inTownPiece(key)) return voidChunk();
     let c = out.chunks.get(key);
     if (!c) {
         c = {decal: new Geo(), solid: new Geo(), glass: new Geo(), net: new Geo(), foliage: new Geo()};
@@ -98,6 +106,9 @@ function chunkFor(out: SceneryOut, x: number, z: number): SceneryChunk {
     }
     return c;
 }
+
+/** TOWN-FILM: whether what is drawn into the chunk at a point is kept (always, but for a replay's piece of the town). */
+const drawnAt = (x: number, z: number) => inTownPiece(townChunkOf(x, z));
 
 /** Splits a polyline into pieces of about `piece` m so each lands in its own chunk. */
 function pieces(line: Poly, piece = 24): Poly[] {
@@ -562,6 +573,7 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
         const open = [...gates.map((g) => ({x: g.x, z: g.z, half: g.width / 2})), ...paths];
         for (const part of pieces(h.line, 24)) {
             const mid = part[Math.floor(part.length / 2)];
+            if (!drawnAt(mid.x, mid.z)) continue;
             hedgeAlong(chunkFor(out, mid.x, mid.z).foliage, part, h.height, hashText(h.id), hedgerow, open);
         }
         return;
@@ -584,6 +596,7 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
             const t = (k + 0.5) / n;
             const x = a.x + (b.x - a.x) * t;
             const z = a.z + (b.z - a.z) * t;
+            if (!drawnAt(x, z)) continue;
             const seg = length / n;
             const c = chunkFor(out, x, z);
             const f: Frame = {x, y: H(x, z), z, rot};
@@ -1107,8 +1120,11 @@ function shoreRocks(out: SceneryOut, plan: TownPlan) {
     };
     const harbour = {...HARBOUR_BASIN, w: HARBOUR_BASIN.w + 40, d: HARBOUR_BASIN.d + 40};
     const plots = [...plan.parcels.map((p) => p.at), ...plan.buildings.map((b) => b.at)];
+    // (TOWN-FILM: for a replay's piece of the town, its own shore and 40 m before it: as far as one kept rock can move the next.)
+    const reach = townPieceReach(40);
     for (let x = -TOWN_HALF + STEP / 2; x < TOWN_HALF; x += STEP) {
         for (let z = -TOWN_HALF + STEP / 2; z < TOWN_HALF; z += STEP) {
+            if (reach && !reach(x, z)) continue;
             const inl = inland(x, z);
             if (inl < 0.2 || inl > 1.4) continue;
             // (In stretches: a slow wave along the shore, about a third of it rocky.)
@@ -1134,6 +1150,7 @@ function shoreRocks(out: SceneryOut, plan: TownPlan) {
             const s = seed + j * 977;
             const y = H(x, z) - 0.25 * size;
             const colour = tone(s % 3 ? "#7b766b" : "#6c6a62");
+            if (!drawnAt(x, z)) continue;
             chunkFor(out, x, z).solid.rock(x, y, z, size, size * 0.65, size * 0.85, (s % 628) / 100, colour, s);
             const stones = (out.stones ??= new Map<number, Geo>());
             const key = townChunkOf(x, z);

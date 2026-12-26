@@ -10,6 +10,7 @@ import {
     companionDoneFields,
     companionLoopRules,
     companionPromptLines,
+    OTHER_TRIAL_LINE,
     companionWarmup,
     conversationOffersWarmup,
     debateChatState,
@@ -87,6 +88,16 @@ test("the state reads tolerantly", () => {
     const open = parseCompanionState({open_trial: {id: "t", step: "Walk", set_at: "2026-10-31", accepted_at: "2026-10-31T08:00:00Z", trial_frequency: "LOW", has_report: true}});
     assert.deepEqual(open?.open_trial, {id: "t", step: "Walk", set_at: "2026-10-31", accepted_at: "2026-10-31T08:00:00Z", trial_frequency: "LOW", has_report: true});
     assert.equal(parseCompanionState({open_trial: {id: "t", step: "Walk"}})?.open_trial?.has_report, false);
+});
+
+test("asked for a different Trial, it is told to give one, not to keep to the one it set today", () => {
+    const now = new Date("2026-11-04T18:00:00Z");
+    const state = parseCompanionState({open_trial: {id: "t1", step: "Ask for an hour", set_at: "2026-11-04T09:00:00Z"}, your_trials_done: 0, recent_done: []});
+    const lines = (more: object) => companionPromptLines({state, roster: [], powerEarned: true, now, ...more}).join("\n");
+    assert.ok(lines({}).includes('"set_today":true') && !lines({}).includes("other_trial"));
+    assert.ok(lines({asksForOther: true}).includes(OTHER_TRIAL_LINE) && !lines({asksForOther: true}).includes("set_today"));
+    // (Their message is how it went: the report's own rules.)
+    assert.ok(!lines({asksForOther: true, stepReport: {media: null}}).includes("other_trial"));
 });
 
 test("the prompt carries the loop, the Power's state and the other animals", () => {

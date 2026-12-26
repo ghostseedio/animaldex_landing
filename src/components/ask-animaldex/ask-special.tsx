@@ -142,7 +142,8 @@ export function AskStepSection({
     busy: boolean;
     problem: string | null;
     onPrimary: () => void;
-    onOther: () => void;
+    /** "A different Trial"; none in a dead animal's chat, where it would drop the Trial and send a message nobody answers. */
+    onOther?: () => void;
     /**
      * The other animals' ways under an open step (the owner, 2026-11-07:
      * "the options for asking other animals or starting a debate" went with
@@ -179,9 +180,11 @@ export function AskStepSection({
                         <button type="button" onClick={onPrimary} className={PRIMARY} data-testid="step-did-it">
                             {stepPrimaryLabel(live, name, words)}
                         </button>
-                        <button type="button" onClick={onOther} className={SECONDARY}>
-                            {words.journey.step.other}
-                        </button>
+                        {onOther ? (
+                            <button type="button" onClick={onOther} className={SECONDARY} data-testid="step-other">
+                                {words.journey.step.other}
+                            </button>
+                        ) : null}
                         {onStartDebate ? (
                             <button type="button" onClick={onStartDebate} className={SECONDARY} data-testid="step-start-debate">
                                 {words.debate.start}

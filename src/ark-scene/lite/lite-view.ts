@@ -30,7 +30,7 @@ import {broodText} from "@/ark-scene/live/brood-lines";
 import {arkLiveTextOf, arkSeenWordsOf, type ArkLiveWordsIn} from "@/ark-scene/live/controller";
 import {arkSeenStateText, arkSeenStates} from "@/ark-scene/seen/hooks";
 import {ARK_LITE_DRIP_MAX_MS, ARK_LITE_DRIP_MIN_MS, ARK_LITE_DRIP_SPREAD_MS, ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_PENDING_MAX, ARK_LITE_FEED_POLL_MS, ARK_LITE_FEED_SHORT, arkLiteFeedBroods, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed, type ArkLiteFeedEntry, arkLiteFeedOf, arkLiteFeedWho, ARK_LITE_MINE_SHORT} from "@/lib/ark-lite-feed";
-import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON, arkIconFallback, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type ArkLiteMine, type ArkLiteModel, type ArkLiteViewWords} from "@/lib/ark-lite";
 import {arkAgoText} from "@/lib/ark-loading";
 import {arkComputerLink, arkLiteWarnWords, arkNeeds3dWarning, arkRead3dOk, arkRemember3dOk, type ArkLiteWarnWords} from "@/lib/ark-lite-warning";
@@ -282,9 +282,7 @@ function icon(className: string, slug: string | null, iconUrl: (slug: string) =>
     img.alt = "";
     img.decoding = "async";
     img.loading = "lazy";
-    img.onerror = () => {
-        if (!img.src.endsWith(ARK_PLACEHOLDER_ICON)) img.src = ARK_PLACEHOLDER_ICON;
-    };
+    img.addEventListener("error", arkIconFallback);
     const url = slug && !isArkPlaceholderSlug(slug) ? iconUrl(slug) : "";
     img.src = url || ARK_PLACEHOLDER_ICON;
     box.appendChild(img);

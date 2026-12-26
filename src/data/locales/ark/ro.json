@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Arată-mi numele pe animalele mele din Ark",
-                "note": "Numele tău, @handle și fotografia ta apar pe animalele pe care le aduci în Ark. Dezactivează pentru a apărea ca număr Voyager.",
-                "under18": "Apari ca număr Voyager cât timp ai sub 18 ani.",
+                "note": "Numele tău, @handle și fotografia ta apar pe animalele pe care le aduci în Ark. Dacă dezactivezi, animalele tale părăsesc Ark.",
+                "under18": "Apari ca număr Voyager cât timp ai sub 13 ani.",
                 "noHandle": "Adaugă un @handle în profil ca să-ți arăți numele."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Anul nașterii",
             "continue": "Continuă",
             "notNow": "Nu acum",
-            "note": "Te întrebăm o singură dată. Dacă ai sub 18 ani, animalele tale apar cu un număr Voyager în locul numelui tău @username.",
+            "note": "Te întrebăm o singură dată.",
             "failed": "Nu a mers. Încearcă din nou peste puțin timp."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Se uită la tine",
                 "look_back": "Se uită înapoi",
                 "wander_off": "Pleacă"
+            },
+            "acts": {
+                "sleep": "Doarme",
+                "rest": "Se odihnește",
+                "eat": "Mănâncă",
+                "drink": "Bea",
+                "groom": "Se curăță",
+                "watch": "Stă de pază",
+                "call": "Strigă",
+                "dig": "Sapă",
+                "bury": "Se îngroapă",
+                "roll": "Se rostogolește",
+                "jump": "Sare",
+                "stay": "Rămâne pe loc",
+                "apart": "Păstrează distanța",
+                "greet": "Salută",
+                "decline": "Respinge un partener",
+                "nest": "Își construiește cuibul",
+                "hide": "Se ascunde",
+                "hunt": "Vânează",
+                "fish": "Pescuiește",
+                "food": "Caută hrană",
+                "store": "Ascunde hrană pentru mai târziu",
+                "play": "Se joacă",
+                "stretch": "Se întinde",
+                "bathe": "Face baie",
+                "dust": "Face baie în praf",
+                "mud": "Se tăvălește în noroi",
+                "court": "Face curte",
+                "challenge": "Provoacă un rival",
+                "bask": "Se încălzește la soare",
+                "display": "Se etalează",
+                "mark": "Își lasă mirosul",
+                "scent": "Urmează o urmă",
+                "lay": "Depune ouă",
+                "dry": "Își usucă aripile",
+                "cosy": "Se așază comod",
+                "wait": "Stă la pândă",
+                "defend": "Se apără",
+                "warn": "Dă alarma",
+                "drum": "Ciocănește în scoarță",
+                "other": "E ocupat"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Microfon",
                 "muted": "Fără notificări",
                 "connecting": "Se conectează…",
+                "reconnecting": "Se reconectează…",
                 "listening": "Se ascultă",
                 "tapToSend": "Atinge pentru a trimite",
                 "thinking": "{animal} se gândește",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Pleacă peste # zi} few {Pleacă peste # zile} other {Pleacă peste # de zile}}",
                 "tileAlive": "În viață",
                 "tileZoo": "Zoo",
+                "tilePet": "De companie",
+                "tileFarm": "Fermă",
                 "tileWild": "Sălbatic",
                 "zooToWild": "Zoo → Sălbatic",
                 "releasedOn": "Eliberat în sălbăticie pe {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Generații următoare: {count}",
                 "familyLiving": "În viață acum: {count}",
                 "familyNoYoung": "Încă fără pui"
+            },
+            "talk": {
+                "lesson": "Lecție",
+                "ark": "Ark",
+                "itsLesson": "Lecția sa",
+                "partsDone": "{done} din {total}",
+                "mastered": "Stăpânită",
+                "arkWeak": "Încă fragil în Ark",
+                "arkGrowing": "Prinde putere în Ark",
+                "arkStrong": "Puternic în Ark",
+                "arkOwn": "Independent",
+                "arkSafe": "În siguranță",
+                "seeCard": "Vezi-i cartea",
+                "message": "Mesaj către {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

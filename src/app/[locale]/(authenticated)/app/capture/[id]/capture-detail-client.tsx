@@ -220,7 +220,9 @@ export default function CaptureDetailClient({
     const opensReport = viewer.isOwner && talkParam === "report";
     // C34-LEVELS: `?talk=warmup` is the Level sheet's "Pass its Training" from another screen: the chat opens on the Warmup.
     const opensWarmup = viewer.isOwner && talkParam === "warmup";
-    const opensChat = Boolean(referralId) || talkParam === "1" || opensReport || opensWarmup;
+    // `?talk=trial`: the way back with a Trial, pressed on a dead animal's sheet elsewhere.
+    const opensWayBack = viewer.isOwner && talkParam === "trial";
+    const opensChat = Boolean(referralId) || talkParam === "1" || opensReport || opensWarmup || opensWayBack;
     const {open: openAsk} = useAskAnimalDex();
     // A debate's page, on the step its chosen way became (iOS d2eb6fa4): `?step=report` is
     // "I've done it" (the message bar on the report), `?step=other` "A different step" (the
@@ -239,8 +241,9 @@ export default function CaptureDetailClient({
         // The Diary's "I've done it" (`?talk=report`): the chat, on the report.
         if (opensReport) openAsk(undefined, {kind: "report"});
         else if (opensWarmup) openAsk(undefined, {kind: "warmup"});
+        else if (opensWayBack) openAsk(undefined, {kind: "wayBack"});
         else if (opensChat) openAsk();
-    }, [opensChat, opensReport, opensWarmup, openAsk, stepAction, searchParams, router, words.journey.step.otherMessage]);
+    }, [opensChat, opensReport, opensWarmup, opensWayBack, openAsk, stepAction, searchParams, router, words.journey.step.otherMessage]);
     const [tab, setTab] = useState<AnimalDetailTab>(() => {
         if (requestedTab === "play" || requestedTab === "stats" || requestedTab === "battle") return "battle";
         if (requestedTab === "bond" && viewer.isOwner) return "bond";

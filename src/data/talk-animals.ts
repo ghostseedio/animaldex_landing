@@ -287,6 +287,16 @@ export async function talkAnimalsForSpeciesProfiles(ids: string[]): Promise<Map<
     return found;
 }
 
+/**
+ * Each species' chat slug as the catalog has it, by species id. A row's icon art is filed under the species' identity key ("cat"), and
+ * its chat page forwards that to the catalog's own ("domestic-cat"): a forward keeps no `?card=`, so a link to somebody's own animal must
+ * be right from the start. Empty when the catalog can't be read; the caller then keeps the slug it has.
+ */
+export async function talkSlugsForSpecies(ids: string[]): Promise<Map<string, string>> {
+    const found = await talkAnimalsForSpeciesProfiles(ids).catch(() => new Map<string, TalkAnimal>());
+    return new Map(Array.from(found, ([id, animal]) => [id, animal.slug]));
+}
+
 /** Where a chat's canonical goes: its species page when there is one, else the chat itself. */
 export async function talkCanonicalPath(slug: string): Promise<string> {
     const entry = await getResolvedSpeciesBySlug(slug).catch(() => null);

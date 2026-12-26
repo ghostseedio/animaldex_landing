@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Meinen Namen bei meinen Ark-Tieren zeigen",
-                "note": "Dein Name, dein @handle und dein Foto erscheinen bei den Tieren, die du in die Ark bringst. Schalte das aus, um als Voyager-Nummer zu erscheinen.",
-                "under18": "Solange du unter 18 bist, erscheinst du als Voyager-Nummer.",
+                "note": "Dein Name, dein @handle und dein Foto erscheinen bei den Tieren, die du in die Ark bringst. Schaltest du das aus, verlassen deine Tiere die Ark.",
+                "under18": "Solange du unter 13 bist, erscheinst du als Voyager-Nummer.",
                 "noHandle": "Füge deinem Profil ein @handle hinzu, um deinen Namen zu zeigen."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Geburtsjahr",
             "continue": "Weiter",
             "notNow": "Jetzt nicht",
-            "note": "Wird nur einmal gefragt. Unter 18 erscheinen deine Tiere mit einer Voyager-Nummer statt mit deinem @username.",
+            "note": "Wird nur einmal gefragt.",
             "failed": "Das hat nicht geklappt. Versuch es gleich noch einmal."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Schaut dich an",
                 "look_back": "Schaut zurück",
                 "wander_off": "Geht weg"
+            },
+            "acts": {
+                "sleep": "Schläft",
+                "rest": "Ruht",
+                "eat": "Frisst",
+                "drink": "Trinkt",
+                "groom": "Putzt sich",
+                "watch": "Hält Wache",
+                "call": "Ruft",
+                "dig": "Gräbt",
+                "bury": "Gräbt sich ein",
+                "roll": "Wälzt sich",
+                "jump": "Springt",
+                "stay": "Bleibt, wo es ist",
+                "apart": "Hält Abstand",
+                "greet": "Sagt Hallo",
+                "decline": "Weist einen Partner ab",
+                "nest": "Baut sein Nest",
+                "hide": "Versteckt sich",
+                "hunt": "Jagt",
+                "fish": "Fischt",
+                "food": "Sucht nach Futter",
+                "store": "Versteckt Futter für später",
+                "play": "Spielt",
+                "stretch": "Streckt sich",
+                "bathe": "Badet",
+                "dust": "Badet im Staub",
+                "mud": "Suhlt sich im Schlamm",
+                "court": "Balzt",
+                "challenge": "Fordert einen Rivalen heraus",
+                "bask": "Sonnt sich",
+                "display": "Stellt sich zur Schau",
+                "mark": "Hinterlässt seinen Duft",
+                "scent": "Folgt einer Fährte",
+                "lay": "Legt Eier",
+                "dry": "Trocknet seine Flügel",
+                "cosy": "Macht es sich bequem",
+                "wait": "Liegt auf der Lauer",
+                "defend": "Schützt sich",
+                "warn": "Schlägt Alarm",
+                "drum": "Klopft an die Rinde",
+                "other": "Ist beschäftigt"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Stummgeschaltet",
                 "connecting": "Verbinden…",
+                "reconnecting": "Verbindung wird wiederhergestellt…",
                 "listening": "Hört zu",
                 "tapToSend": "Tippen zum Senden",
                 "thinking": "{animal} denkt nach",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Geht in # Tag} other {Geht in # Tagen}}",
                 "tileAlive": "Lebt",
                 "tileZoo": "Zoo",
+                "tilePet": "Haustier",
+                "tileFarm": "Farm",
                 "tileWild": "Wild",
                 "zooToWild": "Zoo → Wild",
                 "releasedOn": "Am {date} in die Wildnis entlassen",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Spätere Generationen: {count}",
                 "familyLiving": "Jetzt am Leben: {count}",
                 "familyNoYoung": "Noch keine Jungen"
+            },
+            "talk": {
+                "lesson": "Lektion",
+                "ark": "Ark",
+                "itsLesson": "Seine Lektion",
+                "partsDone": "{done} von {total}",
+                "mastered": "Gemeistert",
+                "arkWeak": "Noch schwach in der Ark",
+                "arkGrowing": "Wird stärker in der Ark",
+                "arkStrong": "Stark in der Ark",
+                "arkOwn": "Selbstständig",
+                "arkSafe": "In Sicherheit",
+                "seeCard": "Seine Karte ansehen",
+                "message": "Nachricht an {name}…"
             },
             "post": {
                 "friendOf": "{kind} von {owner}",

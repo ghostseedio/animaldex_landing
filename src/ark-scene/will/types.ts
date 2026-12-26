@@ -210,6 +210,8 @@ export interface Order {
    * kinds' region rule for this individual. Absent: as before.
    */
   target_reach?: { ok: boolean; walk_m: number; reach_m: number; distance_m: number };
+  /** (26 December 2026) What it asks for is outside the house or the farm it lives in (ark-orders/can-be-seen.ts outsideItsHome). */
+  outside_home?: true;
   claim?: DangerClaim;
   tone: Tone;
   /**

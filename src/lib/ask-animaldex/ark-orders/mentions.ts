@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/mentions.ts (app commit 79a5ee61f). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/mentions.ts (app commit 2bb903909). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // @mention orders (lane SERVER-MENTIONS, 2026-12-18; ~/AnimalDex-work/audits/friendship/CONTRACT-MENTIONS.md): "make friends with @Duck",
 // "chase @KingTheLion", "run away from @Rex". The app sends, beside the message, the cards the person mentioned (`mentions`); this module
@@ -21,6 +21,7 @@ import type { OrdersAdmin } from "@/lib/ask-animaldex/ark-orders/gate";
 import type { RawOrder, TargetAnimal } from "@/lib/ask-animaldex/ark-orders/parse";
 import { resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
 import type { MentionReach, ReachEnd } from "@/lib/ask-animaldex/ark-orders/reach";
+import { safeError } from "@/lib/ask-animaldex/safe-log";
 
 /** At most this many mentions in one message are read (the rest are ignored). */
 export const MENTIONS_MOST = 3;
@@ -178,12 +179,12 @@ export async function loadMentionTargets(
       p_targets: params.mentions.map((m) => m.captureId),
     });
     if (error) {
-      console.warn("voyage_mention_targets_v1 failed", error.message);
+      console.warn("voyage_mention_targets_v1 failed", safeError(error));
       return null;
     }
     return parseMentionRead(data, params.mentions);
   } catch (error) {
-    console.warn("mention targets unavailable", error instanceof Error ? error.message : String(error));
+    console.warn("mention targets unavailable", safeError(error));
     return null;
   }
 }

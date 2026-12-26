@@ -26,6 +26,8 @@
 import { anthropicClient } from "@/lib/anthropic-keys";
 import { ARK_SNAP_FENCE, ARK_SNAP_SENT_MINUTES, arkSnapSentInConversation } from "@/lib/ask-animaldex/ark-snap";
 import { catalogActsOf } from "@/lib/ask-animaldex/ark-orders/acts";
+import { mayOffer } from "@/lib/ask-animaldex/ark-orders/kept-offers";
+import { speciesRow } from "@/ark-scene/will/species";
 import orderActs from "@/lib/ask-animaldex/ark-orders/order-acts.json";
 
 // ---------------------------------------------------------------------------
@@ -214,6 +216,9 @@ export type ShowcaseChipInput = {
   ordersReady: boolean;
   /// The kind's slug (the Orders catalog key), for its own moves.
   speciesSlug: string | null;
+  /// Where it lives now (self facts: house, farm, zoo, or its land): only a move it can be seen doing there is offered.
+  home?: string | null;
+  zone?: string | null;
   /// Its strongest living friend on the Ark (self facts), when it has one.
   bestFriend: { name: string } | null;
   /// Its own view can be shot now (the Ark snap offer is on).
@@ -249,13 +254,13 @@ function hash(text: string): number {
 }
 
 /// One of THIS kind's own signature moves (the Orders catalog, generated from the species data): the rarer half first, so a
-/// fox's pounce comes before the groom every kind has; which of them varies by card and day. Null when its kind has none.
-export function signatureMoveFor(slug: string | null, seedKey: string): { id: string; gloss: string } | null {
-  const acts = catalogActsOf(slug).filter((act) => act.kind === "signature" && !act.youngOnly);
+/// cat's pounce comes before the groom every kind has; which of them varies by card and day. Null when it could show none.
+export function signatureMoveFor(slug: string | null, seedKey: string, where: { home?: string | null; zone?: string | null } = {}): { id: string; gloss: string } | null {
+  const acts = catalogActsOf(slug).filter((act) => act.kind === "signature" && !act.youngOnly && mayOffer({ species: { slug: slug!, family: speciesRow(slug!)?.family }, ...where }, act.id));
   if (acts.length === 0) return null;
   const counts = actRarity();
   const ranked = [...acts].sort((a, b) => (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) || a.id.localeCompare(b.id));
-  const pool = ranked.slice(0, Math.max(1, Math.ceil(ranked.length / 2)));
+  const pool = ranked.slice(0, Math.max(2, Math.ceil(ranked.length / 2)));
   const pick = pool[hash(seedKey) % pool.length];
   return { id: pick.id, gloss: pick.gloss ?? pick.id.replace(/^defence\./, "").replace(/_/g, " ") };
 }
@@ -266,7 +271,7 @@ export function planShowcaseChips(input: ShowcaseChipInput): ShowcaseChip[] {
   const chips: ShowcaseChip[] = [];
   const name = input.name.replace(/[\r\n*_`[\]<>#"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "it";
   if (input.ordersReady) {
-    const move = signatureMoveFor(input.speciesSlug, input.seedKey);
+    const move = signatureMoveFor(input.speciesSlug, input.seedKey, input);
     if (move) {
       chips.push({ kind: "order", seed: `Ask ${name} to ${move.gloss}`, means: `they ask you to do this, a move of your own kind: ${move.gloss}` });
     }

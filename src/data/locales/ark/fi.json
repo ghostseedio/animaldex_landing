@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Näytä nimeni Ark-eläimissäni",
-                "note": "Nimesi, @handle ja kuvasi näkyvät eläimissä, jotka tuot Arkiin. Poista tämä käytöstä, niin näyt Voyager-numerona.",
-                "under18": "Näyt Voyager-numerona, kunnes täytät 18.",
+                "note": "Nimesi, @handle ja kuvasi näkyvät eläimissä, jotka tuot Arkiin. Jos poistat tämän käytöstä, eläimesi lähtevät Arkista.",
+                "under18": "Näyt Voyager-numerona, kunnes täytät 13.",
                 "noHandle": "Lisää profiiliisi @handle, niin nimesi näkyy."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Syntymävuosi",
             "continue": "Jatka",
             "notNow": "Ei nyt",
-            "note": "Kysytään vain kerran. Jos olet alle 18-vuotias, eläimesi näkyvät Voyager-numerolla eivätkä @usernamella.",
+            "note": "Kysytään vain kerran.",
             "failed": "Se ei mennyt läpi. Yritä uudelleen hetken kuluttua."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Katsoo sinua",
                 "look_back": "Katsoo taakseen",
                 "wander_off": "Lähtee pois"
+            },
+            "acts": {
+                "sleep": "Nukkuu",
+                "rest": "Lepää",
+                "eat": "Syö",
+                "drink": "Juo",
+                "groom": "Sukii itseään",
+                "watch": "Pitää vahtia",
+                "call": "Ääntelee",
+                "dig": "Kaivaa",
+                "bury": "Kaivautuu piiloon",
+                "roll": "Kieriskelee",
+                "jump": "Hyppää",
+                "stay": "Pysyy paikallaan",
+                "apart": "Pitää etäisyyttä",
+                "greet": "Tervehtii",
+                "decline": "Torjuu kumppanin",
+                "nest": "Rakentaa pesäänsä",
+                "hide": "Piileskelee",
+                "hunt": "Saalistaa",
+                "fish": "Kalastaa",
+                "food": "Etsii ruokaa",
+                "store": "Piilottaa ruokaa myöhemmäksi",
+                "play": "Leikkii",
+                "stretch": "Venyttelee",
+                "bathe": "Kylpee",
+                "dust": "Kylpee pölyssä",
+                "mud": "Rypee mudassa",
+                "court": "Kosiskelee",
+                "challenge": "Haastaa kilpailijan",
+                "bask": "Paistattelee päivää",
+                "display": "Esittelee itseään",
+                "mark": "Jättää hajunsa",
+                "scent": "Seuraa hajujälkeä",
+                "lay": "Munii",
+                "dry": "Kuivattelee siipiään",
+                "cosy": "Asettuu mukavasti",
+                "wait": "Väijyy",
+                "defend": "Suojautuu",
+                "warn": "Hälyttää",
+                "drum": "Nakuttaa kaarnaa",
+                "other": "Puuhailee"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofoni",
                 "muted": "Mykistetty",
                 "connecting": "Yhdistetään…",
+                "reconnecting": "Yhdistetään uudelleen…",
                 "listening": "Kuunnellaan",
                 "tapToSend": "Napauta lähettääksesi",
                 "thinking": "{animal} miettii",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lähtee # päivän päästä} other {Lähtee # päivän päästä}}",
                 "tileAlive": "Elossa",
                 "tileZoo": "Eläintarha",
+                "tilePet": "Lemmikki",
+                "tileFarm": "Maatila",
                 "tileWild": "Villi",
                 "zooToWild": "Eläintarha → Villi",
                 "releasedOn": "Vapautettu luontoon {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Myöhemmät sukupolvet: {count}",
                 "familyLiving": "Elossa nyt: {count}",
                 "familyNoYoung": "Ei vielä poikasia"
+            },
+            "talk": {
+                "lesson": "Opetus",
+                "ark": "Ark",
+                "itsLesson": "Sen opetus",
+                "partsDone": "{done}/{total}",
+                "mastered": "Hallittu",
+                "arkWeak": "Vielä heikko Arkissa",
+                "arkGrowing": "Vahvistuu Arkissa",
+                "arkStrong": "Vahva Arkissa",
+                "arkOwn": "Omillaan",
+                "arkSafe": "Turvassa",
+                "seeCard": "Näytä sen kortti",
+                "message": "Viesti: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

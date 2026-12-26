@@ -128,6 +128,8 @@ export class Plot {
      * margin are drawn as they were).
      */
     readonly tufts: Array<{lx: number; lz: number; draw: () => void}> = [];
+    /** TOWN-FILM: each grass tuft and broad-leaved plant as drawn (town frame, `top` its height there): a small animal is hidden behind one (`film-home.ts` plotPlants). Drawing is unchanged. */
+    readonly grown: Array<{x: number; z: number; r: number; top: number}> = [];
     constructor(readonly box: Box, readonly floorAt: (lx: number, lz: number) => number, worldSpots: readonly Pt[], readonly seed: number, readonly clearance = HABITAT_CLEARANCE) {
         this.spots = worldSpots.map((p) => toLocal(box, p.x, p.z));
         this.fr = {x: box.x, y: 0, z: box.z, rot: box.rot};
@@ -440,6 +442,7 @@ function patchBlended(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
 export function tuft(geo: Geo, plot: Plot, lx: number, lz: number, height: number, colour: RGB, seed: number, blades = 7) {
     const r = rng(seed);
     const base = plot.p(lx, lz, 0);
+    plot.grown.push({x: base[0], z: base[2], r: height * 0.3, top: base[1] + height * 0.9});
     // (SIG4: blades are open sheets, not a solid a body could be inside: `Geo.sheets`, as a patch's.)
     const from = geo.triangles;
     for (let i = 0; i < blades; i++) {
@@ -482,6 +485,7 @@ export function fern(geo: Geo, plot: Plot, lx: number, lz: number, size: number,
     const base = plot.p(lx, lz, 0);
     if (stem > 0) geo.cylinder({x: base[0], y: base[1], z: base[2], rot: 0}, 0, 0, 0, 0.09, 0.07, stem, tone("#6a7a3a"), 6);
     const top: V3 = [base[0], base[1] + stem + 0.02, base[2]];
+    plot.grown.push({x: base[0], z: base[2], r: size * 0.4, top: top[1] + size * 0.5});
     const sink = geo.leaves;
     if (sink && sink.near instanceof Geo) broadLeaves(sink, top, size, colour, seed, leaves);
     else {
@@ -1884,6 +1888,11 @@ export type HabitatItem = {id: string; what: string; x: number; z: number; r: nu
 /** An outdoor enclosure's waterholes (`Plot.waters`), as `dressPaddock` lays them (the same run, drawing nothing). */
 export function paddockWaters(e: {id: string; type: string; slot: {at: Box; seed: number; safari?: SafariHabitat; annex?: ZooAnnexTheme}; pool: Pt[] | null}, spots: readonly Pt[]): Plot["waters"] {
     return dressPaddock(e, spots, new SinkGeo(), new SinkGeo(), () => 0)?.waters ?? [];
+}
+
+/** TOWN-FILM: an outdoor enclosure's grass tufts and broad leaves (`Plot.grown`), as `dressPaddock` draws them (the same run, drawing nothing). */
+export function paddockPlants(e: {id: string; type: string; slot: {at: Box; seed: number; safari?: SafariHabitat; annex?: ZooAnnexTheme}; pool: Pt[] | null}, spots: readonly Pt[], heightAt: (x: number, z: number) => number): Plot["grown"] {
+    return dressPaddock(e, spots, new SinkGeo(), new SinkGeo(), heightAt)?.grown ?? [];
 }
 
 /**

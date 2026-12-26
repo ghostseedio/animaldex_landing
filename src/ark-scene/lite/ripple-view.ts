@@ -10,7 +10,7 @@
  */
 
 import type {ArkSnapshot} from "@/ark-scene/types";
-import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
+import {ARK_PLACEHOLDER_ICON, arkIconFallback, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {
     arkRippleChoices,
     arkRippleKindOf,
@@ -74,7 +74,7 @@ const CSS = `
 .arkr-i img{object-fit:contain}
 .arkr-chip .arkr-i{width:30px;height:30px}
 .arkr-chip .arkr-i img{width:25px;height:25px}
-.arkr-who{display:flex;gap:14px;align-items:flex-start}
+.arkr-who{display:flex;gap:14px;align-items:flex-start;scroll-margin-top:calc(16px + env(safe-area-inset-top,0px) + var(--ark-inset-top,0px))}
 .arkr-who .arkr-i{width:64px;height:64px}
 .arkr-who .arkr-i img{width:54px;height:54px}
 .arkr-who .m{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
@@ -252,9 +252,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         img.alt = "";
         img.decoding = "async";
         img.loading = "lazy";
-        img.onerror = () => {
-            if (!img.src.endsWith(ARK_PLACEHOLDER_ICON)) img.src = ARK_PLACEHOLDER_ICON;
-        };
+        img.addEventListener("error", arkIconFallback);
         img.src = slug && !isArkPlaceholderSlug(slug) ? options.iconUrl(slug) || ARK_PLACEHOLDER_ICON : ARK_PLACEHOLDER_ICON;
         box.appendChild(img);
         return box;
@@ -263,6 +261,10 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
     function pick(kind: string) {
         tapped = kind;
         render();
+        bringIntoView();
+    }
+
+    function bringIntoView() {
         root.querySelector<HTMLElement>(".arkr-who")?.scrollIntoView?.({block: "nearest", behavior: "smooth"});
     }
 
@@ -273,7 +275,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         const row = el("div", "arkr-pick");
         let group: boolean | null = null;
         for (const choice of choices) {
-            if (choice.mine !== group) {
+            if (!choice.asked && choice.mine !== group) {
                 group = choice.mine;
                 row.appendChild(el("span", "arkr-grp", choice.mine ? words.yours : words.busy));
             }
@@ -347,7 +349,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
                 const node = svg("g", {transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`});
                 node.appendChild(svg("circle", {r: 17, fill: "#f6f1e7", stroke: REL_COLOR[rel], "stroke-width": 2.5}));
                 const image = svg("image", {x: -13, y: -13, width: 26, height: 26, href: link.slug && !isArkPlaceholderSlug(link.slug) ? options.iconUrl(link.slug) : ARK_PLACEHOLDER_ICON});
-                image.addEventListener("error", () => image.setAttribute("href", ARK_PLACEHOLDER_ICON));
+                image.addEventListener("error", arkIconFallback);
                 node.appendChild(image);
                 // (Hunters' names above them, so their line to the centre never runs through a name.)
                 const label = svg("text", {y: rel === "huntedBy" ? -23 : 29, "text-anchor": "middle"});
@@ -360,7 +362,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
         const center = svg("g", {transform: `translate(${CX} ${CY})`});
         center.appendChild(svg("circle", {r: 30, fill: "#f6f1e7", stroke: "#c8fa63", "stroke-width": 3}));
         const image = svg("image", {x: -24, y: -24, width: 48, height: 48, href: choice.slug && !isArkPlaceholderSlug(choice.slug) ? options.iconUrl(choice.slug) : ARK_PLACEHOLDER_ICON});
-        image.addEventListener("error", () => image.setAttribute("href", ARK_PLACEHOLDER_ICON));
+        image.addEventListener("error", arkIconFallback);
         center.appendChild(image);
         nodes.appendChild(center);
         return root;
@@ -480,7 +482,10 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
             askedId = animalId;
             // (Another animal opened in the app: that one, whatever was tapped before.)
             tapped = null;
-            if (signOf(choicesNow()) !== drawn) render();
+            const now = choicesNow();
+            if (signOf(now) !== drawn) render();
+            // Somebody else's ("See it in the Ark"): it is shown nowhere else on this page, so it comes into view, as after a tap.
+            if (now.choices.some((choice) => !choice.mine && choice.kind === arkRippleKindOf(snapshot, animalId))) bringIntoView();
         },
         setWords: (next, nextLocale) => {
             words = arkRippleWords(next?.ripple);

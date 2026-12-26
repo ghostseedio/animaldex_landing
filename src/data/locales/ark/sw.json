@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Onyesha jina langu kwenye wanyama wangu wa Ark",
-                "note": "Jina lako, @handle na picha yako huonekana kwenye wanyama unaowaleta kwenye Ark. Zima hili ili uonekane kama namba ya Voyager.",
-                "under18": "Unaonekana kama namba ya Voyager ukiwa chini ya miaka 18.",
+                "note": "Jina lako, @handle na picha yako huonekana kwenye wanyama unaowaleta kwenye Ark. Ukizima hili, wanyama wako wataondoka Ark.",
+                "under18": "Unaonekana kama namba ya Voyager ukiwa chini ya miaka 13.",
                 "noHandle": "Ongeza @handle kwenye wasifu wako ili jina lako lionekane."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Mwaka wa kuzaliwa",
             "continue": "Endelea",
             "notNow": "Si sasa",
-            "note": "Huulizwa mara moja tu. Ukiwa chini ya miaka 18, wanyama wako huonyeshwa kwa namba ya Voyager badala ya @username yako.",
+            "note": "Huulizwa mara moja tu.",
             "failed": "Haikufanikiwa. Jaribu tena baada ya muda mfupi."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Anakutazama",
                 "look_back": "Anatazama nyuma",
                 "wander_off": "Anaondoka"
+            },
+            "acts": {
+                "sleep": "Amelala",
+                "rest": "Anapumzika",
+                "eat": "Anakula",
+                "drink": "Anakunywa",
+                "groom": "Anajisafisha",
+                "watch": "Analinda",
+                "call": "Anaita",
+                "dig": "Anachimba",
+                "bury": "Anajifukia",
+                "roll": "Anagaagaa",
+                "jump": "Anaruka",
+                "stay": "Anabaki mahali pake",
+                "apart": "Anakaa mbali",
+                "greet": "Anasalimia",
+                "decline": "Anamkataa mwenzi",
+                "nest": "Anajenga kiota",
+                "hide": "Anajificha",
+                "hunt": "Anawinda",
+                "fish": "Anavua samaki",
+                "food": "Anatafuta chakula",
+                "store": "Anaficha chakula kwa ajili ya baadaye",
+                "play": "Anacheza",
+                "stretch": "Anajinyoosha",
+                "bathe": "Anaoga",
+                "dust": "Anaoga vumbini",
+                "mud": "Anagaagaa matopeni",
+                "court": "Anabembeleza mwenzi",
+                "challenge": "Anampa mpinzani changamoto",
+                "bask": "Anaota jua",
+                "display": "Anajionyesha",
+                "mark": "Anaacha harufu yake",
+                "scent": "Anafuata harufu",
+                "lay": "Anataga mayai",
+                "dry": "Anakausha mabawa",
+                "cosy": "Anajiweka vizuri",
+                "wait": "Anavizia",
+                "defend": "Anajilinda",
+                "warn": "Anatoa tahadhari",
+                "drum": "Anagonga gome la mti",
+                "other": "Ana shughuli"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Kipaza sauti",
                 "muted": "Imenyamazishwa",
                 "connecting": "Inaunganisha…",
+                "reconnecting": "Inaunganisha tena…",
                 "listening": "Inasikiliza",
                 "tapToSend": "Gusa ili kutuma",
                 "thinking": "{animal} anafikiri",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Ataondoka baada ya siku #} other {Ataondoka baada ya siku #}}",
                 "tileAlive": "Hai",
                 "tileZoo": "Zuu",
+                "tilePet": "Kipenzi",
+                "tileFarm": "Shamba",
                 "tileWild": "Mwitu",
                 "zooToWild": "Zuu → Mwitu",
                 "releasedOn": "Aliachiliwa porini tarehe {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Vizazi vya baadaye: {count}",
                 "familyLiving": "Hai sasa: {count}",
                 "familyNoYoung": "Bado hana watoto"
+            },
+            "talk": {
+                "lesson": "Somo",
+                "ark": "Ark",
+                "itsLesson": "Somo lake",
+                "partsDone": "{done} kati ya {total}",
+                "mastered": "Umebobea",
+                "arkWeak": "Dhaifu ndani ya Ark",
+                "arkGrowing": "Anapata nguvu ndani ya Ark",
+                "arkStrong": "Ana nguvu ndani ya Ark",
+                "arkOwn": "Anajitegemea",
+                "arkSafe": "Salama",
+                "seeCard": "Tazama kadi yake",
+                "message": "Mtumie {name} ujumbe…"
             },
             "post": {
                 "friendOf": "{kind} wa {owner}",

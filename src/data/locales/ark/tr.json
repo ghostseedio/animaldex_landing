@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Ark hayvanlarımda adımı göster",
-                "note": "Adın, @handle'ın ve fotoğrafın Ark'a getirdiğin hayvanlarda görünür. Voyager numarası olarak görünmek için bunu kapat.",
-                "under18": "18 yaşından küçük olduğun sürece Voyager numarası olarak görünürsün.",
+                "note": "Adın, @handle'ın ve fotoğrafın Ark'a getirdiğin hayvanlarda görünür. Bunu kapatırsan hayvanların Ark'tan ayrılır.",
+                "under18": "13 yaşından küçük olduğun sürece Voyager numarası olarak görünürsün.",
                 "noHandle": "Adını göstermek için profiline bir @handle ekle."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Doğum yılı",
             "continue": "Devam Et",
             "notNow": "Şimdi değil",
-            "note": "Yalnızca bir kez sorulur. 18 yaşından küçüksen hayvanların @username yerine bir Voyager numarasıyla görünür.",
+            "note": "Yalnızca bir kez sorulur.",
             "failed": "Bu gerçekleşmedi. Birazdan tekrar dene."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Sana bakıyor",
                 "look_back": "Arkasına bakıyor",
                 "wander_off": "Uzaklaşıyor"
+            },
+            "acts": {
+                "sleep": "Uyuyor",
+                "rest": "Dinleniyor",
+                "eat": "Yiyor",
+                "drink": "İçiyor",
+                "groom": "Tımarlanıyor",
+                "watch": "Nöbet tutuyor",
+                "call": "Sesleniyor",
+                "dig": "Kazıyor",
+                "bury": "Kendini gömüyor",
+                "roll": "Yuvarlanıyor",
+                "jump": "Zıplıyor",
+                "stay": "Olduğu yerde kalıyor",
+                "apart": "Mesafesini koruyor",
+                "greet": "Selam veriyor",
+                "decline": "Bir eşi geri çeviriyor",
+                "nest": "Yuvasını yapıyor",
+                "hide": "Saklanıyor",
+                "hunt": "Avlıyor",
+                "fish": "Balık tutuyor",
+                "food": "Yiyecek arıyor",
+                "store": "Sonrası için yiyecek saklıyor",
+                "play": "Oynuyor",
+                "stretch": "Geriniyor",
+                "bathe": "Yıkanıyor",
+                "dust": "Toz banyosu yapıyor",
+                "mud": "Çamurda yuvarlanıyor",
+                "court": "Kur yapıyor",
+                "challenge": "Rakibine meydan okuyor",
+                "bask": "Güneşleniyor",
+                "display": "Gösteriş yapıyor",
+                "mark": "Kokusunu bırakıyor",
+                "scent": "Bir koku izini sürüyor",
+                "lay": "Yumurtluyor",
+                "dry": "Kanatlarını kurutuyor",
+                "cosy": "Rahatça yerleşiyor",
+                "wait": "Pusuda bekliyor",
+                "defend": "Kendini koruyor",
+                "warn": "Alarm veriyor",
+                "drum": "Ağaç kabuğunu gagalıyor",
+                "other": "Meşgul"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Sessizde",
                 "connecting": "Bağlanıyor…",
+                "reconnecting": "Yeniden bağlanıyor…",
                 "listening": "Dinleniyor",
                 "tapToSend": "Göndermek için dokun",
                 "thinking": "{animal} düşünüyor",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# gün sonra ayrılıyor} other {# gün sonra ayrılıyor}}",
                 "tileAlive": "Yaşıyor",
                 "tileZoo": "Hayvanat Bahçesi",
+                "tilePet": "Evcil",
+                "tileFarm": "Çiftlik",
                 "tileWild": "Vahşi",
                 "zooToWild": "Hayvanat Bahçesi → Vahşi",
                 "releasedOn": "{date} tarihinde doğaya salındı",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Sonraki nesiller: {count}",
                 "familyLiving": "Şu an hayatta: {count}",
                 "familyNoYoung": "Henüz yavrusu yok"
+            },
+            "talk": {
+                "lesson": "Ders",
+                "ark": "Ark",
+                "itsLesson": "Dersi",
+                "partsDone": "{done} / {total}",
+                "mastered": "Öğrenildi",
+                "arkWeak": "Ark'ta henüz güçsüz",
+                "arkGrowing": "Ark'ta güçleniyor",
+                "arkStrong": "Ark'ta güçlü",
+                "arkOwn": "Kendi ayakları üzerinde",
+                "arkSafe": "Güvende",
+                "seeCard": "Kartını gör",
+                "message": "{name} için mesaj yaz…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Vis mit navn på mine dyr i Ark",
-                "note": "Dit navn, @handle og foto vises på de dyr, du bringer til Ark. Slå det fra for at blive vist som et Voyager-nummer.",
-                "under18": "Du vises som et Voyager-nummer, så længe du er under 18.",
+                "note": "Dit navn, @handle og foto vises på de dyr, du bringer til Ark. Slår du det fra, forlader dine dyr Ark.",
+                "under18": "Du vises som et Voyager-nummer, så længe du er under 13.",
                 "noHandle": "Tilføj et @handle til din profil for at vise dit navn."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Fødselsår",
             "continue": "Fortsæt",
             "notNow": "Ikke nu",
-            "note": "Spørges kun én gang. Er du under 18, vises dine dyr med et Voyager-nummer i stedet for dit @username.",
+            "note": "Spørges kun én gang.",
             "failed": "Det gik ikke igennem. Prøv igen om lidt."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Ser på dig",
                 "look_back": "Ser sig tilbage",
                 "wander_off": "Går sin vej"
+            },
+            "acts": {
+                "sleep": "Sover",
+                "rest": "Hviler",
+                "eat": "Spiser",
+                "drink": "Drikker",
+                "groom": "Pudser sig",
+                "watch": "Holder vagt",
+                "call": "Kalder",
+                "dig": "Graver",
+                "bury": "Graver sig ned",
+                "roll": "Ruller rundt",
+                "jump": "Hopper",
+                "stay": "Bliver, hvor den er",
+                "apart": "Holder afstand",
+                "greet": "Siger hej",
+                "decline": "Afviser en mage",
+                "nest": "Bygger sin rede",
+                "hide": "Gemmer sig",
+                "hunt": "Jager",
+                "fish": "Fisker",
+                "food": "Leder efter føde",
+                "store": "Gemmer føde til senere",
+                "play": "Leger",
+                "stretch": "Strækker sig",
+                "bathe": "Bader",
+                "dust": "Støvbader",
+                "mud": "Ruller sig i mudder",
+                "court": "Kurtiserer",
+                "challenge": "Udfordrer en rival",
+                "bask": "Soler sig",
+                "display": "Viser sig frem",
+                "mark": "Efterlader sin duft",
+                "scent": "Følger et duftspor",
+                "lay": "Lægger æg",
+                "dry": "Tørrer sine vinger",
+                "cosy": "Gør det behageligt for sig",
+                "wait": "Ligger på lur",
+                "defend": "Beskytter sig",
+                "warn": "Slår alarm",
+                "drum": "Hakker i barken",
+                "other": "Har travlt"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Lyd slået fra",
                 "connecting": "Forbinder…",
+                "reconnecting": "Opretter forbindelse igen…",
                 "listening": "Lytter",
                 "tapToSend": "Tryk for at sende",
                 "thinking": "{animal} tænker",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Forlader om # dag} other {Forlader om # dage}}",
                 "tileAlive": "Levende",
                 "tileZoo": "Zoo",
+                "tilePet": "Kæledyr",
+                "tileFarm": "Gård",
                 "tileWild": "Vild",
                 "zooToWild": "Zoo → Vild",
                 "releasedOn": "Sluppet fri i naturen den {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Senere generationer: {count}",
                 "familyLiving": "I live nu: {count}",
                 "familyNoYoung": "Ingen unger endnu"
+            },
+            "talk": {
+                "lesson": "Lektion",
+                "ark": "Ark",
+                "itsLesson": "Dens lektion",
+                "partsDone": "{done} af {total}",
+                "mastered": "Mestret",
+                "arkWeak": "Endnu svag i Ark",
+                "arkGrowing": "Bliver stærkere i Ark",
+                "arkStrong": "Stærk i Ark",
+                "arkOwn": "Klarer sig selv",
+                "arkSafe": "Tryg",
+                "seeCard": "Se dens kort",
+                "message": "Skriv til {name}…"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

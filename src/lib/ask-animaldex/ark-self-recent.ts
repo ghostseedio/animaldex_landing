@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-self-recent.ts (app commit 6882fb048). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-self-recent.ts (app commit 2bb903909). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // CHAT-ARK-MEMORY (owner 2026-12-21: "seems to have forgotten about the ark incident"): on every turn of the owner's own card
 // thread, the animal stays true to its own current Ark state and its recent incidents, whatever the chat history window holds.
@@ -19,6 +19,7 @@ import { arkMealAgo } from "@/lib/ask-animaldex/ark-chat-mention";
 import { type BondDiaryRow, bondDiaryDigest, bondOtherAnimal, ORDER_DIARY_KINDS, orderRowFact, parseBondDiary } from "@/lib/ask-animaldex/ark-bond";
 import { healDayOf } from "@/lib/ask-animaldex/ark-injury-effects";
 import { CARE_DAYS_MOST, type InjuryCareRead, type InjuryRead, parseInjuryCareRead, parseInjuryRead, REST_DAYS_MOST } from "@/lib/ask-animaldex/ark-injuries";
+import { safeError } from "@/lib/ask-animaldex/safe-log";
 
 /** Ark days in one real day (365 Ark days = 14 real days). */
 const ARK_DAYS_PER_REAL_DAY = 365 / 14;
@@ -94,7 +95,7 @@ export async function loadArkRecent(
   const since = new Date(params.now.getTime() - ARK_RECENT_WINDOW_HOURS * 3_600_000).toISOString();
   const quiet = <T>(p: PromiseLike<T>, fallback: T, label: string): Promise<T> =>
     Promise.resolve(p).catch((error) => {
-      console.warn(`ark recent ${label} unavailable`, error instanceof Error ? error.message : String(error));
+      console.warn(`ark recent ${label} unavailable`, safeError(error));
       return fallback;
     });
   const diaryPending = quiet(

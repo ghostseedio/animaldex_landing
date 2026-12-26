@@ -25,6 +25,7 @@ import {hashText, polylineAt, polylineLength, rng, type Poly, type Pt} from "@/a
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan, type Hedge, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {townChunkOf} from "@/ark-scene/islands/town/chunks";
+import {inTownPiece} from "@/ark-scene/islands/town/piece";
 import {pathOpenings} from "@/ark-scene/islands/town/doors";
 import {at, Geo, NullGeo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 
@@ -549,6 +550,8 @@ export function boundaryChunks(plan: TownPlan = townPlan()): Set<number> {
 /** The far body of every boundary piece, into its chunk's solid. */
 export function boundaryBodies(plan: TownPlan, solidOf: (chunk: number, at: Pt) => Geo) {
     for (const piece of boundaryPieces(plan)) {
+        // (TOWN-FILM: not where a replay's piece of the town does not reach, `town/piece.ts`.)
+        if (!inTownPiece(piece.chunk)) continue;
         const mid = piece.part[Math.floor(piece.part.length / 2)];
         drawBoundary({far: solidOf(piece.chunk, mid), near: NULL}, piece);
     }

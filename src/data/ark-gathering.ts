@@ -1,6 +1,8 @@
 import "server-only";
 import enMessages from "@/data/locales/en.json";
+import {isArkSiteLanguage} from "@/lib/ark-languages";
 import {getArkMessages} from "@/loaders/ark-words";
+import {loadLocaleMessages} from "@/loaders/locale";
 import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc, type ArkTalkReader} from "@/data/ark-talk";
 import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
 import {arkGatheringWords, ARK_GATHERINGS_FLAG, type ArkGatheringWords} from "@/lib/ark-gathering";
@@ -23,8 +25,15 @@ export async function arkGatheringOn(reader: ArkTalkReader | null): Promise<bool
 
 export async function arkGatheringWordsFor(locale: unknown): Promise<ArkGatheringWords> {
     // Any app language (the en/id site files, or an Ark bundle), English key by key where a word is missing.
-    const {messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({messages: null}));
-    return arkGatheringWords(messages?.arkGathering, (enMessages as Record<string, unknown>).arkGathering);
+    const {language, messages} = await getArkMessages(typeof locale === "string" && locale ? locale : "en").catch(() => ({language: "en" as const, messages: null}));
+    const english = enMessages as Record<string, unknown>;
+    // The round arrow's name is the chat's own, which only the site's files hold.
+    const site = language !== "en" && isArkSiteLanguage(language) ? await loadLocaleMessages(language).catch(() => null) : null;
+    const wordsOf = (gathering: unknown, chat: unknown) => ({
+        ...(gathering as Record<string, unknown> | undefined),
+        latestMessages: (chat as Record<string, unknown> | undefined)?.latestMessages
+    });
+    return arkGatheringWords(wordsOf(messages?.arkGathering, (site as Record<string, unknown> | null)?.askAnimalDex), wordsOf(english.arkGathering, english.askAnimalDex));
 }
 
 /** One of the reader's own gathering functions, as `{available, data}`. */

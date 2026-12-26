@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Tunjukkan nama saya pada haiwan Ark saya",
-                "note": "Nama, @handle dan foto anda ditunjukkan pada haiwan yang anda bawa ke Ark. Matikan ini untuk ditunjukkan sebagai nombor Voyager.",
-                "under18": "Anda ditunjukkan sebagai nombor Voyager selagi anda berumur bawah 18 tahun.",
+                "note": "Nama, @handle dan foto anda ditunjukkan pada haiwan yang anda bawa ke Ark. Jika ini dimatikan, haiwan anda akan meninggalkan Ark.",
+                "under18": "Anda ditunjukkan sebagai nombor Voyager selagi anda berumur bawah 13 tahun.",
                 "noHandle": "Tambah @handle pada profil anda untuk menunjukkan nama anda."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Tahun lahir",
             "continue": "Teruskan",
             "notNow": "Bukan sekarang",
-            "note": "Ditanya sekali sahaja. Jika anda di bawah 18 tahun, haiwan anda dipaparkan dengan nombor Voyager, bukan @username anda.",
+            "note": "Ditanya sekali sahaja.",
             "failed": "Tidak berjaya dihantar. Cuba lagi sebentar lagi."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Memandang anda",
                 "look_back": "Menoleh ke belakang",
                 "wander_off": "Beredar"
+            },
+            "acts": {
+                "sleep": "Tidur",
+                "rest": "Berehat",
+                "eat": "Makan",
+                "drink": "Minum",
+                "groom": "Menyelisik diri",
+                "watch": "Berjaga-jaga",
+                "call": "Bersuara",
+                "dig": "Menggali",
+                "bury": "Membenamkan diri",
+                "roll": "Berguling",
+                "jump": "Melompat",
+                "stay": "Kekal di tempatnya",
+                "apart": "Menjaga jarak",
+                "greet": "Menyapa",
+                "decline": "Menolak pasangan",
+                "nest": "Membina sarang",
+                "hide": "Bersembunyi",
+                "hunt": "Memburu",
+                "fish": "Menangkap ikan",
+                "food": "Mencari makanan",
+                "store": "Menyorok makanan untuk nanti",
+                "play": "Bermain",
+                "stretch": "Meregangkan badan",
+                "bathe": "Mandi",
+                "dust": "Mandi debu",
+                "mud": "Berkubang dalam lumpur",
+                "court": "Mengurat",
+                "challenge": "Mencabar pesaing",
+                "bask": "Berjemur di bawah matahari",
+                "display": "Mempamerkan diri",
+                "mark": "Meninggalkan bau",
+                "scent": "Mengikut jejak bau",
+                "lay": "Bertelur",
+                "dry": "Mengeringkan sayap",
+                "cosy": "Mencari kedudukan selesa",
+                "wait": "Menunggu mangsa",
+                "defend": "Melindungi diri",
+                "warn": "Memberi amaran",
+                "drum": "Mematuk kulit pokok",
+                "other": "Sibuk"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Disenyapkan",
                 "connecting": "Menyambung…",
+                "reconnecting": "Menyambung semula…",
                 "listening": "Mendengar",
                 "tapToSend": "Ketik untuk menghantar",
                 "thinking": "{animal} sedang berfikir",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {Pergi dalam # hari}}",
                 "tileAlive": "Hidup",
                 "tileZoo": "Zoo",
+                "tilePet": "Haiwan peliharaan",
+                "tileFarm": "Ladang",
                 "tileWild": "Liar",
                 "zooToWild": "Zoo → Liar",
                 "releasedOn": "Dilepaskan ke alam liar pada {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Generasi seterusnya: {count}",
                 "familyLiving": "Masih hidup: {count}",
                 "familyNoYoung": "Belum ada anak"
+            },
+            "talk": {
+                "lesson": "Pengajaran",
+                "ark": "Ark",
+                "itsLesson": "Pengajarannya",
+                "partsDone": "{done} daripada {total}",
+                "mastered": "Dikuasai",
+                "arkWeak": "Lemah di Ark",
+                "arkGrowing": "Semakin kuat di Ark",
+                "arkStrong": "Kuat di Ark",
+                "arkOwn": "Berdikari",
+                "arkSafe": "Selamat",
+                "seeCard": "Lihat kadnya",
+                "message": "Hantar mesej kepada {name}…"
             },
             "post": {
                 "friendOf": "{kind} milik {owner}",

@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mutasd a nevem az Ark-állataimon",
-                "note": "A neved, @handle és fotód megjelenik az állatokon, amelyeket az Arkra hozol. Kapcsold ki, és Voyager-számként jelensz meg.",
-                "under18": "Amíg nem vagy 18 éves, Voyager-számként jelensz meg.",
+                "note": "A neved, @handle és fotód megjelenik az állatokon, amelyeket az Arkra hozol. Ha kikapcsolod, az állataid elhagyják az Arkot.",
+                "under18": "Amíg nem vagy 13 éves, Voyager-számként jelensz meg.",
                 "noHandle": "Adj meg egy @handle azonosítót a profilodban, hogy a neved látszódjon."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Születési év",
             "continue": "Folytatás",
             "notNow": "Most nem",
-            "note": "Csak egyszer kérdezzük. 18 év alatt az állataid a @username helyett Voyager-számmal jelennek meg.",
+            "note": "Csak egyszer kérdezzük.",
             "failed": "Ez nem sikerült. Próbáld újra egy pillanat múlva."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Rád néz",
                 "look_back": "Visszanéz",
                 "wander_off": "Elballag"
+            },
+            "acts": {
+                "sleep": "Alszik",
+                "rest": "Pihen",
+                "eat": "Eszik",
+                "drink": "Iszik",
+                "groom": "Tisztálkodik",
+                "watch": "Őrködik",
+                "call": "Hangot ad",
+                "dig": "Ás",
+                "bury": "Beássa magát",
+                "roll": "Hempereg",
+                "jump": "Ugrik",
+                "stay": "Ott marad, ahol van",
+                "apart": "Tartja a távolságot",
+                "greet": "Köszön",
+                "decline": "Elutasít egy párt",
+                "nest": "Fészket épít",
+                "hide": "Elrejtőzik",
+                "hunt": "Vadászik",
+                "fish": "Halászik",
+                "food": "Táplálékot keres",
+                "store": "Táplálékot rejt el későbbre",
+                "play": "Játszik",
+                "stretch": "Nyújtózik",
+                "bathe": "Fürdik",
+                "dust": "Porban fürdik",
+                "mud": "Dagonyázik",
+                "court": "Udvarol",
+                "challenge": "Kihív egy riválist",
+                "bask": "Napozik",
+                "display": "Mutogatja magát",
+                "mark": "Otthagyja a szagát",
+                "scent": "Szagnyomot követ",
+                "lay": "Tojást rak",
+                "dry": "Szárítja a szárnyát",
+                "cosy": "Kényelembe helyezi magát",
+                "wait": "Lesben áll",
+                "defend": "Védi magát",
+                "warn": "Riaszt",
+                "drum": "Kopogtatja a kérget",
+                "other": "El van foglalva"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Némítva",
                 "connecting": "Kapcsolódás…",
+                "reconnecting": "Újrakapcsolódás…",
                 "listening": "Hallgatózás",
                 "tapToSend": "Koppints a küldéshez",
                 "thinking": "{animal} gondolkodik",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# nap múlva távozik} other {# nap múlva távozik}}",
                 "tileAlive": "Él",
                 "tileZoo": "Állatkert",
+                "tilePet": "Kedvenc",
+                "tileFarm": "Farm",
                 "tileWild": "Vadon",
                 "zooToWild": "Állatkert → Vadon",
                 "releasedOn": "Vadonba engedve: {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Későbbi nemzedékek: {count}",
                 "familyLiving": "Most él: {count}",
                 "familyNoYoung": "Még nincsenek kicsinyei"
+            },
+            "talk": {
+                "lesson": "Lecke",
+                "ark": "Ark",
+                "itsLesson": "A leckéje",
+                "partsDone": "{done} / {total}",
+                "mastered": "Elsajátítva",
+                "arkWeak": "Még gyenge az Arkon",
+                "arkGrowing": "Erősödik az Arkon",
+                "arkStrong": "Erős az Arkon",
+                "arkOwn": "Önálló",
+                "arkSafe": "Biztonságban",
+                "seeCard": "A kártyája megtekintése",
+                "message": "Üzenet: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

@@ -78,6 +78,18 @@ function prop(what: string, x: number, y: number, z: number, seed: number): Buff
     }
 }
 
+/** TOWN-FILM: where a plot's toys stand, part by part as `prop` draws them: what a film's camera looks past (no walker is stopped by them). */
+export function zooToyParts(e: Pick<ZooEnclosure, "enrichment">, groundAt: (x: number, z: number) => number): Array<{x: number; z: number; r: number; y0: number; y1: number}> {
+    return e.enrichment.flatMap((item) =>
+        prop(item.what, item.at.x, groundAt(item.at.x, item.at.z), item.at.z, 0).map((part) => {
+            part.computeBoundingBox();
+            const {min, max} = part.boundingBox!;
+            part.dispose();
+            return {x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, r: Math.max(max.x - min.x, max.z - min.z) / 2, y0: min.y, y1: max.y};
+        })
+    );
+}
+
 /**
  * ZOO FEEDING TIME: each food's piece, 1 m across (scaled to its piece's size), sitting on y = 0: a joint of meat on the
  * bone, a whole rodent (a snake's), a fish, a flake of hay, a bundle of browse (leafy branches), a pile of fruit and veg,

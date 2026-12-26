@@ -20,7 +20,6 @@ import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import type {CompanionWords} from "@/lib/companion-bond";
 import dynamic from "next/dynamic";
-import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {primeCallAudio} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserCanCall} from "@/components/ask-animaldex/voice-call/call-listener";
 import {WaveIcon} from "@/components/ask-animaldex/voice-call/call-icons";
@@ -28,6 +27,10 @@ import type {AnimalChatBlockContextValue} from "@/components/ask-animaldex/anima
 import {useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 import {callCopyWith} from "@/lib/ask-animaldex/call-copy";
 import {onAnimalCallRequest} from "@/lib/ark/animal-voice";
+import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-conversation";
+import type {CallOffer} from "@/lib/ask-animaldex/call-retry";
+import type {CallPrepare} from "@/lib/ask-animaldex/call-prepare";
+import {createCallTurns, type CallHear, type CallSend} from "@/components/ask-animaldex/voice-call/call-turns";
 import {callClipSource, type CallClip} from "@/lib/ask-animaldex/call-events";
 import {
     loadTalkingModelManifest,
@@ -38,8 +41,6 @@ import {
 
 const loadVoiceCallScreen = () => import("@/components/ask-animaldex/voice-call/voice-call-screen");
 const VoiceCallScreen = dynamic(loadVoiceCallScreen, {ssr: false});
-
-type Send = (question: string, options?: {onCallEvent?: (frame: Record<string, unknown>) => void}) => Promise<string | null>;
 
 export default function AskVoiceCallButton({
     threadKey,
@@ -52,6 +53,7 @@ export default function AskVoiceCallButton({
     disabled,
     send,
     stop,
+    prepare = null,
     onOpen,
     onCallChange,
     snapContext = null,
@@ -61,6 +63,9 @@ export default function AskVoiceCallButton({
     onTypeInstead = null,
     status = null,
     asText = null,
+    hear = null,
+    voiceOffer = null,
+    chatLabels = null,
     arkFocus = false,
     cardWords = null
 }: {
@@ -75,9 +80,11 @@ export default function AskVoiceCallButton({
     names: Array<string | null | undefined>;
     locale: string;
     disabled: boolean;
-    send: Send;
-    /** Stops the reply in flight, keeping `keepText` of it. */
-    stop: (keepText?: string) => void;
+    send: CallSend;
+    /** Stops the reply in flight, keeping `keepText` of it; `unanswered`: its question stays, to be asked again. */
+    stop: (keepText?: string, unanswered?: boolean) => void;
+    /** `call_prepare`: what the turn will need is looked up while they talk. */
+    prepare?: CallPrepare | null;
     /** The call is opening: the chat's own voice and sounds stop. */
     onOpen?: () => void;
     /** Whether a call is open, so the chat stays quiet under it (iOS holds its sounds and voice). */
@@ -104,6 +111,12 @@ export default function AskVoiceCallButton({
      * and the order card, the page acting it) and the answer is spoken as one clip, not a call's turn (a call turn takes no orders).
      */
     asText?: (() => boolean) | null;
+    /** Whether what they said answers a question that waits in the chat (a Warmup, an offer): it is taken there, never sent as a message. */
+    hear?: CallHear | null;
+    /** Today's voice used up on the call: what gives more of it (Pro); null where nothing is offered. */
+    voiceOffer?: CallOffer | null;
+    /** The chat's own words, for a turn that failed. */
+    chatLabels?: AskDrawerLabels | null;
     /** The Ark's voice mode (WEB-ARK-VOICE): the minimal focus view, in the Ark's words, drawn inside the Ark's full screen too. */
     arkFocus?: boolean;
 }) {
@@ -115,8 +128,6 @@ export default function AskVoiceCallButton({
         onCallChangeRef.current?.(open);
     }, [open]);
     useEffect(() => () => onCallChangeRef.current?.(false), []);
-    const asTextRef = useRef(asText);
-    asTextRef.current = asText;
     const nameKey = names.filter(Boolean).join("|");
 
     useEffect(() => {
@@ -131,23 +142,16 @@ export default function AskVoiceCallButton({
         };
     }, [nameKey, serverHearing]);
 
-    /**
-     * One turn of a call: what they said goes in the thread like a typed
-     * message, and the answer's text comes back, its voice streaming to
-     * `onEvent` as it is spoken. They carried on after a pause before the
-     * animal answered: the call sends the whole thing, so the unanswered start
-     * of it goes.
-     */
-    const ask = useCallback(async (said: string, onEvent: (frame: Record<string, unknown>) => void) => {
-        const thread = askSessionStore.messages(threadKey);
-        const last = thread[thread.length - 1];
-        if (last && last.role === "user" && said.startsWith(last.text.trim())) {
-            askSessionStore.replace(threadKey, thread.slice(0, -1));
-        }
-        // (A guided animal: its person's words are an order: the typed path, whose reply is then spoken whole.)
-        if (asTextRef.current?.()) return send(said);
-        return send(said, {onCallEvent: onEvent});
-    }, [threadKey, send]);
+    /** One turn of a call, and its stop: what they said goes in the thread like a typed message (`call-turns.ts`). */
+    const chatRef = useRef({threadKey, send, stop, asText, hear, prepare});
+    chatRef.current = {threadKey, send, stop, asText, hear, prepare};
+    const [{ask, cancelAsk}] = useState(() => createCallTurns(() => chatRef.current));
+
+    // (A guided animal's words go the typed way: nothing to look up for a call's turn.)
+    const prepareTurn = useCallback<CallPrepare>(async (wantsHum, signal) => {
+        const {asText: typed, prepare: ask} = chatRef.current;
+        return typed?.() || !ask ? null : ask(wantsHum, signal);
+    }, []);
 
     /**
      * The whole reply as one clip, when its voice did not stream: the chat's
@@ -171,13 +175,6 @@ export default function AskVoiceCallButton({
         const clip = await fetch(source.url, {signal});
         return clip.ok ? {kind: "audio", audio: await clip.arrayBuffer()} : {kind: "none"};
     }, [captureId, speciesProfileId]);
-
-    /** The turn in flight stops; what the animal had said stays in the thread. */
-    const cancelAsk = useCallback(() => {
-        const thread = askSessionStore.messages(threadKey);
-        const replying = [...thread].reverse().find((message) => message.role === "assistant" && message.status === "streaming");
-        stop(replying?.text);
-    }, [threadKey, stop]);
 
     // The Ark's words for the call (45 languages) lie over the site's own two.
     const arkCall = useArkTalkBubbles()?.words.call;
@@ -223,6 +220,8 @@ export default function AskVoiceCallButton({
         <>
             <button
                 type="button"
+                // The press leaves the cursor in the text field: losing it moves this row, and the press would end beside the button.
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => void openRef.current()}
                 disabled={disabled}
                 aria-label={label}
@@ -241,6 +240,8 @@ export default function AskVoiceCallButton({
                         ask={ask}
                         cancelAsk={cancelAsk}
                         speak={speak}
+                        prepare={prepareTurn}
+                        humKey={`${captureId ?? speciesProfileId ?? threadKey}|${locale}`}
                         serverHearing={serverHearing}
                         snapContext={snapContext}
                         closeLabel={closeLabel}
@@ -249,6 +250,8 @@ export default function AskVoiceCallButton({
                         focus={arkFocus}
                         status={status}
                         onTypeInstead={onTypeInstead}
+                        voiceOffer={voiceOffer}
+                        chatLabels={chatLabels}
                         cardWords={cardWords}
                         onClose={() => setOpen(false)}
                     />,

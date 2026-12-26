@@ -27,12 +27,15 @@
  *     `speakWhole`; today's spoken replies used up ends the voice.
  */
 
-import {CALL_TALKING_OVER_WORDS, callEventFrom, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
+import {CALL_TALKING_OVER_WORDS, callEventFrom, decodePcm16, type CallSpokenWord, type CallVoiceInfo} from "@/lib/ask-animaldex/call-events";
+import {CallPrepareRules, humPlays, isHum, nextHumTake, type CallHumTakes, type CallPrepare} from "@/lib/ask-animaldex/call-prepare";
+import {CALL_HEARING_BACK_MS, CALL_RECONNECT_WAITS_MS, callRetryPause, isLostHearing} from "@/lib/ask-animaldex/call-retry";
 import {askReplyWordsOf} from "@/lib/ask-animaldex/spoken-words";
 import {CallMicrophone, CallVoicePlayer} from "@/components/ask-animaldex/voice-call/call-audio";
 import {browserRecognizesSpeech, CallListener, CallListenError, type CallHearing} from "@/components/ask-animaldex/voice-call/call-listener";
 import {CallServerListener, type CallTranscribe} from "@/components/ask-animaldex/voice-call/call-server-listener";
 import type {CallCopy} from "@/lib/ask-animaldex/call-copy";
+import {CallTurnFailure, type CallOffer} from "@/lib/ask-animaldex/call-retry";
 import {firstSnapSpecInReply} from "@/lib/ark-snap-call";
 import {decodeVoiceWarmup, voiceWarmup} from "@/lib/ask-animaldex/voice-warmup";
 import type {AskSnapSpec} from "@/lib/ask-animaldex/visuals";
@@ -47,8 +50,12 @@ export type CallState = {
     phase: CallPhase;
     /** Why the call stopped, when it did. */
     failure: string | null;
+    /** What goes on from there (Pro, Credits), offered beside the reason. */
+    offer: CallOffer | null;
     /** VOICE-CONTROL: why the last turn got no answer (offline, a timeout), while the call listens on; gone with the next turn. */
     notice: string | null;
+    /** The connection dropped (the animal's answer, or the recognizer's) and is being brought back; what was said so far stays on screen. */
+    reconnecting: boolean;
     /** What they are saying, as it is heard. */
     heard: string;
     /** What the animal said last. */
@@ -76,19 +83,19 @@ export type CallState = {
  * VOICE-CONTROL (2026-12-22): a turn that FAILED rejects with a `CallTurnFailure`, so the call says why instead of going back to
  * "Listening" with the reason hidden in the chat behind it.
  */
-export type CallAsk = (said: string, onEvent: (frame: Record<string, unknown>) => void) => Promise<string | null>;
+export type CallAsk = (said: string, onEvent: (frame: Record<string, unknown>) => void, turn: CallAskTurn) => Promise<string | null>;
 
-/**
- * Why a call turn got no answer, in the reader's language (the chat's own words for it). `ends`: nothing more can be asked until
- * something changes (the day's messages or Credits are used up): the call stops listening and points at "Type instead", where the
- * chat shows what can be done. Otherwise (offline, a timeout, the model down) the line is shown and the call listens on.
- */
-export class CallTurnFailure extends Error {
-    constructor(message: string, readonly ends: boolean) {
-        super(message);
-        this.name = "CallTurnFailure";
-    }
-}
+export type CallAskTurn = {
+    /** They went on after a pause: `said` is the whole message, and its first half in the thread goes. */
+    wentOn: boolean;
+    /** The connection went or came back; `startsOver`: the answer is asked for again from its start. */
+    onConnection: (state: {reconnecting: boolean; startsOver: boolean}) => void;
+};
+
+/** A turn stopped: the reply `keeps` what it had said, is `taken back` (they went on), or never began (`unanswered`: the question stays, to be asked again). */
+export type CallStop = "keeps" | "taken back" | "unanswered";
+
+export {CallTurnFailure};
 
 /** The whole reply's voice as one clip (the chat's spoken reply), for a turn whose voice did not stream. */
 export type CallSpeak = (reply: string, signal: AbortSignal) => Promise<CallClip>;
@@ -113,7 +120,9 @@ export class VoiceCallController {
     private state: CallState = {
         phase: "starting",
         failure: null,
+        offer: null,
         notice: null,
+        reconnecting: false,
         heard: "",
         said: "",
         spokenWords: [],
@@ -131,9 +140,15 @@ export class VoiceCallController {
     /** What they said last turn, and whether they carried on before the animal said anything. */
     private lastUtterance = "";
     private carriesOn = false;
+    /** What was heard so far of a turn begun while the animal was answering. */
+    private heardEarly = "";
     // This turn so far.
     private turnVoice: CallVoiceInfo | null = null;
     private turnHeard = false;
+    /** The connection went while the animal was speaking: its voice was cut off. */
+    private cutOff = false;
+    /** The call closed: a wait for the connection ends. */
+    private closed = new AbortController();
     private turn: CallTimings = {firstSound: null, reply: 0};
     private talkedOver = false;
     /** This turn's reply was taken back when they talked over it (they carried on before it spoke): nothing of it is kept. */
@@ -143,6 +158,14 @@ export class VoiceCallController {
     private tapped: string | null = null;
     /** The answer's text is all here (it stands in the thread whatever its voice does). */
     private replyDone = false;
+    /** CALL-FAST: once per turn, the server looks things up while they talk. */
+    private readonly prepareRules = new CallPrepareRules();
+    /** A turn is being answered: its text is still coming. */
+    private answering = false;
+    /** The animal's "Hmm": the takes, the server's word that it may play, and the one played last. */
+    private hum: CallHumTakes | null = null;
+    private humOn = false;
+    private lastTake = -1;
     /** The whole clip being fetched, when the voice did not stream. */
     private clipRequest: AbortController | null = null;
 
@@ -155,11 +178,15 @@ export class VoiceCallController {
         copy: CallCopy;
         ask: CallAsk;
         /** Stops the turn in flight; what it said so far stays in the thread. */
-        cancelAsk: () => void;
+        cancelAsk: (stop: CallStop) => void;
         /** The whole reply's clip, when its voice did not stream; without it the answer stands as text. */
         speak?: CallSpeak;
         /** The server's recognizer (a signed-in reader); without it only the browser's own hears. */
         transcribe?: CallTranscribe | null;
+        /** `call_prepare`; never waited for, and a failure is silence. */
+        prepare?: CallPrepare | null;
+        /** Where this animal's "Hmm" is kept in this browser. */
+        hum?: {load: () => Promise<CallHumTakes | null>; keep: (hum: CallHumTakes) => Promise<void>} | null;
         /**
          * Development only (iOS `ANIMALDEX_CALL_SCRIPT`): these are "said"
          * instead of listening, as a headless browser cannot speak; then the
@@ -211,14 +238,17 @@ export class VoiceCallController {
         if (this.running) return;
         this.running = true;
         this.cancelled = false;
+        this.closed = new AbortController();
         void this.params.context.resume().catch(() => undefined);
         this.set({startedAt: Date.now()});
+        void this.openPrepare();
         void this.run();
     }
 
     end() {
         this.cancelled = true;
         this.running = false;
+        this.closed.abort();
         this.nextTurn = null;
         // A listen in progress gives up (with nothing), so the loop can see it has ended.
         for (const hearing of [this.browserHearing, this.serverHearing]) {
@@ -226,12 +256,57 @@ export class VoiceCallController {
             hearing?.stop();
         }
         this.clipRequest?.abort();
+        this.voice.stopHum?.();
         this.voice.stop();
         // Hung up mid-answer: the reply stops (what it said stays in the chat) and so does its voice.
-        if (this.state.phase === "thinking" || this.state.phase === "speaking") this.params.cancelAsk();
+        // (Closed before it began to speak, or while they were going on after a pause: the question stays, with "Try again" in the chat.)
+        const waiting = this.state.phase === "thinking" && !this.replyDone && !this.turnHeard;
+        if (waiting || this.carriesOn) this.params.cancelAsk("unanswered");
+        else if (this.state.phase === "thinking" || this.state.phase === "speaking") this.params.cancelAsk("keeps");
+        this.carriesOn = false;
         this.microphone.stop();
         // Nothing plays until the next call wakes it (in its own click).
         void this.params.context.suspend().catch(() => undefined);
+    }
+
+    /** The call opens: what is kept of the "Hmm" is read, and asked for when there is none. */
+    private async openPrepare() {
+        this.hum = await this.params.hum?.load().catch(() => null) ?? null;
+        if (!this.cancelled) await this.sendPrepare(!this.hum);
+    }
+
+    /** Their words as they are heard: at the first of a turn, the server is told. */
+    private prepareTurn(words: string) {
+        if (this.cancelled || !this.prepareRules.firstWord({words, muted: this.state.isMuted, answering: this.answering, wentOn: this.carriesOn})) return;
+        void this.sendPrepare(false);
+    }
+
+    /** Never waited for by a turn, never retried, no error shown; cancelled with the call. */
+    private async sendPrepare(wantsHum: boolean) {
+        try {
+            const answer = await this.params.prepare?.(wantsHum, this.closed.signal);
+            if (!answer?.prepared || this.cancelled) return;
+            this.humOn = answer.hum_on === true;
+            if (!this.humOn) this.voice.stopHum?.();
+            if (answer.hum?.takes.length) {
+                this.hum = answer.hum;
+                await this.params.hum?.keep(answer.hum);
+            }
+        } catch {
+            // Only slower without it.
+        }
+    }
+
+    /** Heard, and thinking: the animal's soft "Hmm" until its words come. No caption, not in the thread, still "thinking". */
+    private playHum(words: string, tapped: boolean) {
+        const takes = this.hum?.takes ?? [];
+        if (!this.hum || !humPlays({words, tapped, muted: this.state.isMuted, reconnecting: this.state.reconnecting, answerStarted: this.turnHeard, humOn: this.humOn, takes: takes.length})) return;
+        this.lastTake = nextHumTake(takes.length, this.lastTake);
+        try {
+            this.voice.playHum(decodePcm16(takes[this.lastTake]), this.hum.sample_rate);
+        } catch {
+            // No hum this time.
+        }
     }
 
     /** Nothing listens any more (the call cannot take another turn): a listen in progress gives up with nothing. */
@@ -258,7 +333,7 @@ export class VoiceCallController {
         const text = words.trim();
         if (!text || (this.state.phase !== "listening" && this.state.phase !== "speaking")) return;
         this.tapped = text;
-        if (this.state.phase === "speaking") this.voice.stop();
+        this.interrupt();
         this.listening?.cancelTurn();
         this.nextHearing?.cancelTurn();
     }
@@ -266,13 +341,14 @@ export class VoiceCallController {
     /** Tapping the animal while it talks: it stops, and it listens. */
     interrupt() {
         if (this.state.phase !== "speaking") return;
+        this.letGo();
         this.voice.stop();
     }
 
     /** The microphone button: while they talk it sends what was said now; while the animal talks it interrupts. */
     tapMicrophone() {
         if (this.state.phase === "listening") this.listening?.finishNow();
-        else if (this.state.phase === "speaking") this.voice.stop();
+        else this.interrupt();
     }
 
     toggleMute() {
@@ -295,8 +371,16 @@ export class VoiceCallController {
         return -120;
     }
 
+    /** The call cannot go on: why, and the microphone is let go of at once (not only when the screen closes). */
     private fail(message: string) {
+        this.stopHearing();
         this.set({phase: "failed", failure: message});
+    }
+
+    /** Today's spoken replies are used up: the call takes no more turns, so nothing listens. */
+    private useUpVoice() {
+        this.stopHearing();
+        this.set({phase: "voiceUsedUp"});
     }
 
     private async run() {
@@ -318,40 +402,71 @@ export class VoiceCallController {
             this.fail(copy.recognitionStopped);
             return;
         }
+        // The recognizer's connection: how often it was lost in this turn, and what had been heard by then.
+        let lost = 0;
+        let before = "";
         while (!this.cancelled) {
             this.set({phase: "listening"});
             // A turn they began over the animal keeps what was heard so far.
-            if (!this.nextTurn) this.set({heard: ""});
+            if (!this.nextTurn && !before) this.set({heard: ""});
             while (this.state.isMuted && !this.cancelled) await sleep(150);
             if (this.cancelled) return;
             let utterance: string | null;
+            let wentOn = false;
+            // Which words are this turn's, should the recognizer be lost (the screen may still show the last turn's).
+            let early: Promise<string | null> | null = null;
+            let back: ReturnType<typeof setTimeout> | undefined;
             try {
                 // Already listening since the animal began (they may have talked over it): that turn goes on.
-                const early = this.nextTurn;
+                early = this.nextTurn;
                 if (early) {
                     this.nextTurn = null;
                     this.nextHearing = null;
-                    const rest = await early;
-                    // Carried on before the animal spoke: one message, whole.
-                    utterance = this.carriesOn && rest ? `${this.lastUtterance} ${rest}` : rest;
-                    this.carriesOn = false;
+                    utterance = await early;
                 } else {
                     this.listening = hearing;
-                    utterance = await hearing.listen(this.params.language, (partial) => this.set({heard: partial}));
+                    if (this.state.reconnecting) back = setTimeout(() => this.set({reconnecting: false}), CALL_HEARING_BACK_MS);
+                    const start = before;
+                    utterance = await hearing.listen(this.params.language, (partial) => {
+                        this.set({heard: start ? `${start} ${partial}` : partial, reconnecting: false});
+                        this.prepareTurn(partial);
+                    });
                 }
+                if (before) utterance = utterance ? `${before} ${utterance}` : before;
+                before = "";
+                lost = 0;
+                if (this.cancelled) return;
+                // Carried on before the animal spoke: one message, whole. (Nothing more came after all: what they had said is asked.)
+                wentOn = this.carriesOn;
+                if (wentOn) utterance = utterance ? `${this.lastUtterance} ${utterance}` : this.lastUtterance;
+                this.carriesOn = false;
             } catch (error) {
                 if (this.cancelled) return;
+                // The connection: it is brought back, and what was heard so far stays theirs.
+                if (error instanceof CallListenError && isLostHearing(error.message) && lost < CALL_RECONNECT_WAITS_MS.length) {
+                    before = early ? this.heardEarly.trim() : this.state.heard.trim();
+                    clearTimeout(back);
+                    this.set({reconnecting: true});
+                    await callRetryPause(CALL_RECONNECT_WAITS_MS[lost], this.closed.signal);
+                    lost += 1;
+                    continue;
+                }
                 if (error instanceof CallListenError) console.warn("[voice-call] hearing stopped:", error.message);
+                this.set({reconnecting: false});
                 this.fail(copy.recognitionStopped);
                 return;
+            } finally {
+                clearTimeout(back);
             }
             if (this.cancelled) return;
+            this.set({reconnecting: false});
             // VOICE-PARITY: a choice tapped on a card is this turn.
             const turnWords = this.tapped ?? utterance;
+            const tapped = this.tapped !== null;
             this.tapped = null;
             if (!turnWords || turnWords.length < 2) continue;
             this.lastUtterance = turnWords;
-            await this.answer(turnWords);
+            await this.answer(turnWords, wentOn, tapped);
             if (this.state.phase === "voiceUsedUp" || this.state.phase === "failed") return;
         }
     }
@@ -380,8 +495,8 @@ export class VoiceCallController {
     }
 
     /** Sends what they said and speaks the animal's answer as it streams in, until it ends, is interrupted, or they talk over it. */
-    private async answer(utterance: string) {
-        await this.speakAnswer(utterance);
+    private async answer(utterance: string, wentOn = false, tapped = false) {
+        await this.speakAnswer(utterance, wentOn, tapped);
         // Answered without being talked over: where the server only heard them
         // over the animal, the browser's own recognizer takes their turn again,
         // unless they have already begun it.
@@ -393,7 +508,7 @@ export class VoiceCallController {
         }
     }
 
-    private async speakAnswer(utterance: string) {
+    private async speakAnswer(utterance: string, wentOn: boolean, tapped: boolean) {
         this.animalWords = [];
         this.set({phase: "thinking", spokenWords: [], notice: null});
         this.turn = {firstSound: null, reply: 0};
@@ -402,7 +517,11 @@ export class VoiceCallController {
         this.talkedOver = false;
         this.carriedOn = false;
         this.replyDone = false;
+        this.cutOff = false;
         this.turnDone = null;
+        this.prepareRules.turnSent();
+        this.answering = true;
+        this.playHum(utterance, tapped);
         const sent = performance.now();
         const asking = this.params.ask(utterance, (frame) => {
             if (this.cancelled) return;
@@ -430,11 +549,27 @@ export class VoiceCallController {
                     if (this.turnVoice?.available !== true) return;
                     if (!this.turnHeard) {
                         this.turnHeard = true;
+                        this.voice.stopHum?.();
                         this.turn = {...this.turn, firstSound: (performance.now() - sent) / 1000};
                         this.set({timings: this.turn, phase: "speaking"});
                     }
                     this.voice.enqueue(event.pcm);
                     break;
+            }
+        }, {
+            wentOn,
+            onConnection: ({reconnecting, startsOver}) => {
+                if (this.cancelled || this.talkedOver) return;
+                if (reconnecting || startsOver) this.voice.stopHum?.();
+                if (startsOver) {
+                    this.voice.stop();
+                    this.turnVoice = null;
+                    this.animalWords = [];
+                    this.set({spokenWords: []});
+                } else if (reconnecting || this.turnHeard) {
+                    this.cutOff = true;
+                }
+                this.set({reconnecting});
             }
         });
         this.listenWhileAnswering();
@@ -444,7 +579,9 @@ export class VoiceCallController {
             return null;
         });
         this.replyDone = true;
+        this.answering = false;
         if (this.cancelled) return;
+        this.set({reconnecting: false});
         // They talked over it: its voice has stopped, and the next listen catches up. A reply that had begun to be heard stands in the
         // chat, so what it brought (the order's card, a step, a picture) still goes to the strip.
         if (this.talkedOver) {
@@ -454,14 +591,15 @@ export class VoiceCallController {
         this.turn = {...this.turn, reply: (performance.now() - sent) / 1000};
         this.set({timings: this.turn});
         if (!reply) {
+            this.voice.stopHum?.();
             this.voice.stop();
             const failed = failure as CallTurnFailure | null;
             // VOICE-CONTROL: said on the call, in the chat's own words; the day's limit ends the listening (the loop sees "failed").
             if (failed?.ends) {
                 this.stopHearing();
-                this.set({phase: "failed", failure: failed.message, said: "", spokenWords: []});
+                this.set({phase: "failed", failure: failed.message, offer: failed.offer, ...this.saidSoFar("")});
             } else {
-                this.set({said: this.params.copy.ellipsis, spokenWords: [], notice: failed?.message ?? null});
+                this.set({...this.saidSoFar(this.params.copy.ellipsis), notice: failed?.message ?? null});
             }
             return;
         }
@@ -474,17 +612,31 @@ export class VoiceCallController {
         if (this.turnHeard) {
             // The rest of the voice is queued; it plays out unless interrupted.
             await this.voice.finishStream();
+            if (!this.cutOff || this.cancelled || this.talkedOver) return;
+            // Cut off by the connection: the answer that came afterwards is said whole.
+            this.set({phase: "thinking", spokenWords: []});
+            await this.speakWhole(reply, sent);
             return;
         }
         this.voice.stop();
         // Set by the stream's frames, after the checks above narrowed it.
         const voice = this.turnVoice as CallVoiceInfo | null;
         if (voice?.reason === "speech_limit_reached") {
-            this.set({phase: "voiceUsedUp"});
+            this.useUpVoice();
             return;
         }
         // The voice did not stream (none offered, or it failed): the whole reply's clip, as iOS does.
         await this.speakWhole(reply, sent);
+    }
+
+    /** No whole answer came: what was heard of it stays on the screen, else `none`. Nothing of it is said again. */
+    private saidSoFar(none: string): Pick<CallState, "said" | "spokenWords"> {
+        return {said: (this.turnHeard && this.animalWords.join(" ")) || none, spokenWords: []};
+    }
+
+    /** Its voice broke off and the answer is being asked for again: no more of that, what was said stays and they are heard. */
+    private letGo() {
+        if (this.cutOff && !this.replyDone) this.params.cancelAsk("keeps");
     }
 
     /**
@@ -508,10 +660,11 @@ export class VoiceCallController {
         }
         if (this.cancelled || this.talkedOver || request.signal.aborted) return;
         if (clip.kind === "limit") {
-            this.set({phase: "voiceUsedUp"});
+            this.useUpVoice();
             return;
         }
         if (clip.kind !== "audio") return;
+        this.voice.stopHum?.();
         this.animalWords = askReplyWordsOf(reply);
         this.turn = {...this.turn, firstSound: (performance.now() - sent) / 1000};
         this.set({timings: this.turn, phase: "speaking"});
@@ -531,12 +684,20 @@ export class VoiceCallController {
         if (!hearing) return;
         this.listening = hearing;
         this.nextHearing = hearing;
+        this.heardEarly = "";
         const turn = hearing.listen(this.params.language, (partial) => {
             const phase = this.state.phase;
+            // The animal's own "Hmm" coming back, which some languages write as a word: nobody is going on.
+            if (phase !== "listening" && this.voice.hummedLately && isHum(partial)) return;
+            // Heard again after the answer: the next turn's first word.
+            if (phase === "listening") this.prepareTurn(partial);
+            // They went on talking: the "Hmm" stops at once.
+            else if (this.voice.isHumming && hearing.wordsOverAnimal(partial, this.animalWords) > 0) this.voice.stopHum?.();
             const answering = !this.talkedOver && (phase === "thinking" || phase === "speaking");
             const theirs = hearing.wordsOverAnimal(partial, this.animalWords);
             // Heard over the animal and maybe its own voice: neither shown nor stopping it.
             if (answering && hearing.mayHearTheAnimal && theirs < CALL_TALKING_OVER_WORDS) return;
+            this.heardEarly = partial;
             this.set({heard: partial});
             if (!answering || theirs < CALL_TALKING_OVER_WORDS) return;
             // Before the animal said anything, and while its answer was still coming: a pause, not the end.
@@ -549,8 +710,10 @@ export class VoiceCallController {
             // VOICE-CONTROL: only a reply that is taken back (they carried on before it spoke) is cancelled. Once it was speaking the
             // reply stands, so its stream is left to finish: cancelling it lost the turn's last frame (the order's card, the step it
             // set, the Warmup's next question), and the server never wrote what the reply had set.
-            if (this.carriesOn) this.params.cancelAsk();
-            this.set({phase: "listening"});
+            // (Broken off by the connection: the repeats end, their new words go at once.)
+            if (this.carriesOn) this.params.cancelAsk("taken back");
+            else this.letGo();
+            this.set({phase: "listening", reconnecting: false});
         });
         if (hearing === this.hearing) {
             this.nextTurn = turn;

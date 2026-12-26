@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Pokazuj moje imię przy moich zwierzętach w Ark",
-                "note": "Twoje imię, @handle i zdjęcie widać przy zwierzętach, które przywozisz do Ark. Wyłącz to, a pokażemy cię jako numer Voyager.",
-                "under18": "Dopóki masz mniej niż 18 lat, widać cię jako numer Voyager.",
+                "note": "Twoje imię, @handle i zdjęcie widać przy zwierzętach, które przywozisz do Ark. Jeśli to wyłączysz, twoje zwierzęta opuszczą Ark.",
+                "under18": "Dopóki masz mniej niż 13 lat, widać cię jako numer Voyager.",
                 "noHandle": "Dodaj @handle do profilu, aby pokazać swoje imię."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Rok urodzenia",
             "continue": "Kontynuuj",
             "notNow": "Nie teraz",
-            "note": "Pytamy tylko raz. Jeśli masz mniej niż 18 lat, Twoje zwierzęta pokazują się z numerem Voyager zamiast Twojej nazwy @username.",
+            "note": "Pytamy tylko raz.",
             "failed": "Nie udało się. Spróbuj ponownie za chwilę."
         },
         "lost": {
@@ -1863,6 +1863,48 @@
                 "face": "Patrzy na ciebie",
                 "look_back": "Ogląda się",
                 "wander_off": "Odchodzi"
+            },
+            "acts": {
+                "sleep": "Śpi",
+                "rest": "Odpoczywa",
+                "eat": "Je",
+                "drink": "Pije",
+                "groom": "Czyści się",
+                "watch": "Trzyma wartę",
+                "call": "Nawołuje",
+                "dig": "Kopie",
+                "bury": "Zakopuje się",
+                "roll": "Tarza się",
+                "jump": "Skacze",
+                "stay": "Zostaje na miejscu",
+                "apart": "Trzyma dystans",
+                "greet": "Wita się",
+                "decline": "Odrzuca partnera",
+                "nest": "Buduje gniazdo",
+                "hide": "Chowa się",
+                "hunt": "Poluje",
+                "fish": "Łowi ryby",
+                "food": "Szuka pożywienia",
+                "store": "Chowa jedzenie na później",
+                "play": "Bawi się",
+                "stretch": "Przeciąga się",
+                "bathe": "Kąpie się",
+                "dust": "Kąpie się w pyle",
+                "mud": "Tarza się w błocie",
+                "court": "Zaleca się",
+                "challenge": "Rzuca wyzwanie rywalowi",
+                "bask": "Wygrzewa się w słońcu",
+                "display": "Popisuje się",
+                "mark": "Zostawia swój zapach",
+                "scent": "Idzie tropem zapachu",
+                "lay": "Składa jaja",
+                "dry": "Suszy skrzydła",
+                "cosy": "Mości się wygodnie",
+                "wait": "Czatuje na zdobycz",
+                "defend": "Broni się",
+                "warn": "Podnosi alarm",
+                "drum": "Stuka w korę",
+                "other": "Czymś się zajmuje"
             }
         },
         "bubbles": {
@@ -1893,6 +1935,7 @@
                 "microphone": "Mikrofon",
                 "muted": "Wyciszono",
                 "connecting": "Łączenie…",
+                "reconnecting": "Ponowne łączenie…",
                 "listening": "Słucham",
                 "tapToSend": "Stuknij, aby wysłać",
                 "thinking": "{animal} myśli",
@@ -2167,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odejdzie za # dzień} few {Odejdzie za # dni} many {Odejdzie za # dni} other {Odejdzie za # dnia}}",
                 "tileAlive": "Żyje",
                 "tileZoo": "Zoo",
+                "tilePet": "Pupil",
+                "tileFarm": "Farma",
                 "tileWild": "Dzikie",
                 "zooToWild": "Zoo → Dzikie",
                 "releasedOn": "Wypuszczono na wolność: {date}",
@@ -2773,6 +2818,20 @@
                 "familyLater": "Kolejne pokolenia: {count}",
                 "familyLiving": "Żyje teraz: {count}",
                 "familyNoYoung": "Jeszcze bez młodych"
+            },
+            "talk": {
+                "lesson": "Lekcja",
+                "ark": "Ark",
+                "itsLesson": "Jego lekcja",
+                "partsDone": "{done} z {total}",
+                "mastered": "Opanowana",
+                "arkWeak": "Jeszcze słabe w Ark",
+                "arkGrowing": "Nabiera sił w Ark",
+                "arkStrong": "Silne w Ark",
+                "arkOwn": "Samodzielne",
+                "arkSafe": "W bezpiecznym miejscu",
+                "seeCard": "Zobacz jego kartę",
+                "message": "{name} czeka na twoją wiadomość…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

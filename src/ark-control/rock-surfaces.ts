@@ -285,6 +285,25 @@ export class RockSurfaces {
     }
 
     /**
+     * How far apart a way is looked at against these rocks (m; absent: the rules' own 2 cm, `rules.ts` ROCK_WALL_STEP), and only
+     * once, with its padding: a search for a way on its own copy of the ground (`order-way.ts`), never a body's step.
+     */
+    readonly lookEvery?: number;
+
+    /** The rocks whose bounds reach into this square (a whole way's, with a body's width round it), or null: none do. */
+    within(x0: number, z0: number, x1: number, z1: number): ReadonlyArray<{readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number}> | null {
+        let out: Placed[] | null = null;
+        for (let i = Math.floor(x0 / BUCKET); i <= Math.floor(x1 / BUCKET); i++) {
+            for (let j = Math.floor(z0 / BUCKET); j <= Math.floor(z1 / BUCKET); j++) {
+                const at = this.buckets.get(key(i, j));
+                if (!at) continue;
+                for (const p of at) if (p.x0 <= x1 && p.x1 >= x0 && p.z0 <= z1 && p.z1 >= z0 && !out?.includes(p)) (out ??= []).push(p);
+            }
+        }
+        return out;
+    }
+
+    /**
      * Every crossing of the vertical line through (x, z) with one placed rock's triangles: `visit(y, nx, ny, nz)` with the
      * height and the world normal (unit, as the triangle is wound: out of the rock).
      */
@@ -304,6 +323,10 @@ export class RockSurfaces {
         const ix = 1 / dx;
         const iy = 1 / dy;
         const iz = 1 / dz;
+        const flatX = Math.abs(dx) < 1e-12;
+        const flatY = Math.abs(dy) < 1e-12;
+        const flatZ = Math.abs(dz) < 1e-12;
+        const box = tree.box;
         const stack = crossStack;
         let top = 0;
         stack[top++] = 0;
@@ -313,27 +336,37 @@ export class RockSurfaces {
             // (The line against the node's box: the slabs' overlap.)
             let t0 = -Infinity;
             let t1 = Infinity;
-            for (let k = 0; k < 3; k++) {
-                const o = k === 0 ? ox : k === 1 ? oy : oz;
-                const d = k === 0 ? dx : k === 1 ? dy : dz;
-                const id = k === 0 ? ix : k === 1 ? iy : iz;
-                const lo = tree.box[b + k];
-                const hi = tree.box[b + 3 + k];
-                if (Math.abs(d) < 1e-12) {
-                    if (o < lo - 1e-9 || o > hi + 1e-9) {
-                        t0 = Infinity;
-                        break;
-                    }
-                    continue;
-                }
-                let a = (lo - o) * id;
-                let c = (hi - o) * id;
-                if (a > c) [a, c] = [c, a];
-                t0 = Math.max(t0, a);
-                t1 = Math.min(t1, c);
-                if (t0 > t1 + 1e-9) break;
+            // (Across it, along it, up it: the same three sums, written out. This runs thousands of times a second.)
+            if (flatX) {
+                if (ox < box[b] - 1e-9 || ox > box[b + 3] + 1e-9) continue;
+            } else {
+                const a = (box[b] - ox) * ix;
+                const c = (box[b + 3] - ox) * ix;
+                t0 = a > c ? c : a;
+                t1 = a > c ? a : c;
             }
-            if (t0 > t1 + 1e-9) continue;
+            if (flatY) {
+                if (oy < box[b + 1] - 1e-9 || oy > box[b + 4] + 1e-9) continue;
+            } else {
+                const a = (box[b + 1] - oy) * iy;
+                const c = (box[b + 4] - oy) * iy;
+                const near = a > c ? c : a;
+                const far = a > c ? a : c;
+                if (near > t0) t0 = near;
+                if (far < t1) t1 = far;
+                if (t0 > t1 + 1e-9) continue;
+            }
+            if (flatZ) {
+                if (oz < box[b + 2] - 1e-9 || oz > box[b + 5] + 1e-9) continue;
+            } else {
+                const a = (box[b + 2] - oz) * iz;
+                const c = (box[b + 5] - oz) * iz;
+                const near = a > c ? c : a;
+                const far = a > c ? a : c;
+                if (near > t0) t0 = near;
+                if (far < t1) t1 = far;
+                if (t0 > t1 + 1e-9) continue;
+            }
             const count = tree.count[n];
             if (!count) {
                 stack[top++] = tree.left[n];

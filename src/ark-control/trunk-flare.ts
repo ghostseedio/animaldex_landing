@@ -15,7 +15,7 @@ import flares from "@/ark-scene/trunk-flares.json";
 /** A placed tree's foot: its asset (`trunk-flares.json`), its root (x, y, z: the asset's origin), its turn and its scale. */
 export type TrunkFlare = {asset: string; x: number; y: number; z: number; rot: number; k: number};
 
-type Profile = {h: number[]; r: number[][]; widest: number};
+type Profile = {h: number[]; r: number[][]; widest: number; /** Its lowest slice's corners (`flareDistance`). */ foot?: {x: Float64Array; z: Float64Array}};
 const BINS = (flares as {bins: number}).bins;
 const PROFILES = new Map<string, Profile>(
     Object.entries((flares as unknown as {assets: Record<string, {h: number[]; r: number[][]}>}).assets).map(([id, p]) => [id, {h: p.h, r: p.r, widest: Math.max(...p.r[0])}])
@@ -55,6 +55,12 @@ export function flareOutline(f: TrunkFlare): Array<{x: number; z: number}> {
 }
 
 const row = new Float64Array(64);
+/** The outline's corners at the height asked, in the asset's own metres. */
+const cornerX = new Float64Array(64);
+const cornerZ = new Float64Array(64);
+/** The way out through the middle of each sector (a foot is measured thousands of times a walk: worked out once). */
+const OUT_X = Float64Array.from({length: BINS}, (_, s) => Math.cos(-Math.PI + (s + 0.5) * ((2 * Math.PI) / BINS)));
+const OUT_Z = Float64Array.from({length: BINS}, (_, s) => Math.sin(-Math.PI + (s + 0.5) * ((2 * Math.PI) / BINS)));
 
 /**
  * The signed distance from (x, z) to the foot's outline at height `lo` (m, negative inside): a body whose span starts
@@ -71,11 +77,18 @@ export function flareDistance(f: TrunkFlare, x: number, z: number, lo = -Infinit
     let i = 0;
     while (i < n - 2 && p.h[i + 1] <= h) i++;
     const t = h <= p.h[i] ? 0 : Math.min((h - p.h[i]) / (p.h[i + 1] - p.h[i]), 1);
-    let widest = 0;
-    for (let s = 0; s < BINS; s++) {
-        const v = p.r[i][s] + (p.r[i + 1][s] - p.r[i][s]) * t;
-        row[s] = v;
-        if (v > widest) widest = v;
+    // (Its foot at the ground, what nearly every caller asks for, is the lowest slice as it stands.)
+    const lowest = i === 0 && t === 0;
+    let widest = lowest ? p.widest : 0;
+    const reach: ArrayLike<number> = lowest ? p.r[0] : row;
+    if (!lowest) {
+        const under = p.r[i];
+        const over = p.r[i + 1];
+        for (let s = 0; s < BINS; s++) {
+            const v = under[s] + (over[s] - under[s]) * t;
+            row[s] = v;
+            if (v > widest) widest = v;
+        }
     }
     // Into the asset's own frame (the placement's turn undone, `tree-climb.ts` placedTrunk's), in its metres.
     const c = Math.cos(f.rot);
@@ -89,24 +102,34 @@ export function flareDistance(f: TrunkFlare, x: number, z: number, lo = -Infinit
     if (rho - widest > 3 / f.k) return (rho - widest) * f.k;
     // The outline: a vertex in the middle of each sector at its reach.
     const step = (2 * Math.PI) / BINS;
-    const vx = (s: number) => Math.cos(-Math.PI + (s + 0.5) * step) * row[s];
-    const vz = (s: number) => Math.sin(-Math.PI + (s + 0.5) * step) * row[s];
+    let vx = cornerX;
+    let vz = cornerZ;
+    if (lowest && p.foot) {
+        vx = p.foot.x;
+        vz = p.foot.z;
+    } else {
+        for (let s = 0; s < BINS; s++) {
+            vx[s] = OUT_X[s] * reach[s];
+            vz[s] = OUT_Z[s] * reach[s];
+        }
+        if (lowest) p.foot = {x: vx.slice(0, BINS), z: vz.slice(0, BINS)};
+    }
     // Inside: nearer the origin than the edge the ray to the point crosses.
     const u = (Math.atan2(az, ax) + Math.PI) / step - 0.5;
     const a = ((Math.floor(u) % BINS) + BINS) % BINS;
     const b = (a + 1) % BINS;
-    const ex = vx(b) - vx(a);
-    const ez = vz(b) - vz(a);
+    const ex = vx[b] - vx[a];
+    const ez = vz[b] - vz[a];
     // (The ray from the origin through (ax, az) meets a–b where a + s(b − a) is along it.)
     const den = ax * ez - az * ex;
-    const cross = Math.abs(den) > 1e-12 ? (vx(a) * ez - vz(a) * ex) / den : 1;
+    const cross = Math.abs(den) > 1e-12 ? (vx[a] * ez - vz[a] * ex) / den : 1;
     const inside = rho < 1e-9 || cross > 1;
     let best = Infinity;
     for (let s = 0; s < BINS; s++) {
         const e = (s + 1) % BINS;
         // (No nearer than the gap to its farther end's circle: skip the edges that cannot beat the best.)
-        if (rho - Math.max(row[s], row[e]) > best) continue;
-        const d = segment(ax, az, vx(s), vz(s), vx(e), vz(e));
+        if (rho - Math.max(reach[s], reach[e]) > best) continue;
+        const d = segment(ax, az, vx[s], vz[s], vx[e], vz[e]);
         if (d < best) best = d;
     }
     return (inside ? -best : best) * f.k;

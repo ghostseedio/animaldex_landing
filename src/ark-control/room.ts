@@ -15,7 +15,8 @@ import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
-import {nothingShows} from "@/ark-control/order-seen";
+import {nothingShows, showsAct} from "@/ark-control/order-seen";
+import {swimY} from "@/ark-control/order-way";
 import {
     CLOSE,
     CONTROL_DENIED_REASONS,
@@ -62,12 +63,12 @@ import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, ringSearch, standable, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {keptOrderSteps, type KeptPlace} from "@/ark-control/kept-orders";
-import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {atALoss, newOrderRun, orderInput, orderScript, stepOf, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
 import {allArrived, gatherInput, newGatherRun, ringRadius, slotPoint, type GatherClaim, type GatherRun, type GatherWord} from "@/ark-control/gathering-live";
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
-import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
+import {cellAllows, standingStart, type AnimalFacts, restingY} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
@@ -1273,7 +1274,9 @@ export class Room {
         sessionId: string,
         make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc; kept: KeptPlace | null}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null,
         /** An order for a kept animal (the claim's `kept`): where it is. Absent: kept animals are skipped. */
-        keptAt?: (check: SessionCheck) => KeptPlace | null
+        keptAt?: (check: SessionCheck) => KeptPlace | null,
+        /** An order: it may begin in the water its home is in, or on the wing over it. */
+        afloat = false
     ): Promise<boolean> {
         let check: SessionCheck | EngineRefusal;
         try {
@@ -1299,6 +1302,13 @@ export class Room {
             const pose = this.plausibleStart({x: at.x, y: at === held ? held.y : this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
             if (pose && pose.mode === "ground") {
                 start = pose;
+                break;
+            }
+            // (A duck's home is on the water, a fish's in it, a dragonfly's over it: an order finds it there and it does it from there.)
+            if (pose && afloat && !held) {
+                const cell = this.o.terrain.cell(pose.x, pose.z);
+                if (!cell) continue;
+                start = {...pose, y: pose.mode === "swim" ? swimY(a, cell) : restingY(a, pose.mode, cell, this.o.terrain.height(pose.x, pose.z), pose.y)};
                 break;
             }
         }
@@ -1649,22 +1659,21 @@ export class Room {
         try {
             const opened = await this.openAuto(c, sessionId, ({start, a, facts, home, kept}) => {
                 const toward = this.orderToward(c);
-                const context = {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, ...(toward ? {toward} : {})};
-                const steps = kept ? keptOrderSteps(c.plan, context, start.y) : orderScript(c.plan, context);
-                if (!steps || !steps.length) {
-                    this.o.log?.(`order: nothing to act (${c.plan.kind})`);
-                    return null;
-                }
-                if (c.reportUnshown && nothingShows(facts.slug, steps)) {
-                    this.o.log?.(`order: nothing its rig can show (${c.plan.kind})`);
-                    return null;
-                }
-                // (A walk starts facing its goal; anything else turns from where it stands.)
+                const context = {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, shows: (act: string) => showsAct(facts.slug, act), ...(toward ? {toward} : {})};
+                const found = kept ? keptOrderSteps(c.plan, context, start.y, kept.bound) : orderScript(c.plan, context);
+                const can = found !== null && found.length > 0 && !(c.reportUnshown && nothingShows(facts.slug, found));
+                if (!can) this.o.log?.(`order: ${found?.length ? "nothing its rig can show" : "nothing to act"} (${c.plan.kind})`);
+                // (Nothing of it can be seen here: it is seen at a loss instead, and the order is told as not done. Only where the recorder
+                // tells that, and never of an order the engine still acts its own part of.)
+                const cant = !can && c.layer === "scene" && c.reportUnshown && this.o.orderRecorder ? atALoss(c.plan, context) : null;
+                const steps = can ? found : cant?.steps;
+                if (!steps) return null;
+                // (A walk or a flight starts facing where it goes; anything else turns from where it stands.)
                 const first = steps[0];
-                const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
+                const yaw = first.do === "walk" ? facingGoal(start, first.via?.[0] ?? first.to) : first.do === "fly" ? facingGoal(start, first.to) : start.yaw;
                 if (c.askedMs !== undefined) timing = {orderId: c.orderId, asked: c.askedMs, claimed, from: {x: start.x, z: start.z, yaw}};
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, c.plan, steps, from, toward), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {})}, layer: c.layer, at: 0}})};
-            }, keptAt);
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: {...newOrderRun(c.orderId, cant?.plan ?? c.plan, steps, from, toward), ...(cant ? {cant: true as const} : {}), ...(kept ? {strict: true as const} : {}), ...(c.reportUnshown ? {quick: true as const} : {})}, layer: c.layer, at: 0}})};
+            }, keptAt, true);
             if (!opened) this.unshown(c);
             else {
                 const s = this.sessions.get(sessionId);
@@ -1739,7 +1748,8 @@ export class Room {
                 return true;
             }
         }
-        const ctx = {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000)};
+        // (In flight the page's own steering: a bird glides down onto the ground as a steered one does, never dropped onto it.)
+        const ctx = {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000), ...(auto.order && stepOf(auto.order.run)?.do === "fly" ? {smooth: true} : {})};
         const next = stepMover(auto.mover, input, AUTO_DT, ctx);
         auto.seq = (auto.seq + 1) & 0xffff;
         const wire = decodeBinary(encodePose({...next, seq: auto.seq, t: now - this.o.epochBase, flags: 0}, this.unit), this.unit);

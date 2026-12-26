@@ -416,7 +416,7 @@ function rememberNotice() {
  * is an entry, a plain notice says what public means, and a caption under
  * the switch always says what others see: your public debates either way,
  * your Ark bars only while public (owner, 2026-11-09: no public summaries;
- * iOS ff32eac8). A teen's diary is private, with no public option.
+ * iOS ff32eac8). Under 13 a diary is private, with no public option (`teen`; owner, 26 December 2026).
  */
 function DiaryVisibilityBand({visibility, teen, hasEntries, words, onChange}: {
     visibility: ArkDiaryVisibility;

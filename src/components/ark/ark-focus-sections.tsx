@@ -54,7 +54,7 @@ import {useArkBundle} from "@/components/ark/use-ark-bundle";
 import {useArkNeeds} from "@/components/ark/use-ark-cards";
 import {arkAroundArtSlug, arkAroundClock, arkAroundDangerRows, arkAroundDangers, arkAroundDisplayName, arkAroundMetres, arkAroundSay, type ArkAroundDot, type ArkAroundMentionRequest, type ArkAroundRead, type ArkAroundSubject} from "@/lib/ark-around-me";
 import {useCardXp} from "@/components/card-level/use-card-level";
-import {arkIsReleased} from "@/lib/ark-capture-place";
+import {arkPlaceWord} from "@/lib/ark-capture-place";
 import {levelProgress} from "@/lib/card-level";
 import {readCardLevel} from "@/lib/card-level-client";
 import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
@@ -201,7 +201,7 @@ function RightNowOwn({subject, locale, words}: {subject: ArkFocusSubject & {capt
     const activity = useArkActivityNow(subject.captureId, locale);
     const place = useArkCapturePlace(subject.captureId);
     const needs = useArkNeeds({captureId: subject.captureId, locale, enabled: true, pushed: null});
-    const placeText = [zone, place ? (arkIsReleased(place) ? lifeWords.zooToWild : place.place === "wild" ? lifeWords.tileWild : place.place === "zoo" ? lifeWords.tileZoo : null) : null].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
+    const placeText = [zone, arkPlaceWord(place, lifeWords)].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
     return <ArkRightNow title={words.rightNow} placeText={placeText} activity={activity} card={needs.card} stale={needs.stale} words={cardWords} locale={locale} />;
 }
 

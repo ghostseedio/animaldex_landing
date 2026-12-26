@@ -98,6 +98,7 @@ import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, 
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
+import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import {arkCourtsRecorded, setArkCourtTimes, applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setPlayWeather, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
 import {nestSites, nestStage} from "@/ark-scene/props/nest-growth";
 import {fishSchoolsNear} from "@/ark-scene/fish-schools";
@@ -220,7 +221,7 @@ import {openWaterClarity, underwaterLook, type UnderwaterLook} from "@/ark-scene
 import {SeaLookView} from "@/ark-scene/sea-look-render";
 import {TalkingActor, talkingSource, TextMouth, type TalkingModelSource} from "@/ark-scene/talking";
 import {isAwake} from "@/lib/ark-daylight";
-import {arkAwakeAtHour, arkSleepOf, type Sleep} from "@/ark-scene/sleep-hours";
+import {arkAwakeAtHour, arkSleepOf, newcomerAwake, newcomerHoursOf, type NewcomerHours, type Sleep} from "@/ark-scene/sleep-hours";
 import {ARK_DAY_MS, arkDayAt, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
 import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable, longCallOf, mediumOf, searchKindOf, searchRange, senseOf, trailPoints, trailRadius, trailsInReach, tracks, TRAIL_STEPS_PER_DAY, type Sense, type SensePurpose, type TrailMark, type TrailSource} from "@/ark-scene/senses";
 import {ScentTrail} from "@/ark-scene/scent-trail";
@@ -282,7 +283,7 @@ import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {slotPlanKnown, warmSlotPlan} from "@/ark-scene/behaviour-schedule";
-import {airPaces, awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
+import {airPaces, awakeAt as scheduleAwakeAt, awakeIn, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, slotStartIn, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
@@ -349,7 +350,7 @@ import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import {trunkFace, trunkGap} from "@/ark-scene/control/trunk-face";
 import {roomFrame, wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
-import {lieOnGround} from "@/ark-scene/grounding/stand";
+import {lieOnGround, standLift} from "@/ark-scene/grounding/stand";
 import {pushesPerMetre, slopeDeg, tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {sandUnder, sidewindNow} from "@/ark-scene/locomotion/sidewind"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
@@ -491,6 +492,7 @@ import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/a
 import {arkActClipsOn, createArkActClips, type ArkActClips} from "@/ark-scene/act-clips";
 import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {caughtUp, heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {mouthTip} from "@/ark-scene/mouth-reach";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
 import {SpeechScene} from "@/ark-scene/speech-scene";
@@ -697,6 +699,8 @@ const ROLLED_ON_CLIP: ReadonlySet<string> = new Set(["roll", "dust_bathe", "wall
 const TILT_OVER_CLIP: ReadonlySet<string> = new Set(["bathe"]);
 /** Lane SIG6: the clips a rolled body gets up by, held as it was (`rollHeld`). */
 const ROLL_GETS_UP: ReadonlySet<string> = new Set(["get_up", "lie_down", "lie"]);
+/** Orders: the clip one told to roll does it on, the first its rig has. */
+const TOLD_ROLL_CLIPS = ["roll", "dust_bathe", "wallow"] as const;
 /** Lane SIG6: the most a body turned over on its own clip is moved onto its back or side, either way (body lengths). */
 const ROLLED_REST_MOST = 0.5;
 /** Lane SIG5: how far a dabbler floats lower while up-ended on its own clip (body lengths): its front half under. */
@@ -1150,7 +1154,7 @@ type HerdDraw = {
     slug: string;
     /** A member, for its size and stats (all of a species are drawn the same size). */
     sample: ArkAnimal;
-    members: Array<{id: string; x: number; z: number; ground: number; yaw: number; water: boolean; phase: number; mine: boolean; awake: boolean; activity: ArkAnimal["activity"]; sleep?: Sleep | null; home?: {x: number; z: number; ground: number}}>;
+    members: Array<{id: string; x: number; z: number; ground: number; yaw: number; water: boolean; phase: number; mine: boolean; awake: boolean; activity: ArkAnimal["activity"]; sleep?: Sleep | null; newcomer?: NewcomerHours | null; home?: {x: number; z: number; ground: number}}>;
     centre: {x: number; z: number};
     radius: number;
     /** The member nearest the middle: the badge stands over it. */
@@ -2678,6 +2682,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let herds: HerdDraw[] = [];
     /** Lane TB: the town's resting kept animals as figures, by species (`FigureGroup`). */
     let restingGroups: FigureGroup[] = [];
+    /** How many resting figures are up in their first two hours aboard (`applyHours`), and at the figures' last placing (`roostFigures`). */
+    let newcomersUp = 0;
+    let newcomersDrawn = 0;
     let selectedHerd: string | null = null;
     /** Pinned representatives: the one selected (a herd member promoted), and a replay's animals. */
     let selectionPin: string | null = null;
@@ -2697,6 +2704,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * lies under the analytic one) and may come within millimetres of it.
      */
     let shotClosest: number | null = null;
+    /** TOWN-FILM: how low the shot's camera may look (its largest polar), and its target stays where it is put; null: the page's own limits. */
+    let shotLowest: number | null = null;
+    /** TOWN-FILM: the animals of a town film (`cutTo`). */
+    const filmed = new Set<string>();
     /** Meal ids pinned (drawn one by one) while the live world acts them. */
     let mealPins = new Set<string>();
     /**
@@ -3398,9 +3409,11 @@ const walkOf = (slug: string): number => {
     let scheduledCount = 0;
     const scheduleHours: HoursAt = (epoch) => pinnedHours ?? islandHours(epoch * 1000, ISLAND_OFFSET_HOURS);
     /** Awake now off the schedule: the sun's rule, or one active at any hour's own bouts on the island clock (`sleep-hours.ts`). */
-    const awakeNowOf = (activity: ArkAnimal["activity"] | null, sleep: Sleep | null | undefined): boolean =>
-        activity === "any" && sleep ? arkAwakeAtHour(activity, scheduleHours(worldMs() / 1000), sleep) : isAwake(activity, sunElevation);
+    const awakeNowOf = (activity: ArkAnimal["activity"] | null, sleep: Sleep | null | undefined, newcomer?: NewcomerHours | null): boolean =>
+        newcomerAwake(newcomer, worldMs() / 1000) ? true : activity === "any" && sleep ? arkAwakeAtHour(activity, scheduleHours(worldMs() / 1000), sleep) : isAwake(activity, sunElevation);
     const GROUPED = new Set(["herd", "flock", "school", "troop", "pack", "group", "colony", "swarm"]);
+    /** Awake at a world time by its schedule's own rule: its first two hours aboard (`newcomerAwake`), else its hours. */
+    const schedAwake = (own: Pick<Sched, "profile">, animal: ArkAnimal) => (t: number): boolean => newcomerAwake(newcomerHoursOf(animal), t, SLOT_SECONDS) || scheduleAwakeAt(own.profile, animal.activity, scheduleHours(t), arkSleepOf(animal));
     const makeSched = (animal: ArkAnimal, place: Placement, length: number, statusOnly = false): Sched | null => {
         // Everyone but a true micro animal and an underground one (`map/place.ts` onSchedule); a perched bird or bat from its perch.
         // (Nor one the depth classifier holds off the water: the schedule would land a frigatebird on the sea to rest.)
@@ -3415,7 +3428,7 @@ const walkOf = (slug: string): number => {
             // (Its roost the first time its schedule asks: the den search out of the mount, `withLazyRoost`; the runtime's
             // sliced mount may have found it already, `mapRoostOf`'s memo.)
             // (Part C: a town animal's range is its garden, paddock or enclosure; it finds its roost among the town's places.)
-            animal: withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length, sea, thrive: arkThriveOf(animal), sleep: arkSleepOf(animal), condition: animal.condition ?? null, ...(inTown ? {range: island!.rangeOf(animal.id), kept: true, keep: island!.keep?.(animal.id) ?? null, room: island!.room?.(animal.id) ?? null, bed: island!.bed?.(animal.id) ?? null, mates: () => (island!.mates?.(animal.id) ?? []).flatMap((id) => {
+            animal: withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length, sea, thrive: arkThriveOf(animal), sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal), condition: animal.condition ?? null, ...(inTown ? {range: island!.rangeOf(animal.id), kept: true, keep: island!.keep?.(animal.id) ?? null, room: island!.room?.(animal.id) ?? null, bed: island!.bed?.(animal.id) ?? null, mates: () => (island!.mates?.(animal.id) ?? []).flatMap((id) => {
                 const e = entryById.get(id);
                 return e?.sched ? [{animal: e.sched.animal, profile: e.sched.profile, activity: e.animal.activity}] : [];
             })} : {})}, () => (inTown ? null : mapRoostOf(place, animal.zone))),
@@ -3455,7 +3468,7 @@ const walkOf = (slug: string): number => {
             // Part C: a zoo animal's feeding time takes it to its enclosure's station (its home for those slots), on the
             // island clock; a feeding's first and last slot start where the slot before ended, for every viewer alike.
             // (Fed only awake at its slot's start, at its own rhythm's times: lane ark-its-day.)
-            const rhythm = {activity: activity ?? profile.activity, awake: (t: number) => scheduleAwakeAt(profile, activity, scheduleHours(t), arkSleepOf(animal))};
+            const rhythm = {activity: activity ?? profile.activity, awake: (t: number) => newcomerAwake(animal.newcomer, t, SLOT_SECONDS) || scheduleAwakeAt(profile, activity, scheduleHours(t), arkSleepOf(animal))};
             const who = island ? island.feedingAnimal(animal, epoch, rhythm) : animal;
             let previous = trip;
             if (island) {
@@ -3484,7 +3497,7 @@ const walkOf = (slug: string): number => {
         }
         // Lane ARBOREAL: with the canopy range on, a tree-dweller is where the shared rule has it for everything that
         // reads its pose (its dot, picking, the camera, the draw budget), not only where it is drawn.
-        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, schedAwake(own, entry.animal)) : null;
         if (ranged) {
             const base = fromSchedule();
             const doing: ArkDoing = ranged.phase === "sleep" ? "sleep" : ranged.phase === "forage" ? "forage" : base.doing === "sleep" ? "rest" : base.doing;
@@ -4023,7 +4036,8 @@ const walkOf = (slug: string): number => {
             activity: entry.animal.activity,
             elevation: sunElevation,
             // (One active at any hour sleeps its own bouts: every animal sleeps, `sleep-hours.ts`.)
-            asleepOwn: entry.animal.activity === "any" ? !awakeNowOf("any", arkSleepOf(entry.animal)) : undefined,
+            // (And one in its first two hours aboard is up whatever the hour: `newcomerAwake`.)
+            asleepOwn: newcomerAwake(newcomerHoursOf(entry.animal), worldMs() / 1000) ? false : entry.animal.activity === "any" ? !awakeNowOf("any", arkSleepOf(entry.animal)) : undefined,
             flyer: fliesOver(entry.animal),
             acting: Boolean(entry.act),
             visitor: entry.visitor,
@@ -4149,8 +4163,12 @@ const walkOf = (slug: string): number => {
     const applyHours = () => {
         sunElevation = lighting.daylight.elevation;
         for (const entry of allEntries()) refreshState(entry);
-        for (const herd of herds) for (const member of herd.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep);
-        for (const group of restingGroups) for (const member of group.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep);
+        for (const herd of herds) for (const member of herd.members) member.awake = awakeNowOf(member.activity ?? null, member.sleep, member.newcomer);
+        newcomersUp = 0;
+        for (const group of restingGroups) for (const member of group.members) {
+            member.awake = awakeNowOf(member.activity ?? null, member.sleep, member.newcomer);
+            if (newcomerAwake(member.newcomer, worldMs() / 1000)) newcomersUp++;
+        }
         tellState();
     };
 
@@ -4177,7 +4195,7 @@ const walkOf = (slug: string): number => {
     const subjectOf = (entry: Entry, own: Sched | null | undefined = entry.sched): ScheduleSubject | null => {
         if (statusLight || !own || !world || !own.wired || entry.visitor) return null;
         const town = island && townIds.has(entry.animal.id) ? island : null;
-        const rhythm = {activity: entry.animal.activity ?? own.profile.activity, awake: (t: number) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))};
+        const rhythm = {activity: entry.animal.activity ?? own.profile.activity, awake: schedAwake(own, entry.animal)};
         return {
             id: entry.animal.id,
             world: worldOf(own.animal),
@@ -4253,8 +4271,8 @@ const walkOf = (slug: string): number => {
     const energyOf = (subject: ScheduleSubject, epoch: number) => {
         const offset = slotOffset(subject.id);
         const slotStartOf = (t: number) => Math.floor((t + offset) / SLOT_SECONDS) * SLOT_SECONDS - offset;
-        const sleep = subject.animalAt(epoch).sleep;
-        return arkEnergy((t) => scheduleAwakeAt(subject.profile, subject.activity, subject.hoursAt(slotStartOf(t)), sleep), epoch, SLOT_SECONDS, slotStartOf);
+        const animal = subject.animalAt(epoch);
+        return arkEnergy((t) => awakeIn(subject.profile, subject.activity, animal, slotStartOf(t), subject.hoursAt), epoch, SLOT_SECONDS, slotStartOf);
     };
     /**
      * Its day (lane ark-its-day): what it did over a window, as the card would have said it at every moment
@@ -4265,8 +4283,10 @@ const walkOf = (slug: string): number => {
     const DAY_SLICE_MS = 4;
     const DAY_SLICE_REST_MS = 8;
     const animalDay = (id: string, fromMs: number, toMs: number, dayOptions: {signal?: AbortSignal; onProgress?: (day: ArkAnimalDay) => void} = {}): Promise<ArkAnimalDay | null> => {
-        const range = arkDayWindow(fromMs, toMs, worldMs());
         const entry = findEntry(id);
+        // (In its first two hours aboard its day starts as it arrives: nothing said of it asleep before.)
+        const here = entry ? newcomerHoursOf(entry.animal) : null;
+        const range = arkDayWindow(newcomerAwake(here, worldMs() / 1000) ? Math.max(fromMs, here!.from * 1000) : fromMs, toMs, worldMs());
         if (!range || !entry) return Promise.resolve(null);
         const recordIn = (): ArkStatusLogEntry[] => {
             const notes = records.get(id) ?? [];
@@ -4798,7 +4818,7 @@ const walkOf = (slug: string): number => {
             if (!animals.length) return;
             const members = animals.map((animal) => {
                 const place = places.get(animal.id)!;
-                return {id: animal.id, x: place.x, z: place.z, ground: figureGround(animal.id, place, place.x, place.z), yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: place.x, z: place.z, ground: figureGround(animal.id, place, place.x, place.z), yaw: place.yaw, water: place.water, phase: phaseOf(animal.id), mine: animal.mine, awake: true, activity: animal.activity ?? null, sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal)};
             });
             const cx = members.reduce((sum, m) => sum + m.x, 0) / members.length;
             const cz = members.reduce((sum, m) => sum + m.z, 0) / members.length;
@@ -4864,7 +4884,7 @@ const walkOf = (slug: string): number => {
                 const place = places.get(animal.id)!;
                 // (In a tank: at its loop's point and depth at a fixed moment, so a tank's figures spread through its water.)
                 const at = isl?.figurePose(animal.id, body.display) ?? null;
-                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: figureGround(animal.id, place, at?.x ?? place.x, at?.z ?? place.z), yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal)};
+                return {id: animal.id, x: at?.x ?? place.x, z: at?.z ?? place.z, ground: figureGround(animal.id, place, at?.x ?? place.x, at?.z ?? place.z), yaw: at?.yaw ?? place.yaw, water: false, phase: phaseOf(animal.id), mine: animal.mine, awake: awakeNowOf(animal.activity ?? null, arkSleepOf(animal), newcomerHoursOf(animal)), activity: animal.activity ?? null, sleep: arkSleepOf(animal), newcomer: newcomerHoursOf(animal)};
             });
             let x0 = Infinity;
             let x1 = -Infinity;
@@ -4907,13 +4927,16 @@ const walkOf = (slug: string): number => {
     let roostTickDrawn = 0;
     const roostFigures = () => {
         const tick = island?.roostTick() ?? 0;
-        if (tick === roostTickDrawn || !island) return;
+        if ((tick === roostTickDrawn && newcomersUp === newcomersDrawn) || !island) return;
         roostTickDrawn = tick;
+        newcomersDrawn = newcomersUp;
+        const epoch = worldMs() / 1000;
         for (const group of restingGroups) {
             let moved = false;
             for (const m of group.members) {
                 const home = m.home ?? {x: m.x, z: m.z, ground: m.ground};
-                const at = island.roostFigure(m.id, home.x, home.z) ?? (m.home ? home : null);
+                // (Up in its first two hours aboard: at its own place, not in its night's bed.)
+                const at = (newcomerAwake(m.newcomer, epoch) ? null : island.roostFigure(m.id, home.x, home.z)) ?? (m.home ? home : null);
                 if (!at) continue;
                 m.home = home;
                 if (at.x === m.x && at.z === m.z && figureGround(m.id, null, at.x, at.z, at.ground) === m.ground) continue;
@@ -7825,7 +7848,7 @@ const walkOf = (slug: string): number => {
         // normal, up a trunk, swaying with its tree (`scheduledPerch`).
         // Lane ARBOREAL: with the server's canopy range on (`voyage_config.canopy_range`), a tree-dweller of the wild island
         // is where the shared rule has it (`positions/canopy-range.ts`, the engine's too): tree to tree through its range.
-        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, schedAwake(own, entry.animal)) : null;
         if (ranged) return {x: ranged.x, z: ranged.z, base: ranged.y, yaw: Math.atan2(ranged.tx, ranged.tz), pitch: 0, roll: 0, afloat: false, surface: ranged};
         const trip = own.trip;
         const perch = groundingRules() === "grounded" ? scheduledPerch(at, trip?.to, Boolean(trip) && own.at >= trip!.arrive && !at.moving, ARK_TIME.value, ARK_WIND_VECTOR.value, standGround) : null;
@@ -8645,6 +8668,9 @@ const walkOf = (slug: string): number => {
                 let base = at.base ?? heightAt(at.x, at.z);
                 let pitch = at.pitch ?? 0;
                 let roll = (at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0) + (at.roll ?? 0);
+                // (Orders: told to roll, its body is turned over as the wild one's is, and only on the clip itself, as it fades in.)
+                const rollsOn = at.over && entry.rig && ROLLED_ON_CLIP.has(entry.rig.now.name) ? BLOCKS[entry.rig.now.name] : null;
+                if (rollsOn) roll += ((rollsOn.roll ?? 0) + (rollsOn.rollWave ?? 0) * Math.sin(at.over!.t * (rollsOn.rate ?? 1) * Math.PI * 2)) * at.over!.k * (entry.rig!.from ? Math.min(Math.max(entry.rig!.fade, 0), 1) : 1);
                 // (PC-FEEL 11: off a roof's edge, a wall or a rock, set down at once by its mover, drawn falling there under
                 // gravity, turned upright as it goes, landing on its feet: `drop-fall.ts`.)
                 const fall = (entry.dropFall ??= new DropFall());
@@ -8874,6 +8900,8 @@ const walkOf = (slug: string): number => {
         // Far walk cycles: from its walk on its far model straight into the same stride on its rig (`seedRig`), not from the bind.
         if (!peeking && state.weight <= 0 && target > 0) seedRig(state, entry.farWalk, rig);
         if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
+        // (TOWN-FILM: a filmed one is on its rig from its first frame: eased out of its rest pose, a bird's flight wings hung out under it.)
+        if (!peeking && target > 0 && filmed.has(entry.animal.id)) state.weight = 1;
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
         // GLITCH-FIX D: its own path's step this frame: the drawn pose less the collisions' and keepApart's pushes (the
@@ -11190,6 +11218,8 @@ const walkOf = (slug: string): number => {
                     if (stand) {
                         where.pitch += stand.pitch;
                         where.roll += stand.roll;
+                        // (In a house: drawn on the room's floor, and its middle with it, for its label and the camera, `standLift`.)
+                        if (entry.middle) entry.middle.y += standLift(stand.ground, poseBase);
                     }
                     // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
                     const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
@@ -11314,7 +11344,8 @@ const walkOf = (slug: string): number => {
                 // seat pass and rested on its back below: seated as "stand" it was put down by its soles, kicking up in the air, and
                 // the town's horses were thrown a body's height up and through the paddock rails; seated as "lie", its roll's own
                 // motion muted the seat, and the horse was left in the ground or over it after.)
-                const rolledAct = (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
+                const toldOver = entry.steered && Boolean(puppetFor(entry.animal.id)?.at()?.over);
+                const rolledAct = toldOver ? TOLD_ROLL_CLIPS.find((name) => rig?.clips[name]) ?? "" : (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
                 // (Held so through the getting up that follows it too: a fresh seat on its feet put the horse getting up from its
                 // roll in to the knees for a second and a half.)
                 const rolledNow = Boolean(rig && ((ROLLED_ON_CLIP.has(rolledAct) && rig.clips[rolledAct]) || (entry.rollHeld && state && ROLL_GETS_UP.has(state.now.name))));
@@ -11387,7 +11418,7 @@ const walkOf = (slug: string): number => {
                 if (rig && state && rolledNow && !reducedMotion) {
                     const clipNow = rig.clips[state.now.name];
                     if (clipNow) {
-                        const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST);
+                        const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST + (stand ? Math.abs(standLift(stand.ground, poseBase)) : 0));
                         if (move !== 0) {
                             position.y -= move;
                             matrix.setPosition(position);
@@ -11436,7 +11467,7 @@ const walkOf = (slug: string): number => {
                     const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
                     // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
                     // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
-                    const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
+                    const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? (toldOver ? rolledAct : null) ?? null;
                     // (Lane TB: one held in a cage, a vivarium or a zoo house keeps its clip's feet: its floor may be over another.)
                     // (On the ground only, by grounding's own test: a pose held up on something the drawn ground does not know, a
                     // rock's top, a log, a climb's ramp, is no ground for the feet; the legged driver would stand its body on the
@@ -12188,7 +12219,7 @@ const walkOf = (slug: string): number => {
         // (Humans visible: or at a person chosen at home up in a tower's flat.)
         const person = heldHuman ? townHumans.out.find((h) => h.id === heldHuman) : undefined;
         const raisedPerson = Boolean(person && person.y > groundUnderTarget + 0.3 && Math.hypot(target.x - person.x, target.z - person.z) < 4);
-        const aloft = diving || viewDistance < 6 || raised || raisedPerson || Boolean(looked && (looked.place.canopy || looked.place.micro || looked.air > 0.001));
+        const aloft = diving || viewDistance < 6 || raised || raisedPerson || shotLowest !== null || Boolean(looked && (looked.place.canopy || looked.place.micro || looked.air > 0.001));
         // (Over the app's panel the view of a big one is further off than that, and its box is at the top already: rested on the
         // ground, a standing wolf's ears reached into its box. A little over the ground, it stands that much lower.)
         const rest = hostInset.bottom > 0 && !diving && !underFresh && looked?.middle && Math.hypot(target.x - looked.middle.x, target.z - looked.middle.z) < looked.length + 2 ? looked.drawnHeight * HOST_REST : 0;
@@ -12223,7 +12254,7 @@ const walkOf = (slug: string): number => {
         // Looking up at the surface is allowed only under it; up at a canopy animal only while it is looked at.
         // (PC-FEEL gap 4: and at the steered one up a tree, from under its crown's edge: `chaseCanopy`'s view.)
         const steeredUp = Boolean(puppet && followId === puppet.id && puppetUp);
-        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy || steeredUp ? 2.7 : 1.36);
+        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy || steeredUp ? 2.7 : shotLowest ?? 1.36);
     };
 
     // MARK: Layers: underwater and the cutaway
@@ -16506,6 +16537,7 @@ const walkOf = (slug: string): number => {
      * Dormancy (AnimalDex decision 370): the animals of the kinds the server says are dormant now are in their dens,
      * burrows or mud: held out of sight where their day has them, their cards saying sleeping, until the server says
      * the kind is awake. The record decides it (`setDormant`); with an empty list nothing here does anything.
+     * (One in its first two hours aboard is up first, its kind asleep for the season or not: `newcomerAwake`.)
      */
     let dormantKinds = new Set<string>();
     const dormantHeld = new Map<Entry, {x: number; z: number; yaw: number}>();
@@ -16516,6 +16548,7 @@ const walkOf = (slug: string): number => {
         if (dormantKinds.size && world) {
             for (const e of allEntries()) {
                 if (!dormantKinds.has(e.animal.kind_species_profile_id || e.animal.species_profile_id || "") || e.visitor || e.held || !e.sched) continue;
+                if (newcomerAwake(newcomerHoursOf(e.animal), epoch)) continue;
                 if (e.act && !dormantHeld.has(e)) continue;
                 let at = dormantHeld.get(e);
                 if (!at) {
@@ -18444,7 +18477,8 @@ const walkOf = (slug: string): number => {
                 assetTreesShown = true;
                 vegetation?.hideKinds(ASSET_TREE_KINDS);
             }
-            lighting.fitShadow(controls.target, viewDistance);
+            // (TOWN-FILM: a town film's close view of a small animal: a tighter box, so its own shadow is in it.)
+            lighting.fitShadow(controls.target, viewDistance, shotLowest !== null ? Math.min(Math.max(viewDistance * 5, 2.5), 14) : 14);
             stepShadowMap();
             // The miniature's soft top and bottom, gentler on a tall phone screen where it covers more of the picture.
             post.setTiltShift(Math.min(Math.max((viewDistance - 110) / 260, 0), width < height ? 0.18 : 0.3));
@@ -20207,7 +20241,7 @@ const walkOf = (slug: string): number => {
             const entry = findEntry(id);
             const own = entry?.sched;
             if (!entry || !own || own.animal.kept || !canopyRangeOn(current)) return null;
-            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal)));
+            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, schedAwake(own, entry.animal));
         },
         practiceRide: (id: string) => {
             const entry = findEntry(id);
@@ -20611,10 +20645,33 @@ const walkOf = (slug: string): number => {
         setWatchedCut: (id) => {
             cutWatched = id;
         },
-        setNearCut: (metres, closest = null) => {
+        setNearCut: (metres, closest = null, lowest = null) => {
             nearCut = metres !== null && metres > 0 ? metres : null;
             shotClosest = closest !== null && closest > 0 ? closest : null;
+            shotLowest = lowest;
         },
+        // TOWN-FILM: a film's cut, or a jump on its timeline: drawn where its pose has it at once, not walked there (`continuity.ts`).
+        cutTo: (id) => {
+            filmed.add(id);
+            const entry = findEntry(id);
+            if (!entry) return;
+            entry.continuity = entry.continuityLate = null;
+            entry.gapFace = undefined;
+        },
+        // TOWN-FILM: whether it is there to be seen: its own model and rig are in (or it has none).
+        modelIn: (id) => {
+            const entry = findEntry(id);
+            const slug = entry ? drawSlug(entry) : null;
+            return slug !== null && (!library.has(slug) || (Boolean(library.get(slug)?.near) && (!rigs.available(slug) || Boolean(rigs.get(slug)))));
+        },
+        // TOWN-FILM: how far it would have to tip over its feet for its mouth to come to the ground in these clips (`mouth-reach.ts`).
+        mouthTip: (id, clips) => {
+            const entry = findEntry(id);
+            const rig = entry ? rigs.get(drawSlug(entry)) : undefined;
+            return rig ? mouthTip(rig, clips) : null;
+        },
+        // TOWN-FILM: where the light comes from now (the sun, by night the moon), degrees; `night`: 0 day, 1 night.
+        lightFrom: () => ({elevation: lighting.daylight.light.elevation, azimuth: lighting.daylight.light.azimuth, night: lighting.daylight.night}),
         // V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis, as far as `end` metres from
         // the camera (`near-fade.ts`); null: the Ark's own near fade only. (On the handle so that nothing a shot loads
         // lazily imports a module of the scene's own chunk.)

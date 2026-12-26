@@ -64,11 +64,18 @@ export class TreeIndex {
     near(x: number, z: number, r: number, out: TreePlace[] = []): TreePlace[] {
         out.length = 0;
         const hidden = this.forestOut;
+        const most = r * r * 1.000001;
         for (let i = Math.floor((x - r) / BUCKET); i <= Math.floor((x + r) / BUCKET); i++) {
             for (let j = Math.floor((z - r) / BUCKET); j <= Math.floor((z + r) / BUCKET); j++) {
                 const at = this.buckets.get(key(i, j));
                 if (!at) continue;
-                for (const p of at) if (Math.hypot(p.x - x, p.z - z) <= r && !hidden?.has(p.host)) out.push(p);
+                for (const p of at) {
+                    const dx = p.x - x;
+                    const dz = p.z - z;
+                    // (Well past it by its squares: most of a bucket's, without a root for each.)
+                    if (dx * dx + dz * dz > most) continue;
+                    if (Math.hypot(dx, dz) <= r && !hidden?.has(p.host)) out.push(p);
+                }
             }
         }
         if (this.forestIn) for (const p of this.forestIn.near(x, z, r, forestScratch)) out.push(p);

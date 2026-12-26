@@ -51,17 +51,15 @@ function elevenLabsKey(): string | null {
     return process.env.ELEVENLABS_API_KEY?.trim() || null;
 }
 
-/** The species' chat voice, shaped by its stats, for a call (`resolveCallVoice`). */
-export async function resolveCallVoice(service: SupabaseClient, params: {
+type CallVoiceRow = {label?: string | null; elevenlabs_voice_id?: string | null; base_speed?: number | string | null; enabled?: boolean | null} | null;
+export type CallVoiceRows = {voiceKey: AskChatVoiceKey; row: CallVoiceRow};
+
+/** Which chat voice this species speaks with, and its row: three reads, none of them about the words. */
+export async function loadCallVoiceRows(service: SupabaseClient, params: {
     speciesProfileId: string;
     animalName: string;
     stats: AskPersonaStats | null;
-    dials: AskPersonaDials;
-    pace: CallPace | null;
-    model?: string | null;
-    /** VOICE-CONTROL: the page's language (its locale code), for the Google voice's language; absent, English. */
-    locale?: string | null;
-}): Promise<CallVoice | null> {
+}): Promise<CallVoiceRows> {
     const [taxonomyRes, overrideRes] = await Promise.all([
         service.from("species_taxonomy").select("class_name, order_name, family_name")
             .eq("species_profile_id", params.speciesProfileId).maybeSingle(),
@@ -81,7 +79,23 @@ export async function resolveCallVoice(service: SupabaseClient, params: {
         .select("label, elevenlabs_voice_id, base_speed, enabled")
         .eq("voice_key", voiceKey)
         .maybeSingle();
-    const voiceRow = row as {label?: string | null; elevenlabs_voice_id?: string | null; base_speed?: number | string | null; enabled?: boolean | null} | null;
+    return {voiceKey, row: row as CallVoiceRow};
+}
+
+/** The species' chat voice, shaped by its stats, for a call (`resolveCallVoice`). */
+export async function resolveCallVoice(service: SupabaseClient, params: {
+    speciesProfileId: string;
+    animalName: string;
+    stats: AskPersonaStats | null;
+    dials: AskPersonaDials;
+    pace: CallPace | null;
+    model?: string | null;
+    /** VOICE-CONTROL: the page's language (its locale code), for the Google voice's language; absent, English. */
+    locale?: string | null;
+    /** The rows, where they were read ahead of the turn (`call-shelf.ts`). */
+    rows?: () => Promise<CallVoiceRows>;
+}): Promise<CallVoice | null> {
+    const {voiceKey, row: voiceRow} = await (params.rows ? params.rows() : loadCallVoiceRows(service, params));
     // VOICE-CONTROL (`call-voice-google.ts`; the apps' VOICE-LIVE, owner 2026-12-21): a call speaks with Google Chirp 3 HD where it can
     // (the key is set, ElevenLabs is not asked for, Chirp speaks the page's language); ElevenLabs otherwise, exactly as before.
     const google = googleCallKey() ? googleCallVoice(voiceKey, params.locale) : null;
@@ -116,6 +130,11 @@ export async function resolveCallVoice(service: SupabaseClient, params: {
 
 const NO_VOICE: CallVoiceSetup = {voice: null, allowed: false, allowance: null, refund: () => Promise.resolve()};
 
+/** Whether any provider can speak a call here. */
+export function callVoiceKeys(): boolean {
+    return Boolean(elevenLabsKey() || googleCallKey());
+}
+
 /** One spoken reply from today's allowance and the species' voice, looked up together while the model starts. */
 async function prepareCallVoice(params: {
     viewer: AskViewer;
@@ -125,9 +144,10 @@ async function prepareCallVoice(params: {
     dials: AskPersonaDials | null;
     pace: CallPace | null;
     locale?: string | null;
+    rows?: () => Promise<CallVoiceRows>;
 }): Promise<CallVoiceSetup> {
     const service = createSupabaseServiceClient();
-    if (!service || !params.speciesProfileId || !params.dials || (!elevenLabsKey() && !googleCallKey())) return NO_VOICE;
+    if (!service || !params.speciesProfileId || !params.dials || !callVoiceKeys()) return NO_VOICE;
     try {
         const voice = resolveCallVoice(service, {
             speciesProfileId: params.speciesProfileId,
@@ -136,7 +156,8 @@ async function prepareCallVoice(params: {
             dials: params.dials,
             pace: params.pace,
             model: process.env.ANIMAL_CALL_SPEECH_MODEL,
-            locale: params.locale ?? null
+            locale: params.locale ?? null,
+            rows: params.rows
         });
         // A Google voice costs about a cent a minute: it takes none of today's spoken replies (as in the apps); the turn still counts
         // as a chat message.
@@ -249,6 +270,8 @@ export function askCallTurn(params: {
     /** VOICE-CONTROL: the page's locale code, for the Google voice's language. */
     locale?: string | null;
     signal: AbortSignal;
+    /** The voice's rows, where they were read ahead of the turn. */
+    rows?: () => Promise<CallVoiceRows>;
 }): AskCall {
     return {
         source: (provider, source) => {

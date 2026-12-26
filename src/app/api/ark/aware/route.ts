@@ -9,6 +9,7 @@ import {NextResponse} from "next/server";
  *   POST {action: "skip", capture_id, topic}                                                       -> {ok}
  *   POST {action: "insist", capture_id, about}                                                     -> {ok, text}
  *   POST {action: "hear", capture_id, said, choices, question}                                     -> {ok, pick}
+ *   POST {action: "keep", capture_id, keeps_call, surface, lines: [{id, who, text, at?}]}           -> {ok}
  *
  * Nothing is decided here and nothing is written. Before the function is deployed (404), switched off for this person (`ark_aware`,
  * `ark_aware_testers_only`), signed out, or refused the body is `{ok:false}` and the page draws nothing new and stops until the screen is

@@ -1,5 +1,6 @@
 "use client";
 
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
 
@@ -17,6 +18,7 @@ export default function ProfileSignOutButton({label, loadingLabel}: ProfileSignO
 
         try {
             await fetch("/api/auth/logout", {method: "POST"});
+            forgetTalkLetIn();
             router.refresh();
         } finally {
             setLoading(false);

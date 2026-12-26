@@ -17,10 +17,12 @@ import {readFileSync, readdirSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {build} from "esbuild";
+import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID} from "@/ark-control/behaviours";
+import {BUILTIN_ACTS} from "@/ark-control/order-plans";
 import {decodeReplay, packReplay, readReplayFile, toBase64, type ReplayPose} from "@/ark-control/order-recorder";
 import {readOrderReplayAnswer} from "@/ark-scene/replay-order/answer";
 import {beatAt, drawnPoseAt, fileMsAt, labelsOf, MAX_DRAWN, planOrderReplay, playMsAt, REFUSAL_BEATS, type DecodedOrderReplay} from "@/ark-scene/replay-order/plan";
-import {ORDER_REPLAY_ENGLISH, orderReplayWords} from "@/ark-scene/replay-order/words";
+import {actWord, ORDER_REPLAY_ENGLISH, orderReplayWords} from "@/ark-scene/replay-order/words";
 import {eats} from "@/ark-scene/food-links";
 import {makeOrderReplays, RF, type ReplayFixture} from "@/lib/ark-order-replay-fixtures";
 import {replayAnimalIds} from "@/lib/ark-order-replay-ids";
@@ -214,18 +216,22 @@ test("answer: a host's or the API's answer is read defensively; unknown fields d
     }
 });
 
-test("words: ark.orderReplay is in every Ark language with every key (beats too), English where a key is missing", () => {
+const languages = () => {
     const root = path.join(process.cwd(), "src/data/locales");
-    const files = [path.join(root, "en.json"), path.join(root, "id.json"), ...readdirSync(path.join(root, "ark")).filter((f) => f.endsWith(".json")).map((f) => path.join(root, "ark", f))];
+    return [path.join(root, "en.json"), path.join(root, "id.json"), ...readdirSync(path.join(root, "ark")).filter((f) => f.endsWith(".json")).map((f) => path.join(root, "ark", f))];
+};
+
+test("words: ark.orderReplay is in every Ark language with every key (beats and acts too), English where a key is missing", () => {
+    const files = languages();
     assert.ok(files.length >= 45, `${files.length} languages`);
-    const keys = Object.keys(ORDER_REPLAY_ENGLISH).filter((k) => k !== "beats");
-    const beats = Object.keys(ORDER_REPLAY_ENGLISH.beats);
+    const groups = ["beats", "acts"] as const;
+    const keys = Object.keys(ORDER_REPLAY_ENGLISH).filter((k) => k !== "beats" && k !== "acts");
     for (const file of files) {
         const ark = (JSON.parse(readFileSync(file, "utf8")) as {ark?: {orderReplay?: Record<string, unknown>}}).ark;
         const w = ark?.orderReplay;
         assert.ok(w, `${path.basename(file)}: ark.orderReplay`);
         for (const k of keys) assert.ok(typeof w![k] === "string" && (w![k] as string).trim(), `${path.basename(file)}: ${k}`);
-        for (const k of beats) assert.ok(typeof (w!.beats as Record<string, unknown>)?.[k] === "string", `${path.basename(file)}: beats.${k}`);
+        for (const g of groups) for (const k of Object.keys(ORDER_REPLAY_ENGLISH[g])) assert.ok(((w![g] as Record<string, string>)?.[k] ?? "").trim(), `${path.basename(file)}: ${g}.${k}`);
         // (Placeholders kept: a translation never drops {animal}, {act}, {elapsed}.)
         for (const k of keys) {
             const en = (ORDER_REPLAY_ENGLISH as unknown as Record<string, string>)[k];
@@ -233,8 +239,25 @@ test("words: ark.orderReplay is in every Ark language with every key (beats too)
         }
         assert.equal((w!.beats as Record<string, string>).acts, "{act}");
     }
+    assert.deepEqual((JSON.parse(readFileSync(files[0], "utf8")) as {ark: {orderReplay: unknown}}).ark.orderReplay, ORDER_REPLAY_ENGLISH, "the page's own English is the site's");
     assert.equal(orderReplayWords({play: "Putar", beats: {spin: "Berputar"}}).beats.spin, "Berputar");
+    assert.equal(orderReplayWords({acts: {eat: "Makan", dig: ""}}).acts.eat, "Makan");
+    assert.equal(orderReplayWords({acts: {eat: "Makan", dig: ""}}).acts.dig, "Digging");
     assert.equal(orderReplayWords({play: ""}).play, "Play");
+    assert.deepEqual(orderReplayWords({beats: "no", acts: null}), ORDER_REPLAY_ENGLISH);
+});
+
+test("words: every act the room can record has a word of its own (never its id, never the word for an unknown one)", () => {
+    const rows = (JSON.parse(readFileSync("src/ark-control/order-acts.json", "utf8")) as {species: Record<string, string>}).species;
+    const acts = new Set<string>([...BUILTIN_ACTS, PLAY_ID]);
+    for (const [slug, row] of Object.entries(rows)) {
+        for (const part of row.split(",")) if (part) acts.add(part.split(":")[0]);
+        for (const b of [...behavioursOf(slug), courtDisplayOf(slug), contestDisplayOf(slug)]) acts.add(b.id);
+    }
+    assert.ok(acts.size > 90, `${acts.size} acts`);
+    assert.deepEqual([...acts].filter((a) => actWord(a) === "other").sort(), [], "acts without a word: add them to words.ts SAID_WITH");
+    assert.equal(orderReplayWords(null).acts[actWord("eat")], "Eating");
+    for (const unknown of ["moonwalk", "constructor", ""]) assert.equal(actWord(unknown), "other");
 });
 
 test("bundle: ark-replay.js stays small and packs no three.js, no scene and no species table (they come from ark-scene.js)", async () => {

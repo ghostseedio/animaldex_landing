@@ -101,12 +101,12 @@ test("the call: a failed turn is said, a limit ends the listening, and a talked-
     const controller = readFileSync("src/components/ask-animaldex/voice-call/voice-call-controller.ts", "utf8");
     const screen = readFileSync("src/components/ask-animaldex/voice-call/voice-call-screen.tsx", "utf8");
     assert.equal(screen.includes("const failed = failedTurnSince(askSessionStore.all(), asked);"), true);
-    assert.equal(screen.includes("throw new CallTurnFailure(failure.message, failure.ends);"), true);
-    assert.equal(controller.includes('this.set({phase: "failed", failure: failed.message, said: "", spokenWords: []});'), true);
+    assert.equal(screen.includes("throw new CallTurnFailure(failure.message, failure.ends, failure.offer);"), true);
+    assert.equal(controller.includes('this.set({phase: "failed", failure: failed.message, offer: failed.offer, ...this.saidSoFar("")});'), true);
     assert.equal(controller.includes("notice: failed?.message ?? null"), true);
     assert.equal(screen.includes("state.notice ?? copy.listening"), true);
     // Only a reply that is taken back is cancelled; the turn's last frame is kept after a talk-over.
-    assert.equal(controller.includes("if (this.carriesOn) this.params.cancelAsk();"), true);
+    assert.equal(controller.includes("if (this.carriesOn) this.params.cancelAsk(\"taken back\");"), true);
     assert.equal(controller.includes("if (reply && !this.carriedOn) this.set({finished: {reply, done: this.turnDone}});"), true);
     const frames = controller.indexOf("if (frame.done === true) {");
     assert.equal(frames > 0 && frames < controller.indexOf("if (this.talkedOver) return;", frames), true);

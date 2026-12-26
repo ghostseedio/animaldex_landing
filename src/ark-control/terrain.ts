@@ -23,7 +23,7 @@ import {WalkTops} from "@/ark-control/walk-tops";
 import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
-import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
+import {SolidIndex, solidDistance, solidWithin, type Solid} from "@/ark-control/solids";
 import type {IndoorIndex} from "@/ark-control/indoors";
 import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
@@ -180,6 +180,11 @@ export interface Terrain {
     readonly half: number;
     /** The cell under a point, or null outside the island's square. */
     cell(x: number, z: number): TerrainCell | null;
+    /**
+     * `cell(x, z)`'s depth alone (m; 0: dry, or outside), without the rest of it. Only on a plan's own copy of the ground
+     * (`order-way.ts` remembered); whoever gives a ground other cells takes it away.
+     */
+    depthAt?(x: number, z: number): number;
     /** The ground's height at a point (m). */
     height(x: number, z: number): number;
     /** Whether `height` is the ground as drawn (`GroundMesh`), a deck's drawn surface included (the town's). */
@@ -489,7 +494,10 @@ export function cellAtPoint(solids: SolidIndex | null | undefined, cell: Terrain
 export function trunkClimbTop(solids: SolidIndex, x: number, z: number, ground: number): number {
     let top = 0;
     for (const s of solids.near(x, z, TRUNK_CLIMB_REACH, trunkScratch)) {
-        if (s.kind === "trunk" && solidDistance(s, x, z) <= TRUNK_CLIMB_REACH) top = Math.max(top, Math.min(s.y1 - ground, CLIMB_MAX));
+        if (s.kind !== "trunk") continue;
+        const up = Math.min(s.y1 - ground, CLIMB_MAX);
+        // (No higher than one it holds on to already: how near it is changes nothing.)
+        if (up > top && solidWithin(s, x, z, TRUNK_CLIMB_REACH)) top = up;
     }
     return top;
 }
@@ -1281,6 +1289,12 @@ export class Atlas implements Terrain {
     cell(x: number, z: number): TerrainCell | null {
         const k = this.index(x, z);
         return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z, this.roofs, this.trees);
+    }
+
+    /** The depth stored for the cell at a point (m). */
+    storedDepth(x: number, z: number): number {
+        const k = this.index(x, z);
+        return k < 0 ? 0 : this.depthCm[k] / 100;
     }
 
     cellAtIndex(k: number): TerrainCell {

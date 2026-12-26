@@ -10,10 +10,18 @@ test("the cards and posts stay first, as before", () => {
     assert.deepEqual(paths().slice(0, 2), ["/u/*", "/p/*"]);
 });
 
-test("the Ark opens in the app: /ark, /ark/*, /u/*/ark, and their /id twins (Ark 3.3)", () => {
-    for (const path of ["/ark", "/ark/*", "/u/*/ark", "/id/ark", "/id/ark/*", "/id/u/*/ark"]) {
+test("the Ark opens in the app: /ark, /ark/endangered, /u/*/ark, and their /id twins (Ark 3.3)", () => {
+    for (const path of ["/ark", "/ark/endangered", "/u/*/ark", "/id/ark", "/id/ark/endangered", "/id/u/*/ark"]) {
         assert.ok(paths().includes(path), path);
     }
+});
+
+test("what the app has no screen for stays in the browser: a shared film or moment, Ark TV, how it works", () => {
+    const opensTheApp = (link: string) => paths().some((path) => new RegExp(`^${path.split("*").join(".*")}$`).test(link));
+    for (const link of ["/ark/replay/2f1c", "/ark/replay.html", "/ark/moment/7", "/ark/tv", "/ark/how-it-works", "/ark/overheard", "/ark/food-chain", "/id/ark/replay/2f1c", "/id/ark/tv"]) {
+        assert.equal(opensTheApp(link), false, link);
+    }
+    for (const link of ["/ark", "/ark/endangered", "/u/lena/ark", "/u/lena", "/p/some-post", "/id/ark"]) assert.ok(opensTheApp(link), link);
 });
 
 test("every prefixed locale the site has is covered (src/i18n.ts)", () => {

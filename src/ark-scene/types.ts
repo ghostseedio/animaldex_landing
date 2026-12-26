@@ -550,7 +550,7 @@ export type ArkPuppet = {
     /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
     /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
     /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; /** Lane SURFACES: its roll (the scene's), its body normal to a drawn rock it is on. */ roll?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null; /** PC-FEEL item 6: dead (0..1, how far over): lying on its flank like a meal's carcass (`LYING_ROLL`). */ lying?: number; /** PC-FEEL item 7: in a jump (its mover's clip `leap`): its rig's leap plays. */ leaping?: boolean; /** Orders: its spin turns it on the spot (`steer-hold.ts`: its first move, though its place does not change). */ turning?: boolean; /** Lane SURFACES: on its belly, sliding (its mover's clip `slither`): a penguin toboggans (`locomotion/toboggan.ts`). */ sliding?: boolean; /** Lane SURFACES: hurrying (its mover's run or sprint): a snake on sand sidewinds (`locomotion/sidewind.ts`). */ hurrying?: boolean; /** PC-FEEL #10: a wall clinger held on a building's face at `base` (live: the scene finds the face by its own colliders). */ wall?: boolean; /** PC-FEEL #10: a spider on its dragline at `base`, head down: the height its line is made fast at (`silk-drop.ts`). */ silk?: number; /** PC-FEEL #9: climbing (its mover's mode `climb`): off its crown's wood, drawn on the trunk there (`trunk-hitch.ts`). */ climbing?: boolean; /** Orders (lane orders-polish): its head's look, yaw (+ its left) and pitch (+ up) relative to its body, its weight (0..1); `camera`: at this page's camera. Near only, within its plan's limits, eased at its head's rate. */ head?: {yaw: number; pitch: number; weight: number; camera?: boolean; shake?: number} | null; /** Orders: told to sleep, its sleep posture (`sleep.ts`). */ settle?: "sleep"} | null;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; /** Lane SURFACES: its roll (the scene's), its body normal to a drawn rock it is on. */ roll?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null; /** PC-FEEL item 6: dead (0..1, how far over): lying on its flank like a meal's carcass (`LYING_ROLL`). */ lying?: number; /** Orders: rolling on the ground (`order-plans.ts` OrderOver): the body is turned over on its rolling clip. */ over?: {k: number; t: number}; /** PC-FEEL item 7: in a jump (its mover's clip `leap`): its rig's leap plays. */ leaping?: boolean; /** Orders: its spin turns it on the spot (`steer-hold.ts`: its first move, though its place does not change). */ turning?: boolean; /** Lane SURFACES: on its belly, sliding (its mover's clip `slither`): a penguin toboggans (`locomotion/toboggan.ts`). */ sliding?: boolean; /** Lane SURFACES: hurrying (its mover's run or sprint): a snake on sand sidewinds (`locomotion/sidewind.ts`). */ hurrying?: boolean; /** PC-FEEL #10: a wall clinger held on a building's face at `base` (live: the scene finds the face by its own colliders). */ wall?: boolean; /** PC-FEEL #10: a spider on its dragline at `base`, head down: the height its line is made fast at (`silk-drop.ts`). */ silk?: number; /** PC-FEEL #9: climbing (its mover's mode `climb`): off its crown's wood, drawn on the trunk there (`trunk-hitch.ts`). */ climbing?: boolean; /** Orders (lane orders-polish): its head's look, yaw (+ its left) and pitch (+ up) relative to its body, its weight (0..1); `camera`: at this page's camera. Near only, within its plan's limits, eased at its head's rate. */ head?: {yaw: number; pitch: number; weight: number; camera?: boolean; shake?: number} | null; /** Orders: told to sleep, its sleep posture (`sleep.ts`). */ settle?: "sleep"} | null;
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live (the shared Ark's engine decides where animals are): reactions stay narration, flights short. */
     live?: boolean;
@@ -1125,8 +1125,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * V2 replay: the camera's near plane pushed out to `metres` (a cutaway: what stands in the first part of the way to
      * a shot's subject is not drawn, whatever it is), or null: the scene's own. `sightOf`'s `cut` is the same distance:
      * its lines begin there. `closest`: the nearest the shot asks to stand (the camera's least distance follows it).
+     * `lowest` (TOWN-FILM): the largest polar it may look at (a town film looks along the ground, the houses behind its
+     * animal), its target then left where it is put; absent: the page's own limits.
      */
-    setNearCut?: (metres: number | null, closest?: number | null) => void;
+    setNearCut?: (metres: number | null, closest?: number | null, lowest?: number | null) => void;
     /**
      * GROWTH (coordinator 70, 12-05: "never film through walls"): the town's indoor cutaway (PC-FEEL item 1, `materials.ts`
      * TOWN_CUT) on the animal a replay films, as on a steered one: the walls and roof between the camera and it, in one of
@@ -1140,6 +1142,14 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * cone dissolved). From the photo pass's kept depth (a clip's `filmFocus`); null without it.
      */
     drawnHidden?: (points: Array<{x: number; y: number; z: number; slack: number}>) => number | null;
+    /** TOWN-FILM: a film's start, its cut or a jump on its timeline: this animal is drawn where its pose has it at once, not walked there, and on its rig at once. */
+    cutTo?: (id: string) => void;
+    /** TOWN-FILM: whether this animal is there to be seen: its own model and its rig are in (or its kind has none). A film begins then. */
+    modelIn?: (id: string) => boolean;
+    /** TOWN-FILM: how far this animal would have to tip forward over its feet (rad) for its mouth to come to the ground in the clip these names play on its rig; null: its rig is not in (yet). */
+    mouthTip?: (id: string, clips: readonly string[]) => number | null;
+    /** TOWN-FILM: where the light comes from now (the sun, by night the moon; degrees, in the scene's frame), and how much night it is (0 to 1). */
+    lightFrom?: () => {elevation: number; azimuth: number; night: number};
     /** V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis (`tan`: its half angle's tangent) as far as `end` metres from the camera; null: none. */
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */

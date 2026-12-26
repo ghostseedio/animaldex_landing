@@ -28,9 +28,32 @@ export const ARK_PLACEHOLDER_ICON = `data:image/svg+xml;charset=utf-8,${encodeUR
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="#b9a789"><ellipse cx="12" cy="17.5" rx="5.2" ry="4.4"/><circle cx="7.1" cy="10.2" r="2.35"/><circle cx="10.4" cy="7.6" r="2.35"/><circle cx="13.6" cy="7.6" r="2.35"/><circle cx="16.9" cy="10.2" r="2.35"/></g></svg>`
 )}`;
 
-/** An icon image that failed to load (a species with no art yet) shows the neutral sign instead. */
-export function arkIconFallback(event: {currentTarget: {src: string}}) {
-    if (event.currentTarget.src !== ARK_PLACEHOLDER_ICON) event.currentTarget.src = ARK_PLACEHOLDER_ICON;
+/** The site's edge turns a burst of drawings away for ten seconds: a little longer, and each is asked for again. */
+export const ARK_ICON_AGAIN_MS = 11_000;
+export const ARK_ICON_TRIES = 2;
+
+const failures = new WeakMap<object, {url: string; times: number}>();
+
+/**
+ * An icon picture that failed to load shows the neutral sign, and is asked for again a little later, at most twice: one that was
+ * turned away in a burst or lost on a weak network used to stay the sign until its list was built again (a person's own cat, seen
+ * as a paw on its first day). `img` and a drawing's own `image` alike.
+ */
+export function arkIconFallback(event: {currentTarget: EventTarget | null}): void {
+    const node = event.currentTarget as Element | null;
+    if (!node) return;
+    const name = node.localName === "image" ? "href" : "src";
+    const url = node.getAttribute(name);
+    if (url === ARK_PLACEHOLDER_ICON) return;
+    node.setAttribute(name, ARK_PLACEHOLDER_ICON);
+    if (!url || url.startsWith("data:")) return;
+    const before = failures.get(node);
+    const times = before?.url === url ? before.times + 1 : 1;
+    failures.set(node, {url, times});
+    if (times > ARK_ICON_TRIES) return;
+    setTimeout(() => {
+        if (node.isConnected && node.getAttribute(name) === ARK_PLACEHOLDER_ICON) node.setAttribute(name, url);
+    }, ARK_ICON_AGAIN_MS);
 }
 
 /**

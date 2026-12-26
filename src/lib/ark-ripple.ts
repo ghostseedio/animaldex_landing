@@ -110,19 +110,25 @@ export function decodeArkRippleNotable(raw: unknown): ArkRippleNotable[] | null 
 
 // MARK: Who to show
 
-export type ArkRippleChoice = {kind: string; name: string; slug: string | null; mine: boolean};
+/** `asked`: somebody else's that the app opened the Ark on, and not one of the week's busiest either: it stands first, under no heading. */
+export type ArkRippleChoice = {kind: string; name: string; slug: string | null; mine: boolean; asked?: true};
 
 /** Kinds offered at most. */
 export const ARK_RIPPLE_CHOICES = 14;
 
-/** The chooser: the reader's own kinds first (newest first), then the week's busiest, each kind once. `asked`: their own that the app opened the Ark on, never cut off. */
+/**
+ * The chooser: the reader's own kinds first (newest first), then the week's busiest, each kind once. `asked`: the kind of the animal
+ * the app opened the Ark on, never cut off, also when it is somebody else's ("See it in the Ark" under "Endangered now").
+ */
 export function arkRippleChoices(snapshot: ArkSnapshot | null, notable: ArkRippleNotable[] | null, asked: string | null = null): ArkRippleChoice[] {
     const out: ArkRippleChoice[] = [];
     const seen = new Set<string>();
+    let theirs: ArkRippleChoice | null = null;
     if (snapshot) {
         const population = arkPopulation(snapshot);
         const mine: Array<{at: string; choice: ArkRippleChoice}> = [];
         for (const group of population.regions) for (const row of group.species) {
+            if (row.key === asked) theirs ??= {kind: row.key, name: row.name, slug: row.slug || null, mine: false, asked: true};
             if (row.mine <= 0 || seen.has(row.key)) continue;
             seen.add(row.key);
             const newest = row.animals.filter((animal) => animal.mine).map((animal) => animal.arrived_at).sort().pop() ?? "";
@@ -136,7 +142,8 @@ export function arkRippleChoices(snapshot: ArkSnapshot | null, notable: ArkRippl
         seen.add(row.kind);
         out.push({kind: row.kind, name: row.name, slug: row.slug, mine: false});
     }
-    const cut = out.slice(ARK_RIPPLE_CHOICES).find((choice) => choice.mine && choice.kind === asked);
+    if (theirs && !seen.has(theirs.kind)) return [theirs, ...out.slice(0, ARK_RIPPLE_CHOICES - 1)];
+    const cut = out.slice(ARK_RIPPLE_CHOICES).find((choice) => choice.kind === asked);
     return cut ? [...out.slice(0, ARK_RIPPLE_CHOICES - 1), cut] : out.slice(0, ARK_RIPPLE_CHOICES);
 }
 

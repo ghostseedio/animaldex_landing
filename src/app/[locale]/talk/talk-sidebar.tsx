@@ -114,14 +114,18 @@ export default function TalkSidebar({locale, words, starters = [], onClose}: {
     useEffect(() => setCard(new URLSearchParams(window.location.search).get("card")), [pathname]);
     const current = `${path}${card ? `?card=${card}` : ""}`;
     const groupTitle = {today: words.today, yesterday: words.yesterday, earlier: words.earlier};
-    const yourAnimals = signedIn ? companions.rows.filter((row) => row.captureId && row.slug) : [];
+    // The chat's own slug, not the icon's: the page of an icon's slug forwards to the chat's, and a forward drops `?card=`.
+    const yourAnimals = signedIn ? companions.rows.flatMap((row) => {
+        const chatSlug = row.talkSlug ?? row.slug;
+        return row.captureId && row.slug && chatSlug ? [{...row, chatSlug}] : [];
+    }) : [];
     const accountHref = `/account?next=${encodeURIComponent(current)}`;
     // The chats most likely opened next (the first of each list), fetched once
     // the page is idle, so switching to them is a paint, not a download.
     const router = useRouter();
     const nextHrefs = useMemo(() => {
         const hrefs = [
-            ...yourAnimals.slice(0, 2).map((row) => talkChatPath({slug: row.slug as string, captureId: row.captureId})),
+            ...yourAnimals.slice(0, 2).map((row) => talkChatPath({slug: row.chatSlug, captureId: row.captureId})),
             ...groups.flatMap((group) => group.chats).slice(0, 3).map((chat) => talkChatPath(chat))
         ];
         return Array.from(new Set(hrefs)).filter((href) => href !== current).slice(0, 4).join("\u0001");
@@ -177,12 +181,12 @@ export default function TalkSidebar({locale, words, starters = [], onClose}: {
                     <section className="pt-1" data-testid="talk-your-animals">
                         <SectionLabel>{words.yourAnimals}</SectionLabel>
                         {yourAnimals.map((row) => {
-                            const href = talkChatPath({slug: row.slug as string, captureId: row.captureId});
+                            const href = talkChatPath({slug: row.chatSlug, captureId: row.captureId});
                             return (
                                 <Link
                                     key={row.speciesProfileId}
                                     href={href}
-                                    {...askContextIntentHandlers(() => prefetchAskContext(locale, row.slug as string, row.animal, row.captureId))}
+                                    {...askContextIntentHandlers(() => prefetchAskContext(locale, row.chatSlug, row.animal, row.captureId))}
                                     className={`${ROW} ${current === href ? "bg-white/[0.07]" : ""}`}
                                 >
                                     <AskAnimalFace url={getSpeciesImageRoute(row.slug as string)} size={36} />

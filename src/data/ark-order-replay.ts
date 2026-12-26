@@ -4,7 +4,7 @@ import {readArkVoyageAnonymousRaw} from "@/data/ark-voyage";
 import {arkWildIslandFor, type ArkWorldLayout} from "@/ark-scene/islands/wild-default";
 import type {OrderReplayAnswer, OrderReplayRefusal, ReplayRosterRow} from "@/ark-scene/replay-order/answer";
 import {arkDirection, arkLanguage} from "@/lib/ark-languages";
-import {replayAnimalIds} from "@/lib/ark-order-replay-ids";
+import {replayFacts} from "@/lib/ark-order-replay-ids";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
 import {getArkMessages} from "@/loaders/ark-words";
 
@@ -19,8 +19,11 @@ export const REPLAY_ORDER = /^[0-9]{1,19}$/;
 type Row = Record<string, unknown>;
 const text = (v: unknown) => (typeof v === "string" && v ? v : null);
 
-/** The drawn animals' rows and the world, from the public read (the same shared read /ark uses; nothing about owners). */
-export async function rosterAndWorld(ids: string[], t0: number): Promise<{roster: ReplayRosterRow[]; world: OrderReplayAnswer["world"]}> {
+/**
+ * The drawn animals' rows and the world, from the public read (the same shared read /ark uses; nothing about owners). `town`:
+ * a replay in the town, whose page also needs the zoo's open plots by name: which plot each stands on follows from them all.
+ */
+export async function rosterAndWorld(ids: string[], t0: number, town = false): Promise<{roster: ReplayRosterRow[]; world: OrderReplayAnswer["world"]}> {
     const raw = await readArkVoyageAnonymousRaw();
     const data = raw.ok && raw.data && typeof raw.data === "object" ? (raw.data as Row) : {};
     const voyage = (data.voyage && typeof data.voyage === "object" ? data.voyage : {}) as Row;
@@ -38,7 +41,18 @@ export async function rosterAndWorld(ids: string[], t0: number): Promise<{roster
     const layoutRaw = voyage.world_layout ?? data.world_layout;
     const at = voyage.world_layout_at ?? data.world_layout_at;
     const layout: ArkWorldLayout | null = layoutRaw === "v2" || layoutRaw === "v3" ? {layout: layoutRaw, at: typeof at === "number" ? at : null} : null;
-    return {roster, world: {wild: arkWildIslandFor(layout, undefined, "", t0), started_at: text(voyage.started_at), voyage: {slug: text(voyage.slug) ?? "first", name: text(voyage.name) ?? "The Ark"}}};
+    const zoo = town && Array.isArray(data.animals) ? await openPlots(data.animals as Row[]) : [];
+    return {roster, world: {wild: arkWildIslandFor(layout, undefined, "", t0), started_at: text(voyage.started_at), voyage: {slug: text(voyage.slug) ?? "first", name: text(voyage.name) ?? "The Ark"}, ...(zoo.length ? {zoo} : {})}};
+}
+
+/** The zoo's open plots by the read's animals, as the Ark opens them; none known (the page then works out its own): []. */
+async function openPlots(animals: Row[]): Promise<string[]> {
+    try {
+        const {enclosuresIn} = await import("@/ark-scene/islands/town/areas");
+        return enclosuresIn(animals.filter((a) => a && typeof a === "object") as Parameters<typeof enclosuresIn>[0]);
+    } catch {
+        return [];
+    }
 }
 
 async function wordsFor(lang: string | null): Promise<{words: Row | undefined; dir: "ltr" | "rtl"}> {
@@ -75,7 +89,8 @@ export async function readSharedOrderReplay(token: string, lang: string | null, 
     const sha = text(r.sha256);
     if (!body || !sha) return {ok: false, code: "not_here"};
     const t0 = Date.parse(String(r.t0 ?? "")) || Date.now();
-    const [{roster, world}, {words, dir}] = await Promise.all([rosterAndWorld(replayAnimalIds(body, sha), t0), wordsFor(lang)]);
+    const {ids, town} = replayFacts(body, sha);
+    const [{roster, world}, {words, dir}] = await Promise.all([rosterAndWorld(ids, t0, town), wordsFor(lang)]);
     return {
         ok: true,
         order: {act: text(r.act) ?? "", outcome: text(r.outcome), did: typeof r.did === "number" ? r.did : null, settle_reason: null},
@@ -101,7 +116,8 @@ export async function readOwnOrderReplay(client: SupabaseClient, order: string, 
     const sha = text(rep?.sha256);
     const ready = rep?.status === "ready" && body && sha;
     const t0 = Date.parse(String(rep?.t0 ?? "")) || Date.now();
-    const [{roster, world}, {words, dir}] = await Promise.all([rosterAndWorld(ready ? replayAnimalIds(body!, sha!) : [], t0), wordsFor(lang)]);
+    const {ids, town} = ready ? replayFacts(body!, sha!) : {ids: [], town: false};
+    const [{roster, world}, {words, dir}] = await Promise.all([rosterAndWorld(ids, t0, town), wordsFor(lang)]);
     return {
         ok: true,
         order: {act: text(o.act) ?? "", outcome: text(o.outcome), did: typeof o.did === "number" ? o.did : null, settle_reason: text(o.settle_reason)},
