@@ -14,14 +14,16 @@
  *    on: the wild one, a square of it round the animals (`mountScene`), or the town, the piece of it round them with their
  *    room or cage (`playTown`, `islands/town/film.ts`).
  * 5. The player: a camera on the subject (reduced motion: one fixed wide shot; in the town its own, `town-camera.ts`), play /
- *    pause, ±5 s, 1× / 2×, the timeline's markers (warning, escape, catch: real beats and events only), small labels
- *    (icon + word), captions.
+ *    pause, 1× / 2×, the timeline (the arrow keys: ±5 s) and its markers (warning, escape, catch: real beats and events only),
+ *    small labels (icon + word), captions.
  *
  * To the host (iOS `webkit.messageHandlers.ark`, Android `AndroidArk.postMessage`, or the parent frame): `replay:ready`,
- * `replay:ended`, `replay:failed`, and `replay:state` / `replay:poster` (CONTRACT-CARDS.md "Replay player").
+ * `replay:ended`, `replay:failed`, and `replay:state` / `replay:poster` (CONTRACT-CARDS.md "Replay player"). With `?frame=1`
+ * the film's own picture first (`replay:frame`), then it waits for `replay:play` (`frame.ts`).
  */
 
 import {readOrderReplayAnswer, type OrderReplayAnswer, type ReplayRosterRow} from "@/ark-scene/replay-order/answer";
+import {type FilmFrame, filmFrame, FRAME_QUALITY, frameSize, isBlank, turningMoment} from "@/ark-scene/replay-order/frame";
 import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
 import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
@@ -71,6 +73,9 @@ const w = window as unknown as {
 
 const params = new URLSearchParams(location.search);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || params.get("motion") === "reduce";
+/** The film's own picture first, then it waits (`frame.ts`). Until it plays the page shows nothing but the scene. */
+const framing = params.get("frame") === "1" && !params.get("gathering");
+if (framing) document.documentElement.dataset.frame = "1";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
 // MARK: The host
@@ -89,8 +94,11 @@ function tell(message: Record<string, unknown>): void {
 }
 
 const listeners: Array<(m: HostMessage) => void> = [];
+/** The order's story, kept from the first moment: the film's picture is of the moment it names. */
+let toldStory: HostMessage | null = null;
 function receive(m: unknown): void {
     if (!m || typeof m !== "object") return;
+    if ((m as HostMessage).type === "replay:story") toldStory = m as HostMessage;
     for (const l of listeners.slice()) l(m as HostMessage);
 }
 for (const m of w.AnimalDexReplayEarly?.() ?? []) queueMicrotask(() => receive(m));
@@ -205,6 +213,8 @@ function showText(plan: OrderReplayPlan, words: OrderReplayWords, headline: stri
  * once when there will be none (`instead`). Never a blank box.
  */
 function wordsMeanwhile(plan: OrderReplayPlan, words: OrderReplayWords) {
+    // (`?frame=1`: a picture is all that was asked for, and words are none.)
+    if (framing) return {instead: () => fail("no_picture"), film: () => undefined, stop: () => undefined};
     let shown = false;
     const show = (late: boolean) => {
         if (!shown) showText(plan, words, null);
@@ -330,6 +340,7 @@ async function main(): Promise<void> {
     const textPlan = planOrderReplay({...raw, poses: [], castPoses: []} as DecodedOrderReplay, {events: answer.events});
     const show = replayShow(raw.island, {webgl: webglOk(), view: params.get("view")});
     if (show === "words") {
+        if (framing) return fail("no_picture");
         showText(textPlan, words, null);
         tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers});
         return;
@@ -550,7 +561,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     const subjectRow = answer.roster.find((r) => r.id === subject.id);
     const animals = plan.drawn.map((d) => rowOf(d, answer.roster, subjectRow?.zone ?? "grassland"));
     // (Held at 0 until the first frame is shown: a scene that takes seconds to build must not have played it meanwhile.)
-    const autoplay = !(reduced || params.get("autoplay") === "0");
+    const autoplay = !(reduced || framing || params.get("autoplay") === "0");
     const clock: Clock = {play: 0, at: performance.now(), speed: 1, paused: true};
     const now = (): number => {
         if (clock.paused) return clock.play;
@@ -563,6 +574,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     listeners.push((m) => {
         if (m.type === "replay:story") story = readReplayStory(m, (f) => playMsAt(plan, f), plan.duration);
     });
+    if (toldStory) receive(toldStory);
+    let frame: FilmFrame | null = null;
     const pin = () => kit.pinArkClock((plan.t0 + fileMsAt(plan, now())) / 1000);
     pin();
     const patch = params.get("patch") === "0" ? null : replayPatch(plan, Math.max(kit.abilitiesOf(subject.slug).D, 0.3));
@@ -696,14 +709,19 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
     let target: {x: number; y: number; z: number} | null = null;
     let lastFrame = performance.now();
+    const drawnFrames = () => (handle as {runtime?: () => {drawn: number}}).runtime?.().drawn ?? 0;
+    let cutUntil = 0;
     const townShot = town ? townCamera(handle, plan, now, Math.max(kit.abilitiesOf(subject.slug).D, 0.004), town, heightAt) : null;
     const follow = () => {
+        // (The film's picture is as near as the film's moment is.)
+        const still = frame?.holds() ?? false;
+        const near = slowmo || still ? STORY_SLOW.zoom : 1;
         if (townShot) {
-            zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * 0.05;
+            zoom += (near - zoom) * 0.05;
             cone(townShot.follow(zoom));
             return;
         }
-        if (reduced) {
+        if (reduced && !still) {
             const v = wide();
             handle.setView(v);
             cone(v.distance);
@@ -714,18 +732,21 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         if (!loc && !p) return;
         const x = loc?.x ?? p!.x, z = loc?.z ?? p!.z;
         const y = loc ? loc.y : heightAt(x, z) + subjectLength * 0.4;
+        // (The film's picture, and the film's start after it: the camera is there at once, not on its way.)
+        if (still || drawnFrames() < cutUntil) target = null;
         const t = performance.now();
         const dt = Math.min(0.1, (t - lastFrame) / 1000);
         lastFrame = t;
         // (The target eases in a fraction of a second; the bearing and the angle turn slowly to the clear view.)
         const k = target ? 1 - Math.exp(-dt * 6) : 1;
+        const cut = !target;
         target = target ? {x: target.x + (x - target.x) * k, y: target.y + (y - target.y) * k, z: target.z + (z - target.z) * k} : {x, y, z};
         askClear(target);
-        const turn = 1 - Math.exp(-dt * 1.2);
+        const turn = cut ? 1 : 1 - Math.exp(-dt * 1.2);
         az += Math.atan2(Math.sin(want.azimuth - az), Math.cos(want.azimuth - az)) * turn;
         polar += (want.polar - polar) * turn;
         // (Story: the camera eases a little closer through the moment, and back.)
-        zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * (1 - Math.exp(-dt * 3));
+        zoom += (near - zoom) * (1 - Math.exp(-dt * 3));
         handle.setView({target, distance: distance * zoom, polar, azimuth: az});
         cone(distance * zoom);
     };
@@ -764,26 +785,47 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         } else begin();
         pin();
         tell({type: "replay:ready", mode: "3d", duration: plan.duration, markers: plan.markers, refusal: plan.refusal});
+        frame?.begin();
         if (params.get("poster") === "1") setTimeout(poster, 400);
     });
+    /** The scene drawn once and read in the same task (its drawing buffer is not kept): only the scene, no label or button. */
+    const shoot = (aspect: number | null) => (handle as {photo?: () => {capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement} | undefined}).photo?.()?.capture({aspect, scale: 1});
+    const drawnAt = (shot: HTMLCanvasElement, width: number, height: number) => {
+        const small = document.createElement("canvas");
+        small.width = width;
+        small.height = height;
+        small.getContext("2d")?.drawImage(shot, 0, 0, width, height);
+        return small;
+    };
     function poster() {
         try {
-            const shot = (handle as {photo?: () => {capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement} | undefined}).photo?.()?.capture({aspect: 0.8, scale: 1});
+            const shot = shoot(0.8);
             if (!shot) return;
-            const small = document.createElement("canvas");
-            small.width = 480;
-            small.height = Math.round((480 * shot.height) / shot.width);
-            small.getContext("2d")?.drawImage(shot, 0, 0, small.width, small.height);
-            tell({type: "replay:poster", at: now(), image: small.toDataURL("image/jpeg", 0.78)});
+            tell({type: "replay:poster", at: now(), image: drawnAt(shot, 480, Math.round((480 * shot.height) / shot.width)).toDataURL("image/jpeg", 0.78)});
         } catch {
             // (No poster: the card keeps its still or the species' art.)
         }
     }
+    /** The film's own picture as a JPEG data URL (null: nothing was drawn). */
+    const picture = (): string | null => {
+        try {
+            const shot = shoot(null);
+            if (!shot || !shot.width || !shot.height) return null;
+            const pixels = drawnAt(shot, 16, 20).getContext("2d")?.getImageData(0, 0, 16, 20).data;
+            if (!pixels || isBlank(pixels)) return null;
+            const size = frameSize(shot.width, shot.height);
+            return drawnAt(shot, size.width, size.height).toDataURL("image/jpeg", FRAME_QUALITY);
+        } catch {
+            return null;
+        }
+    };
 
     // The frame: camera, labels, captions, the timeline; the end.
     const tick = () => {
         requestAnimationFrame(tick);
         if (!shown) return;
+        frame?.step();
+        if (frame?.rests()) return;
         // (Story: a short slow-down through the moment, unless the viewer chose 2x or calm motion.)
         if (!reduced && !clock.paused) {
             const p = now();
@@ -829,8 +871,41 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         pin();
         tell({type: "replay:state", playing: !paused, at: clock.play});
     };
+    if (framing) {
+        const there = (d: ReplayDrawn) => handle.modelIn?.(d.id) ?? true;
+        frame = filmFrame({
+            moment: () => turningMoment(plan, story),
+            go: (play) => {
+                seek(play);
+                for (const d of plan.drawn) handle.cutTo?.(d.id);
+                // (As the film has it: seen from where it starts, or, once it has gone somewhere, from its front again.)
+                const p = drawnPoseAt(plan, subject, clock.play);
+                const from = p && start && Math.hypot(p.x - start.x, p.z - start.z) > 2.5 ? p : start;
+                if (from) az = from.yaw + 0.9;
+                want = {polar: POLAR, azimuth: az};
+                clearAt = null;
+                zoom = frame?.holds() ? STORY_SLOW.zoom : 1;
+                cutUntil = drawnFrames() + 2;
+            },
+            animal: () => there(subject),
+            others: () => plan.drawn.every(there),
+            drawn: drawnFrames,
+            take: picture,
+            tell,
+            fail: () => fail("no_picture"),
+            rest: (resting) => handle.setVisible?.(!resting),
+            play: () => {
+                delete document.documentElement.dataset.frame;
+                setPaused(false);
+            },
+            clock: () => performance.now()
+        });
+    }
+    const play = () => {
+        if (!frame?.play()) setPaused(false);
+    };
     ui.bind({
-        toggle: () => setPaused(!clock.paused),
+        toggle: () => (clock.paused ? play() : setPaused(true)),
         seek,
         skip: (by) => seek(now() + by),
         speed: () => {
@@ -842,10 +917,11 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         }
     });
     listeners.push((m) => {
-        if (m.type === "replay:play") setPaused(false);
+        if (m.type === "replay:play") play();
         else if (m.type === "replay:pause") setPaused(true);
-        else if (m.type === "replay:seek" && typeof m.ms === "number") seek(m.ms);
-        else if (m.type === "replay:visible") {
+        else if (m.type === "replay:seek" && typeof m.ms === "number") {
+            if (!frame?.seek(m.ms)) seek(m.ms);
+        } else if (m.type === "replay:visible") {
             if (m.visible === false) setPaused(true);
             handle.setVisible?.(m.visible !== false);
         } else if (m.type === "replay:poster") poster();
@@ -1014,9 +1090,7 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
         gap.style.insetInlineStart = `${(100 * plan.cut.from) / Math.max(plan.duration, 1)}%`;
         timeline.appendChild(gap);
     }
-    const back = btn("b back", words.back5, "◀◀ 5s");
     const toggle = btn("b toggle", words.play, "▶");
-    const fwd = btn("b fwd", words.forward5, "5s ▶▶");
     const time = document.createElement("span");
     time.className = "time";
     const speed = btn("b speed", fillWords(words.speed, {speed: "1×"}), "1×");
@@ -1024,7 +1098,7 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
     cc.setAttribute("aria-pressed", String(captions));
     const row = document.createElement("div");
     row.className = "row";
-    row.append(back, toggle, fwd, time, speed, cc);
+    row.append(toggle, time, speed, cc);
     bar.append(timeline, row);
     const at = {x: 0, y: 0, front: false};
     let lastCaption = "";
@@ -1090,8 +1164,6 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
         },
         bind(on: {toggle: () => void; seek: (ms: number) => void; skip: (by: number) => void; speed: () => number}) {
             toggle.addEventListener("click", on.toggle);
-            back.addEventListener("click", () => on.skip(-5000));
-            fwd.addEventListener("click", () => on.skip(5000));
             speed.addEventListener("click", () => {
                 const s = on.speed();
                 speed.textContent = `${s}×`;
