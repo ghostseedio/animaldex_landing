@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex پر {name}",
                 "powerLine": "{power}: {line}",
                 "back": "واپس",
-                "privateNote": "یہ ویڈیو صرف آپ دیکھ سکتے ہیں۔"
+                "privateNote": "یہ ویڈیو صرف آپ دیکھ سکتے ہیں۔",
+                "notAnalyzed": "تجزیہ نہیں ہوا"
             },
             "nearby": {
                 "thisWeek": "اس ہفتے آپ کے قریب {species} دیکھا گیا — ایک پکڑیں گے؟",
@@ -2891,7 +2892,8 @@
             "learnToGain": "سیکھیں اور پائیں",
             "youGained": "آپ کو ملا",
             "qualitiesFrom": "{1} سے",
-            "adviceFits": "آپ کا مشورہ اس کے سبق سے میل کھاتا ہے"
+            "adviceFits": "آپ کا مشورہ اس کے سبق سے میل کھاتا ہے",
+            "yourAnswers": "آپ کے جوابات"
         }
     },
     "home": {

@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
  *
  * `capture_tier`: the battle tier letter (S..E) of the capture that brought it aboard, the server's
  * `capture_tier_for_capture`, and `capture_hearts`, that card's hearts (its lives in the Ark, 0..3, while `ark_hearts`
- * is on and its bringer holds it), both read beside the life story (lib/ark-capture-tier-read.ts); null for an animal
+ * is on and its bringer holds it; `capture_hearts_half` when one of them is a half, its serious wound still open), both read beside the life story (lib/ark-capture-tier-read.ts); null for an animal
  * born on the Ark. A letter and a number only: no capture id, no owner.
  *
  * `step_skill` (owner 12-04, ARK-FOOD's step_skill; lib/ark-step-skill-read.ts): only for a signed-in reader whose
@@ -66,6 +66,6 @@ export async function GET(_request: Request, {params}: {params: {id: string}}) {
         return NextResponse.json({life: null}, {headers: {"Cache-Control": isMissingArkFunction(error) ? "public, s-maxage=60" : "no-store"}});
     }
     const statGains = gains.error ? null : gains.data ?? null;
-    const told = data && typeof data === "object" && !Array.isArray(data) ? {...(data as Record<string, unknown>), capture_tier: card.tier, capture_hearts: card.hearts, stat_gains: statGains, ...(stepSkill ? {step_skill: stepSkill} : {})} : data;
+    const told = data && typeof data === "object" && !Array.isArray(data) ? {...(data as Record<string, unknown>), capture_tier: card.tier, capture_hearts: card.hearts, ...(card.half ? {capture_hearts_half: true} : {}), stat_gains: statGains, ...(stepSkill ? {step_skill: stepSkill} : {})} : data;
     return NextResponse.json({life: decodeArkLife(told)}, {headers: {"Cache-Control": stepSkill ? OWN : CACHED}});
 }

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} az AnimalDexen",
                 "powerLine": "{power}: {line}",
                 "back": "Vissza",
-                "privateNote": "Ezt a videót csak te látod."
+                "privateNote": "Ezt a videót csak te látod.",
+                "notAnalyzed": "Nincs elemezve"
             },
             "nearby": {
                 "thisWeek": "Ezen a héten {species} fajú állatot láttak a közeledben — elkapsz egyet?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Tanuld meg, és tiéd",
             "youGained": "Megszerezted",
             "qualitiesFrom": "Tőle: {1}",
-            "adviceFits": "A tanácsod illik a leckéjéhez"
+            "adviceFits": "A tanácsod illik a leckéjéhez",
+            "yourAnswers": "A válaszaid"
         }
     },
     "home": {

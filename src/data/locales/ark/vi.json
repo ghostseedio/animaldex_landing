@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} trên AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Quay lại",
-                "privateNote": "Chỉ mình bạn xem được video này."
+                "privateNote": "Chỉ mình bạn xem được video này.",
+                "notAnalyzed": "Chưa phân tích"
             },
             "nearby": {
                 "thisWeek": "Tuần này có người thấy một con {species} gần bạn — bắt một con nhé?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Học để nhận được",
             "youGained": "Bạn đã nhận được",
             "qualitiesFrom": "Từ {1}",
-            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó"
+            "adviceFits": "Lời khuyên của bạn hợp với bài học của nó",
+            "yourAnswers": "Câu trả lời của bạn"
         }
     },
     "home": {

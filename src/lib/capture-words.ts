@@ -133,6 +133,7 @@ export const CAPTURE_WORDS_EN = {
         blocked: "User blocked. Their content has been removed from your feed.",
         copyRecordId: "Copy record ID",
         recordIdCopied: "Record ID copied",
+        notAnalyzed: "Not analyzed",
         spottedBy: "Spotted by",
         offer: "Offer",
         previousCapture: "Previous capture",

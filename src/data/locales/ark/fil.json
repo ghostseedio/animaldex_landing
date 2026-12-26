@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} sa AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Bumalik",
-                "privateNote": "Ikaw lang ang makakakita ng video na ito."
+                "privateNote": "Ikaw lang ang makakakita ng video na ito.",
+                "notAnalyzed": "Hindi nasuri"
             },
             "nearby": {
                 "thisWeek": "May nakitang {species} malapit sa iyo ngayong linggo — humuli ng isa?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Pag-aralan ito para makuha",
             "youGained": "Nakuha mo",
             "qualitiesFrom": "Mula kay {1}",
-            "adviceFits": "Tugma ang payo mo sa aral nito"
+            "adviceFits": "Tugma ang payo mo sa aral nito",
+            "yourAnswers": "Ang mga sagot mo"
         }
     },
     "home": {

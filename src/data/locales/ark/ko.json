@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex의 {name}",
                 "powerLine": "{power}: {line}",
                 "back": "뒤로",
-                "privateNote": "이 영상은 나만 볼 수 있어요."
+                "privateNote": "이 영상은 나만 볼 수 있어요.",
+                "notAnalyzed": "분석되지 않음"
             },
             "nearby": {
                 "thisWeek": "이번 주에 근처에서 {species}이(가) 발견됐어요. 한 마리 잡아볼까요?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "배우면 얻는 자질",
             "youGained": "얻은 자질",
             "qualitiesFrom": "{1}에게서",
-            "adviceFits": "조언이 교훈과 잘 맞아요"
+            "adviceFits": "조언이 교훈과 잘 맞아요",
+            "yourAnswers": "내 답변"
         }
     },
     "home": {

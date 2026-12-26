@@ -3613,7 +3613,8 @@
         "cardTitle": "{name} di AnimalDex",
         "powerLine": "{power}: {line}",
         "back": "Kembali",
-        "privateNote": "Hanya kamu yang bisa melihat video ini."
+        "privateNote": "Hanya kamu yang bisa melihat video ini.",
+        "notAnalyzed": "Tidak dianalisis"
       },
       "nearby": {
         "thisWeek": "Seekor {species} terlihat di dekatmu minggu ini — tangkap satu?",
@@ -4119,7 +4120,8 @@
       "learnToGain": "Pelajari untuk mendapat",
       "youGained": "Kamu mendapat",
       "qualitiesFrom": "Dari {1}",
-      "adviceFits": "Saranmu cocok dengan pelajarannya"
+      "adviceFits": "Saranmu cocok dengan pelajarannya",
+      "yourAnswers": "Jawabanmu"
     },
     "displayName": "{nickname} sang {animal}",
     "card": {
@@ -5183,6 +5185,7 @@
       "blocked": "Pengguna diblokir. Kontennya sudah dihapus dari feed-mu.",
       "copyRecordId": "Salin ID catatan",
       "recordIdCopied": "ID catatan disalin",
+      "notAnalyzed": "Tidak dianalisis",
       "spottedBy": "Dilihat oleh",
       "offer": "Tawarkan",
       "previousCapture": "Tangkapan sebelumnya",

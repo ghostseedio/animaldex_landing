@@ -7,7 +7,7 @@ import {pageProfileWords} from "@/lib/page-profile-words";
 import SpeciesRankingCarousel from "@/app/[locale]/(composited)/animals/[slug]/species-ranking-carousel";
 import {getAppCaptureDetail, getAuthenticatedAppContext, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
-import {getOwnedCaptureMediaAssets, getOwnedCapturePetState} from "@/data/discover-timeline";
+import {getAddedCaptureMediaAssets, getOwnedCaptureMediaAssets, getOwnedCapturePetState} from "@/data/discover-timeline";
 import {getEnhancedAnimalPowerProfile} from "@/data/species-animal-power";
 import {resolveSpeciesBehaviorProfile} from "@/data/species-behavior-lessons";
 import {getSpeciesGrowthContext} from "@/data/species-growth";
@@ -35,10 +35,11 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
         getArkWords(params.locale),
         loadLocaleMessages(params.locale).catch(() => null)
     ]);
-    const [publicDetail, ownedMediaAssets, isMarkedAsPet] = await Promise.all([
+    const [publicDetail, ownedMediaAssets, isMarkedAsPet, addedMedia] = await Promise.all([
         owned ? null : getPublicCaptureDetail(params.id),
         owned ? getOwnedCaptureMediaAssets(params.id) : [],
-        owned ? getOwnedCapturePetState(params.id) : false
+        owned ? getOwnedCapturePetState(params.id) : false,
+        owned ? [] : getAddedCaptureMediaAssets(params.id)
     ]);
     const capture = owned ?? publicDetail?.capture ?? null;
 
@@ -51,7 +52,7 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
         isOwner: Boolean(owned)
     };
     const spotter = publicDetail?.collector ?? null;
-    const mediaAssets = publicDetail?.mediaAssets ?? ownedMediaAssets;
+    const mediaAssets = publicDetail ? [...publicDetail.mediaAssets, ...addedMedia] : ownedMediaAssets;
     const cohort = {
         speciesProfileId: publicDetail?.speciesProfileId ?? null,
         normalizedIdentityKey: publicDetail?.normalizedIdentityKey ?? capture.speciesSlug

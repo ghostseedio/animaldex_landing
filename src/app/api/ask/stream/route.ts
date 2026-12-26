@@ -1,3 +1,4 @@
+import {keepLessonAnswer, lessonAsk} from "@/lib/ask-animaldex/lesson-answers";
 import {arkTalkTurn} from "@/data/ark-talk";
 import {NextResponse} from "next/server";
 
@@ -1631,6 +1632,19 @@ export async function POST(request: Request) {
         // stood, unless this reply moved to a new one (checked next turn).
         const stateFocus = ownerSpeciesId ? loop?.state?.focus ?? null : null;
         const focusMoved = Boolean(stateFocus && settled && settled.focus !== stateFocus.focus);
+        // "Your answers": on their own card, whether this message may answer its lesson's question (the memory call below says if it does).
+        const power = packet.species.power;
+        const asked = lessonAsk({
+            captureId: ownsCapture ? subject.captureId : null,
+            historySync: settings.historySync,
+            other: isCall || aboutTrial || Boolean(stepReportId || arkChat?.orderTurn || orderOnly || help.advice) || wordsWereTapped(body)
+                || mentionsFromRequest(body.mentions, question ?? "").length > 0 || ASK_CRISIS_PATTERN.test(question ?? ""),
+            read: turnRead,
+            sensitive: sensitiveFocus,
+            history: sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""})),
+            message: question ?? "",
+            lesson: power ? {principle_name: power.principleName, principle_expression: power.principleExpression, core_lesson: power.coreLesson, reflection_questions: power.reflectionQuestions} : null
+        });
         if (personalise) {
             const animalName = packet.species.name;
             work.push(chatMessageRefPending.then((chatMessageRef) => rememberAskTurn({
@@ -1651,7 +1665,8 @@ export async function POST(request: Request) {
                     exclude: [stepReportId, typeof doneStep?.id === "string" ? doneStep.id : null]
                         .filter((id): id is string => typeof id === "string"),
                     chatMessageRef
-                }
+                },
+                lessonAsk: asked
             })));
             // The angle this take was built on, so the next one is new (`angle.ts`).
             if (chosenAngle && speciesId && service) {
@@ -1674,7 +1689,12 @@ export async function POST(request: Request) {
         if (ownerSpeciesId) work.push(recordAskCompanionDay(userId, ownerSpeciesId, question ?? ""));
         if (speciesId) work.push(recordAskTalkDay(userId, speciesId));
         if (dueFollowUp) work.push(markAskFollowUpRaised(userId, dueFollowUp.id));
-        void Promise.allSettled(work);
+        void Promise.allSettled(work).then(async () => {
+            if (!asked?.answered || !service || !requestId) return;
+            // Copied from the message their chat keeps, so after that one is stored.
+            await transcriptKept;
+            await keepLessonAnswer(service as unknown as Parameters<typeof keepLessonAnswer>[0], userId, await chatMessageId(requestId), asked);
+        }).catch(() => undefined);
     };
     /**
      * The turn in their history (docs/chat-sync/SPEC.md, section 2): the
@@ -1685,9 +1705,10 @@ export async function POST(request: Request) {
     // message is stored by (chat-history.ts), else its time.
     const chatMessageRefPending: Promise<string> = (requestId ? chatMessageId(requestId).catch(() => null) : Promise.resolve(null))
         .then((id) => chatMessageRefFor(id, askedAt));
+    let transcriptKept: Promise<void> = Promise.resolve();
     const recordTranscript = (shown: string) => {
         if (!viewer.userId || !speaksAsAnimal) return;
-        void recordAskChatTranscript({
+        transcriptKept = recordAskChatTranscript({
             userId: viewer.userId,
             captureId: subject.captureId,
             speciesProfileId: speciesId,

@@ -17,6 +17,7 @@ import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import {useZooPlace} from "@/components/ark/ark-places";
 import {useHeartNumbers, useSurvivalOn} from "@/components/survival/survival-config";
+import {ArkHeartGlyphs} from "@/components/ark/ark-heart-glyphs";
 import {heartsAria} from "@/lib/heart-numbers";
 import {survival36Words} from "@/lib/survival-36-words";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
@@ -367,7 +368,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         }
     };
 
-    const hearts = tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
+    const hearts = tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, tag.hearts) : null;
     return (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 sm:items-center" onClick={() => !busy && onClose()} role="presentation">
             <div
@@ -430,9 +431,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
-                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={heartsAria(words.heartsLabel, hearts, numbers.max)}>
-                                    {Array.from({length: Math.max(numbers.max ?? 3, hearts)}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
-                                </span>
+                                <ArkHeartGlyphs held={hearts} max={numbers.max ?? 3} label={heartsAria(words.heartsLabel, hearts, numbers.max)} />
                             ) : null}
                         </p>
                         {revived ? <p className="mt-0.5 text-[13px] leading-5 text-white/55">{revived}</p> : null}

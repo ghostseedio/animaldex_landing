@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} pe AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Înapoi",
-                "privateNote": "Doar tu poți vedea acest videoclip."
+                "privateNote": "Doar tu poți vedea acest videoclip.",
+                "notAnalyzed": "Neanalizat"
             },
             "nearby": {
                 "thisWeek": "Săptămâna aceasta a fost observat un exemplar de {species} lângă tine — prinzi unul?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Învaț-o și câștigi",
             "youGained": "Ai câștigat",
             "qualitiesFrom": "De la: {1}",
-            "adviceFits": "Sfatul tău se potrivește cu lecția lui"
+            "adviceFits": "Sfatul tău se potrivește cu lecția lui",
+            "yourAnswers": "Răspunsurile tale"
         }
     },
     "home": {

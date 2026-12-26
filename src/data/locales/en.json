@@ -3611,7 +3611,8 @@
         "cardTitle": "{name} on AnimalDex",
         "powerLine": "{power}: {line}",
         "back": "Back",
-        "privateNote": "Only you can see this video."
+        "privateNote": "Only you can see this video.",
+        "notAnalyzed": "Not analyzed"
       },
       "nearby": {
         "thisWeek": "A {species} was spotted near you this week — catch one?",
@@ -4117,7 +4118,8 @@
       "learnToGain": "Learn it to gain",
       "youGained": "You gained",
       "qualitiesFrom": "From {1}",
-      "adviceFits": "Your advice fits its lesson"
+      "adviceFits": "Your advice fits its lesson",
+      "yourAnswers": "Your answers"
     },
     "displayName": "{nickname} the {animal}",
     "card": {
@@ -5181,6 +5183,7 @@
       "blocked": "User blocked. Their content has been removed from your feed.",
       "copyRecordId": "Copy record ID",
       "recordIdCopied": "Record ID copied",
+      "notAnalyzed": "Not analyzed",
       "spottedBy": "Spotted by",
       "offer": "Offer",
       "previousCapture": "Previous capture",

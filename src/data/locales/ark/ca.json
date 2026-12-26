@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} a AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Enrere",
-                "privateNote": "Només tu pots veure aquest vídeo."
+                "privateNote": "Només tu pots veure aquest vídeo.",
+                "notAnalyzed": "No analitzat"
             },
             "nearby": {
                 "thisWeek": "Aquesta setmana s'ha vist un exemplar de {species} a prop teu: en captures un?",
@@ -2891,7 +2892,8 @@
             "learnToGain": "Aprèn-la per guanyar",
             "youGained": "Has guanyat",
             "qualitiesFrom": "De {1}",
-            "adviceFits": "El teu consell encaixa amb la seva lliçó"
+            "adviceFits": "El teu consell encaixa amb la seva lliçó",
+            "yourAnswers": "Les teves respostes"
         }
     },
     "home": {

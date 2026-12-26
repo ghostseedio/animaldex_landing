@@ -14,6 +14,7 @@ import {
 import {arkIsReleased, arkPlaceTile, type ArkPlaceTile} from "@/lib/ark-capture-place";
 import {fillArkWords} from "@/lib/ark-words";
 import {useHeartNumbers} from "@/components/survival/survival-config";
+import {ArkHeartGlyphs} from "@/components/ark/ark-heart-glyphs";
 import {heartsAria} from "@/lib/heart-numbers";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {usePathname} from "next/navigation";
@@ -140,7 +141,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const tag = arkLifeTag(life, words, locale, now, released);
     const shown = compact && tile ? tile : null;
     const revived = arkRevivedNote(life, words, locale);
-    const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
+    const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, tag.hearts) : null;
     const [open, setOpen] = useState(autoOpen && interactive);
     const numbers = useHeartNumbers();
     useEffect(() => {
@@ -165,9 +166,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
         </svg>
     );
     const heartsView = hearts !== null ? (
-        <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={heartsAria(words.heartsLabel, hearts, numbers.max)}>
-            {Array.from({length: Math.max(numbers.max ?? 3, hearts)}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
-        </span>
+        <ArkHeartGlyphs held={hearts} max={numbers.max ?? 3} label={heartsAria(words.heartsLabel, hearts, numbers.max)} className="shrink-0" />
     ) : null;
     const body = pill ? (
         <>

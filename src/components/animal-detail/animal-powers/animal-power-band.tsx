@@ -1,6 +1,7 @@
 "use client";
 
 import TalkSign from "@/components/ask-animaldex/talk-sign";
+import LessonAnswers, {type LessonAnswerWords} from "@/components/animal-detail/animal-powers/lesson-answers";
 import LessonQualities, {type LessonQualityWords} from "@/components/animal-detail/animal-powers/lesson-qualities";
 import {useMemo, useState, useSyncExternalStore} from "react";
 import type {EnhancedAnimalPowerProfile} from "@/data/species-animal-power";
@@ -104,7 +105,8 @@ export default function AnimalPowerBand({
     power,
     speciesProfileId,
     words = CAPTURE_WORDS_EN.card,
-    qualityWords = null
+    qualityWords = null,
+    answers = null
 }: {
     profile: EnhancedAnimalPowerProfile;
     /**
@@ -117,6 +119,8 @@ export default function AnimalPowerBand({
     words?: CaptureWords["card"];
     /** The card's lesson says what it gives you; null (a species page): no line. */
     qualityWords?: LessonQualityWords | null;
+    /** The person's own card: what they answered to its lesson's question stands under the lesson. Null everywhere else. */
+    answers?: {captureId: string; words: LessonAnswerWords} | null;
 }) {
     const [openRow, setOpenRow] = useState<RowId | null>(null);
     const isLearnMoreOpen = useLearnMoreExpanded();
@@ -192,6 +196,7 @@ export default function AnimalPowerBand({
                 {motto ? <p className="text-sm italic text-white/55">“{motto}”</p> : null}
                 {qualityWords ? <LessonQualities speciesProfileId={power?.speciesProfileId ?? speciesProfileId} words={qualityWords} className="pt-2" /> : null}
             </div>
+            {answers ? <LessonAnswers key={answers.captureId} captureId={answers.captureId} words={answers.words} /> : null}
 
             {/* The name, motto and lesson are the Power at a glance; the rows
                 that explain it wait behind one "Learn more" (iOS 06d80a58). */}
