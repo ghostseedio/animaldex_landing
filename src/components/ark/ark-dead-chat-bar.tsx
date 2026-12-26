@@ -6,6 +6,7 @@ import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {arkLivesStore} from "@/components/ark/ark-life-tag";
+import ArkWayBackButton, {type ArkWayBackChat} from "@/components/ark/ark-way-back-button";
 import {useArkStoryMeta} from "@/components/ark/ark-story-meta";
 import {arkMessageAge} from "@/lib/ark-snap";
 import {
@@ -37,16 +38,21 @@ import {fill, survivalWords} from "@/lib/survival-words";
  * With `survival_flow` on (the card answers, with a revive), the death card's three buttons instead, the same as on the
  * card: "Watch what happened", "Use a heart · price | Free" and "Catch another", with the card's price.
  *
+ * Between the two, when the server offers it: the way back with a Trial (`ark-way-back-button.tsx`).
+ *
  * Fallbacks: without S1's row (only the server's 409 said it is gone) there is no Revive, only the re-catch line; a
  * server without S2 says the revive did not go through.
  */
-export default function ArkDeadChatBar({captureId, life, name, kind, words, onRevived}: {
+export default function ArkDeadChatBar({captureId, life, name, kind, words, onRevived, chat = null, onOpenChat}: {
     captureId: string;
     life: ArkCaptureLife | null;
     name: string;
     kind: string;
     words: ArkLifeWords;
     onRevived: (life: ArkCaptureLife | null) => void;
+    /** In its own chat: how a Trial that brings it back is taken there. On the card, the button opens the chat (`onOpenChat`: the sheet goes). */
+    chat?: ArkWayBackChat | null;
+    onOpenChat?: () => void;
 }) {
     const locale = useAppLocale();
     const credits = useOptionalAppCredits();
@@ -124,6 +130,8 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     const three = survivalWords(locale);
     const openSheet = () => { setProblem(null); setSheet(true); };
     const pill = "inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-black transition-colors";
+    // Free with a finished Trial: only when the server offers it.
+    const wayBack = <ArkWayBackButton captureId={captureId} className={`inline-flex min-h-11 items-center justify-center rounded-card px-4 text-sm transition-colors ${survival?.revive ? "w-full font-black" : "font-bold"}`} chat={chat} onOpenChat={onOpenChat} onRevived={onRevived} />;
     return (
         <div className="border border-white/12 bg-white/[0.04] px-4 py-3.5 backdrop-blur-xl" data-testid="ark-dead-chat-bar">
             <p className="text-[15px] font-semibold leading-5 text-white">{fillPluralWords(words.deadTitle, {name})}</p>
@@ -133,6 +141,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                     <button type="button" onClick={openSheet} className={`${pill} bg-primary-400 text-black hover:bg-primary-300`} data-testid="ark-revive">
                         {three.useHeart} · {cost > 0 ? fill(three.price, {n: cost}) : three.free}
                     </button>
+                    {wayBack}
                     {/* "Catch another" says no to the saved heart first, so it is not spent by itself; the camera opens either way. */}
                     <Link href="/app/capture" onClick={() => {
                         if (survival.revive?.autoAt) void fetch("/api/survival/let-go", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({captureId})}).catch(() => undefined);
@@ -151,6 +160,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                             {reviveLabel}
                         </button>
                     ) : null}
+                    {wayBack}
                     {recatch.offer ? (
                         <Link
                             href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}

@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lähtee # päivän päästä} other {Lähtee # päivän päästä}}",
                 "tileAlive": "Elossa",
                 "tileZoo": "Eläintarha",
+                "tilePet": "Lemmikki",
+                "tileFarm": "Maatila",
                 "tileWild": "Villi",
                 "zooToWild": "Eläintarha → Villi",
                 "releasedOn": "Vapautettu luontoon {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Vahva Arkissa",
                 "arkOwn": "Omillaan",
                 "arkSafe": "Turvassa",
-                "seeCard": "Näytä sen kortti"
+                "seeCard": "Näytä sen kortti",
+                "message": "Viesti: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

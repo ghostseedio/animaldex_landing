@@ -247,6 +247,8 @@ type StreamEvent = {
     greeting?: boolean;
     /** "crisis": a fixed text, not the animal's. */
     turn_kind?: string;
+    /** No ideas are drawn under this answer. */
+    talk_quiet?: boolean;
     /** An emergency on a call: the reply as the chat keeps it, with its links (what is read aloud has none). */
     chat_answer?: string;
     delta?: string;
@@ -608,6 +610,9 @@ export function useAskThread(params: {
 
         // The answer is the fixed reply to an emergency (`turn_kind`).
         let emergency = false;
+        let quiet = false;
+        // A call's reply that never came whole: what was said of it.
+        let saidSoFar = "";
         const settle = (
             text: string,
             followUps: string[],
@@ -633,6 +638,7 @@ export function useAskThread(params: {
                 ...next[index],
                 ...(line ? {aiLine: line} : {}),
                 ...(emergency ? {atOnce: true} : {}),
+                ...(!failed && quiet ? {quiet: true} : {}),
                 text,
                 status: failed ? "failed" : "complete",
                 followUpPrompts: failed ? [] : followUps,
@@ -648,6 +654,7 @@ export function useAskThread(params: {
                 ...(!failed && mentionChoices ? {mentionChoices} : {}),
                 // ARK-AWARE: the chips under this reply (not kept past the page).
                 ...(!failed && aware ? {aware} : {}),
+                ...(failed && saidSoFar ? {saidSoFar} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -731,6 +738,7 @@ export function useAskThread(params: {
         /** The answer in one piece, put in the placeholder's place. */
         const settleWhole = (whole: CompleteAnswer) => {
             emergency = whole.turn_kind === "crisis";
+            quiet = whole.talk_quiet === true;
             const offers = emergency ? [] : offersFor(whole.follow_up_prompts ?? [], whole);
             answer = whole.answer ?? "";
             settle(splitAiLine(answer).said, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
@@ -843,6 +851,7 @@ export function useAskThread(params: {
                 if (event.done) {
                     didFinish = true;
                     emergency = event.turn_kind === "crisis";
+                    quiet = event.talk_quiet === true;
                     const request = options.onCallEvent ? decodeDebateRequest(event.debate_request) : null;
                     if (request) callbacks.current.onDebateRequest?.(request);
                     const split = splitStreamedReply(splitAiLine(answer).said);
@@ -926,7 +935,7 @@ export function useAskThread(params: {
 
                 if (whole?.answer?.trim()) {
                     settleWhole(whole);
-                } else if (partial.answer.trim()) {
+                } else if (partial.answer.trim() && !asksAgain) {
                     // The whole answer could not be had either. What arrived is
                     // still an answer to the question that was asked, so it is
                     // kept rather than replaced with an error.
@@ -1005,10 +1014,9 @@ export function useAskThread(params: {
                 if (kept && !unansweredRef.current) settle(kept, [], false);
                 else if (unansweredRef.current) settle("", [], true, undefined, undefined, undefined, "unanswered");
                 else drop();
-            } else if (asksAgain && splitStreamedReply(splitAiLine(arrived).said).answer.trim()) {
-                // The connection did not come back: what the animal had said on the call stays.
-                settle(splitStreamedReply(splitAiLine(arrived).said).answer, [], false);
             } else {
+                // The connection did not come back: what the animal had said on the call stays, with the reason and "Try again" under it.
+                if (asksAgain) saidSoFar = splitStreamedReply(splitAiLine(arrived).said).answer.trim();
                 settle(
                     error instanceof AskAsleepError ? error.message : askErrorMessage(error),
                     [],

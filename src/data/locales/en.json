@@ -3436,6 +3436,8 @@
         "tileLeavesIn": "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
         "tileAlive": "Alive",
         "tileZoo": "Zoo",
+        "tilePet": "Pet",
+        "tileFarm": "Farm",
         "tileWild": "Wild",
         "zooToWild": "Zoo → Wild",
         "releasedOn": "Released to the wild on {date}",
@@ -4054,7 +4056,8 @@
         "arkStrong": "Strong on the Ark",
         "arkOwn": "On its own",
         "arkSafe": "Safe",
-        "seeCard": "See its card"
+        "seeCard": "See its card",
+        "message": "Message {name}…"
       },
       "post": {
         "friendOf": "{owner}'s {kind}",

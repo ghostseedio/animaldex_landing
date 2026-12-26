@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {#일 후 떠나요}}",
                 "tileAlive": "살아 있음",
                 "tileZoo": "동물원",
+                "tilePet": "반려동물",
+                "tileFarm": "농장",
                 "tileWild": "야생",
                 "zooToWild": "동물원 → 야생",
                 "releasedOn": "{date}에 야생으로 보냈어요",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Ark에서 강함",
                 "arkOwn": "자립",
                 "arkSafe": "안전",
-                "seeCard": "카드 보기"
+                "seeCard": "카드 보기",
+                "message": "{name}에게 메시지…"
             },
             "post": {
                 "friendOf": "{owner}의 {kind}",

@@ -2,7 +2,7 @@ import {remark} from "remark";
 import html from "remark-html";
 import Image from "next/image";
 import {DatabaseIcon, ShieldUserIcon} from "@/app/[locale]/_components/icons";
-import {legalMarkdownForPage} from "@/lib/legal-markdown";
+import {legalMarkdownForPage, withHeadingIds} from "@/lib/legal-markdown";
 
 export type LegalPageProps = {
     content: string;
@@ -12,7 +12,8 @@ export default function LegalPage({content}: LegalPageProps) {
     const processedContent = remark()
         .use(html)
         .processSync(legalMarkdownForPage(content));
-    const contentHtml = processedContent.toString();
+    // Section ids, so the apps' Community Guidelines link lands on its section.
+    const contentHtml = withHeadingIds(processedContent.toString());
 
     return (
         <main className="min-h-screen w-full bg-canvas-950 text-ink-200">
@@ -24,7 +25,7 @@ export default function LegalPage({content}: LegalPageProps) {
                 </aside>
                 <div
                     className="prose prose-invert light:prose-stone prose-headings:font-bold prose-headings:font-display prose-headings:text-white
-                    prose-a:text-primary-200 prose-a:underline prose-strong:text-white marker:text-ink-200 prose-li:text-left
+                    prose-a:text-primary-200 prose-a:underline prose-strong:text-white marker:text-ink-200 prose-li:text-left prose-h2:scroll-mt-24
                     rounded-4xl border border-line-300 bg-surface-900/80 px-6 py-8 backdrop-blur"
                     dangerouslySetInnerHTML={{__html: contentHtml}}
                 />

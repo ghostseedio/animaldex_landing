@@ -7,6 +7,7 @@ import {
     arkCanOfferRelease,
     arkPlaceLine,
     arkPlaceTile,
+    arkPlaceWord,
     arkZooUpkeepRow,
     arkZooUpkeepSummary,
     decodeArkCapturePlace,
@@ -133,6 +134,23 @@ test("My animals tile: Alive · Zoo / Alive · Wild; amber within 3 days of the 
     assert.equal(tile({...FREE_ZOO, place: null, area: null}), null);
 });
 
+test("one kept in a house says Pet and one on a farm Farm, on the tile and in Right now; never Zoo (26 December: a cat on its sofa)", () => {
+    const kept = (area: "house" | "farm" | "zoo" | null): ArkCapturePlace => ({...FREE_ZOO, area, upkeepCredits: null, upkeepDueAt: null});
+    assert.deepEqual((["house", "farm", "zoo", null] as const).map((area) => arkPlaceTile(kept(area), "alive", words, "en", NOW)?.text),
+        ["Alive · Pet", "Alive · Farm", "Alive · Zoo", "Alive · Zoo"]);
+    assert.equal(arkPlaceWord(kept("house"), words), "Pet");
+    assert.equal(arkPlaceWord({...FREE_ZOO, place: "wild", area: null}, words), "Wild");
+    assert.equal(arkPlaceWord({...FREE_ZOO, place: "wild", area: null, releasedFrom: "zoo"}, words), "Zoo → Wild");
+    assert.equal(arkPlaceWord({...FREE_ZOO, place: null}, words), null);
+    assert.equal(arkPlaceWord(null, words), null);
+    // In no language is a pet's word the zoo's.
+    for (const file of FILES) {
+        const lives = bundle(file).companions.ark.lives;
+        assert.notEqual(lives.tilePet, lives.tileZoo, file);
+        assert.notEqual(lives.tileFarm, lives.tileZoo, file);
+    }
+});
+
 test("Profile row: zoo animals that cost upkeep and the earliest date; hidden for Pro, none and without S7", () => {
     const animal = (over: Partial<ArkCapturePlace>): ArkCapturePlace => ({...FREE_ZOO, ...over});
     const summary = arkZooUpkeepSummary([
@@ -165,7 +183,7 @@ const SAMPLE = {days: 7, credits: 8, n: 3, free: "FREE", price: "PRICE", date: "
 
 test("every one of the 45 bundles has the upkeep words, placeholders kept, plurals resolved in its own language", () => {
     assert.ok(FILES.length >= 45, `45 bundles, got ${FILES.length}`);
-    const lifeKeys = ["placeLineZoo", "placeLineHome", "placeLineFarm", "placeLineWild", "freeForDays", "creditsPerMonth", "creditsEveryDays", "upkeepFreeWithPro", "freeThenPrice", "keptUntilThen", "priceNext", "releaseWild", "tileUpkeepIn", "tileLeavesIn", "tileAlive", "tileZoo", "tileWild"] as const;
+    const lifeKeys = ["placeLineZoo", "placeLineHome", "placeLineFarm", "placeLineWild", "freeForDays", "creditsPerMonth", "creditsEveryDays", "upkeepFreeWithPro", "freeThenPrice", "keptUntilThen", "priceNext", "releaseWild", "tileUpkeepIn", "tileLeavesIn", "tileAlive", "tileZoo", "tilePet", "tileFarm", "tileWild"] as const;
     for (const file of FILES) {
         const ark = bundle(file).companions.ark;
         const lang = langOf(file);

@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Aalis sa loob ng # araw} other {Aalis sa loob ng # araw}}",
                 "tileAlive": "Buhay",
                 "tileZoo": "Zoo",
+                "tilePet": "Alaga",
+                "tileFarm": "Bukid",
                 "tileWild": "Ligaw",
                 "zooToWild": "Zoo → Ligaw",
                 "releasedOn": "Pinakawalan sa ligaw noong {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Malakas sa Ark",
                 "arkOwn": "Kaya na ang sarili",
                 "arkSafe": "Ligtas",
-                "seeCard": "Tingnan ang card nito"
+                "seeCard": "Tingnan ang card nito",
+                "message": "Mag-message kay {name}…"
             },
             "post": {
                 "friendOf": "{kind} ni {owner}",

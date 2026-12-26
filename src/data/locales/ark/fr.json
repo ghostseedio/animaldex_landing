@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Part dans # jour} many {Part dans # jours} other {Part dans # jours}}",
                 "tileAlive": "En vie",
                 "tileZoo": "Zoo",
+                "tilePet": "Compagnon",
+                "tileFarm": "Ferme",
                 "tileWild": "Sauvage",
                 "zooToWild": "Zoo → Sauvage",
                 "releasedOn": "Relâché dans la nature le {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Fort dans l'Ark",
                 "arkOwn": "Autonome",
                 "arkSafe": "En sécurité",
-                "seeCard": "Voir sa carte"
+                "seeCard": "Voir sa carte",
+                "message": "Écrire à {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

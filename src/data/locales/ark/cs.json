@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odejde za # den} few {Odejde za # dny} many {Odejde za # dne} other {Odejde za # dní}}",
                 "tileAlive": "Žije",
                 "tileZoo": "Zoo",
+                "tilePet": "Mazlíček",
+                "tileFarm": "Farma",
                 "tileWild": "Divoké",
                 "zooToWild": "Zoo → Divoké",
                 "releasedOn": "Vypuštěno do divočiny: {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Silné v Ark",
                 "arkOwn": "Samostatné",
                 "arkSafe": "V bezpečí",
-                "seeCard": "Zobrazit jeho kartu"
+                "seeCard": "Zobrazit jeho kartu",
+                "message": "{name} čeká na vaši zprávu…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

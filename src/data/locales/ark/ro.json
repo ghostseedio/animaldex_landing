@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Pleacă peste # zi} few {Pleacă peste # zile} other {Pleacă peste # de zile}}",
                 "tileAlive": "În viață",
                 "tileZoo": "Zoo",
+                "tilePet": "De companie",
+                "tileFarm": "Fermă",
                 "tileWild": "Sălbatic",
                 "zooToWild": "Zoo → Sălbatic",
                 "releasedOn": "Eliberat în sălbăticie pe {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Puternic în Ark",
                 "arkOwn": "Independent",
                 "arkSafe": "În siguranță",
-                "seeCard": "Vezi-i cartea"
+                "seeCard": "Vezi-i cartea",
+                "message": "Mesaj către {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

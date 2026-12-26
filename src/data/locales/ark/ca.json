@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Se'n va d'aquí a # dia} many {Se'n va d'aquí a # dies} other {Se'n va d'aquí a # dies}}",
                 "tileAlive": "Viu",
                 "tileZoo": "Zoo",
+                "tilePet": "Mascota",
+                "tileFarm": "Granja",
                 "tileWild": "Salvatge",
                 "zooToWild": "Zoo → Salvatge",
                 "releasedOn": "Alliberat a la natura el {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Fort a l'Ark",
                 "arkOwn": "Autònom",
                 "arkSafe": "Fora de perill",
-                "seeCard": "Veure la seva carta"
+                "seeCard": "Veure la seva carta",
+                "message": "Escriu a {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

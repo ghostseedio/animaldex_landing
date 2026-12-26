@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# দিনে চলে যাবে} other {# দিনে চলে যাবে}}",
                 "tileAlive": "জীবিত",
                 "tileZoo": "চিড়িয়াখানা",
+                "tilePet": "পোষা",
+                "tileFarm": "খামার",
                 "tileWild": "বন্য",
                 "zooToWild": "চিড়িয়াখানা → বন্য",
                 "releasedOn": "{date} তারিখে বনে ছেড়ে দেওয়া হয়েছে",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Ark-এ শক্তিশালী",
                 "arkOwn": "স্বনির্ভর",
                 "arkSafe": "নিরাপদ",
-                "seeCard": "এর কার্ড দেখুন"
+                "seeCard": "এর কার্ড দেখুন",
+                "message": "{name}-কে বার্তা পাঠান…"
             },
             "post": {
                 "friendOf": "{owner}-এর {kind}",

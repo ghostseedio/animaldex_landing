@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# நாளில் வெளியேறும்} other {# நாட்களில் வெளியேறும்}}",
                 "tileAlive": "உயிருடன்",
                 "tileZoo": "ஜூ",
+                "tilePet": "செல்லப்பிராணி",
+                "tileFarm": "பண்ணை",
                 "tileWild": "காட்டு",
                 "zooToWild": "ஜூ → காட்டு",
                 "releasedOn": "{date} அன்று காட்டில் விடப்பட்டது",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Ark-இல் வலிமையானது",
                 "arkOwn": "சுயமாக வாழ்கிறது",
                 "arkSafe": "பாதுகாப்பாக உள்ளது",
-                "seeCard": "அதன் கார்டைப் பார்"
+                "seeCard": "அதன் கார்டைப் பார்",
+                "message": "{name} க்குச் செய்தி அனுப்பு…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

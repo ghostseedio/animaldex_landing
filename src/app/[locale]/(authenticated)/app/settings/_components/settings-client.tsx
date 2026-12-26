@@ -1,5 +1,6 @@
 "use client";
 
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {
@@ -583,6 +584,7 @@ export function SignOutRow() {
                     try {
                         const response = await fetch("/api/auth/logout", {method: "POST"});
                         if (!response.ok) throw new AppRequestError(response.status, null);
+                        forgetTalkLetIn();
                         router.push("/account");
                         router.refresh();
                     } catch (failure) {
@@ -612,6 +614,7 @@ export function DeleteAccountRow() {
             const payload = await response.json().catch(() => ({})) as {error?: string};
             if (!response.ok) throw new AppRequestError(response.status, payload.error ?? null);
             await fetch("/api/auth/logout", {method: "POST"}).catch(() => undefined);
+            forgetTalkLetIn();
             router.push("/");
             router.refresh();
         } catch (failure) {

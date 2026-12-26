@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# روز دیگر می‌رود} other {# روز دیگر می‌رود}}",
                 "tileAlive": "زنده",
                 "tileZoo": "باغ‌وحش",
+                "tilePet": "حیوان خانگی",
+                "tileFarm": "مزرعه",
                 "tileWild": "وحشی",
                 "zooToWild": "باغ‌وحش → وحشی",
                 "releasedOn": "در {date} در طبیعت رها شد",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "قوی در Ark",
                 "arkOwn": "مستقل",
                 "arkSafe": "در امان",
-                "seeCard": "دیدن کارتش"
+                "seeCard": "دیدن کارتش",
+                "message": "پیام به {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

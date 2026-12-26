@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Lämnar om # dag} other {Lämnar om # dagar}}",
                 "tileAlive": "Vid liv",
                 "tileZoo": "Zoo",
+                "tilePet": "Husdjur",
+                "tileFarm": "Gård",
                 "tileWild": "Vild",
                 "zooToWild": "Zoo → Vild",
                 "releasedOn": "Släppt ut i det vilda {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Stark i Ark",
                 "arkOwn": "Klarar sig själv",
                 "arkSafe": "Trygg",
-                "seeCard": "Se dess kort"
+                "seeCard": "Se dess kort",
+                "message": "Skriv till {name}…"
             },
             "post": {
                 "friendOf": "{owner}s {kind}",

@@ -540,7 +540,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                             vocabulary.species.zone,
                             bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId}),
                             turn.now
-                        )
+                        ),
+                        home: self.place.area
                     });
                 } catch {
                     orderChoices = [];

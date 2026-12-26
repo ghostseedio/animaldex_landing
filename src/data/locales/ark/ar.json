@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, zero {يغادر بعد # يوم} one {يغادر بعد يوم واحد} two {يغادر بعد يومين} few {يغادر بعد # أيام} many {يغادر بعد # يومًا} other {يغادر بعد # يوم}}",
                 "tileAlive": "حي",
                 "tileZoo": "حديقة حيوان",
+                "tilePet": "أليف",
+                "tileFarm": "مزرعة",
                 "tileWild": "بري",
                 "zooToWild": "حديقة حيوان → بري",
                 "releasedOn": "أُطلق في البرية في {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "قوي على Ark",
                 "arkOwn": "مستقل",
                 "arkSafe": "آمن",
-                "seeCard": "عرض بطاقته"
+                "seeCard": "عرض بطاقته",
+                "message": "راسِل {name}…"
             },
             "post": {
                 "friendOf": "{kind} الخاص بـ{owner}",

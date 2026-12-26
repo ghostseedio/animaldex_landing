@@ -53,3 +53,17 @@ test("its real state decides: dormant for the season, only rest, sleep or hide; 
     assert.equal(offers("goldfish").list.map((o) => o.act).includes("go_to:water"), false);
     assert.ok(offers("red-fox").list.map((o) => o.act).includes("go_to:water"));
 });
+
+test("where it is kept: what makes no sense there is not offered, living free all of it is", () => {
+    const acts = (slug: string, home?: string) => orderOffers({
+        vocabulary: vocabularyOf(slug, {befriend: true})!, state: {...STATE, hunters_here: false, predators_near: []}, home
+    }).map((o) => o.act);
+    for (const slug of ["domestic-cat", "domestic-dog"]) {
+        const free = acts(slug), house = acts(slug, "house");
+        for (const act of ["dig_burrow", "go_to:water", "explore"]) assert.ok(free.includes(act), `${slug} living free: ${act}`);
+        for (const act of ["dig_burrow", "go_to:water", "swim", "explore", "run"]) assert.ok(!house.includes(act), `${slug} in a house: ${act}`);
+        assert.ok(house.includes("stretch_yawn") && house.includes("rest"), house.join(","));
+        assert.ok(!acts(slug, "farm").includes("dig_burrow") && acts(slug, "farm").includes("explore"));
+    }
+    assert.ok(acts("golden-hamster", "house").includes("dig_burrow"), "a hamster at home does dig");
+});

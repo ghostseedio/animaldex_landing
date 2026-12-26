@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {# દિવસમાં જશે} other {# દિવસમાં જશે}}",
                 "tileAlive": "જીવંત",
                 "tileZoo": "ઝૂ",
+                "tilePet": "પાળતું",
+                "tileFarm": "ફાર્મ",
                 "tileWild": "જંગલી",
                 "zooToWild": "ઝૂ → જંગલી",
                 "releasedOn": "{date} ના રોજ જંગલમાં છોડવામાં આવ્યું",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Ark પર મજબૂત",
                 "arkOwn": "સ્વનિર્ભર",
                 "arkSafe": "સલામત",
-                "seeCard": "તેનું કાર્ડ જુઓ"
+                "seeCard": "તેનું કાર્ડ જુઓ",
+                "message": "{name}ને મેસેજ કરો…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

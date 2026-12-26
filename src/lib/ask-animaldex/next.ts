@@ -22,6 +22,9 @@
 /// Clients that draw the chip say "next" in supported_visuals; older builds
 /// get none of this (their prompt is unchanged).
 
+import { showsTrialCard } from "@/lib/ask-animaldex/talk-chat";
+import { replySendsWarmup } from "@/lib/ask-animaldex/voice-parity";
+
 /// CHAT-TUNE: the `supported_visuals` entry that says this build draws an `order` chip (with "next" and "showcase"): an older build
 /// that cannot decode the type would draw nothing while the offer counted against its daily few, so it is never offered one.
 export const ORDER_CHIP_VISUAL = "order";
@@ -228,6 +231,14 @@ export function nextOptionsLines(options: readonly NextOption[]): string[] {
   return [
     `next_options — at most one, or none: ${JSON.stringify(options.map((option) => ({ type: option.type, about: option.about })))}.`,
   ];
+}
+
+/// Whether the reply's own card already does what the offer does: the Warmup beside its card; its Trials beside theirs, or beside a Trial of
+/// their own the reply just set. Any other offer stays.
+export function offerOnCard(type: NextType, reply: { answer: string; ownTrial: boolean }): boolean {
+  if (type === "training") return replySendsWarmup(reply.answer);
+  if (type === "trial") return reply.ownTrial || showsTrialCard(reply.answer);
+  return false;
 }
 
 const NEXT_LINE = /^[-*\s]*NEXT:\s*([A-Za-z_]+)\s*(?:\|\s*(.*))?$/;

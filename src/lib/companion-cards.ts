@@ -22,9 +22,13 @@ export type CompanionCard = {
     /** Its chat's slug in the Talk catalog, when the server knows it: "domestic-cat" for the icon's "cat". A link to the chat uses this one. */
     talkSlug?: string | null;
     capturedAt: string | null;
-    /** Where it was captured, for the side menu's chip (owner 2026-12-21): only "wild" and "zoo" are said; absent: not known. */
-    setting?: "wild" | "zoo" | null;
+    /** Where it was captured, for the side menu's chip (owner 2026-12-21; the four words of Stats since 2026-12-26); absent: not known. */
+    setting?: CompanionSetting | null;
 };
+
+/** The four words of Stats ("why do some animals show zoo chip and some show nothing", owner 2026-12-25). */
+export const COMPANION_SETTINGS = ["wild", "zoo", "pet", "farm"] as const;
+export type CompanionSetting = (typeof COMPANION_SETTINGS)[number];
 
 function object(value: unknown): Record<string, unknown> | null {
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -52,13 +56,13 @@ export function decodeCompanionCards(raw: unknown): CompanionCard[] {
             slug: str(row.slug),
             ...(str(row.talk_slug) ? {talkSlug: str(row.talk_slug)} : {}),
             capturedAt: str(row.captured_at),
-            setting: row.setting === "wild" || row.setting === "zoo" ? row.setting : null
+            setting: COMPANION_SETTINGS.find((setting) => setting === row.setting) ?? null
         }];
     });
 }
 
-/** The Wild or Zoo chip of a row's card (iOS `ShellSideMenu.settingOf`: the capture the row names); null: none is said. */
-export function companionSettingOf(cards: CompanionCard[], captureId: string | null | undefined): "wild" | "zoo" | null {
+/** The Wild, Zoo, Pet or Farm chip of a row's card (iOS `ShellSideMenu.settingOf`: the capture the row names); null: none is said. */
+export function companionSettingOf(cards: CompanionCard[], captureId: string | null | undefined): CompanionSetting | null {
     const id = captureId?.trim().toLowerCase();
     return (id ? cards.find((card) => card.captureId === id)?.setting : null) ?? null;
 }

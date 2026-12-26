@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, other {# 天後離開}}",
                 "tileAlive": "活著",
                 "tileZoo": "動物園",
+                "tilePet": "寵物",
+                "tileFarm": "農場",
                 "tileWild": "野生",
                 "zooToWild": "動物園 → 野生",
                 "releasedOn": "{date} 已放歸野外",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "在 Ark 上很強",
                 "arkOwn": "已能獨立",
                 "arkSafe": "安全",
-                "seeCard": "查看牠的卡片"
+                "seeCard": "查看牠的卡片",
+                "message": "傳訊息給{name}…"
             },
             "post": {
                 "friendOf": "{owner}的{kind}",

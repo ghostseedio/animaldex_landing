@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Φεύγει σε # ημέρα} other {Φεύγει σε # ημέρες}}",
                 "tileAlive": "Ζει",
                 "tileZoo": "Ζωολογικός κήπος",
+                "tilePet": "Κατοικίδιο",
+                "tileFarm": "Φάρμα",
                 "tileWild": "Άγριο",
                 "zooToWild": "Ζωολογικός κήπος → Άγριο",
                 "releasedOn": "Απελευθερώθηκε στη φύση στις {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Δυνατό στην Ark",
                 "arkOwn": "Αυτόνομο",
                 "arkSafe": "Ασφαλές",
-                "seeCard": "Δες την κάρτα του"
+                "seeCard": "Δες την κάρτα του",
+                "message": "Μήνυμα σε {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

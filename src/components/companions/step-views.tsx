@@ -64,7 +64,8 @@ export function StepCard({
     problem?: string | null;
     /** "I've done it" / "Tell {name} more": both open the report. */
     onPrimary: () => void;
-    onOther: () => void;
+    /** "A different Trial"; none for a dead animal, whose chat takes no message. */
+    onOther?: () => void;
 }) {
     const loop = useTrialMotionStoryboard(speciesProfileId, step.trialFrequency);
     const eyebrow = fillWords(words.journey.step.eyebrow, {name});
@@ -84,14 +85,14 @@ export function StepCard({
                 >
                     {busy ? "…" : stepPrimaryLabel(step, name, words)}
                 </button>
-                <button
+                {onOther ? <button
                     type="button"
                     onClick={onOther}
                     disabled={busy}
                     className="inline-flex min-h-9 items-center rounded-full border border-white/12 bg-white/[0.05] px-4 text-xs font-bold text-white transition-colors hover:bg-white/10 active:bg-white/15 disabled:opacity-50"
                 >
                     {words.journey.step.other}
-                </button>
+                </button> : null}
             </div>
             {problem ? <p role="alert" className="text-[11px] leading-4 text-white/60">{problem}</p> : null}
         </section>

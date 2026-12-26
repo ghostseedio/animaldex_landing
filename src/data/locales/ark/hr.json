@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Odlazi za # dan} few {Odlazi za # dana} other {Odlazi za # dana}}",
                 "tileAlive": "Živ",
                 "tileZoo": "Zoo",
+                "tilePet": "Ljubimac",
+                "tileFarm": "Farma",
                 "tileWild": "Divlje",
                 "zooToWild": "Zoo → Divlje",
                 "releasedOn": "Puštena u divljinu: {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Snažna na Arku",
                 "arkOwn": "Samostalna",
                 "arkSafe": "Na sigurnom",
-                "seeCard": "Pogledaj njezinu karticu"
+                "seeCard": "Pogledaj njezinu karticu",
+                "message": "Poruka: {name}…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

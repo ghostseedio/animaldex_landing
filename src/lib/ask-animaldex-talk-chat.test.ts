@@ -33,6 +33,7 @@ import {
   talkLessonLines,
   talkOutputLines,
   type TalkPrompt,
+  talkTrialCardLines,
   type TalkWildAnimal,
   talkWildLines,
   tellLesson,
@@ -182,6 +183,21 @@ test("one Trial in a reply: a ready-made one on a card, whatever the hidden line
   const card = (kind: string) => `Keep watch today.\n\n\`\`\`animaldex-card\n{"kind":"${kind}","title":"T","body":"B","cta":"Open"}\n\`\`\``;
   assert(showsTrialCard(card("trial")));
   assert(!showsTrialCard(card("training")) && !showsTrialCard('Say "kind":"trial" out loud.') && !showsTrialCard(""));
+});
+
+test("with its Trials on a card, the words lead up to those and set nothing of their own", () => {
+  const text = buildStreaming(withTalk("owner_loop_debates"));
+  assert(text.includes("- With the trial card, your words lead up to the Trials that stand on it (trial_cards)"));
+  assert(text.includes("no follow-up and no NEXT line for the same"));
+  assert(text.indexOf("And is the trial card in your reply?") > text.indexOf("Last check before you finish"));
+  // A call shows a card beside spoken words and has its own rule; the chat without the new Talk is as it was.
+  for (const other of [withTalk("call"), PLAIN_PROMPT_CASES.owner_loop_debates]) assert(!buildStreaming(other).includes("trial_cards"));
+  const trial = (title: string, objective: string) => ({ title, objective, instructions: "Do it at dusk.", frequency: "LOW", animal_rule: "Wait." });
+  assertEquals(talkTrialCardLines([trial("Stop at a Clean Point", "End one task where it is easy to pick up."), trial("Pick Your Moment", "")]), [
+    'trial_cards — the Trials of yours they see, each with its own button, when you send the trial card: ' +
+    '[{"title":"Stop at a Clean Point","asks":"End one task where it is easy to pick up."},{"title":"Pick Your Moment","asks":"Do it at dusk."}]',
+  ]);
+  assertEquals(talkTrialCardLines([]), []);
 });
 
 test("asked who else to talk to, that question is answered first", () => {

@@ -101,8 +101,8 @@ test("the call: a failed turn is said, a limit ends the listening, and a talked-
     const controller = readFileSync("src/components/ask-animaldex/voice-call/voice-call-controller.ts", "utf8");
     const screen = readFileSync("src/components/ask-animaldex/voice-call/voice-call-screen.tsx", "utf8");
     assert.equal(screen.includes("const failed = failedTurnSince(askSessionStore.all(), asked);"), true);
-    assert.equal(screen.includes("throw new CallTurnFailure(failure.message, failure.ends);"), true);
-    assert.equal(controller.includes('this.set({phase: "failed", failure: failed.message, said: "", spokenWords: []});'), true);
+    assert.equal(screen.includes("throw new CallTurnFailure(failure.message, failure.ends, failure.offer);"), true);
+    assert.equal(controller.includes('this.set({phase: "failed", failure: failed.message, offer: failed.offer, ...this.saidSoFar("")});'), true);
     assert.equal(controller.includes("notice: failed?.message ?? null"), true);
     assert.equal(screen.includes("state.notice ?? copy.listening"), true);
     // Only a reply that is taken back is cancelled; the turn's last frame is kept after a talk-over.

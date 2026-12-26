@@ -2210,6 +2210,8 @@
                 "tileLeavesIn": "{n, plural, one {Уйдёт через # день} few {Уйдёт через # дня} many {Уйдёт через # дней} other {Уйдёт через # дня}}",
                 "tileAlive": "Жив",
                 "tileZoo": "Зоопарк",
+                "tilePet": "Питомец",
+                "tileFarm": "Ферма",
                 "tileWild": "Дикая природа",
                 "zooToWild": "Зоопарк → Дикая природа",
                 "releasedOn": "Выпущено на волю: {date}",
@@ -2828,7 +2830,8 @@
                 "arkStrong": "Сильное в Ark",
                 "arkOwn": "Самостоятельное",
                 "arkSafe": "В безопасности",
-                "seeCard": "Открыть его карточку"
+                "seeCard": "Открыть его карточку",
+                "message": "{name} ждёт вашего сообщения…"
             },
             "post": {
                 "friendOf": "{kind} · {owner}",

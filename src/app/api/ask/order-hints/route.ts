@@ -7,7 +7,9 @@ import {NextResponse} from "next/server";
  * the reader, so the web and the apps give the same ideas. Nothing is written and no model is asked. Before the function is deployed
  * (404), closed, or on any failure the body is `{ok:false}` and the chat draws nothing of Orders (the bar keeps its words).
  * Asked with `talk: true` (`talk_two_kinds`), a server that knows it answers with both kinds of ideas (`lib/talk-kinds.ts`); one that does
- * not answers as before.
+ * not answers as before, marked `talk: false`, so the page can tell a person who is not let in from a read that failed. `viewer_id` is the
+ * account the answer is for. `talk_unread` with today's ideas: the server could not read the new Talk this time, which says nothing about
+ * the person; it is passed on instead of `talk: false`.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -57,9 +59,11 @@ export async function POST(request: Request) {
         if (!upstream.ok) return json({ok: false}, 200);
         const answer: unknown = await upstream.json().catch(() => null);
         const both = talk ? decodeTalkRead(answer) : null;
-        if (both) return json({ok: true, talk: true, ...both}, 200);
+        if (both) return json({ok: true, talk: true, viewer_id: user.id, ...both}, 200);
+        const said = answer && typeof answer === "object" && !Array.isArray(answer) ? answer as {talk?: unknown; talk_unread?: unknown} : null;
+        const without = talk && said && said.talk !== true ? {...(said.talk_unread === true ? {talk_unread: true} : {talk: false}), viewer_id: user.id} : {};
         const read = decodeOrderHints(answer);
-        return json(read ? {ok: true, title: read.title, hints: read.hints, ordered: read.ordered} : {ok: false}, 200);
+        return json(read ? {ok: true, title: read.title, hints: read.hints, ordered: read.ordered, ...without} : {ok: false, ...without}, 200);
     } catch {
         return json({ok: false}, 200);
     }

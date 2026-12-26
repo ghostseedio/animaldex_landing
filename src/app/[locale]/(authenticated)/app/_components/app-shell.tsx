@@ -1,6 +1,7 @@
 "use client";
 
 import {phase2WordsOf} from "@/lib/ark-phase2-words";
+import {forgetTalkLetIn} from "@/lib/talk-let-in";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import dynamic from "next/dynamic";
 import {usePathname, useRouter} from "next/navigation";
@@ -141,6 +142,7 @@ export default function AppShell({
 
     const signOut = useCallback(async () => {
         await fetch("/api/auth/logout", {method: "POST"});
+        forgetTalkLetIn();
         router.push("/account");
         router.refresh();
     }, [router]);
