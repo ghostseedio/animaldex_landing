@@ -126,6 +126,19 @@ export function talkKindOfNext(type: AskNextType): TalkKind | null {
     }
 }
 
+/**
+ * "I did it": a tap opens the report on the open Trial. Never sent as words: with nothing beside them they can mean anything, and the
+ * check for an emergency has answered them with a helpline (26 December 2026).
+ */
+export function isTalkReport(idea: Pick<TalkIdea, "id">): boolean {
+    return idea.id === "lesson.did_it";
+}
+
+/** The ideas that lead somewhere now: the one that reports on a Trial only while the page knows which Trial is open. */
+export function talkOfferable(ideas: readonly TalkIdea[], hasOpenStep: boolean): readonly TalkIdea[] {
+    return hasOpenStep ? ideas : ideas.filter((idea) => !isTalkReport(idea));
+}
+
 export type TalkRowItem = {kind: TalkKind; idea: TalkIdea} | {kind: TalkKind; next: AskNext};
 
 /**
