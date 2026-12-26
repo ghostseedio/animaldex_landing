@@ -5,7 +5,7 @@ import {
     addMentionIdea, attackOnly, attackReachLine, attackRosterWire, battleLead, decodeAttackRoster, mentionOpeningText, decodeMentionSuggestions, mentionFallbackHints, mentionInText, mentionOutbox, mentionToken, mentionTokenWithSuffix,
     mentionWire, mentionsToSend, reconcileMentions, type ArkMention, type AttackRoster
 } from "@/lib/ark-mention";
-import {MENTION_HANDOFF_MS, exactCardChatPath, setPendingMention, takePendingMention} from "@/lib/ark-mention-handoff";
+import {MENTION_HANDOFF_MS, clearPendingMention, exactCardChatPath, setPendingMention, takePendingMention} from "@/lib/ark-mention-handoff";
 
 // @mention orders (web twin of iOS ArkMention.swift): the token, the text rules, the wire shape, the outbox and the server's read.
 
@@ -151,4 +151,25 @@ test("the hand-off: one for an exact card only to that card's chat, wherever it 
     assert.ok(takePendingMention({speciesProfileId: "sp-1", captureId: WOLF, inTab: true}, now));
     setPendingMention({speciesProfileId: "SP-1", captureId: FOX, exactCard: true, opening}, now);
     assert.equal(takePendingMention({speciesProfileId: "sp-1", captureId: FOX, inTab: false}, now + MENTION_HANDOFF_MS + 1), null, "too old");
+});
+
+test("the hand-off for an exact card is still there after the page loaded anew, once, and gone when it was taken", async () => {
+    const stored = new Map<string, string>();
+    const holder = globalThis as {window?: unknown};
+    const before = holder.window;
+    holder.window = {sessionStorage: {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)}};
+    try {
+        const opening = {mention: mention("@Duck"), hints: [], lead: battleLead("@Duck", "hunt {token}")};
+        setPendingMention({speciesProfileId: "sp-1", captureId: FOX, opening}, 1_000);
+        assert.equal(stored.size, 0, "the Talk tab's own is held in memory, as before");
+        setPendingMention({speciesProfileId: "sp-1", captureId: FOX, exactCard: true, opening}, 1_000);
+        const left = [...stored];
+        clearPendingMention();
+        left.forEach(([key, value]) => stored.set(key, value));
+        assert.deepEqual(takePendingMention({speciesProfileId: "sp-1", captureId: FOX, inTab: false}, 2_000)?.opening, opening);
+        assert.equal(stored.size, 0);
+        assert.equal(takePendingMention({speciesProfileId: "sp-1", captureId: FOX, inTab: false}, 2_000), null);
+    } finally {
+        holder.window = before;
+    }
 });
