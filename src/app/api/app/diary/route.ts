@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
  * Ark state and changes and whether it is sensitive (no public summaries,
  * owner 2026-11-09: no entry's words are ever public); the answer carries the profile-wide switch (`visibility`, read from the
  * diary's envelope or `ark_stats_v1` when the server says it, else the
- * contract's default, public), `teen` (always private, no public option)
+ * contract's default, public), `teen` (always private, no public option: only under 13 since 26 December 2026)
  * and `ark` (whether the server has the Ark at all).
  */
 
@@ -86,7 +86,7 @@ export async function GET() {
 
     const envelope = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : null;
     const arkStats = decodeArkStats(stats);
-    const teen = band === "teen" || arkStats?.teen === true;
+    const teen = band === "under_13" || arkStats?.teen === true;
     const visibility = teen
         ? "private"
         : arkDiaryVisibility(envelope?.visibility) ?? arkDiaryVisibility(envelope?.diary_visibility) ?? arkStats?.diaryVisibility ?? "public";
