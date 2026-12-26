@@ -358,7 +358,6 @@ test("the person's message keeps its door as meta.origin; anything else is ignor
         userId: uuid(500),
         captureId: uuid(102),
         speciesProfileId: FOX,
-        call: false,
         aboutTrial: false,
         greeting: false,
         requestId: REQUEST,
