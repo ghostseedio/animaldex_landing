@@ -10,7 +10,7 @@ import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profi
 import {formatDisplayMoney} from "@/lib/account-settings";
 import {useSurvivalOn} from "@/components/survival/survival-config";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
-import {buildProfileGridItems, PROFILE_FIRST_PICTURES, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, formatAnimalDexNumber, PROFILE_FIRST_PICTURES, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {DebateRow} from "@/components/debates/debate-views";
@@ -537,6 +537,15 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 priority={first}
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
+            {/* Its kind's number in the AnimalDex, top left (owner, 26 December 2026: "adding back the index number chip"). None: nothing. */}
+            {item.animalDexNumber != null ? (
+                <span
+                    className={`pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none tabular-nums text-white ${gone ? "opacity-60" : ""}`}
+                    data-testid="profile-grid-number"
+                >
+                    {formatAnimalDexNumber(item.animalDexNumber)}
+                </span>
+            ) : null}
             {/* Its level, top right, on everybody's profile (owner, 26 December 2026): the card's own, as in My animals, the chat and the Ark. */}
             {level ? (
                 <span className={`pointer-events-none absolute right-1.5 top-1.5 inline-flex ${gone ? "opacity-60" : ""}`} data-testid="profile-grid-level">
