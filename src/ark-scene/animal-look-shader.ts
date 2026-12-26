@@ -424,6 +424,10 @@ if (arkLidAmount > 0.001) {
 #ifdef USE_MAP
     arkLid = texture2D(map, vMapUv, 5.0).rgb * 0.92;
 #endif
+#ifdef ARK_PET_COAT
+    // (A pet in its own coat: lids of that coat, pet-coat.ts.)
+    if (arkCoatLid.a > 0.5) arkLid = arkCoatLid.rgb;
+#endif
     // Where the lids meet: a darker line across the eye, level in the model's rest pose.
     arkLid *= 1.0 - 0.55 * arkLidSeam;
     diffuseColor.rgb = mix(diffuseColor.rgb, arkLid, arkLidAmount);

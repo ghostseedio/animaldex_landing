@@ -3,7 +3,7 @@ import test from "node:test";
 import {BoxGeometry, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Scene} from "three";
 import lookTable from "@/ark-scene/animal-look.json";
 import {aquatic, chooseLook, dusty, LOOK_CLASSES, LOOK_FLAG, semiAquatic} from "@/ark-scene/animal-look-rules";
-import {coatWetness, groundContact, groundDryness, SHADOW_SURFACE_TAGS, shellLevel, speciesLook, swimWetness, weatherDust} from "@/ark-scene/animal-look";
+import {coatWetness, groundContact, groundDryness, lookOnRig, rigRestShift, SHADOW_SURFACE_TAGS, shellLevel, speciesLook, swimWetness, weatherDust, type SpeciesLook} from "@/ark-scene/animal-look";
 import {LOOK_PARAMS} from "@/ark-scene/animal-look-shader";
 import {FurShells, SHELL_ANIMALS, SHELL_LAYERS} from "@/ark-scene/fur-shells";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
@@ -214,4 +214,33 @@ test("contact shadows: on the ground under the animal now, fading off it, none i
     // Broad surfaces keep their own shadow; thin perches never do.
     for (const tag of ["house_wall", "rock_face", "log", "ledge"]) assert.ok(SHADOW_SURFACE_TAGS.has(tag), tag);
     for (const tag of ["branch", "limb", "fence_post", "canopy_hang", "lamp", "canopy_perch"]) assert.ok(!SHADOW_SURFACE_TAGS.has(tag), tag);
+});
+
+test("a skeleton that rests in another stance takes the eyes where its own rest shape has that spot of the skin", () => {
+    // One square of skin: on the still model, and 0.02 further to the side on the skeleton, its corners in another order.
+    const corners = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]];
+    const square = (dx: number, order: number[]) => {
+        const geometry = new BufferGeometry();
+        const at = order.map((k) => corners[k]);
+        geometry.setAttribute("position", new Float32BufferAttribute(at.flatMap(([x, y]) => [x + dx, y, 0.45]), 3));
+        geometry.setAttribute("uv", new Float32BufferAttribute(at.flatMap(([x, y]) => [(x + 0.1) / 0.2, (y + 0.1) / 0.2]), 2));
+        const corner = (k: number) => order.indexOf(k);
+        geometry.setIndex([corner(0), corner(1), corner(2), corner(0), corner(2), corner(3)]);
+        return geometry;
+    };
+    const still = square(0, [0, 1, 2, 3]);
+    const rig = square(0.02, [2, 3, 0, 1]);
+    const near = (a: readonly number[], b: readonly number[]) => a.forEach((v, k) => assert.ok(Math.abs(v - b[k]) < 1e-6, `${a} is not ${b}`));
+    near(rigRestShift(still, rig, [0.03, 0.02, 0.45])!, [0.02, 0, 0]);
+    near(rigRestShift(still, still, [0.03, 0.02, 0.45])!, [0, 0, 0]);
+    assert.equal(rigRestShift(still, new BoxGeometry().deleteAttribute("uv"), [0, 0, 0.45]), null);
+    const look = (slug: string): SpeciesLook => ({look: "fur", flags: 0, eyes: {left: [0.03, 0.02, 0.45], right: [-0.03, 0.02, 0.45], radius: 0.006}, shells: true, slug});
+    for (const slug of ["domestic-cat", "domestic-dog"]) {
+        const pet = lookOnRig(look(slug), still, rig)!;
+        near(pet.eyes!.left, [0.05, 0.02, 0.45]);
+        near(pet.eyes!.right, [-0.01, 0.02, 0.45]);
+        assert.equal(pet.eyes!.radius, 0.006);
+    }
+    const other = look("bengal-tiger");
+    assert.equal(lookOnRig(other, still, rig), other, "every other kind as before");
 });
