@@ -616,8 +616,10 @@ export default function ProfileContent({
 }: ProfileContentProps) {
     // Shop and Locations open from the app's drawer on your own profile
     // (docs/companion-loop/SPEC.md, phase 4): `?tab=shop` / `?tab=locations`.
+    // `?tab=diary`: the Diary's tab is hidden, and the privacy policy sends people here for the switch that says who sees it. No other
+    // page of the website or the apps has that switch.
     const requestedTab = useSearchParams()?.get("tab");
-    const drawerTab: ProfileTab | null = surface === "app" && viewer.isOwner && (requestedTab === "shop" || requestedTab === "locations")
+    const drawerTab: ProfileTab | null = surface === "app" && viewer.isOwner && (requestedTab === "shop" || requestedTab === "locations" || requestedTab === "diary")
         ? requestedTab
         : null;
     const [activeTab, setActiveTab] = useState<ProfileTab>(drawerTab ?? "history");
@@ -691,9 +693,9 @@ export default function ProfileContent({
             if (viewer.isOwner) {
                 // Your own profile: Cards · Stats · Diary, as iOS. Shop and Locations
                 // open from Settings and activity (`?tab=shop` / `?tab=locations`).
-                // 3.4 R9: no Diary tab (`?tab=shop` / `?tab=locations` deep links still open theirs).
+                // 3.4 R9: no Diary tab (`?tab=shop` / `?tab=locations` / `?tab=diary` deep links still open theirs).
                 const own: ProfileTab[] = entryHidden("diary") ? ["history", "stats"] : ["history", "stats", "diary"];
-                return drawerTab ? [...own, drawerTab] : own;
+                return drawerTab && !own.includes(drawerTab) ? [...own, drawerTab] : own;
             }
             const shown: ProfileTab[] = ["history", "stats"];
             if (memberHasPublicDebates) shown.push("diary");
