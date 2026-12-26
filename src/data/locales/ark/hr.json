@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Prikaži moje ime na mojim životinjama u Arku",
-                "note": "Tvoje ime, @handle i fotografija prikazuju se na životinjama koje dovedeš u Ark. Isključi to i prikazivat ćeš se kao broj Voyager.",
-                "under18": "Dok ne napuniš 18 godina, prikazuješ se kao broj Voyager.",
+                "note": "Tvoje ime, @handle i fotografija prikazuju se na životinjama koje dovedeš u Ark. Ako to isključiš, tvoje životinje napuštaju Ark.",
+                "under18": "Dok ne napuniš 13 godina, prikazuješ se kao broj Voyager.",
                 "noHandle": "Dodaj @handle u svoj profil kako bi se prikazalo tvoje ime."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Godina rođenja",
             "continue": "Nastavi",
             "notNow": "Ne sada",
-            "note": "Pitamo samo jednom. Ako imaš manje od 18 godina, tvoje se životinje prikazuju s Voyager brojem, a ne s tvojim @username.",
+            "note": "Pitamo samo jednom.",
             "failed": "To nije prošlo. Pokušaj ponovno za trenutak."
         },
         "lost": {

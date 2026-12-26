@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Vis navnet mitt på dyrene mine i Ark",
-                "note": "Navnet ditt, @handle og bildet ditt vises på dyrene du tar med til Ark. Slå dette av for å vises som et Voyager-nummer.",
-                "under18": "Du vises som et Voyager-nummer så lenge du er under 18.",
+                "note": "Navnet ditt, @handle og bildet ditt vises på dyrene du tar med til Ark. Slår du dette av, forlater dyrene dine Ark.",
+                "under18": "Du vises som et Voyager-nummer så lenge du er under 13.",
                 "noHandle": "Legg til et @handle i profilen din for å vise navnet ditt."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Fødselsår",
             "continue": "Fortsett",
             "notNow": "Ikke nå",
-            "note": "Spørres bare én gang. Er du under 18, vises dyrene dine med et Voyager-nummer i stedet for ditt @username.",
+            "note": "Spørres bare én gang.",
             "failed": "Det gikk ikke gjennom. Prøv igjen om et øyeblikk."
         },
         "lost": {

@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Meinen Namen bei meinen Ark-Tieren zeigen",
-                "note": "Dein Name, dein @handle und dein Foto erscheinen bei den Tieren, die du in die Ark bringst. Schalte das aus, um als Voyager-Nummer zu erscheinen.",
-                "under18": "Solange du unter 18 bist, erscheinst du als Voyager-Nummer.",
+                "note": "Dein Name, dein @handle und dein Foto erscheinen bei den Tieren, die du in die Ark bringst. Schaltest du das aus, verlassen deine Tiere die Ark.",
+                "under18": "Solange du unter 13 bist, erscheinst du als Voyager-Nummer.",
                 "noHandle": "Füge deinem Profil ein @handle hinzu, um deinen Namen zu zeigen."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Geburtsjahr",
             "continue": "Weiter",
             "notNow": "Jetzt nicht",
-            "note": "Wird nur einmal gefragt. Unter 18 erscheinen deine Tiere mit einer Voyager-Nummer statt mit deinem @username.",
+            "note": "Wird nur einmal gefragt.",
             "failed": "Das hat nicht geklappt. Versuch es gleich noch einmal."
         },
         "lost": {

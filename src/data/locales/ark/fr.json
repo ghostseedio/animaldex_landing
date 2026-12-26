@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Afficher mon nom sur mes animaux de l'Ark",
-                "note": "Votre nom, votre @handle et votre photo apparaissent sur les animaux que vous amenez dans l'Ark. Désactivez cette option pour apparaître sous un numéro Voyager.",
-                "under18": "Vous apparaissez sous un numéro Voyager tant que vous avez moins de 18 ans.",
+                "note": "Votre nom, votre @handle et votre photo apparaissent sur les animaux que vous amenez dans l'Ark. Si vous désactivez cette option, vos animaux quittent l'Ark.",
+                "under18": "Vous apparaissez sous un numéro Voyager tant que vous avez moins de 13 ans.",
                 "noHandle": "Ajoutez un @handle à votre profil pour afficher votre nom."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Année de naissance",
             "continue": "Continuer",
             "notNow": "Pas maintenant",
-            "note": "Demandé une seule fois. Avant 18 ans, vos animaux s’affichent avec un numéro de Voyager au lieu de votre @username.",
+            "note": "Demandé une seule fois.",
             "failed": "L'envoi a échoué. Réessayez dans un instant."
         },
         "lost": {

@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Ipakita ang pangalan ko sa mga hayop ko sa Ark",
-                "note": "Lumalabas ang pangalan, @handle at larawan mo sa mga hayop na dinadala mo sa Ark. I-off ito para lumabas bilang numero ng Voyager.",
-                "under18": "Lumalabas ka bilang numero ng Voyager habang wala ka pang 18.",
+                "note": "Lumalabas ang pangalan, @handle at larawan mo sa mga hayop na dinadala mo sa Ark. Kapag in-off mo ito, aalis sa Ark ang mga hayop mo.",
+                "under18": "Lumalabas ka bilang numero ng Voyager habang wala ka pang 13.",
                 "noHandle": "Magdagdag ng @handle sa profile mo para maipakita ang pangalan mo."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Taon ng kapanganakan",
             "continue": "Magpatuloy",
             "notNow": "Huwag muna",
-            "note": "Isang beses lang itatanong. Kung wala ka pang 18, numero ng Voyager ang ipapakita sa mga hayop mo sa halip na ang @username mo.",
+            "note": "Isang beses lang itatanong.",
             "failed": "Hindi iyon naipadala. Subukan ulit maya-maya."
         },
         "lost": {

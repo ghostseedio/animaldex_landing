@@ -1,6 +1,6 @@
 # AI and safety
 
-**Last updated: December 25, 2026**
+**Last updated: December 26, 2026**
 
 The animals you talk to on AnimalDex are AI. This page explains what that means, what happens to what you write, and how we look after people, including the moments that matter most.
 
@@ -14,7 +14,7 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 
 ## What you write, and who processes it
 - Before your first conversation, we ask for your OK to send what you write to our AI providers so they can write the replies. You can keep using the rest of AnimalDex without agreeing.
-- Your messages are processed by the AI providers listed in our [Privacy Policy](/legal/privacy) (currently Anthropic, Google (Gemini) and OpenAI, plus ElevenLabs when you play a spoken reply), through AnimalDex's servers.
+- Your messages are processed by the AI providers listed in our [Privacy Policy](/legal/privacy) (currently Google (Gemini) and OpenAI, plus ElevenLabs when you play a spoken reply), through AnimalDex's servers.
 - The animals can remember useful things you tell them, so they don't ask twice. You can see and delete what they remember in the app. We have set that memory up to leave out your love life, your health and your money.
 - To learn what people use the chats for, an AI also reads the first messages you wrote in a chat that is kept in your account, a few hours later, and notes one word about it, such as "learning", "problem" or "play". Your animals use these words to talk the way you like, and we look only at the totals. We leave out everyone under 18, everyone whose age we don't know, and everything written within three hours of a crisis reply. Turn off "Personalise conversations" and it stops. Delete the chat and its word goes too.
 
@@ -42,7 +42,7 @@ The animals you talk to on AnimalDex are AI. This page explains what that means,
 - **Under 13:** AnimalDex isn't available. If the age check shows someone is under 13, we close the account and delete what's in it.
 - **13 to 17:** conversations run in teen mode. The animals don't send messages first, don't remember sensitive details, and keep to stricter safety rules. If a chat goes on, we say at least once an hour that the replies are AI-generated, and suggest a break. In the United States we do the same for an account whose age we don't know.
 - Companion chatbots, like the animals here, may not be suitable for some minors.
-- We ask for your birth year once, before your first conversation, to set this up. It stays private to your account.
+- We ask for your birth year once, before your first conversation, to set this up. It stays private to your account. On the website without an account we don't ask for it.
 
 ## Questions or concerns
 If something an animal said worried you, or you want your data deleted, email [support@animaldex.app](mailto:support@animaldex.app). Our [Terms](/legal/terms) and [Privacy Policy](/legal/privacy) have the full details.

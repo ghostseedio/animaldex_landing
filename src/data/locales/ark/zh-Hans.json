@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "在我的 Ark 动物上显示我的名字",
-                "note": "你的名字、@handle 和照片会显示在你带到 Ark 的动物上。关闭后将显示为 Voyager 编号。",
-                "under18": "你未满 18 岁期间，会显示为 Voyager 编号。",
+                "note": "你的名字、@handle 和照片会显示在你带到 Ark 的动物上。关闭后，你的动物将离开 Ark。",
+                "under18": "你未满 13 岁期间，会显示为 Voyager 编号。",
                 "noHandle": "在个人资料中添加 @handle 即可显示你的名字。"
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "出生年份",
             "continue": "继续",
             "notNow": "暂不",
-            "note": "只问一次。未满 18 岁时，你的动物会显示 Voyager 编号，而不是你的 @username。",
+            "note": "只问一次。",
             "failed": "没有成功。请稍后再试。"
         },
         "lost": {

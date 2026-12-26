@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mijn naam tonen bij mijn Ark-dieren",
-                "note": "Je naam, @handle en foto staan bij de dieren die je naar de Ark brengt. Zet dit uit om als Voyager-nummer te verschijnen.",
-                "under18": "Je verschijnt als Voyager-nummer zolang je jonger bent dan 18.",
+                "note": "Je naam, @handle en foto staan bij de dieren die je naar de Ark brengt. Zet je dit uit, dan verlaten je dieren de Ark.",
+                "under18": "Je verschijnt als Voyager-nummer zolang je jonger bent dan 13.",
                 "noHandle": "Voeg een @handle toe aan je profiel om je naam te tonen."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Geboortejaar",
             "continue": "Doorgaan",
             "notNow": "Niet nu",
-            "note": "Wordt maar één keer gevraagd. Onder de 18 tonen je dieren een Voyager-nummer in plaats van je @username.",
+            "note": "Wordt maar één keer gevraagd.",
             "failed": "Dat is niet gelukt. Probeer het zo opnieuw."
         },
         "lost": {

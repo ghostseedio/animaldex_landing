@@ -6117,8 +6117,8 @@
     "founders": {
       "settings": {
         "title": "Show my name on my Ark animals",
-        "note": "Your name, @handle and photo show on the animals you bring to the Ark. Turn this off to show as a Voyager number.",
-        "under18": "You show as a Voyager number while you're under 18.",
+        "note": "Your name, @handle and photo show on the animals you bring to the Ark. Turn this off and your animals leave the Ark.",
+        "under18": "You show as a Voyager number while you're under 13.",
         "noHandle": "Add an @handle to your profile to show your name."
       },
       "share": {
@@ -7361,7 +7361,7 @@
         "title": "Captures bring animals aboard",
         "p1": "When you photograph a real animal with AnimalDex and the capture identifies its species, one of its kind comes aboard the Ark. Each person can have up to two living animals of a species aboard: a pair. Capturing the same species again adds nothing while both are alive. If one dies, your next capture of that species brings a replacement.",
         "p2": "Only species with a 3D model can come aboard. A capture of a species whose model isn't ready yet waits, and boards when it is.",
-        "p3": "Each animal shows who brought it, by @username, or as a Voyager when the person has no username or turned their name off. Where an animal was captured is never shown."
+        "p3": "Each animal shows who brought it, by @username, or as a Voyager when the person has no username. Where an animal was captured is never shown."
       },
       "islands": {
         "title": "Two islands: the wild and the town",
@@ -7503,7 +7503,7 @@
       },
       "privacy": {
         "title": "What the Ark shows, and what it doesn't",
-        "p1": "The Ark shows species, counts, life stories and who brought each animal, by @username. Accounts without a username, and people who turned their name off, appear as Voyagers. Where anyone captured an animal, and what anyone talks about with their companions, is never shown."
+        "p1": "The Ark shows species, counts, life stories and who brought each animal, by @username. Accounts without a username appear as Voyagers. Where anyone captured an animal, and what anyone talks about with their companions, is never shown."
       },
       "who": {
         "title": "Who makes AnimalDex",

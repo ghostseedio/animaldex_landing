@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mutasd a nevem az Ark-állataimon",
-                "note": "A neved, @handle és fotód megjelenik az állatokon, amelyeket az Arkra hozol. Kapcsold ki, és Voyager-számként jelensz meg.",
-                "under18": "Amíg nem vagy 18 éves, Voyager-számként jelensz meg.",
+                "note": "A neved, @handle és fotód megjelenik az állatokon, amelyeket az Arkra hozol. Ha kikapcsolod, az állataid elhagyják az Arkot.",
+                "under18": "Amíg nem vagy 13 éves, Voyager-számként jelensz meg.",
                 "noHandle": "Adj meg egy @handle azonosítót a profilodban, hogy a neved látszódjon."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Születési év",
             "continue": "Folytatás",
             "notNow": "Most nem",
-            "note": "Csak egyszer kérdezzük. 18 év alatt az állataid a @username helyett Voyager-számmal jelennek meg.",
+            "note": "Csak egyszer kérdezzük.",
             "failed": "Ez nem sikerült. Próbáld újra egy pillanat múlva."
         },
         "lost": {

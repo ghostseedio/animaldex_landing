@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Hiện tên tôi trên các con vật của tôi trên Ark",
-                "note": "Tên, @handle và ảnh của bạn hiện trên các con vật bạn mang lên Ark. Tắt mục này để hiện dưới dạng một số Voyager.",
-                "under18": "Bạn hiện dưới dạng một số Voyager khi bạn chưa đủ 18 tuổi.",
+                "note": "Tên, @handle và ảnh của bạn hiện trên các con vật bạn mang lên Ark. Nếu tắt mục này, các con vật của bạn sẽ rời Ark.",
+                "under18": "Bạn hiện dưới dạng một số Voyager khi bạn chưa đủ 13 tuổi.",
                 "noHandle": "Thêm một @handle vào hồ sơ để hiện tên của bạn."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Năm sinh",
             "continue": "Tiếp tục",
             "notNow": "Để sau",
-            "note": "Chỉ hỏi một lần. Nếu bạn dưới 18 tuổi, các con vật của bạn sẽ hiện số Voyager thay vì @username của bạn.",
+            "note": "Chỉ hỏi một lần.",
             "failed": "Gửi không thành công. Hãy thử lại sau giây lát."
         },
         "lost": {

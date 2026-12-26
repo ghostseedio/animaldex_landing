@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Mostra el meu nom als meus animals de l'Ark",
-                "note": "El teu nom, el teu @handle i la teva foto apareixen als animals que portes a l'Ark. Desactiva-ho per aparèixer com un número Voyager.",
-                "under18": "Apareixes com un número Voyager mentre tinguis menys de 18 anys.",
+                "note": "El teu nom, el teu @handle i la teva foto apareixen als animals que portes a l'Ark. Si ho desactives, els teus animals deixaran l'Ark.",
+                "under18": "Apareixes com un número Voyager mentre tinguis menys de 13 anys.",
                 "noHandle": "Afegeix un @handle al teu perfil per mostrar el teu nom."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Any de naixement",
             "continue": "Continua",
             "notNow": "Ara no",
-            "note": "Només es pregunta un cop. Si tens menys de 18 anys, els teus animals es mostren amb un número de Voyager en lloc del teu @username.",
+            "note": "Només es pregunta un cop.",
             "failed": "No s'ha pogut fer. Torna-ho a provar d'aquí un moment."
         },
         "lost": {

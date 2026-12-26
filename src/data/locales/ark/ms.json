@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Tunjukkan nama saya pada haiwan Ark saya",
-                "note": "Nama, @handle dan foto anda ditunjukkan pada haiwan yang anda bawa ke Ark. Matikan ini untuk ditunjukkan sebagai nombor Voyager.",
-                "under18": "Anda ditunjukkan sebagai nombor Voyager selagi anda berumur bawah 18 tahun.",
+                "note": "Nama, @handle dan foto anda ditunjukkan pada haiwan yang anda bawa ke Ark. Jika ini dimatikan, haiwan anda akan meninggalkan Ark.",
+                "under18": "Anda ditunjukkan sebagai nombor Voyager selagi anda berumur bawah 13 tahun.",
                 "noHandle": "Tambah @handle pada profil anda untuk menunjukkan nama anda."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Tahun lahir",
             "continue": "Teruskan",
             "notNow": "Bukan sekarang",
-            "note": "Ditanya sekali sahaja. Jika anda di bawah 18 tahun, haiwan anda dipaparkan dengan nombor Voyager, bukan @username anda.",
+            "note": "Ditanya sekali sahaja.",
             "failed": "Tidak berjaya dihantar. Cuba lagi sebentar lagi."
         },
         "lost": {

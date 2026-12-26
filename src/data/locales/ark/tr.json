@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Ark hayvanlarımda adımı göster",
-                "note": "Adın, @handle'ın ve fotoğrafın Ark'a getirdiğin hayvanlarda görünür. Voyager numarası olarak görünmek için bunu kapat.",
-                "under18": "18 yaşından küçük olduğun sürece Voyager numarası olarak görünürsün.",
+                "note": "Adın, @handle'ın ve fotoğrafın Ark'a getirdiğin hayvanlarda görünür. Bunu kapatırsan hayvanların Ark'tan ayrılır.",
+                "under18": "13 yaşından küçük olduğun sürece Voyager numarası olarak görünürsün.",
                 "noHandle": "Adını göstermek için profiline bir @handle ekle."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Doğum yılı",
             "continue": "Devam Et",
             "notNow": "Şimdi değil",
-            "note": "Yalnızca bir kez sorulur. 18 yaşından küçüksen hayvanların @username yerine bir Voyager numarasıyla görünür.",
+            "note": "Yalnızca bir kez sorulur.",
             "failed": "Bu gerçekleşmedi. Birazdan tekrar dene."
         },
         "lost": {

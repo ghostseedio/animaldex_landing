@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Zobrazovat mé jméno u mých zvířat v Ark",
-                "note": "Tvoje jméno, @handle a fotka se zobrazují u zvířat, která přivedeš do Ark. Vypni to a zobrazíš se jako číslo Voyager.",
-                "under18": "Dokud ti není 18, zobrazuješ se jako číslo Voyager.",
+                "note": "Tvoje jméno, @handle a fotka se zobrazují u zvířat, která přivedeš do Ark. Když to vypneš, tvoje zvířata opustí Ark.",
+                "under18": "Dokud ti není 13, zobrazuješ se jako číslo Voyager.",
                 "noHandle": "Přidej si do profilu @handle, aby se zobrazilo tvoje jméno."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Rok narození",
             "continue": "Pokračovat",
             "notNow": "Teď ne",
-            "note": "Ptáme se jen jednou. Pokud ti ještě není 18, tvá zvířata se ukážou s číslem Voyager místo tvého @username.",
+            "note": "Ptáme se jen jednou.",
             "failed": "Nepodařilo se. Zkus to za chvíli znovu."
         },
         "lost": {

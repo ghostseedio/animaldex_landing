@@ -6119,8 +6119,8 @@
     "founders": {
       "settings": {
         "title": "Tampilkan namaku di hewan Ark-ku",
-        "note": "Nama, @handle, dan fotomu tampil di hewan yang kamu bawa ke Ark. Matikan ini untuk tampil sebagai nomor Voyager.",
-        "under18": "Kamu tampil sebagai nomor Voyager selama usiamu di bawah 18 tahun.",
+        "note": "Nama, @handle, dan fotomu tampil di hewan yang kamu bawa ke Ark. Jika ini dimatikan, hewanmu akan meninggalkan Ark.",
+        "under18": "Kamu tampil sebagai nomor Voyager selama usiamu di bawah 13 tahun.",
         "noHandle": "Tambahkan @handle ke profilmu untuk menampilkan namamu."
       },
       "share": {
@@ -7363,7 +7363,7 @@
         "title": "Tangkapan membawa hewan naik ke Ark",
         "p1": "Saat kamu memotret hewan sungguhan dengan AnimalDex dan tangkapan itu mengenali spesiesnya, satu dari jenisnya naik ke Ark. Setiap orang bisa punya hingga dua hewan hidup dari satu spesies di Ark: sepasang. Menangkap spesies yang sama lagi tidak menambah apa pun selama keduanya masih hidup. Jika satu mati, tangkapanmu berikutnya dari spesies itu membawa penggantinya.",
         "p2": "Hanya spesies yang punya model 3D yang bisa naik ke Ark. Tangkapan dari spesies yang modelnya belum siap akan menunggu, lalu naik saat modelnya siap.",
-        "p3": "Setiap hewan menunjukkan siapa yang membawanya, dengan @nama pengguna, atau sebagai Voyager jika orang itu tidak punya nama pengguna atau mematikan namanya. Tempat hewan itu ditangkap tidak pernah ditampilkan."
+        "p3": "Setiap hewan menunjukkan siapa yang membawanya, dengan @nama pengguna, atau sebagai Voyager jika orang itu tidak punya nama pengguna. Tempat hewan itu ditangkap tidak pernah ditampilkan."
       },
       "islands": {
         "title": "Dua pulau: alam liar dan kota",
@@ -7505,7 +7505,7 @@
       },
       "privacy": {
         "title": "Apa yang ditampilkan Ark, dan apa yang tidak",
-        "p1": "Ark menampilkan spesies, jumlah, kisah hidup, dan siapa yang membawa setiap hewan, dengan @nama pengguna. Akun tanpa nama pengguna, dan orang yang mematikan namanya, muncul sebagai Voyager. Tempat siapa pun menangkap seekor hewan, dan apa yang dibicarakan siapa pun dengan teman-temannya, tidak pernah ditampilkan."
+        "p1": "Ark menampilkan spesies, jumlah, kisah hidup, dan siapa yang membawa setiap hewan, dengan @nama pengguna. Akun tanpa nama pengguna muncul sebagai Voyager. Tempat siapa pun menangkap seekor hewan, dan apa yang dibicarakan siapa pun dengan teman-temannya, tidak pernah ditampilkan."
       },
       "who": {
         "title": "Siapa yang membuat AnimalDex",

@@ -766,8 +766,8 @@
         "founders": {
             "settings": {
                 "title": "Näytä nimeni Ark-eläimissäni",
-                "note": "Nimesi, @handle ja kuvasi näkyvät eläimissä, jotka tuot Arkiin. Poista tämä käytöstä, niin näyt Voyager-numerona.",
-                "under18": "Näyt Voyager-numerona, kunnes täytät 18.",
+                "note": "Nimesi, @handle ja kuvasi näkyvät eläimissä, jotka tuot Arkiin. Jos poistat tämän käytöstä, eläimesi lähtevät Arkista.",
+                "under18": "Näyt Voyager-numerona, kunnes täytät 13.",
                 "noHandle": "Lisää profiiliisi @handle, niin nimesi näkyy."
             },
             "share": {
@@ -804,7 +804,7 @@
             "yearLabel": "Syntymävuosi",
             "continue": "Jatka",
             "notNow": "Ei nyt",
-            "note": "Kysytään vain kerran. Jos olet alle 18-vuotias, eläimesi näkyvät Voyager-numerolla eivätkä @usernamella.",
+            "note": "Kysytään vain kerran.",
             "failed": "Se ei mennyt läpi. Yritä uudelleen hetken kuluttua."
         },
         "lost": {
