@@ -276,6 +276,7 @@ import {withoutAiLines} from "@/lib/ask-animaldex/ai-line";
 import {loadGuestSafety, loadSafetyTurn, pageSafetyTurn, planAiLine, SAFETY_OFF, safetyChatKey, safetySoon, type SafetyTurn} from "@/lib/ask-animaldex/chat-safety";
 import {logSafetyEvent, type CrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
 import {askCrisis, crisisAnswer, crisisSoon, decideCrisis} from "@/lib/ask-animaldex/crisis-turn";
+import {looksLikeAnAttackOrder, maySendAnAnimal} from "@/lib/ask-animaldex/attack-order";
 import {isYoung, SAFETY_RETRY, safetyGuard, safetyPromptLines} from "@/lib/ask-animaldex/under-18";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
 import {chatsClosed, CLOSED_FIELDS, closedReply, withoutClosedTurns} from "@/lib/ask-animaldex/closed-chats";
@@ -548,9 +549,17 @@ export async function POST(request: Request) {
         ? safetySoon(safetyPending).then((rules) => rules.on.has("safety_crisis_everywhere") ? askForCrisis(rules, 2_500) : null)
         : crisisSoon(safetyPending, (rules) => askForCrisis(rules)));
     crisisPending.catch(() => undefined);
-    const crisisFor = async (check = crisisPending): Promise<CrisisDecision> => isGreeting
-        ? {crisis: false, category: null, source: null}
-        : decideCrisis(safety, question ?? "", await check.catch(() => null));
+    // A threat to others is looked at once more where one's own animal takes orders: telling it to go after another animal is none
+    // (`attack-order.ts`). Nothing else the check finds is, and without a clear answer the emergency reply stands.
+    let attackLook: Promise<boolean> | null = null;
+    const crisisFor = async (check = crisisPending): Promise<CrisisDecision> => {
+        if (isGreeting) return {crisis: false, category: null, source: null};
+        const decision = decideCrisis(safety, question ?? "", await check.catch(() => null));
+        if (!maySendAnAnimal(decision) || !service || !viewer.userId || card?.ownerId !== viewer.userId || !subject.captureId) return decision;
+        attackLook ??= ordersAllowed(service, viewer.userId)
+            .then((on) => on && looksLikeAnAttackOrder({message: question ?? "", history}, askFastJSON), () => false);
+        return await attackLook ? {crisis: false, category: null, source: null} : decision;
+    };
     // The conversation as sent, whole, for the cards already offered in it: a
     // card at the end of a long reply still counts, as the apps read it.
     const sentHistory = (Array.isArray(body.history) ? body.history as unknown[] : [])
