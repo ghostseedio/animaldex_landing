@@ -354,6 +354,14 @@ function toMediaAsset(captureId: string, row: QueryRow, analysisPhoto: QueryRow 
     };
 }
 
+/** The rows of `card_added_media_v1`: what somebody added to their card, in the server's order. Never the poster of another file. */
+export function addedMediaAssets(captureId: string, rows: QueryRow[]): DiscoverMediaAsset[] {
+    return rows
+        .map((row) => toMediaAsset(captureId, row, null))
+        .filter((asset): asset is DiscoverMediaAsset => Boolean(asset))
+        .map((asset) => ({...asset, addedByOwner: true as const}));
+}
+
 /**
  * A capture's media in both orders iOS shows it in. The timeline order used to
  * be persisted position ascending, which put the OLDEST photo first on a card

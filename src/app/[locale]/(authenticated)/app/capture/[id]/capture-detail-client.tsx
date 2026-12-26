@@ -41,7 +41,7 @@ import {FusedPowersContext, type FusedPowersContextValue} from "@/components/ani
 import {useAnimalPower} from "@/components/animal-detail/animal-powers/use-animal-power";
 import HeartsBand from "@/components/debates/hearts-band";
 import {useMyDebates} from "@/components/debates/use-debates";
-import CaptureMediaManager from "@/components/animal-detail/capture-media/capture-media-manager";
+import CaptureMediaManager, {Pill} from "@/components/animal-detail/capture-media/capture-media-manager";
 import {CaptureRevealFlow, NewSpeciesCard, RewardShowcase} from "@/components/animal-detail/capture-reveal/capture-reveal";
 import {CaptureCardOptions, CaptureModerationMenu, CaptureShareButton, shareCaptureCard} from "@/components/animal-detail/capture-card-actions";
 import {AppearsInBinders, CaptureValidityBand} from "@/components/animal-detail/capture-card-bands";
@@ -591,6 +591,7 @@ export default function CaptureDetailClient({
     }, [close, mediaAssets.length, selectNext, selectPrevious, showsPager]);
 
     const nextDisabled = currentIndex >= cohortPage.ids.length - 1 && !cohortPage.hasMore;
+    const [heroAsset, setHeroAsset] = useState<DiscoverMediaAsset | null>(null);
     const showsHeroCarousel = mediaAssets.length > 1 || mediaAssets.some((asset) => asset.kind !== "photo");
     // The owner's card manages its media; anybody else's only shows it.
     const canManageMedia = viewer.isOwner && mediaAssets.some((asset) => asset.mediaRowId);
@@ -714,7 +715,12 @@ export default function CaptureDetailClient({
                         />
                     ) : showsHeroCarousel ? (
                         <div className="absolute inset-0">
-                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={!capture.hasUsableIdentityGuess} layout="hero" />
+                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={!capture.hasUsableIdentityGuess} layout="hero" onActiveAssetChange={setHeroAsset} />
+                            {heroAsset?.addedByOwner ? (
+                                <div className={`pointer-events-none absolute left-3 z-20 ${heroAsset.kind === "photo" ? "top-3" : "top-12"}`}>
+                                    <Pill tone="extra">{cardWords.notAnalyzed}</Pill>
+                                </div>
+                            ) : null}
                         </div>
                     ) : (
                         <>

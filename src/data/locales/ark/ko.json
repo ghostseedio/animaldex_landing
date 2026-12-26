@@ -2385,7 +2385,8 @@
                 "cardTitle": "AnimalDex의 {name}",
                 "powerLine": "{power}: {line}",
                 "back": "뒤로",
-                "privateNote": "이 영상은 나만 볼 수 있어요."
+                "privateNote": "이 영상은 나만 볼 수 있어요.",
+                "notAnalyzed": "분석되지 않음"
             },
             "nearby": {
                 "thisWeek": "이번 주에 근처에서 {species}이(가) 발견됐어요. 한 마리 잡아볼까요?",

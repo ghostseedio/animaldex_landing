@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} в AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Назад",
-                "privateNote": "Это видео видите только вы."
+                "privateNote": "Это видео видите только вы.",
+                "notAnalyzed": "Без анализа"
             },
             "nearby": {
                 "thisWeek": "На этой неделе рядом с вами заметили животное вида {species} — поймаете одно?",

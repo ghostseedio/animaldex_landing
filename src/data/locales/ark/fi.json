@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} AnimalDexissä",
                 "powerLine": "{power}: {line}",
                 "back": "Takaisin",
-                "privateNote": "Vain sinä näet tämän videon."
+                "privateNote": "Vain sinä näet tämän videon.",
+                "notAnalyzed": "Ei analysoitu"
             },
             "nearby": {
                 "thisWeek": "Lajia {species} havaittiin lähelläsi tällä viikolla – nappaatko yhden?",

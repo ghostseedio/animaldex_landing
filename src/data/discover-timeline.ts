@@ -36,6 +36,7 @@ import type {
 } from "@/data/discover-types";
 import {
     captureColumns,
+    addedMediaAssets,
     discoverMediaAssets,
     mapAlignmentRow,
     mapAnimalTrialRow,
@@ -424,6 +425,18 @@ export async function getOwnedCaptureMediaAssets(captureId: string): Promise<Dis
             createdAt: readString(row, "created_at")
         };
     });
+}
+
+/**
+ * What somebody else added to the card that is open: the photos and films the server has checked (`card_added_media_v1`). Without an
+ * answer the card has its own pages only.
+ */
+export async function getAddedCaptureMediaAssets(captureId: string): Promise<DiscoverMediaAsset[]> {
+    const supabase = createSupabaseServerClient();
+    if (!supabase || !captureId.trim()) return [];
+
+    const {data, error} = await supabase.rpc("card_added_media_v1", {p_capture_id: captureId.trim()});
+    return error ? [] : addedMediaAssets(captureId.trim(), rowsOf(data));
 }
 
 /** Whether the signed-in owner has marked this capture as one of their pets. */

@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} sa AnimalDex",
                 "powerLine": "{power}: {line}",
                 "back": "Bumalik",
-                "privateNote": "Ikaw lang ang makakakita ng video na ito."
+                "privateNote": "Ikaw lang ang makakakita ng video na ito.",
+                "notAnalyzed": "Hindi nasuri"
             },
             "nearby": {
                 "thisWeek": "May nakitang {species} malapit sa iyo ngayong linggo — humuli ng isa?",

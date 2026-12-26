@@ -2385,7 +2385,8 @@
                 "cardTitle": "{name} na AnimalDexu",
                 "powerLine": "{power}: {line}",
                 "back": "Natrag",
-                "privateNote": "Ovaj video vidiš samo ti."
+                "privateNote": "Ovaj video vidiš samo ti.",
+                "notAnalyzed": "Nije analizirano"
             },
             "nearby": {
                 "thisWeek": "Ovaj je tjedan u tvojoj blizini viđena jedinka vrste {species} — želiš li uhvatiti jednu?",
