@@ -465,7 +465,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                     vocabulary,
                     facts: self,
                     state: ordersState,
-                    awake: bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId}),
+                    awake: bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId, aboardSince: self.aboardSince}),
                     now: turn.now
                 });
             }
@@ -485,7 +485,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                         ? applyPlan({
                             admin: admin as never, userId: turn.userId, captureId, talk: survival.talk, change, message, vocabulary,
                             facts, state: ordersState,
-                            awake: bondAwakeAt({activity: facts.activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId}),
+                            awake: bondAwakeAt({activity: facts.activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId, aboardSince: facts.aboardSince}),
                             now: turn.now, ordered: judged
                         })
                         : null;
@@ -538,7 +538,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                         state: animalStateOf(
                             self,
                             vocabulary.species.zone,
-                            bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId}),
+                            bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId, aboardSince: self.aboardSince}),
                             turn.now
                         ),
                         home: self.place.area
