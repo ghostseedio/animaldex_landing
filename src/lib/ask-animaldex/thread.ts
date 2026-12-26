@@ -115,6 +115,8 @@ export type AskMessage = {
      * 3.2): the step it reported on, so a retry sends it as the report again.
      */
     stepReportId?: string;
+    /** These words came from a tap (a follow-up, an idea, a chip), not from their own hand: the chat is told, also when it is asked again. */
+    tapped?: boolean;
     /**
      * The report's photo or video, as the small thumbnail its bubble shows
      * beside "YOUR STEP" (docs/your-step/INLINE.md): a JPEG data URL drawn
@@ -244,6 +246,7 @@ export function createAskMessage(
         ...intentChipField(overrides.intentChip),
         ...arkCardsField(overrides.arkCards),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
+        ...(overrides.tapped ? {tapped: true} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
@@ -412,6 +415,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...nextField(row.next),
         ...intentChipField(row.intentChip),
         ...arkCardsField(row.arkCards),
+        ...(row.tapped === true ? {tapped: true} : {}),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

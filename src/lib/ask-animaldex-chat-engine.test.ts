@@ -251,8 +251,9 @@ test("the stream route wires it: age gate, crisis before the limit, routing, the
     // turn_kind and angle ride in `closing`, spread into the done event itself (top level, as the apps read them).
     // (SHOWCASE: the choices under a bare @mention ride in `done` as `mention_choices`, via `showcaseDone`.)
     // (Animal Bond: the follow-ups are the guarded ones, the same as split.followUps while every Bond switch is off,
-    // and an intent_chip rides along only when one was offered. The new Talk: `lesson_done` once a story was told to the end.)
-    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
+    // and an intent_chip rides along only when one was offered. The new Talk: `lesson_done` once a story was told to the end;
+    // `advice_done` once their advice for an animal in trouble was paid.)
+    assert.ok(route.includes("send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...lessonDone, ...paidAdvice, ...(next ? {next} : {}), ...showcaseDone, ...(intentChip ? {intent_chip: intentChip} : {})});"));
     assert.ok(route.includes("const followUps = again !== null ? [] : bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;"));
     assert.ok(/return fixedResponse\(text, \{\s+turn_kind: "crisis" as TurnKind,\s+angle: null,\s+signed_in: viewer\.signedIn,\s+conversation_mode: "auto",/.test(route));
     // A public chat's step only for a client that draws it.
