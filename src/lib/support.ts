@@ -1,4 +1,4 @@
-import {createHash, randomBytes} from "crypto";
+import {randomBytes} from "crypto";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {getSiteUrl} from "@/lib/site";
 
@@ -670,11 +670,6 @@ export async function markReplyTokenUsed(tokenId: string) {
     );
 }
 
-export function getSupportCustomerAvatarUrl(email: string) {
-    const hash = createHash("md5").update(email.trim().toLowerCase()).digest("hex");
-    return `https://www.gravatar.com/avatar/${hash}?d=404&s=160`;
-}
-
 export function isSupportThreadUnread(thread: SupportThread) {
     if (!thread.read_at) {
         return true;
@@ -693,7 +688,8 @@ export function toSafeSupportThread(
         subject: thread.subject,
         customerEmail: thread.customer_email,
         customerName: thread.customer_name,
-        customerAvatarUrl: getSupportCustomerAvatarUrl(thread.customer_email),
+        // No picture: nobody's e-mail address, hashed or not, goes to an outside picture service. The inbox shows their first letter.
+        customerAvatarUrl: null,
         status: thread.status,
         category: getSupportThreadCategory(thread.customer_email),
         isUnread: isSupportThreadUnread(thread),
